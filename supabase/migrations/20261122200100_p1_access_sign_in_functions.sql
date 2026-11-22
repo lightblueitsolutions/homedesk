@@ -20,7 +20,7 @@ as $$
 $$;
 
 comment on function app.auth_internal_login_email(text, uuid) is
-  'Hidden Supabase Auth address of a person. Built from a random id, never from the username (DL-021).';
+  'Hidden Supabase Auth address of a person. Built from a random id, never from the username (DL-022).';
 
 create or replace function app.auth_normalise_username(p_username text) returns text
 language sql immutable

@@ -1,7 +1,7 @@
 -- P1 access 1/3: sign-in security tables and the live-session check.
 -- Tier C (login and permissions). Phase 1 sections 3.1, 4.3, 4.4. See docs/tier-c/p1-m1-login-and-access.md.
 --
--- Design (DL-021 to DL-026):
+-- Design (DL-022 to DL-028):
 --   * Every person signs in to Supabase Auth through a hidden internal login address that never
 --     changes: s.<staff profile id>@login.homedesk.invalid for staff, p.<user id>@... for super
 --     admins. The username people type lives in HomeDesk's own tables, so renaming a user never
