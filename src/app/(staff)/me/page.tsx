@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { t } from "@/core/i18n";
+import { Card, PageHeader } from "@/core/ui";
+import { requireStaff } from "@/core/auth/access";
+import { ProfilePasswordForm } from "@/modules/access/ui/ProfilePasswordForm";
+import "@/modules/access/ui/auth.css";
+
+export const metadata: Metadata = {
+  title: `${t("access.profile.title")} · ${t("shell.product.name")}`,
+};
+
+/** My profile: who I am signed in as, and (only when my company allows it) my own password. */
+export default async function MyProfilePage() {
+  const me = await requireStaff();
+  const facts: [string, string][] = [
+    [t("access.profile.name"), me.fullName],
+    [t("access.profile.username"), me.username],
+    [t("access.profile.company"), me.company],
+    [t("access.profile.role"), me.roleName],
+  ];
+  return (
+    <div className="app-stack">
+      <PageHeader
+        title={t("access.profile.title")}
+        breadcrumbs={[t("access.profile.breadcrumb")]}
+      />
+      <Card>
+        <dl className="profile-facts">
+          {facts.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      {me.mayChangeOwnPassword ? (
+        <Card title={t("access.profile.passwordTitle")} subtitle={t("access.profile.passwordHint")}>
+          <ProfilePasswordForm />
+        </Card>
+      ) : null}
+    </div>
+  );
+}

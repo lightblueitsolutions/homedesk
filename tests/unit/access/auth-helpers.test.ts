@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import {
+  isCode,
+  isValidUsername,
+  normaliseUsername,
+  passwordProblem,
+} from "@/core/auth/password-policy";
+import { deviceLabel, isSameOrigin, visitorIp } from "@/core/auth/request";
+import { sessionIdOf } from "@/core/auth/jwt";
+import { safeNext } from "@/modules/access/ui/next-path";
+
+const h = (o: Record<string, string>) => ({ get: (k: string) => o[k.toLowerCase()] ?? null });
+
+describe("password policy (assumption 01-13)", () => {
+  it("needs 8+ characters with a letter and a number", () => {
+    expect(passwordProblem("abc123")).toBe("too_short");
+    expect(passwordProblem("abcdefgh")).toBe("needs_number");
+    expect(passwordProblem("12345678")).toBe("needs_letter");
+    expect(passwordProblem("test-pass-42")).toBeNull();
+  });
+  it("refuses more than 72 bytes (the hashing limit)", () => {
+    expect(passwordProblem("a1".repeat(36))).toBeNull();
+    expect(passwordProblem("a1".repeat(36) + "x")).toBe("too_long");
+    expect(passwordProblem("é1".repeat(25))).toBe("too_long"); // 75 bytes
+  });
+});
+
+describe("usernames and codes", () => {
+  it("are typed in any case and stored lowercase", () => {
+    expect(normaliseUsername("  DEMO ")).toBe("demo");
+    expect(isValidUsername("demo")).toBe(true);
+    expect(isValidUsername("abc")).toBe(false);
+    expect(isValidUsername("has space")).toBe(false);
+  });
+  it("codes are exactly 6 digits", () => {
+    expect(isCode("123456")).toBe(true);
+    expect(isCode("12345")).toBe(false);
+    expect(isCode("12345a")).toBe(false);
+  });
+});
+
+describe("visitor address", () => {
+  it("prefers the edge network's own client address", () => {
+    expect(visitorIp(h({ "cf-connecting-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9" }))).toBe(
+      "1.2.3.4",
+    );
+  });
+  it("otherwise takes the last forwarded entry, never a typed first entry", () => {
+    expect(visitorIp(h({ "x-forwarded-for": "6.6.6.6, 5.5.5.5" }))).toBe("5.5.5.5");
+  });
+  it("ignores values that are not addresses", () => {
+    expect(visitorIp(h({ "x-forwarded-for": "not-an-ip" }))).toBeNull();
+    expect(visitorIp(h({}))).toBeNull();
+  });
+  it("labels devices without storing the full browser string", () => {
+    expect(
+      deviceLabel(
+        h({ "user-agent": "Mozilla/5.0 (Linux; Android 14) Chrome/130.0 Mobile Safari/537.36" }),
+      ),
+    ).toBe("Chrome on Android");
+  });
+});
+
+describe("same-site check", () => {
+  const req = (headers: Record<string, string>) =>
+    new Request("https://app.example/api/x", { method: "POST", headers });
+  it("accepts this site and refuses others or a missing origin", () => {
+    expect(isSameOrigin(req({ origin: "https://app.example", host: "app.example" }))).toBe(true);
+    expect(isSameOrigin(req({ origin: "https://evil.example", host: "app.example" }))).toBe(false);
+    expect(isSameOrigin(req({ host: "app.example" }))).toBe(false);
+  });
+});
+
+describe("session id from a fresh token", () => {
+  const token = (payload: object) =>
+    `x.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.y`;
+  it("reads session_id and nothing else", () => {
+    expect(sessionIdOf(token({ session_id: "abc" }))).toBe("abc");
+    expect(sessionIdOf(token({ sub: "abc" }))).toBeNull();
+    expect(sessionIdOf("garbage")).toBeNull();
+  });
+});
+
+describe("where to go after sign-in", () => {
+  it("always sends a waiting session to the code step", () => {
+    expect(safeNext("/sign-in/code", "/customers")).toBe("/sign-in/code");
+  });
+  it("returns to the asked-for page on this site only", () => {
+    expect(safeNext("/", "/customers/42")).toBe("/customers/42");
+    expect(safeNext("/", "//evil.example")).toBe("/");
+    expect(safeNext("/", "/\\evil.example")).toBe("/");
+    expect(safeNext("/", "https://evil.example")).toBe("/");
+    expect(safeNext("/", "/api/auth/sign-out")).toBe("/");
+    expect(safeNext("/", "/sign-in")).toBe("/");
+    expect(safeNext("/field", undefined)).toBe("/field");
+  });
+});
