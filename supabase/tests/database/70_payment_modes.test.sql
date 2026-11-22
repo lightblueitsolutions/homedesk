@@ -7,7 +7,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(69);
+select plan(84);
 
 -- ---------------------------------------------------------------------------
 -- Built-in modes
@@ -41,10 +41,16 @@ values ('f4000000-0000-4000-8000-000000000000', 'Direct Tenant Private Limited',
 select is((select count(*) from public.payment_modes where tenant_id = 'f4000000-0000-4000-8000-000000000000'), 5::bigint,
           'a tenant inserted directly also gets the five built-in modes');
 
--- Locked means locked for everyone, including server code: the database itself refuses.
+-- Locked means locked for everyone: the database itself refuses (server key: see below).
 select throws_ok(
   format($$update public.payment_modes set is_active = true where tenant_id = %L and base_key = 'pay_later'$$, :tenant_a),
-  '23514', null, 'not even server code can switch Pay Later on while it is locked');
+  '42501', null, 'not even the table owner can switch Pay Later on while it is locked');
+-- A later phase's migration (database owner, own connection) is the one way to unlock a mode.
+select is(pg_temp.rows_changed($$update public.payment_modes set is_locked = false
+                                 where tenant_id = 'f3000000-0000-4000-8000-000000000000' and base_key = 'pay_later'$$),
+          1::bigint, 'a migration can unlock Pay Later (how Phase 2 will bring it)');
+update public.payment_modes set is_locked = true
+where tenant_id = 'f3000000-0000-4000-8000-000000000000' and base_key = 'pay_later';
 
 -- ---------------------------------------------------------------------------
 -- The Owner (has "Manage settings")
@@ -188,30 +194,119 @@ select ok(exists (select 1 from public.activity_log
                     and created_by = :a_owner),
           'deleting an unused mode is logged with what was deleted and why');
 
--- Server code cannot remove a used mode either: the guard and the foreign key both refuse.
+-- The table owner (the role migrations run as) cannot remove a used mode either.
 select throws_ok($$delete from public.payment_modes where id = 'd1f00000-0000-4000-8000-000000000001'$$,
-  '42501', null, 'not even server code can delete a used mode');
+  '42501', null, 'not even the table owner can delete a used mode');
 select throws_ok($$update public.payment_modes set is_cash_like = false where id = 'd1f00000-0000-4000-8000-000000000001'$$,
-  '42501', null, 'not even server code can change the cash-like flag of a used mode');
+  '42501', null, 'not even the table owner can change the cash-like flag of a used mode');
 select throws_ok($$update public.payment_modes set first_used_at = null where id = 'd1f00000-0000-4000-8000-000000000001'$$,
   '42501', null, 'a used mode can never be marked unused again');
 select throws_ok(format($$delete from public.payment_modes where tenant_id = %L and base_key = 'upi'$$, :tenant_a),
-  '42501', null, 'not even server code can delete a built-in mode');
+  '42501', null, 'not even the table owner can delete a built-in mode');
 select throws_ok(format($$update public.payment_modes set name = 'Online' where tenant_id = %L and base_key = 'upi'$$, :tenant_a),
-  '42501', null, 'not even server code can rename a built-in mode');
+  '42501', null, 'not even the table owner can rename a built-in mode');
 
--- Every table that points at payment_modes must block deletes and mark modes as used.
-select is_empty($$
-  select con.conrelid::regclass::text from pg_constraint con
+-- ---------------------------------------------------------------------------
+-- HomeDesk's server code runs as service_role (the server key). Review P7-B1, P7-S2, P7-N1.
+-- ---------------------------------------------------------------------------
+
+insert into public.payment_modes (id, tenant_id, name)
+values ('d1f00000-0000-4000-8000-000000000003', :tenant_a, 'Spare unused mode');
+
+set local role service_role;
+select throws_ok(format($$update public.payment_modes set is_locked = false, is_active = true
+                          where tenant_id = %L and base_key = 'pay_later'$$, :tenant_a),
+  '42501', null, 'the server key cannot unlock and switch on Pay Later in one statement');
+select throws_ok(format($$update public.payment_modes set is_locked = false where tenant_id = %L and base_key = 'loyalty_points'$$, :tenant_a),
+  '42501', null, 'the server key cannot unlock Loyalty Points');
+select throws_ok(format($$update public.payment_modes set is_active = true where tenant_id = %L and base_key = 'pay_later'$$, :tenant_a),
+  null, null, 'the server key cannot switch Pay Later on');
+select throws_ok(format($$update public.payment_modes set is_locked = true, is_active = false where tenant_id = %L and base_key = 'card'$$, :tenant_a),
+  '42501', null, 'the server key cannot lock a mode');
+select throws_ok(format($$insert into public.payment_modes (tenant_id, name, base_key, is_built_in, is_locked, is_active)
+                          values (%L, 'Fake later', 'pay_later', true, true, false)$$, :tenant_b),
+  null, null, 'the server key cannot create a built-in or locked mode');
+select throws_ok($$delete from public.payment_modes where id = 'd1f00000-0000-4000-8000-000000000001'$$,
+  '42501', null, 'the server key cannot delete a used mode');
+select throws_ok($$update public.payment_modes set is_cash_like = false where id = 'd1f00000-0000-4000-8000-000000000001'$$,
+  '42501', null, 'the server key cannot change the cash-like flag of a used mode');
+select throws_ok($$update public.payment_modes set first_used_at = now() where id = 'd1f00000-0000-4000-8000-000000000003'$$,
+  '42501', null, 'the server key cannot mark a mode as used by hand');
+select throws_ok($$delete from public.payment_modes where id = 'd1f00000-0000-4000-8000-000000000003'$$,
+  '42501', null, 'the server key cannot delete even an unused mode without a reason');
+reset role;
+select is((select count(*) from public.payment_modes where base_key in ('pay_later', 'loyalty_points') and (is_active or not is_locked)),
+          0::bigint, 'Pay Later and Loyalty Points are still locked off for every tenant');
+
+-- ---------------------------------------------------------------------------
+-- A payment can never be recorded in a locked or switched-off mode (review P7-S1).
+-- ---------------------------------------------------------------------------
+
+select throws_ok(format($$insert into public.zz_test_payments (tenant_id, payment_mode_id)
+                          select %L, id from public.payment_modes where tenant_id = %L and base_key = 'pay_later'$$, :tenant_a, :tenant_a),
+  '23514', null, 'a payment in locked Pay Later is refused');
+select is((select first_used_at from public.payment_modes where tenant_id = :tenant_a and base_key = 'pay_later'), null,
+          'and Pay Later is not marked as used');
+update public.payment_modes set is_active = false where tenant_id = :tenant_a and base_key = 'upi';
+select throws_ok(format($$insert into public.zz_test_payments (tenant_id, payment_mode_id)
+                          select %L, id from public.payment_modes where tenant_id = %L and base_key = 'upi'$$, :tenant_a, :tenant_a),
+  '23514', null, 'a payment in a switched-off mode is refused');
+update public.payment_modes set is_active = true where tenant_id = :tenant_a and base_key = 'upi';
+select lives_ok(format($$insert into public.zz_test_payments (tenant_id, payment_mode_id)
+                         select %L, id from public.payment_modes where tenant_id = %L and base_key = 'upi'$$, :tenant_a, :tenant_a),
+  'a payment in an active mode is accepted');
+
+-- ---------------------------------------------------------------------------
+-- Every table that records a payment mode must block deletes and mark modes as used, including a
+-- table whose mode column has no foreign key at all (review P7-S2).
+-- ---------------------------------------------------------------------------
+
+create function pg_temp.payment_mode_reference_problems() returns setof text
+language sql as $$
+  -- Any uuid column whose name mentions a payment mode, outside payment_modes itself.
+  with cols as (
+    select c.oid as relid, c.relname::text as table_name, a.attname::text as column_name, a.attnum
+    from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname <> 'payment_modes'
+      and a.attnum > 0 and not a.attisdropped and a.attname like '%payment_mode%'
+      and a.atttypid = 'uuid'::regtype
+  )
+  select table_name || '.' || column_name || ': no foreign key to payment_modes that blocks deletes'
+  from cols where not exists (
+    select 1 from pg_constraint con
+    where con.conrelid = cols.relid and con.contype = 'f' and con.confrelid = 'public.payment_modes'::regclass
+      and cols.attnum = any (con.conkey) and con.confdeltype in ('r', 'a'))
+  union all
+  select table_name || '.' || column_name || ': no after-insert row trigger app.tg_payment_mode_used(' || column_name || ')'
+  from cols where not exists (
+    select 1 from pg_trigger tg join pg_proc p on p.oid = tg.tgfoid
+    where tg.tgrelid = cols.relid and p.proname = 'tg_payment_mode_used' and not tg.tgisinternal
+      and (tg.tgtype & 1) = 1 and (tg.tgtype & 2) = 0 and (tg.tgtype & 4) = 4
+      and tg.tgnargs = 1 and tg.tgargs = convert_to(cols.column_name, 'UTF8') || '\x00'::bytea)
+  union all
+  -- And any foreign key to payment_modes, whatever the column is called.
+  select con.conrelid::regclass::text || ': a reference to payment_modes that does not block deletes'
+  from pg_constraint con
   where con.contype = 'f' and con.confrelid = 'public.payment_modes'::regclass and con.confdeltype not in ('r', 'a')
-$$, 'every reference to a payment mode blocks deleting it');
-select is_empty($$
-  select con.conrelid::regclass::text from pg_constraint con
-  where con.contype = 'f' and con.confrelid = 'public.payment_modes'::regclass
-    and not exists (select 1 from pg_trigger tg join pg_proc p on p.oid = tg.tgfoid
-                    where tg.tgrelid = con.conrelid and p.proname = 'tg_payment_mode_used')
-$$, 'every table that records payment modes marks them as used');
+$$;
 
+select is_empty($$select * from pg_temp.payment_mode_reference_problems()$$,
+  'every table that records payment modes blocks deleting them and marks them as used');
+
+create table public.zz_bare_mode (id uuid primary key, tenant_id uuid not null, payment_mode_id uuid);
+create table public.zz_wrong_trigger (
+  id uuid primary key, tenant_id uuid not null, paid_payment_mode_id uuid,
+  foreign key (tenant_id, paid_payment_mode_id) references public.payment_modes (tenant_id, id) on delete restrict
+);
+create trigger zz_wrong_trigger_used after insert on public.zz_wrong_trigger
+  for each row execute function app.tg_payment_mode_used('payment_mode_id');
+select set_eq($$select * from pg_temp.payment_mode_reference_problems()$$,
+  $$values ('zz_bare_mode.payment_mode_id: no foreign key to payment_modes that blocks deletes'),
+           ('zz_bare_mode.payment_mode_id: no after-insert row trigger app.tg_payment_mode_used(payment_mode_id)'),
+           ('zz_wrong_trigger.paid_payment_mode_id: no after-insert row trigger app.tg_payment_mode_used(paid_payment_mode_id)')$$,
+  'the check catches a mode column with no foreign key, and a trigger that names the wrong column');
+drop table public.zz_bare_mode;
+drop table public.zz_wrong_trigger;
 drop table public.zz_test_payments;
 
 -- ---------------------------------------------------------------------------

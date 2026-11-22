@@ -4,7 +4,8 @@
 -- What this guarantees in the database itself (not only on screens):
 --   * every tenant has the five built-in modes: Cash (cash-like), UPI, Card, Loyalty Points, Pay Later;
 --   * built-in modes are never deleted, and their name, fixed key and cash-like flag never change;
---   * Loyalty Points and Pay Later are locked off: a locked mode can never be active, for anyone;
+--   * Loyalty Points and Pay Later are locked off: a locked mode is never active and takes no payment,
+--     and only a HomeDesk update (a migration) can unlock it, never users or the server key;
 --   * a mode used on any payment can never be deleted and its cash-like flag never changes
 --     (changing it would silently rewrite every staff member's cash in hand); it can be switched off;
 --   * only staff with "Manage settings" add, change or delete modes; every staff member reads them;
@@ -52,8 +53,37 @@ create trigger payment_modes_row_defaults before insert or update on public.paym
   for each row execute function app.tg_row_defaults();
 
 -- ---------------------------------------------------------------------------
--- Guard. Rules for everyone (including server code), then extra rules for signed-in users.
--- Runs as the caller (not security definer) so app.is_untrusted() sees who is acting.
+-- Who is acting. Three kinds of caller reach this table:
+--   * a direct statement from the app: signed-in users (authenticated) or HomeDesk's server code
+--     using the server key (service_role). Both arrive through the Data API.
+--   * a reviewed security-definer function (seeding, marking a mode used): runs as the owner,
+--     but the connection still belongs to the Data API (session user authenticator).
+--   * a migration, run by the builder's deploy as the database owner on its own connection.
+-- Locking and unlocking a mode is a phase decision, so only a migration may do it (review P7-B1).
+-- ---------------------------------------------------------------------------
+
+create or replace function app.is_migration() returns boolean
+language sql stable
+set search_path = ''
+as $$
+  select current_user in ('postgres', 'supabase_admin')
+     and session_user not in ('authenticator', 'authenticated', 'anon', 'service_role')
+$$;
+
+comment on function app.is_migration() is
+  'True only for a statement run as the database owner on its own connection (a migration), never through the Data API.';
+
+create or replace function app.is_direct_api_role() returns boolean
+language sql stable
+set search_path = ''
+as $$ select current_user in ('authenticated', 'anon', 'service_role') $$;
+
+comment on function app.is_direct_api_role() is
+  'True for a statement run directly by a signed-in user or by server code with the server key.';
+
+-- ---------------------------------------------------------------------------
+-- Guard. Rules for everyone, then rules for direct statements (users and the server key).
+-- Runs as the caller (not security definer) so it sees who is acting.
 -- ---------------------------------------------------------------------------
 
 create or replace function app.tg_payment_modes_guard() returns trigger
@@ -69,13 +99,17 @@ begin
       raise exception 'This payment mode has payments, so it can never be deleted. Switch it off instead.'
         using errcode = '42501';
     end if;
+    -- Every delete records why (Playbook 12.3 item 6), whoever deletes (review P7-N1).
+    if coalesce(btrim(current_setting('homedesk.delete_reason', true)), '') = '' then
+      raise exception 'Deleting a payment mode needs a reason. Use delete_payment_mode.' using errcode = '42501';
+    end if;
     return old;
   end if;
 
   new.name := btrim(new.name);
 
   if tg_op = 'INSERT' then
-    if app.is_untrusted() then
+    if app.is_direct_api_role() then
       if new.is_built_in or new.base_key is not null or new.is_locked or new.first_used_at is not null then
         raise exception 'Only HomeDesk creates built-in, locked or used payment modes.' using errcode = '42501';
       end if;
@@ -99,15 +133,17 @@ begin
         using errcode = '42501';
     end if;
   end if;
+  -- Locking and unlocking: migrations only, never users, server code or functions.
+  if new.is_locked is distinct from old.is_locked and not app.is_migration() then
+    raise exception 'Only a HomeDesk update can lock or unlock a payment mode.' using errcode = '42501';
+  end if;
+  if new.is_locked and new.is_active then
+    raise exception 'This payment mode is available in a later update.' using errcode = '42501';
+  end if;
 
-  -- UPDATE: rules for signed-in users (lock and usage are set only by HomeDesk itself).
-  if app.is_untrusted() then
-    if new.is_locked is distinct from old.is_locked or new.first_used_at is distinct from old.first_used_at then
-      raise exception 'Only HomeDesk can lock, unlock or mark a payment mode as used.' using errcode = '42501';
-    end if;
-    if old.is_locked and new.is_active then
-      raise exception 'This payment mode is available in a later update.' using errcode = '42501';
-    end if;
+  -- UPDATE: rules for direct statements. "Used" is set only by app.tg_payment_mode_used().
+  if app.is_direct_api_role() and new.first_used_at is distinct from old.first_used_at then
+    raise exception 'Only HomeDesk marks a payment mode as used, when a payment uses it.' using errcode = '42501';
   end if;
   return new;
 end;
@@ -182,18 +218,35 @@ set search_path = ''
 as $$
 declare
   v_mode_id uuid := (to_jsonb(new) ->> tg_argv[0])::uuid;
+  v_mode    record;
 begin
-  if v_mode_id is not null then
-    update public.payment_modes
-       set first_used_at = now()
-     where tenant_id = new.tenant_id and id = v_mode_id and first_used_at is null;
+  if v_mode_id is null then
+    return null;
   end if;
+  -- Lock the mode row so it cannot be switched off between this check and the commit.
+  select pm.is_active, pm.is_locked into v_mode
+  from public.payment_modes pm
+  where pm.tenant_id = new.tenant_id and pm.id = v_mode_id
+  for share;
+  if not found then
+    raise exception 'This payment mode does not exist for this company.' using errcode = '23503';
+  end if;
+  -- A payment is never recorded in a locked or switched-off mode, on any route (review P7-S1).
+  if v_mode.is_locked then
+    raise exception 'This payment mode is available in a later update.' using errcode = '23514';
+  end if;
+  if not v_mode.is_active then
+    raise exception 'This payment mode is switched off.' using errcode = '23514';
+  end if;
+  update public.payment_modes
+     set first_used_at = now()
+   where tenant_id = new.tenant_id and id = v_mode_id and first_used_at is null;
   return null;
 end;
 $$;
 
 comment on function app.tg_payment_mode_used() is
-  'After insert on any table that records a payment mode: marks the mode as used (never deletable after).';
+  'After insert on any table that records a payment mode: refuses a locked or switched-off mode, then marks the mode as used.';
 
 -- ---------------------------------------------------------------------------
 -- Built-in modes for every tenant: now (backfill) and whenever a tenant is created.
@@ -246,6 +299,11 @@ revoke all on public.payment_modes from anon, authenticated, public;
 grant select, insert, update on public.payment_modes to authenticated;
 grant all on public.payment_modes to service_role;
 
+-- The guard runs as the caller, so its two "who is acting" helpers are callable by signed-in users
+-- and server code (they only answer true or false about the caller).
+revoke execute on function app.is_migration(), app.is_direct_api_role() from public, anon;
+grant execute on function app.is_migration(), app.is_direct_api_role() to authenticated, service_role;
+
 revoke execute on function public.delete_payment_mode(uuid, text) from public, anon;
 grant execute on function public.delete_payment_mode(uuid, text) to authenticated, service_role;
 
@@ -276,6 +334,11 @@ grant execute on function
   app.create_builtin_payment_modes(uuid),
   app.tg_tenants_payment_modes()
 to service_role;
+
+-- The guard runs as the caller, so its two "who is acting" helpers are callable by signed-in users
+-- and server code (they only answer true or false about the caller).
+revoke execute on function app.is_migration(), app.is_direct_api_role() from public, anon;
+grant execute on function app.is_migration(), app.is_direct_api_role() to authenticated, service_role;
 
 revoke execute on function public.delete_payment_mode(uuid, text) from public, anon;
 grant execute on function public.delete_payment_mode(uuid, text) to authenticated, service_role;
