@@ -2,7 +2,7 @@ import { reply, readRequest, str } from "@/core/auth/route";
 import { redeemLink } from "@/core/auth/links";
 
 export async function POST(request: Request) {
-  const r = await readRequest(request);
+  const r = await readRequest(request, { signInAttempt: true });
   if (!r.ok) return r.response;
   const token = str(r.body.token, 100);
   const password = str(r.body.password, 200);

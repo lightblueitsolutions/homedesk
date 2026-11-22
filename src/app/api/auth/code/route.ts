@@ -4,7 +4,7 @@ import { verifySessionCode } from "@/core/auth/sign-in";
 import { getAccess } from "@/core/auth/access";
 
 export async function POST(request: Request) {
-  const r = await readRequest(request);
+  const r = await readRequest(request, { signInAttempt: true });
   if (!r.ok) return r.response;
   const code = str(r.body.code, 10);
   if (!code || !isCode(code)) return reply({ error: "wrong" }, 400);
