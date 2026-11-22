@@ -4,7 +4,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(39);
+select plan(42);
 
 select app.auth_store_password(sp.user_id, 'Right-pass-1') from public.staff_profiles sp where sp.user_id is not null;
 
@@ -102,14 +102,20 @@ insert into app_auth.sessions (session_id, user_id, kind, tenant_id, staff_id, n
 select own.keep, :a_reception::uuid, 'staff', :tenant_a::uuid, :a_reception::uuid, false from own
 union all select own.other, :a_reception, 'staff', :tenant_a, :a_reception, false from own;
 update public.tenant_settings set is_own_password_change_allowed = false where tenant_id = :tenant_a;
-select is(public.auth_change_own_password((select keep from own), 'Mine-pass-22', '10.7.7.7'), 'forbidden',
+select is(public.auth_change_own_password((select keep from own), 'Right-pass-1', 'Mine-pass-22', '10.7.7.7'), 'forbidden',
           'with the company setting off, staff cannot change their own password');
 update public.tenant_settings set is_own_password_change_allowed = true where tenant_id = :tenant_a;
-select is(public.auth_change_own_password((select keep from own), 'short1', '10.7.7.7'), 'too_short',
+select is(public.auth_change_own_password((select keep from own), 'Right-pass-1', 'short1', '10.7.7.7'), 'too_short',
           'the password rules apply');
-select is(public.auth_change_own_password((select keep from own), 'no-numbers-here', '10.7.7.7'), 'needs_number',
+select is(public.auth_change_own_password((select keep from own), 'Right-pass-1', 'no-numbers-here', '10.7.7.7'), 'needs_number',
           'a letter and a number are needed');
-select is(public.auth_change_own_password((select keep from own), 'Mine-pass-22', '10.7.7.7'), 'ok',
+update app_auth.sign_in_state set failed_password_count = 0 where user_id = :a_reception;
+select is(public.auth_change_own_password((select keep from own), 'Not-mine-77', 'Mine-pass-22', '10.7.7.7'), 'wrong_current',
+          'the current password is needed (re-review R3)');
+select is((select failed_password_count from app_auth.sign_in_state where user_id = :a_reception), 1,
+          'a wrong current password counts towards the 5-in-a-row lock');
+select is(pg_temp.sign_in('demo.reception', 'Mine-pass-22'), 'refused', 'and it changed nothing');
+select is(public.auth_change_own_password((select keep from own), 'Right-pass-1', 'Mine-pass-22', '10.7.7.7'), 'ok',
           'with the setting on, the change works');
 select is(pg_temp.sign_in('demo.reception', 'Right-pass-1'), 'refused', 'the old password no longer works');
 select is(pg_temp.sign_in('demo.reception', 'Mine-pass-22'), 'ok', 'the new one does');

@@ -653,18 +653,22 @@ begin
 end;
 $$;
 
--- Own password change (S2, S3): only when the company setting is on, with the password rules;
--- every other session of the person ends, this one stays. Outcomes: ok, forbidden, or a problem.
+-- Own password change (S2, S3, re-review R3): only when the company setting is on, only with the
+-- current password, and with the password rules; every other session of the person ends, this one
+-- stays. A wrong current password counts towards the 5-in-a-row lock, so someone at a desk left
+-- signed in cannot guess it. Outcomes: ok, forbidden, wrong_current, or a password problem.
 drop function if exists public.my_password_changed();
 
-create or replace function public.auth_change_own_password(p_session_id uuid, p_password text, p_ip inet)
-returns text
+create or replace function public.auth_change_own_password(
+  p_session_id uuid, p_current_password text, p_password text, p_ip inet
+) returns text
 language plpgsql volatile security definer
 set search_path = ''
 as $$
 declare
   v_user_id  uuid := app.auth_act_as_session(p_session_id);
   v_staff_id uuid := app.current_staff_id();
+  v_hash     text;
   v_problem  text;
 begin
   perform app.auth_note_visitor_ip(p_ip);
@@ -672,11 +676,21 @@ begin
                                          where ts.tenant_id = app.current_tenant_id()), false) then
     return 'forbidden';
   end if;
+  insert into app_auth.sign_in_state (user_id) values (v_user_id) on conflict (user_id) do nothing;
+  perform 1 from app_auth.sign_in_state where user_id = v_user_id for update;
+  select c.password_hash into v_hash from app_auth.credentials c where c.user_id = v_user_id;
+  if v_hash is null
+     or extensions.crypt(left(coalesce(p_current_password, ''), 200), v_hash) is distinct from v_hash then
+    perform app.auth_record_address_failure(p_ip);
+    perform app.auth_count_failure(v_user_id);
+    return 'wrong_current';
+  end if;
   v_problem := app.auth_password_problem(p_password);
   if v_problem is not null then
     return v_problem;
   end if;
   perform app.auth_store_password(v_user_id, p_password);
+  update app_auth.sign_in_state set failed_password_count = 0, updated_at = now() where user_id = v_user_id;
   perform app.auth_revoke_sessions(v_user_id, 'password_changed', p_session_id);
   perform app.log_activity(app.current_tenant_id(), 'access.staff.password_changed', 'staff_profiles', v_staff_id,
                            null, null, null);
@@ -739,7 +753,7 @@ revoke execute on function
   public.auth_redeem_link(text, uuid, text, text, inet),
   public.auth_provision_password(uuid, text),
   public.access_action(uuid, inet, text, uuid, text),
-  public.auth_change_own_password(uuid, text, inet),
+  public.auth_change_own_password(uuid, text, text, inet),
   public.platform_save_tenant_settings(uuid, inet, uuid, jsonb)
 from public, anon, authenticated;
 grant execute on function
@@ -747,6 +761,6 @@ grant execute on function
   public.auth_redeem_link(text, uuid, text, text, inet),
   public.auth_provision_password(uuid, text),
   public.access_action(uuid, inet, text, uuid, text),
-  public.auth_change_own_password(uuid, text, inet),
+  public.auth_change_own_password(uuid, text, text, inet),
   public.platform_save_tenant_settings(uuid, inet, uuid, jsonb)
 to service_role;

@@ -100,11 +100,13 @@
     "company": "Company",
     "role": "Role",
     "passwordTitle": "Change password",
+    "currentPassword": "Current password",
     "passwordHint": "Your other devices are signed out when you change it.",
     "save": "Change password",
     "saved": "Password changed. Your other devices are signed out.",
     "errors": {
       "forbidden": "Your company does not let staff change their own password.",
+      "wrong_current": "Your current password is not right. 5 wrong tries in a row lock your account.",
       "unavailable": "This is not available right now. Try again in a minute."
     }
   },
