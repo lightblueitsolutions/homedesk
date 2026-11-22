@@ -19,7 +19,8 @@
     "check:language": "node scripts/check-language-files.mjs",
     "generate": "node scripts/generate-indexes.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
-    "check:tier-c": "node scripts/check-tier-c.mjs"
+    "check:tier-c": "node scripts/check-tier-c.mjs",
+    "test:db": "node scripts/db-test.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.77.0",
