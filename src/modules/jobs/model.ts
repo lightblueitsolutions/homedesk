@@ -196,6 +196,7 @@ export const ERROR_KEYS = [
   "defer_invalid",
   "dispatch_incomplete",
   "driver_required",
+  "duplicate_open_job",
   "edit_closed",
   "erased",
   "external_driver_required",
@@ -239,8 +240,39 @@ export const ERROR_KEYS = [
 ] as const;
 export type JobsErrorKey = (typeof ERROR_KEYS)[number];
 
+/** An open job of the same customer in the same workspace (duplicate guard, Phase 1 section 6.4). */
+export interface DuplicateJob {
+  id: string;
+  job_number: string;
+}
+
 export type JobsResult<T = undefined> =
-  { ok: true; data: T } | { ok: false; errors: JobsErrorKey[] };
+  { ok: true; data: T } | { ok: false; errors: JobsErrorKey[]; duplicates?: DuplicateJob[] };
+
+/**
+ * The open jobs a duplicate warning names (the database lists them in the error detail as JSON).
+ * Anything that is not a well-formed list of jobs gives no list.
+ */
+export function duplicatesFrom(
+  e: { hint?: string | null; details?: string | null } | null,
+): DuplicateJob[] | undefined {
+  if (!e || e.hint !== "duplicate_open_job" || !e.details) return undefined;
+  try {
+    const list: unknown = JSON.parse(e.details);
+    if (!Array.isArray(list)) return undefined;
+    const out = list.filter(
+      (x): x is DuplicateJob =>
+        !!x &&
+        typeof x === "object" &&
+        isUuid((x as DuplicateJob).id) &&
+        typeof (x as DuplicateJob).job_number === "string" &&
+        /^[A-Z]{2,4}-[0-9]{6,9}$/.test((x as DuplicateJob).job_number),
+    );
+    return out.length ? out.slice(0, 10) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const KNOWN = new Set<string>(ERROR_KEYS);
 

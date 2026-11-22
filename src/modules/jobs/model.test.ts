@@ -5,6 +5,7 @@ import {
   DEFER_REASONS,
   ERROR_KEYS,
   ORDER_SOURCES,
+  duplicatesFrom,
   errorKeysFrom,
   formatElapsed,
   formatTimeOfDay,
@@ -62,6 +63,29 @@ describe("errorKeysFrom", () => {
     expect(errorKeysFrom({ hint: "select * from secrets" })).toEqual(["failed"]));
   it("treats a permission refusal as not allowed", () =>
     expect(errorKeysFrom({ code: "42501" })).toEqual(["not_allowed"]));
+});
+
+describe("duplicatesFrom (duplicate guard)", () => {
+  const job = { id: "d1e00000-0000-4000-8000-000000000001", job_number: "LS-000004" };
+  it("reads the open jobs the database listed", () => {
+    expect(duplicatesFrom({ hint: "duplicate_open_job", details: JSON.stringify([job]) })).toEqual([
+      job,
+    ]);
+  });
+  it("ignores anything else", () => {
+    expect(duplicatesFrom({ hint: "not_allowed", details: JSON.stringify([job]) })).toBeUndefined();
+    expect(duplicatesFrom({ hint: "duplicate_open_job", details: "not json" })).toBeUndefined();
+    expect(
+      duplicatesFrom({ hint: "duplicate_open_job", details: JSON.stringify({ a: 1 }) }),
+    ).toBeUndefined();
+    expect(
+      duplicatesFrom({
+        hint: "duplicate_open_job",
+        details: JSON.stringify([{ id: "x", job_number: "<b>" }]),
+      }),
+    ).toBeUndefined();
+    expect(duplicatesFrom(null)).toBeUndefined();
+  });
 });
 
 describe("language file", () => {

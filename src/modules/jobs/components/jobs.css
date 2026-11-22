@@ -429,3 +429,26 @@
   font-size: 0.8125rem;
   color: var(--ink-secondary);
 }
+
+/* Duplicate guard warning (first entry and Quick Entry). */
+.jobs-duplicate {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+.jobs-duplicate p,
+.jobs-duplicate__title {
+  margin: 0;
+}
+.jobs-duplicate__title {
+  font-size: var(--text-md, 1rem);
+}
+.jobs-duplicate__list {
+  margin: 0;
+  padding-left: var(--space-4);
+  overflow-wrap: anywhere;
+}

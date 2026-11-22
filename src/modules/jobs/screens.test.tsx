@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { WorkspaceHome } from "./components/WorkspaceHome";
 import { JobSettingsScreen } from "./components/JobSettingsScreen";
+import { DuplicateWarning } from "./components/DuplicateWarning";
 import type { Board, BoardJob } from "./model";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -113,6 +114,30 @@ describe("workspace home", () => {
     });
     vi.useRealTimers();
     expect(screen.getByRole("alert").textContent).toContain("New pending lead waiting (1)");
+  });
+});
+
+describe("duplicate guard", () => {
+  it("links the open job and continues only with a reason", () => {
+    const onContinue = vi.fn();
+    render(
+      <DuplicateWarning
+        duplicates={[{ id: id(4), job_number: "LS-000004" }]}
+        busy={false}
+        onBack={vi.fn()}
+        onContinue={onContinue}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /LS-000004/ }).getAttribute("href")).toBe(
+      `/jobs/${id(4)}`,
+    );
+    const go = screen.getByRole("button", { name: "Continue anyway" }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Why is this a new job/), {
+      target: { value: "  Second sample  " },
+    });
+    fireEvent.click(go);
+    expect(onContinue).toHaveBeenCalledWith("Second sample");
   });
 });
 

@@ -8,11 +8,17 @@ Added
 - Workspace home: pending leads first and largest, oldest on top, with a live waiting timer; every open stage on one screen without sideways scrolling; two live timers on every job; Quick Entry buttons; alert when a new lead arrives.
 - Daily auto-cancel of unconfirmed pending leads at the company's own time (default 3 AM), typed in any format.
 - Every job change records the visitor's real internet address in the activity log (one server-only step, as in sign-in).
-- Database checks: 159 jobs tests, including two-company separation of every jobs table.
+- Database checks: 221 jobs tests, including two-company separation of every jobs table.
 
 Fixed
 
 - A Quick Entry button switched off for a branch no longer works there.
+- The workspace home stays quick as jobs pile up (about 45 ms at 20,000 jobs, was 4 to 5 seconds at 2,000); a speed test guards it.
+- With "Only the assigned field person" on, jobs nobody is on (external driver, service at the branch) can still be completed (DL-075).
+- Duplicate guard: the same mobile with an open job in the same workspace from the last 24 hours warns, with a link; staff continue with a reason (DL-076).
+- Job actions can no longer be called directly, only through the server step, so every change has its address in the activity log.
+- After Completed, proof and photos follow the edit window; the recycle bin list shows only branches the person can see.
+- Smaller fixes: same new mobile saved twice at once, moving back from Dispatched, number pending on a trip, a delivery job losing its address.
 
 ## P1-M2 Settings (in progress)
 

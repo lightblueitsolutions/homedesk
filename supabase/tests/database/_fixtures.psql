@@ -264,7 +264,8 @@ begin
 end;
 $$;
 
--- Jobs module: jobs in both tenants, made through the real functions as the real roles, so every
+-- Jobs module: jobs in both tenants, made through the real functions for the real people (as the
+-- server door runs them: the server role acting with the person's sign-in), so every
 -- jobs table (trips, jobs, stage history, assignments, custom values, counters, recycle bin) has
 -- rows in both tenants. Tenant A: PD-000001 (a pending lead, Pharmacy delivery has Pending leads
 -- on) and LS-000001 (New), together on one trip, LS dispatch details set to the second field person (a driver),
@@ -276,16 +277,18 @@ declare
   v_job   uuid;
 begin
   perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000003');
-  perform set_config('role', 'authenticated', true);
+  perform set_config('role', 'service_role', true);
   v_entry := public.create_first_entry(jsonb_build_object(
     'branch_id', 'd1b00000-0000-4000-8000-000000000001',
     'workspace_ids', jsonb_build_array('d1a00000-0000-4000-8000-000000000001', 'd1a00000-0000-4000-8000-000000000002'),
     'mobile', '9811100001', 'address_id', 'd1d10000-0000-4000-8000-000000000001',
-    'order_source', 'phone', 'needs_text', 'Fixture request A'));
+    'order_source', 'phone', 'needs_text', 'Fixture request A',
+    -- The seed's demo jobs PD-900001/900002 are open for this customer (duplicate guard, DL-076).
+    'duplicate_reason', 'Fixture: second request'));
   perform set_config('role', 'none', true);
 
   perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000002');
-  perform set_config('role', 'authenticated', true);
+  perform set_config('role', 'service_role', true);
   select (j ->> 'id')::uuid into v_job from jsonb_array_elements(v_entry -> 'jobs') j where (j ->> 'is_pending_lead')::boolean = false;
   perform public.set_job_dispatch(v_job, jsonb_build_object(
     'assigned_staff_id', 'd1c00000-0000-4000-8000-000000000007',
@@ -299,7 +302,7 @@ begin
   perform set_config('role', 'none', true);
 
   perform pg_temp.login_as('e2c00000-0000-4000-8000-000000000001');
-  perform set_config('role', 'authenticated', true);
+  perform set_config('role', 'service_role', true);
   v_entry := public.create_first_entry(jsonb_build_object(
     'branch_id', 'e2b00000-0000-4000-8000-000000000001',
     'workspace_ids', jsonb_build_array('e2a00000-0000-4000-8000-000000000001'),

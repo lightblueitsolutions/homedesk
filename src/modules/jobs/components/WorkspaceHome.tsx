@@ -14,11 +14,13 @@ import {
   type Board,
   type BoardJob,
   type BranchOption,
+  type DuplicateJob,
   type JobsErrorKey,
   type QuickButton,
   type WorkspaceOption,
 } from "../model";
 import { LiveTimer, ServerClock, useServerNow } from "./LiveTimer";
+import { DuplicateWarning } from "./DuplicateWarning";
 import { ErrorList } from "./ErrorList";
 
 export interface WorkspaceHomeActions {
@@ -32,9 +34,10 @@ export interface WorkspaceHomeActions {
     mobile: string | null;
     isNumberPending: boolean;
     customerName: string | null;
+    duplicateReason?: string | null;
   }) => Promise<
     | { ok: true; data: { jobs: Array<{ id: string; job_number: string }> } }
-    | { ok: false; errors: JobsErrorKey[] }
+    | { ok: false; errors: JobsErrorKey[]; duplicates?: DuplicateJob[] }
   >;
 }
 
@@ -394,7 +397,8 @@ function QuickEntryDialog({
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
-  const send = async () => {
+  const [duplicates, setDuplicates] = useState<DuplicateJob[]>([]);
+  const send = async (duplicateReason: string | null = null) => {
     setBusy(true);
     setErrors([]);
     const r = await submit({
@@ -403,10 +407,12 @@ function QuickEntryDialog({
       mobile: numberPending ? null : mobile.replace(/[^\d+]/g, ""),
       isNumberPending: numberPending,
       customerName: name.trim() || null,
+      duplicateReason,
     });
     setBusy(false);
-    if (!r.ok) setErrors(r.errors);
-    else onDone(r.data.jobs[0]?.job_number ?? "");
+    if (r.ok) onDone(r.data.jobs[0]?.job_number ?? "");
+    else if (r.duplicates?.length) setDuplicates(r.duplicates);
+    else setErrors(r.errors);
   };
   return (
     <Dialog
@@ -419,7 +425,11 @@ function QuickEntryDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("jobs.common.close")}
           </Button>
-          <Button variant="primary" disabled={busy} onClick={() => void send()}>
+          <Button
+            variant="primary"
+            disabled={busy || duplicates.length > 0}
+            onClick={() => void send()}
+          >
             {t("jobs.quick.save")}
           </Button>
         </div>
@@ -449,6 +459,14 @@ function QuickEntryDialog({
           </Field>
         )}
         <ErrorList errors={errors} />
+        {duplicates.length ? (
+          <DuplicateWarning
+            duplicates={duplicates}
+            busy={busy}
+            onBack={() => setDuplicates([])}
+            onContinue={(reason) => void send(reason)}
+          />
+        ) : null}
       </div>
     </Dialog>
   );

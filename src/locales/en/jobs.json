@@ -225,9 +225,11 @@
     "defer_invalid": "Give the reason and a call-back date that is not in the past.",
     "dispatch_incomplete": "Choose the staff (or external driver) and the transport first.",
     "driver_required": "Choose the driver.",
+    "duplicate_open_job": "This mobile already has an open job in this workspace from the last 24 hours.",
     "edit_closed": "This job can no longer be changed.",
     "erased": "This item's details were removed and cannot come back.",
     "external_driver_required": "Choose the external driver.",
+    "failed": "Something went wrong. Try again.",
     "field_invalid": "This detail is not part of this workspace.",
     "fields_missing": "Fill the required job details first.",
     "job_ended": "This job is closed.",
@@ -263,7 +265,15 @@
     "verification_not_approved": "Approve the verification first.",
     "verification_required": "This job must pass Verification first.",
     "workspace_invalid": "This branch does not offer that workspace.",
-    "workspace_required": "Switch on at least one workspace.",
-    "failed": "Something went wrong. Try again."
+    "workspace_required": "Switch on at least one workspace."
+  },
+  "duplicate": {
+    "title": "Possible duplicate",
+    "body": "This mobile already has an open job in this workspace from the last 24 hours. Open it to check, or continue with a reason.",
+    "open": "Open {number}",
+    "reason": "Why is this a new job?",
+    "reasonHint": "Kept in the new job's history.",
+    "back": "Go back",
+    "continue": "Continue anyway"
   }
 }

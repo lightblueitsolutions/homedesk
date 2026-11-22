@@ -10,6 +10,7 @@ import {
   CANCEL_REASONS,
   DEFER_REASONS,
   ORDER_SOURCES,
+  duplicatesFrom,
   errorKeysFrom,
   isUuid,
   parseTimeOfDay,
@@ -55,7 +56,12 @@ async function call<T>(
     p_action: action,
     p_args: named,
   });
-  if (error) return refuse<T>(error);
+  if (error) {
+    const duplicates = duplicatesFrom(error);
+    return duplicates
+      ? { ok: false, errors: ["duplicate_open_job"], duplicates }
+      : refuse<T>(error);
+  }
   return { ok: true, data: (data as { data: T }).data };
 }
 
@@ -105,6 +111,8 @@ export interface EntryInput {
   deferReasonText: string | null;
   deferOffer: string | null;
   callBackOn: string | null;
+  /** Given when staff continue past the duplicate warning. */
+  duplicateReason?: string | null;
 }
 
 export type CreatedJobs = {
@@ -159,6 +167,7 @@ export async function createEntry(input: unknown): Promise<JobsResult<CreatedJob
       defer_reason_text: a.isDeferred ? (optStr(a.deferReasonText, 300) ?? null) : null,
       defer_offer: a.isDeferred ? (optStr(a.deferOffer, 300) ?? null) : null,
       call_back_on: a.isDeferred ? (a.callBackOn ?? null) : null,
+      duplicate_reason: optStr(a.duplicateReason, 300) ?? null,
     },
   });
 }
@@ -177,6 +186,7 @@ export async function createQuickEntry(input: unknown): Promise<JobsResult<Creat
     p_mobile: mobile,
     p_is_number_pending: pending,
     p_customer_name: optStr(a.customerName, 120) ?? null,
+    p_duplicate_reason: optStr(a.duplicateReason, 300) ?? null,
   });
 }
 

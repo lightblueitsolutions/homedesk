@@ -20,12 +20,16 @@ select no_plan();
 -- Runs a statement as a user: 'ok', or the rule key the database gave (HINT), else the error code.
 -- Only a HomeDesk rule key counts as a hint: Supabase's Postgres adds its own advice text to a
 -- refused privilege, and that must still read as the error code (42501).
+-- The job change functions are run the way the server door runs them (review S1): by the server
+-- role, acting with the person's sign-in, so every rule still applies to that person. Everything
+-- else (reads, direct table writes) runs as the signed-in user. Test 77 checks the door itself.
 create function pg_temp.try_as(p_user uuid, p_sql text) returns text
 language plpgsql as $$
 declare v_hint text; v_state text;
 begin
   perform pg_temp.login_as(p_user);
-  perform set_config('role', 'authenticated', true);
+  perform set_config('role', case when p_sql ~ '^select public\.(create_first_entry|create_quick_entry|confirm_pending_lead|move_job_stage|decide_verification|cancel_job|decide_cancellation|set_job_dispatch|update_job_request|set_job_mobile|set_job_custom_value|add_job_attachment|restore_recycle_bin_item)\('
+                                  then 'service_role' else 'authenticated' end, true);
   begin
     execute p_sql;
   exception when others then
@@ -44,7 +48,8 @@ language plpgsql as $$
 declare v text;
 begin
   perform pg_temp.login_as(p_user);
-  perform set_config('role', 'authenticated', true);
+  perform set_config('role', case when p_sql ~ '^select public\.(create_first_entry|create_quick_entry|confirm_pending_lead|move_job_stage|decide_verification|cancel_job|decide_cancellation|set_job_dispatch|update_job_request|set_job_mobile|set_job_custom_value|add_job_attachment|restore_recycle_bin_item)\('
+                                  then 'service_role' else 'authenticated' end, true);
   execute p_sql into v;
   perform set_config('role', 'none', true);
   return v;
@@ -98,7 +103,10 @@ select is((select count(*) from public.notifications n join public.jobs j on j.i
 
 select is(pg_temp.try_as(:a_reception, pg_temp.entry(:ws_pd, '9811100055')), 'ok', 'a receptionist records a first entry');
 select is((select count(*) from public.jobs where job_number = 'PD-000002'), 1::bigint, 'job numbers run on per workspace');
-select is(pg_temp.try_as(:a_reception, pg_temp.entry(:ws_pd, '+91 98111 00055')), 'ok', 'the same mobile written another way');
+select is(pg_temp.try_as(:a_reception, pg_temp.entry(:ws_pd, '+91 98111 00055')), 'duplicate_open_job',
+  'the same mobile written another way is found, and warns of the open job (duplicate guard, DL-076)');
+select is(pg_temp.try_as(:a_reception, pg_temp.entry(:ws_pd, '+91 98111 00055', '{"duplicate_reason": "Second order"}')), 'ok',
+  'continued with a reason');
 select is((select count(*) from public.customers where tenant_id = :tenant_a and mobile = '9811100055'), 1::bigint,
   'one customer per mobile: a second entry reuses the customer');
 select is(pg_temp.try_as(:a_verifier, pg_temp.entry(:ws_pd, '9811100056')), 'not_allowed', 'a verifier cannot record first entries');
