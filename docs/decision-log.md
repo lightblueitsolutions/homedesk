@@ -149,110 +149,6 @@ Decision: Only the Owner edits an Owner or a Branch Manager, including their ema
 Decided by: Builder convention, from the PR 3 security review (Playbook 10)
 Tier: C · Affects: staff, roles, activity log, CI · Supersedes: none
 
-## DL-050 · 22 Nov 2026
-
-## DL-040 · 22 Nov 2026
-
-Question: Do customers belong to a branch or to the whole company?
-Decision: To the whole company. There is one customer per mobile number per company (Build Brief 3.6), so a receptionist at any branch finds the existing customer instead of making a duplicate. The same mobile may exist in two companies; they never see each other. A preferred branch is kept as a field, not as a wall. Who sees customers follows "View customers": full sees all; own sees only the customers of their own jobs.
-Decided by: Builder convention (Build Brief 3.6; Phase 1 section 4.6)
-Tier: C · Affects: customers, search, first entry · Supersedes: none
-
-## DL-051 · 22 Nov 2026
-
-Question: What does "merge customers" do?
-Decision: The person picks the record to keep and the duplicate, sees a preview of what moves, and gives a reason. Every record that points at the duplicate (addresses, notes, flags, photos, and any later table that links to a customer, found automatically) moves to the kept record. The duplicate is never deleted: it is marked "merged" with a pointer to the kept record, so an old link or a search by its mobile still lands on the right customer. Repeated flags are closed, the duplicate's default address stops being default, an earlier chain of merges is flattened, and the action is logged. Needs "Merge customers". It cannot be undone from the screen.
-Decided by: Builder convention (Phase 1 section 5.2; Playbook 7 Tier C)
-Tier: C · Affects: customers and every table that links to a customer · Supersedes: none
-
-## DL-052 · 22 Nov 2026
-
-Question: What customer details may the activity log hold?
-Decision: None of the personal ones. Name, mobile, other phone, date of birth, address text, map link, landmark, coordinates, note text and file names are written as [hidden]: the log shows that a field changed, not what it said. A mobile change logs both numbers masked (last four digits only). This keeps the log useful for "who changed what" while anonymising a customer really removes their details.
-Decided by: Builder convention (Playbook 10.1; compliance data)
-Tier: C · Affects: activity log, customers · Supersedes: none
-
-## DL-053 · 22 Nov 2026
-
-Question: What does "anonymise customer" remove?
-Decision: The person types REMOVE and gives a reason; it needs "Anonymise customer". The customer row stays (so jobs and money keep their history) but the name becomes "Removed" plus the company's customer label, and mobile, other phone and date of birth are emptied. Addresses, notes and photo records of that customer and of every record merged into it are erased in place (text emptied, marked erased), and the photo files themselves are deleted from storage. Jobs and money rows are not touched. It cannot be undone.
-Decided by: Builder convention (Phase 1 section 5.2; Playbook 7 Tier C)
-Tier: C · Affects: customers, addresses, notes, photos, storage · Supersedes: none
-
-## DL-054 · 22 Nov 2026
-
-Question: Who can edit and delete customer notes and photos?
-Decision: Anyone who can see the customer adds notes, flags and photos. The author edits a note within 24 hours. The author within 24 hours, or the Owner at any time, deletes a note or photo, with a reason. Deleting is a soft delete (kept for the recycle bin, assumption 01-10). Removing a flag needs "Remove customer flags" and a reason.
-Decided by: Builder convention (Phase 1 section 5.2)
-Tier: B · Affects: notes, photos, flags · Supersedes: none
-
-## DL-055 · 22 Nov 2026
-
-Question: How does "own customers only" work before jobs exist?
-Decision: A database helper lists the customers of the user's own jobs. Until the jobs module replaces it, it returns an empty list, so a user with "View customers: own" sees no customers. That is the safe side; the jobs module fills it in.
-Decided by: Builder convention (module order, Playbook 3.1)
-Tier: C · Affects: customers, jobs · Supersedes: none
-
-## DL-056 · 22 Nov 2026
-
-Question: How does the customer CSV import work?
-Decision: Needs "Import customers". At most 5,000 rows per file. The person maps columns, sees a dry run (new, updated, errors per row) and then imports. Mobiles are cleaned the same way as on screen. A row whose mobile already exists only fills empty fields and adds missing flags; it never overwrites. Bad rows are skipped and can be downloaded as a CSV with the reason. One log entry records the counts.
-Decided by: Builder convention (Phase 1 section 5.2)
-Tier: C · Affects: customers · Supersedes: none
-
-## DL-057 · 22 Nov 2026
-
-Question: Who maintains the list of customer flags?
-Decision: People with "Manage settings", on Customers > Flags. Each flag has a name and a colour tone. Flags are switched off, never deleted.
-Decided by: Builder convention
-Tier: A · Affects: customer flags · Supersedes: none
-
-Question: How do the settings screens get their data?
-Decision: Updated after review. The screens talk to one data door in the browser, which calls the server route /api/settings. That route checks the signed-in person and the permission the table needs (Manage settings, or Manage vehicles and external drivers), accepts only listed tables and columns, takes the company from the sign-in and never from the request, and runs the call as the signed-in person through the database client from the access module, so the database rules check it again. Branch names for the toggle lists are read-only. The in-browser sample is kept only for screen tests and is not reachable on any address. Payment modes are in a separate pull request (money Tier C, Opus thread).
-Decided by: Builder convention; wiring requested by the lead after the PR 6 review
-Tier: C · Affects: src/modules/settings, /api/settings · Supersedes: the earlier sample-data decision
-
-## DL-058 · 22 Nov 2026
-
-Question: Where does an address get its map position when no map link is given?
-Decision: From a shared table of pin code centres (India), readable by every signed-in user and written only by the server. A map link always wins over the pin code centre; the address records which one was used. The full pin code list is loaded by a script, not by the seed.
-Decided by: Builder convention
-Tier: B · Affects: addresses, routes · Supersedes: none
-
-## DL-059 · 22 Nov 2026
-
-Question: When does the first-entry form look up a mobile?
-Decision: As soon as the number is complete (10 digits after removing spaces, +91 and a leading 0). If the number exists, the form shows that customer with flags and addresses and offers "Use this customer"; it never makes a second record. A number that was merged away finds the kept record.
-Decided by: Builder convention (Ibrahim's UX requirement 2)
-Tier: B · Affects: first entry, quick create · Supersedes: none
-
-## DL-060 · 22 Nov 2026
-
-Question: How are short Google Maps links (maps.app.goo.gl) read?
-Decision: On HomeDesk's server only, by following the redirect from an allow-list of Google hosts, without fetching the page. Any other host is refused. The browser never fetches the link.
-Decided by: Builder convention (Playbook 10)
-Tier: B · Affects: addresses · Supersedes: none
-
-## DL-061 · 22 Nov 2026
-
-Question: Is the full India pin code list loaded now?
-Decision: No, deferred. The seed carries a few demo pin codes; an address whose pin code has no centre simply gets no map position until it has a map link. The loader script (Tier B) is written when routes and maps need it. Short map links (maps.app.goo.gl) are expanded by a server route built in the field and tracking module (T7), once sign-in gives a session; the helper is ready in the customers module.
-Decided by: The lead (22 Nov 2026)
-Tier: B · Affects: addresses, routes · Supersedes: none
-
-## DL-062 · 22 Nov 2026
-
-Question: How does the menu use the tenant's customer word, and where does the top bar search go?
-Decision: The app shell takes label values from the staff layout and fills them into menu labels, so the customers group reads "Patients" for a clinic. Until sign-in supplies tenant settings, the neutral sample word is used. The top bar search box opens /search?q= (at most 100 characters).
-Decided by: The lead (22 Nov 2026)
-Tier: A · Affects: app shell, search · Supersedes: none
-
-
-Question: What counts as the same vehicle, and how many templates per event?
-Decision: Vehicle numbers are stored in capitals with single spaces; "KL 07 AB 1234", "kl07-ab1234" count as the same vehicle (unique per company, ignoring spaces and dashes). A workspace can have one switched-on template per automatic event and any number of custom ones. Templates may use only the 16 listed placeholders; unknown or unclosed placeholders are refused by the database.
-Decided by: Builder convention (Phase 1 sections 5.6, 5.7)
-Tier: B · Affects: vehicles, external drivers, message_templates · Supersedes: none
-
 ## DL-022 · 22 Nov 2026
 
 Question: How do HomeDesk usernames sign in to Supabase Auth?
@@ -332,10 +228,10 @@ Tier: C · Affects: policies of the 10 settings tables · Supersedes: none
 
 ## DL-043 · 22 Nov 2026
 
-Question: The settings screens are built before the sign-in module connects the app to the database. How do they get data?
-Decision: Screens talk to one data door (a repository). It has a Supabase version that runs every call as the signed-in user, so the database rules decide, and a small in-browser sample with neutral names used only on development and preview builds. The live (production) address shows a notice instead of sample rows. Connecting is one line in the settings provider once the access module supplies its client. Payment modes are not in this pull request (separate Opus thread, money Tier C).
-Decided by: Builder convention
-Tier: B · Affects: src/modules/settings · Supersedes: none
+Question: How do the settings screens get their data?
+Decision: Updated after review. The screens talk to one data door in the browser, which calls the server route /api/settings. That route checks the signed-in person and the permission the table needs (Manage settings, or Manage vehicles and external drivers), accepts only listed tables and columns, takes the company from the sign-in and never from the request, and runs the call as the signed-in person through the database client from the access module, so the database rules check it again. Branch names for the toggle lists are read-only. The in-browser sample is kept only for screen tests and is not reachable on any address. Payment modes are in a separate pull request (money Tier C, Opus thread).
+Decided by: Builder convention; wiring requested by the lead after the PR 6 review
+Tier: C · Affects: src/modules/settings, /api/settings · Supersedes: the earlier sample-data decision
 
 ## DL-044 · 22 Nov 2026
 
@@ -357,3 +253,94 @@ Question: How are the independent review findings on PR 6 closed?
 Decision: (1) The name Verification is reserved for the Verification stage; an own stage cannot take it, and if one exists from before, switching Verification on renames it "... (own)" and always creates the stage. (2) Updating a vehicle or external driver needs the same branch visibility as reading it (Owner, "See all branches", the creator, or a branch the person can see), so an update with no filter cannot touch rows outside the manager's branches. (3) Places 1 to 9 are reserved: Verification sits at 5, own stages at 10 and above, so nothing of the company's own can come before Verification; New is first, Completed and Cancelled last. (4) A custom field cannot be required before New, Cancelled or a hidden stage. (5) The Quick Entry icon list is neutral (no industry icons). Each fix has a database test that failed before the fix (56_settings_review_fixes.test.sql).
 Decided by: Builder convention, from the PR 6 review
 Tier: C · Affects: workspace_stages, workspace_custom_fields, quick_entry_buttons, vehicles, external_drivers · Supersedes: parts of DL-040, DL-042
+
+## DL-050 · 22 Nov 2026
+
+Question: Do customers belong to a branch or to the whole company?
+Decision: To the whole company. There is one customer per mobile number per company (Build Brief 3.6), so a receptionist at any branch finds the existing customer instead of making a duplicate. The same mobile may exist in two companies; they never see each other. A preferred branch is kept as a field, not as a wall. Who sees customers follows "View customers": full sees all; own sees only the customers of their own jobs.
+Decided by: Builder convention (Build Brief 3.6; Phase 1 section 4.6)
+Tier: C · Affects: customers, search, first entry · Supersedes: none
+
+## DL-051 · 22 Nov 2026
+
+Question: What does "merge customers" do?
+Decision: The person picks the record to keep and the duplicate, sees a preview of what moves, and gives a reason. Every record that points at the duplicate (addresses, notes, flags, photos, and any later table that links to a customer, found automatically) moves to the kept record. The duplicate is never deleted: it is marked "merged" with a pointer to the kept record, so an old link or a search by its mobile still lands on the right customer. Repeated flags are closed, the duplicate's default address stops being default, an earlier chain of merges is flattened, and the action is logged. Needs "Merge customers". It cannot be undone from the screen.
+Decided by: Builder convention (Phase 1 section 5.2; Playbook 7 Tier C)
+Tier: C · Affects: customers and every table that links to a customer · Supersedes: none
+
+## DL-052 · 22 Nov 2026
+
+Question: What customer details may the activity log hold?
+Decision: None of the personal ones. Name, mobile, other phone, date of birth, address text, map link, landmark, coordinates, note text and file names are written as [hidden]: the log shows that a field changed, not what it said. A mobile change logs both numbers masked (last four digits only). This keeps the log useful for "who changed what" while anonymising a customer really removes their details.
+Decided by: Builder convention (Playbook 10.1; compliance data)
+Tier: C · Affects: activity log, customers · Supersedes: none
+
+## DL-053 · 22 Nov 2026
+
+Question: What does "anonymise customer" remove?
+Decision: The person types REMOVE and gives a reason; it needs "Anonymise customer". The customer row stays (so jobs and money keep their history) but the name becomes "Removed" plus the company's customer label, and mobile, other phone and date of birth are emptied. Addresses, notes and photo records of that customer and of every record merged into it are erased in place (text emptied, marked erased), and the photo files themselves are deleted from storage. Jobs and money rows are not touched. It cannot be undone.
+Decided by: Builder convention (Phase 1 section 5.2; Playbook 7 Tier C)
+Tier: C · Affects: customers, addresses, notes, photos, storage · Supersedes: none
+
+## DL-054 · 22 Nov 2026
+
+Question: Who can edit and delete customer notes and photos?
+Decision: Anyone who can see the customer adds notes, flags and photos. The author edits a note within 24 hours. The author within 24 hours, or the Owner at any time, deletes a note or photo, with a reason. Deleting is a soft delete (kept for the recycle bin, assumption 01-10). Removing a flag needs "Remove customer flags" and a reason.
+Decided by: Builder convention (Phase 1 section 5.2)
+Tier: B · Affects: notes, photos, flags · Supersedes: none
+
+## DL-055 · 22 Nov 2026
+
+Question: How does "own customers only" work before jobs exist?
+Decision: A database helper lists the customers of the user's own jobs. Until the jobs module replaces it, it returns an empty list, so a user with "View customers: own" sees no customers. That is the safe side; the jobs module fills it in.
+Decided by: Builder convention (module order, Playbook 3.1)
+Tier: C · Affects: customers, jobs · Supersedes: none
+
+## DL-056 · 22 Nov 2026
+
+Question: How does the customer CSV import work?
+Decision: Needs "Import customers". At most 5,000 rows per file. The person maps columns, sees a dry run (new, updated, errors per row) and then imports. Mobiles are cleaned the same way as on screen. A row whose mobile already exists only fills empty fields and adds missing flags; it never overwrites. Bad rows are skipped and can be downloaded as a CSV with the reason. One log entry records the counts.
+Decided by: Builder convention (Phase 1 section 5.2)
+Tier: C · Affects: customers · Supersedes: none
+
+## DL-057 · 22 Nov 2026
+
+Question: Who maintains the list of customer flags?
+Decision: People with "Manage settings", on Customers > Flags. Each flag has a name and a colour tone. Flags are switched off, never deleted.
+Decided by: Builder convention
+Tier: A · Affects: customer flags · Supersedes: none
+
+## DL-058 · 22 Nov 2026
+
+Question: Where does an address get its map position when no map link is given?
+Decision: From a shared table of pin code centres (India), readable by every signed-in user and written only by the server. A map link always wins over the pin code centre; the address records which one was used. The full pin code list is loaded by a script, not by the seed.
+Decided by: Builder convention
+Tier: B · Affects: addresses, routes · Supersedes: none
+
+## DL-059 · 22 Nov 2026
+
+Question: When does the first-entry form look up a mobile?
+Decision: As soon as the number is complete (10 digits after removing spaces, +91 and a leading 0). If the number exists, the form shows that customer with flags and addresses and offers "Use this customer"; it never makes a second record. A number that was merged away finds the kept record.
+Decided by: Builder convention (Ibrahim's UX requirement 2)
+Tier: B · Affects: first entry, quick create · Supersedes: none
+
+## DL-060 · 22 Nov 2026
+
+Question: How are short Google Maps links (maps.app.goo.gl) read?
+Decision: On HomeDesk's server only, by following the redirect from an allow-list of Google hosts, without fetching the page. Any other host is refused. The browser never fetches the link.
+Decided by: Builder convention (Playbook 10)
+Tier: B · Affects: addresses · Supersedes: none
+
+## DL-061 · 22 Nov 2026
+
+Question: Is the full India pin code list loaded now?
+Decision: No, deferred. The seed carries a few demo pin codes; an address whose pin code has no centre simply gets no map position until it has a map link. The loader script (Tier B) is written when routes and maps need it. Short map links (maps.app.goo.gl) are expanded by a server route built in the field and tracking module (T7), once sign-in gives a session; the helper is ready in the customers module.
+Decided by: The lead (22 Nov 2026)
+Tier: B · Affects: addresses, routes · Supersedes: none
+
+## DL-062 · 22 Nov 2026
+
+Question: How does the menu use the tenant's customer word, and where does the top bar search go?
+Decision: The app shell takes label values from the staff layout and fills them into menu labels, so the customers group reads "Patients" for a clinic. Until sign-in supplies tenant settings, the neutral sample word is used. The top bar search box opens /search?q= (at most 100 characters).
+Decided by: The lead (22 Nov 2026)
+Tier: A · Affects: app shell, search · Supersedes: none
