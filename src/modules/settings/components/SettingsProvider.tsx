@@ -1,31 +1,23 @@
 "use client";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { t } from "@/core/i18n";
-import { createMemorySettingsRepository, sampleSettingsStore } from "../data/memory";
+import { createHttpSettingsRepository } from "../data/http";
 import type { SettingsRepository } from "../data/repository";
 
 const Ctx = createContext<SettingsRepository | null>(null);
 
 /**
- * Gives the screens their data door. Until the sign-in module supplies a real database client,
- * development and preview builds use a neutral in-browser sample; the live site shows a notice.
- * To connect: pass `createSupabaseSettingsRepository(client)` as `repository`.
+ * Gives the screens their data door: the signed-in person's own session, through /api/settings,
+ * so the database rules decide what is read and changed. Tests pass a stand-in as `repository`.
  */
 export function SettingsProvider({
-  devData,
   repository,
   children,
 }: {
-  devData: boolean;
   repository?: SettingsRepository;
   children: ReactNode;
 }) {
-  const repo = useMemo(
-    () => repository ?? (devData ? createMemorySettingsRepository(sampleSettingsStore()) : null),
-    [repository, devData],
-  );
-  if (!repo) return <p className="app-empty">{t("settings.unavailable")}</p>;
+  const repo = useMemo(() => repository ?? createHttpSettingsRepository(), [repository]);
   return <Ctx.Provider value={repo}>{children}</Ctx.Provider>;
 }
 

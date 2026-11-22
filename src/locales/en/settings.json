@@ -1,6 +1,5 @@
 {
   "breadcrumb": "Settings",
-  "unavailable": "Settings are not connected to the database on this address yet.",
   "nav": {
     "group": "Settings",
     "workspaces": "Workspaces",
@@ -35,7 +34,10 @@
     "vehicleNumber": "Enter a vehicle number such as KL 07 AB 1234.",
     "vehicleDuplicate": "A vehicle with this number already exists.",
     "phone": "Enter a phone number with digits only, 6 to 15 digits.",
-    "placeholder": "The message has a placeholder that does not exist or is not closed. Use only the listed ones."
+    "placeholder": "The message has a placeholder that does not exist or is not closed. Use only the listed ones.",
+    "signedOut": "You have been signed out. Sign in again.",
+    "notAllowed": "You do not have permission to do this.",
+    "duplicate": "This already exists. Use a different name or number."
   },
   "colours": {
     "blue": "Blue",
@@ -131,14 +133,9 @@
     "zap": "Lightning",
     "phone": "Phone",
     "truck": "Truck",
-    "pill": "Pill",
-    "syringe": "Syringe",
-    "flask-conical": "Flask",
     "house": "House",
     "package": "Parcel",
     "shopping-bag": "Shopping bag",
-    "stethoscope": "Stethoscope",
-    "heart-pulse": "Heart",
     "clipboard-list": "Clipboard",
     "calendar": "Calendar",
     "clock": "Clock",
@@ -157,7 +154,12 @@
     "gift": "Gift",
     "credit-card": "Card",
     "message-circle": "Message",
-    "shield": "Shield"
+    "shield": "Shield",
+    "tag": "Tag",
+    "flag": "Flag",
+    "camera": "Camera",
+    "key": "Key",
+    "mail": "Mail"
   },
   "transport": {
     "title": "Transport options",

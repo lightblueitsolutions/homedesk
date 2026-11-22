@@ -172,10 +172,10 @@ Tier: C · Affects: policies of the 10 settings tables · Supersedes: none
 
 ## DL-043 · 22 Nov 2026
 
-Question: The settings screens are built before the sign-in module connects the app to the database. How do they get data?
-Decision: Screens talk to one data door (a repository). It has a Supabase version that runs every call as the signed-in user, so the database rules decide, and a small in-browser sample with neutral names used only on development and preview builds. The live (production) address shows a notice instead of sample rows. Connecting is one line in the settings provider once the access module supplies its client. Payment modes are not in this pull request (separate Opus thread, money Tier C).
-Decided by: Builder convention
-Tier: B · Affects: src/modules/settings · Supersedes: none
+Question: How do the settings screens get their data?
+Decision: Updated after review. The screens talk to one data door in the browser, which calls the server route /api/settings. That route checks the signed-in person and the permission the table needs (Manage settings, or Manage vehicles and external drivers), accepts only listed tables and columns, takes the company from the sign-in and never from the request, and runs the call as the signed-in person through the database client from the access module, so the database rules check it again. Branch names for the toggle lists are read-only. The in-browser sample is kept only for screen tests and is not reachable on any address. Payment modes are in a separate pull request (money Tier C, Opus thread).
+Decided by: Builder convention; wiring requested by the lead after the PR 6 review
+Tier: C · Affects: src/modules/settings, /api/settings · Supersedes: the earlier sample-data decision
 
 ## DL-044 · 22 Nov 2026
 
@@ -190,6 +190,7 @@ Question: What counts as the same vehicle, and how many templates per event?
 Decision: Vehicle numbers are stored in capitals with single spaces; "KL 07 AB 1234", "kl07-ab1234" count as the same vehicle (unique per company, ignoring spaces and dashes). A workspace can have one switched-on template per automatic event and any number of custom ones. Templates may use only the 16 listed placeholders; unknown or unclosed placeholders are refused by the database.
 Decided by: Builder convention (Phase 1 sections 5.6, 5.7)
 Tier: B · Affects: vehicles, external drivers, message_templates · Supersedes: none
+
 ## DL-022 · 22 Nov 2026
 
 Question: How do HomeDesk usernames sign in to Supabase Auth?
@@ -245,3 +246,10 @@ Question: Which email provider sends sign-in codes?
 Decision: Resend, free plan. HomeDesk uses it as soon as RESEND_API_KEY and EMAIL_FROM exist in the hosting settings (Vercel), and sends nothing until then. EMAIL_PROVIDER=none switches it off without removing the key. The key lives only in Vercel's settings, never in git or chat. Setup steps and setting names: docs/email-setup.md. Watch the free plan's daily limit if companies move many staff to email codes.
 Decided by: Ibrahim (via the lead, 22 Nov 2026)
 Tier: B · Affects: login, email, hosting settings · Supersedes: DL-027 (provider choice only; the interface stays)
+
+## DL-046 · 22 Nov 2026
+
+Question: How are the independent review findings on PR 6 closed?
+Decision: (1) The name Verification is reserved for the Verification stage; an own stage cannot take it, and if one exists from before, switching Verification on renames it "... (own)" and always creates the stage. (2) Updating a vehicle or external driver needs the same branch visibility as reading it (Owner, "See all branches", the creator, or a branch the person can see), so an update with no filter cannot touch rows outside the manager's branches. (3) Places 1 to 9 are reserved: Verification sits at 5, own stages at 10 and above, so nothing of the company's own can come before Verification; New is first, Completed and Cancelled last. (4) A custom field cannot be required before New, Cancelled or a hidden stage. (5) The Quick Entry icon list is neutral (no industry icons). Each fix has a database test that failed before the fix (56_settings_review_fixes.test.sql).
+Decided by: Builder convention, from the PR 6 review
+Tier: C · Affects: workspace_stages, workspace_custom_fields, quick_entry_buttons, vehicles, external_drivers · Supersedes: parts of DL-040, DL-042

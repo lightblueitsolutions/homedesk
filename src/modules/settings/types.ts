@@ -17,14 +17,9 @@ export const quickEntryIcons = [
   "zap",
   "phone",
   "truck",
-  "pill",
-  "syringe",
-  "flask-conical",
-  "house",
   "package",
   "shopping-bag",
-  "stethoscope",
-  "heart-pulse",
+  "house",
   "clipboard-list",
   "calendar",
   "clock",
@@ -44,6 +39,11 @@ export const quickEntryIcons = [
   "credit-card",
   "message-circle",
   "shield",
+  "tag",
+  "flag",
+  "camera",
+  "key",
+  "mail",
 ] as const;
 
 export const customFieldTypes = [
