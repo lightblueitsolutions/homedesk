@@ -2,7 +2,7 @@
 -- Tier C (schema, compliance data). See docs/tier-c/p1-m2-customers.md.
 --
 -- Owned by the customers module: pincode_centres, flag_types, customers, customer_addresses,
--- customer_notes, customer_flags, attachments.
+-- customer_notes, customer_flags, attachments, file_removals.
 --
 -- Rules carried by the structure (Build Brief 3.6, Phase 1 section 6.4):
 --   one customer per mobile per tenant (unique (tenant_id, mobile));
@@ -267,6 +267,45 @@ comment on table public.attachments is
   'served only through short-lived signed links. Soft-deleted to the recycle bin; erased on anonymise.';
 
 -- ---------------------------------------------------------------------------
+-- file_removals: stored files that must be deleted from the bucket (a customer's photos when their
+-- personal details are removed). Written in the same database change as the erase, so a removal
+-- can never be forgotten; the server deletes the file, the database confirms it is really gone,
+-- and anything not yet gone stays visible with its last error and is tried again (DL-053).
+-- ---------------------------------------------------------------------------
+
+create table public.file_removals (
+  id              uuid primary key default gen_random_uuid(),
+  tenant_id       uuid not null references public.tenants (id) on delete restrict,
+  attachment_id   uuid not null,
+  customer_id     uuid not null,
+  bucket          text not null default 'attachments' check (bucket in ('attachments')),
+  storage_path    text not null check (char_length(storage_path) between 10 and 400),
+  status          text not null default 'pending' check (status in ('pending', 'failed', 'removed')),
+  attempts        integer not null default 0 check (attempts >= 0),
+  last_error      text check (char_length(last_error) <= 300),
+  last_attempt_at timestamptz,
+  removed_at      timestamptz,
+  created_at      timestamptz not null default now(),
+  created_by      uuid,
+  updated_at      timestamptz,
+  unique (tenant_id, id),
+  unique (bucket, storage_path),
+  foreign key (tenant_id, attachment_id) references public.attachments (tenant_id, id) on delete restrict,
+  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id) on delete restrict,
+  foreign key (tenant_id, created_by) references public.staff_profiles (tenant_id, id) on delete restrict,
+  check ((status = 'removed') = (removed_at is not null))
+);
+
+create index file_removals_open_idx on public.file_removals (tenant_id, status) where status <> 'removed';
+create index file_removals_attachment_idx on public.file_removals (tenant_id, attachment_id);
+create index file_removals_customer_idx on public.file_removals (tenant_id, customer_id);
+create index file_removals_created_by_idx on public.file_removals (tenant_id, created_by);
+
+comment on table public.file_removals is
+  'Files to delete from storage (anonymise). Rows are added by the database, confirmed only when the '
+  'file is really gone, and retried until then; failures stay visible.';
+
+-- ---------------------------------------------------------------------------
 -- Row defaults (created_at, created_by, frozen tenant_id) and the activity log.
 -- Personal details are never written into the activity log, which can never be changed: the log
 -- shows that the field changed, with the value as [hidden] (DL-052). Otherwise an anonymised
@@ -285,16 +324,20 @@ create trigger customer_flags_row_defaults before insert or update on public.cus
   for each row execute function app.tg_row_defaults();
 create trigger attachments_row_defaults before insert or update on public.attachments
   for each row execute function app.tg_row_defaults();
+create trigger file_removals_row_defaults before insert or update on public.file_removals
+  for each row execute function app.tg_row_defaults();
 
 create trigger flag_types_activity after insert or update on public.flag_types
   for each row execute function app.tg_activity_log('customers.flag_type');
 create trigger customers_activity after insert or update on public.customers
   for each row execute function app.tg_activity_log('customers.customer', 'name,mobile,alternate_phone,date_of_birth');
 create trigger customer_addresses_activity after insert or update on public.customer_addresses
-  for each row execute function app.tg_activity_log('customers.address', 'address_text,map_link,landmark,label_text,latitude,longitude');
+  for each row execute function app.tg_activity_log('customers.address', 'address_text,map_link,landmark,label_text,pin_code,latitude,longitude');
 create trigger customer_notes_activity after insert or update on public.customer_notes
   for each row execute function app.tg_activity_log('customers.note', 'body');
 create trigger customer_flags_activity after insert or update on public.customer_flags
   for each row execute function app.tg_activity_log('customers.flag');
 create trigger attachments_activity after insert or update on public.attachments
   for each row execute function app.tg_activity_log('customers.attachment', 'file_name,storage_path');
+create trigger file_removals_activity after insert or update on public.file_removals
+  for each row execute function app.tg_activity_log('customers.file_removal', 'storage_path,last_error');

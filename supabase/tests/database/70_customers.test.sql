@@ -280,7 +280,7 @@ select is((select count(*) from public.attachments where customer_id = :c1 and (
   0::bigint, 'photo records are erased');
 select is((select name || '/' || coalesce(mobile, '-') from public.customers where id = :c2), 'Removed Patient/-',
   'a record merged into the removed customer earlier is cleared too');
-select is(app.customer_reference_counts(:tenant_a, :c1), (select counts from before_anon),
+select is(app.customer_reference_counts(:tenant_a, :c1) - 'file_removals', (select counts - 'file_removals' from before_anon),
   'every record linked to the customer is kept (jobs and money stay)');
 select is(pg_temp.try_as(:a_owner, $$update public.customer_addresses set address_text = 'Back'
   where customer_id = 'd1d00000-0000-4000-8000-000000000001'$$), '42501', 'erased addresses cannot be filled in again');
