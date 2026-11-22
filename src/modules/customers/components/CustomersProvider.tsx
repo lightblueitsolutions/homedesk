@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { t } from "@/core/i18n";
-import { createMemoryCustomersRepository, sampleCustomersStore } from "../data/memory";
+import { createHttpCustomersRepository } from "../data/http";
 import type { CustomersRepository } from "../data/repository";
 import type { Viewer } from "../types";
 import { customerLabelVars, sampleCustomerLabel } from "../lib/label";
@@ -32,29 +32,22 @@ export const sampleViewer: Viewer = {
 };
 
 /**
- * Gives the customer screens their data door and the viewer. Until the sign-in module supplies a
- * real database client, development and preview builds use a neutral in-browser sample; the live
- * site shows a notice. To connect: pass `createSupabaseCustomersRepository(client, tenantId)` as
- * `repository` and the signed-in viewer as `viewer`.
+ * Gives the customer screens their data door and the viewer. The door is the signed-in person's
+ * own session, through /api/customers, so the database rules decide what is read and changed. The
+ * viewer comes from the server (permissions, the company's customer word). Tests pass a stand-in
+ * repository (the in-memory sample).
  */
 export function CustomersProvider({
-  devData,
   repository,
   viewer,
   children,
 }: {
-  devData: boolean;
   repository?: CustomersRepository;
-  viewer?: Viewer;
+  viewer: Viewer;
   children: ReactNode;
 }) {
-  const repo = useMemo(
-    () => repository ?? (devData ? createMemoryCustomersRepository(sampleCustomersStore()) : null),
-    [repository, devData],
-  );
-  const v = viewer ?? (devData ? sampleViewer : null);
-  if (!repo || !v) return <p className="app-empty">{t("customers.unavailable")}</p>;
-  return <CustomersCtx.Provider value={{ repo, viewer: v }}>{children}</CustomersCtx.Provider>;
+  const repo = useMemo(() => repository ?? createHttpCustomersRepository(), [repository]);
+  return <CustomersCtx.Provider value={{ repo, viewer }}>{children}</CustomersCtx.Provider>;
 }
 
 export function useCustomers(): Ctx {

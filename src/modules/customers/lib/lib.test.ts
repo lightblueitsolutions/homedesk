@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { formatPhone, isCompleteMobile, maskPhone, normalisePhone } from "./phone";
-import { coordsFromMapLink, expandShortMapLink, isShortMapLink } from "./mapLink";
+import { coordsFromMapLink, expandShortMapLink, isMapLink, isShortMapLink } from "./mapLink";
 import {
+  esc,
   buildErrorCsv,
   guessMapping,
   missingRequired,
@@ -57,17 +58,43 @@ describe("map links", () => {
     const good = vi.fn(async () => ({
       headers: new Headers({ location: "https://maps.google.com/?q=10.1,76.2" }),
     })) as unknown as typeof fetch;
-    expect(await expandShortMapLink("https://maps.app.goo.gl/abc", good)).toEqual({
-      latitude: 10.1,
-      longitude: 76.2,
-    });
+    expect(await expandShortMapLink("https://maps.app.goo.gl/abc", good)).toBe(
+      "https://maps.google.com/?q=10.1,76.2",
+    );
     const bad = vi.fn(async () => ({
       headers: new Headers({ location: "http://169.254.169.254/latest" }),
     })) as unknown as typeof fetch;
     expect(await expandShortMapLink("https://maps.app.goo.gl/abc", bad)).toBeNull();
     const notShort = vi.fn() as unknown as typeof fetch;
-    await expandShortMapLink("https://evil.example/?q=1,2", notShort);
+    expect(await expandShortMapLink("https://evil.example/?q=1,2", notShort)).toBeNull();
     expect(notShort).not.toHaveBeenCalled();
+    const offline = vi.fn(async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+    expect(await expandShortMapLink("https://maps.app.goo.gl/abc", offline)).toBeNull();
+  });
+  it("accepts Google Maps hosts only, the same rule as the database (S4)", () => {
+    expect(isMapLink("https://www.google.com/maps/place/x/@9.98,76.28,17z")).toBe(true);
+    expect(isMapLink("https://maps.google.co.in/?q=9.98,76.28")).toBe(true);
+    expect(isMapLink("https://goo.gl/maps/abc")).toBe(true);
+    expect(isMapLink("https://evil.example/maps?q=9.98,76.28")).toBe(false);
+    expect(isMapLink("https://google.com.evil.example/maps")).toBe(false);
+    expect(isMapLink("https://www.google.com/search?q=x")).toBe(false);
+    expect(isMapLink("javascript:alert(1)")).toBe(false);
+  });
+});
+
+describe("CSV cells (S7)", () => {
+  it("never lets a spreadsheet run a cell as a formula", () => {
+    expect(esc('=HYPERLINK("http://x.example","Click")')).toBe(
+      '"\'=HYPERLINK(""http://x.example"",""Click"")"',
+    );
+    expect(esc("@SUM(1)")).toBe("'@SUM(1)");
+    expect(esc("+1")).toBe("'+1");
+    expect(esc("-2")).toBe("'-2");
+    expect(esc("\tx")).toBe("'\tx");
+    expect(esc("Anita")).toBe("Anita");
+    expect(esc("Rao, Anil")).toBe('"Rao, Anil"');
   });
 });
 

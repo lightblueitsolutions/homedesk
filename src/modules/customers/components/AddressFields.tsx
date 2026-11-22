@@ -1,5 +1,6 @@
 "use client";
 
+import { isMapLink } from "../lib/mapLink";
 import { Input } from "@/core/ui";
 import { Field } from "./Field";
 import { useLabelled } from "./CustomersProvider";
@@ -116,7 +117,7 @@ export function addressProblems(
   if (!required && !any) return p;
   if (!a.address_text.trim()) p.address_text = "customers.address.errors.text";
   if (!/^[1-9][0-9]{5}$/.test(a.pin_code)) p.pin_code = "customers.address.errors.pin";
-  if (a.map_link?.trim() && !/^https?:\/\//i.test(a.map_link.trim()))
+  if (a.map_link?.trim() && !isMapLink(a.map_link.trim()))
     p.map_link = "customers.address.errors.link";
   return p;
 }

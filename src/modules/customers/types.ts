@@ -195,6 +195,19 @@ export interface ImportResult {
 export interface MergePreview {
   moves: Record<string, number>;
   kept_has: Record<string, number>;
+  /** Money and other records that never change: they stay on the old record and are counted
+   * for the kept one through the "merged into" link (DL-063). */
+  stays_linked?: Record<string, number>;
+}
+
+/** A stored file still waiting to be deleted after a customer's details were removed (DL-053). */
+export interface FileRemoval {
+  id: string;
+  customer_id: string;
+  status: "pending" | "failed";
+  attempts: number;
+  last_error: string | null;
+  last_attempt_at: string | null;
 }
 
 export interface BranchOption {

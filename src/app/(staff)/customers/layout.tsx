@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
+import { requireStaff } from "@/core/auth/access";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
+import { customersViewer } from "@/modules/customers/server/viewer";
 import "@/modules/customers/components/customers.css";
 
-// Development and preview builds use a neutral sample until the database client is connected;
-// the live (production) site shows a notice instead of sample rows. Read on the server per request.
 export const dynamic = "force-dynamic";
 
-export default function CustomersLayout({ children }: { children: ReactNode }) {
-  const devData = process.env.VERCEL_ENV !== "production";
-  return <CustomersProvider devData={devData}>{children}</CustomersProvider>;
+export default async function CustomersLayout({ children }: { children: ReactNode }) {
+  const me = await requireStaff("customers.view");
+  return <CustomersProvider viewer={await customersViewer(me)}>{children}</CustomersProvider>;
 }

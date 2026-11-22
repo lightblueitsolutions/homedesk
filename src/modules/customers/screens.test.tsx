@@ -37,7 +37,7 @@ function wrap(ui: React.ReactNode, viewer: Viewer = sampleViewer) {
   return {
     store,
     ...render(
-      <CustomersProvider devData repository={repo} viewer={viewer}>
+      <CustomersProvider repository={repo} viewer={viewer}>
         {ui}
       </CustomersProvider>,
     ),
@@ -45,13 +45,45 @@ function wrap(ui: React.ReactNode, viewer: Viewer = sampleViewer) {
 }
 
 describe("customer screens", () => {
-  it("show a notice instead of sample data on the live site", () => {
+  it("use the signed-in person's own session through /api/customers, never sample data", async () => {
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ rows: [] }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      render(
+        <CustomersProvider viewer={sampleViewer}>
+          <CustomerDirectory />
+        </CustomersProvider>,
+      );
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(3));
+      const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>;
+      expect(calls.every(([url]) => url === "/api/customers")).toBe(true);
+      expect(calls.map(([, init]) => JSON.parse(String(init.body)).op)).toContain("find");
+      expect(screen.queryByText("Anita")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("after removing details, files still waiting in storage stay visible with Try again (B1)", async () => {
+    const store = sampleCustomersStore();
+    store.storageDown = true;
+    const repo = createMemoryCustomersRepository(store);
+    const photo = new File(["x"], "Anita prescription.jpg", { type: "image/jpeg" });
+    await repo.addPhoto(C1, photo);
+    await repo.anonymise(C1, "Asked to be forgotten", "REMOVE");
     render(
-      <CustomersProvider devData={false}>
-        <CustomerDirectory />
+      <CustomersProvider repository={repo} viewer={sampleViewer}>
+        <Customer360 id={C1} />
       </CustomersProvider>,
     );
-    expect(screen.getByText(/not connected yet/)).toBeTruthy();
+    expect(await screen.findByText(/still waiting to be deleted/)).toBeTruthy();
+    expect(screen.getByText(/Storage did not answer/)).toBeTruthy();
+    store.storageDown = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again now" }));
+    await waitFor(() => expect(screen.queryByText(/still waiting to be deleted/)).toBeNull());
   });
 
   it("directory: uses the tenant's label, searches by mobile, and has no tick-boxes", async () => {

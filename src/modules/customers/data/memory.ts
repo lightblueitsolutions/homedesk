@@ -9,6 +9,7 @@ import {
   type BranchOption,
   type Customer,
   type CustomerFlag,
+  type FileRemoval,
   type CustomerListRow,
   type FlagType,
   type Note,
@@ -32,6 +33,10 @@ export interface MemoryStore {
   attachments: Attachment[];
   pincodes: Record<string, { latitude: number; longitude: number }>;
   files: Record<string, string>;
+  /** Files still waiting to be deleted after a removal. */
+  removals: FileRemoval[];
+  /** Test switch: storage refuses deletions, so removals stay waiting. */
+  storageDown?: boolean;
 }
 
 let seq = 0;
@@ -149,6 +154,7 @@ export function sampleCustomersStore(): MemoryStore {
       "682024": { latitude: 10.0281, longitude: 76.3086 },
     },
     files: {},
+    removals: [],
   };
 }
 
@@ -449,7 +455,7 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
         file_name: file.name,
         mime_type: file.type,
         size_bytes: file.size,
-        storage_path: `sample/customers/${cid}/${file.name}`,
+        storage_path: `sample/customers/${cid}/${id()}.${file.type.split("/")[1] ?? "bin"}`,
         created_at: now(),
         created_by: s.staffId,
         deleted_at: null,
@@ -565,9 +571,18 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
         (n) => ids.includes(n.customer_id) && Object.assign(n, { body: "", erased_at: now() }),
       );
       s.attachments.forEach((a) => {
-        if (!ids.includes(a.customer_id)) return;
+        if (!ids.includes(a.customer_id) || a.erased_at) return;
         Object.assign(a, { file_name: null, erased_at: now() });
-        delete s.files[a.id];
+        if (s.storageDown)
+          s.removals.push({
+            id: id(),
+            customer_id: a.customer_id,
+            status: "pending",
+            attempts: 1,
+            last_error: "Storage did not answer.",
+            last_attempt_at: now(),
+          });
+        else delete s.files[a.id];
       });
       s.customers.forEach((c) => {
         if (!ids.includes(c.id)) return;
@@ -580,6 +595,30 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
         });
         if (c.id === cid) c.status = "anonymised";
       });
+    },
+    async fileRemovals(cid) {
+      const ids = new Set(
+        s.customers
+          .filter((c) => c.id === cid || c.merged_into_customer_id === cid)
+          .map((c) => c.id),
+      );
+      return s.removals.filter((r) => ids.has(r.customer_id)).map((r) => ({ ...r }));
+    },
+    async retryFileRemovals(cid) {
+      const ids = new Set(
+        s.customers
+          .filter((c) => c.id === cid || c.merged_into_customer_id === cid)
+          .map((c) => c.id),
+      );
+      if (!s.storageDown) s.removals = s.removals.filter((r) => !ids.has(r.customer_id));
+      else
+        s.removals.forEach((r) => {
+          if (!ids.has(r.customer_id)) return;
+          r.attempts += 1;
+          r.last_attempt_at = now();
+          if (r.attempts >= 5) r.status = "failed";
+        });
+      return this.fileRemovals(cid);
     },
     async importRows(rows, dryRun) {
       if (rows.length > 5000) throw err("A file can have at most 5,000 rows.", "22023");

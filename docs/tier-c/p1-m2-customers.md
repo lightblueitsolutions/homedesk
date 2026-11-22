@@ -1,7 +1,8 @@
 # P1-M2 Tier C review cards: customers
 
 Draft cards from the customers thread (T5), for the lead's P1-M2 review pack. Pull request: see the customers PR (based on the core schema branch, PR 3). Not merged.
-Card ids TC-P1M2-01 to 06 (the settings thread uses 11 to 13).
+Card ids TC-P1M2-01 to 07 (the settings thread uses 11 to 13).
+Updated 22 Nov 2026 after the independent review: 1 blocker and 8 should-fix items fixed, each with a test that failed first (DL-052, DL-053, DL-060, DL-063 to DL-065). The screens now run on the real database as the signed-in person.
 
 ```
 TC-P1M2-01  ·  Customer records
@@ -24,13 +25,17 @@ How we guard against it
 - The database refuses a second customer with the same mobile in a company.
   Numbers are cleaned first (+91, spaces, leading 0), on screen and in the
   database, so "098111 00001" and "9811100001" are the same person.
+- The database also checks the number's format by the company's country
+  (India: 10 digits starting 6 to 9), so a typo cannot become a second
+  customer (DL-064).
 - Nothing can be deleted. Notes, addresses and photos are soft deleted with
   a reason; flags are closed, not removed.
-- Name, mobile, address, notes and file names are written to the log as
-  [hidden]: you see who changed what, not the value (DL-052).
+- Name, mobile, address, pin code, notes and file names are written to the
+  log as [hidden]: you see who changed what, not the value (DL-052).
 
 Tested
-92 customer database tests pass (part of 1,136 in total).
+150 customer database tests pass (92 first, 58 from the review), part of
+1,777 in total. Route tests run on a real local Supabase with storage.
 
 Can it be undone?
 Yes, with effort: new tables; nothing is live yet.
@@ -60,13 +65,17 @@ How we guard against it
 - The database checks the company on every read and write, and every link
   between records also checks the company.
 - The file store checks the company folder and that the user may see that
-  customer. No public links.
+  customer. No public links. A file can be uploaded only after its record
+  was added by the same person, and never for a removed customer.
+- A rule never answers about another company's customer, not even in an
+  error message: the separation rule answers first.
 - Until jobs exist, "own" sees no customers at all (safe side, DL-055).
 
 Tested
 The two-company tests probe every new table: company A cannot read, add,
 change or move company B's rows, the same mobile can exist in both
-companies, and A cannot read or upload B's files.
+companies, and A cannot read or upload B's files. The same is checked
+through the screens' own route, signed in as each company.
 
 Can it be undone?
 Yes: rules can be tightened by a later migration.
@@ -97,13 +106,18 @@ How we guard against it
 - The duplicate is never deleted; it is marked "merged" and points at the
   kept record. Searching its old mobile lands on the kept record.
 - Every table that links to a customer is found automatically, so tables
-  added later (jobs, invoices) are moved too.
+  added later (jobs) are moved too.
+- Money rows are never changed: they stay on the record they were written
+  for, and the kept customer's totals follow the "merged into" link. The
+  preview lists them (DL-063).
 - Each merge is logged with who, when and why.
 
 Tested
 Merge moves addresses, notes, flags and photos, closes repeated flags,
 keeps one default address, flattens earlier merges, refuses merging into
-itself or across companies, and is refused without the permission.
+itself or across companies, and is refused without the permission. With a
+test payment table that refuses changes, merge still works and the payment
+is counted for the kept customer.
 
 Can it be undone?
 No, not from the screen. The log keeps what moved, so support could
@@ -156,24 +170,33 @@ What changes
 When a customer asks to be forgotten, a person with "Anonymise customer"
 types REMOVE and gives a reason. The name becomes "Removed Patient" (the
 company's own label), mobile, other phone and date of birth are emptied,
-addresses, notes and photo records are erased in place, and photo files
-are deleted from storage. This also covers records merged into them
-(DL-053).
+and addresses, notes and photo records are erased in place. In the same
+step every stored photo is put on a removal list; HomeDesk's server
+deletes the files straight away, and a file counts as removed only when
+storage really no longer has it. This also covers records merged into
+them (DL-053).
 
 What could go wrong
 - The wrong customer is wiped.
 - Jobs and money history break.
 - Details survive somewhere (log, old merged record, photo file).
+- A photo file stays in storage because the deletion failed quietly.
 How we guard against it
 - Typing REMOVE plus a reason; refused without the permission.
 - The customer row stays, so jobs and payments keep their history.
-- The log never held the details (DL-052); merged records and files are
-  cleared too.
+- The log never held the details (DL-052), not even the pin code; merged
+  records are cleared too. Stored files never carry the original file name.
+- A file not yet deleted stays on the customer page with the last error and
+  "Try again", and is tried again every night; after 5 tries it shows as
+  failed. Nobody can mark it removed by hand.
 
 Tested
-Anonymise clears every detail, erases children of merged records, returns
-the files to delete, refuses without permission, without REMOVE, and
-across companies, and the record can no longer be edited.
+Anonymise clears every detail, erases children of merged records, refuses
+without permission, without REMOVE, and across companies, and the record can
+no longer be edited. On a real local Supabase with storage: a photo is
+uploaded, the customer is removed, and the file is gone from storage. A
+failed deletion stays waiting and visible; a receptionist cannot delete
+files; the Owner can delete only files on the removal list.
 
 Can it be undone?
 No. That is the point.
@@ -203,6 +226,8 @@ What could go wrong
 How we guard against it
 - An existing customer is only filled in where empty; nothing is overwritten.
 - Bad rows are skipped and listed with the reason, downloadable as a CSV.
+  A cell that a spreadsheet would run as a formula is written with a
+  leading apostrophe, so opening the file never runs anything.
 - More than 5,000 rows is refused. The dry run changes nothing.
 - Seed data is invented and safe to run twice.
 
@@ -218,4 +243,47 @@ Approve.
 
 Try it
 Customers > Import.
+```
+
+```
+TC-P1M2-07  ·  Customer screens on the real database, and the nightly file clean-up
+Phase list item: Phase 1, items 5 and 6
+Area: Server route, storage, scheduled job
+
+What changes
+The customer screens now work on the real database as the signed-in person,
+through one server door (/api/customers) that checks the permission for
+each action before the database checks it again (DL-065). Photos upload
+straight to storage through a one-time link made after the file record.
+A nightly job (03:00 AM India time) retries any stored file still waiting
+to be deleted after a removal. Short Google Maps links are opened on the
+server when an address is saved (DL-060).
+
+What could go wrong
+- Someone calls the door directly to do what their screen does not offer.
+- Someone calls the nightly job to delete files.
+- A short link is used to make the server visit another website.
+How we guard against it
+- The door accepts only a fixed list of actions and fields; anything else,
+  including company, status or merge fields, is refused. The database
+  checks every action again as the person.
+- The nightly job needs a secret that only Vercel's scheduler sends, and it
+  deletes only files on the removal list.
+- The server follows short links only between Google Maps hosts, never
+  reads a page, and gives up after 5 hops or 5 seconds.
+
+Tested
+Route tests signed in as each role and company (separation, permissions,
+phone and map link rules, a photo uploaded and then really deleted), plus
+12 unit tests of the door and the server code.
+
+Can it be undone?
+Yes: code only.
+
+Recommendation
+Approve. Before release, CRON_SECRET must be set in Vercel (a random value,
+never in git) for the nightly job to run.
+
+Try it
+Customers > Directory on the preview, signed in.
 ```
