@@ -1,0 +1,67 @@
+{
+  "screen": {
+    "title": "Payment modes",
+    "breadcrumb": "Settings",
+    "intro": "How customers pay. Only cash-like modes count as cash in hand and go through cash handover.",
+    "add": "Add payment mode",
+    "empty": "No payment modes yet."
+  },
+  "builtIn": {
+    "cash": "Cash",
+    "upi": "UPI",
+    "card": "Card",
+    "loyalty_points": "Loyalty Points",
+    "pay_later": "Pay Later"
+  },
+  "badge": {
+    "builtIn": "Built in",
+    "cashLike": "Cash-like",
+    "inUse": "Has payments",
+    "off": "Switched off",
+    "later": "Available in a later update"
+  },
+  "field": {
+    "active": "Active",
+    "activeHint": "Staff can choose this mode when recording a payment.",
+    "cashLike": "Cash-like",
+    "cashLikeHint": "Counts as cash in hand until handed over.",
+    "cashLikeFixedBuiltIn": "Fixed for built-in modes.",
+    "cashLikeFixedUsed": "Fixed because this mode has payments.",
+    "lockedHint": "Available in a later update.",
+    "name": "Name",
+    "nameHint": "Up to 40 characters, for example Cheque or Bank transfer.",
+    "reason": "Reason",
+    "reasonHint": "Why this mode is being deleted. Saved in the activity log."
+  },
+  "action": {
+    "rename": "Rename",
+    "renameOf": "Rename {name}",
+    "delete": "Delete",
+    "deleteOf": "Delete {name}",
+    "cancel": "Cancel",
+    "save": "Save",
+    "addConfirm": "Add mode",
+    "deleteConfirm": "Delete mode"
+  },
+  "dialog": {
+    "addTitle": "Add payment mode",
+    "renameTitle": "Rename payment mode",
+    "deleteTitle": "Delete payment mode",
+    "deleteBody": "{name} has never been used on a payment, so it can be deleted. This cannot be undone. To keep it for later, switch it off instead."
+  },
+  "error": {
+    "notAllowed": "You do not have permission to change payment modes.",
+    "invalid": "That change is not allowed.",
+    "notFound": "This payment mode no longer exists. Refresh the page.",
+    "nameRequired": "Enter a name.",
+    "nameTooLong": "Use 40 characters or fewer.",
+    "nameTaken": "Another payment mode already has this name.",
+    "locked": "This payment mode is available in a later update.",
+    "builtInFixed": "Built-in payment modes keep their name and cash-like setting.",
+    "usedCashLikeFixed": "This mode has payments, so its cash-like setting cannot change. Add a new mode instead.",
+    "cannotDelete": "Built-in modes and modes with payments cannot be deleted. Switch it off instead.",
+    "reasonRequired": "Give a reason of 3 to 500 characters.",
+    "failed": "Could not save. Check your connection and try again."
+  },
+  "saved": "Saved."
+}

@@ -1,0 +1,77 @@
+/* Payment modes settings. One column of rows; each row wraps instead of scrolling sideways. */
+.pm-screen {
+  max-width: 960px;
+}
+.pm-intro {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+.pm-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+.pm-notice[data-tone="error"] {
+  background: var(--danger-soft);
+}
+.pm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pm-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.pm-row:first-child {
+  border-top: 0;
+}
+.pm-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pm-row__name {
+  font-weight: 600;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.pm-row__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.pm-row__controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-3) var(--space-6);
+  min-width: 0;
+}
+.pm-control {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.pm-control__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-secondary);
+}
+.pm-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.pm-form {
+  display: grid;
+  gap: var(--space-4);
+}
