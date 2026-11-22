@@ -1,0 +1,318 @@
+{
+  "nav": {
+    "group": "{plural}",
+    "directory": "Directory",
+    "import": "Import",
+    "flags": "Flags"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "edit": "Edit",
+    "delete": "Delete",
+    "back": "Back",
+    "none": "None",
+    "loading": "Loading…",
+    "reason": "Reason",
+    "reasonHint": "At least 3 characters. Kept in the activity log."
+  },
+  "errors": {
+    "notAllowed": "You do not have permission for this.",
+    "notFound": "{label} not found.",
+    "generic": "Something went wrong. Please try again.",
+    "network": "Could not reach HomeDesk. Check the connection and try again.",
+    "signedOut": "You were signed out. Sign in again.",
+    "duplicate": "This mobile number is already in use.",
+    "save": "This could not be saved. Please try again.",
+    "upload": "The file could not be uploaded. Please try again."
+  },
+  "fields": {
+    "mobile": "Mobile",
+    "name": "Name",
+    "alternatePhone": "Alternate phone",
+    "gender": "Gender",
+    "dateOfBirth": "Date of birth",
+    "preferredBranch": "Preferred branch",
+    "source": "Source",
+    "createdOn": "Added on",
+    "lastJob": "Last job"
+  },
+  "genders": {
+    "male": "Male",
+    "female": "Female",
+    "other": "Other",
+    "not_given": "Not given"
+  },
+  "sources": {
+    "walk_in": "Walk-in",
+    "phone": "Phone",
+    "whatsapp": "WhatsApp",
+    "referral": "Referral",
+    "import": "Import",
+    "other": "Other"
+  },
+  "list": {
+    "title": "{plural}",
+    "add": "Add {labelLower}",
+    "import": "Import",
+    "search": "Search",
+    "searchHint": "Mobile, name or pin code",
+    "branch": "Branch",
+    "allBranches": "All branches",
+    "flag": "Flag",
+    "anyFlag": "Any flag",
+    "lastJob": "Last job",
+    "lastJobOptions": {
+      "any": "Any time",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "over_90d": "More than 90 days ago",
+      "never": "Never"
+    },
+    "sort": "Sort by",
+    "sortOptions": {
+      "recent": "Newest first",
+      "name": "Name",
+      "last_job": "Last job"
+    },
+    "colName": "Name",
+    "colMobile": "Mobile",
+    "colAddress": "Default address",
+    "colFlags": "Flags",
+    "colBranch": "Branch",
+    "colLastJob": "Last job",
+    "never": "Never",
+    "merged": "Merged into another record",
+    "empty": "No {pluralLower} match.",
+    "loading": "Loading…",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "{from} to {to} of {total}"
+  },
+  "lookup": {
+    "hint": "Type the number. A known {labelLower} appears at once.",
+    "checking": "Checking the number…",
+    "existing": "This {labelLower} already exists",
+    "viaMerged": "Found through an older number merged into this record.",
+    "lastJob": "Last job {date}",
+    "noJobs": "No jobs yet",
+    "open": "Open {labelLower}"
+  },
+  "create": {
+    "title": "Add {labelLower}",
+    "description": "Start with the mobile number. One {labelLower} per mobile.",
+    "addressTitle": "Address (optional here)",
+    "save": "Add {labelLower}",
+    "errors": {
+      "mobile": "Enter a complete mobile number.",
+      "name": "Enter the name."
+    }
+  },
+  "address": {
+    "label": "Address type",
+    "labels": {
+      "home": "Home",
+      "work": "Work",
+      "other": "Other"
+    },
+    "labelText": "Name this address",
+    "text": "Address",
+    "pin": "Pin code",
+    "landmark": "Place name or landmark",
+    "mapLink": "Map link",
+    "mapLinkHint": "Ask the {labelLower} to send their current location on WhatsApp. Live location cannot be copied.",
+    "add": "Add address",
+    "none": "No addresses yet.",
+    "default": "Default",
+    "makeDefault": "Make default",
+    "openMap": "Open in maps",
+    "source": {
+      "map_link": "Location from the map link",
+      "pincode_centre": "Location from the pin code centre",
+      "none": "No location yet"
+    },
+    "errors": {
+      "text": "Enter the address.",
+      "pin": "Enter a 6-digit pin code.",
+      "link": "Paste a Google Maps link (google.com/maps or maps.app.goo.gl)."
+    }
+  },
+  "detail": {
+    "notFound": "This {labelLower} was not found, or you cannot see it.",
+    "back": "Back to {pluralLower}",
+    "changeMobile": "Change mobile",
+    "merge": "Merge",
+    "anonymise": "Remove personal details",
+    "tabs": {
+      "profile": "Profile",
+      "addresses": "Addresses",
+      "notes": "Notes",
+      "photos": "Photos",
+      "history": "Jobs and history"
+    },
+    "mergedInto": "This record was merged into another {labelLower} and is read-only.",
+    "openKept": "Open the kept record",
+    "anonymised": "This {labelLower}'s personal details were removed. Their jobs and payments stay.",
+    "profileTitle": "Profile",
+    "mobileHint": "Changed only with Change mobile.",
+    "addressesTitle": "Addresses",
+    "notesTitle": "Notes",
+    "photosTitle": "Photos",
+    "historyTitle": "Jobs and history",
+    "historyLater": "Open jobs, past jobs, payments and ratings appear here once the jobs and money screens are connected."
+  },
+  "flags": {
+    "title": "Flags",
+    "none": "No flags.",
+    "remove": "Remove",
+    "add": "Add a flag",
+    "choose": "Choose a flag",
+    "addButton": "Add flag"
+  },
+  "notes": {
+    "new": "New note",
+    "add": "Add note",
+    "none": "No notes yet.",
+    "editLabel": "Edit note"
+  },
+  "photos": {
+    "add": "Add a photo or PDF",
+    "hint": "Up to 5 MB. Photos are private and open through a link that expires in 10 minutes.",
+    "none": "No photos yet.",
+    "open": "Open",
+    "tooBig": "This file is larger than 5 MB.",
+    "cannotOpen": "This file cannot be opened."
+  },
+  "confirm": {
+    "removeFlag": {
+      "title": "Remove this flag?",
+      "description": "The flag is taken off. Who removed it, when and why stay on record.",
+      "action": "Remove flag"
+    },
+    "deleteAddress": {
+      "title": "Delete this address?",
+      "description": "It goes to the recycle bin for 90 days. Owner and branch managers can restore it.",
+      "action": "Delete address"
+    },
+    "deleteNote": {
+      "title": "Delete this note?",
+      "description": "It goes to the recycle bin for 90 days. Owner and branch managers can restore it.",
+      "action": "Delete note"
+    },
+    "deletePhoto": {
+      "title": "Delete this photo?",
+      "description": "It goes to the recycle bin for 90 days. Owner and branch managers can restore it.",
+      "action": "Delete photo"
+    }
+  },
+  "changeMobile": {
+    "title": "Change mobile",
+    "description": "Current number: {mobile}. The change and its reason are logged.",
+    "newMobile": "New mobile",
+    "save": "Change mobile",
+    "belongsToOther": "This number belongs to another {labelLower}. If they are the same person, merge the two records instead.",
+    "mergeInstead": "Merge instead"
+  },
+  "merge": {
+    "title": "Merge two records",
+    "description": "Use this when two records are the same person, for example an old and a new number.",
+    "find": "Find the other record",
+    "findHint": "Mobile or name",
+    "keep": "Record to keep",
+    "moves": "These move to the kept record:",
+    "kinds": {
+      "customer_addresses": "Addresses: {n}",
+      "customer_notes": "Notes: {n}",
+      "customer_flags": "Flags: {n}",
+      "attachments": "Photos: {n}",
+      "other": "{kind}: {n}"
+    },
+    "cannotUndo": "The other record becomes \"Merged into\" and read-only. This cannot be undone.",
+    "confirm": "Merge"
+  },
+  "anonymise": {
+    "title": "Remove personal details",
+    "description": "{name}: name, phone numbers, addresses, notes and photos are removed for good.",
+    "warning": "This cannot be undone. Jobs, payments and incentive records stay.",
+    "typeWord": "Type REMOVE to confirm",
+    "confirm": "Remove for good"
+  },
+  "import": {
+    "title": "Import {pluralLower}",
+    "uploadTitle": "Choose a CSV file",
+    "uploadHelp": "Columns: mobile and name (required), alternate phone, address, pin code, map link, notes, flags. Up to {max} rows.",
+    "file": "CSV file",
+    "emptyFile": "The file has no rows under the header.",
+    "tooMany": "A file can have at most {max} rows. Split it and import each part.",
+    "mapTitle": "Match the columns of {file} ({rows} rows)",
+    "notInFile": "Not in the file",
+    "column": "Column {n}",
+    "needMobileAndName": "Choose the columns for mobile and name.",
+    "flagsHelp": "Several flags in one cell are separated by a semicolon, for example: VIP; Difficult address.",
+    "fields": {
+      "mobile": "Mobile",
+      "name": "Name",
+      "alternate_phone": "Alternate phone",
+      "address": "Address",
+      "pin_code": "Pin code",
+      "map_link": "Map link",
+      "notes": "Notes",
+      "flags": "Flags"
+    },
+    "preview": "Preview",
+    "checking": "Checking…",
+    "previewTitle": "Preview: nothing is saved yet",
+    "doneTitle": "Import finished",
+    "new": "New",
+    "update": "Update",
+    "errors": "Errors",
+    "line": "Line {n}",
+    "moreErrors": "{n} more in the error file.",
+    "downloadErrors": "Download error file",
+    "problemColumn": "Problem",
+    "import": "Import",
+    "importing": "Importing…",
+    "backToList": "Back to {pluralLower}",
+    "neverOverwrite": "Existing {pluralLower} are only filled where a field is empty. Nothing is overwritten.",
+    "problems": {
+      "invalidMobile": "Mobile is missing or not a valid number.",
+      "missingName": "Name is missing.",
+      "addressNeedsPin": "An address needs a 6-digit pin code.",
+      "pinNeedsAddress": "A pin code needs an address.",
+      "duplicateInFile": "This mobile appears earlier in the file.",
+      "unknownFlag": "Unknown flag \"{flag}\". Add it in flag settings first."
+    }
+  },
+  "flagTypes": {
+    "title": "{label} flags",
+    "addTitle": "Add a flag",
+    "name": "Flag name",
+    "tone": "Colour",
+    "tones": {
+      "warn": "Amber",
+      "danger": "Red",
+      "info": "Blue",
+      "brand": "Brand",
+      "neutral": "Grey"
+    },
+    "add": "Add flag",
+    "listTitle": "Flags",
+    "none": "No flags yet.",
+    "inUse": "In use"
+  },
+  "search": {
+    "title": "Search: {query}",
+    "customers": "{plural}",
+    "none": "Nothing found."
+  },
+  "removals": {
+    "waiting": "{n} stored file(s) are still waiting to be deleted. They are tried again every night.",
+    "failed": "{n} stored file(s) could not be deleted after several tries. Try again, or tell support.",
+    "lastError": "Last try: {error}",
+    "retry": "Try again now",
+    "trying": "Trying…"
+  }
+}

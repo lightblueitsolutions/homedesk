@@ -48,6 +48,23 @@ insert into public.roles (id, tenant_id, name) values ('e2e00000-0000-4000-8000-
 insert into public.role_permissions (tenant_id, role_id, permission_key, scope)
 values (:tenant_b, 'e2e00000-0000-4000-8000-000000000001', 'earnings.view_own', 'full');
 
+-- Customers module: a customer photo record in each tenant (no real file is needed for the row
+-- tests; the storage policy test adds its own objects).
+insert into public.attachments (id, tenant_id, customer_id, storage_path, file_name, mime_type, size_bytes) values
+  ('d1d40000-0000-4000-8000-000000000001', :tenant_a, 'd1d00000-0000-4000-8000-000000000001',
+   'd1000000-0000-4000-8000-000000000000/customers/d1d00000-0000-4000-8000-000000000001/0a000000-0000-4000-8000-000000000001.jpg', 'photo-a.jpg', 'image/jpeg', 1000),
+  ('e2d40000-0000-4000-8000-000000000001', :tenant_b, 'e2d00000-0000-4000-8000-000000000001',
+   'e2000000-0000-4000-8000-000000000000/customers/e2d00000-0000-4000-8000-000000000001/0b000000-0000-4000-8000-000000000001.jpg', 'photo-b.jpg', 'image/jpeg', 1000);
+
+-- One queued file removal per tenant (normally added only by anonymise).
+insert into public.file_removals (id, tenant_id, attachment_id, customer_id, storage_path) values
+  ('d1d50000-0000-4000-8000-000000000001', :tenant_a, 'd1d40000-0000-4000-8000-000000000001',
+   'd1d00000-0000-4000-8000-000000000001',
+   'd1000000-0000-4000-8000-000000000000/customers/d1d00000-0000-4000-8000-000000000001/0a000000-0000-4000-8000-000000000002.jpg'),
+  ('e2d50000-0000-4000-8000-000000000001', :tenant_b, 'e2d40000-0000-4000-8000-000000000001',
+   'e2d00000-0000-4000-8000-000000000001',
+   'e2000000-0000-4000-8000-000000000000/customers/e2d00000-0000-4000-8000-000000000001/0b000000-0000-4000-8000-000000000002.jpg');
+
 -- Sign in as a user for the following statements: select pg_temp.login_as(<user id>);
 -- then "set local role authenticated". Sign out with "reset role".
 -- Since the login module (T3), a sign-in reads data only while its HomeDesk session is live, so

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import { Button, Icon, Sidebar, type IconName } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { moduleRegistries } from "@/modules/registry.generated";
@@ -12,11 +12,35 @@ import { RefreshButton } from "./RefreshButton";
 import { UpdateBanner } from "./UpdateBanner";
 import "./shell.css";
 
-/** The staff screens: left menu, top bar with live clock, refresh and the update banner. */
-export function AppShell({ children, account }: { children: ReactNode; account?: ReactNode }) {
+/** Where the top bar's search box sends the person: the global search page. */
+export function searchHref(query: string): string | null {
+  const q = query.trim().slice(0, 100);
+  return q ? `/search?q=${encodeURIComponent(q)}` : null;
+}
+
+/**
+ * The staff screens: left menu, top bar with search, live clock, refresh and the update banner.
+ * `labelVars` fills tenant words in menu labels, e.g. {plural} = "Patients" (supplied by the layout).
+ */
+export function AppShell({
+  children,
+  labelVars,
+  account,
+}: {
+  children: ReactNode;
+  labelVars?: Record<string, string>;
+  account?: ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const onSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const href = searchHref(query);
+    if (href) router.push(href);
+  };
 
   const { groups, hrefById } = useMemo(() => {
     const hrefs = new Map<string, string>();
@@ -24,14 +48,18 @@ export function AppShell({ children, account }: { children: ReactNode; account?:
       .flatMap((r) => r.nav)
       .map((g) => ({
         id: g.id,
-        label: t(g.labelKey),
+        label: t(g.labelKey, labelVars),
         items: g.items.map((i) => {
           hrefs.set(i.id, i.href);
-          return { id: i.id, label: t(i.labelKey), icon: <Icon name={i.icon as IconName} /> };
+          return {
+            id: i.id,
+            label: t(i.labelKey, labelVars),
+            icon: <Icon name={i.icon as IconName} />,
+          };
         }),
       }));
     return { groups: gs, hrefById: hrefs };
-  }, []);
+  }, [labelVars]);
 
   const activeId = useMemo(() => {
     let best: string | undefined;
@@ -89,6 +117,19 @@ export function AppShell({ children, account }: { children: ReactNode; account?:
                 onClick={() => setOpen((v) => !v)}
               />
             </span>
+            <form className="app-search" role="search" onSubmit={onSearch}>
+              <Search size={16} aria-hidden="true" className="app-search__icon" />
+              <input
+                className="app-search__input"
+                type="search"
+                name="q"
+                value={query}
+                maxLength={100}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("shell.topbar.searchPlaceholder")}
+                aria-label={t("shell.topbar.search")}
+              />
+            </form>
           </div>
           <div className="app-topbar__end">
             <Clock />

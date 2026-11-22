@@ -1,0 +1,362 @@
+/* Customers module. One grid, design-system tokens only; nothing may push the page sideways. */
+.cust-page {
+  display: grid;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 1280px;
+  min-width: 0;
+}
+.cust-page > * {
+  min-width: 0;
+}
+.cust-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+.cust-muted {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.cust-error {
+  color: var(--danger);
+  margin: 0;
+}
+.cust-warn {
+  color: var(--warn);
+  font-weight: 600;
+  margin: 0;
+}
+.cust-banner {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+.cust-subhead {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.cust-phone {
+  font-family: var(--font-mono);
+  color: inherit;
+}
+
+/* Filters: one row on wide screens, wrapping cleanly as the screen narrows. */
+.cust-filters {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  align-items: end;
+}
+.cust-filters__search {
+  grid-column: span 2;
+}
+@media (max-width: 640px) {
+  .cust-filters__search {
+    grid-column: auto;
+  }
+}
+
+/* Directory: a table at desktop widths, a card list on phones and small tablets. */
+.cust-table-wide {
+  min-width: 0;
+}
+.cust-table-wide table {
+  width: 100%;
+  table-layout: fixed;
+}
+.cust-table-wide td,
+.cust-table-wide th {
+  overflow-wrap: anywhere;
+}
+.cust-cards {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (max-width: 899px) {
+  .cust-table-wide {
+    display: none;
+  }
+  .cust-cards {
+    display: grid;
+  }
+}
+.cust-card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.cust-card__link {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+  min-height: 44px;
+  align-items: center;
+}
+.cust-card__name {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.cust-card__mobile {
+  font-family: var(--font-mono);
+}
+.cust-cell-name {
+  display: grid;
+  gap: 2px;
+}
+.cust-flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.cust-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* Forms */
+.cust-form {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.cust-form-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+.cust-span-2 {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .cust-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.cust-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+  margin-top: var(--space-3);
+}
+.cust-inline-form > * {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.cust-inline-form > button {
+  flex: 0 0 auto;
+}
+.cust-textarea {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}
+.cust-textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.cust-file {
+  max-width: 100%;
+  font: inherit;
+}
+
+/* Segmented buttons (one of 2 to 4) */
+.cust-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  max-width: 100%;
+}
+.cust-seg__btn {
+  font: inherit;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.cust-seg__btn:last-child {
+  border-right: 0;
+}
+.cust-seg__btn[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+}
+
+/* Existing customer card in the lookup */
+.cust-existing {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+}
+.cust-existing__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.cust-existing__name {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+/* Lists in Customer 360 */
+.cust-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.cust-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.cust-list__item:last-child {
+  border-bottom: 0;
+}
+.cust-list__main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.cust-list__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.cust-note {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.cust-flag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.cust-flag {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+.cust-dl {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+}
+.cust-dl dd {
+  margin: 0;
+}
+.cust-pick {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.cust-pick__btn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+.cust-pick__btn:hover {
+  background: var(--surface-hover);
+}
+.cust-preview ul {
+  margin: var(--space-1) 0 var(--space-2);
+  padding-left: var(--space-5);
+}
+.cust-preview p {
+  margin: 0;
+}
+.cust-stats {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  margin-bottom: var(--space-3);
+}
+
+/* The page header's actions and tabs wrap on narrow screens instead of pushing the page sideways. */
+.cust-page .hd-page-head__row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.cust-page .hd-page-head__row > * {
+  min-width: 0;
+}
+.cust-page .hd-page-head__actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.cust-page .hd-tabs {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.cust-seg {
+  width: fit-content;
+}
+.cust-cell-name a,
+.cust-list__main a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cust-cell-name a:hover,
+.cust-list__main a:hover {
+  text-decoration: underline;
+}

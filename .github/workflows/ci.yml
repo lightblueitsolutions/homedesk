@@ -67,15 +67,15 @@ jobs:
           version: 2.122.1
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # A throwaway local Supabase with sign-in (Auth) and the data API, nothing else. The config is
+      # A throwaway local Supabase with sign-in (Auth), the data API and file storage (customer photos), nothing else. The config is
       # generated here, not kept in git, so nothing in it can reach the live project.
-      - name: Start a fresh local Supabase (database, Auth, data API)
+      - name: Start a fresh local Supabase (database, Auth, data API, file storage)
         run: |
           supabase init --force
           sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
           # Same as the hosted project must be: nobody may create a sign-in through the public API.
           sed -i 's/^enable_signup = true/enable_signup = false/' supabase/config.toml
-          supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+          supabase start -x realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
           for f in supabase/seed/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
       - name: Local keys and a throwaway test password (never a real one)
         run: |
