@@ -134,3 +134,10 @@ Question: How do the database gates run on every pull request?
 Decision: A CI job starts a throwaway local Supabase (Postgres 17), applies every migration from zero, runs the seed twice, lints, and runs the pgTAP tests in supabase/tests/database. The Supabase config file is generated inside CI and not kept in git, so nothing in it can reach the live project through the Supabase GitHub link.
 Decided by: Builder convention (Playbook 6 G5 to G8)
 Tier: B · Affects: CI · Supersedes: none
+
+## DL-020 · 22 Nov 2026
+
+Question: Does each tenant get an organisation ID?
+Decision: Yes. Every tenant has an organisation ID of exactly 10 digits (numbers only, never starting with 0). The database draws it at random from a secure source when the tenant is created, so it cannot be guessed from another tenant's ID; it is unique and can never change, by anyone. It is an identifier only: shown to the tenant's Owner and to super admins, readable by nobody else. It is not used at sign-in: login stays by username alone, unique across HomeDesk (Build Brief 3.6, decided).
+Decided by: Ibrahim (message, 22 Nov 2026); visibility and "not at sign-in" from the lead, per Build Brief 3.6
+Tier: C · Affects: tenants, super admin screens, Owner settings · Supersedes: none

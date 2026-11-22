@@ -219,7 +219,11 @@ revoke all on public.tenants, public.platform_admins, public.tenant_settings, pu
   public.notifications, public.push_subscriptions
 from anon, authenticated, public;
 
-grant select, insert, update on public.tenants, public.tenant_settings, public.roles, public.role_permissions,
+-- tenants: the organisation ID is not readable column-by-column; Owner and super admin read it
+-- through public.organisation_ids() (DL-020). Screens select named columns from tenants.
+grant select (id, tenant_id, legal_name, display_name, created_at, created_by, updated_at) on public.tenants to authenticated;
+grant insert, update on public.tenants to authenticated;
+grant select, insert, update on public.tenant_settings, public.roles, public.role_permissions,
   public.workspaces, public.branches, public.staff_profiles, public.branch_workspaces,
   public.branch_managers, public.staff_branches
 to authenticated;
@@ -418,3 +422,25 @@ comment on function public.staff_directory() is
 
 revoke execute on function public.staff_directory() from public, anon;
 grant execute on function public.staff_directory() to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- Organisation IDs (DL-020): shown to the Owner (their own) and super admins (all) only.
+-- ---------------------------------------------------------------------------
+
+create or replace function public.organisation_ids()
+returns table (tenant_id uuid, organisation_id text)
+language sql stable security definer
+set search_path = ''
+as $$
+  select t.id, t.organisation_id
+  from public.tenants t
+  where app.is_super_admin()
+     or (t.id = app.current_tenant_id() and app.is_owner())
+  order by t.display_name
+$$;
+
+comment on function public.organisation_ids() is
+  'Organisation IDs: the Owner sees their own tenant''s, a super admin sees every tenant''s, nobody else any.';
+
+revoke execute on function public.organisation_ids() from public, anon;
+grant execute on function public.organisation_ids() to authenticated, service_role;

@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(45);
+select plan(56);
 
 -- ---------------------------------------------------------------- tenant settings
 select pg_temp.login_as(:a_owner);
@@ -43,6 +43,44 @@ select lives_ok($$ update public.tenant_settings set currency_code = 'AED', time
   'super admin changes currency and time zone');
 select throws_ok($$ update public.tenant_settings set time_zone = 'Mars/Base' where tenant_id = 'e2000000-0000-4000-8000-000000000000' $$,
   '23514', null, 'an unknown time zone is refused');
+reset role;
+
+-- ---------------------------------------------------------------- organisation ID (DL-020)
+select is_empty($$ select id from public.tenants where organisation_id !~ '^[1-9][0-9]{9}$' $$,
+  'every tenant has a 10-digit organisation ID');
+select isnt((select organisation_id from public.tenants where id = 'd1000000-0000-4000-8000-000000000000'),
+            (select organisation_id from public.tenants where id = 'e2000000-0000-4000-8000-000000000000'),
+  'two tenants never share an organisation ID');
+select throws_ok($$ update public.tenants set organisation_id = '1234567890' where id = 'd1000000-0000-4000-8000-000000000000' $$,
+  '42501', null, 'an organisation ID cannot change, even from the server');
+select throws_ok($$ insert into public.tenants (id, organisation_id, legal_name, display_name)
+                    values (gen_random_uuid(), '12345', 'Short Id Pvt Ltd', 'Short') $$,
+  '23514', null, 'an organisation ID that is not 10 digits is refused');
+select pg_temp.login_as(:super_admin);
+set local role authenticated;
+insert into public.tenants (id, organisation_id, legal_name, display_name)
+values ('f3000000-0000-4000-8000-000000000000', '1111111111', 'New Tenant Pvt Ltd', 'New Tenant');
+reset role;
+select matches((select organisation_id from public.tenants where id = 'f3000000-0000-4000-8000-000000000000'),
+  '^[1-9][0-9]{9}$', 'a new tenant gets a generated 10-digit organisation ID');
+select isnt((select organisation_id from public.tenants where id = 'f3000000-0000-4000-8000-000000000000'), '1111111111',
+  'an organisation ID typed in by a user is ignored; the database draws its own');
+select is((select count(distinct app.generate_organisation_id()) from generate_series(1, 500)), 500::bigint,
+  'generated organisation IDs are random, not repeated');
+
+select pg_temp.login_as(:a_owner);
+set local role authenticated;
+select is((select count(*) from public.organisation_ids()), 1::bigint, 'Owner sees their own organisation ID only');
+select throws_ok($$ select organisation_id from public.tenants $$, '42501', null,
+  'the organisation ID cannot be read straight from the tenants table');
+reset role;
+select pg_temp.login_as(:a_manager);
+set local role authenticated;
+select is((select count(*) from public.organisation_ids()), 0::bigint, 'a branch manager does not see the organisation ID');
+reset role;
+select pg_temp.login_as(:super_admin);
+set local role authenticated;
+select is((select count(*) from public.organisation_ids()), 3::bigint, 'super admin sees every organisation ID');
 reset role;
 
 -- ---------------------------------------------------------------- activity log

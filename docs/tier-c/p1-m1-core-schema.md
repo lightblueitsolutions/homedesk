@@ -14,7 +14,10 @@ notifications and phone push sign-ups. Every record carries the company it
 belongs to from day one. Your own requests are included: a "Pending leads"
 switch per workspace, a daily auto-cancel time for pending first entries
 (3:00 AM unless the company changes it), and a company switch for "only the
-assigned field person may complete and take payment".
+assigned field person may complete and take payment". Every company also gets
+a 10-digit organisation ID: random, unique, never changed, seen only by its
+Owner and by super admins. It is not used to sign in; staff still sign in with
+their username alone.
 
 What could go wrong
 - A record ends up linked to another company's branch or staff.
@@ -27,17 +30,21 @@ How we guard against it
   are disabled; lists are switched off, not removed.
 - Currency, time zone and phone country code: super admin only. Legal name:
   super admin only. Built-in roles cannot be edited.
+- The organisation ID is drawn by the database at random and refused if
+  anyone tries to change it.
 
 Tested
-749 automatic database tests pass, including 45 rule tests (who may change
-what, 10-workspace limit, one level of child branches, status changes).
+760 automatic database tests pass, including 56 rule tests (who may change
+what, 10-workspace limit, one level of child branches, status changes,
+organisation ID format, uniqueness, randomness and lock).
 
 Can it be undone?
 Yes, with effort: new tables can be changed by later migrations; nothing is
 live yet.
 
 Recommendation
-Approve. Matches Phase 1 sections 3.2, 4.2 to 4.6, 5.1 and your requirements.
+Approve. Matches Phase 1 sections 3.2, 4.2 to 4.6, 5.1 and your requirements
+(including the organisation ID, DL-020).
 
 Try it
 Nothing to click yet: screens arrive with login (next step).
