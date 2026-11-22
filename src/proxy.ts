@@ -1,0 +1,116 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+
+// Runs before every page and route (Next.js "proxy"). It keeps the sign-in cookies fresh and sends
+// people to the right place: signed out -> sign-in; waiting for an email code -> code screen;
+// ended, idle or unknown session -> signed out with the reason. This is the first gate only: every
+// page and route checks access on the server again, and the database checks every row.
+
+const PUBLIC = [
+  /^\/sign-in$/,
+  /^\/sign-in\/email-code$/,
+  /^\/link\/[A-Za-z0-9_-]+$/,
+  /^\/platform\/sign-in$/,
+  /^\/api\/version$/,
+  /^\/api\/auth\/sign-in$/,
+  /^\/api\/auth\/code-only\/(start|verify)$/,
+  /^\/api\/auth\/link$/,
+];
+const CODE = [/^\/sign-in\/code$/, /^\/platform\/sign-in\/code$/, /^\/api\/auth\/code(\/resend)?$/];
+
+type SessionState = {
+  status: "live" | "needs_code" | "ended" | "idle" | "unknown";
+  ended_reason?: string | null;
+  kind?: "staff" | "platform";
+};
+
+export async function proxy(request: NextRequest) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const path = request.nextUrl.pathname;
+  const isPublic = PUBLIC.some((r) => r.test(path));
+  if (!url || !key) {
+    // Not configured (for example a build check): only the public pages make sense.
+    return isPublic ? NextResponse.next() : redirectTo(request, signInPath(path));
+  }
+
+  let response = NextResponse.next({ request });
+  const secure = process.env.NODE_ENV === "production";
+  const supabase = createServerClient(url, key, {
+    cookieOptions: { httpOnly: true, sameSite: "lax", secure, path: "/" },
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (list) => {
+        for (const c of list) request.cookies.set(c.name, c.value);
+        response = NextResponse.next({ request });
+        for (const c of list)
+          response.cookies.set(c.name, c.value, {
+            ...c.options,
+            httpOnly: true,
+            sameSite: "lax",
+            secure,
+          });
+      },
+    },
+  });
+
+  const { data } = await supabase.auth.getClaims();
+  const signedIn = Boolean(data?.claims);
+  if (isPublic) return response;
+
+  const isApi = path.startsWith("/api/");
+  if (!signedIn) {
+    return isApi ? json(401) : redirectTo(request, signInPath(path), path);
+  }
+
+  const { data: state } = await supabase.rpc("my_session");
+  const s = (state ?? { status: "unknown" }) as SessionState;
+  const isCodeStep = CODE.some((r) => r.test(path));
+
+  if (s.status === "needs_code") {
+    if (isCodeStep) return response;
+    return isApi
+      ? json(401)
+      : redirectTo(request, s.kind === "platform" ? "/platform/sign-in/code" : "/sign-in/code");
+  }
+  if (s.status !== "live") {
+    await supabase.auth.signOut({ scope: "local" });
+    const reason = s.status === "idle" ? "idle" : (s.ended_reason ?? "ended");
+    const target = `${s.kind === "platform" || path.startsWith("/platform") ? "/platform/sign-in" : "/sign-in"}?reason=${encodeURIComponent(reason)}`;
+    const out = isApi ? json(401) : redirectTo(request, target);
+    for (const c of response.cookies.getAll()) out.cookies.set(c);
+    return out;
+  }
+
+  // Live. Keep each kind of person on their own side.
+  if (isCodeStep && !isApi) return redirectTo(request, s.kind === "platform" ? "/platform" : "/");
+  const onPlatform =
+    path === "/platform" || path.startsWith("/platform/") || path.startsWith("/api/platform/");
+  if (s.kind === "platform" && !onPlatform && !path.startsWith("/api/auth/")) {
+    return isApi ? json(403) : redirectTo(request, "/platform");
+  }
+  if (s.kind === "staff" && onPlatform) {
+    return isApi ? json(403) : redirectTo(request, "/");
+  }
+  return response;
+}
+
+function signInPath(path: string): string {
+  return path.startsWith("/platform") ? "/platform/sign-in" : "/sign-in";
+}
+
+function redirectTo(request: NextRequest, target: string, from?: string) {
+  const dest = new URL(target, request.url);
+  if (from && from !== "/" && !from.startsWith("/api/")) dest.searchParams.set("next", from);
+  return NextResponse.redirect(dest, 303);
+}
+
+function json(status: number) {
+  return NextResponse.json({ error: status === 401 ? "signed_out" : "forbidden" }, { status });
+}
+
+export const config = {
+  matcher: [
+    "/((?!_next/static|_next/image|brand/|fonts/|favicon|manifest|.*\\.(?:svg|png|jpg|woff2)$).*)",
+  ],
+};

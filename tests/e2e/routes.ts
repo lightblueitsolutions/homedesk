@@ -1,17 +1,33 @@
+import type { Who } from "./people";
+
 /**
  * Every route the browser gates visit. A module thread adds its routes here, and the
  * checkbox ban, sideways-scroll and accessibility gates cover them automatically.
- * `kind: "field"` routes are checked at phone widths first (Playbook 6.1).
+ * `kind: "field"` routes are checked at phone widths first (Playbook 6.1); `kind: "both"` (the
+ * sign-in screens everyone uses) at every phone and desktop width. `as` is who visits it.
  */
 export interface RouteEntry {
   path: string;
-  kind: "staff" | "field";
+  kind: "staff" | "field" | "both";
+  as: Who;
 }
 
 export const routes: RouteEntry[] = [
-  { path: "/", kind: "staff" },
-  { path: "/components", kind: "staff" },
-  { path: "/field", kind: "field" },
+  { path: "/", kind: "staff", as: "staff" },
+  { path: "/components", kind: "staff", as: "staff" },
+  { path: "/me", kind: "staff", as: "staff" },
+  { path: "/field", kind: "field", as: "field" },
+  { path: "/sign-in", kind: "both", as: "nobody" },
+  { path: "/sign-in?reason=idle", kind: "both", as: "nobody" },
+  { path: "/sign-in/email-code", kind: "both", as: "nobody" },
+  {
+    path: "/link/an-unknown-link-that-does-not-exist-anywhere-at-all-0123",
+    kind: "both",
+    as: "nobody",
+  },
+  { path: "/platform/sign-in", kind: "both", as: "nobody" },
+  { path: "/platform", kind: "staff", as: "platform" },
+  { path: "/platform/tenants/d1000000-0000-4000-8000-000000000000", kind: "staff", as: "platform" },
 ];
 
 const range = (from: number, to: number, step: number) =>
@@ -22,3 +38,9 @@ export const staffWidths = [
   ...new Set([360, 390, 768, ...range(1024, 2560, 64), 1280, 1366, 1440, 1536, 1920]),
 ].sort((a, b) => a - b);
 export const fieldWidths = [320, 360, 375, 390, 412, 430, 768];
+
+export function widthsFor(route: RouteEntry): number[] {
+  if (route.kind === "field") return fieldWidths;
+  if (route.kind === "staff") return staffWidths;
+  return [...new Set([...fieldWidths, ...staffWidths])].sort((a, b) => a - b);
+}

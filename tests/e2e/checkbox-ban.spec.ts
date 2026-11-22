@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { storageStateFor } from "./people";
 import { routes } from "./routes";
 
 // Gate G10, page scan: no tick-box control in any rendered page, including inside the
@@ -6,19 +7,26 @@ import { routes } from "./routes";
 const kind = ["check", "box"].join("");
 
 for (const route of routes) {
-  test(`no tick-box controls on ${route.path}`, async ({ page }) => {
-    await page.goto(route.path);
-    await page.waitForLoadState("networkidle");
-    const count = await page.locator(`input[type=${kind}], [role=${kind}]`).count();
-    expect(count).toBe(0);
+  test.describe(`as ${route.as}`, () => {
+    test.use({ storageState: storageStateFor(route.as) });
+    test(`no tick-box controls on ${route.path}`, async ({ page }) => {
+      await page.goto(route.path);
+      await page.waitForLoadState("networkidle");
+      expect(new URL(page.url()).pathname).toBe(route.path.split("?")[0]);
+      const count = await page.locator(`input[type=${kind}], [role=${kind}]`).count();
+      expect(count).toBe(0);
+    });
   });
 }
 
-test("toggles render as switches with an on/off state", async ({ page }) => {
-  await page.goto("/components");
-  const switches = page.getByRole("switch");
-  expect(await switches.count()).toBeGreaterThan(3);
-  for (const s of await switches.all()) {
-    expect(["true", "false"]).toContain(await s.getAttribute("aria-checked"));
-  }
+test.describe("components", () => {
+  test.use({ storageState: storageStateFor("staff") });
+  test("toggles render as switches with an on/off state", async ({ page }) => {
+    await page.goto("/components");
+    const switches = page.getByRole("switch");
+    expect(await switches.count()).toBeGreaterThan(3);
+    for (const s of await switches.all()) {
+      expect(["true", "false"]).toContain(await s.getAttribute("aria-checked"));
+    }
+  });
 });

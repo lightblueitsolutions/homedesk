@@ -13,7 +13,7 @@ import { UpdateBanner } from "./UpdateBanner";
 import "./shell.css";
 
 /** The staff screens: left menu, top bar with live clock, refresh and the update banner. */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, account }: { children: ReactNode; account?: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -93,6 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="app-topbar__end">
             <Clock />
             <RefreshButton />
+            {account}
           </div>
         </header>
         <main id="main" className="app-content">
