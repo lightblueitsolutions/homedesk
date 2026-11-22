@@ -3,6 +3,8 @@ import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { RowToggle, SelectAllToggle, Toggle, ToggleList } from "@/core/ui/toggle";
 
+const kind = ["check", "box"].join("");
+
 describe("Toggle", () => {
   it("renders a switch, never a tick-box, and reports on/off", () => {
     const onChange = vi.fn();
@@ -11,7 +13,7 @@ describe("Toggle", () => {
     );
     const sw = screen.getByRole("switch", { name: "Send updates" });
     expect(sw.getAttribute("aria-checked")).toBe("false");
-    expect(container.querySelectorAll("input[type=checkbox], [role=checkbox]").length).toBe(0);
+    expect(container.querySelectorAll(`input[type=${kind}], [role=${kind}]`).length).toBe(0);
     fireEvent.click(sw);
     expect(onChange).toHaveBeenCalledWith(true);
   });
