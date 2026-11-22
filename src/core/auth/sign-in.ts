@@ -1,0 +1,241 @@
+import "server-only";
+import { after } from "next/server";
+import { t } from "@/core/i18n";
+import { sendEmail } from "./email";
+import { sessionIdOf } from "./jwt";
+import { passwordChecks } from "./throttle";
+import { bareAuthClient, serverKeyClient, userClient } from "./supabase";
+
+export type Portal = "staff" | "platform";
+
+export type SignInError =
+  | "invalid" // wrong username or password, locked, disabled, no sign-in yet: all look the same
+  | "address_blocked" // 20 failures from this internet address in 15 minutes
+  | "code_not_sent" // the email code could not be sent
+  | "unavailable"; // something on our side failed
+
+export type SignInResult = { ok: true; next: string } | { ok: false; error: SignInError };
+
+interface Visitor {
+  ip: string | null;
+  device: string;
+}
+
+function landingPath(portal: Portal, landing: string | undefined): string {
+  if (portal === "platform") return "/platform";
+  return landing === "field" ? "/field" : "/";
+}
+
+function codePath(portal: Portal): string {
+  return portal === "platform" ? "/platform/sign-in/code" : "/sign-in/code";
+}
+
+async function emailCode(to: string, code: string): Promise<boolean> {
+  const result = await sendEmail({
+    to,
+    subject: t("access.email.codeSubject"),
+    text: t("access.email.codeBody", { code }),
+  });
+  return result.sent;
+}
+
+/**
+ * Registers a Supabase Auth session with HomeDesk, sends the email code when one is needed, and
+ * only then hands the session to the browser's cookies. On any failure the session is ended.
+ */
+async function adoptSession(
+  portal: Portal,
+  userId: string,
+  tokens: { access_token: string; refresh_token: string },
+  visitor: Visitor,
+  codeVerified: boolean,
+): Promise<SignInResult> {
+  const admin = serverKeyClient();
+  const sessionId = sessionIdOf(tokens.access_token);
+  if (!sessionId) return { ok: false, error: "unavailable" };
+
+  const { data, error } = await admin.rpc("auth_start_session", {
+    p_portal: portal,
+    p_user_id: userId,
+    p_session_id: sessionId,
+    p_ip: visitor.ip,
+    p_device_label: visitor.device,
+    p_code_verified: codeVerified,
+  });
+  if (error || !data) {
+    await admin.auth.admin.signOut(tokens.access_token, "local").catch(() => undefined);
+    return { ok: false, error: "unavailable" };
+  }
+  const started = data as { needs_code: boolean; code?: string; email?: string; landing?: string };
+
+  if (started.needs_code) {
+    const sent =
+      started.email && started.code ? await emailCode(started.email, started.code) : false;
+    if (!sent) {
+      await admin.auth.admin.signOut(tokens.access_token, "local").catch(() => undefined);
+      return { ok: false, error: "code_not_sent" };
+    }
+  }
+
+  const supabase = await userClient();
+  const { error: setError } = await supabase.auth.setSession(tokens);
+  if (setError) return { ok: false, error: "unavailable" };
+  return {
+    ok: true,
+    next: started.needs_code ? codePath(portal) : landingPath(portal, started.landing),
+  };
+}
+
+/**
+ * Starts a Supabase Auth session for a person HomeDesk has already checked, without any password:
+ * Supabase Auth makes a one-time token for the hidden address (nothing is emailed) and the server
+ * exchanges it at once. Supabase Auth's own password for every person is random and never used, so
+ * guessing passwords against Supabase Auth directly gets nowhere (review of PR 5, B2).
+ * If the hidden address was changed outside HomeDesk, it is put back once.
+ */
+async function startAuthSession(
+  userId: string,
+  loginEmail: string,
+): Promise<{ access_token: string; refresh_token: string } | null> {
+  const admin = serverKeyClient();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data: link, error } = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email: loginEmail,
+    });
+    const tokenHash = link?.properties?.hashed_token;
+    if (!error && tokenHash && link.user?.id === userId) {
+      const { data: verified, error: verifyError } = await bareAuthClient().auth.verifyOtp({
+        type: "magiclink",
+        token_hash: tokenHash,
+      });
+      if (verifyError || !verified.session || verified.user?.id !== userId) return null;
+      return verified.session;
+    }
+    if (attempt > 0) break;
+    const { error: repairError } = await admin.auth.admin.updateUserById(userId, {
+      email: loginEmail,
+      email_confirm: true,
+    });
+    if (repairError) return null;
+  }
+  return null;
+}
+
+/**
+ * Username and password (then, when needed, an email code on the next screen). The database checks
+ * the password itself, in the same locked step that counts wrong tries.
+ */
+export async function signInWithPassword(
+  portal: Portal,
+  username: string,
+  password: string,
+  visitor: Visitor,
+): Promise<SignInResult> {
+  const checked = await passwordChecks.run(async () =>
+    serverKeyClient().rpc("auth_password_sign_in", {
+      p_portal: portal,
+      p_username: username,
+      p_password: password,
+      p_ip: visitor.ip,
+    }),
+  );
+  if (!checked) return { ok: false, error: "unavailable" };
+  const { data, error } = checked;
+  if (error || !data) return { ok: false, error: "unavailable" };
+  const step = data as { outcome: string; user_id?: string; login_email?: string };
+  if (step.outcome === "address_blocked") return { ok: false, error: "address_blocked" };
+  if (step.outcome !== "ok" || !step.user_id || !step.login_email)
+    return { ok: false, error: "invalid" };
+
+  const session = await startAuthSession(step.user_id, step.login_email);
+  if (!session) return { ok: false, error: "unavailable" };
+  return adoptSession(portal, step.user_id, session, visitor, false);
+}
+
+/** The session id inside the signed-in person's own, verified sign-in token. */
+export async function currentSessionId(): Promise<string | null> {
+  const supabase = await userClient();
+  const { data } = await supabase.auth.getClaims();
+  const sid = (data?.claims as { session_id?: unknown } | undefined)?.session_id;
+  return typeof sid === "string" ? sid : null;
+}
+
+export type CodeOutcome =
+  "ok" | "wrong" | "expired" | "too_many" | "address_blocked" | "unavailable";
+
+/** The email code for the session that is waiting for one. */
+export async function verifySessionCode(code: string, visitor: Visitor): Promise<CodeOutcome> {
+  const sessionId = await currentSessionId();
+  if (!sessionId) return "expired";
+  const { data, error } = await serverKeyClient().rpc("auth_verify_session_code", {
+    p_session_id: sessionId,
+    p_code: code,
+    p_ip: visitor.ip,
+  });
+  if (error) return "unavailable";
+  return data as CodeOutcome;
+}
+
+export type ResendOutcome = "sent" | "wait" | "too_many" | "not_waiting" | "code_not_sent";
+
+export async function resendSessionCode(visitor: Visitor): Promise<ResendOutcome> {
+  const sessionId = await currentSessionId();
+  if (!sessionId) return "not_waiting";
+  const { data, error } = await serverKeyClient().rpc("auth_resend_session_code", {
+    p_session_id: sessionId,
+    p_ip: visitor.ip,
+  });
+  if (error || !data) return "not_waiting";
+  const r = data as { outcome: ResendOutcome; code?: string; email?: string };
+  if (r.outcome !== "sent") return r.outcome;
+  return r.email && r.code && (await emailCode(r.email, r.code)) ? "sent" : "code_not_sent";
+}
+
+/** Code-only sign-in, step 1. Always answers the same way; the challenge id goes in a cookie. */
+export async function beginCodeSignIn(
+  username: string,
+  visitor: Visitor,
+): Promise<{ ok: true; challengeId: string } | { ok: false; error: SignInError }> {
+  const { data, error } = await serverKeyClient().rpc("auth_begin_code_sign_in", {
+    p_username: username,
+    p_ip: visitor.ip,
+  });
+  if (error || !data) return { ok: false, error: "unavailable" };
+  const r = data as { outcome: string; challenge_id?: string; code?: string; email?: string };
+  if (r.outcome === "address_blocked") return { ok: false, error: "address_blocked" };
+  if (!r.challenge_id) return { ok: false, error: "unavailable" };
+  // Sent after the reply, so the answer time is the same whether or not the username is real
+  // (review of PR 5, S1).
+  const { code: digits, email } = r;
+  if (digits && email) after(() => emailCode(email, digits).then(() => undefined));
+  return { ok: true, challengeId: r.challenge_id };
+}
+
+/** Code-only sign-in, step 2: on the right code, starts the session without a password. */
+export async function finishCodeSignIn(
+  challengeId: string,
+  code: string,
+  visitor: Visitor,
+): Promise<SignInResult | { ok: false; error: CodeOutcome }> {
+  const admin = serverKeyClient();
+  const { data, error } = await admin.rpc("auth_verify_code_sign_in", {
+    p_challenge_id: challengeId,
+    p_code: code,
+    p_ip: visitor.ip,
+  });
+  if (error || !data) return { ok: false, error: "unavailable" };
+  const r = data as { outcome: CodeOutcome; user_id?: string; login_email?: string };
+  if (r.outcome !== "ok" || !r.user_id || !r.login_email) return { ok: false, error: r.outcome };
+
+  const session = await startAuthSession(r.user_id, r.login_email);
+  if (!session) return { ok: false, error: "unavailable" };
+  return adoptSession("staff", r.user_id, session, visitor, true);
+}
+
+/** Ends the signed-in person's own session: Sign out, or the idle timer. */
+export async function signOut(reason: "signed_out" | "idle"): Promise<void> {
+  const supabase = await userClient();
+  await supabase.rpc("my_session_end", { p_reason: reason });
+  await supabase.auth.signOut({ scope: "local" });
+}

@@ -149,6 +149,71 @@ Decision: Only the Owner edits an Owner or a Branch Manager, including their ema
 Decided by: Builder convention, from the PR 3 security review (Playbook 10)
 Tier: C · Affects: staff, roles, activity log, CI · Supersedes: none
 
+## DL-022 · 22 Nov 2026
+
+Question: How do HomeDesk usernames sign in to Supabase Auth?
+Decision: Each person has a hidden internal login address that never changes and is built from a random id, never from the username: s.<staff id>@login.homedesk.invalid for staff, p.<user id>@login.homedesk.invalid for super admins. The username people type lives only in HomeDesk's tables (unique across HomeDesk, typed in any case, stored lowercase). Renaming a user never touches Supabase Auth, the address cannot be guessed from a username, and adding the organisation ID at sign-in later (DL-020) would not touch Auth either. Sign-in counters, address blocks, sessions, codes and links live in a separate schema, app_auth, that signed-in users and visitors cannot reach at all; only reviewed security-definer functions use it, and the sign-in ones are callable by the server key only.
+Decided by: Assumption 01-22, built as written (builder, Tier C)
+Tier: C · Affects: login, schema · Supersedes: none
+
+## DL-023 · 22 Nov 2026
+
+Question: When does a Supabase sign-in count as signed in to HomeDesk?
+Decision: Only while HomeDesk's own session row for it is live: started by HomeDesk's sign-in (a Supabase sign-in made any other way reads nothing), not signed out, not ended by "Sign out everywhere", disable, lock or password change, with the email code entered where the sign-in method needs one, and seen within the tenant's idle minutes plus 2 minutes of grace. Every row level security helper (current staff, tenant, super admin, Owner, permission scope, visible branches, managed branches, visible staff) reads the person through this check, so an ended session reads nothing straight away, even with a token that has not expired yet.
+Decided by: Builder convention (Phase 1 section 4.4; Playbook 10)
+Tier: C · Affects: login, every row level security rule · Supersedes: none
+
+## DL-024 · 22 Nov 2026
+
+Question: How do lockout and the address limit work?
+Decision: 5 wrong passwords in a row lock the account (status Locked, separate from Disabled); the Owner and the managers of the person's branches are notified, and only Unblock clears it. The count is taken before the password is checked, under a row lock, so parallel guesses cannot get more than 5 tries. 20 failures (wrong password, unknown username, wrong code) from one internet address in 15 minutes block that address for 15 minutes. Unknown, locked, disabled and wrong-password attempts all get the same answer. The address is the one the hosting network adds (cf-connecting-ip, else the last x-forwarded-for entry).
+Decided by: Assumption 01-13 and 01-21, built as written; counting rule by builder (Tier C)
+Tier: C · Affects: login · Supersedes: none
+
+## DL-025 · 22 Nov 2026
+
+Question: How do set-up and reset links and sign-in codes work?
+Decision: Links are 32 random bytes, stored only as a SHA-256 hash, valid 24 hours, single use; issuing a new one cancels the older ones. The person sets their own password on the link page; the issuer never sees it. Owner set-up and reset links: super admin only. Branch Manager links: Owner only. Codes are 6 digits from a secure random source, stored only as a bcrypt hash, valid 10 minutes, 5 tries, resend after 30 seconds, at most 5 codes per sign-in. A reset link does not unblock a locked account (Unblock does).
+Decided by: Assumption 01-14 built as written; hashing and limits by builder (Tier C)
+Tier: C · Affects: login, links · Supersedes: none
+
+## DL-026 · 22 Nov 2026
+
+Question: How do idle sign-out and sign-out work?
+Decision: The screen signs out after the tenant's idle minutes with no activity in any HomeDesk tab, warning 60 seconds before. Activity sends a heartbeat at most once a minute; the database refuses a session idle past the minutes plus 2 minutes of grace even if the screen is closed or tampered with. "Sign out of all devices" (Owner or super admin) and disabling a person end every session of theirs at once. Changing your own password (only when the tenant allows it) ends your other sessions. Sign-in cookies are httpOnly, SameSite=Lax and Secure in production; every state-changing route refuses requests from other websites.
+Decided by: Assumption 01-20 built as written; mechanics by builder (Tier C)
+Tier: C · Affects: login, sessions · Supersedes: none
+
+## DL-027 · 22 Nov 2026
+
+Question: How are sign-in codes emailed before a provider is chosen?
+Decision: Through one email interface with three settings: none (default; nothing is sent, and code sign-in reports that the code could not be sent), test-outbox (local and CI tests only, refused on production) and Resend (ready, switched off). No account is created and no money is spent until Ibrahim chooses a provider. Until then, the super admin (who always needs a code) cannot sign in on the hosted site.
+Decided by: Assumption 01-23 (builder, Tier B; provider choice open for Ibrahim)
+Tier: B · Affects: login, email · Supersedes: none
+
+## DL-028 · 22 Nov 2026
+
+Question: How are accounts that no screen can make created (super admin, demo Owner)?
+Decision: By scripts/provision-accounts.mjs, run by hand or a deploy step with the server key. Passwords come only from environment variables (SUPER_ADMIN_PASSWORD, DEMO_OWNER_PASSWORD) and are checked against the same password policy; they are never in git, code, migrations, test files, logs or chat. The demo Owner of Demo Healthcare signs in as "demo" (DEMO_OWNER_USERNAME). It must be disabled or its password changed before any real tenant uses the project. Tests use a different, random throwaway password made fresh in each CI run.
+Decided by: Ibrahim (demo account, via the lead); script by builder
+Tier: C · Affects: login, deploy · Supersedes: none
+
+## DL-029 · 22 Nov 2026
+
+Question: Which email provider sends sign-in codes?
+Decision: Resend, free plan. HomeDesk uses it as soon as RESEND_API_KEY and EMAIL_FROM exist in the hosting settings (Vercel), and sends nothing until then. EMAIL_PROVIDER=none switches it off without removing the key. The key lives only in Vercel's settings, never in git or chat. Setup steps and setting names: docs/email-setup.md. Watch the free plan's daily limit if companies move many staff to email codes.
+Decided by: Ibrahim (via the lead, 22 Nov 2026)
+Tier: B · Affects: login, email, hosting settings · Supersedes: DL-027 (provider choice only; the interface stays)
+
+## DL-030 · 22 Nov 2026
+
+Question: How do we stop passwords being guessed straight against Supabase Auth, around HomeDesk's 5-try lock and address limit (review of PR 5, B2)?
+Decision: HomeDesk checks passwords itself. The database keeps a bcrypt hash (cost 10) of each person's password in app_auth.credentials and checks it inside the same locked step that counts wrong tries, so attempts sent at the same moment are checked one after another and never get more than 5. Supabase Auth's own password for every person is a long random value nobody knows; after HomeDesk's check, the server starts the Supabase Auth session with a one-time token for the person's hidden address (nothing is emailed). The hidden address is now 128 random bits, never the staff id. Public sign-ups are off. Set-up and reset links, own password change and provisioning all store HomeDesk's hash; none of them sets a Supabase Auth password.
+Also decided with it: account actions, own password change and the super admin's tenant settings run in one server-only database call that acts as the caller's live session and logs the visitor's verified address (S2); wrong email codes count towards the 5-in-a-row lock (N1); an IPv6 visitor's whole /64 counts as one address (N2); running the provisioning script again unlocks the super admin (N3); the visitor's address on Vercel comes only from Vercel's own headers, never cf-connecting-ip (B3).
+Known limits: the password travels from HomeDesk's server to the database as a function argument over an encrypted connection, so the database must never log statements with their values: log_statement stays at none or ddl, log_min_duration_statement stays off (-1), and auto_explain stays off for this project (docs/supabase-auth-settings.md, docs/incidents.md). Each password check costs about 45 ms of database CPU on purpose, so the sign-in routes slow floods before the database: at most 30 sign-in requests a minute per visitor address and 4 password checks at once per server instance (src/core/auth/throttle.ts), plus a Vercel firewall rate limit on /api/auth/* before the pilot. Changing your own password needs the current password, and wrong current passwords count towards the 5-in-a-row lock (re-review R3). Every sign-in now uses Supabase Auth's token check from Vercel's addresses, so its per-address limits must be raised before the pilot (same open item as before).
+Decided by: login thread, after the independent review (to be confirmed in Ibrahim's Tier C review, TC-P1M1-06 and 07)
+Tier: C · Affects: login, database, hosting settings · Supersedes: DL-022 (hidden address built from the staff id)
+
 ## DL-100 · 22 Nov 2026
 
 Question: How do we stop a pull request approving itself, and a run with no tests passing?

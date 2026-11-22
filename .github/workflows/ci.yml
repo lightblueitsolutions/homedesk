@@ -49,24 +49,56 @@ jobs:
         run: npm run build
 
   browser:
-    name: Browser gates
+    name: Browser gates and route-level G6 G7 (signed in for real)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      EMAIL_PROVIDER: test-outbox
+      CI: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # A throwaway local Supabase with sign-in (Auth) and the data API, nothing else. The config is
+      # generated here, not kept in git, so nothing in it can reach the live project.
+      - name: Start a fresh local Supabase (database, Auth, data API)
+        run: |
+          supabase init --force
+          sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          # Same as the hosted project must be: nobody may create a sign-in through the public API.
+          sed -i 's/^enable_signup = true/enable_signup = false/' supabase/config.toml
+          supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+          for f in supabase/seed/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
+      - name: Local keys and a throwaway test password (never a real one)
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/sb.env"
+          get() { grep "^$1=" "$RUNNER_TEMP/sb.env" | head -1 | cut -d= -f2- | tr -d '"'; }
+          pub=$(get PUBLISHABLE_KEY); [ -n "$pub" ] || pub=$(get ANON_KEY)
+          sec=$(get SECRET_KEY); [ -n "$sec" ] || sec=$(get SERVICE_ROLE_KEY)
+          pw="ci-$(openssl rand -hex 12)-7"
+          echo "::add-mask::$pw"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(get API_URL)"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$pub"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$sec"
+            echo "TEST_USER_PASSWORD=$pw"
+            echo "HOMEDESK_TEST_OUTBOX_DIR=$RUNNER_TEMP/outbox"
+          } >> "$GITHUB_ENV"
+      - name: Test sign-ins for every seeded person
+        run: node scripts/provision-accounts.mjs --test-users
       - run: npm run build
       - name: Browser tests are discovered (fails if none are found)
         run: npm run test:e2e:guard
-      - name: G9 G10 G11 G12 Browser tests (tick-box page scan, widths, accessibility, shell)
+      - name: G6 G7 G9 G10 G11 G12 Browser and route tests (sign-in, separation, permissions, widths, accessibility, shell)
         run: npx playwright test --trace off
-        env:
-          CI: "1"
 
   database:
     name: Database gates (G5 G6 G7 G8)
@@ -97,7 +129,7 @@ jobs:
             for f in supabase/seed/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
           done
       - name: G8 Database lint (no error-level findings)
-        run: supabase db lint --local --schema public,app --level error --fail-on error
+        run: supabase db lint --local --schema public,app,app_auth --level error --fail-on error
       - name: G5 G6 G7 Catalogue, two-tenant separation and permission tests
         run: |
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "create extension if not exists pgtap with schema extensions"

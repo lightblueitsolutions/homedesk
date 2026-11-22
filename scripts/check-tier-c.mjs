@@ -28,6 +28,10 @@ export const tierCPaths = [
   // Logins, permissions, tenancy
   /^src\/core\/(auth|tenancy|permissions)\//,
   /^src\/app\/.*\/(login|auth)\//,
+  /^src\/app\/\((auth|platform)\)\//,
+  /^src\/app\/api\/(auth|access|platform|me)\//,
+  /^src\/proxy\.ts$/,
+  /^scripts\/provision-accounts\.mjs$/,
   // Money and related modules
   /^src\/modules\/(access|money|earnings|loyalty)\//,
   // Destructive and compliance areas

@@ -50,9 +50,22 @@ values (:tenant_b, 'e2e00000-0000-4000-8000-000000000001', 'earnings.view_own', 
 
 -- Sign in as a user for the following statements: select pg_temp.login_as(<user id>);
 -- then "set local role authenticated". Sign out with "reset role".
+-- Since the login module (T3), a sign-in reads data only while its HomeDesk session is live, so
+-- each test sign-in also starts a live session (code already entered where one is needed).
 create function pg_temp.login_as(p_user uuid) returns void
-language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+language plpgsql as $$
+declare
+  v_session uuid := gen_random_uuid();
+begin
+  insert into app_auth.sessions (session_id, user_id, kind, tenant_id, staff_id, needs_code, code_verified_at)
+  select v_session, p_user,
+         case when sp.id is null then 'platform' else 'staff' end,
+         sp.tenant_id, sp.id, sp.id is null, case when sp.id is null then now() end
+  from (select p_user as u) x
+  left join public.staff_profiles sp on sp.user_id = x.u;
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', p_user, 'role', 'authenticated', 'session_id', v_session)::text, true);
+end;
 $$;
 
 -- Runs the four separation checks for one signed-in user against every tenant table, and returns

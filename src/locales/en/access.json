@@ -1,0 +1,150 @@
+{
+  "signIn": {
+    "title": "Sign in",
+    "subtitle": "Sign in to HomeDesk with the username your company gave you.",
+    "platformTitle": "Super admin sign-in",
+    "platformSubtitle": "For Light Blue IT Solutions staff only.",
+    "username": "Username",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "working": "Signing in…",
+    "useEmailCode": "Sign in with an email code instead",
+    "usePassword": "Sign in with your password instead",
+    "help": "Forgot your password or locked out? Ask your manager for a reset link.",
+    "errors": {
+      "invalid": "We could not sign you in. Check your username and password. After 5 wrong passwords the account is locked; your manager can unblock it.",
+      "address_blocked": "Too many failed sign-ins from this network. Try again in 15 minutes.",
+      "code_not_sent": "We could not send your sign-in code. Ask your Owner to check your email address, then try again.",
+      "unavailable": "Sign-in is not available right now. Try again in a minute.",
+      "missing": "Type your username and password."
+    },
+    "reasons": {
+      "idle": "You were signed out because the screen was not used for a while.",
+      "signed_out_everywhere": "You were signed out of all devices by your company.",
+      "disabled": "This account has been disabled.",
+      "locked": "This account is locked. Your manager can unblock it.",
+      "password_changed": "Your password was changed. Sign in with the new password.",
+      "too_many_code_tries": "Too many wrong codes. Sign in again to get a new code.",
+      "signed_out": "You have signed out.",
+      "ended": "Your session has ended. Sign in again."
+    }
+  },
+  "code": {
+    "title": "Enter your sign-in code",
+    "subtitle": "We sent a 6-digit code to your email. It works for 10 minutes.",
+    "label": "Sign-in code",
+    "submit": "Continue",
+    "working": "Checking…",
+    "resend": "Send a new code",
+    "resent": "A new code is on its way.",
+    "startOver": "Start again",
+    "emailSubtitle": "Type your username. If your company uses email codes, we will send one to the email on file.",
+    "send": "Send code",
+    "sent": "If this username can sign in with a code, we have sent one to its email. It works for 10 minutes.",
+    "errors": {
+      "wrong": "That code is not right. Check it and try again.",
+      "expired": "This code has expired or was already used. Ask for a new one.",
+      "too_many": "Too many wrong codes. Start again to get a new code.",
+      "address_blocked": "Too many failed attempts from this network. Try again in 15 minutes.",
+      "wait": "Wait 30 seconds before asking for another code.",
+      "not_waiting": "Start again to get a new code.",
+      "code_not_sent": "We could not send the code. Try again in a minute.",
+      "unavailable": "This is not available right now. Try again in a minute."
+    }
+  },
+  "link": {
+    "setupTitle": "Set your password",
+    "resetTitle": "Choose a new password",
+    "ownerTitle": "Set up your Owner account",
+    "greeting": "{name}, {company}",
+    "usernameIs": "Your username is {username}.",
+    "chooseUsername": "Choose your username",
+    "usernameHint": "4 to 30 characters: lowercase letters, numbers, dot and dash. Unique across HomeDesk.",
+    "newPassword": "New password",
+    "confirmPassword": "Type the password again",
+    "passwordHint": "At least 8 characters, with at least one letter and one number.",
+    "submit": "Save password",
+    "working": "Saving…",
+    "done": "Your password is saved. You can sign in now.",
+    "goToSignIn": "Go to sign-in",
+    "validUntil": "This link works once, until {time}.",
+    "invalidTitle": "This link no longer works",
+    "invalidBody": "Set-up and reset links work once and for 24 hours. Ask your manager for a new link.",
+    "errors": {
+      "mismatch": "The two passwords are not the same.",
+      "too_short": "Use at least 8 characters.",
+      "too_long": "This password is too long.",
+      "needs_letter": "Add at least one letter.",
+      "needs_number": "Add at least one number.",
+      "username_format": "Use 4 to 30 lowercase letters, numbers, dots or dashes.",
+      "username_taken": "This username is already taken. Choose another.",
+      "invalid": "This link no longer works. Ask for a new one.",
+      "unavailable": "This is not available right now. Try again in a minute."
+    }
+  },
+  "session": {
+    "idleTitle": "Are you still there?",
+    "idleBody": "You will be signed out in {seconds} seconds because the screen has not been used.",
+    "stay": "Stay signed in",
+    "signOut": "Sign out",
+    "myProfile": "My profile",
+    "signedInAs": "Signed in as {name}"
+  },
+  "profile": {
+    "title": "My profile",
+    "breadcrumb": "Account",
+    "name": "Name",
+    "username": "Username",
+    "company": "Company",
+    "role": "Role",
+    "passwordTitle": "Change password",
+    "currentPassword": "Current password",
+    "passwordHint": "Your other devices are signed out when you change it.",
+    "save": "Change password",
+    "saved": "Password changed. Your other devices are signed out.",
+    "errors": {
+      "forbidden": "Your company does not let staff change their own password.",
+      "wrong_current": "Your current password is not right. 5 wrong tries in a row lock your account.",
+      "unavailable": "This is not available right now. Try again in a minute."
+    }
+  },
+  "actions": {
+    "unblock": "Unblock",
+    "disable": "Disable",
+    "reenable": "Re-enable",
+    "signOutEverywhere": "Sign out of all devices",
+    "issueLink": "Create password link",
+    "issueSetupLink": "Create set-up link",
+    "reason": "Reason",
+    "reasonHint": "Kept in the activity log.",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "sendWhatsApp": "Send by WhatsApp",
+    "whatsAppText": "Hello {name}, use this link to set your HomeDesk password. It works once, for 24 hours: {url}",
+    "linkReady": "Link ready. It works once, for 24 hours. HomeDesk never shows the password to you.",
+    "done": "Done.",
+    "errors": {
+      "forbidden": "You are not allowed to do this for this person.",
+      "not_possible": "This cannot be done for this account in its current state.",
+      "reason_needed": "Give a reason of at least 3 characters.",
+      "unavailable": "This is not available right now. Try again in a minute."
+    },
+    "confirmDisable": "Disable {name}? They are signed out at once and cannot sign in until the Owner re-enables them.",
+    "confirmReenable": "Re-enable {name}? They can sign in again.",
+    "confirmSignOut": "Sign {name} out of every device now?"
+  },
+  "status": {
+    "active": "Active",
+    "locked": "Locked",
+    "disabled": "Disabled",
+    "noSignIn": "No sign-in yet"
+  },
+  "email": {
+    "codeSubject": "Your HomeDesk sign-in code",
+    "codeBody": "Your HomeDesk sign-in code is {code}. It works for 10 minutes. If you did not try to sign in, tell your manager."
+  }
+}
