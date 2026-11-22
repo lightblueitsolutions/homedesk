@@ -1,0 +1,94 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-21T05:56:49Z"
+  },
+  "title": "HomeDesk",
+  "namespace": "HomeDesk",
+  "libraries": [
+    {
+      "name": "react",
+      "version": "18"
+    },
+    {
+      "name": "react-dom",
+      "version": "18"
+    }
+  ],
+  "sections": {},
+  "groups": [
+    "Logos"
+  ],
+  "assetGroups": {
+    "Logos": {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "homedesk-mark.svg",
+        "homedesk-wordmark.svg",
+        "homedesk-wordmark-reversed.svg",
+        "homedesk-wordmark-mono.svg",
+        "homedesk-lockup-horizontal.svg",
+        "homedesk-lockup-horizontal-reversed.svg",
+        "homedesk-lockup-stacked.svg"
+      ],
+      "files": {
+        "homedesk-mark.svg": {
+          "name": "homedesk-mark.svg",
+          "blob": "ffc1363029c64c3422951412c252a0b7",
+          "size": 15974,
+          "type": "image/svg+xml"
+        },
+        "homedesk-wordmark.svg": {
+          "name": "homedesk-wordmark.svg",
+          "blob": "e8e484a977b77dbc84e43bcb757b777a",
+          "size": 5631,
+          "type": "image/svg+xml"
+        },
+        "homedesk-wordmark-reversed.svg": {
+          "name": "homedesk-wordmark-reversed.svg",
+          "blob": "d5314299e5d2de9a35017e1786f5fe7e",
+          "size": 5631,
+          "type": "image/svg+xml"
+        },
+        "homedesk-wordmark-mono.svg": {
+          "name": "homedesk-wordmark-mono.svg",
+          "blob": "e305c46232b6125a1f96893bf821e3ad",
+          "size": 5631,
+          "type": "image/svg+xml"
+        },
+        "homedesk-lockup-horizontal.svg": {
+          "name": "homedesk-lockup-horizontal.svg",
+          "blob": "299da3a150e319ae8e42bf87b8cba1c1",
+          "size": 21567,
+          "type": "image/svg+xml"
+        },
+        "homedesk-lockup-horizontal-reversed.svg": {
+          "name": "homedesk-lockup-horizontal-reversed.svg",
+          "blob": "0fba5b71fbc1ca0cd5b7c79ad44dae93",
+          "size": 21567,
+          "type": "image/svg+xml"
+        },
+        "homedesk-lockup-stacked.svg": {
+          "name": "homedesk-lockup-stacked.svg",
+          "blob": "1b4fa09d529d340b3f1473202eacc44d",
+          "size": 21574,
+          "type": "image/svg+xml"
+        }
+      }
+    }
+  },
+  "blobs": {},
+  "docs": {
+    "readme": "project/README.md",
+    "sections": []
+  },
+  "lastChange": {
+    "by": "Ibrahim",
+    "at": "2026-11-21T07:08:00Z",
+    "via": "Cowork",
+    "note": "Made the system industry-neutral: generic vocabulary rules, and every preview set in a different trade."
+  }
+}

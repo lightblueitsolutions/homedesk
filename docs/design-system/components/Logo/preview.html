@@ -1,0 +1,70 @@
+<!-- @dsCard group="Brand" height=680 page subtitle="The supplied mark, the wordmark rebuilt from the live site, and the lockups" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: var(--surface-page); }
+  body { padding: var(--space-5); font-family: var(--font-sans); }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+  .tile {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4);
+    min-height: 132px;
+  }
+  .tile--dark { background: var(--rail); border-color: var(--rail-line); }
+  .tile__art { flex: 1 1 auto; display: flex; align-items: center; }
+  .tile__art img { display: block; }
+  .tile__name { font-family: var(--font-mono); font-size: 12px; line-height: 18px; color: var(--ink-muted); }
+  .tile--dark .tile__name { color: var(--rail-ink-muted); }
+  .spec { margin-top: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--space-5); }
+  .spec h4 { margin: 0 0 var(--space-3); font-size: 16px; line-height: 22px; font-weight: 700; color: var(--ink); }
+  .spec dl { display: grid; grid-template-columns: 148px 1fr; gap: var(--space-2) var(--space-4); margin: 0; font-size: 13px; line-height: 18px; }
+  .spec dt { color: var(--ink-muted); font-weight: 600; }
+  .spec dd { margin: 0; color: var(--ink-secondary); }
+  .spec code { font-family: var(--font-mono); font-size: 12px; color: var(--brand-strong); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-xs); vertical-align: -1px; margin-right: var(--space-1); border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+  <div class="grid">
+    <div class="tile">
+      <div class="tile__art"><img src="../../assets/Logos/homedesk-mark.svg" alt="HomeDesk mark" height="56"></div>
+      <span class="tile__name">homedesk-mark.svg</span>
+    </div>
+    <div class="tile">
+      <div class="tile__art"><img src="../../assets/Logos/homedesk-wordmark.svg" alt="HomeDesk" height="30"></div>
+      <span class="tile__name">homedesk-wordmark.svg</span>
+    </div>
+    <div class="tile">
+      <div class="tile__art"><img src="../../assets/Logos/homedesk-wordmark-mono.svg" alt="HomeDesk" height="30"></div>
+      <span class="tile__name">homedesk-wordmark-mono.svg</span>
+    </div>
+    <div class="tile">
+      <div class="tile__art"><img src="../../assets/Logos/homedesk-lockup-horizontal.svg" alt="HomeDesk" height="40"></div>
+      <span class="tile__name">homedesk-lockup-horizontal.svg</span>
+    </div>
+    <div class="tile">
+      <div class="tile__art"><img src="../../assets/Logos/homedesk-lockup-stacked.svg" alt="HomeDesk" height="72"></div>
+      <span class="tile__name">homedesk-lockup-stacked.svg</span>
+    </div>
+    <div class="tile tile--dark">
+      <div class="tile__art"><img src="../../assets/Logos/homedesk-lockup-horizontal-reversed.svg" alt="HomeDesk" height="40"></div>
+      <span class="tile__name">homedesk-lockup-horizontal-reversed.svg</span>
+    </div>
+  </div>
+
+  <div class="spec">
+    <h4>Lockup construction</h4>
+    <dl>
+      <dt>Wordmark face</dt><dd>DM Sans — <strong>Home</strong> at 700, <strong>Desk</strong> at 500, tracking <code>-0.025em</code>. Shipped as outlined paths, so no font has to be installed.</dd>
+      <dt>Colours</dt><dd><span class="swatch" style="background:var(--wordmark-ink)"></span><code>wordmark-ink</code> #0d1b2a for “Home” · <span class="swatch" style="background:var(--brand)"></span><code>brand</code> #34c896 for “Desk” · white for “Home” on dark grounds</dd>
+      <dt>Type size</dt><dd>0.744 × the mark's height</dd>
+      <dt>Gap</dt><dd>0.235 × the mark's height, mark to wordmark</dd>
+      <dt>Alignment</dt><dd>The wordmark's cap band is centred on the mark's centre — not on its baseline</dd>
+      <dt>Clear space</dt><dd>A quarter of the mark's width on all four sides</dd>
+      <dt>Minimum size</dt><dd>Mark 24px · wordmark 80px wide · horizontal lockup 120px wide</dd>
+    </dl>
+  </div>
+</body>
+</html>

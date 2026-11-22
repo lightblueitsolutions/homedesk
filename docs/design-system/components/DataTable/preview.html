@@ -1,0 +1,59 @@
+<!-- @dsCard group="Data" height=600 subtitle="A restaurant-delivery tenant. Columns, labels and stages are the tenant's own." -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: var(--surface-page); }
+  body { padding: var(--space-5); }
+  #root { max-width: 920px; }
+  .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: var(--space-4); }
+  .eyebrow { text-transform: uppercase; color: var(--ink-muted); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+</style>
+</head>
+<body>
+<div id="root" class="hd-root"></div>
+<script>
+(function () {
+  var h = React.createElement;
+  var HD = window.HomeDesk;
+  var I = function (n, s) { return h(HD.Icon, { name: n, size: s || 16 }); };
+  var rows = [
+    { id: "HD-20481", customer: "Nikhil Menon", unit: "Kitchen 2 · Dine-in", stage: ["info", "truck", "Out for delivery"], amount: "1,250.00", due: "0.00" },
+    { id: "HD-20480", customer: "Fathima S", unit: "Kitchen 1 · Delivery", stage: ["warn", "clock", "Preparing"], amount: "680.00", due: "680.00" },
+    { id: "HD-20479", customer: "Arun Pillai", unit: "Counter · Takeaway", stage: ["brand", "check", "Completed"], amount: "340.00", due: "0.00" },
+    { id: "HD-20478", customer: "Deepa R", unit: "Kitchen 2 · Delivery", stage: ["neutral", null, "Cancelled"], amount: "520.00", due: "0.00" },
+    { id: "HD-20477", customer: "Vinod Kumar", unit: "Catering · Bulk", stage: ["info", "clock", "In progress"], amount: "7,900.00", due: "2,900.00" }
+  ];
+  var columns = [
+    { key: "id", header: "Order", code: true, width: "110px" },
+    { key: "customer", header: "Customer" },
+    { key: "unit", header: "Department" },
+    { key: "stage", header: "Stage", render: function (r) {
+        return h(HD.Badge, { tone: r.stage[0], glyph: r.stage[1] ? I(r.stage[1], 12) : null }, r.stage[2]);
+      } },
+    { key: "amount", header: "Total", numeric: true, width: "110px" },
+    { key: "due", header: "Due", numeric: true, width: "100px", render: function (r) {
+        return r.due === "0.00" ? h("span", { style: { color: "var(--ink-muted)" } }, "—") : h("span", { style: { color: "var(--danger)", fontWeight: 600 } }, r.due);
+      } },
+    { key: "act", header: "", width: "48px", align: "right", render: function () {
+        return h(HD.Button, { variant: "ghost", size: "sm", icon: I("more"), title: "Row actions" });
+      } }
+  ];
+  function Demo() {
+    var sel = React.useState("HD-20480");
+    var data = rows.map(function (r) { return Object.assign({}, r, { selected: r.id === sel[0] }); });
+    return h("div", { className: "col" },
+      h(HD.DataTable, { columns: columns, rows: data, onRowClick: function (r) { sel[1](r.id); } }),
+      h("span", { className: "eyebrow" }, "Dense · 40px rows, 13px body"),
+      h(HD.DataTable, { columns: columns.slice(0, 5), rows: data.slice(0, 3), dense: true })
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Demo));
+})();
+</script>
+</body>
+</html>

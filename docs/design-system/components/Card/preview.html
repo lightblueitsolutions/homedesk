@@ -1,0 +1,54 @@
+<!-- @dsCard group="Layout" height=290 -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: var(--surface-page); }
+  body { padding: var(--space-5); }
+  #root { max-width: 920px; }
+  .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: var(--space-4); }
+  .eyebrow { text-transform: uppercase; color: var(--ink-muted); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+</style>
+</head>
+<body>
+<div id="root" class="hd-root"></div>
+<script>
+(function () {
+  var h = React.createElement;
+  var HD = window.HomeDesk;
+  var I = function (n, s) { return h(HD.Icon, { name: n, size: s || 16 }); };
+  function Demo() {
+    return h("div", { className: "grid2" },
+      h(HD.Card, {
+        title: "Payment history",
+        subtitle: "Order HD-20481",
+        actions: h(HD.Button, { variant: "secondary", size: "sm", icon: I("plus") }, "Record"),
+        footer: [h("span", { key: "t", style: { marginRight: "auto", fontFamily: "var(--font-mono)", fontSize: "13px", color: "var(--ink-muted)" } }, "Balance ₹ 0.00"), h(HD.Button, { key: "b", variant: "secondary", size: "sm" }, "Print receipt")]
+      },
+        h("div", { className: "col", style: { gap: "var(--space-2)" } },
+          h("div", { className: "row", style: { justifyContent: "space-between" } }, h("span", null, "Advance · UPI"), h("span", { style: { fontFamily: "var(--font-mono)", fontWeight: 500 } }, "₹ 2,000.00")),
+          h("div", { className: "row", style: { justifyContent: "space-between" } }, h("span", null, "Final · Cash"), h("span", { style: { fontFamily: "var(--font-mono)", fontWeight: 500 } }, "₹ 2,250.00"))
+        )
+      ),
+      h(HD.Card, { title: "Shift handover", subtitle: "Evening · 20 Nov" },
+        h("div", { className: "col", style: { gap: "var(--space-3)" } },
+          h(HD.Badge, { tone: "warn", glyph: I("clock", 12) }, "Awaiting verification"),
+          h("p", { style: { margin: 0, color: "var(--ink-secondary)", fontSize: "13px", lineHeight: "18px" } },
+            "Cash counted by the shift cashier. A supervisor locks the record; after that it is read-only."),
+          h("div", { className: "row" },
+            h(HD.Button, { variant: "primary", size: "sm", icon: I("check") }, "Verify and lock"),
+            h(HD.Button, { variant: "ghost", size: "sm" }, "Open batch")
+          )
+        )
+      )
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Demo));
+})();
+</script>
+</body>
+</html>

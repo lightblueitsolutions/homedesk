@@ -1,0 +1,268 @@
+/* HomeDesk — generated from tokens.json */
+
+:root,
+[data-theme="light"] {
+  --surface-page: #f4f7f6;
+  --surface: #ffffff;
+  --surface-sunken: #eaefed;
+  --surface-hover: #f1f5f3;
+  --rail: #0e1a17;
+  --rail-raised: #17241f;
+  --rail-line: #253431;
+  --rail-ink: #e8efeb;
+  --rail-ink-muted: #94a6a0;
+  --ink: #0c1512;
+  --ink-secondary: #44544e;
+  --ink-muted: #5c6e67;
+  --line: #dfe5e3;
+  --line-strong: #788883;
+  --brand: #34c896;
+  --brand-strong: #0d7351;
+  --brand-press: #22a87c;
+  --brand-soft: #e3f6ee;
+  --accent: #9ee870;
+  --accent-soft: #effbe2;
+  --on-brand: #052a1f;
+  --wordmark-ink: #0d1b2a;
+  --focus: #0b6e4f;
+  --focus-rail: #9ee870;
+  --success: #0d7351;
+  --info: #1a5fc4;
+  --info-soft: #e8eefc;
+  --warn: #8f5500;
+  --warn-soft: #fbf0db;
+  --danger: #8f1309;
+  --danger-soft: #fbeae8;
+  --scrim: rgba(12, 21, 18, 0.45);
+  --shadow-raise: 0 1px 2px rgba(12, 21, 18, 0.06);
+  --shadow-pop: 0 6px 16px rgba(12, 21, 18, 0.1);
+  --shadow-modal: 0 18px 40px rgba(12, 21, 18, 0.18);
+}
+
+[data-theme="dark"] {
+  --surface-page: #0b1210;
+  --surface: #121b18;
+  --surface-sunken: #0d1613;
+  --surface-hover: #18231f;
+  --rail: #080f0d;
+  --rail-raised: #121d19;
+  --rail-line: #1d2a26;
+  --rail-ink: #e8efeb;
+  --rail-ink-muted: #93a5a0;
+  --ink: #e9f1ed;
+  --ink-secondary: #a9bab4;
+  --ink-muted: #8c9d97;
+  --line: #223029;
+  --line-strong: #6b7d76;
+  --brand: #34c896;
+  --brand-strong: #4fd9a8;
+  --brand-press: #2bb183;
+  --brand-soft: #0f2a22;
+  --accent: #9ee870;
+  --accent-soft: #1b2a14;
+  --on-brand: #052a1f;
+  --wordmark-ink: #0d1b2a;
+  --focus: #5fe0b0;
+  --focus-rail: #9ee870;
+  --success: #46d3a0;
+  --info: #7fb0f7;
+  --info-soft: #122233;
+  --warn: #e2a94a;
+  --warn-soft: #2a2113;
+  --danger: #ff8c80;
+  --danger-soft: #311713;
+  --scrim: rgba(0, 0, 0, 0.62);
+  --shadow-raise: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 6px 16px rgba(0, 0, 0, 0.55);
+  --shadow-modal: 0 18px 40px rgba(0, 0, 0, 0.65);
+}
+
+:root {
+  --space-0\.5: 2px;
+  --space-1: 4px;
+  --space-1\.5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 999px;
+  --control-sm: 32px;
+  --control-md: 36px;
+  --control-lg: 44px;
+  --row-height: 48px;
+  --rail-width: 248px;
+  --rail-collapsed: 64px;
+  --icon: 20px;
+  --page-max: 1440px;
+  --font-wordmark: "DM Sans", system-ui, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.wordmark-home {
+  font-family: var(--font-wordmark);
+  font-size: 26px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.wordmark-desk {
+  font-family: var(--font-wordmark);
+  font-size: 26px;
+  line-height: 26px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+.display-lg {
+  font-family: var(--font-sans);
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.display {
+  font-family: var(--font-sans);
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.heading {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.subheading {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 450;
+}
+
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 650;
+}
+
+.body-sm {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 450;
+}
+
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.metric {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+.amount {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("fonts/DMSans-Medium-latin.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("fonts/DMSans-Bold-latin.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Manrope";
+  src: url("fonts/Manrope-Variable-latin.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fonts/IBMPlexMono-Regular-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fonts/IBMPlexMono-Medium-latin.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fonts/IBMPlexMono-SemiBold-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}

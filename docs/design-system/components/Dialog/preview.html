@@ -1,0 +1,54 @@
+<!-- @dsCard group="Feedback" height=400 -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: var(--surface-page); }
+  body { padding: var(--space-5); }
+  #root { max-width: 920px; }
+  .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: var(--space-4); }
+  .eyebrow { text-transform: uppercase; color: var(--ink-muted); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+</style>
+</head>
+<body>
+<div id="root" class="hd-root"></div>
+<script>
+(function () {
+  var h = React.createElement;
+  var HD = window.HomeDesk;
+  var I = function (n, s) { return h(HD.Icon, { name: n, size: s || 16 }); };
+  function Demo() {
+    var open = React.useState(true);
+    return h("div", { style: { position: "relative", height: "340px", border: "1px solid var(--line)", borderRadius: "var(--radius-lg)", background: "var(--surface)", overflow: "hidden" } },
+      h("div", { style: { padding: "var(--space-5)" } },
+        h(HD.Button, { variant: "danger", icon: I("x"), onClick: function () { open[1](true); } }, "Cancel job HD-20481")
+      ),
+      h(HD.Dialog, {
+        open: open[0],
+        title: "Cancel this job?",
+        description: "HD-20481 · Plumbing call-out · ₹ 4,250.00 collected.",
+        onClose: function () { open[1](false); },
+        footer: [
+          h(HD.Button, { key: "k", variant: "ghost", onClick: function () { open[1](false); } }, "Keep job"),
+          h(HD.Button, { key: "c", variant: "danger", icon: I("x") }, "Cancel and refund")
+        ]
+      },
+        h(HD.Field, { label: "Reason", required: true, hint: "Shown on the job history and in the daily report." },
+          h(HD.Select, { value: "customer", onChange: function () {}, options: [
+            { value: "customer", label: "Customer cancelled" },
+            { value: "duplicate", label: "Duplicate entry" },
+            { value: "parts", label: "Parts unavailable" }
+          ] })
+        )
+      )
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Demo));
+})();
+</script>
+</body>
+</html>
