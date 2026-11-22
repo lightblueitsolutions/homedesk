@@ -4,7 +4,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(119);
+select plan(124);
 
 -- Helpers -------------------------------------------------------------------
 
@@ -386,6 +386,24 @@ select is(pg_temp.as_user(:a_owner, 'select public.access_unblock(''d1c00000-000
           'the Owner can unblock staff of any branch');
 select is(pg_temp.as_user(:super_admin, format('select public.access_unblock(%L)', :a_field1)), '22023',
           'the super admin reaches any tenant''s staff (this one is simply not locked)');
+
+-- Only the Owner acts on an Owner or Branch Manager account (PR 3 review rule).
+insert into public.staff_profiles (id, tenant_id, full_name, username, mobile, role_id)
+select 'd1c00000-0000-4000-8000-000000000098', :tenant_a, 'Second Manager', 'demo.manager2', '9000000098', r.id
+from public.roles r where r.tenant_id = :tenant_a and r.base_key = 'branch_manager';
+insert into public.staff_branches (tenant_id, staff_id, branch_id)
+values (:tenant_a, 'd1c00000-0000-4000-8000-000000000098', :a_branch_parent);
+update public.staff_profiles set status = 'locked' where id = 'd1c00000-0000-4000-8000-000000000098';
+select is(pg_temp.as_user(:a_manager, 'select public.access_unblock(''d1c00000-0000-4000-8000-000000000098'')'), '42501',
+          'a branch manager cannot unblock another branch manager');
+select is(pg_temp.as_user(:a_manager, 'select public.access_issue_link(''d1c00000-0000-4000-8000-000000000098'')'), '42501',
+          'a branch manager cannot issue a link for another branch manager');
+select is(pg_temp.as_user(:a_manager, 'select public.access_disable(''d1c00000-0000-4000-8000-000000000098'', ''Test'')'), '42501',
+          'a branch manager cannot disable another branch manager');
+select is(pg_temp.as_user(:a_owner, 'select public.access_unblock(''d1c00000-0000-4000-8000-000000000098'')'), 'ok',
+          'the Owner unblocks a branch manager');
+select is(pg_temp.as_user(:a_owner, format('select public.access_disable(%L, %L)', :a_owner, 'Test')), '42501',
+          'nobody disables their own account');
 
 -- Overview shows only what the caller may see.
 select pg_temp.login_as(:a_manager);

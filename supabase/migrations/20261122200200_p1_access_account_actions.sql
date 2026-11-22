@@ -4,8 +4,9 @@
 --
 -- Who may do what (checked here, in the database, and again by the server before calling):
 --   Unblock (Locked -> Active)      Owner, any role with "Unblock accounts" (their branches), super admin
---   Disable (Active/Locked -> Disabled) Owner, or "Manage staff" (their branches); never an Owner
---                                   unless super admin; a Branch Manager only by the Owner or super admin
+--   Disable (Active/Locked -> Disabled) Owner, or "Manage staff" (their branches), super admin
+--   Any action on an Owner or Branch Manager account: only the Owner or the super admin (same rule
+--                                   as the core schema's staff guard, PR 3 review)
 --   Re-enable (Disabled -> Active)  Owner only, or super admin; reason required
 --   Sign out everywhere             Owner, or super admin
 --   Set-up / reset link             Owner, or "Issue reset links" (their branches), super admin;
@@ -33,6 +34,11 @@ begin
      or not (app.is_owner() or (p_permission is not null and app.has_permission(p_permission)
                                 and app.can_see_staff(v_sp.id))) then
     raise exception 'You cannot do this for that staff member.' using errcode = '42501';
+  end if;
+  -- Only the Owner touches an Owner or Branch Manager account (sign-in, status, links).
+  if not app.is_owner() and exists (select 1 from public.roles r where r.id = v_sp.role_id
+                                    and r.is_built_in and r.base_key in ('owner', 'branch_manager')) then
+    raise exception 'Only the Owner can do this for an Owner or Branch Manager.' using errcode = '42501';
   end if;
   return v_sp;
 end;
@@ -80,8 +86,8 @@ begin
   if char_length(btrim(coalesce(p_reason, ''))) < 3 then
     raise exception 'Give a reason.' using errcode = '22023';
   end if;
-  if not app.is_super_admin() and (v_key = 'owner' or (v_key = 'branch_manager' and not app.is_owner())) then
-    raise exception 'You cannot disable this account.' using errcode = '42501';
+  if v_key = 'owner' and not app.is_super_admin() then
+    raise exception 'Only the HomeDesk super admin can disable an Owner.' using errcode = '42501';
   end if;
   if v_sp.status = 'disabled' then
     raise exception 'This account is already disabled.' using errcode = '22023';

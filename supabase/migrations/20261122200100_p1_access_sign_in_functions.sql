@@ -58,6 +58,15 @@ as $$
   select encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex')
 $$;
 
+-- The visitor's internet address, as verified by HomeDesk's server, for the activity log rows
+-- written inside this transaction (asked of the core's app.request_ip(); see the T3 report).
+create or replace function app.auth_note_visitor_ip(p_ip inet) returns void
+language sql volatile
+set search_path = ''
+as $$
+  select set_config('homedesk.visitor_ip', coalesce(host(p_ip), ''), true);
+$$;
+
 -- Internet-address limit (assumption 01-13): blocked until this time, or null.
 create or replace function app.auth_address_blocked_until(p_ip inet) returns timestamptz
 language sql stable security definer
@@ -251,6 +260,7 @@ declare
   v_ok       boolean := false;
   v_count    integer;
 begin
+  perform app.auth_note_visitor_ip(p_ip);
   if app.auth_address_blocked_until(p_ip) is not null then
     return jsonb_build_object('outcome', 'address_blocked');
   end if;
@@ -301,6 +311,7 @@ declare
   v_count    integer;
   v_staff_id uuid;
 begin
+  perform app.auth_note_visitor_ip(p_ip);
   if p_succeeded then
     update app_auth.sign_in_state
     set failed_password_count = 0, last_signed_in_at = now(), updated_at = now()
@@ -342,6 +353,7 @@ declare
   v_code       jsonb;
   v_landing    text;
 begin
+  perform app.auth_note_visitor_ip(p_ip);
   if p_portal = 'staff' then
     select * into v_sp from public.staff_profiles where user_id = p_user_id and status = 'active';
     if not found then
@@ -424,6 +436,7 @@ declare
   v_code     jsonb;
   v_id       uuid;
 begin
+  perform app.auth_note_visitor_ip(p_ip);
   if app.auth_address_blocked_until(p_ip) is not null then
     return jsonb_build_object('outcome', 'address_blocked');
   end if;
@@ -463,6 +476,7 @@ declare
   v_outcome text;
   v_user_id uuid;
 begin
+  perform app.auth_note_visitor_ip(p_ip);
   if app.auth_address_blocked_until(p_ip) is not null then
     return jsonb_build_object('outcome', 'address_blocked');
   end if;
@@ -793,7 +807,8 @@ revoke execute on function
   app.auth_new_token(), app.auth_hash_token(text), app.auth_address_blocked_until(inet),
   app.auth_record_address_failure(inet), app.auth_revoke_sessions(uuid, text, uuid),
   app.auth_staff_needs_code(uuid), app.auth_lock_staff(uuid), app.auth_issue_code(uuid, uuid, inet),
-  app.auth_check_code(uuid, text, inet), app.auth_landing(uuid), app.auth_my_session_id()
+  app.auth_check_code(uuid, text, inet), app.auth_landing(uuid), app.auth_my_session_id(),
+  app.auth_note_visitor_ip(inet)
 from public, anon, authenticated;
 grant execute on all functions in schema app to service_role;
 
