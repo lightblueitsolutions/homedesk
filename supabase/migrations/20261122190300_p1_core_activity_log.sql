@@ -38,20 +38,75 @@ create trigger activity_log_refuse_update before update or delete on public.acti
 create trigger activity_log_refuse_truncate before truncate on public.activity_log
   for each statement execute function app.tg_refuse_change();
 
--- Internet address of the request (Tier C compliance data). The client controls the first
--- x-forwarded-for entry, so it is never used. Preferred: the edge network's own client address
--- (cf-connecting-ip, which the edge overwrites); otherwise the last x-forwarded-for entry, the one
--- added by the platform's own proxy. Requests that arrive through HomeDesk's server carry the
--- server's address here; server code records the verified visitor address itself.
+-- Signing key for the visitor address below. Made at random when the database is built, never in
+-- code or git, readable only by the database owner (no grants; not in an exposed schema).
+create table app.request_secrets (
+  id     int primary key default 1 check (id = 1),
+  secret bytea not null default extensions.gen_random_bytes(32)
+);
+alter table app.request_secrets enable row level security;
+revoke all on app.request_secrets from public, anon, authenticated;
+insert into app.request_secrets (id) values (1) on conflict (id) do nothing;
+
+comment on table app.request_secrets is
+  'Random key that signs the visitor address set by trusted server functions. Owner-only.';
+
+-- Signature of a visitor address for the current transaction only.
+create or replace function app.visitor_ip_signature(p_ip text) returns text
+language sql stable
+security definer
+set search_path = ''
+as $$
+  select encode(extensions.hmac(convert_to(p_ip || '|' || pg_current_xact_id()::text, 'UTF8'), s.secret, 'sha256'), 'hex')
+  from app.request_secrets s where s.id = 1;
+$$;
+
+-- Called by HomeDesk's trusted server functions (security definer, never by signed-in users) with
+-- the visitor address they verified from the edge network. Lasts until the end of the
+-- transaction. Null clears it. Signed with the key above, so a setting made any other way (a user
+-- calling set_config, a request header) is ignored.
+create or replace function app.set_visitor_ip(p_ip inet) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_ip is null then
+    perform set_config('homedesk.visitor_ip', '', true);
+    perform set_config('homedesk.visitor_ip_sig', '', true);
+  else
+    perform set_config('homedesk.visitor_ip', host(p_ip), true);
+    perform set_config('homedesk.visitor_ip_sig', app.visitor_ip_signature(host(p_ip)), true);
+  end if;
+end;
+$$;
+
+comment on function app.set_visitor_ip(inet) is
+  'Trusted server functions only: records the verified visitor address for this transaction.';
+
+-- Internet address of the request (Tier C compliance data). In order:
+-- 1. The visitor address set by a trusted server function, if its signature is valid for this
+--    transaction (requests that arrive through HomeDesk's server).
+-- 2. The edge network's own client address (cf-connecting-ip, which the edge overwrites).
+-- 3. The last x-forwarded-for entry, the one added by the platform's own proxy. The client
+--    controls the first entry, so it is never used.
 create or replace function app.request_ip() returns inet
 language plpgsql stable
+security definer
 set search_path = ''
 as $$
 declare
   v_headers jsonb;
   v_raw     text;
+  v_sig     text;
   v_parts   text[];
 begin
+  v_raw := nullif(current_setting('homedesk.visitor_ip', true), '');
+  v_sig := nullif(current_setting('homedesk.visitor_ip_sig', true), '');
+  if v_raw is not null and v_sig is not null and v_sig = app.visitor_ip_signature(v_raw) then
+    return v_raw::inet;
+  end if;
+
   v_headers := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb;
   v_raw := nullif(btrim(v_headers ->> 'cf-connecting-ip'), '');
   if v_raw is null then
