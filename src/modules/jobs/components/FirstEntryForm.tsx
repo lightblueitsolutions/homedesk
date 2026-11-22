@@ -18,10 +18,12 @@ import {
   DEFER_REASONS,
   ORDER_SOURCES,
   type BranchOption,
+  type DuplicateJob,
   type JobsErrorKey,
   type JobsResult,
   type WorkspaceOption,
 } from "../model";
+import { DuplicateWarning } from "./DuplicateWarning";
 import { ErrorList } from "./ErrorList";
 
 export interface EntryPayload {
@@ -42,6 +44,8 @@ export interface EntryPayload {
   deferReasonText: string | null;
   deferOffer: string | null;
   callBackOn: string | null;
+  /** Given when staff continue past the duplicate warning. */
+  duplicateReason?: string | null;
 }
 
 type Created = { jobs: Array<{ id: string; job_number: string }> };
@@ -104,6 +108,7 @@ function EntryForm({
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   const [tripWarning, setTripWarning] = useState(false);
+  const [duplicates, setDuplicates] = useState<DuplicateJob[]>([]);
   const [showProblems, setShowProblems] = useState(false);
 
   // Workspaces not offered at the chosen branch are switched off.
@@ -151,16 +156,19 @@ function EntryForm({
     callBackOn: deferred ? callBack : null,
   });
 
-  const send = async () => {
+  const send = async (duplicateReason: string | null = null) => {
     setTripWarning(false);
     setBusy(true);
     setErrors([]);
-    const r = await submit(payload());
+    const r = await submit({ ...payload(), duplicateReason });
     setBusy(false);
     if (!r.ok) {
-      setErrors(r.errors);
+      // Duplicate guard: show the open job(s) and let staff continue with a reason.
+      if (r.duplicates?.length) setDuplicates(r.duplicates);
+      else setErrors(r.errors);
       return;
     }
+    setDuplicates([]);
     const first = r.data.jobs[0];
     if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
   };
@@ -356,6 +364,14 @@ function EntryForm({
         </section>
 
         <ErrorList errors={errors} />
+        {duplicates.length ? (
+          <DuplicateWarning
+            duplicates={duplicates}
+            busy={busy}
+            onBack={() => setDuplicates([])}
+            onContinue={(reason) => void send(reason)}
+          />
+        ) : null}
         <div className="jobs-actions jobs-actions--end">
           <Button variant="ghost" onClick={() => router.back()}>
             {t("jobs.common.cancel")}

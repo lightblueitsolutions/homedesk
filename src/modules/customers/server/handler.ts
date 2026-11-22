@@ -245,7 +245,9 @@ export async function handleCustomers(
         if (!allowed(who, "customers.anonymise")) return out(403, { error: "forbidden" });
         if (!isId(body.id) || !text(body.reason, 300) || !text(body.confirm, 20)) return bad();
         await repo.anonymise(body.id, body.reason, body.confirm);
-        return out(200, { waiting: await repo.fileRemovals(body.id) });
+        // The details are removed. If the waiting list cannot be read now, the screen reads it
+        // again; this is not an error (R5).
+        return out(200, { waiting: await repo.fileRemovals(body.id).catch(() => null) });
       case "fileRemovals":
       case "retryFileRemovals":
         if (!allowed(who, "customers.anonymise")) return out(403, { error: "forbidden" });

@@ -31,10 +31,11 @@ export function coordsFromMapLink(link: string | null | undefined): Coords | nul
 
 /**
  * Google Maps links HomeDesk accepts, the same rule as the database (app.is_map_link): long links on
- * google.<country>/maps or maps.google.<country>, and short maps.app.goo.gl / goo.gl/maps links.
+ * google.<listed domain>/maps or maps.google.<listed domain>, and short maps.app.goo.gl / goo.gl/maps
+ * links. The domains are listed one by one (R3): .com, .co.in, the Gulf and nearby countries.
  */
 const MAP_LINK =
-  /^https?:\/\/((www\.|maps\.)?google\.[a-z]{2,3}(\.[a-z]{2})?\/maps([/?#]|$)|maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/?#]|$)|maps\.app\.goo\.gl\/|goo\.gl\/maps\/)/i;
+  /^https?:\/\/((www\.)?google\.(com|co\.in|ae|com\.sa|com\.qa|com\.om|com\.kw|com\.bh|co\.uk|com\.au|ca|com\.sg|com\.my|lk|com\.pk|com\.bd|com\.np)\/maps([/?#]|$)|maps\.google\.(com|co\.in|ae|com\.sa|com\.qa|com\.om|com\.kw|com\.bh|co\.uk|com\.au|ca|com\.sg|com\.my|lk|com\.pk|com\.bd|com\.np)([/?#]|$)|maps\.app\.goo\.gl\/|goo\.gl\/maps\/)/i;
 const SHORT_LINK = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)\//i;
 
 export function isMapLink(link: string): boolean {

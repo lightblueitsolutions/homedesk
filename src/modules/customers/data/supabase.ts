@@ -93,6 +93,8 @@ export async function processFileRemovals(
     ok(
       await client.rpc("open_file_removals", { p_customer_id: customerId, p_limit: 200 }),
     ) as Array<FileRemoval & { storage_path: string }>;
+  // A file can land after its removal through an upload link handed out earlier (R2).
+  ok(await client.rpc("reopen_late_file_removals", { p_customer_id: customerId }));
   const rows = await open();
   if (!rows.length) return [];
   let error: string | null = null;
@@ -343,7 +345,9 @@ export function createSupabaseCustomersRepository(
       // The erase and the queue of files to delete are one database change. Then the files are
       // deleted right away; anything that fails stays queued, visible and retried (DL-053).
       await rpc("anonymise_customer", { p_customer_id: id, p_reason: reason, p_confirm: confirm });
-      await processFileRemovals(client, id);
+      // The details are already gone at this point, so a storage failure is not an error for the
+      // person: the files stay on the list, the screen shows them as still being deleted (R5).
+      await processFileRemovals(client, id).catch(() => undefined);
     },
     async fileRemovals(customerId) {
       const rows = await rpc<Array<FileRemoval & { storage_path?: string }>>("open_file_removals", {

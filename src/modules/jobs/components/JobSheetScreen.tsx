@@ -211,7 +211,10 @@ export function JobSheetScreen({
 
         {!job.is_pending_lead ? (
           <Panel title={t("jobs.sheet.stagesTitle")}>
+            {/* Vertical: a company may have any number of stages, and a row of them would
+                scroll sideways on a phone (requirement 1). */}
             <StageTrack
+              orientation="vertical"
               stages={sheet.stages
                 .filter((s) => !s.is_hidden && s.tag !== "cancelled")
                 .map((s) => ({

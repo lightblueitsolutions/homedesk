@@ -288,6 +288,7 @@ Tier: C · Affects: activity log, customers · Supersedes: none
 
 Question: What does "anonymise customer" remove?
 Decision: The person types REMOVE and gives a reason; it needs "Anonymise customer". The customer row stays (so jobs and money keep their history) but the name becomes "Removed" plus the company's customer label, and mobile, other phone and date of birth are emptied. Addresses, notes and photo records of that customer and of every record merged into it are erased in place (text emptied, marked erased). Stored files are named by a random id only, never by the original file name. In the same database change, every stored file (recycled ones too) is queued for removal. HomeDesk's server then deletes the files at once, and the database marks each one removed only when storage no longer holds it. Anything not yet gone stays on the customer page with its last error and a "Try again" button, and a nightly job tries again; after 5 tries it shows as failed. Jobs and money rows are not touched. It cannot be undone. Updated 22 Nov 2026 after the independent review (B1).
+Re-review (R2, R5): an upload link handed out before the removal can still deliver a file later; the nightly job first reopens any removed entry whose file is back in storage (public.reopen_late_file_removals, last 7 days) and deletes it again. Removing the details is never reported as an error because file deletion failed afterwards; the customer page says "Personal details removed. N stored file(s) are still being deleted".
 Decided by: Builder convention (Phase 1 section 5.2; Playbook 7 Tier C)
 Tier: C · Affects: customers, addresses, notes, photos, storage · Supersedes: none
 
@@ -337,6 +338,7 @@ Tier: B · Affects: first entry, quick create · Supersedes: none
 
 Question: How are short Google Maps links (maps.app.goo.gl) read?
 Decision: On HomeDesk's server only, when an address is saved: the server follows the redirect between Google Maps hosts only, without reading any page, and saves the full link. The database reads the coordinates from the link itself and never takes coordinates sent by anyone. A short link the server cannot read is refused with a clear message ("open it in Google Maps and paste the full link"). Map links on any other host are refused, on screen and in the database. Updated 22 Nov 2026 after the independent review (S4).
+Re-review (R3): hosts are listed one by one, not any google.<letters>: google.com, google.co.in, the Gulf and nearby country domains (ae, com.sa, com.qa, com.om, com.kw, com.bh, co.uk, com.au, ca, com.sg, com.my, lk, com.pk, com.bd, com.np), maps.google on the same domains, maps.app.goo.gl and goo.gl/maps. The same list is in app.is_map_link and lib/mapLink.ts. Adding a country is a one-line change in both.
 Decided by: Builder convention (Playbook 10)
 Tier: B · Affects: addresses · Supersedes: none
 
@@ -358,6 +360,7 @@ Tier: A · Affects: app shell, search · Supersedes: none
 
 Question: What happens to payments and other money rows when two customers are merged?
 Decision: They stay exactly as written. Money rows are append-only (Playbook 11.2 item 5), so a merge never changes them: they keep naming the record they were written for. Every other linked record (addresses, notes, flags, photos, jobs) moves to the kept record. Screens and totals for a customer follow the "merged into" link with app.customer_family_ids (the customer plus every record merged into it), so the kept customer's money history and totals are complete. The merge preview lists the money rows that stay linked. Any table carrying the core append-only guard is treated this way automatically.
+Re-review (R1): "this is the server" in the customer functions is decided by the database role in force (app.invoker_is_untrusted: the session's role setting, else session_user), never by the sign-in token's role claim.
 Decided by: The lead (22 Nov 2026), from the independent review (S2)
 Tier: C · Affects: merge, money module (T8), Customer 360 history · Supersedes: the "payments move" line of Phase 1 section 6.4
 
@@ -404,6 +407,27 @@ Decided by: Builder convention, from Phase 1 sections 5.2, 7.2 and 7.9
 Tier: C · Affects: jobs, workspaces, stages, attachments · Supersedes: none
 
 ## DL-074 · 22 Nov 2026
+
+## DL-075 · 22 Nov 2026
+
+Question: With "Only the assigned field person" on (DL-012), who completes a job that nobody is on?
+Decision: The switch applies when someone is on the job: the assigned staff member or the job's driver (a driver counts as assigned, as "the assigned on-field person" for a vehicle trip). When nobody is on it (an external driver, a service at the branch, a walk-in, a job never dispatched) the switch-off rule applies, so the job can always be completed: anyone with Move stage at full scope (Owner, branch manager, receptionist) or with Record payments at full scope (cashier). "Start job" stays with the assigned staff only. Found by the independent review of PR 9 (B2, N1).
+Decided by: The lead (review fix, 22 Nov 2026); pending Ibrahim's confirmation in the review pack
+Tier: C · Affects: jobs, completion · Supersedes: none (refines DL-072)
+
+## DL-076 · 22 Nov 2026
+
+Question: How does the duplicate guard on jobs work (Phase 1 sections 6.4 and 7.3)?
+Decision: When a first entry or a Quick Entry is saved for a mobile that already has an open job (not completed, not cancelled) in the same workspace, created in the last 24 hours, nothing is saved: the screen shows a warning with a link to each such job. Staff can go back, or continue with a reason; the reason is kept in the new job's history ("duplicate_continued"). Entries with the number pending are not checked (there is no number to compare). Another workspace is never a duplicate.
+Decided by: Phase 1 sections 6.4 and 7.3; mechanics from the builder (review S2)
+Tier: C · Affects: jobs, first entry, Quick Entry · Supersedes: none
+
+## DL-077 · 22 Nov 2026
+
+Question: Where the workspace home differs from the Phase 1 text, which wins?
+Decision: Ibrahim's one-screen home (requirement 3) wins, and these differences are recorded: (1) a deferred entry shows in the New column at once with a "Deferred" badge and its call-back date, instead of appearing only on its call-back date (section 7.2); (2) a pending lead card shows one large "waiting" timer, because for a lead the time since first entry and the time since the last change are the same moment (requirement 4); both timers show once it is confirmed; (3) on a trip where one workspace uses pending leads and the other does not, each job is confirmed or auto-cancelled on its own; the trip only links them. Also: a job holds no copied customer details, but its free text (what is needed, time window, offer made, reasons) may hold whatever staff type; customer anonymise does not clear job text (a later anonymise rule may).
+Decided by: Ibrahim (requirement 3, 4); recorded by the builder from the PR 9 review (N4, N5, N6, N9)
+Tier: B · Affects: workspace home, jobs · Supersedes: none
 
 Question: How does the activity log record the real internet address of every job change, when the job actions run as the signed-in person?
 Decision: Every job change goes through one server-only database call, public.jobs_action, the same design as the login module's access_action (PR 5, S2). The HomeDesk server reads the person's live session from their verified sign-in token and the visitor's address from the hosting platform's own headers (never cf-connecting-ip), and passes both in that one call. The database then acts as that session, so every permission and rule applies exactly as for the person, records the address for the transaction, and runs the action. Signed-in users cannot call it. Reads (the workspace home, the job sheet, the recycle bin) still run directly as the person under row level security. The job rules (auto-cancel time, assigned-only) are saved the same way, Owner only.

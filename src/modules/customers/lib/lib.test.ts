@@ -81,6 +81,12 @@ describe("map links", () => {
     expect(isMapLink("https://google.com.evil.example/maps")).toBe(false);
     expect(isMapLink("https://www.google.com/search?q=x")).toBe(false);
     expect(isMapLink("javascript:alert(1)")).toBe(false);
+    // R3: only listed Google hosts, not any google.<letters>.
+    expect(isMapLink("https://www.google.xyz/maps/place/x/@9.98,76.28,17z")).toBe(false);
+    expect(isMapLink("https://maps.google.ru/?q=9.98,76.28")).toBe(false);
+    expect(isMapLink("https://google.co.evil/maps?q=9.98,76.28")).toBe(false);
+    expect(isMapLink("https://www.google.ae/maps/place/x/@25.2,55.27,17z")).toBe(true);
+    expect(isMapLink("https://www.google.co.in/maps/@9.98,76.28,17z")).toBe(true);
   });
 });
 

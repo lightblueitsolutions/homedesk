@@ -56,6 +56,20 @@ function fakeRepo(): CustomersServer {
 }
 
 describe("customers route handler", () => {
+  it("answers that the details were removed even when the waiting list cannot be read (R5)", async () => {
+    const repo = fakeRepo();
+    (repo.fileRemovals as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new CustomersError("Storage unavailable", null),
+    );
+    const res = await handleCustomers(owner, repo, {
+      op: "anonymise",
+      id: C1,
+      reason: "Asked",
+      confirm: "REMOVE",
+    });
+    expect(res).toEqual({ status: 200, body: { waiting: null } });
+  });
+
   it("checks the screen permission before calling the database", async () => {
     const repo = fakeRepo();
     for (const body of [
@@ -150,7 +164,9 @@ describe("customers route handler", () => {
 });
 
 /** A fake Supabase client recording what it was asked. */
-function fakeClient(opts: { signFails?: boolean; removeError?: string } = {}) {
+function fakeClient(
+  opts: { signFails?: boolean; removeError?: string; confirmFails?: boolean } = {},
+) {
   const inserts: Array<{ table: string; row: Record<string, unknown> }> = [];
   const updates: Array<{ table: string; patch: Record<string, unknown> }> = [];
   const rpcs: Array<{ name: string; args: Record<string, unknown> }> = [];
@@ -187,6 +203,7 @@ function fakeClient(opts: { signFails?: boolean; removeError?: string } = {}) {
       rpcs.push({ name, args });
       if (name === "open_file_removals") return { data: open, error: null };
       if (name === "confirm_file_removal") {
+        if (opts.confirmFails) return { data: null, error: { message: "timeout", code: "57014" } };
         if (!opts.removeError) open = [];
         return { data: opts.removeError ? "pending" : "removed", error: null };
       }
@@ -283,6 +300,19 @@ describe("server repository", () => {
     });
     expect(waiting).toHaveLength(1);
     expect("storage_path" in waiting[0]!).toBe(false);
+  });
+
+  it("removing details succeeds even when deleting the files fails afterwards (R5)", async () => {
+    const f = fakeClient({ confirmFails: true });
+    const repo = createSupabaseCustomersRepository(f.client, TENANT);
+    await expect(repo.anonymise(C1, "Asked", "REMOVE")).resolves.toBeUndefined();
+    expect(f.rpcs[0]!.name).toBe("anonymise_customer");
+  });
+
+  it("first puts back on the list any file that arrived after its removal (R2)", async () => {
+    const f = fakeClient();
+    await processFileRemovals(f.client, null);
+    expect(f.rpcs[0]).toEqual({ name: "reopen_late_file_removals", args: { p_customer_id: null } });
   });
 
   it("confirms each removal with the database, which checks the file is really gone", async () => {

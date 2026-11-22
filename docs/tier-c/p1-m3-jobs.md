@@ -1,7 +1,7 @@
 # P1-M3 Tier C review cards: jobs
 
 Draft cards from the jobs thread, for the lead's P1-M3 review pack. Pull request: draft, built on #8. Not merged.
-Decisions: DL-070 to DL-074. Tests: 2,379 database tests (159 of them for jobs) and 155 unit and screen tests, all passing locally; browser width checks run in CI.
+Decisions: DL-070 to DL-077. Fixes from the independent review of 22 Nov 2026 (2 blockers, 4 should-fix, cheap notes) are in each card below and in database test 77. Tests: 2,379 database tests (159 of them for jobs) and 155 unit and screen tests, all passing locally; browser width checks run in CI.
 
 ```
 TC-P1M3-01  ·  Jobs tables and who can see them
@@ -14,16 +14,24 @@ recycle bin. Every row carries the company, and the database only shows a
 person the jobs of their own branches (with "View queue"), or jobs they are
 on themselves. Nobody can write to these tables directly: every change goes
 through a checked database action. Stage history can never be changed or
-deleted. Customer details are never copied onto a job.
+deleted. Customer details are never copied onto a job's structure; the job's
+own free text (what is needed, notes in reasons) holds whatever staff type
+(DL-077). The read rule is worked out once per screen load, so the workspace
+home stays quick as jobs pile up.
 
 What could go wrong
 - One company sees another company's jobs.
 - A field person sees jobs of other people.
 - Someone edits a job's history to hide a mistake.
+- The workspace home slows down month by month (found in review: 4 to 5
+  seconds at 2,000 jobs, 45 seconds at 20,000).
 How we guard against it
 - Row level security on every table, tested with two companies.
 - Field staff see only jobs they are assigned to.
 - The history table refuses every change and delete, even from the server.
+- Review fix: the branch list and the person's own jobs are worked out once
+  per query, and today's completed count reads only today's rows. A speed
+  test loads 20,000 jobs and fails if any board or list takes half a second.
 
 Tested
 147 database tests, including separation of every jobs table between two
@@ -48,21 +56,28 @@ Pending leads switch is on, it becomes a pending lead at the top of the
 workspace home, oldest first, with a live timer. Staff call the customer and
 tap "Confirm order", which moves it into the first stage. Branch staff get a
 "Pending lead waiting" notification. Quick Entry buttons make a job from a
-mobile number alone, or with the number pending.
+mobile number alone, or with the number pending. If the same mobile already
+has an open job in the same workspace from the last 24 hours, a warning links
+to it; staff go back or continue with a reason, kept in history (DL-076).
 
 What could go wrong
 - Duplicate customers from retyped numbers.
+- The same request entered twice by two people.
 - A lead is forgotten.
 - A job without a mobile number is completed and nobody can be called.
 How we guard against it
 - The mobile lookup finds the existing customer; one customer per number.
 - Leads are the largest thing on the screen, numbered by priority, marked
   urgent after 10 minutes, with a banner and a count in the browser tab.
-- "Mobile number pending" blocks completion until a number is added.
+- "Mobile number pending" blocks completion until a number is added; adding
+  it on one job of a trip adds it to the others too.
+- Review fix: the duplicate guard was missing; now built for first entry and
+  Quick Entry, in the database and on screen.
 
 Tested
-Database tests for every rule; screen tests for order, timers, confirm and the
-new-lead alert.
+Database tests for every rule, including the duplicate guard (24 hours, other
+workspace, cancelled jobs, number pending, continue with a reason); screen
+tests for order, timers, confirm, the new-lead alert and the duplicate warning.
 
 Can it be undone?
 Yes. Leads can be cancelled with a reason; nothing is deleted.
@@ -117,7 +132,9 @@ or Owner moves a job back, one step at a time. Verification cannot be
 skipped and needs a verification photo to approve. Completion follows the
 company switch "Only the assigned field person" (DL-012) and is blocked while
 the mobile is pending, proof of delivery is missing or required job details
-are empty. Cancelling needs a reason; if the company requires approval, the
+are empty. With the switch on, a job nobody is on (external driver, service at
+the branch, never dispatched) follows the normal rule, so it can always be
+completed; a driver counts as assigned (DL-075). Cancelling needs a reason; if the company requires approval, the
 job waits until a manager decides.
 
 What could go wrong
@@ -128,6 +145,9 @@ How we guard against it
 - Every rule is checked in the database, not only on screen.
 - A gap found in review is closed: a role with no completion permission
   could complete a job; now refused and tested.
+- Review fix: with the switch on, jobs with nobody assigned could never be
+  completed, not even by the Owner. Fixed and tested for external drivers and
+  branch services; assigned jobs still need the assigned person.
 
 Tested
 Database tests for each rule and each built-in role.
@@ -150,14 +170,21 @@ Staff add up to 5 photos to a job, plus verification photos and proof of
 delivery. The database records each file first, then storage accepts only
 that one upload, in the job's own folder (same rule as customer photos).
 Deleted addresses, notes, photos and job details go to a recycle bin that the
-Owner and branch managers can restore from for 90 days.
+Owner and branch managers can restore from for 90 days. Once a job is
+completed, files are added only by the branch manager within the edit window
+or by the Owner (section 7.8).
 
 What could go wrong
 - A file lands in another company's or another customer's folder.
 - Deleted items are lost for good.
+- Proof is added weeks after delivery to cover a dispute.
+- A branch manager sees another branch's deleted items.
 How we guard against it
 - The folder is checked against the job, the company and the person.
 - Nothing is hard-deleted; the bin keeps a record of every deletion.
+- Review fixes: proof, job photos and verification photos follow the edit
+  window after Completed; the recycle bin list shows a job's items only to
+  people who can see that job's branch.
 
 Tested
 Database tests for folder checks, the 5-photo limit, restore within and after
@@ -215,6 +242,9 @@ What could go wrong
 How we guard against it
 - Signed-in users cannot call the step; only the server can, and only with
   the caller's own live sign-in.
+- Review fix: the 13 job actions behind the step were still callable directly
+  (a change made that way had no address in the log). Now only the server
+  can run them; tested for all 13.
 - The address comes only from headers the platform overwrites; it is signed
   inside the database so it cannot be set any other way.
 - An ended sign-in is refused.

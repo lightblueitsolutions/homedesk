@@ -8,11 +8,17 @@ Added
 - Workspace home: pending leads first and largest, oldest on top, with a live waiting timer; every open stage on one screen without sideways scrolling; two live timers on every job; Quick Entry buttons; alert when a new lead arrives.
 - Daily auto-cancel of unconfirmed pending leads at the company's own time (default 3 AM), typed in any format.
 - Every job change records the visitor's real internet address in the activity log (one server-only step, as in sign-in).
-- Database checks: 159 jobs tests, including two-company separation of every jobs table.
+- Database checks: 221 jobs tests, including two-company separation of every jobs table.
 
 Fixed
 
 - A Quick Entry button switched off for a branch no longer works there.
+- The workspace home stays quick as jobs pile up (about 45 ms at 20,000 jobs, was 4 to 5 seconds at 2,000); a speed test guards it.
+- With "Only the assigned field person" on, jobs nobody is on (external driver, service at the branch) can still be completed (DL-075).
+- Duplicate guard: the same mobile with an open job in the same workspace from the last 24 hours warns, with a link; staff continue with a reason (DL-076).
+- Job actions can no longer be called directly, only through the server step, so every change has its address in the activity log.
+- After Completed, proof and photos follow the edit window; the recycle bin list shows only branches the person can see.
+- Smaller fixes: same new mobile saved twice at once, moving back from Dispatched, number pending on a trip, a delivery job losing its address.
 
 ## P1-M2 Settings (in progress)
 
@@ -25,10 +31,10 @@ Added
 
 Added
 
-- Customer records for every company: customers, addresses, notes, flags, photos, and India pin code centres for map positions. One customer per mobile number per company; numbers are cleaned the same way everywhere. Waiting for Tier C approval (TC-P1M2-01 to 06).
+- Customer records for every company: customers, addresses, notes, flags, photos, and India pin code centres for map positions. One customer per mobile number per company; numbers are cleaned the same way everywhere. Waiting for Tier C approval (TC-P1M2-05 to 11).
 - Screens: customer directory with search and filters, customer page (profile, addresses, notes, photos), quick create with live mobile lookup, flag list, CSV import with a dry run, and a global search page.
 - Merge, change mobile and remove personal details, each with a reason, a permission and a log entry. Personal details never enter the activity log.
-- Database checks: 150 customer tests, including two-company separation of every table and of stored files.
+- Database checks: 162 customer tests, including two-company separation of every table and of stored files.
 
 Fixed (independent review)
 
@@ -36,6 +42,7 @@ Fixed (independent review)
 - Phone numbers follow the company's country rule in the database; map links only from Google Maps, with coordinates read from the link; pin code kept out of the activity log; uploads only for the uploader's own file record of an active customer; no hint about another company's customers in any error; spreadsheet formulas neutralised in CSV files.
 - Merge leaves money rows untouched and counts them for the kept customer through the "merged into" link.
 - The customer screens now run on the real database as the signed-in person, and the menu shows the company's own word for customers.
+- Re-review follow-ups: the database tells the server from a signed-in person by its database role, not the token; a file that arrives after removal through an older upload link is found and deleted by the nightly job; map links only from listed Google domains; removing details no longer shows an error when file deletion fails afterwards; CRON_SECRET and the exposed-schemas setting are on the before-the-pilot settings list.
 
 ## P1-M1 Foundation (in progress)
 
