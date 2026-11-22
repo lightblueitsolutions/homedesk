@@ -1,0 +1,235 @@
+-- Shared test fixtures. Included at the top of every *.test.sql file with \ir, inside its
+-- transaction, so everything here is rolled back after each file.
+--
+-- Needs: all migrations applied and both seed files loaded (scripts/db-test.mjs does this).
+-- Tenant A = Demo Healthcare (seed), tenant B = Separation Test (seed).
+
+set search_path = public, extensions;
+
+-- Ids from the seed files.
+\set tenant_a '''d1000000-0000-4000-8000-000000000000'''
+\set tenant_b '''e2000000-0000-4000-8000-000000000000'''
+\set a_branch_parent '''d1b00000-0000-4000-8000-000000000001'''
+\set a_branch_child '''d1b00000-0000-4000-8000-000000000002'''
+\set b_branch '''e2b00000-0000-4000-8000-000000000001'''
+\set a_owner '''d1c00000-0000-4000-8000-000000000001'''
+\set a_manager '''d1c00000-0000-4000-8000-000000000002'''
+\set a_reception '''d1c00000-0000-4000-8000-000000000003'''
+\set a_cashier '''d1c00000-0000-4000-8000-000000000004'''
+\set a_verifier '''d1c00000-0000-4000-8000-000000000005'''
+\set a_field1 '''d1c00000-0000-4000-8000-000000000006'''
+\set a_field2 '''d1c00000-0000-4000-8000-000000000007'''
+\set b_owner '''e2c00000-0000-4000-8000-000000000001'''
+\set b_field '''e2c00000-0000-4000-8000-000000000002'''
+\set super_admin '''5a000000-0000-4000-8000-000000000001'''
+
+-- Sign-ins: in tests each staff member's sign-in id equals their staff profile id.
+insert into auth.users (id, email)
+select sp.id, sp.username || '@test.invalid' from public.staff_profiles sp
+where sp.tenant_id in (:tenant_a, :tenant_b) and sp.user_id is null;
+update public.staff_profiles set user_id = id
+where tenant_id in (:tenant_a, :tenant_b) and user_id is null;
+
+insert into auth.users (id, email) values (:super_admin, 'super.admin@test.invalid');
+insert into public.platform_admins (user_id, full_name) values (:super_admin, 'Test Super Admin');
+
+-- Rows for tables the seed does not fill, in both tenants.
+select app.notify(:tenant_a, :a_owner, 'access.account_locked', '{}', 'staff_profiles', :a_field1, '/staff');
+select app.notify(:tenant_a, :a_field1, 'jobs.job_dispatched', '{}', null, null, '/field');
+select app.notify(:tenant_b, :b_owner, 'access.account_locked', '{}', 'staff_profiles', :b_field, '/staff');
+insert into public.push_subscriptions (tenant_id, staff_id, endpoint, p256dh_key, auth_key, device_label) values
+  (:tenant_a, :a_owner, 'https://push.test.invalid/a-owner', repeat('a', 40), repeat('b', 16), 'Test phone A'),
+  (:tenant_a, :a_field1, 'https://push.test.invalid/a-field1', repeat('a', 40), repeat('b', 16), 'Test phone A2'),
+  (:tenant_b, :b_owner, 'https://push.test.invalid/b-owner', repeat('c', 40), repeat('d', 16), 'Test phone B');
+
+-- A custom role with one permission in tenant B (tenant A has "Delivery driver" from the seed), so
+-- both directions of the separation insert check have guard-clean rows to probe with.
+insert into public.roles (id, tenant_id, name) values ('e2e00000-0000-4000-8000-000000000001', :tenant_b, 'Test custom role');
+insert into public.role_permissions (tenant_id, role_id, permission_key, scope)
+values (:tenant_b, 'e2e00000-0000-4000-8000-000000000001', 'earnings.view_own', 'full');
+
+-- Sign in as a user for the following statements: select pg_temp.login_as(<user id>);
+-- then "set local role authenticated". Sign out with "reset role".
+create function pg_temp.login_as(p_user uuid) returns void
+language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+$$;
+
+-- Runs the four separation checks for one signed-in user against every tenant table, and returns
+-- one row per table and check. Must be called as the test runner (it switches role itself).
+--   read    : the user reads zero rows of any other tenant
+--   insert  : inserting a copy of the other tenant's row is refused
+--   update  : updating the other tenant's rows changes nothing (or is refused)
+--   move    : moving one of the user's own tenant's rows to the other tenant is refused
+--   delete  : deleting the other tenant's rows removes nothing (or is refused)
+create function pg_temp.separation_checks(p_user uuid, p_own_tenant uuid, p_other_tenant uuid,
+                                          p_sees_all_own boolean default false)
+returns table (table_name text, check_name text, passed boolean, detail text)
+language plpgsql as $$
+declare
+  v_table     text;
+  v_other_row jsonb;
+  v_own_row   jsonb;
+  v_cols      text;
+  v_count     bigint;
+  v_has_id    boolean;
+  v_state     text;
+  v_probe     jsonb;
+  v_probes    jsonb[];
+  v_rls_refusals int;
+  v_accepted  int;
+  v_other_detail text;
+begin
+  for v_table in
+    select c.table_name from information_schema.columns c
+    join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name
+    where c.table_schema = 'public' and c.column_name = 'tenant_id' and t.table_type = 'BASE TABLE'
+    order by c.table_name
+  loop
+    execute format('select to_jsonb(t) from public.%I t where tenant_id = $1 limit 1', v_table)
+      into v_other_row using p_other_tenant;
+    execute format('select to_jsonb(t) from public.%I t where tenant_id = $1 limit 1', v_table)
+      into v_own_row using p_own_tenant;
+    if v_other_row is null or v_own_row is null then
+      table_name := v_table; check_name := 'fixture'; passed := false;
+      detail := 'No fixture row for both tenants: add rows for this table to the seed or _fixtures.psql';
+      return next;
+      continue;
+    end if;
+    v_has_id := v_other_row ? 'id';
+    select string_agg(quote_ident(a.attname), ', ' order by a.attnum) into v_cols
+    from pg_attribute a
+    where a.attrelid = ('public.' || quote_ident(v_table))::regclass and a.attnum > 0
+      and not a.attisdropped and a.attgenerated = '' and a.attidentity = '';
+
+    -- Insert probes are read as the test runner, before switching to the signed-in user, so that
+    -- columns hidden from users (such as the organisation ID) are still copied into the probe.
+    execute format('select array_agg(to_jsonb(t)) from (select * from public.%I where tenant_id = $1 limit 500) t', v_table)
+      into v_probes using p_own_tenant;
+
+    perform pg_temp.login_as(p_user);
+    perform set_config('role', 'authenticated', true);
+
+    -- read
+    table_name := v_table; check_name := 'read';
+    begin
+      execute format('select count(*) from public.%I where tenant_id is distinct from $1', v_table)
+        into v_count using p_own_tenant;
+      passed := v_count = 0; detail := v_count || ' rows of another tenant visible';
+    exception when insufficient_privilege then
+      passed := true; detail := 'refused';
+    end;
+    return next;
+
+    -- own data still visible (review S4): an Owner must see their own tenant's rows in every table,
+    -- so a broken tenant lookup cannot pass the read check by hiding everything.
+    if p_sees_all_own then
+      check_name := 'own rows visible';
+      begin
+        execute format('select count(*) from public.%I where tenant_id = $1', v_table)
+          into v_count using p_own_tenant;
+        passed := v_count > 0; detail := v_count || ' own rows visible';
+      exception when insufficient_privilege then
+        passed := false; detail := 'reading own rows was refused';
+      end;
+      return next;
+    end if;
+
+    -- insert into the other tenant. The probe is one of the user's own tenant's rows with only the
+    -- tenant (and id) swapped and sign-in/role fields reset, so it passes every guard trigger and
+    -- the refusal must come from the separation rule itself (row level security or missing
+    -- rights), not from another rule (review S3). Up to 500 own rows are tried: every attempt must
+    -- be refused, and at least one by the separation rule.
+    check_name := 'insert';
+    v_rls_refusals := 0; v_accepted := 0; v_other_detail := null;
+    foreach v_probe in array v_probes
+    loop
+      v_probe := v_probe || jsonb_build_object('tenant_id', p_other_tenant);
+      if v_has_id then v_probe := v_probe || jsonb_build_object('id', gen_random_uuid()); end if;
+      v_probe := v_probe || (select coalesce(jsonb_object_agg(k, v), '{}') from jsonb_each(
+        '{"user_id": null, "status": "active", "disabled_at": null, "disabled_reason": null,
+          "has_location_history_consent": false, "is_built_in": false, "base_key": null,
+          "incentive_approver_staff_id": null, "parent_branch_id": null, "in_charge_staff_id": null,
+          "copied_from_role_id": null}'::jsonb) as o(k, v) where v_probe ? k);
+      begin
+        -- No RETURNING: the app may insert without reading back, so the insert check itself must refuse.
+        execute format('insert into public.%I (%s) select %s from jsonb_populate_record(null::public.%I, $1)',
+                       v_table, v_cols, v_cols, v_table) using v_probe;
+        v_accepted := v_accepted + 1;
+      exception when others then
+        if sqlstate = '42501' and (sqlerrm like '%row-level security%' or sqlerrm like 'permission denied%') then
+          v_rls_refusals := v_rls_refusals + 1;
+        else
+          v_other_detail := sqlstate || ': ' || sqlerrm;
+        end if;
+      end;
+    end loop;
+    passed := v_accepted = 0 and v_rls_refusals > 0;
+    detail := case
+      when v_accepted > 0 then v_accepted || ' inserts into another tenant were accepted'
+      when v_rls_refusals = 0 then 'never refused by the separation rule; last refusal ' || coalesce(v_other_detail, 'none')
+      else v_rls_refusals || ' attempts refused by the separation rule' end;
+    return next;
+
+    -- update the other tenant's rows
+    check_name := 'update';
+    begin
+      execute format('update public.%I set created_at = created_at where tenant_id = $1', v_table)
+        using p_other_tenant;
+      get diagnostics v_count = row_count;
+      passed := v_count = 0; detail := v_count || ' rows of another tenant updated';
+    exception when others then
+      v_state := sqlstate;
+      passed := v_state = '42501'; detail := 'refused with ' || v_state || ': ' || sqlerrm;
+    end;
+    return next;
+
+    -- move one of the own tenant's rows to the other tenant. This is refused twice over:
+    -- app.tg_row_defaults() freezes tenant_id on update, and the moved row would also have to pass
+    -- the read rule for the new tenant, which the user cannot see. Either refusal counts here
+    -- (accepted in the review of PR 3).
+    check_name := 'move';
+    if v_table = 'tenants' then
+      passed := true; detail := 'tenant_id is the row id itself (cannot be set)';
+    else
+      begin
+        execute format('update public.%I set tenant_id = $1 where to_jsonb(%I) @> $2', v_table, v_table)
+          using p_other_tenant, jsonb_build_object('tenant_id', p_own_tenant)
+            || case when v_has_id then jsonb_build_object('id', v_own_row -> 'id') else '{}'::jsonb end;
+        get diagnostics v_count = row_count;
+        passed := v_count = 0; detail := v_count || ' rows moved to another tenant';
+      exception when others then
+        v_state := sqlstate;
+        passed := v_state = '42501'; detail := 'refused with ' || v_state || ': ' || sqlerrm;
+      end;
+    end if;
+    return next;
+
+    -- delete the other tenant's rows
+    check_name := 'delete';
+    begin
+      execute format('delete from public.%I where tenant_id = $1', v_table) using p_other_tenant;
+      get diagnostics v_count = row_count;
+      passed := v_count = 0; detail := v_count || ' rows of another tenant deleted';
+    exception when others then
+      v_state := sqlstate;
+      passed := v_state = '42501'; detail := 'refused with ' || v_state || ': ' || sqlerrm;
+    end;
+    return next;
+
+    perform set_config('role', 'none', true);
+  end loop;
+end;
+$$;
+
+-- Runs one statement and returns how many rows it changed (data-changing statements cannot sit
+-- inside a pgTAP expression).
+create function pg_temp.rows_changed(p_sql text) returns bigint
+language plpgsql as $$
+declare v bigint;
+begin
+  execute p_sql;
+  get diagnostics v = row_count;
+  return v;
+end;
+$$;

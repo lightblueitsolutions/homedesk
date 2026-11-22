@@ -67,3 +67,38 @@ jobs:
         run: npx playwright test --trace off
         env:
           CI: "1"
+
+  database:
+    name: Database gates (G5 G6 G7 G8)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      # A throwaway local Supabase (Postgres 17, same extensions and roles as the hosted project).
+      # The config is generated here, not kept in git, so nothing in it can reach the live project.
+      - name: Start a fresh local Supabase database
+        run: |
+          supabase init --force
+          sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          supabase db start
+      - name: G8 All migrations apply from zero
+        run: supabase migration up --local --include-all
+      - name: G8 Seed runs twice without error
+        run: |
+          for run in 1 2; do
+            for f in supabase/seed/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
+          done
+      - name: G8 Database lint (no error-level findings)
+        run: supabase db lint --local --schema public,app --level error --fail-on error
+      - name: G5 G6 G7 Catalogue, two-tenant separation and permission tests
+        run: |
+          psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "create extension if not exists pgtap with schema extensions"
+          node scripts/db-test.mjs

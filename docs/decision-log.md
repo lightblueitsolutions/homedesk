@@ -65,6 +65,90 @@ Decision: Ship no-framing, no-sniffing, strict transport, referrer and permissio
 Decided by: Builder convention (Playbook 10.4)
 Tier: B · Affects: all pages · Supersedes: none
 
+## DL-010 · 22 Nov 2026
+
+Question: Where does the "Pending lead" stage switch live?
+Decision: Each workspace has its own "Pending leads" toggle (default off). When on, a first entry waits as a Pending lead until the department calls and confirms it. The stage screens and the job flow are built by the stages and jobs threads. Conflict: Phase 1 section 5.2 has "New" as the first stage and no pending stage; resolved in Ibrahim's favour.
+Decided by: Ibrahim (requirements, 22 Nov 2026)
+Tier: C · Affects: workspaces, jobs, workspace home · Supersedes: none
+
+## DL-011 · 22 Nov 2026
+
+Question: When are still-pending first entries cancelled?
+Decision: Daily, at a time each tenant sets (tenant setting "auto-cancel time", stored in the tenant's time zone, default 3:00 AM). The scheduled run is built with the jobs module.
+Decided by: Ibrahim (requirements, 22 Nov 2026)
+Tier: C · Affects: tenant settings, jobs · Supersedes: none
+
+## DL-012 · 22 Nov 2026
+
+Question: Who may complete a job, mark it delivered and take payment?
+Decision: Tenant toggle "Only the assigned field person may complete" (default off). Off: anyone whose role allows it (Phase 1 section 4.6). On: only the assigned on-field person.
+Decided by: Ibrahim (requirements, 22 Nov 2026); default from Document (Phase 1 section 4.6)
+Tier: C · Affects: tenant settings, jobs, money · Supersedes: none
+
+## DL-013 · 22 Nov 2026
+
+Question: How is "drivers may mark payment" set?
+Decision: Per role, as Ibrahim asked: the "Record payments" permission on each role whose "Role is a driver" toggle is on. No separate tenant switch, so there is one place to set it.
+Decided by: Ibrahim (requirements, per role); mechanism Builder convention
+Tier: C · Affects: roles, money · Supersedes: none
+
+## DL-014 · 22 Nov 2026
+
+Question: What is the "tenant-wide permission" that lets a user see every branch (Build Brief 3.3)?
+Decision: A permission key "See all branches" (access.all_branches), Owner only by default. Everyone else sees the branches they work in, the branches they manage, and the child branches of those. A "Branch" cell in the permission table is therefore stored as granted; the branch limit comes from this rule.
+Decided by: Builder convention (Document: Build Brief 3.3, Phase 1 sections 1.1 and 4.8)
+Tier: C · Affects: all branch-scoped data · Supersedes: none
+
+## DL-015 · 22 Nov 2026
+
+Question: Which core tables were added beyond Phase 1 section 14, and which tables have no tenant?
+Decision: Two platform tables without a tenant: platform_admins (the separate super admin path required by Playbook 10.1 item 3) and permission_keys (catalogue of permission keys). The tenants table carries its own id as tenant_id so every tenant table separates the same way. Allow-list for the catalogue test: platform_admins, permission_keys, pincode_centres.
+Decided by: Builder convention (Playbook 10.1, 6 G5)
+Tier: C · Affects: schema, tests · Supersedes: none
+
+## DL-016 · 22 Nov 2026
+
+Question: With rating visibility "By role", which built-in roles see ratings?
+Decision: Owner and Branch Manager (the permission table leaves the cells blank; branch managers already get low-rating alerts, assumption 01-8). Custom roles can switch it on.
+Decided by: Assumption (builder, Tier B; flagged to the lead)
+Tier: B · Affects: roles, ratings · Supersedes: none
+
+## DL-017 · 22 Nov 2026
+
+Question: How are core records protected beyond row level security?
+Decision: Every tenant table has a composite tenant foreign key, so a record can never point at another tenant's record. Toggle lists (branch workspaces, branch managers, staff branches, role permissions) are switched off with a flag, never deleted. Staff phone and email are visible only to the person, the Owner and managers of their branches; everyone else sees names and roles through a staff directory. Names of branches and workspaces, and job number prefixes, are unique within a tenant. Branch in-charge is a branch field with four toggles, not a role (it has no column in section 4.6).
+Decided by: Builder convention (Playbook 10, 11; Phase 1 sections 4.2, 4.5)
+Tier: C · Affects: schema · Supersedes: none
+
+## DL-018 · 22 Nov 2026
+
+Question: Where is a future WhatsApp Business API key kept (Phase 1 section 11.1)?
+Decision: Never in a table. Tenant settings hold the provider, number and the id of a Supabase Vault secret, all empty and hidden until that add-on.
+Decided by: Builder convention (Playbook 10.3)
+Tier: C · Affects: tenant settings · Supersedes: none
+
+## DL-019 · 22 Nov 2026
+
+Question: How do the database gates run on every pull request?
+Decision: A CI job starts a throwaway local Supabase (Postgres 17), applies every migration from zero, runs the seed twice, lints, and runs the pgTAP tests in supabase/tests/database. The Supabase config file is generated inside CI and not kept in git, so nothing in it can reach the live project through the Supabase GitHub link.
+Decided by: Builder convention (Playbook 6 G5 to G8)
+Tier: B · Affects: CI · Supersedes: none
+
+## DL-020 · 22 Nov 2026
+
+Question: Does each tenant get an organisation ID?
+Decision: Yes. Every tenant has an organisation ID of exactly 10 digits (numbers only, never starting with 0). The database draws it at random from a secure source when the tenant is created, so it cannot be guessed from another tenant's ID; it is unique and can never change, by anyone. It is an identifier only: shown to the tenant's Owner and to super admins, readable by nobody else. It is not used at sign-in: login stays by username alone, unique across HomeDesk (Build Brief 3.6, decided).
+Decided by: Ibrahim (message, 22 Nov 2026); visibility and "not at sign-in" from the lead, per Build Brief 3.6
+Tier: C · Affects: tenants, super admin screens, Owner settings · Supersedes: none
+
+## DL-021 · 22 Nov 2026
+
+Question: How are the security review findings on the core schema (PR 3) closed?
+Decision: Only the Owner edits an Owner or a Branch Manager, including their email and phone. A role counts as Owner or Branch Manager level when it is one, is copied from one (at any depth), or carries staff management, settings or "See all branches"; only the Owner can assign such a role (Phase 1 section 4.2: "any role except Owner and Branch Manager"). When anyone else changes a person's email or phone, that person is notified. Only the Owner sets a new staff member's incentive approver; anyone else gets the default (approval needed, no approver). The activity log records the internet address added by the hosting network (cf-connecting-ip, else the last x-forwarded-for entry), never the visitor's own claim. When a request comes through HomeDesk's server, its trusted security-definer functions call app.set_visitor_ip() with the verified visitor address; the address is honoured only with an HMAC signature over the address and the transaction id, keyed by a random secret that only the database owner can read, so set_config by a user or a request header cannot fake it. Email, phone and organisation ID values are never written to the log, only the fact that they changed. Links between records (role permissions, branch workspaces, branch managers, staff branches) cannot be repointed once made, only switched off. The staff directory shows name and role only. Branch creation locks the tenant row, so two parallel requests cannot break the one-level branch rule. The Tier C gate reads approvals from the target branch and runs the target branch's copy of its own script; seed data, CI workflows and check scripts are Tier C areas; the Supabase command-line version is pinned.
+Decided by: Builder convention, from the PR 3 security review (Playbook 10)
+Tier: C · Affects: staff, roles, activity log, CI · Supersedes: none
+
 ## DL-100 · 22 Nov 2026
 
 Question: How do we stop a pull request approving itself, and a run with no tests passing?
