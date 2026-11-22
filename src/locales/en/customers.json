@@ -309,8 +309,8 @@
     "none": "Nothing found."
   },
   "removals": {
-    "waiting": "{n} stored file(s) are still waiting to be deleted. They are tried again every night.",
-    "failed": "{n} stored file(s) could not be deleted after several tries. Try again, or tell support.",
+    "waiting": "Personal details removed. {n} stored file(s) are still being deleted. They are tried again every night.",
+    "failed": "Personal details removed. {n} stored file(s) could not be deleted after several tries. Try again, or tell support.",
     "lastError": "Last try: {error}",
     "retry": "Try again now",
     "trying": "Trying…"

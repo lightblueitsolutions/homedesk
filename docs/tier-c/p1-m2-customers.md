@@ -34,8 +34,8 @@ How we guard against it
   log as [hidden]: you see who changed what, not the value (DL-052).
 
 Tested
-150 customer database tests pass (92 first, 58 from the review), part of
-1,777 in total. Route tests run on a real local Supabase with storage.
+162 customer database tests pass (92 first, 58 from the review, 12 from the
+re-review), part of 1,831 in total. Route tests run on a real local Supabase with storage.
 
 Can it be undone?
 Yes, with effort: new tables; nothing is live yet.
@@ -189,6 +189,10 @@ How we guard against it
 - A file not yet deleted stays on the customer page with the last error and
   "Try again", and is tried again every night; after 5 tries it shows as
   failed. Nobody can mark it removed by hand.
+- A file that arrives later through an upload link handed out before the
+  removal is found by the nightly job and deleted again.
+- If file deletion fails, the removal itself still succeeds; the page says
+  "Personal details removed. N stored file(s) are still being deleted".
 
 Tested
 Anonymise clears every detail, erases children of merged records, refuses
@@ -196,7 +200,8 @@ without permission, without REMOVE, and across companies, and the record can
 no longer be edited. On a real local Supabase with storage: a photo is
 uploaded, the customer is removed, and the file is gone from storage. A
 failed deletion stays waiting and visible; a receptionist cannot delete
-files; the Owner can delete only files on the removal list.
+files; the Owner can delete only files on the removal list. A file put back
+after removal goes back on the list and is deleted again.
 
 Can it be undone?
 No. That is the point.
@@ -268,21 +273,24 @@ How we guard against it
   including company, status or merge fields, is refused. The database
   checks every action again as the person.
 - The nightly job needs a secret that only Vercel's scheduler sends, and it
-  deletes only files on the removal list.
-- The server follows short links only between Google Maps hosts, never
-  reads a page, and gives up after 5 hops or 5 seconds.
+  deletes only files on the removal list. The database decides that a call
+  comes from the server by its database role, never by what a sign-in token
+  says about itself.
+- The server follows short links only between listed Google Maps hosts,
+  never reads a page, and gives up after 5 hops or 5 seconds.
 
 Tested
 Route tests signed in as each role and company (separation, permissions,
 phone and map link rules, a photo uploaded and then really deleted), plus
-12 unit tests of the door and the server code.
+15 unit tests of the door and the server code.
 
 Can it be undone?
 Yes: code only.
 
 Recommendation
 Approve. Before release, CRON_SECRET must be set in Vercel (a random value,
-never in git) for the nightly job to run.
+never in git) for the nightly job to run. It is on the before-the-pilot
+settings list in docs/supabase-auth-settings.md.
 
 Try it
 Customers > Directory on the preview, signed in.

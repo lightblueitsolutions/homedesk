@@ -12,6 +12,14 @@ HomeDesk does not keep `supabase/config.toml` in git. Local and CI copies are ma
 | Authentication, URL Configuration          | Site URL                                               | The real HomeDesk address                        | Not used for sign-in emails today, but keeps Supabase's own links pointing at the right site.                                                                                                     |
 | Database settings                          | Statement logging                                      | Leave at the default (no statements with values) | Passwords reach the database as function arguments for hashing (DL-030).                                                                                                                          |
 
+## Also before the pilot (customers module)
+
+| Where                                           | Setting              | Value                                                                      | Why                                                                                                                                                                     |
+| ----------------------------------------------- | -------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel, project homedesk, Environment Variables | `CRON_SECRET`        | A long random value, set for Production and Preview (never in git or chat) | The nightly job that retries deleting a removed customer's stored files refuses every call without it, so failed deletions would never be retried (DL-053, TC-P1M2-07). |
+| Supabase, Project Settings, Data API            | Exposed schemas      | `public` only (plus `graphql_public` if Supabase adds it)                  | The `app` and `app_auth` schemas hold internal helpers and sign-in data and must never be reachable through the web API.                                                |
+| Supabase, Storage                               | Bucket `attachments` | Private (created by the migrations)                                        | Customer photos open only through a 10-minute signed link.                                                                                                              |
+
 ## Not needed
 
 - Supabase Auth's own password rules: HomeDesk checks the rules itself and never uses Supabase Auth passwords.

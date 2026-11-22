@@ -79,11 +79,15 @@ describe("customer screens", () => {
         <Customer360 id={C1} />
       </CustomersProvider>,
     );
-    expect(await screen.findByText(/still waiting to be deleted/)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        /Personal details removed\. 1 stored file\(s\) are still being deleted/,
+      ),
+    ).toBeTruthy();
     expect(screen.getByText(/Storage did not answer/)).toBeTruthy();
     store.storageDown = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again now" }));
-    await waitFor(() => expect(screen.queryByText(/still waiting to be deleted/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/still being deleted/)).toBeNull());
   });
 
   it("directory: uses the tenant's label, searches by mobile, and has no tick-boxes", async () => {
