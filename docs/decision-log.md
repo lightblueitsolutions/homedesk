@@ -402,3 +402,10 @@ Question: What happens when one first entry needs more than one workspace, and w
 Decision: One job per workspace switched on, linked by one trip; the form warns first and keeps Continue off for 5 seconds so it is read. Job numbers are the workspace prefix and 6 digits, counted per workspace. Once a workspace has a job its type cannot change, and a stage holding open jobs cannot be hidden. Hidden stages are ignored when working out what a job can do. Merging customers moves jobs to the kept customer; jobs hold no money, so a merge never edits money rows (DL-063). Job photos follow the customer photo rule (DL-065): the database records the file first, then storage accepts that one upload; up to 5 job photos.
 Decided by: Builder convention, from Phase 1 sections 5.2, 7.2 and 7.9
 Tier: C · Affects: jobs, workspaces, stages, attachments · Supersedes: none
+
+## DL-074 · 22 Nov 2026
+
+Question: How does the activity log record the real internet address of every job change, when the job actions run as the signed-in person?
+Decision: Every job change goes through one server-only database call, public.jobs_action, the same design as the login module's access_action (PR 5, S2). The HomeDesk server reads the person's live session from their verified sign-in token and the visitor's address from the hosting platform's own headers (never cf-connecting-ip), and passes both in that one call. The database then acts as that session, so every permission and rule applies exactly as for the person, records the address for the transaction, and runs the action. Signed-in users cannot call it. Reads (the workspace home, the job sheet, the recycle bin) still run directly as the person under row level security. The job rules (auto-cancel time, assigned-only) are saved the same way, Owner only.
+Decided by: The lead (22 Nov 2026); mechanics from PR 5
+Tier: C · Affects: jobs, activity log · Supersedes: none
