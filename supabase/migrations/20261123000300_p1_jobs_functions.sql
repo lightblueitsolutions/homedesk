@@ -99,8 +99,8 @@ begin
     return false;
   end if;
   if p_job.completed_at is null then
-    return app.permission_scope('jobs.create_first_entry') = 'full'
-        or app.permission_scope('jobs.move_stage') = 'full'
+    return app.permission_scope('jobs.create_first_entry') is not distinct from 'full'
+        or app.permission_scope('jobs.move_stage') is not distinct from 'full'
         or p_job.id = any (app.my_job_ids());
   end if;
   if app.is_owner() then
@@ -186,7 +186,8 @@ begin
      nullif(btrim(p_new ->> 'landmark'), ''), nullif(btrim(p_new ->> 'pin_code'), ''),
      nullif(p_new ->> 'latitude', '')::numeric, nullif(p_new ->> 'longitude', '')::numeric,
      not exists (select 1 from public.customer_addresses x
-                 where x.tenant_id = p_tenant_id and x.customer_id = p_customer_id and x.is_default))
+                 where x.tenant_id = p_tenant_id and x.customer_id = p_customer_id and x.is_default),
+     app.current_staff_id())
   returning id into v_id;
   return v_id;
 end;
@@ -403,7 +404,7 @@ as $$
 declare
   v_caller record;
   v_job    public.jobs;
-  v_scope  text := app.permission_scope('jobs.move_stage');
+  v_scope     text := coalesce(app.permission_scope('jobs.move_stage'), 'none');
   v_new    uuid;
 begin
   select * into v_caller from app.jobs_caller();
@@ -438,7 +439,7 @@ declare
   v_to        public.workspace_stages;
   v_verif     public.workspace_stages;
   v_prev      uuid;
-  v_scope     text := app.permission_scope('jobs.move_stage');
+  v_scope     text := coalesce(app.permission_scope('jobs.move_stage'), 'none');
   v_own       boolean;
   v_assigned  boolean;
   v_blockers  text[];
@@ -508,7 +509,7 @@ begin
         if not v_assigned then
           perform app.jobs_fail('assigned_only', 'Only the assigned field person can complete this job.', '42501');
         end if;
-      elsif not (v_assigned or v_scope = 'full' or app.permission_scope('money.record_payment') = 'full') then
+      elsif not (v_assigned or v_scope = 'full' or app.permission_scope('money.record_payment') is not distinct from 'full') then
         perform app.jobs_fail('not_allowed', 'You cannot complete this job.', '42501');
       end if;
       v_blockers := app.job_completion_blockers(v_job.id);
@@ -638,8 +639,7 @@ begin
   update public.jobs
   set stage_id = v_cancelled, is_pending_lead = false, stage_changed_at = now(),
       cancelled_at = now(), cancelled_by = app.current_staff_id(),
-      cancel_reason = p_reason, cancel_reason_text = nullif(btrim(p_reason_text), ''),
-      cancel_requested_at = coalesce(cancel_requested_at, case when p_event = 'cancelled' then null end)
+      cancel_reason = p_reason, cancel_reason_text = nullif(btrim(p_reason_text), '')
   where tenant_id = p_job.tenant_id and id = p_job.id;
   perform app.jobs_history(p_job, p_event, p_job.stage_id, v_cancelled, p_reason, p_reason_text);
   -- "Job cancelled" to the assigned and accompanying staff (Phase 1 section 7.10).
@@ -659,7 +659,7 @@ as $$
 declare
   v_caller  record;
   v_job     public.jobs;
-  v_scope   text := app.permission_scope('jobs.cancel');
+  v_scope   text := coalesce(app.permission_scope('jobs.cancel'), 'none');
   v_control text;
 begin
   select * into v_caller from app.jobs_caller();
@@ -1163,7 +1163,7 @@ as $$
                                  join public.staff_profiles sp on sp.tenant_id = a.tenant_id and sp.id = a.staff_id
                                  where a.tenant_id = j.tenant_id and a.job_id = j.id and a.removed_at is null
                                    and a.assignment_role = 'assigned' limit 1))
-             order by j.created_at)
+             order by j.is_pending_lead desc, j.created_at, j.job_number)
       from public.jobs j
       left join public.customers c on c.tenant_id = j.tenant_id and c.id = j.customer_id
       where j.tenant_id = (select app.current_tenant_id()) and j.workspace_id = p_workspace_id
