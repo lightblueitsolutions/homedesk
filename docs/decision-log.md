@@ -434,7 +434,7 @@ Tier: C · Affects: location points · Supersedes: none
 ## DL-083 · 22 Nov 2026
 
 Question: How long is location kept?
-Decision: Every location row, the latest point included, is deleted 30 days after it was recorded, by a database schedule at 02:15 each night. The clean-up logs one line per company with how many rows were removed (no coordinates). This is location data, not a business record, so deleting it is allowed. Withdrawing consent stops new history at once; history already kept is removed by the 30-day clean-up, not at the moment of withdrawal (open question for the lead).
+Decision: Every location row, the latest point included, is deleted 30 days after it was recorded, by a database schedule at 02:15 each night. The clean-up logs one line per company with how many rows were removed (no coordinates). This is location data, not a business record, so deleting it is allowed. Withdrawing consent stops new history at once; history already kept is removed by the 30-day clean-up, not at the moment of withdrawal (to confirm with Ibrahim).
 Decided by: Builder, from Phase 1 section 8.2 (30-day history) and the minimisation rule
 Tier: C · Affects: location points, database schedule · Supersedes: none
 

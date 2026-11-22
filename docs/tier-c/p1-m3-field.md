@@ -72,8 +72,8 @@ Yes. Switching history off stops it at once; points are removed by the
 30-day clean-up (TC-P1M3-09).
 
 Recommendation
-Approve. Open question: should withdrawing consent also delete history
-already kept, at once?
+Approve. Withdrawing consent stops new history at once; history already
+kept goes with the 30-day clean-up (DL-083, to confirm with Ibrahim).
 ```
 
 ```
