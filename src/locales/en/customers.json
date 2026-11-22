@@ -1,7 +1,7 @@
 {
   "unavailable": "The {pluralLower} list is not connected yet. It appears here once sign-in is connected.",
   "nav": {
-    "group": "Customers",
+    "group": "{plural}",
     "directory": "Directory",
     "import": "Import",
     "flags": "Flags"

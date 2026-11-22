@@ -12,3 +12,5 @@ export { createSupabaseCustomersRepository } from "./data/supabase";
 export type { CustomersRepository } from "./data/repository";
 export type * from "./types";
 export { normalisePhone, isCompleteMobile, formatPhone, maskPhone } from "./lib/phone";
+export { customerLabelVars, sampleCustomerLabel } from "./lib/label";
+export type { CustomerLabel } from "./lib/label";

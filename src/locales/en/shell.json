@@ -12,7 +12,9 @@
   "topbar": {
     "refresh": "Refresh",
     "refreshing": "Refreshing",
-    "clock": "Current time"
+    "clock": "Current time",
+    "search": "Search HomeDesk",
+    "searchPlaceholder": "Search"
   },
   "update": {
     "message": "A new version of HomeDesk is available.",

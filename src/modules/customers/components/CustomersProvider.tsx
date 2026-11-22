@@ -5,6 +5,7 @@ import { t } from "@/core/i18n";
 import { createMemoryCustomersRepository, sampleCustomersStore } from "../data/memory";
 import type { CustomersRepository } from "../data/repository";
 import type { Viewer } from "../types";
+import { customerLabelVars, sampleCustomerLabel } from "../lib/label";
 
 interface Ctx {
   repo: CustomersRepository;
@@ -26,7 +27,7 @@ export const sampleViewer: Viewer = {
     import: true,
     manageSettings: true,
   },
-  label: { singular: "Customer", plural: "Customers" },
+  label: sampleCustomerLabel,
   countryCode: "+91",
 };
 
@@ -66,11 +67,5 @@ export function useCustomers(): Ctx {
 export function useLabelled() {
   const { viewer } = useCustomers();
   return (key: string, vars: Record<string, string | number> = {}) =>
-    t(key, {
-      label: viewer.label.singular,
-      labelLower: viewer.label.singular.toLowerCase(),
-      plural: viewer.label.plural,
-      pluralLower: viewer.label.plural.toLowerCase(),
-      ...vars,
-    });
+    t(key, { ...customerLabelVars(viewer.label), ...vars });
 }

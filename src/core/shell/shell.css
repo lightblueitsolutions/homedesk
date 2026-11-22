@@ -41,6 +41,38 @@
 .app-topbar__menu {
   display: none;
 }
+.app-topbar__start {
+  flex: 1 1 auto;
+}
+.app-search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 360px;
+}
+.app-search__icon {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.app-search__input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 var(--space-3) 0 calc(var(--space-3) + 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+.app-search__input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
 .app-content {
   width: 100%;
   max-width: var(--page-max);

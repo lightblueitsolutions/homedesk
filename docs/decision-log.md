@@ -225,3 +225,17 @@ Question: How are short Google Maps links (maps.app.goo.gl) read?
 Decision: On HomeDesk's server only, by following the redirect from an allow-list of Google hosts, without fetching the page. Any other host is refused. The browser never fetches the link.
 Decided by: Builder convention (Playbook 10)
 Tier: B · Affects: addresses · Supersedes: none
+
+## DL-061 · 22 Nov 2026
+
+Question: Is the full India pin code list loaded now?
+Decision: No, deferred. The seed carries a few demo pin codes; an address whose pin code has no centre simply gets no map position until it has a map link. The loader script (Tier B) is written when routes and maps need it. Short map links (maps.app.goo.gl) are expanded by a server route built in the field and tracking module (T7), once sign-in gives a session; the helper is ready in the customers module.
+Decided by: The lead (22 Nov 2026)
+Tier: B · Affects: addresses, routes · Supersedes: none
+
+## DL-062 · 22 Nov 2026
+
+Question: How does the menu use the tenant's customer word, and where does the top bar search go?
+Decision: The app shell takes label values from the staff layout and fills them into menu labels, so the customers group reads "Patients" for a clinic. Until sign-in supplies tenant settings, the neutral sample word is used. The top bar search box opens /search?q= (at most 100 characters).
+Decided by: The lead (22 Nov 2026)
+Tier: A · Affects: app shell, search · Supersedes: none
