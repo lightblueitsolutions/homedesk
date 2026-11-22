@@ -20,7 +20,9 @@
     "generate": "node scripts/generate-indexes.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:tier-c": "node scripts/check-tier-c.mjs",
-    "test:db": "node scripts/db-test.mjs"
+    "test:db": "node scripts/db-test.mjs",
+    "test:guard": "node scripts/check-tests-ran.mjs unit",
+    "test:e2e:guard": "node scripts/check-tests-ran.mjs browser"
   },
   "dependencies": {
     "lucide-react": "^1.77.0",
