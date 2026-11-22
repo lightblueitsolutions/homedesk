@@ -378,7 +378,8 @@ begin
   where b.id = p_button_id and b.tenant_id = app.current_tenant_id() and b.is_active;
   if v_button.id is null
      or not exists (select 1 from public.quick_entry_button_branches qb
-                    where qb.tenant_id = v_button.tenant_id and qb.button_id = v_button.id and qb.branch_id = p_branch_id) then
+                    where qb.tenant_id = v_button.tenant_id and qb.button_id = v_button.id
+                      and qb.branch_id = p_branch_id and qb.is_enabled) then
     perform app.jobs_fail('button_invalid', 'This Quick Entry button is not shown in this branch.');
   end if;
   return app.jobs_create_entry(jsonb_build_object(

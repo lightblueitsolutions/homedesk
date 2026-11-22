@@ -307,6 +307,10 @@ select is(pg_temp.try_as(:a_reception, format('select public.create_quick_entry(
   'ok', 'Quick Entry with the number pending');
 select is(pg_temp.try_as(:a_reception, format('select public.create_quick_entry(%L, %L, %L, false, null)', :button, :a_branch_child, '9811100002')),
   'button_invalid', 'a button works only in the branches it is shown in');
+update public.quick_entry_button_branches set is_enabled = false where button_id = :button and branch_id = :a_branch_parent;
+select is(pg_temp.try_as(:a_reception, format('select public.create_quick_entry(%L, %L, %L, false, null)', :button, :a_branch_parent, '9811100002')),
+  'button_invalid', 'a button switched off for a branch does not work there');
+update public.quick_entry_button_branches set is_enabled = true where button_id = :button and branch_id = :a_branch_parent;
 select is(pg_temp.try_as(:a_reception, format('select public.confirm_pending_lead(%L)',
   (select id from public.jobs where is_number_pending)) ), 'ok', 'confirm the number-pending lead');
 select ok((select 'mobile_pending' = any (app.job_completion_blockers(id)) from public.jobs where is_number_pending),
