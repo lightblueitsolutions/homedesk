@@ -4,7 +4,7 @@ Draft cards from the field thread, for the lead's P1-M3 review pack. Pull reques
 Decisions: DL-080 to DL-085. Tests: 2,653 database tests (86 of them for field and tracking) and 183 unit and screen tests, all passing locally; browser width checks run in CI.
 
 ```
-TC-P1M3-07  ·  Location, tracking links and map counts: tables and who can see them
+TC-P1M3-08  ·  Location, tracking links and map counts: tables and who can see them
 Phase list item: Phase 1, items 1 and 2 (schema, row level security) · item 12
 Area: Database, row level security
 
@@ -38,7 +38,7 @@ Approve.
 ```
 
 ```
-TC-P1M3-08  ·  Recording a field person's location
+TC-P1M3-09  ·  Recording a field person's location
 Phase list item: Phase 1, item 12 (location, 30-day history with consent)
 Area: Field, privacy
 
@@ -69,7 +69,7 @@ the activity log.
 
 Can it be undone?
 Yes. Switching history off stops it at once; points are removed by the
-30-day clean-up (TC-P1M3-09).
+30-day clean-up (TC-P1M3-10).
 
 Recommendation
 Approve. Withdrawing consent stops new history at once; history already
@@ -77,7 +77,7 @@ kept goes with the 30-day clean-up (DL-083, to confirm with Ibrahim).
 ```
 
 ```
-TC-P1M3-09  ·  Deleting location after 30 days
+TC-P1M3-10  ·  Deleting location after 30 days
 Phase list item: Phase 1, item 12
 Area: Database schedule, retention
 
@@ -106,7 +106,7 @@ Approve.
 ```
 
 ```
-TC-P1M3-10  ·  The customer tracking page and its link
+TC-P1M3-11  ·  The customer tracking page and its link
 Phase list item: Phase 1, item 12 (tracking link expiry) · section 8.3
 Area: Public page, security
 
@@ -142,7 +142,7 @@ Approve.
 ```
 
 ```
-TC-P1M3-11  ·  Dispatch, vehicle clash and completing from the phone
+TC-P1M3-12  ·  Dispatch, vehicle clash and completing from the phone
 Phase list item: Phase 1, item 6 (jobs) · sections 7.6 and 8.1 · DL-012
 Area: Jobs, field
 
