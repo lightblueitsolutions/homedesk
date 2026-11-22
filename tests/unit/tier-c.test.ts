@@ -38,6 +38,22 @@ describe("approvals", () => {
       "TC-P1M2-03",
     ]);
   });
+  it("does not let a longer id, a refusal or a later word approve a card", () => {
+    const text = [
+      "TC-P1M1-010 · Approved · 26 Nov",
+      "TC-P1M1-02 · Not approved",
+      "TC-P1M1-03 · Pending (Approved later?)",
+      "Note: TC-P1M1-04 is waiting; TC-P1M1-05 · Approved",
+      "| TC-P1M1-06 | Approved | 23 Nov 2026 |",
+      "- TC-P1M1-07 · Approved · 23 Nov 2026 · chat message",
+    ].join("\n");
+    expect(
+      unapproved(
+        ["TC-P1M1-01", "TC-P1M1-02", "TC-P1M1-03", "TC-P1M1-04", "TC-P1M1-06", "TC-P1M1-07"],
+        text,
+      ),
+    ).toEqual(["TC-P1M1-01", "TC-P1M1-02", "TC-P1M1-03", "TC-P1M1-04"]);
+  });
   it("reads card ids from a description once each", () => {
     expect(cardIds("Cards: TC-P1M2-01, TC-P1M2-02 and TC-P1M2-01 again")).toEqual([
       "TC-P1M2-01",

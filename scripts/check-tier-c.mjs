@@ -49,8 +49,20 @@ export function cardIds(body) {
   return [...new Set([...(body ?? "").matchAll(/TC-P\d+M\d+-\d+/g)].map((m) => m[0]))];
 }
 
+// An approval line starts with the exact card id followed by "Approved" as the next field,
+// e.g. "TC-P1M2-01 · Approved · 26 Nov 2026 · decision card". "TC-P1M2-010 · Approved" does not
+// approve TC-P1M2-01, and "TC-P1M2-01 · Not approved" or "TC-P1M2-01 · Pending (Approved later?)"
+// approve nothing.
 export function unapproved(ids, approvalText) {
-  return ids.filter((id) => !new RegExp(`${id}[^\\n]*\\bApproved\\b`, "i").test(approvalText));
+  const lines = (approvalText ?? "").split("\n");
+  return ids.filter(
+    (id) =>
+      !lines.some((line) =>
+        new RegExp(`^[\\s>*\`|-]*${id}(?![\\d])[\\s*\`|]*[·:|—–-][\\s*\`|]*Approved\\b`, "i").test(
+          line,
+        ),
+      ),
+  );
 }
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
