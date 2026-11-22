@@ -7,6 +7,7 @@ import {
   type PasswordProblem,
 } from "./password-policy";
 import { serverKeyClient } from "./supabase";
+import { passwordChecks } from "./throttle";
 
 export interface LinkInfo {
   valid: boolean;
@@ -90,13 +91,17 @@ export async function redeemLink(
   const userId = d.user_id ?? (await authUserFor(d.login_email));
   if (!userId) return { ok: false, error: "unavailable" };
 
-  const { data: done, error: doneError } = await admin.rpc("auth_redeem_link", {
-    p_token: token,
-    p_user_id: userId,
-    p_password: password,
-    p_username: username,
-    p_ip: visitorIp,
-  });
+  const redeemed = await passwordChecks.run(async () =>
+    admin.rpc("auth_redeem_link", {
+      p_token: token,
+      p_user_id: userId,
+      p_password: password,
+      p_username: username,
+      p_ip: visitorIp,
+    }),
+  );
+  if (!redeemed) return { ok: false, error: "unavailable" };
+  const { data: done, error: doneError } = redeemed;
   if (doneError || !done) return { ok: false, error: "unavailable" };
   const r = done as { outcome: string; username?: string };
   if (r.outcome === "ok") return { ok: true, username: r.username ?? "" };

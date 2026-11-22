@@ -4,7 +4,7 @@ Draft cards from the settings thread (T4), for the lead's P1-M2 review pack. Pay
 Not merged: nothing touching `supabase/` merges to main before the Supabase production-branch fix and approval.
 
 ```
-TC-P1M2-11  ·  Stages, custom fields, Quick Entry buttons, message templates
+TC-P1M2-01  ·  Stages, custom fields, Quick Entry buttons, message templates
 Phase list item: Phase 1, item 4
 Area: Schema
 
@@ -64,7 +64,7 @@ preview link (sample data until the sign-in step connects the database).
 ```
 
 ```
-TC-P1M2-12  ·  Transport options, vehicles and external drivers
+TC-P1M2-02  ·  Transport options, vehicles and external drivers
 Phase list item: Phase 1, item 4
 Area: Schema, permissions, personal data (driver phone numbers)
 
@@ -93,7 +93,7 @@ How we guard against it
 Tested
 Database tests for the above (including the no-filter update by a Branch
 Manager), and separation tests against the other company on every new table.
-Browser checks as in TC-P1M2-11.
+Browser checks as in TC-P1M2-01.
 
 Can it be undone?
 Yes, with effort.
@@ -106,7 +106,7 @@ Settings, then Transport, Vehicles, External drivers.
 ```
 
 ```
-TC-P1M2-13  ·  Default rows the database creates
+TC-P1M2-03  ·  Default rows the database creates
 Phase list item: Phase 1, item 4
 Area: Schema (defaults)
 
