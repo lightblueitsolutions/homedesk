@@ -402,3 +402,45 @@ Question: What happens when one first entry needs more than one workspace, and w
 Decision: One job per workspace switched on, linked by one trip; the form warns first and keeps Continue off for 5 seconds so it is read. Job numbers are the workspace prefix and 6 digits, counted per workspace. Once a workspace has a job its type cannot change, and a stage holding open jobs cannot be hidden. Hidden stages are ignored when working out what a job can do. Merging customers moves jobs to the kept customer; jobs hold no money, so a merge never edits money rows (DL-063). Job photos follow the customer photo rule (DL-065): the database records the file first, then storage accepts that one upload; up to 5 job photos.
 Decided by: Builder convention, from Phase 1 sections 5.2, 7.2 and 7.9
 Tier: C · Affects: jobs, workspaces, stages, attachments · Supersedes: none
+
+## DL-080 · 22 Nov 2026
+
+Question: Which jobs does a field person see on the phone, when the Phase 1 document says "dispatched to me" but Ibrahim wants current and upcoming services?
+Decision: The field home lists every open job the person is on (assigned, accompanying or driver), in progress first, then by requested day, including jobs not yet dispatched, which carry a "Not dispatched yet" label. Completed jobs of today sit on a second tab. A third tab, Cash in hand, is a placeholder the money module fills. The route button opens Google Maps directions from where the phone is through up to 10 open jobs in the order shown. The field area has no ticking clock.
+Decided by: Ibrahim (requirement 8) over Phase 1 section 8.1; mechanics from the builder
+Tier: B · Affects: field screens · Supersedes: none
+
+## DL-081 · 22 Nov 2026
+
+Question: How are customer tracking links made safe, and when may one be sent?
+Decision: A link is 24 random bytes (32 characters). The database keeps only its SHA-256 fingerprint, so nobody (staff, backups or the database itself) can read a live link back. Each "Send tracking link" makes a new link and switches off the earlier one. A link may be sent only while the order is open, has no cancellation waiting, has a tracked person (no external driver), and is in progress, or dispatched on its own (not part of a trip). It stops working for the map once the order is completed or cancelled: the page then shows only that state and the branch trade name. The page shows the branch trade name as plain text and "Tracking by HomeDesk", the delivery address, the latest point, and the driver's name, phone and vehicle number only when the company's contact sharing switch is on. While dispatched but not yet started it shows how many other jobs the driver is doing first, not where they are. Pages are not indexed and send no referrer. 30 unknown links from one address in 15 minutes block that address for the rest of the window.
+Decided by: Builder, from Phase 1 section 8.3 and the security rules
+Tier: C · Affects: tracking links, public page · Supersedes: none
+
+## DL-082 · 22 Nov 2026
+
+Question: Whose location is recorded, how often, and what is kept?
+Decision: Only the tracked person's phone sends its location (the driver when there is one, else the assigned staff), and only while that job is in progress and started; nothing before Start and nothing after Complete. The phone sends every 20 seconds when it has moved 25 m or more, else every 60 seconds (assumption 12). The database skips a point less than 8 seconds after the last one and accepts a phone time only from 2 minutes behind to 1 minute ahead of its own clock. It always keeps only the latest point per job; a history of points is kept only when the company keeps location history AND that staff member has given consent. Coordinates are never written to the activity log. Field staff see their own points; the desk sees points of its branches only with Dispatch or as branch manager.
+Decided by: Builder, from Phase 1 section 8.2, assumption 12 and doc 04 (minimise location data)
+Tier: C · Affects: location points · Supersedes: none
+
+## DL-083 · 22 Nov 2026
+
+Question: How long is location kept?
+Decision: Every location row, the latest point included, is deleted 30 days after it was recorded, by a database schedule at 02:15 each night. The clean-up logs one line per company with how many rows were removed (no coordinates). This is location data, not a business record, so deleting it is allowed. Withdrawing consent stops new history at once; history already kept is removed by the 30-day clean-up, not at the moment of withdrawal (open question for the lead).
+Decided by: Builder, from Phase 1 section 8.2 (30-day history) and the minimisation rule
+Tier: C · Affects: location points, database schedule · Supersedes: none
+
+## DL-084 · 22 Nov 2026
+
+Question: How does the desk dispatch, and what happens when a vehicle is already out?
+Decision: A Dispatch panel on the job sheet (anyone with Dispatch) chooses the assigned staff, the accompanying team with toggles, the lead worker, the transport, and the vehicle and driver or the external driver, through the jobs module's set_job_dispatch. A vehicle already out on another open job shows a warning; sending it anyway needs a reason (up to 300 characters), which is logged and sent to the branch managers as a notification. The panel moves the job to the workspace's Dispatched stage when it has one and the job is not already past it. It shows the straight-line distance from the branch, the tracking link and, once the job is started, a live map.
+Decided by: Builder, from Phase 1 sections 7.6 and 8.1
+Tier: B · Affects: dispatch, notifications · Supersedes: none
+
+## DL-085 · 22 Nov 2026
+
+Question: Which map is used and how is its use counted (assumption 11)?
+Decision: Leaflet (an open map library) with OpenStreetMap tiles by default; the tile address is a server setting so a paid or self-hosted provider can be swapped in without a code change. Map loads are counted per company per day in map_usage, by kind: the customer tracking page and the desk's dispatch map. Before real customers, the lead should confirm OpenStreetMap's tile usage policy suits production traffic or set a provider.
+Decided by: Assumption 11; mechanics from the builder
+Tier: B · Affects: maps, usage counts · Supersedes: none
