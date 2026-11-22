@@ -197,3 +197,10 @@ Question: How are accounts that no screen can make created (super admin, demo Ow
 Decision: By scripts/provision-accounts.mjs, run by hand or a deploy step with the server key. Passwords come only from environment variables (SUPER_ADMIN_PASSWORD, DEMO_OWNER_PASSWORD) and are checked against the same password policy; they are never in git, code, migrations, test files, logs or chat. The demo Owner of Demo Healthcare signs in as "demo" (DEMO_OWNER_USERNAME). It must be disabled or its password changed before any real tenant uses the project. Tests use a different, random throwaway password made fresh in each CI run.
 Decided by: Ibrahim (demo account, via the lead); script by builder
 Tier: C · Affects: login, deploy · Supersedes: none
+
+## DL-029 · 22 Nov 2026
+
+Question: Which email provider sends sign-in codes?
+Decision: Resend, free plan. HomeDesk uses it as soon as RESEND_API_KEY and EMAIL_FROM exist in the hosting settings (Vercel), and sends nothing until then. EMAIL_PROVIDER=none switches it off without removing the key. The key lives only in Vercel's settings, never in git or chat. Setup steps and setting names: docs/email-setup.md. Watch the free plan's daily limit if companies move many staff to email codes.
+Decided by: Ibrahim (via the lead, 22 Nov 2026)
+Tier: B · Affects: login, email, hosting settings · Supersedes: DL-027 (provider choice only; the interface stays)

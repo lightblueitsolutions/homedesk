@@ -97,32 +97,36 @@ Area: Login
 What changes
 Sign-in codes are 6 random digits. Each code works for 10 minutes and allows
 5 tries. A new code can be sent after 30 seconds, up to 5 per sign-in. Codes
-are stored only in a scrambled form. Emails go through one switchable sender.
-For now it sends nothing: no email account is created and no money is spent
-until you choose a provider.
+are stored only in a scrambled form. Emails are sent through Resend's free
+plan, as you chose. Nothing is sent until you add the Resend key and the
+sender address in Vercel (steps in docs/email-setup.md).
 
 What could go wrong
 - Someone reads codes from the database or guesses them.
-- Until a provider is chosen, nobody can get a code. That includes the super
-  admin on the live site.
+- Until the Resend key is added, nobody can get a code. That includes the
+  super admin on the live site.
+- The free plan has a daily limit. A company moving many staff to email
+  codes could reach it.
 How we guard against it
 - Codes are stored scrambled. 5 tries per code, and wrong codes count against
   the guessing address.
-- The sender for Resend is built and ready. It switches on with two settings
-  once you choose.
+- The Resend sender switches on with two settings and off with one. If a
+  send is refused, the person is told and nothing breaks.
 
 Tested
 Database tests for expiry, tries, resend limits and wrong codes. The route
 tests sign the super admin in with a real code through a test-only outbox.
+Unit tests show the Resend sender calls nobody until the key and sender
+address both exist.
 
 Can it be undone?
 Yes, easily.
 
 Recommendation
-Approve, and choose an email provider (our suggestion: Resend's free plan).
+Approve. Then add the Resend key (docs/email-setup.md).
 
 Try it
-Not on the live site until a provider is chosen.
+After the key is added: sign in at /platform/sign-in and wait for the code.
 ```
 
 ```

@@ -6,11 +6,14 @@ import path from "node:path";
  * Sends HomeDesk's few transactional emails (sign-in codes). Behind one interface so the provider
  * can be chosen later (assumption 01-23): nothing real is sent until a provider is configured.
  *
- *   EMAIL_PROVIDER unset       -> "none": codes cannot be sent; email-code sign-in reports that
+ * Provider: Resend (Ibrahim, DL-029). Setup steps: docs/email-setup.md.
+ *
+ *   EMAIL_PROVIDER unset       -> Resend when RESEND_API_KEY and EMAIL_FROM are both set,
+ *                                 otherwise "none": nothing is sent and code sign-in reports it
+ *   EMAIL_PROVIDER=resend      -> Resend's HTTP API with RESEND_API_KEY and EMAIL_FROM
+ *   EMAIL_PROVIDER=none        -> never send (switch off without removing the key)
  *   EMAIL_PROVIDER=test-outbox -> writes each message to HOMEDESK_TEST_OUTBOX_DIR (tests only,
  *                                 refused on a production deployment)
- *   EMAIL_PROVIDER=resend      -> Resend's HTTP API with RESEND_API_KEY and EMAIL_FROM (ready,
- *                                 not switched on; needs Ibrahim's choice of provider)
  */
 export interface EmailMessage {
   to: string;
@@ -20,11 +23,17 @@ export interface EmailMessage {
 
 export type SendResult = { sent: true } | { sent: false; reason: "not_configured" | "failed" };
 
+function provider(): "none" | "resend" | "test-outbox" {
+  const p = process.env.EMAIL_PROVIDER;
+  if (p === "resend" || p === "test-outbox" || p === "none") return p;
+  return process.env.RESEND_API_KEY && process.env.EMAIL_FROM ? "resend" : "none";
+}
+
 export async function sendEmail(message: EmailMessage): Promise<SendResult> {
-  const provider = process.env.EMAIL_PROVIDER ?? "none";
+  const p = provider();
   try {
-    if (provider === "test-outbox") return await testOutbox(message);
-    if (provider === "resend") return await resend(message);
+    if (p === "test-outbox") return await testOutbox(message);
+    if (p === "resend") return await resend(message);
     return { sent: false, reason: "not_configured" };
   } catch {
     // Never log the message: it holds a sign-in code.
@@ -33,8 +42,9 @@ export async function sendEmail(message: EmailMessage): Promise<SendResult> {
 }
 
 export function isEmailConfigured(): boolean {
-  const p = process.env.EMAIL_PROVIDER;
-  return p === "resend" || (p === "test-outbox" && process.env.VERCEL_ENV !== "production");
+  const p = provider();
+  if (p === "resend") return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  return p === "test-outbox" && process.env.VERCEL_ENV !== "production";
 }
 
 async function testOutbox(message: EmailMessage): Promise<SendResult> {
@@ -55,6 +65,9 @@ async function resend(message: EmailMessage): Promise<SendResult> {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from, to: [message.to], subject: message.subject, text: message.text }),
+    // A sign-in waits on this; give up rather than hang (the person can ask for a new code).
+    signal: AbortSignal.timeout(10_000),
+    cache: "no-store",
   });
   return res.ok ? { sent: true } : { sent: false, reason: "failed" };
 }
