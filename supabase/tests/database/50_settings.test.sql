@@ -28,7 +28,7 @@ select lives_ok($$ insert into public.workspace_stages (tenant_id, workspace_id,
   'Owner adds an in-between stage');
 select lives_ok($$ select public.reorder_workspace_stages('d1a00000-0000-4000-8000-000000000001',
   (select array_agg(id order by sort_order desc) from public.workspace_stages
-   where workspace_id = 'd1a00000-0000-4000-8000-000000000001' and tag not in ('new', 'completed', 'cancelled'))) $$,
+   where workspace_id = 'd1a00000-0000-4000-8000-000000000001' and tag not in ('new', 'verification', 'completed', 'cancelled'))) $$,
   'Owner re-orders the in-between stages');
 select is((select name from public.workspace_stages where workspace_id = :a_ws_pharmacy and tag not in ('new','completed','cancelled') order by sort_order limit 1),
   'Out for delivery', 'the new order is stored');

@@ -591,7 +591,7 @@ create trigger tenants_defaults after insert on public.tenants
 select app.create_tenant_defaults(id) from public.tenants;
 select app.create_workspace_defaults(id) from public.workspaces;
 
--- Atomic re-order: the given in-between stages get places 10, 20, 30 ... in the order given.
+-- Atomic re-order: the given own stages (not New, Verification, Completed, Cancelled) get places 10, 20, 30 ... in the order given.
 -- Runs as the signed-in user, so the same permission and tenant checks apply as to any update.
 create or replace function public.reorder_workspace_stages(p_workspace_id uuid, p_stage_ids uuid[])
 returns void
@@ -604,15 +604,15 @@ declare
   v_updated  int;
 begin
   select count(*) into v_expected from public.workspace_stages
-  where workspace_id = p_workspace_id and tag not in ('new', 'completed', 'cancelled');
+  where workspace_id = p_workspace_id and tag not in ('new', 'verification', 'completed', 'cancelled');
   if coalesce(cardinality(p_stage_ids), 0) <> v_expected
      or (select count(distinct x) from unnest(p_stage_ids) x) <> v_expected then
-    raise exception 'Give every in-between stage of the workspace exactly once.' using errcode = '22023';
+    raise exception 'Give every own stage of the workspace exactly once.' using errcode = '22023';
   end if;
   update public.workspace_stages s
   set sort_order = o.ord * 10
   from unnest(p_stage_ids) with ordinality as o(id, ord)
-  where s.id = o.id and s.workspace_id = p_workspace_id and s.tag not in ('new', 'completed', 'cancelled');
+  where s.id = o.id and s.workspace_id = p_workspace_id and s.tag not in ('new', 'verification', 'completed', 'cancelled');
   get diagnostics v_updated = row_count;
   if v_updated <> v_expected then
     raise exception 'Some stages do not belong to this workspace.' using errcode = '22023';
