@@ -31,6 +31,7 @@ export const tierCPaths = [
   /^src\/app\/\((auth|platform)\)\//,
   /^src\/app\/api\/(auth|access|platform|me)\//,
   /^src\/proxy\.ts$/,
+  /^scripts\/provision-accounts\.mjs$/,
   // Money and related modules
   /^src\/modules\/(access|money|earnings|loyalty)\//,
   // Destructive and compliance areas
