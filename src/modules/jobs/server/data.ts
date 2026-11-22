@@ -1,0 +1,151 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type {
+  Board,
+  BranchOption,
+  QuickButton,
+  Sheet,
+  WorkspaceOption,
+} from "../model";
+
+// Reads for the jobs screens. Every one runs as the signed-in person (the caller passes the
+// user's database connection), so row level security decides what comes back.
+
+export interface JobsSettings {
+  timeZone: string;
+  countryCode: string;
+  labelSingular: string;
+  labelPlural: string;
+  autoCancelAt: string; // "HH:MM:SS"
+  isCompletionAssignedOnly: boolean;
+}
+
+export interface JobsContext {
+  settings: JobsSettings;
+  branches: BranchOption[];
+  workspaces: WorkspaceOption[];
+  buttons: QuickButton[];
+}
+
+type Row = Record<string, unknown>;
+const rows = (r: { data: unknown }): Row[] => (Array.isArray(r.data) ? (r.data as Row[]) : []);
+
+export async function loadSettings(db: SupabaseClient, tenantId: string): Promise<JobsSettings> {
+  const { data } = await db
+    .from("tenant_settings")
+    .select(
+      "time_zone, phone_country_code, customer_label_singular, customer_label_plural, pending_auto_cancel_at, is_completion_assigned_only",
+    )
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  const s = (data ?? {}) as Row;
+  return {
+    timeZone: (s.time_zone as string) ?? "Asia/Kolkata",
+    countryCode: (s.phone_country_code as string) ?? "+91",
+    labelSingular: (s.customer_label_singular as string) ?? "Customer",
+    labelPlural: (s.customer_label_plural as string) ?? "Customers",
+    autoCancelAt: (s.pending_auto_cancel_at as string) ?? "03:00:00",
+    isCompletionAssignedOnly: Boolean(s.is_completion_assigned_only),
+  };
+}
+
+/** Branches, workspaces and Quick Entry buttons the person can use, plus the company settings. */
+export async function loadContext(
+  db: SupabaseClient,
+  tenantId: string,
+  branchIds: string[],
+): Promise<JobsContext> {
+  const [settings, b, w, bw, qb, qbb] = await Promise.all([
+    loadSettings(db, tenantId),
+    db.from("branches").select("id, name, is_active").eq("is_active", true).order("name"),
+    db
+      .from("workspaces")
+      .select("id, display_name, workspace_type, is_pending_leads_on, is_active, sort_order")
+      .eq("is_active", true)
+      .order("sort_order"),
+    db.from("branch_workspaces").select("branch_id, workspace_id, is_enabled").eq("is_enabled", true),
+    db
+      .from("quick_entry_buttons")
+      .select("id, workspace_id, label, colour, is_active, sort_order")
+      .eq("is_active", true)
+      .order("sort_order"),
+    db.from("quick_entry_button_branches").select("button_id, branch_id, is_enabled").eq("is_enabled", true),
+  ]);
+  const mine = new Set(branchIds);
+  const branches = rows(b)
+    .filter((r) => mine.has(r.id as string))
+    .map((r) => ({ id: r.id as string, name: r.name as string }));
+  const links = rows(bw);
+  const workspaces = rows(w)
+    .map((r) => ({
+      id: r.id as string,
+      name: r.display_name as string,
+      type: r.workspace_type as WorkspaceOption["type"],
+      isPendingLeadsOn: Boolean(r.is_pending_leads_on),
+      branchIds: links
+        .filter((l) => l.workspace_id === r.id && mine.has(l.branch_id as string))
+        .map((l) => l.branch_id as string),
+    }))
+    .filter((ws) => ws.branchIds.length > 0);
+  const bl = rows(qbb);
+  const buttons = rows(qb)
+    .map((r) => ({
+      id: r.id as string,
+      workspaceId: r.workspace_id as string,
+      label: r.label as string,
+      colour: r.colour as string,
+      branchIds: bl
+        .filter((l) => l.button_id === r.id && mine.has(l.branch_id as string))
+        .map((l) => l.branch_id as string),
+    }))
+    .filter((x) => x.branchIds.length > 0);
+  return { settings, branches, workspaces, buttons };
+}
+
+export async function loadBoard(
+  db: SupabaseClient,
+  workspaceId: string,
+  branchId: string | null,
+): Promise<Board | null> {
+  const { data, error } = await db.rpc("workspace_board", {
+    p_workspace_id: workspaceId,
+    p_branch_id: branchId,
+  });
+  if (error || !data) return null;
+  return data as Board;
+}
+
+export async function loadSheet(db: SupabaseClient, jobId: string): Promise<Sheet | null> {
+  const { data, error } = await db.rpc("job_sheet", { p_job_id: jobId });
+  if (error || !data) return null;
+  return data as Sheet;
+}
+
+export interface BinItem {
+  id: string;
+  recordTable: string;
+  customerId: string | null;
+  jobId: string | null;
+  deletedAt: string;
+  reason: string | null;
+}
+
+/** What is in the recycle bin and can still come back (90 days). */
+export async function loadRecycleBin(db: SupabaseClient): Promise<BinItem[]> {
+  const since = new Date(Date.now() - 90 * 86400_000).toISOString();
+  const r = await db
+    .from("recycle_bin")
+    .select("id, record_table, customer_id, job_id, deleted_at, delete_reason, restored_at")
+    .is("restored_at", null)
+    .gte("deleted_at", since)
+    .order("deleted_at", { ascending: false })
+    .limit(200);
+  return rows(r).map((x) => ({
+    id: x.id as string,
+    recordTable: x.record_table as string,
+    customerId: (x.customer_id as string) ?? null,
+    jobId: (x.job_id as string) ?? null,
+    deletedAt: x.deleted_at as string,
+    reason: (x.delete_reason as string) ?? null,
+  }));
+}

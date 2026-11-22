@@ -1,0 +1,836 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { Badge, Button, Dialog, Icon, Input, PageHeader, Select, StageTrack, Toggle } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { formatClockTime, formatShortDate } from "@/core/dates";
+import { Field } from "@/modules/customers/components/Field";
+import {
+  CANCEL_REASONS,
+  stageMoves,
+  type JobsErrorKey,
+  type JobsResult,
+  type Sheet,
+  type SheetField,
+  type SheetStage,
+} from "../model";
+import { LiveTimer, ServerClock } from "./LiveTimer";
+import { ErrorList } from "./ErrorList";
+
+type Done = JobsResult<unknown>;
+
+export interface JobSheetActions {
+  confirm: (jobId: string) => Promise<Done>;
+  move: (input: { jobId: string; stageId: string; reason: string | null }) => Promise<Done>;
+  cancel: (input: { jobId: string; reason: string; text: string | null }) => Promise<Done>;
+  decideCancel: (input: { jobId: string; approve: boolean; note: string | null }) => Promise<Done>;
+  decideVerification: (input: {
+    jobId: string;
+    approve: boolean;
+    note: string | null;
+    outcome: "cancel" | "back_to_new" | null;
+  }) => Promise<Done>;
+  setMobile: (input: { jobId: string; mobile: string }) => Promise<Done>;
+  setValue: (input: {
+    jobId: string;
+    fieldId: string;
+    value: string | number | boolean | null;
+    reason: string | null;
+  }) => Promise<Done>;
+  upload: (form: FormData) => Promise<Done>;
+  fileLink: (path: string) => Promise<string | null>;
+}
+
+export interface SheetPermissions {
+  move: boolean;
+  cancel: boolean;
+  approveCancel: boolean;
+  verify: boolean;
+}
+
+/** One job, everything about it, and what can be done next (Phase 1 sections 7.3 to 7.9). */
+export function JobSheetScreen({
+  sheet,
+  serverTime,
+  timeZone,
+  created,
+  can,
+  actions,
+}: {
+  sheet: Sheet;
+  serverTime: string;
+  timeZone: string;
+  created: number;
+  can: SheetPermissions;
+  actions: JobSheetActions;
+}) {
+  const router = useRouter();
+  const { job } = sheet;
+  const [errors, setErrors] = useState<JobsErrorKey[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [dialog, setDialog] = useState<null | "cancel" | "hold" | "reject" | "decideCancel">(null);
+
+  const current = sheet.stages.find((s) => s.id === job.stage_id) ?? null;
+  const ended = Boolean(job.completed_at || job.cancelled_at);
+  const open = !ended && !job.cancel_requested_at;
+  const moves = stageMoves(sheet.stages, job.stage_id);
+  const stageName = (id: string | null) => sheet.stages.find((s) => s.id === id)?.name ?? "";
+
+  const run = async (fn: () => Promise<Done>) => {
+    setBusy(true);
+    setErrors([]);
+    const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
+    setBusy(false);
+    if (!r.ok) {
+      setErrors(r.errors);
+      return false;
+    }
+    setDialog(null);
+    router.refresh();
+    return true;
+  };
+
+  const status = job.cancelled_at
+    ? { tone: "danger" as const, text: t("jobs.sheet.cancelled") }
+    : job.completed_at
+      ? { tone: "brand" as const, text: t("jobs.sheet.completed") }
+      : job.is_pending_lead
+        ? { tone: "warn" as const, text: t("jobs.sheet.pendingLead") }
+        : { tone: "info" as const, text: current?.name ?? "" };
+
+  return (
+    <ServerClock serverTime={serverTime}>
+      <div className="app-stack jobs-sheet">
+        <PageHeader
+          title={job.job_number}
+          breadcrumbs={[t("jobs.nav.group"), sheet.workspace.name]}
+          meta={
+            <span className="jobs-sheet__meta">
+              <Badge tone={status.tone} glyph={<Icon name="orders" size={12} />}>
+                {status.text}
+              </Badge>
+              <span className="jobs-muted">{sheet.branch_name}</span>
+            </span>
+          }
+          actions={
+            <Link className="jobs-link-button jobs-link-button--quiet" href={`/jobs?w=${job.workspace_id}`}>
+              {t("jobs.sheet.backToBoard")}
+            </Link>
+          }
+        />
+
+        {created > 1 ? (
+          <p className="jobs-notice" role="status">
+            {t("jobs.sheet.createdTrip", { count: created })}
+          </p>
+        ) : created === 1 ? (
+          <p className="jobs-notice" role="status">
+            {t("jobs.sheet.created")}
+          </p>
+        ) : null}
+
+        <div className="jobs-timers-row">
+          <LiveTimer since={job.created_at} label={t("jobs.card.sinceEntry")} className="jobs-timer jobs-timer--big" />
+          {ended ? null : (
+            <LiveTimer
+              since={job.stage_changed_at}
+              label={job.is_pending_lead ? t("jobs.card.waiting") : t("jobs.card.inStage")}
+              className="jobs-timer jobs-timer--big"
+            />
+          )}
+        </div>
+
+        <ErrorList errors={errors} />
+
+        {job.cancel_requested_at && !job.cancelled_at ? (
+          <div className="jobs-alert" role="status">
+            <Icon name="alert" size={20} />
+            <span>
+              {t("jobs.sheet.cancelWaiting", { reason: t(`jobs.cancelReason.${job.cancel_reason}`) })}
+            </span>
+            {can.approveCancel ? (
+              <Button size="sm" variant="secondary" onClick={() => setDialog("decideCancel")}>
+                {t("jobs.sheet.decide")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {open && job.is_pending_lead ? (
+          <Panel title={t("jobs.sheet.nextTitle")}>
+            <p>{t("jobs.sheet.pendingHelp")}</p>
+            <div className="jobs-actions">
+              {can.move ? (
+                <Button
+                  variant="primary"
+                  disabled={busy}
+                  icon={<Icon name="check" size={16} />}
+                  onClick={() => void run(() => actions.confirm(job.id))}
+                >
+                  {t("jobs.home.confirm")}
+                </Button>
+              ) : null}
+              {can.cancel ? (
+                <Button variant="danger" disabled={busy} onClick={() => setDialog("cancel")}>
+                  {t("jobs.sheet.cancel")}
+                </Button>
+              ) : null}
+            </div>
+          </Panel>
+        ) : null}
+
+        {!job.is_pending_lead ? (
+          <Panel title={t("jobs.sheet.stagesTitle")}>
+            <StageTrack
+              stages={sheet.stages
+                .filter((s) => !s.is_hidden && s.tag !== "cancelled")
+                .map((s) => ({
+                  id: s.id,
+                  label: s.name,
+                  state: stageState(s, current, job.completed_at !== null),
+                }))}
+            />
+            {open && current?.tag === "verification" && can.verify ? (
+              <VerificationBox
+                sheet={sheet}
+                busy={busy}
+                onApprove={(note) =>
+                  void run(() =>
+                    actions.decideVerification({ jobId: job.id, approve: true, note, outcome: null }),
+                  )
+                }
+                onReject={() => setDialog("reject")}
+              />
+            ) : null}
+            {open ? (
+              <div className="jobs-actions">
+                {moves.forward.map((s) => (
+                  <Button
+                    key={s.id}
+                    variant={s === moves.forward[0] ? "primary" : "secondary"}
+                    disabled={busy}
+                    onClick={() => void run(() => actions.move({ jobId: job.id, stageId: s.id, reason: null }))}
+                  >
+                    {t("jobs.sheet.moveTo", { stage: s.name })}
+                  </Button>
+                ))}
+                {moves.onHold && can.move ? (
+                  <Button variant="secondary" disabled={busy} onClick={() => setDialog("hold")}>
+                    {t("jobs.sheet.putOnHold")}
+                  </Button>
+                ) : null}
+                {moves.back && can.move ? (
+                  <Button
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(() =>
+                        actions.move({ jobId: job.id, stageId: moves.back!.id, reason: null }),
+                      )
+                    }
+                  >
+                    {t("jobs.sheet.moveBack", { stage: moves.back.name })}
+                  </Button>
+                ) : null}
+                {can.cancel ? (
+                  <Button variant="danger" disabled={busy} onClick={() => setDialog("cancel")}>
+                    {t("jobs.sheet.cancel")}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+            {open && sheet.completion_blockers.length ? (
+              <div className="jobs-blockers">
+                <p className="jobs-muted">{t("jobs.sheet.blockersTitle")}</p>
+                <ul>
+                  {sheet.completion_blockers.map((b) => (
+                    <li key={b}>{t(`jobs.errors.${b}`)}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </Panel>
+        ) : null}
+
+        <div className="jobs-sheet__grid">
+          <Panel title={t("jobs.sheet.customerTitle")}>
+            {sheet.customer ? (
+              <>
+                <Link href={`/customers/${sheet.customer.id}`} className="jobs-strong-link">
+                  {sheet.customer.name}
+                </Link>
+                {job.is_number_pending ? (
+                  <AddMobile
+                    busy={busy}
+                    onSave={(mobile) => void run(() => actions.setMobile({ jobId: job.id, mobile }))}
+                  />
+                ) : (
+                  <p className="jobs-mono">{sheet.customer.mobile ?? ""}</p>
+                )}
+              </>
+            ) : null}
+            {sheet.address ? (
+              <div className="jobs-address">
+                <p>{sheet.address.address_text}</p>
+                <p className="jobs-muted">
+                  {[sheet.address.landmark, sheet.address.pin_code].filter(Boolean).join(" · ")}
+                </p>
+                {sheet.address.map_link ? (
+                  <a href={sheet.address.map_link} target="_blank" rel="noreferrer noopener">
+                    {t("jobs.sheet.openMap")}
+                  </a>
+                ) : null}
+              </div>
+            ) : (
+              <p className="jobs-muted">{t("jobs.sheet.noAddress")}</p>
+            )}
+          </Panel>
+
+          <Panel title={t("jobs.sheet.requestTitle")}>
+            <p className="jobs-needs">{job.needs_text}</p>
+            <dl className="jobs-dl">
+              <dt>{t("jobs.entry.requestedOn")}</dt>
+              <dd>
+                {formatShortDate(new Date(`${job.requested_on}T12:00:00Z`), timeZone)}
+                {job.requested_window ? ` · ${job.requested_window}` : ""}
+              </dd>
+              <dt>{t("jobs.entry.source")}</dt>
+              <dd>{t(`jobs.source.${job.order_source}`)}</dd>
+              {job.is_deferred ? (
+                <>
+                  <dt>{t("jobs.entry.callBackOn")}</dt>
+                  <dd>{job.call_back_on ?? ""}</dd>
+                </>
+              ) : null}
+              <dt>{t("jobs.sheet.team")}</dt>
+              <dd>
+                {sheet.team.length
+                  ? sheet.team.map((m) => m.name).join(", ")
+                  : t("jobs.sheet.noTeam")}
+              </dd>
+            </dl>
+            {sheet.trip_jobs.length ? (
+              <p>
+                {t("jobs.sheet.sameTrip")}{" "}
+                {sheet.trip_jobs.map((tj, i) => (
+                  <span key={tj.id}>
+                    {i ? ", " : ""}
+                    <Link href={`/jobs/${tj.id}`} className="jobs-number">
+                      {tj.job_number}
+                    </Link>
+                  </span>
+                ))}
+              </p>
+            ) : null}
+          </Panel>
+        </div>
+
+        {sheet.fields.length ? (
+          <Panel title={t("jobs.sheet.fieldsTitle")}>
+            <div className="jobs-fields">
+              {sheet.fields.map((f) => (
+                <CustomField
+                  key={f.id}
+                  field={f}
+                  stageName={stageName(f.required_before_stage_id)}
+                  disabled={!sheet.can_edit || busy}
+                  onSave={(value, reason) =>
+                    run(() => actions.setValue({ jobId: job.id, fieldId: f.id, value, reason }))
+                  }
+                />
+              ))}
+            </div>
+          </Panel>
+        ) : null}
+
+        <Panel title={t("jobs.sheet.filesTitle")}>
+          {sheet.files.length ? (
+            <ul className="jobs-files">
+              {sheet.files.map((f) => (
+                <li key={f.id}>
+                  <span>{t(`jobs.purpose.${f.purpose}`)}</span>
+                  <span className="jobs-muted">{f.file_name ?? ""}</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      void actions.fileLink(f.storage_path).then((url) => {
+                        if (url) window.open(url, "_blank", "noopener,noreferrer");
+                      })
+                    }
+                  >
+                    {t("jobs.sheet.view")}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="jobs-muted">{t("jobs.sheet.noFiles")}</p>
+          )}
+          {!job.cancelled_at ? (
+            <UploadForm jobId={job.id} busy={busy} onUpload={(fd) => void run(() => actions.upload(fd))} />
+          ) : null}
+        </Panel>
+
+        <Panel title={t("jobs.sheet.historyTitle")}>
+          <ol className="jobs-history">
+            {sheet.history.map((h, i) => (
+              <li key={i}>
+                <span className="jobs-history__when" suppressHydrationWarning>
+                  {`${formatShortDate(new Date(h.at), timeZone)} ${formatClockTime(new Date(h.at), timeZone)}`}
+                </span>
+                <span>
+                  {t(`jobs.event.${h.event}`, {
+                    from: stageName(h.from_stage_id),
+                    to: stageName(h.to_stage_id),
+                  })}
+                  {h.reason ? ` · ${t(`jobs.cancelReason.${h.reason}`)}` : ""}
+                  {h.reason_text ? ` · ${h.reason_text}` : ""}
+                </span>
+                <span className="jobs-muted">{h.by ?? t("jobs.sheet.system")}</span>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+
+        {dialog === "cancel" ? (
+          <CancelDialog
+            busy={busy}
+            errors={errors}
+            onClose={() => setDialog(null)}
+            onSave={(reason, text) => void run(() => actions.cancel({ jobId: job.id, reason, text }))}
+          />
+        ) : null}
+        {dialog === "hold" && moves.onHold ? (
+          <ReasonDialog
+            title={t("jobs.sheet.putOnHold")}
+            busy={busy}
+            errors={errors}
+            onClose={() => setDialog(null)}
+            onSave={(reason) =>
+              void run(() => actions.move({ jobId: job.id, stageId: moves.onHold!.id, reason }))
+            }
+          />
+        ) : null}
+        {dialog === "reject" ? (
+          <RejectDialog
+            busy={busy}
+            errors={errors}
+            onClose={() => setDialog(null)}
+            onSave={(note, outcome) =>
+              void run(() =>
+                actions.decideVerification({ jobId: job.id, approve: false, note, outcome }),
+              )
+            }
+          />
+        ) : null}
+        {dialog === "decideCancel" ? (
+          <DecideCancelDialog
+            busy={busy}
+            errors={errors}
+            onClose={() => setDialog(null)}
+            onDecide={(approve, note) =>
+              void run(() => actions.decideCancel({ jobId: job.id, approve, note }))
+            }
+          />
+        ) : null}
+      </div>
+    </ServerClock>
+  );
+}
+
+function stageState(
+  s: SheetStage,
+  current: SheetStage | null,
+  completed: boolean,
+): "done" | "current" | "todo" {
+  if (!current) return "todo";
+  if (s.id === current.id) return completed ? "done" : "current";
+  return s.sort_order < current.sort_order ? "done" : "todo";
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="jobs-panel">
+      <h2 className="jobs-panel__title">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function VerificationBox({
+  sheet,
+  busy,
+  onApprove,
+  onReject,
+}: {
+  sheet: Sheet;
+  busy: boolean;
+  onApprove: (note: string | null) => void;
+  onReject: () => void;
+}) {
+  const [note, setNote] = useState("");
+  const hasPhoto = sheet.files.some((f) => f.purpose === "verification_photo");
+  if (sheet.job.verification_decision === "approved") {
+    return <p className="jobs-notice">{t("jobs.sheet.verificationApproved")}</p>;
+  }
+  return (
+    <div className="jobs-verify">
+      <p>{hasPhoto ? t("jobs.sheet.verifyHelp") : t("jobs.errors.photo_required")}</p>
+      <Field label={t("jobs.sheet.note")}>
+        <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+      <div className="jobs-actions">
+        <Button
+          variant="primary"
+          disabled={busy || !hasPhoto}
+          onClick={() => onApprove(note.trim() || null)}
+        >
+          {t("jobs.sheet.approve")}
+        </Button>
+        <Button variant="danger" disabled={busy} onClick={onReject}>
+          {t("jobs.sheet.reject")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function AddMobile({ busy, onSave }: { busy: boolean; onSave: (mobile: string) => void }) {
+  const [mobile, setMobile] = useState("");
+  return (
+    <div className="jobs-inline">
+      <p className="jobs-muted">{t("jobs.card.numberPending")}</p>
+      <Field label={t("jobs.entry.mobile")}>
+        <Input
+          type="tel"
+          inputMode="tel"
+          mono
+          value={mobile}
+          onChange={(e) => setMobile(e.target.value)}
+        />
+      </Field>
+      <Button
+        variant="secondary"
+        disabled={busy || mobile.replace(/\D/g, "").length < 6}
+        onClick={() => onSave(mobile.replace(/[^\d+]/g, ""))}
+      >
+        {t("jobs.sheet.addMobile")}
+      </Button>
+    </div>
+  );
+}
+
+function CustomField({
+  field,
+  stageName,
+  disabled,
+  onSave,
+}: {
+  field: SheetField;
+  stageName: string;
+  disabled: boolean;
+  onSave: (value: string | number | boolean | null, reason: string | null) => Promise<boolean>;
+}) {
+  const initial = field.value === null || field.value === undefined ? "" : String(field.value);
+  const [value, setValue] = useState(initial);
+  const [reason, setReason] = useState("");
+  const clearing = initial !== "" && value === "";
+  const hint = field.required_before_stage_id
+    ? t("jobs.sheet.requiredBefore", { stage: stageName })
+    : undefined;
+
+  if (field.type === "photo") {
+    return (
+      <Field label={field.label} hint={hint}>
+        <Input value={initial ? t("jobs.sheet.photoAdded") : t("jobs.sheet.photoMissing")} readOnly />
+      </Field>
+    );
+  }
+  if (field.type === "toggle") {
+    return (
+      <Toggle
+        checked={field.value === true}
+        disabled={disabled}
+        label={field.label}
+        hint={hint}
+        onChange={(v) => void onSave(v, null)}
+      />
+    );
+  }
+  const typed = (): string | number | null => {
+    if (value === "") return null;
+    if (field.type === "number" || field.type === "money") return Number(value);
+    return value;
+  };
+  return (
+    <div className="jobs-field">
+      <Field label={field.label} hint={hint}>
+        {field.type === "dropdown" ? (
+          <Select
+            value={value}
+            disabled={disabled}
+            onChange={(e) => setValue(e.target.value)}
+            options={[
+              { value: "", label: t("jobs.sheet.choose") },
+              ...(field.options ?? []).map((o) => ({ value: o, label: o })),
+            ]}
+          />
+        ) : (
+          <Input
+            value={value}
+            disabled={disabled}
+            type={field.type === "date" ? "date" : field.type === "number" || field.type === "money" ? "number" : "text"}
+            inputMode={field.type === "number" || field.type === "money" ? "decimal" : undefined}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        )}
+      </Field>
+      {clearing ? (
+        <Field label={t("jobs.sheet.clearReason")}>
+          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      ) : null}
+      {value !== initial ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={disabled || (clearing && !reason.trim())}
+          onClick={() => void onSave(typed(), clearing ? reason.trim() : null)}
+        >
+          {t("jobs.common.save")}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+function UploadForm({
+  jobId,
+  busy,
+  onUpload,
+}: {
+  jobId: string;
+  busy: boolean;
+  onUpload: (fd: FormData) => void;
+}) {
+  const [purpose, setPurpose] = useState("job_photo");
+  const [file, setFile] = useState<File | null>(null);
+  return (
+    <div className="jobs-upload">
+      <Field label={t("jobs.sheet.filePurpose")}>
+        <Select
+          value={purpose}
+          onChange={(e) => setPurpose(e.target.value)}
+          options={["job_photo", "verification_photo", "proof_of_delivery"].map((p) => ({
+            value: p,
+            label: t(`jobs.purpose.${p}`),
+          }))}
+        />
+      </Field>
+      <Field label={t("jobs.sheet.file")} hint={t("jobs.sheet.fileHint")}>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+          className="cust-file"
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        />
+      </Field>
+      <Button
+        variant="secondary"
+        disabled={busy || !file}
+        onClick={() => {
+          if (!file) return;
+          const fd = new FormData();
+          fd.set("jobId", jobId);
+          fd.set("purpose", purpose);
+          fd.set("file", file);
+          onUpload(fd);
+        }}
+      >
+        {t("jobs.sheet.upload")}
+      </Button>
+    </div>
+  );
+}
+
+function CancelDialog({
+  busy,
+  errors,
+  onClose,
+  onSave,
+}: {
+  busy: boolean;
+  errors: JobsErrorKey[];
+  onClose: () => void;
+  onSave: (reason: string, text: string | null) => void;
+}) {
+  const [reason, setReason] = useState<string>(CANCEL_REASONS[0]);
+  const [text, setText] = useState("");
+  const needsText = reason === "other";
+  return (
+    <Dialog
+      open
+      title={t("jobs.sheet.cancelTitle")}
+      description={t("jobs.sheet.cancelHelp")}
+      onClose={onClose}
+      footer={
+        <div className="jobs-actions">
+          <Button variant="ghost" onClick={onClose}>
+            {t("jobs.common.close")}
+          </Button>
+          <Button
+            variant="danger"
+            disabled={busy || (needsText && !text.trim())}
+            onClick={() => onSave(reason, text.trim() || null)}
+          >
+            {t("jobs.sheet.cancel")}
+          </Button>
+        </div>
+      }
+    >
+      <div className="app-stack">
+        <Field label={t("jobs.sheet.reason")} required>
+          <Select
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            options={CANCEL_REASONS.map((r) => ({ value: r, label: t(`jobs.cancelReason.${r}`) }))}
+          />
+        </Field>
+        <Field label={t("jobs.sheet.details")} required={needsText}>
+          <Input value={text} maxLength={300} onChange={(e) => setText(e.target.value)} />
+        </Field>
+        <ErrorList errors={errors} />
+      </div>
+    </Dialog>
+  );
+}
+
+function ReasonDialog({
+  title,
+  busy,
+  errors,
+  onClose,
+  onSave,
+}: {
+  title: string;
+  busy: boolean;
+  errors: JobsErrorKey[];
+  onClose: () => void;
+  onSave: (reason: string) => void;
+}) {
+  const [text, setText] = useState("");
+  return (
+    <Dialog
+      open
+      title={title}
+      onClose={onClose}
+      footer={
+        <div className="jobs-actions">
+          <Button variant="ghost" onClick={onClose}>
+            {t("jobs.common.close")}
+          </Button>
+          <Button variant="primary" disabled={busy || !text.trim()} onClick={() => onSave(text.trim())}>
+            {t("jobs.common.save")}
+          </Button>
+        </div>
+      }
+    >
+      <div className="app-stack">
+        <Field label={t("jobs.sheet.reason")} required>
+          <Input value={text} maxLength={300} onChange={(e) => setText(e.target.value)} />
+        </Field>
+        <ErrorList errors={errors} />
+      </div>
+    </Dialog>
+  );
+}
+
+function RejectDialog({
+  busy,
+  errors,
+  onClose,
+  onSave,
+}: {
+  busy: boolean;
+  errors: JobsErrorKey[];
+  onClose: () => void;
+  onSave: (note: string | null, outcome: "cancel" | "back_to_new") => void;
+}) {
+  const [note, setNote] = useState("");
+  const [outcome, setOutcome] = useState<"cancel" | "back_to_new">("back_to_new");
+  return (
+    <Dialog
+      open
+      title={t("jobs.sheet.rejectTitle")}
+      onClose={onClose}
+      footer={
+        <div className="jobs-actions">
+          <Button variant="ghost" onClick={onClose}>
+            {t("jobs.common.close")}
+          </Button>
+          <Button variant="danger" disabled={busy} onClick={() => onSave(note.trim() || null, outcome)}>
+            {t("jobs.sheet.reject")}
+          </Button>
+        </div>
+      }
+    >
+      <div className="app-stack">
+        <Field label={t("jobs.sheet.rejectOutcome")}>
+          <Select
+            value={outcome}
+            onChange={(e) => setOutcome(e.target.value as "cancel" | "back_to_new")}
+            options={[
+              { value: "back_to_new", label: t("jobs.sheet.rejectBack") },
+              { value: "cancel", label: t("jobs.sheet.rejectCancel") },
+            ]}
+          />
+        </Field>
+        <Field label={t("jobs.sheet.note")}>
+          <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+        <ErrorList errors={errors} />
+      </div>
+    </Dialog>
+  );
+}
+
+function DecideCancelDialog({
+  busy,
+  errors,
+  onClose,
+  onDecide,
+}: {
+  busy: boolean;
+  errors: JobsErrorKey[];
+  onClose: () => void;
+  onDecide: (approve: boolean, note: string | null) => void;
+}) {
+  const [note, setNote] = useState("");
+  return (
+    <Dialog
+      open
+      title={t("jobs.sheet.decideTitle")}
+      onClose={onClose}
+      footer={
+        <div className="jobs-actions">
+          <Button variant="ghost" disabled={busy} onClick={() => onDecide(false, note.trim() || null)}>
+            {t("jobs.sheet.keepJob")}
+          </Button>
+          <Button variant="danger" disabled={busy} onClick={() => onDecide(true, note.trim() || null)}>
+            {t("jobs.sheet.approveCancel")}
+          </Button>
+        </div>
+      }
+    >
+      <div className="app-stack">
+        <Field label={t("jobs.sheet.note")}>
+          <Input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+        <ErrorList errors={errors} />
+      </div>
+    </Dialog>
+  );
+}
