@@ -1,0 +1,105 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { userClient } from "./supabase";
+
+export type Scope = "full" | "own" | "verification_only";
+
+export interface StaffAccess {
+  kind: "staff";
+  userId: string;
+  staffId: string;
+  tenantId: string;
+  company: string;
+  fullName: string;
+  username: string;
+  roleName: string;
+  isOwner: boolean;
+  landing: "field" | "staff";
+  idleMinutes: number;
+  mayChangeOwnPassword: boolean;
+  branchIds: string[];
+  permissions: Record<string, Scope>;
+}
+
+export interface PlatformAccess {
+  kind: "platform";
+  userId: string;
+  fullName: string;
+  idleMinutes: number;
+}
+
+export type Access = StaffAccess | PlatformAccess;
+
+interface RawAccess {
+  kind: "staff" | "platform";
+  user_id: string;
+  staff_id?: string;
+  tenant_id?: string;
+  company?: string;
+  full_name: string;
+  username?: string;
+  role_name?: string;
+  is_owner?: boolean;
+  landing?: "field" | "staff";
+  idle_minutes: number;
+  may_change_own_password?: boolean;
+  branch_ids?: string[];
+  permissions?: Record<string, Scope>;
+}
+
+/**
+ * Who is signed in, and what they may do, read from the database for this request only. Null when
+ * nobody is signed in or the session is no longer live (ended, idle, code not yet entered).
+ */
+export const getAccess = cache(async (): Promise<Access | null> => {
+  const supabase = await userClient();
+  const { data, error } = await supabase.rpc("my_access");
+  if (error || !data) return null;
+  const a = data as RawAccess;
+  if (a.kind === "platform") {
+    return {
+      kind: "platform",
+      userId: a.user_id,
+      fullName: a.full_name,
+      idleMinutes: a.idle_minutes,
+    };
+  }
+  return {
+    kind: "staff",
+    userId: a.user_id,
+    staffId: a.staff_id!,
+    tenantId: a.tenant_id!,
+    company: a.company ?? "",
+    fullName: a.full_name,
+    username: a.username ?? "",
+    roleName: a.role_name ?? "",
+    isOwner: Boolean(a.is_owner),
+    landing: a.landing ?? "staff",
+    idleMinutes: a.idle_minutes,
+    mayChangeOwnPassword: Boolean(a.may_change_own_password),
+    branchIds: a.branch_ids ?? [],
+    permissions: a.permissions ?? {},
+  };
+});
+
+export function can(access: Access | null, key: string): boolean {
+  if (!access || access.kind !== "staff") return false;
+  return access.isOwner || key in access.permissions;
+}
+
+/** For staff pages: the signed-in staff member, or a redirect to the sign-in page. */
+export async function requireStaff(permission?: string): Promise<StaffAccess> {
+  const access = await getAccess();
+  if (!access) redirect("/sign-in");
+  if (access.kind !== "staff") redirect("/platform");
+  if (permission && !can(access, permission)) redirect("/");
+  return access;
+}
+
+/** For super admin pages. */
+export async function requirePlatform(): Promise<PlatformAccess> {
+  const access = await getAccess();
+  if (!access || access.kind !== "platform") redirect("/platform/sign-in");
+  return access;
+}
