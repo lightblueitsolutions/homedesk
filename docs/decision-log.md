@@ -64,3 +64,12 @@ Question: Security headers before login exists?
 Decision: Ship no-framing, no-sniffing, strict transport, referrer and permissions headers now, plus a minimal content security policy (no framing, no plugins, same-origin forms). The full script policy with nonces is added with the login module so it can be tested against real pages.
 Decided by: Builder convention (Playbook 10.4)
 Tier: B · Affects: all pages · Supersedes: none
+
+## DL-100 · 22 Nov 2026
+
+Question: How do we stop a pull request approving itself, and a run with no tests passing?
+Decision (from the Opus review of the gate design): (1) The Tier C check reads approvals from the target branch, never from the pull request, and a pull request that edits `docs/approvals/` may change nothing else; the Tier C workflow runs the check as it exists on the target branch. (2) Seed data and everything under `supabase/`, the CI workflows, the check scripts, the test and lint configuration and the width, accessibility and tick-box tests count as Tier C. (3) A unit or browser test run that finds fewer tests than expected fails (`scripts/check-tests-ran.mjs`). Database test threads must apply the same rule to their runner.
+Known limit: a pull request can still edit the workflow file that runs the check, which is why `.github/` is Tier C and why `main` and `release` must require a person's review. Approval-only pull requests are the one place the check passes without card ids, so a person must review and merge them.
+Decided by: Opus review thread and lead (relayed 22 Nov 2026)
+Tier: C (CI gate design) · Affects: gates G4, G9, G15 · Supersedes: none
+Merge review (merge thread, 22 Nov 2026): an approval line now counts only when it starts with the exact card id and the next field is "Approved", so `TC-P1M1-010 · Approved` does not approve TC-P1M1-01 and `· Not approved` approves nothing (unit test added). Further known limit: a Tier C pull request could cite an unrelated card id that is already approved; the independent review and the card-to-PR table in each pack are the guard. PR 4 itself is merged under Ibrahim's chat message cmsg_018iPxArNKZrka8CPzWioQG1MLChfDbBy4ZvVmaCf8Pnpu ("merge everything"); it had no card of its own.

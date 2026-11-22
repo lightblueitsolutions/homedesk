@@ -27,7 +27,12 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set +e
-          node scripts/check-tier-c.mjs | tee out.txt
+          # Run the check as it exists on the target branch, so a pull request cannot
+          # edit the check and be judged by its own edit.
+          git show "origin/${{ github.base_ref }}:scripts/check-tier-c.mjs" > "$RUNNER_TEMP/check-tier-c.mjs" 2>/dev/null \
+            || cp scripts/check-tier-c.mjs "$RUNNER_TEMP/check-tier-c.mjs"
+          cp "$RUNNER_TEMP/check-tier-c.mjs" ./check-tier-c.base.mjs  # untracked copy, outside the diff
+          node ./check-tier-c.base.mjs | tee out.txt
           code=${PIPESTATUS[0]}
           if grep -q "Tier C area touched" out.txt; then echo "touched=true" >> "$GITHUB_OUTPUT"; else echo "touched=false" >> "$GITHUB_OUTPUT"; fi
           exit $code
