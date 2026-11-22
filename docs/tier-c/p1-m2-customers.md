@@ -1,11 +1,11 @@
 # P1-M2 Tier C review cards: customers
 
 Draft cards from the customers thread (T5), for the lead's P1-M2 review pack. Pull request: see the customers PR (based on the core schema branch, PR 3). Not merged.
-Card ids TC-P1M2-01 to 07 (the settings thread uses 11 to 13).
+Card ids TC-P1M2-05 to 11 (settings are TC-P1M2-01 to 03, payment modes TC-P1M2-04).
 Updated 22 Nov 2026 after the independent review: 1 blocker and 8 should-fix items fixed, each with a test that failed first (DL-052, DL-053, DL-060, DL-063 to DL-065). The screens now run on the real database as the signed-in person.
 
 ```
-TC-P1M2-01  ·  Customer records
+TC-P1M2-05  ·  Customer records
 Phase list item: Phase 1, item 5
 Area: Schema
 
@@ -48,7 +48,7 @@ Customers > Directory and the customer page, in the preview with sample data.
 ```
 
 ```
-TC-P1M2-02  ·  Each company sees only its own customers
+TC-P1M2-06  ·  Each company sees only its own customers
 Phase list item: Phase 1, items 2 and 5
 Area: Tenant separation
 
@@ -88,7 +88,7 @@ Not clickable: this is the database's own wall.
 ```
 
 ```
-TC-P1M2-03  ·  Merge two customers
+TC-P1M2-07  ·  Merge two customers
 Phase list item: Phase 1, item 6 (destructive action)
 Area: Data change
 
@@ -131,7 +131,7 @@ Open a customer > Merge.
 ```
 
 ```
-TC-P1M2-04  ·  Change a customer's mobile
+TC-P1M2-08  ·  Change a customer's mobile
 Phase list item: Phase 1, item 6
 Area: Data change
 
@@ -162,7 +162,7 @@ Open a customer > Change mobile.
 ```
 
 ```
-TC-P1M2-05  ·  Anonymise a customer
+TC-P1M2-09  ·  Anonymise a customer
 Phase list item: Phase 1, item 6 (compliance)
 Area: Data removal
 
@@ -209,7 +209,7 @@ Open a customer > Remove personal details (sample data only).
 ```
 
 ```
-TC-P1M2-06  ·  Import customers from a spreadsheet, and the demo seed
+TC-P1M2-10  ·  Import customers from a spreadsheet, and the demo seed
 Phase list items: Phase 1, items 5 and 16
 Area: Bulk data, seed
 
@@ -246,7 +246,7 @@ Customers > Import.
 ```
 
 ```
-TC-P1M2-07  ·  Customer screens on the real database, and the nightly file clean-up
+TC-P1M2-11  ·  Customer screens on the real database, and the nightly file clean-up
 Phase list item: Phase 1, items 5 and 6
 Area: Server route, storage, scheduled job
 
