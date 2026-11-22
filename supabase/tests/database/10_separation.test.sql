@@ -5,13 +5,13 @@ begin;
 \ir _fixtures.psql
 
 create temp table sep_results as
-  select 'A owner' as who, r.* from pg_temp.separation_checks(:a_owner, :tenant_a, :tenant_b) r
+  select 'A owner' as who, r.* from pg_temp.separation_checks(:a_owner, :tenant_a, :tenant_b, true) r
   union all
   select 'A manager', r.* from pg_temp.separation_checks(:a_manager, :tenant_a, :tenant_b) r
   union all
   select 'A field staff', r.* from pg_temp.separation_checks(:a_field1, :tenant_a, :tenant_b) r
   union all
-  select 'B owner', r.* from pg_temp.separation_checks(:b_owner, :tenant_b, :tenant_a) r
+  select 'B owner', r.* from pg_temp.separation_checks(:b_owner, :tenant_b, :tenant_a, true) r
   union all
   select 'B field staff', r.* from pg_temp.separation_checks(:b_field, :tenant_b, :tenant_a) r;
 grant select on sep_results to authenticated;

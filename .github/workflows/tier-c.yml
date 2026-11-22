@@ -27,7 +27,9 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set +e
-          node scripts/check-tier-c.mjs | tee out.txt
+          # Run the target branch's copy of the check, so a pull request cannot weaken it for itself.
+          git show "origin/${BASE_BRANCH}:scripts/check-tier-c.mjs" > "$RUNNER_TEMP/check-tier-c.mjs" || { echo "The target branch has no Tier C check script."; exit 1; }
+          node "$RUNNER_TEMP/check-tier-c.mjs" | tee out.txt
           code=${PIPESTATUS[0]}
           if grep -q "Tier C area touched" out.txt; then echo "touched=true" >> "$GITHUB_OUTPUT"; else echo "touched=false" >> "$GITHUB_OUTPUT"; fi
           exit $code

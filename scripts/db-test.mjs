@@ -22,6 +22,11 @@ const files = process.argv.slice(2).length
       .sort()
       .map((f) => path.join(dir, f));
 
+if (!files.length) {
+  console.error(`No test files found in ${dir}.`);
+  process.exit(1);
+}
+
 let failedFiles = 0;
 let total = 0;
 
@@ -41,6 +46,7 @@ for (const file of files) {
   const problems = [];
   if (run.status !== 0) problems.push(`psql exited with ${run.status}: ${run.stderr.trim()}`);
   if (Number.isNaN(planned)) problems.push("no plan line");
+  else if (planned === 0) problems.push("plans zero tests");
   else if (planned !== results.length)
     problems.push(`planned ${planned} tests, ran ${results.length}`);
   if (failed.length) problems.push(`${failed.length} failed`);
@@ -61,4 +67,8 @@ for (const file of files) {
 }
 
 console.log(`\n${total} database tests in ${files.length} files; ${failedFiles} files failed.`);
+if (total === 0) {
+  console.error("No database tests ran.");
+  process.exit(1);
+}
 process.exit(failedFiles ? 1 : 0);

@@ -151,6 +151,8 @@ set search_path = ''
 as $$
 begin
   if new.parent_branch_id is not null then
+    -- One parent change per tenant at a time, so two changes cannot together make a chain.
+    perform 1 from public.tenants t where t.id = new.tenant_id for update;
     if exists (select 1 from public.branches p where p.id = new.parent_branch_id and p.parent_branch_id is not null) then
       raise exception 'A child branch cannot be a parent.' using errcode = '23514';
     end if;
@@ -332,3 +334,27 @@ $$;
 
 create trigger workspaces_limit after insert on public.workspaces
   for each row execute function app.tg_workspaces_limit();
+
+-- Link rows keep what they link: switch a link off and add a new one instead of repointing it.
+-- tg_argv = the columns that can never change after insert.
+create or replace function app.tg_freeze_columns() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_col text;
+begin
+  foreach v_col in array tg_argv loop
+    if (to_jsonb(new) -> v_col) is distinct from (to_jsonb(old) -> v_col) then
+      raise exception '% cannot change on %. Switch this one off and add a new one.', v_col, tg_table_name
+        using errcode = '42501';
+    end if;
+  end loop;
+  return new;
+end;
+$$;
+
+create trigger role_permissions_freeze  before update on public.role_permissions  for each row execute function app.tg_freeze_columns('role_id', 'permission_key');
+create trigger branch_workspaces_freeze before update on public.branch_workspaces for each row execute function app.tg_freeze_columns('branch_id', 'workspace_id');
+create trigger branch_managers_freeze   before update on public.branch_managers   for each row execute function app.tg_freeze_columns('branch_id', 'staff_id');
+create trigger staff_branches_freeze    before update on public.staff_branches    for each row execute function app.tg_freeze_columns('staff_id', 'branch_id');

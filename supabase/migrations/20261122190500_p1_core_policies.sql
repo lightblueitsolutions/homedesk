@@ -119,10 +119,37 @@ $$;
 create trigger branches_guard before update on public.branches
   for each row execute function app.tg_branches_guard();
 
--- Staff rules (Phase 1 sections 4.2, 4.3):
+-- An "elevated" role: the Owner or Branch Manager role, any copy of them (directly or through
+-- other copies), or any role that grants Manage staff, Manage settings or See all branches.
+-- Only the Owner may give, take away or edit people in such roles (review B1, S1).
+create or replace function app.is_elevated_role(p_role_id uuid) returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  with recursive chain as (
+    select r.id, r.base_key, r.copied_from_role_id, 1 as depth
+    from public.roles r where r.id = p_role_id
+    union all
+    select r.id, r.base_key, r.copied_from_role_id, c.depth + 1
+    from public.roles r join chain c on r.id = c.copied_from_role_id
+    where c.depth < 20
+  )
+  select exists (select 1 from chain where base_key in ('owner', 'branch_manager'))
+      or exists (select 1 from public.role_permissions rp
+                 where rp.role_id = p_role_id and rp.is_granted
+                   and rp.permission_key in ('access.manage_staff', 'access.manage_settings', 'access.all_branches'))
+$$;
+
+comment on function app.is_elevated_role(uuid) is
+  'True for Owner, Branch Manager, their copies, and roles granting manage staff, manage settings or all branches.';
+
+-- Staff rules (Phase 1 sections 4.2, 4.3, and review B1, S1, S2):
 --   status and sign-in link change only through the login module's actions;
---   username: Owner only; incentive approval fields: Owner only;
---   role: Owner, or a manager assigning any role except Owner and Branch Manager (never their own);
+--   username and incentive approval: Owner only (a manager adding staff gets the defaults);
+--   people in elevated roles (Owner, Branch Manager, their copies) are edited only by the Owner;
+--   a manager may assign any role except elevated ones (section 4.2: "any role except Owner and
+--   Branch Manager", which includes their copies and any role that can manage staff, settings or
+--   every branch), and never changes their own role;
 --   location-history consent: the staff member only;
 --   a staff member editing their own profile may change only their consent.
 create or replace function app.tg_staff_profiles_guard() returns trigger
@@ -132,7 +159,6 @@ as $$
 declare
   v_is_owner  boolean;
   v_is_self   boolean;
-  v_role_key  text;
 begin
   if not app.is_untrusted() or app.is_super_admin() then
     return new;
@@ -142,10 +168,20 @@ begin
   v_is_self  := tg_op = 'UPDATE' and old.user_id is not distinct from auth.uid() and old.user_id is not null;
 
   if tg_op = 'INSERT' then
-    if new.status <> 'active' or new.user_id is not null or new.has_location_history_consent then
+    if new.status <> 'active' or new.user_id is not null or new.has_location_history_consent
+       or new.disabled_at is not null or new.disabled_reason is not null then
       raise exception 'New staff start Active, unlinked and without consent.' using errcode = '42501';
     end if;
+    if not v_is_owner then
+      if new.incentive_approver_staff_id is not null then
+        raise exception 'Only the Owner can choose the incentive approver.' using errcode = '42501';
+      end if;
+      new.is_incentive_approval_needed := true;
+    end if;
   else
+    if not v_is_owner and not v_is_self and app.is_elevated_role(old.role_id) then
+      raise exception 'Only the Owner can edit an Owner or a Branch Manager.' using errcode = '42501';
+    end if;
     if new.status is distinct from old.status or new.user_id is distinct from old.user_id
        or new.disabled_at is distinct from old.disabled_at or new.disabled_reason is distinct from old.disabled_reason then
       raise exception 'Status changes only through Lock, Unblock, Disable and Re-enable.' using errcode = '42501';
@@ -171,15 +207,8 @@ begin
     if tg_op = 'UPDATE' and v_is_self then
       raise exception 'You cannot change your own role.' using errcode = '42501';
     end if;
-    select r.base_key into v_role_key from public.roles r where r.id = new.role_id;
-    if v_role_key in ('owner', 'branch_manager') then
-      raise exception 'Only the Owner can give the Owner or Branch Manager role.' using errcode = '42501';
-    end if;
-  end if;
-  if tg_op = 'UPDATE' and new.role_id is distinct from old.role_id and not v_is_owner then
-    select r.base_key into v_role_key from public.roles r where r.id = old.role_id;
-    if v_role_key in ('owner', 'branch_manager') then
-      raise exception 'Only the Owner can change the role of an Owner or Branch Manager.' using errcode = '42501';
+    if app.is_elevated_role(new.role_id) then
+      raise exception 'Only the Owner can give the Owner or Branch Manager role, or a copy of them.' using errcode = '42501';
     end if;
   end if;
   return new;
@@ -188,6 +217,29 @@ $$;
 
 create trigger staff_profiles_guard before insert or update on public.staff_profiles
   for each row execute function app.tg_staff_profiles_guard();
+
+-- Email and mobile are sign-in data (the sign-in code goes to the email). When anyone other than
+-- the person changes them, the person is told at once (review B1). The login module adds
+-- re-verification of a new email.
+create or replace function app.tg_staff_contact_changed() returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (new.email is distinct from old.email or new.mobile is distinct from old.mobile)
+     and new.user_id is distinct from auth.uid() then
+    perform app.notify(new.tenant_id, new.id, 'access.contact_changed',
+      jsonb_build_object('email_changed', new.email is distinct from old.email,
+                         'mobile_changed', new.mobile is distinct from old.mobile),
+      'staff_profiles', new.id, '/profile');
+  end if;
+  return null;
+end;
+$$;
+
+create trigger staff_profiles_contact_changed after update of email, mobile on public.staff_profiles
+  for each row execute function app.tg_staff_contact_changed();
 
 -- ---------------------------------------------------------------------------
 -- Row level security on
@@ -407,18 +459,18 @@ create policy push_subscriptions_delete on public.push_subscriptions for delete 
 -- ---------------------------------------------------------------------------
 
 create or replace function public.staff_directory()
-returns table (id uuid, full_name text, role_id uuid, status text)
+returns table (id uuid, full_name text, role_id uuid)
 language sql stable security definer
 set search_path = ''
 as $$
-  select sp.id, sp.full_name, sp.role_id, sp.status
+  select sp.id, sp.full_name, sp.role_id
   from public.staff_profiles sp
   where sp.tenant_id = app.current_tenant_id()
   order by sp.full_name
 $$;
 
 comment on function public.staff_directory() is
-  'Names and roles of the signed-in user''s tenant staff. No phone numbers or emails.';
+  'Names and roles of the signed-in user''s tenant staff. No phone numbers, emails or account status.';
 
 revoke execute on function public.staff_directory() from public, anon;
 grant execute on function public.staff_directory() to authenticated, service_role;

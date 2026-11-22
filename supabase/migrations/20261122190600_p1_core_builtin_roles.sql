@@ -211,6 +211,7 @@ grant execute on function
   app.can_see_branch(uuid),
   app.manages_branch(uuid),
   app.can_see_staff(uuid),
-  app.generate_organisation_id()
+  app.generate_organisation_id(),
+  app.is_elevated_role(uuid)
 to authenticated;
 grant execute on all functions in schema app to service_role;

@@ -1,6 +1,7 @@
 # P1-M1 Tier C review cards: core schema and tenant separation
 
 Draft cards from the core schema thread, for the lead's P1-M1 review pack. Pull request: #3. Not merged.
+Updated 22 Nov 2026 after the security review: every finding fixed, each with a test that failed first (DL-021).
 
 ```
 TC-P1M1-01  ·  The core records of every company
@@ -32,11 +33,15 @@ How we guard against it
   super admin only. Built-in roles cannot be edited.
 - The organisation ID is drawn by the database at random and refused if
   anyone tries to change it.
+- Once a link (a role's permission, a branch's workspace, a manager or a
+  staff member's branch) is made, it cannot be pointed at something else;
+  it can only be switched off.
 
 Tested
-760 automatic database tests pass, including 56 rule tests (who may change
+809 automatic database tests pass, including 56 rule tests (who may change
 what, 10-workspace limit, one level of child branches, status changes,
-organisation ID format, uniqueness, randomness and lock).
+organisation ID format, uniqueness, randomness and lock) and 23 tests for the
+security review fixes.
 
 Can it be undone?
 Yes, with effort: new tables can be changed by later migrations; nothing is
@@ -69,12 +74,16 @@ What could go wrong
 How we guard against it
 - Separation test on every change: with two companies loaded, five different
   users try to read, add, change, move and delete the other company's records
-  in every table. All 356 checks must be refused or the build fails.
+  in every table. All attempts must be refused or the build fails. Each "add"
+  attempt copies a real record of the user's own company with only the
+  company swapped, so it can only be stopped by the separation rule itself,
+  not by some other rule. Owners must also still see all of their own
+  company's records, so a broken check cannot pass by hiding everything.
 - A new table with no separation test fails the build automatically.
 - Locked and disabled users belong to no company, so they see nothing.
 
 Tested
-356 separation checks, 105 structure checks, branch-scope checks: all pass.
+382 separation checks, 105 structure checks, branch-scope checks: all pass.
 We also broke rules on purpose to prove the tests catch it: they did.
 
 Can it be undone?
@@ -103,14 +112,23 @@ Whether drivers may record payment is set per driver role, as you asked.
 What could go wrong
 - A role gets more power than the table says.
 - A branch manager makes someone an Owner.
+- A branch manager takes over the Owner's account by changing the Owner's
+  email or phone (found in review, now fixed).
 How we guard against it
 - The permission table is typed into the tests separately: every one of 33
   permissions is checked for every role (243 checks).
-- Only the Owner can give the Owner or Branch Manager role; nobody can change
-  their own role.
+- Only the Owner can give the Owner or Branch Manager role, or any role that
+  copies them or carries staff, settings or all-branch powers; nobody can
+  change their own role.
+- Only the Owner can edit an Owner or a Branch Manager (including email and
+  phone). When anyone else changes a person's email or phone, that person
+  gets a notification.
+- Only the Owner can decide whose approval a new staff member's incentives
+  need; anyone else adding staff gets the safe default.
 
 Tested
-243 permission checks pass, including a Receptionist copy with Dispatch off.
+243 permission checks pass, including a Receptionist copy with Dispatch off,
+plus review-fix tests for each of the cases above.
 
 Can it be undone?
 Yes, easily.
@@ -138,9 +156,14 @@ What could go wrong
 How we guard against it
 - The database refuses every edit, delete and wipe of the log, even from the
   server and the database owner. Nobody can write to it directly either.
+- The internet address is taken only from what the hosting network itself
+  adds, never from what the visitor's browser claims.
+- Email, phone and organisation ID values are never copied into the log; the
+  log shows that they changed, with the value hidden.
 
 Tested
-Edit, delete and wipe attempts are refused (automatic tests).
+Edit, delete and wipe attempts are refused; a faked internet address is
+ignored; hidden values never appear (automatic tests).
 
 Can it be undone?
 No, by design: log rows are kept forever.

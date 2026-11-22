@@ -38,16 +38,26 @@ create trigger activity_log_refuse_update before update or delete on public.acti
 create trigger activity_log_refuse_truncate before truncate on public.activity_log
   for each statement execute function app.tg_refuse_change();
 
--- Internet address of the request, from the Data API request headers (first hop only).
+-- Internet address of the request (Tier C compliance data). The client controls the first
+-- x-forwarded-for entry, so it is never used. Preferred: the edge network's own client address
+-- (cf-connecting-ip, which the edge overwrites); otherwise the last x-forwarded-for entry, the one
+-- added by the platform's own proxy. Requests that arrive through HomeDesk's server carry the
+-- server's address here; server code records the verified visitor address itself.
 create or replace function app.request_ip() returns inet
 language plpgsql stable
 set search_path = ''
 as $$
 declare
-  v_raw text;
+  v_headers jsonb;
+  v_raw     text;
+  v_parts   text[];
 begin
-  v_raw := nullif(btrim(split_part(
-    coalesce(current_setting('request.headers', true), '{}')::jsonb ->> 'x-forwarded-for', ',', 1)), '');
+  v_headers := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb;
+  v_raw := nullif(btrim(v_headers ->> 'cf-connecting-ip'), '');
+  if v_raw is null then
+    v_parts := string_to_array(v_headers ->> 'x-forwarded-for', ',');
+    v_raw := nullif(btrim(v_parts[cardinality(v_parts)]), '');
+  end if;
   return v_raw::inet;
 exception when others then
   return null;
@@ -95,6 +105,8 @@ comment on function app.log_activity(uuid, text, text, uuid, uuid, jsonb, jsonb)
   'Appends an activity log row for the signed-in user. Server-side only.';
 
 -- Generic after-insert/update trigger. tg_argv[0] = '<module>.<record>' (e.g. access.staff).
+-- tg_argv[1] (optional) = comma-separated columns whose values are never written to the log:
+-- a change to them is still logged, with the value shown as [hidden].
 -- Logs only the columns that changed; updated_at alone is not a change.
 create or replace function app.tg_activity_log() returns trigger
 language plpgsql
@@ -108,6 +120,7 @@ declare
   v_changed_new jsonb := '{}';
   v_key     text;
   v_branch  uuid;
+  v_hidden  text[] := coalesce(string_to_array(tg_argv[1], ','), '{}');
 begin
   if tg_op = 'UPDATE' then
     for v_key in select jsonb_object_keys(v_new) loop
@@ -123,6 +136,15 @@ begin
     v_changed_new := v_new - 'created_at' - 'updated_at';
     v_changed_old := null;
   end if;
+
+  foreach v_key in array v_hidden loop
+    if v_changed_new ? v_key then
+      v_changed_new := jsonb_set(v_changed_new, array[v_key], to_jsonb('[hidden]'::text));
+    end if;
+    if v_changed_old ? v_key then
+      v_changed_old := jsonb_set(v_changed_old, array[v_key], to_jsonb('[hidden]'::text));
+    end if;
+  end loop;
 
   v_branch := case
     when tg_table_name = 'branches' then (v_new ->> 'id')::uuid
@@ -143,13 +165,13 @@ $$;
 
 comment on function app.tg_activity_log() is 'After insert/update: writes the change to the activity log.';
 
-create trigger tenants_activity           after insert or update on public.tenants           for each row execute function app.tg_activity_log('platform.tenant');
+create trigger tenants_activity           after insert or update on public.tenants           for each row execute function app.tg_activity_log('platform.tenant', 'organisation_id');
 create trigger tenant_settings_activity   after insert or update on public.tenant_settings   for each row execute function app.tg_activity_log('platform.tenant_settings');
 create trigger roles_activity             after insert or update on public.roles             for each row execute function app.tg_activity_log('access.role');
 create trigger role_permissions_activity  after insert or update on public.role_permissions  for each row execute function app.tg_activity_log('access.role_permission');
 create trigger workspaces_activity        after insert or update on public.workspaces        for each row execute function app.tg_activity_log('jobs.workspace');
 create trigger branches_activity          after insert or update on public.branches          for each row execute function app.tg_activity_log('access.branch');
-create trigger staff_profiles_activity    after insert or update on public.staff_profiles    for each row execute function app.tg_activity_log('access.staff');
+create trigger staff_profiles_activity    after insert or update on public.staff_profiles    for each row execute function app.tg_activity_log('access.staff', 'email,mobile');
 create trigger branch_workspaces_activity after insert or update on public.branch_workspaces for each row execute function app.tg_activity_log('access.branch_workspace');
 create trigger branch_managers_activity   after insert or update on public.branch_managers   for each row execute function app.tg_activity_log('access.branch_manager');
 create trigger staff_branches_activity    after insert or update on public.staff_branches    for each row execute function app.tg_activity_log('access.staff_branch');
