@@ -663,7 +663,7 @@ as $$
 declare
   v_tenant uuid := app.current_tenant_id();
   -- The server's scheduled job (server key) or the database itself; never a signed-in user.
-  v_server boolean := (select auth.jwt() ->> 'role') is distinct from 'authenticated';
+  v_server boolean := not app.invoker_is_untrusted();
 begin
   if not v_server and (v_tenant is null or not app.has_permission('customers.anonymise')) then
     raise exception 'You cannot remove personal details.' using errcode = '42501';
@@ -684,6 +684,40 @@ $$;
 comment on function public.open_file_removals(uuid, integer) is
   'Files still waiting to be deleted from storage (own tenant; every tenant for the server job).';
 
+-- An upload link handed out before a removal stays valid for a while, so a file can land after its
+-- removal was confirmed (R2). Every such file is still on the list (an upload needs a file record,
+-- and removal queues every record's path), so the sweep reopens those rows. The nightly job runs it.
+create or replace function public.reopen_late_file_removals(p_customer_id uuid default null) returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_tenant uuid := app.current_tenant_id();
+  v_server boolean := not app.invoker_is_untrusted();
+  v_count  integer;
+begin
+  if not v_server and (v_tenant is null or not app.has_permission('customers.anonymise')) then
+    raise exception 'You cannot remove personal details.' using errcode = '42501';
+  end if;
+  update public.file_removals r
+  set status = 'pending', removed_at = null, last_attempt_at = now(),
+      last_error = 'A file arrived after it was removed.'
+  where r.status = 'removed'
+    and r.removed_at > now() - interval '7 days'
+    and (v_server or r.tenant_id = v_tenant)
+    and (p_customer_id is null or r.customer_id = p_customer_id
+         or r.customer_id in (select c.id from public.customers c
+                              where c.tenant_id = r.tenant_id and c.merged_into_customer_id = p_customer_id))
+    and exists (select 1 from storage.objects o where o.bucket_id = r.bucket and o.name = r.storage_path);
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+comment on function public.reopen_late_file_removals(uuid) is
+  'Puts back on the removal list any file that arrived after its removal was confirmed (own tenant; every tenant for the server job).';
+
 create or replace function public.confirm_file_removal(p_id uuid, p_error text default null) returns text
 language plpgsql
 security definer
@@ -692,7 +726,7 @@ as $$
 declare
   v_tenant uuid := app.current_tenant_id();
   -- The server's scheduled job (server key) or the database itself; never a signed-in user.
-  v_server boolean := (select auth.jwt() ->> 'role') is distinct from 'authenticated';
+  v_server boolean := not app.invoker_is_untrusted();
   v_row    public.file_removals;
   v_left   boolean;
 begin
@@ -913,6 +947,7 @@ revoke execute on function
   app.phone_rule_text(text),
   app.is_map_link(text),
   app.mobile_in_use(uuid, text, uuid),
+  app.invoker_is_untrusted(),
   app.is_append_only(regclass),
   app.customer_append_only_columns(),
   app.customer_append_only_counts(uuid, uuid),
@@ -949,6 +984,7 @@ grant execute on function
   app.phone_rule_text(text),
   app.is_map_link(text),
   app.mobile_in_use(uuid, text, uuid),
+  app.invoker_is_untrusted(),
   app.customer_family_ids(uuid, uuid),
   app.resolve_merged_customer(uuid, uuid),
   app.log_customer_import(integer, integer, integer)
@@ -965,6 +1001,7 @@ revoke execute on function
   public.anonymise_customer(uuid, text, text),
   public.import_customers(jsonb, boolean),
   public.open_file_removals(uuid, integer),
+  public.reopen_late_file_removals(uuid),
   public.confirm_file_removal(uuid, text)
 from public, anon;
 
@@ -978,5 +1015,6 @@ grant execute on function
   public.anonymise_customer(uuid, text, text),
   public.import_customers(jsonb, boolean),
   public.open_file_removals(uuid, integer),
+  public.reopen_late_file_removals(uuid),
   public.confirm_file_removal(uuid, text)
 to authenticated, service_role;

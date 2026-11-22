@@ -1,5 +1,5 @@
--- Customers: fixes from the independent review of PR 8 (B1, S1 to S6, S8, N1 to N3). Each test
--- failed before its fix.
+-- Customers: fixes from the independent review of PR 8 (B1, S1 to S6, S8, N1 to N3) and its
+-- re-review (R1 to R3, R6). Each test failed before its fix.
 begin;
 \ir _fixtures.psql
 
@@ -14,7 +14,7 @@ begin;
 \set folder2 '''d1000000-0000-4000-8000-000000000000/customers/d1d00000-0000-4000-8000-000000000002/'''
 \set folder3 '''d1000000-0000-4000-8000-000000000000/customers/d1d00000-0000-4000-8000-000000000003/'''
 
-select plan(58);
+select plan(70);
 
 create function pg_temp.try_as(p_user uuid, p_sql text) returns text
 language plpgsql as $$
@@ -169,6 +169,10 @@ create table public.zz_payments (
   amount numeric not null,
   foreign key (tenant_id, customer_id) references public.customers (tenant_id, id)
 );
+-- Its rights are set here, not taken from the default table grants (the hosted project has
+-- automatic grants off), so the test means the same everywhere (R6).
+revoke all on public.zz_payments from public, anon, authenticated, service_role;
+grant select on public.zz_payments to authenticated;
 create trigger zz_payments_append_only before update or delete on public.zz_payments
   for each row execute function app.tg_refuse_change();
 insert into public.zz_payments (tenant_id, customer_id, amount) values (:tenant_a, :c3, 500);
@@ -274,6 +278,68 @@ select is((select count(*) from public.file_removals where customer_id in (:c2, 
   'nothing is left waiting');
 select is(pg_temp.try_as(:a_owner, $$update public.file_removals set status = 'removed', removed_at = now()$$), '42501',
   'nobody marks a removal done by hand');
+
+-- R2: an upload link handed out before the removal can still deliver a file afterwards. The
+-- sweep puts that file back on the list, and only the right people can run it.
+select storage_path as late_path from public.file_removals where customer_id = :c2 limit 1 \gset
+insert into storage.objects (bucket_id, name) values ('attachments', :'late_path');
+select is(pg_temp.try_as(:a_reception, $$select public.reopen_late_file_removals()$$), '42501',
+  'a receptionist cannot run the late-file sweep (R2)');
+select is(pg_temp.value_as(:b_owner, $$select public.reopen_late_file_removals()::text$$), '0',
+  'another tenant''s Owner does not touch this tenant''s files (R2)');
+select is(pg_temp.value_as(:a_owner, $$select public.reopen_late_file_removals('d1d00000-0000-4000-8000-000000000002')::text$$), '1',
+  'a file that arrived after its removal is put back on the list (R2)');
+select is(pg_temp.value_as(:a_owner, $$select count(*)::text from public.open_file_removals('d1d00000-0000-4000-8000-000000000002')$$), '1',
+  'and it waits to be deleted again (R2)');
+delete from storage.objects where bucket_id = 'attachments' and name = :'late_path';
+select is(pg_temp.value_as(:a_owner, $$select string_agg(public.confirm_file_removal(id), ',') from public.file_removals
+  where customer_id = 'd1d00000-0000-4000-8000-000000000002' and status <> 'removed'$$), 'removed',
+  'once deleted again it is confirmed removed (R2)');
+
+-- R3: only listed Google Maps hosts
+select ok(not app.is_map_link('https://www.google.xyz/maps/place/x/@9.98,76.28,17z')
+          and not app.is_map_link('https://maps.google.ru/?q=9.98,76.28')
+          and not app.is_map_link('https://google.co.evil/maps?q=9.98,76.28'),
+  'a Google-looking host that is not on the list is refused (R3)');
+select ok(app.is_map_link('https://www.google.ae/maps/place/x/@25.2,55.27,17z')
+          and app.is_map_link('https://www.google.co.in/maps/@9.98,76.28,17z')
+          and app.is_map_link('https://maps.google.com/?q=9.98,76.28')
+          and app.is_map_link('https://maps.app.goo.gl/abc'),
+  'listed Google Maps hosts are accepted (R3)');
+
+-- ---------------------------------------------------------------------------
+-- R1: "this is the server" is decided by the database role, never by the token's role claim
+-- ---------------------------------------------------------------------------
+
+-- A signed-in session whose token has no role claim is still a signed-in user.
+create function pg_temp.value_no_claim(p_user uuid, p_sql text) returns text
+language plpgsql as $$
+declare v text;
+begin
+  perform pg_temp.login_as(p_user);
+  perform set_config('request.jwt.claims',
+    (current_setting('request.jwt.claims')::jsonb - 'role')::text, true);
+  perform set_config('role', 'authenticated', true);
+  begin
+    execute p_sql into v;
+  exception when others then
+    v := sqlstate;
+  end;
+  perform set_config('role', 'none', true);
+  return v;
+end;
+$$;
+
+select is(pg_temp.value_no_claim(:a_reception, $$select count(*)::text from public.open_file_removals()$$), '42501',
+  'a receptionist without a role claim is not treated as the server (R1)');
+select is(pg_temp.value_no_claim(:a_owner, $$select count(*)::text from public.open_file_removals()$$), '1',
+  'an Owner without a role claim sees only their own tenant''s queue (1 of 2), not every tenant''s (R1)');
+select is(pg_temp.value_no_claim(:a_owner, $$select app.mobile_in_use('e2000000-0000-4000-8000-000000000000', '9811100001', null)::text$$),
+  'false', 'mobile_in_use answers nothing about another tenant without a role claim (R1)');
+select is(pg_temp.value_no_claim(:a_owner, $$select coalesce(app.customer_status('e2000000-0000-4000-8000-000000000000', 'e2d00000-0000-4000-8000-000000000001'), 'none')$$),
+  'none', 'customer_status answers nothing about another tenant without a role claim (R1)');
+select is((select count(*)::text from public.open_file_removals()), '2',
+  'the database itself (not a signed-in role) still sees every tenant''s queue');
 
 -- ---------------------------------------------------------------------------
 -- S5: the pin code never reaches the activity log, so nothing survives anonymise there

@@ -73,12 +73,13 @@ create or replace function app.is_map_link(p_link text) returns boolean
 language sql immutable
 set search_path = ''
 as $$
-  select coalesce(p_link, '') ~* '^https?://((www\.|maps\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/?#]|$)|maps\.app\.goo\.gl/|goo\.gl/maps/)'
+  select coalesce(p_link, '') ~* '^https?://((www\.)?google\.(com|co\.in|ae|com\.sa|com\.qa|com\.om|com\.kw|com\.bh|co\.uk|com\.au|ca|com\.sg|com\.my|lk|com\.pk|com\.bd|com\.np)/maps([/?#]|$)|maps\.google\.(com|co\.in|ae|com\.sa|com\.qa|com\.om|com\.kw|com\.bh|co\.uk|com\.au|ca|com\.sg|com\.my|lk|com\.pk|com\.bd|com\.np)([/?#]|$)|maps\.app\.goo\.gl/|goo\.gl/maps/)'
      and p_link !~ '\s'
      and char_length(p_link) <= 2000
 $$;
 
-comment on function app.is_map_link(text) is 'True for a Google Maps link on an allowed host.';
+comment on function app.is_map_link(text) is
+  'True for a Google Maps link on a listed host (google.com, google.co.in, Gulf and nearby country domains, maps.app.goo.gl). Same list as lib/mapLink.ts.';
 
 create or replace function app.tenant_phone_country_code(p_tenant_id uuid) returns text
 language sql stable security definer
@@ -86,6 +87,19 @@ set search_path = ''
 as $$
   select ts.phone_country_code from public.tenant_settings ts where ts.tenant_id = p_tenant_id
 $$;
+
+-- Whether the statement was started by a signed-in user (or anonymous visitor), decided by the
+-- database role in force, never by a token claim. Works inside security-definer functions too:
+-- they change current_user but not the role set for the session ("role" setting) or session_user.
+create or replace function app.invoker_is_untrusted() returns boolean
+language sql stable
+set search_path = ''
+as $$
+  select coalesce(nullif(current_setting('role', true), 'none'), session_user::text) in ('authenticated', 'anon')
+$$;
+
+comment on function app.invoker_is_untrusted() is
+  'True when the caller is a signed-in user or anonymous visitor (by database role), even inside a security-definer function.';
 
 -- Whether another customer of the tenant already has this mobile (trusted lookup; says only yes/no,
 -- which the one-per-mobile rule reveals anyway).
@@ -96,7 +110,7 @@ as $$
   select exists (select 1 from public.customers c
                  where c.tenant_id = p_tenant_id and c.mobile = p_mobile and c.id is distinct from p_except_id)
      -- A signed-in user gets an answer only about their own tenant; the server and the database's own jobs about any.
-     and (p_tenant_id = app.current_tenant_id() or (select auth.jwt() ->> 'role') is distinct from 'authenticated')
+     and (p_tenant_id = app.current_tenant_id() or not app.invoker_is_untrusted())
 $$;
 
 -- Status of a customer in a given tenant (null if there is no such customer in that tenant).
@@ -106,7 +120,7 @@ set search_path = ''
 as $$
   select c.status from public.customers c where c.tenant_id = p_tenant_id and c.id = p_customer_id
      -- A signed-in user gets an answer only about their own tenant; the server and the database's own jobs about any.
-     and (p_tenant_id = app.current_tenant_id() or (select auth.jwt() ->> 'role') is distinct from 'authenticated')
+     and (p_tenant_id = app.current_tenant_id() or not app.invoker_is_untrusted())
 $$;
 
 -- Customers of the signed-in user's own jobs. Empty until the jobs module replaces this function
