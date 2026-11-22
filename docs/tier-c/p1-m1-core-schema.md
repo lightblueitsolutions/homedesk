@@ -38,7 +38,7 @@ How we guard against it
   it can only be switched off.
 
 Tested
-809 automatic database tests pass, including 56 rule tests (who may change
+819 automatic database tests pass, including 56 rule tests (who may change
 what, 10-workspace limit, one level of child branches, status changes,
 organisation ID format, uniqueness, randomness and lock) and 23 tests for the
 security review fixes.
@@ -157,13 +157,17 @@ How we guard against it
 - The database refuses every edit, delete and wipe of the log, even from the
   server and the database owner. Nobody can write to it directly either.
 - The internet address is taken only from what the hosting network itself
-  adds, never from what the visitor's browser claims.
+  adds, never from what the visitor's browser claims. When a request comes
+  through HomeDesk's own server, the server passes the visitor's address in
+  with a secret signature that only HomeDesk's trusted database functions can
+  make; a signed-in user cannot fake it any other way.
 - Email, phone and organisation ID values are never copied into the log; the
   log shows that they changed, with the value hidden.
 
 Tested
 Edit, delete and wipe attempts are refused; a faked internet address is
-ignored; hidden values never appear (automatic tests).
+ignored (10 tests for the server-passed address, including four ways of faking
+it); hidden values never appear (automatic tests).
 
 Can it be undone?
 No, by design: log rows are kept forever.
