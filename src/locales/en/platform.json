@@ -28,9 +28,9 @@
     "colUsername": "Username",
     "colRole": "Role",
     "colStatus": "Status",
-    "colSessions": "Signed in on",
+    "colSessions": "Sessions",
     "colActions": "Actions",
-    "devices": "{count} devices",
+    "devices": "Signed-in devices: {count}",
     "ownerNote": "Only the super admin can create the Owner's set-up or password link.",
     "errors": {
       "save": "The settings could not be saved. Check the values and try again.",

@@ -149,4 +149,8 @@
 }
 .platform-back {
   font-size: 14px;
+  color: var(--ink-secondary);
+}
+.platform-row__title[href] {
+  color: var(--ink);
 }

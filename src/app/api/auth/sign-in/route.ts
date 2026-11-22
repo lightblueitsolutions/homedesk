@@ -9,7 +9,12 @@ export async function POST(request: Request) {
   const password = str(r.body.password, 200);
   if (!username || !password) return reply({ error: "invalid" }, 400);
   const result = await signInWithPassword(portal, username, password, r.visitor);
-  return result.ok
-    ? reply({ next: result.next })
-    : reply({ error: result.error }, result.error === "unavailable" ? 503 : 400);
+  if (result.ok) return reply({ next: result.next });
+  const statusFor = {
+    invalid: 401,
+    address_blocked: 429,
+    code_not_sent: 503,
+    unavailable: 503,
+  } as const;
+  return reply({ error: result.error }, statusFor[result.error]);
 }

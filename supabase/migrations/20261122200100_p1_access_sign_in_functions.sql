@@ -608,6 +608,14 @@ begin
 end;
 $$;
 
+-- The sign-in id of an existing super admin, so the provisioning script can run again safely.
+create or replace function public.auth_platform_user_id(p_username text) returns uuid
+language sql stable security definer
+set search_path = ''
+as $$
+  select user_id from app_auth.platform_logins where username = app.auth_normalise_username(p_username)
+$$;
+
 create or replace function public.auth_provision_staff_login(p_staff_id uuid, p_user_id uuid, p_username text)
 returns void
 language plpgsql volatile security definer
@@ -624,7 +632,7 @@ begin
     raise exception 'This staff member already has a different sign-in.' using errcode = '23505';
   end if;
   update public.staff_profiles
-  set user_id = p_user_id, username = coalesce(app.auth_normalise_username(nullif(p_username, '')), username)
+  set user_id = p_user_id, username = coalesce(nullif(app.auth_normalise_username(p_username), ''), username)
   where id = p_staff_id;
   insert into app_auth.sign_in_state (user_id) values (p_user_id) on conflict (user_id) do nothing;
 end;
@@ -828,6 +836,7 @@ revoke execute on function
   public.auth_check_link(text, text),
   public.auth_complete_link(text, uuid, text),
   public.auth_provision_platform_admin(uuid, text, text, text),
+  public.auth_platform_user_id(text),
   public.auth_provision_staff_login(uuid, uuid, text)
 from public, anon, authenticated;
 grant execute on function
@@ -841,6 +850,7 @@ grant execute on function
   public.auth_check_link(text, text),
   public.auth_complete_link(text, uuid, text),
   public.auth_provision_platform_admin(uuid, text, text, text),
+  public.auth_platform_user_id(text),
   public.auth_provision_staff_login(uuid, uuid, text)
 to service_role;
 

@@ -22,7 +22,7 @@ export function UserMenu({
   return (
     <span className="app-user" title={t("access.session.signedInAs", { name })}>
       {profileHref ? (
-        <a className="app-user__link" href={profileHref} aria-label={t("access.session.myProfile")}>
+        <a className="app-user__link" href={profileHref} title={t("access.session.myProfile")}>
           <UserRound size={18} aria-hidden="true" />
           <span className="app-user__name">{name}</span>
         </a>
