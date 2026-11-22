@@ -70,8 +70,9 @@ as $$
 declare
   v_scope text := app.permission_scope('money.record_payment');
 begin
-  return (v_scope = 'full' and app.can_see_branch(p_job.branch_id))
-      or (v_scope = 'own' and p_job.id = any (app.my_job_ids()));
+  -- Never null: a missing permission gives a null scope, and "if not null" would let the caller through.
+  return coalesce((v_scope = 'full' and app.can_see_branch(p_job.branch_id))
+               or (v_scope = 'own' and p_job.id = any (app.my_job_ids())), false);
 end;
 $$;
 
@@ -150,7 +151,7 @@ begin
   end if;
   -- After Completed, a new invoice row is a money correction (Phase 1 section 7.8).
   if v_job.completed_at is not null then
-    if not (app.has_permission('money.make_correction') and app.can_see_branch(v_job.branch_id)) then
+    if not coalesce(app.has_permission('money.make_correction') and app.can_see_branch(v_job.branch_id), false) then
       perform app.jobs_fail('not_allowed', 'After Completed, only money corrections can change the bill.', '42501');
     end if;
     if v_reason is null then
@@ -196,7 +197,7 @@ begin
     perform app.jobs_fail('not_found', 'Invoice row not found.', 'P0002');
   end if;
   v_job := app.money_load_job(v_row.job_id);
-  if not (app.has_permission('money.make_correction') and app.can_see_branch(v_job.branch_id)) then
+  if not coalesce(app.has_permission('money.make_correction') and app.can_see_branch(v_job.branch_id), false) then
     perform app.jobs_fail('not_allowed', 'You cannot make money corrections.', '42501');
   end if;
   if v_reason is null then
@@ -591,7 +592,7 @@ begin
     perform app.jobs_fail('correct_original', 'Correct the original payment line.');
   end if;
   v_job := app.money_load_job(v_orig.job_id);
-  if not (app.has_permission('money.make_correction') and app.can_see_branch(v_job.branch_id)) then
+  if not coalesce(app.has_permission('money.make_correction') and app.can_see_branch(v_job.branch_id), false) then
     perform app.jobs_fail('not_allowed', 'You cannot make money corrections.', '42501');
   end if;
   if v_reason is null then

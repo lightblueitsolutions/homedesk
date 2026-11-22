@@ -506,7 +506,7 @@ begin
           where p.is_cash_like and not p.is_desk_collection and p.collected_by_staff_id is not null) x
     join public.tenant_settings ts on ts.tenant_id = x.tenant_id
     join public.staff_profiles sp on sp.tenant_id = x.tenant_id and sp.id = x.staff_id
-    cross join lateral app.money_staff_cash(x.tenant_id, x.staff_id) c
+    cross join lateral app.money_staff_cash(x.tenant_id, x.staff_id, p_now) c
     where c.overdue_amount > 0
   loop
     for v_rcpt in

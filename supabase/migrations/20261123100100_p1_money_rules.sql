@@ -165,7 +165,7 @@ comment on function app.job_money_blockers(uuid) is
 -- cash collected within the overdue window.
 -- ---------------------------------------------------------------------------
 
-create or replace function app.money_staff_cash(p_tenant_id uuid, p_staff_id uuid,
+create or replace function app.money_staff_cash(p_tenant_id uuid, p_staff_id uuid, p_now timestamptz default now(),
   out cash_in_hand_amount numeric, out overdue_amount numeric, out oldest_collected_at timestamptz)
 language plpgsql stable security definer
 set search_path = ''
@@ -178,7 +178,7 @@ declare
 begin
   select ts.cash_overdue_after_hours into v_hours from public.tenant_settings ts where ts.tenant_id = p_tenant_id;
   select coalesce(sum(p.signed_amount), 0),
-         coalesce(sum(p.signed_amount) filter (where p.created_at > now() - make_interval(hours => coalesce(v_hours, 12))), 0)
+         coalesce(sum(p.signed_amount) filter (where p.created_at > p_now - make_interval(hours => coalesce(v_hours, 12))), 0)
     into cash_in_hand_amount, v_recent
   from public.payments p
   where p.tenant_id = p_tenant_id and p.collected_by_staff_id = p_staff_id and p.is_cash_like and not p.is_desk_collection;
@@ -202,7 +202,7 @@ begin
 end;
 $$;
 
-comment on function app.money_staff_cash(uuid, uuid) is
+comment on function app.money_staff_cash(uuid, uuid, timestamptz) is
   'Cash in hand of a staff member, the overdue part of it, and when the oldest cash still held was collected.';
 
 create or replace function app.money_driver_cash(p_tenant_id uuid, p_driver_id uuid) returns numeric
@@ -242,7 +242,7 @@ create or replace function app.money_can_receive(p_branch_id uuid) returns boole
 language sql stable security definer
 set search_path = ''
 as $$
-  select (app.has_permission('money.receive_handover') and app.can_see_branch(p_branch_id))
+  select coalesce(app.has_permission('money.receive_handover') and app.can_see_branch(p_branch_id), false)
       or exists (select 1 from public.branches b
                  where b.tenant_id = app.current_tenant_id() and b.id = p_branch_id and b.is_active
                    and b.in_charge_staff_id = app.current_staff_id() and b.is_in_charge_cash_receiver)
@@ -252,7 +252,7 @@ create or replace function app.money_can_close(p_branch_id uuid) returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
-  select (app.has_permission('money.close_day') and app.can_see_branch(p_branch_id))
+  select coalesce(app.has_permission('money.close_day') and app.can_see_branch(p_branch_id), false)
       or exists (select 1 from public.branches b
                  where b.tenant_id = app.current_tenant_id() and b.id = p_branch_id and b.is_active
                    and b.in_charge_staff_id = app.current_staff_id() and b.is_in_charge_day_closer)
@@ -262,7 +262,7 @@ create or replace function app.money_is_level2(p_branch_id uuid) returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
-  select app.has_permission('money.view_all_cash') and app.can_see_branch(p_branch_id)
+  select coalesce(app.has_permission('money.view_all_cash') and app.can_see_branch(p_branch_id), false)
 $$;
 
 -- Staff of a branch (working in it or managing it) who hold a permission, without the Owner unless
@@ -329,7 +329,7 @@ create trigger jobs_driver_cash_limit before update of external_driver_id on pub
 revoke execute on function
   app.money_bill_id(public.jobs), app.money_open_date(uuid, uuid), app.money_lock_branch(uuid, boolean),
   app.money_lock_holder(uuid), app.money_bill_totals(uuid, uuid), app.money_job_invoice_amount(uuid, uuid),
-  app.money_job_delivery_fee_share(uuid), app.money_staff_cash(uuid, uuid), app.money_driver_cash(uuid, uuid),
+  app.money_job_delivery_fee_share(uuid), app.money_staff_cash(uuid, uuid, timestamptz), app.money_driver_cash(uuid, uuid),
   app.money_expected_desk_cash(uuid, uuid, date), app.money_can_receive(uuid), app.money_can_close(uuid),
   app.money_is_level2(uuid), app.money_branch_managers(uuid, uuid), app.tg_jobs_driver_cash_limit()
 from public, anon, authenticated;
