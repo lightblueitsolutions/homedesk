@@ -216,24 +216,121 @@ test.describe("sessions", () => {
     expect((await status(reception, "/")).location).toMatch(/\/sign-in\?reason=idle$/);
     await reception.dispose();
   });
+});
 
-  test("a Supabase sign-in made outside HomeDesk reads nothing", async () => {
-    const res = await fetch(`${supabaseUrl()}/auth/v1/token?grant_type=password`, {
+// Review of PR 5: B2 (guessing straight against Supabase Auth), S2 (visitor address on account
+// actions), S3 (own password through Supabase Auth), public sign-ups.
+test.describe("Supabase Auth cannot be used around HomeDesk", () => {
+  const auth = (path: string, init: RequestInit & { token?: string } = {}) =>
+    fetch(`${supabaseUrl()}/auth/v1/${path}`, {
+      ...init,
+      headers: {
+        apikey: publishableKey(),
+        "Content-Type": "application/json",
+        ...(init.token ? { Authorization: `Bearer ${init.token}` } : {}),
+      },
+    });
+  const loginEmailOf = (staffId: string) =>
+    sql(
+      `select c.login_email from app_auth.credentials c join public.staff_profiles sp on sp.user_id = c.user_id where sp.id = '${staffId}'`,
+    );
+
+  test("the hidden address is random, not the staff id", () => {
+    const email = loginEmailOf(staffIds["demo.owner"]);
+    expect(email).toMatch(/^s\.[0-9a-f]{32}@login\.homedesk\.invalid$/);
+    expect(email).not.toContain(staffIds["demo.owner"]);
+  });
+
+  test("the right HomeDesk password does not work straight against Supabase Auth", async () => {
+    const res = await auth("token?grant_type=password", {
       method: "POST",
-      headers: { apikey: publishableKey(), "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: `s.${staffIds["demo.owner"]}@login.homedesk.invalid`,
+        email: loginEmailOf(staffIds["demo.owner"]),
         password: testPassword(),
       }),
     });
-    // Either Supabase refuses outright, or the token it gives has no HomeDesk session.
-    if (res.ok) {
-      const { access_token } = (await res.json()) as { access_token: string };
-      const rows = await fetch(`${supabaseUrl()}/rest/v1/staff_profiles?select=id`, {
-        headers: { apikey: publishableKey(), Authorization: `Bearer ${access_token}` },
+    expect(res.status).toBe(400);
+  });
+
+  test("nobody can create a sign-in through the public sign-up", async () => {
+    const res = await auth("signup", {
+      method: "POST",
+      body: JSON.stringify({ email: "someone@example.com", password: "Sign-up-pass-1" }),
+    });
+    expect(res.ok).toBe(false);
+  });
+
+  test("a password set through Supabase Auth directly does not sign in to HomeDesk", async ({
+    baseURL,
+  }) => {
+    const cashier = await signIn(baseURL!, "demo.cashier");
+    const token = await accessTokenOf(cashier);
+    const changed = await auth("user", {
+      method: "PUT",
+      token,
+      body: JSON.stringify({ password: "Side-door-pass-1" }),
+    });
+    // Whatever Supabase Auth does with it, HomeDesk does not use that password.
+    const v = await newVisitor(baseURL!);
+    const side = await v.post("/api/auth/sign-in", {
+      data: { portal: "staff", username: "demo.cashier", password: "Side-door-pass-1" },
+    });
+    expect(side.status()).toBe(401);
+    if (changed.ok) {
+      // A session made with it straight from Supabase Auth reads nothing.
+      const direct = await auth("token?grant_type=password", {
+        method: "POST",
+        body: JSON.stringify({
+          email: loginEmailOf(staffIds["demo.cashier"]),
+          password: "Side-door-pass-1",
+        }),
       });
-      expect(await rows.json()).toEqual([]);
+      if (direct.ok) {
+        const { access_token } = (await direct.json()) as { access_token: string };
+        const rows = await fetch(`${supabaseUrl()}/rest/v1/staff_profiles?select=id`, {
+          headers: { apikey: publishableKey(), Authorization: `Bearer ${access_token}` },
+        });
+        expect(await rows.json()).toEqual([]);
+      }
     }
+    const right = await v.post("/api/auth/sign-in", {
+      data: { portal: "staff", username: "demo.cashier", password: testPassword() },
+    });
+    expect(right.status()).toBe(200);
+    await cashier.dispose();
+    await v.dispose();
+  });
+
+  test("10 wrong passwords sent at the same moment get exactly 5 tries", async ({ baseURL }) => {
+    const visitors = await Promise.all(Array.from({ length: 10 }, () => newVisitor(baseURL!)));
+    const answers = await Promise.all(
+      visitors.map((v, i) =>
+        v.post("/api/auth/sign-in", {
+          data: { portal: "staff", username: "demo.verifier", password: `Wrong-pass-${i}` },
+        }),
+      ),
+    );
+    for (const a of answers) expect(a.status()).toBe(401);
+    expect(
+      sql(
+        `select st.failed_password_count from app_auth.sign_in_state st join public.staff_profiles sp on sp.user_id = st.user_id where sp.id = '${staffIds["demo.verifier"]}'`,
+      ),
+    ).toBe("5");
+    expect(
+      sql(`select status from public.staff_profiles where id = '${staffIds["demo.verifier"]}'`),
+    ).toBe("locked");
+    const owner = await signIn(baseURL!, "demo.owner");
+    expect(
+      (
+        await owner.post(`/api/access/staff/${staffIds["demo.verifier"]}/unblock`, { data: {} })
+      ).status(),
+    ).toBe(200);
+    // S2: the unblock is logged with the Owner's own (visitor) address, not the server's.
+    const logged = sql(
+      `select host(ip_address) from public.activity_log where action = 'access.staff.unblocked' and record_id = '${staffIds["demo.verifier"]}' order by created_at desc limit 1`,
+    );
+    expect(logged).toMatch(/^198\.18\./);
+    for (const v of [...visitors, owner]) await v.dispose();
   });
 });
 

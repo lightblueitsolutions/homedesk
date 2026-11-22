@@ -20,4 +20,5 @@ Added
 - Set-up and password reset links (24 hours, single use), idle sign-out with a one-minute warning, sign out, sign out of all devices, unblock, disable and re-enable, My profile.
 - Sign-in codes are emailed through Resend once its key is added in Vercel (docs/email-setup.md). Until then nothing is sent.
 - Super admin: its own sign-in (always with an email code), the list of companies with their organisation IDs, and each company's settings and staff sign-ins.
+- Fixes from the independent review of sign-in: HomeDesk checks passwords itself, so the 5-try lock and address limit cannot be skipped by going straight to Supabase Auth; copies of manager roles are protected like the originals; the visitor's internet address can no longer be faked on Vercel; links are used up in the same step that sets the password; account actions log the visitor's address (DL-030).
 - Browser checks now sign in for real, and new route checks prove each company sees none of the other's rows and each role can use only its own account actions.
