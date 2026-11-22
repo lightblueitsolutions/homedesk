@@ -47,7 +47,7 @@ begin
   exception when others then
     get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;
     perform set_config('role', 'none', true);
-    return coalesce(nullif(v_hint, ''), v_state);
+    return case when v_hint ~ '^[a-z_]+(,[a-z_]+)*$' then v_hint else v_state end;
   end;
   perform set_config('role', 'none', true);
   return 'ok ' || coalesce(v_out::text, '');
@@ -81,7 +81,7 @@ begin
   exception when others then
     get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;
     perform set_config('role', 'none', true);
-    return 'error ' || coalesce(nullif(v_hint, ''), v_state);
+    return 'error ' || case when v_hint ~ '^[a-z_]+(,[a-z_]+)*$' then v_hint else v_state end;
   end;
   perform set_config('role', 'none', true);
   return v;
@@ -137,7 +137,7 @@ begin
   exception when others then
     get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;
     perform set_config('role', 'none', true);
-    return coalesce(nullif(v_hint, ''), v_state);
+    return case when v_hint ~ '^[a-z_]+(,[a-z_]+)*$' then v_hint else v_state end;
   end;
   perform set_config('role', 'none', true);
   return v -> 'data' #>> '{}';
