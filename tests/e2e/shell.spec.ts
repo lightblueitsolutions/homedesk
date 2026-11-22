@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { storageStateFor } from "./people";
 
 test.describe("staff shell", () => {
+  test.use({ storageState: storageStateFor("staff") });
   test("desktop: left menu, ticking 12-hour clock, refresh button", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 800 });
     await page.goto("/");
@@ -27,12 +29,15 @@ test.describe("staff shell", () => {
     ).toBeVisible();
   });
 
-  test("field screens have no clock and no left menu", async ({ page }) => {
+  test("field screens have no clock and no left menu", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, storageState: storageStateFor("field") });
+    const page = await context.newPage();
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/field");
     await expect(page.getByRole("timer")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Menu" })).toHaveCount(0);
+    await context.close();
   });
 
   test("a new deployment shows the update banner with a refresh button", async ({ page }) => {

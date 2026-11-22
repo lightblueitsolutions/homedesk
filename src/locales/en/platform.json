@@ -1,0 +1,52 @@
+{
+  "title": "Super admin",
+  "tenants": {
+    "title": "Tenants",
+    "breadcrumb": "Platform",
+    "name": "Company",
+    "organisationId": "Organisation ID",
+    "legalName": "Legal name",
+    "staff": "Staff",
+    "created": "Created",
+    "empty": "No tenants yet.",
+    "open": "Open",
+    "loadError": "The tenant list could not be loaded. Refresh to try again."
+  },
+  "tenant": {
+    "settingsTitle": "Company settings",
+    "displayName": "Display name",
+    "legalName": "Legal name",
+    "currency": "Currency",
+    "timeZone": "Time zone",
+    "phoneCode": "Phone country code",
+    "signInMethod": "Sign-in method",
+    "idleMinutes": "Sign out after idle (minutes)",
+    "save": "Save settings",
+    "saved": "Settings saved.",
+    "staffTitle": "Staff and sign-in",
+    "colName": "Name",
+    "colUsername": "Username",
+    "colRole": "Role",
+    "colStatus": "Status",
+    "colSessions": "Sessions",
+    "colActions": "Actions",
+    "devices": "Signed-in devices: {count}",
+    "ownerNote": "Only the super admin can create the Owner's set-up or password link.",
+    "errors": {
+      "save": "The settings could not be saved. Check the values and try again.",
+      "unavailable": "The settings could not be saved right now. Try again in a minute."
+    },
+    "methods": {
+      "password": "Password only",
+      "password_email_otp": "Password + email code",
+      "email_otp": "Email code only"
+    },
+    "back": "All tenants",
+    "lastSignIn": "Last sign-in: {time}",
+    "currencyHint": "Three capital letters, for example INR.",
+    "timeZoneHint": "For example Asia/Kolkata.",
+    "idleHint": "Between 5 and 480. Staff see a warning one minute before.",
+    "ownPassword": "Staff may change their own password",
+    "ownPasswordHint": "When off, only a manager's reset link can change a password."
+  }
+}
