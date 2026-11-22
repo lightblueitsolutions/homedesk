@@ -254,3 +254,63 @@ begin
   return v;
 end;
 $$;
+
+-- Jobs module: jobs in both tenants, made through the real functions as the real roles, so every
+-- jobs table (trips, jobs, stage history, assignments, custom values, counters, recycle bin) has
+-- rows in both tenants. Tenant A: PD-000001 (a pending lead, Pharmacy delivery has Pending leads
+-- on) and LS-000001 (New), together on one trip, LS dispatch details set to the second field person (a driver),
+-- so field staff 1 keeps no jobs (the customers and notification tests rely on that).
+-- Tenant B: TD-000001, assigned to its field staff.
+do $$
+declare
+  v_entry jsonb;
+  v_job   uuid;
+begin
+  perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000003');
+  perform set_config('role', 'authenticated', true);
+  v_entry := public.create_first_entry(jsonb_build_object(
+    'branch_id', 'd1b00000-0000-4000-8000-000000000001',
+    'workspace_ids', jsonb_build_array('d1a00000-0000-4000-8000-000000000001', 'd1a00000-0000-4000-8000-000000000002'),
+    'mobile', '9811100001', 'address_id', 'd1d10000-0000-4000-8000-000000000001',
+    'order_source', 'phone', 'needs_text', 'Fixture request A'));
+  perform set_config('role', 'none', true);
+
+  perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000002');
+  perform set_config('role', 'authenticated', true);
+  select (j ->> 'id')::uuid into v_job from jsonb_array_elements(v_entry -> 'jobs') j where (j ->> 'is_pending_lead')::boolean = false;
+  perform public.set_job_dispatch(v_job, jsonb_build_object(
+    'assigned_staff_id', 'd1c00000-0000-4000-8000-000000000007',
+    'transport_option_id', (select t.id from public.transport_options t
+                            where t.tenant_id = 'd1000000-0000-4000-8000-000000000000' and not t.needs_driver and not t.is_external
+                            order by t.sort_order limit 1)));
+  select (j ->> 'id')::uuid into v_job from jsonb_array_elements(v_entry -> 'jobs') j where (j ->> 'is_pending_lead')::boolean;
+  perform public.set_job_custom_value(v_job, 'd1f30000-0000-4000-8000-000000000002', '"Morning"');
+  perform public.set_job_custom_value(v_job, 'd1f30000-0000-4000-8000-000000000001', 'true');
+  perform public.set_job_custom_value(v_job, 'd1f30000-0000-4000-8000-000000000001', null, 'Fixture: cleared');
+  perform set_config('role', 'none', true);
+
+  perform pg_temp.login_as('e2c00000-0000-4000-8000-000000000001');
+  perform set_config('role', 'authenticated', true);
+  v_entry := public.create_first_entry(jsonb_build_object(
+    'branch_id', 'e2b00000-0000-4000-8000-000000000001',
+    'workspace_ids', jsonb_build_array('e2a00000-0000-4000-8000-000000000001'),
+    'mobile', '9811100001', 'address_id', 'e2d10000-0000-4000-8000-000000000001',
+    'order_source', 'walk_in', 'needs_text', 'Fixture request B'));
+  v_job := (v_entry -> 'jobs' -> 0 ->> 'id')::uuid;
+  perform public.set_job_dispatch(v_job, jsonb_build_object(
+    'assigned_staff_id', 'e2c00000-0000-4000-8000-000000000002',
+    'transport_option_id', (select t.id from public.transport_options t
+                            where t.tenant_id = 'e2000000-0000-4000-8000-000000000000' and not t.needs_driver and not t.is_external
+                            order by t.sort_order limit 1)));
+  perform public.set_job_custom_value(v_job, 'e2f30000-0000-4000-8000-000000000001', '"B value"');
+  perform public.set_job_custom_value(v_job, 'e2f30000-0000-4000-8000-000000000001', null, 'Fixture: cleared');
+  perform public.set_job_custom_value(v_job, 'e2f30000-0000-4000-8000-000000000001', '"B value again"');
+  perform set_config('role', 'none', true);
+end;
+$$;
+
+-- Tenant B has one workspace, so no first entry there makes a trip; add one directly.
+insert into public.trips (tenant_id, branch_id) values (:tenant_b, :b_branch);
+-- Its only customer now has a last job; a second customer without one keeps a guard-clean row for
+-- the customers separation insert probe.
+insert into public.customers (tenant_id, mobile, name, source) values (:tenant_b, '9922200009', 'Test Customer B2', 'phone');
