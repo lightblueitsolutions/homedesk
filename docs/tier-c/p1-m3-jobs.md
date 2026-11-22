@@ -1,7 +1,7 @@
 # P1-M3 Tier C review cards: jobs
 
 Draft cards from the jobs thread, for the lead's P1-M3 review pack. Pull request: draft, built on #8. Not merged.
-Decisions: DL-070 to DL-073. Tests: 2,325 database tests (147 of them for jobs) and 155 unit and screen tests, all passing locally; browser width checks run in CI.
+Decisions: DL-070 to DL-074. Tests: 2,379 database tests (159 of them for jobs) and 155 unit and screen tests, all passing locally; browser width checks run in CI.
 
 ```
 TC-P1M3-01  ·  Jobs tables and who can see them
@@ -187,6 +187,42 @@ How we guard against it
 
 Tested
 All database tests pass with the seed loaded.
+
+Can it be undone?
+Yes.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P1M3-07  ·  The real internet address of every job change
+Phase list item: Phase 1, item 6 · Playbook 10.4 (activity log)
+Area: Jobs, activity log
+
+What changes
+Every change to a job (new entry, confirm, stage move, cancel, photos, job
+details, restore, job rules) now goes through one server-only database step.
+The server passes the person's live sign-in and their internet address, read
+only from the hosting platform's own headers. The database acts as that
+person, so every rule still applies, and the activity log records the real
+address. This is the same design the login module uses.
+
+What could go wrong
+- Someone calls that step directly to act as another person.
+- A visitor fakes their address with a header.
+- A signed-out person keeps acting.
+How we guard against it
+- Signed-in users cannot call the step; only the server can, and only with
+  the caller's own live sign-in.
+- The address comes only from headers the platform overwrites; it is signed
+  inside the database so it cannot be set any other way.
+- An ended sign-in is refused.
+
+Tested
+12 database tests, written before the change: the address and the person in
+the log, rules and plain reasons unchanged, Owner-only job rules, ended
+sign-ins refused, users cannot call the step.
 
 Can it be undone?
 Yes.

@@ -18,6 +18,8 @@ select no_plan();
 \set rx_field '''d1f30000-0000-4000-8000-000000000001'''
 
 -- Runs a statement as a user: 'ok', or the rule key the database gave (HINT), else the error code.
+-- Only a HomeDesk rule key counts as a hint: Supabase's Postgres adds its own advice text to a
+-- refused privilege, and that must still read as the error code (42501).
 create function pg_temp.try_as(p_user uuid, p_sql text) returns text
 language plpgsql as $$
 declare v_hint text; v_state text;
@@ -29,7 +31,7 @@ begin
   exception when others then
     get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;
     perform set_config('role', 'none', true);
-    return coalesce(nullif(v_hint, ''), v_state);
+    return case when v_hint ~ '^[a-z_]+(,[a-z_]+)*$' then v_hint else v_state end;
   end;
   perform set_config('role', 'none', true);
   return 'ok';

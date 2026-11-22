@@ -2,7 +2,7 @@ import { reply, readRequest, str } from "@/core/auth/route";
 import { signInWithPassword } from "@/core/auth/sign-in";
 
 export async function POST(request: Request) {
-  const r = await readRequest(request);
+  const r = await readRequest(request, { signInAttempt: true });
   if (!r.ok) return r.response;
   const portal = r.body.portal === "platform" ? "platform" : "staff";
   const username = str(r.body.username, 60);
