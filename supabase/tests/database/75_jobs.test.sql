@@ -199,6 +199,9 @@ select is(pg_temp.try_as(:a_owner, format('update public.workspaces set workspac
   '23514', 'the workspace type cannot change once a job exists');
 
 -- ---------------------------------------------------------------- completion (DL-012)
+-- Money for Completed (money module, Phase 1 section 7.6): PD-000001 gets "No invoice" and its
+-- trip's balance is paid, so the tests below check the job rules only. 93_money tests the money part.
+select pg_temp.money_settle(:a_manager, pg_temp.job('PD-000001'));
 update public.tenant_settings set is_completion_assigned_only = true where tenant_id = :tenant_a;
 select is(pg_temp.try_as(:a_manager, pg_temp.move('PD-000001', 'completed')), 'assigned_only',
   'with "only the assigned person" on, a manager cannot complete');
