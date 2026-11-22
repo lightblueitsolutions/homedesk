@@ -59,12 +59,14 @@ as $$
 $$;
 
 -- The visitor's internet address, as verified by HomeDesk's server, for the activity log rows
--- written inside this transaction (asked of the core's app.request_ip(); see the T3 report).
+-- written inside this transaction (uses the core's signed app.set_visitor_ip).
 create or replace function app.auth_note_visitor_ip(p_ip inet) returns void
-language sql volatile
+language plpgsql volatile security definer
 set search_path = ''
 as $$
-  select set_config('homedesk.visitor_ip', coalesce(host(p_ip), ''), true);
+begin
+  perform app.set_visitor_ip(p_ip);
+end;
 $$;
 
 -- Internet-address limit (assumption 01-13): blocked until this time, or null.

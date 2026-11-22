@@ -4,7 +4,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(124);
+select plan(125);
 
 -- Helpers -------------------------------------------------------------------
 
@@ -164,6 +164,8 @@ update app_auth.sign_in_state set failed_password_count = 0;
 
 select is(pg_temp.start('staff', :a_field1) ->> 'needs_code', 'false', 'password-only tenant: no code needed');
 select is(pg_temp.visible_staff() > 0, true, 'a live session reads its own data');
+select is((select host(ip_address) from public.activity_log where action = 'access.sign_in.succeeded' and record_id = :a_field1
+           order by created_at desc limit 1), '10.9.9.9', 'the sign-in is logged with the visitor''s verified address');
 select is(pg_temp.start('staff', :a_field1) ->> 'landing', 'field', 'field staff land on the phone screens');
 select is(pg_temp.start('staff', :a_reception) ->> 'landing', 'staff', 'desk staff land on the staff screens');
 select is(pg_temp.start('staff', :a_field2) ->> 'landing', 'field', 'a driver role lands on the phone screens');
