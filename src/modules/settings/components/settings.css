@@ -1,0 +1,107 @@
+.settings-page {
+  display: grid;
+  gap: var(--space-4, 16px);
+  max-width: 1200px;
+  width: 100%;
+  min-width: 0;
+}
+.settings-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settings-nav a {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #d6dbe3);
+  text-decoration: none;
+  color: inherit;
+  font-size: 14px;
+}
+.settings-nav a[aria-current="page"] {
+  background: var(--brand-soft, #e8f0fe);
+  border-color: var(--brand, #1f4fd8);
+  font-weight: 600;
+}
+.settings-picker {
+  max-width: 360px;
+}
+.settings-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  justify-content: space-between;
+}
+.settings-form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.settings-error {
+  color: var(--danger, #b42318);
+  font-size: 14px;
+  margin: 0;
+}
+.settings-note {
+  color: var(--text-muted, #5b6472);
+  font-size: 14px;
+  margin: 0;
+}
+.settings-table {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.settings-table table {
+  width: 100%;
+  table-layout: auto;
+}
+.settings-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.settings-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: var(--sw, #888);
+}
+.settings-swatch[data-colour="blue"] {
+  --sw: #2f6fed;
+}
+.settings-swatch[data-colour="green"] {
+  --sw: #1a8f4c;
+}
+.settings-swatch[data-colour="amber"] {
+  --sw: #d98b0b;
+}
+.settings-swatch[data-colour="red"] {
+  --sw: #c9372c;
+}
+.settings-swatch[data-colour="purple"] {
+  --sw: #7a4fd1;
+}
+.settings-swatch[data-colour="teal"] {
+  --sw: #0f8a8a;
+}
+.settings-swatch[data-colour="pink"] {
+  --sw: #d1457f;
+}
+.settings-swatch[data-colour="grey"] {
+  --sw: #6b7280;
+}
+.settings-textarea {
+  width: 100%;
+  min-height: 96px;
+  font: inherit;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #d6dbe3);
+  border-radius: 8px;
+  box-sizing: border-box;
+  background: inherit;
+  color: inherit;
+}

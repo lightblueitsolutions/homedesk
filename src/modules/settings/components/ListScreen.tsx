@@ -1,0 +1,408 @@
+"use client";
+
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { t } from "@/core/i18n";
+import {
+  Button,
+  Card,
+  DataTable,
+  Dialog,
+  Field,
+  Icon,
+  Input,
+  PageHeader,
+  Select,
+  Toggle,
+  ToggleList,
+  RowToggle,
+  type Column,
+} from "@/core/ui";
+import {
+  listLinks,
+  saveLinks,
+  type LinkTable,
+  type Row,
+  type SettingsTable,
+} from "../data/repository";
+import type { BranchLink, Branch, Workspace } from "../types";
+import { saveError, useRows } from "./useRows";
+import { useSettingsRepository } from "./SettingsProvider";
+import { WorkspacePicker } from "./WorkspacePicker";
+import "./settings.css";
+
+export type FieldKind = "text" | "tel" | "longtext" | "select" | "toggle" | "lines";
+
+export interface FieldDef {
+  key: string;
+  labelKey: string;
+  kind: FieldKind;
+  required?: boolean;
+  maxLength?: number;
+  hintKey?: string;
+  options?: Array<{ value: string; label: string }>;
+  /** Options read from another table of the same workspace (value = id, label = name). */
+  optionsFrom?: { table: SettingsTable; emptyLabelKey: string; hideTags?: string[] };
+  /** Only shown when this returns true for the current form values. */
+  showIf?: (values: Values) => boolean;
+  /** Cannot be changed after the row is created. */
+  lockedOnEdit?: boolean;
+}
+
+export type Values = Record<string, unknown>;
+
+export interface ListConfig {
+  /** Language keys. */
+  titleKey: string;
+  breadcrumbKey: string;
+  addKey: string;
+  emptyKey: string;
+  table: SettingsTable;
+  /** "workspace": a workspace picker above the list and a workspace_id on each row. */
+  scope: "workspace" | "tenant";
+  columns: Array<{ key: string; headerKey: string; render?: (row: Row) => ReactNode }>;
+  fields: FieldDef[];
+  /** Starting values for a new row. */
+  defaults: Values;
+  /** The switch that turns a row off instead of deleting it. */
+  activeKey?: string;
+  /** Toggle list of branches saved alongside the row. */
+  links?: { table: LinkTable; labelKey: string };
+  /** Returns a language key for a problem, or null. */
+  validate?: (values: Values, rows: Row[], editing: Row | null) => string | null;
+  /** Shown when adding is not allowed (a limit is reached). */
+  addBlocked?: (rows: Row[]) => string | null;
+  /** Turn form values into the row to save. */
+  toRow?: (values: Values) => Record<string, unknown>;
+  /** Turn a row into form values. */
+  fromRow?: (row: Row) => Values;
+}
+
+const linesToArray = (v: unknown) =>
+  String(v ?? "")
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+export function ListScreen({ config }: { config: ListConfig }) {
+  const repo = useSettingsRepository();
+  const workspaces = useRows<Workspace>("workspaces");
+  const branches = useRows<Branch>("branches");
+  const [picked, setWorkspaceId] = useState("");
+  const activeWorkspaces = useMemo(
+    () => workspaces.rows.filter((w) => w.is_active),
+    [workspaces.rows],
+  );
+  const workspaceId = config.scope === "workspace" ? picked || activeWorkspaces[0]?.id || "" : "";
+
+  const filter = config.scope === "workspace" ? { workspace_id: workspaceId } : undefined;
+  const { rows, loading, error, reload } = useRows<Row>(
+    config.table,
+    workspaceId || config.scope === "tenant" ? filter : { workspace_id: "none" },
+  );
+  const [links, setLinks] = useState<BranchLink[]>([]);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [open, setOpen] = useState(false);
+  const [values, setValues] = useState<Values>({});
+  const [branchOn, setBranchOn] = useState<Record<string, boolean>>({});
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [linksTick, setLinksTick] = useState(0);
+  const linkTable = config.links?.table;
+  useEffect(() => {
+    if (!linkTable) return;
+    let current = true;
+    listLinks(repo, linkTable)
+      .then((l) => current && setLinks(l))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [repo, linkTable, rows.length, linksTick]);
+
+  const [dyn, setDyn] = useState<Record<string, Array<{ value: string; label: string }>>>({});
+  useEffect(() => {
+    const defs = config.fields.filter((f) => f.optionsFrom);
+    if (!defs.length || !workspaceId) return;
+    void (async () => {
+      const next: Record<string, Array<{ value: string; label: string }>> = {};
+      for (const f of defs) {
+        const from = f.optionsFrom!;
+        const list = await repo.list<Row>(from.table, { workspace_id: workspaceId });
+        next[f.key] = [
+          { value: "", label: t(from.emptyLabelKey) },
+          ...list
+            .filter((r) => !from.hideTags?.includes(String(r.tag)) && !r.is_hidden)
+            .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))
+            .map((r) => ({ value: r.id, label: String(r.name) })),
+        ];
+      }
+      setDyn(next);
+    })();
+  }, [config.fields, workspaceId, repo]);
+
+  const activeBranches = branches.rows.filter((b) => b.is_active);
+  const blocked = config.addBlocked?.(rows) ?? null;
+
+  const openForm = (row: Row | null) => {
+    setEditing(row);
+    setProblem(null);
+    const base = row ? (config.fromRow ? config.fromRow(row) : { ...row }) : { ...config.defaults };
+    setValues(base);
+    const on: Record<string, boolean> = {};
+    if (config.links) {
+      for (const b of activeBranches) {
+        const link = row
+          ? links.find((l) => l.owner_id === row.id && l.branch_id === b.id)
+          : undefined;
+        on[b.id] = row ? Boolean(link?.is_enabled) : true;
+      }
+    }
+    setBranchOn(on);
+    setOpen(true);
+  };
+
+  const save = async () => {
+    for (const f of config.fields) {
+      if (f.showIf && !f.showIf(values)) continue;
+      const v = values[f.key];
+      if (f.required && (v === undefined || v === null || String(v).trim() === "")) {
+        setProblem(t("settings.errors.required", { field: t(f.labelKey) }));
+        return;
+      }
+    }
+    const invalid = config.validate?.(values, rows, editing);
+    if (invalid) {
+      setProblem(t(invalid));
+      return;
+    }
+    setBusy(true);
+    try {
+      const base = config.toRow ? config.toRow(values) : { ...values };
+      const payload: Record<string, unknown> = { ...base };
+      if (editing) {
+        for (const f of config.fields) if (f.lockedOnEdit) delete payload[f.key];
+        await repo.update(config.table, editing.id, payload);
+        if (config.links) await saveLinks(repo, config.links.table, editing.id, branchOn);
+      } else {
+        if (config.scope === "workspace") payload.workspace_id = workspaceId;
+        const created = await repo.insert<Row>(config.table, payload);
+        if (config.links) await saveLinks(repo, config.links.table, created.id, branchOn);
+      }
+      setOpen(false);
+      await reload();
+      setLinksTick((n) => n + 1);
+    } catch (e) {
+      setProblem(saveError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleActive = async (row: Row, next: boolean) => {
+    try {
+      await repo.update(config.table, row.id, { [config.activeKey ?? "is_active"]: next });
+      await reload();
+    } catch (e) {
+      setProblem(saveError(e));
+    }
+  };
+
+  const set = (key: string, v: unknown) => setValues((cur) => ({ ...cur, [key]: v }));
+
+  const columns: Column<Row>[] = [
+    ...config.columns.map((c) => ({
+      key: c.key,
+      header: t(c.headerKey),
+      render: c.render ?? ((r: Row) => String(r[c.key] ?? "")),
+    })),
+    {
+      key: "__active",
+      header: t("settings.common.active"),
+      render: (r: Row) => (
+        <RowToggle
+          checked={Boolean(r[config.activeKey ?? "is_active"])}
+          onChange={(n) => void toggleActive(r, n)}
+          rowLabel={String(r.name ?? r.label ?? r.id)}
+        />
+      ),
+    },
+    {
+      key: "__edit",
+      header: "",
+      render: (r: Row) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          title={t("settings.common.edit")}
+          icon={<Icon name="settings" />}
+          onClick={() => openForm(r)}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <div className="settings-page">
+      <PageHeader
+        title={t(config.titleKey)}
+        breadcrumbs={[t(config.breadcrumbKey)]}
+        actions={
+          <Button
+            variant="primary"
+            icon={<Icon name="plus" />}
+            disabled={Boolean(blocked)}
+            onClick={() => openForm(null)}
+          >
+            {t(config.addKey)}
+          </Button>
+        }
+      />
+      {config.scope === "workspace" ? (
+        <WorkspacePicker
+          workspaces={activeWorkspaces}
+          value={workspaceId}
+          onChange={setWorkspaceId}
+        />
+      ) : null}
+      {blocked ? <p className="settings-note">{t(blocked)}</p> : null}
+      {error || workspaces.error ? (
+        <p role="alert" className="settings-error">
+          {error ?? workspaces.error}
+        </p>
+      ) : null}
+      {problem && !open ? (
+        <p role="alert" className="settings-error">
+          {problem}
+        </p>
+      ) : null}
+      <Card flush>
+        <div className="settings-table">
+          <DataTable
+            columns={columns}
+            rows={rows}
+            dense
+            empty={loading ? t("settings.common.loading") : t(config.emptyKey)}
+          />
+        </div>
+      </Card>
+
+      <Dialog
+        open={open}
+        title={t(editing ? "settings.common.editTitle" : "settings.common.addTitle")}
+        onClose={() => setOpen(false)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(false)}>
+              {t("settings.common.cancel")}
+            </Button>
+            <Button variant="primary" disabled={busy} onClick={() => void save()}>
+              {t("settings.common.save")}
+            </Button>
+          </>
+        }
+      >
+        <form
+          className="settings-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          {config.fields
+            .filter((f) => !f.showIf || f.showIf(values))
+            .map((f) => {
+              const label = t(f.labelKey);
+              const hint = f.hintKey ? t(f.hintKey) : undefined;
+              const locked = Boolean(editing && f.lockedOnEdit);
+              if (f.kind === "toggle")
+                return (
+                  <Toggle
+                    key={f.key}
+                    label={label}
+                    hint={hint}
+                    checked={Boolean(values[f.key])}
+                    disabled={locked}
+                    onChange={(n) => set(f.key, n)}
+                  />
+                );
+              if (f.kind === "select")
+                return (
+                  <Field
+                    key={f.key}
+                    id={`f-${f.key}`}
+                    label={label}
+                    hint={hint}
+                    required={f.required}
+                  >
+                    <Select
+                      id={`f-${f.key}`}
+                      value={String(values[f.key] ?? "")}
+                      disabled={locked}
+                      onChange={(e) => set(f.key, e.target.value)}
+                      options={f.optionsFrom ? (dyn[f.key] ?? []) : (f.options ?? [])}
+                    />
+                  </Field>
+                );
+              if (f.kind === "longtext" || f.kind === "lines")
+                return (
+                  <Field
+                    key={f.key}
+                    id={`f-${f.key}`}
+                    label={label}
+                    hint={hint}
+                    required={f.required}
+                  >
+                    <textarea
+                      id={`f-${f.key}`}
+                      className="settings-textarea"
+                      value={String(values[f.key] ?? "")}
+                      maxLength={f.maxLength}
+                      onChange={(e) => set(f.key, e.target.value)}
+                    />
+                  </Field>
+                );
+              return (
+                <Field
+                  key={f.key}
+                  id={`f-${f.key}`}
+                  label={label}
+                  hint={hint}
+                  required={f.required}
+                >
+                  <Input
+                    id={`f-${f.key}`}
+                    type={f.kind === "tel" ? "tel" : "text"}
+                    inputMode={f.kind === "tel" ? "numeric" : undefined}
+                    value={String(values[f.key] ?? "")}
+                    maxLength={f.maxLength}
+                    disabled={locked}
+                    onChange={(e) => set(f.key, e.target.value)}
+                  />
+                </Field>
+              );
+            })}
+          {config.links ? (
+            <Field id="ls-1" label={t(config.links.labelKey)}>
+              <ToggleList
+                items={activeBranches.map((b) => ({
+                  id: b.id,
+                  label: b.name,
+                  checked: Boolean(branchOn[b.id]),
+                }))}
+                onChange={(id, n) => setBranchOn((cur) => ({ ...cur, [id]: n }))}
+              />
+            </Field>
+          ) : null}
+          {problem ? (
+            <p role="alert" className="settings-error">
+              {problem}
+            </p>
+          ) : null}
+        </form>
+      </Dialog>
+    </div>
+  );
+}
+
+export { linesToArray };

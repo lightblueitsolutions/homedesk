@@ -11,7 +11,15 @@ import "./shell.css";
  * The delivery module's frame: phone-first, one column, no left menu and no clock.
  * `bottom` is the single main action, pinned where a thumb reaches it.
  */
-export function FieldShell({ children, bottom }: { children: ReactNode; bottom?: ReactNode }) {
+export function FieldShell({
+  children,
+  bottom,
+  account,
+}: {
+  children: ReactNode;
+  bottom?: ReactNode;
+  account?: ReactNode;
+}) {
   return (
     <div className="field">
       <UpdateBanner />
@@ -22,7 +30,10 @@ export function FieldShell({ children, bottom }: { children: ReactNode; bottom?:
           width={32}
           height={32}
         />
-        <RefreshButton />
+        <span className="field-top__end">
+          <RefreshButton />
+          {account}
+        </span>
       </header>
       <main id="main" className="field-content">
         {children}

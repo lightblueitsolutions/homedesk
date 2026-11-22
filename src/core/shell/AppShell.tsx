@@ -25,9 +25,11 @@ export function searchHref(query: string): string | null {
 export function AppShell({
   children,
   labelVars,
+  account,
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
+  account?: ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -132,6 +134,7 @@ export function AppShell({
           <div className="app-topbar__end">
             <Clock />
             <RefreshButton />
+            {account}
           </div>
         </header>
         <main id="main" className="app-content">

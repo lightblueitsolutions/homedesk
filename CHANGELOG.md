@@ -1,5 +1,12 @@
 # Change log
 
+## P1-M2 Settings (in progress)
+
+Added
+
+- Settings screens: workspaces (with the Pending leads and Verification switches), stages (any number between New and Completed), custom fields, Quick Entry buttons, transport options, vehicles, external drivers and message templates. No tick-boxes, no sideways scroll at any checked width. Waiting for Tier C approval (TC-P1M2-11 to 13). The screens now work on the real database as the signed-in person.
+- Database: default stages and messages for new workspaces, default transport options for new companies, 56 more database tests, including fixes from the independent review.
+
 ## P1-M2 Customers (in progress)
 
 Added
@@ -18,3 +25,8 @@ Added
 - Automatic checks on every change: types, lint, tests, tick-box ban, sideways-scroll test at phone and desktop widths, accessibility.
 - Core records for every company (settings, branches, workspaces, roles, staff, activity log, notifications), with each company's data kept apart by the database itself. Every company has a 10-digit organisation ID. Waiting for Tier C approval (TC-P1M1-01 to 05).
 - Database checks on every change: 819 tests of structure, company separation, permissions, rules and security review fixes.
+- Sign-in: username and password, with an email code when the company asks for one, or an email code alone. Phone-first screens that never scroll sideways. Accounts lock after 5 wrong passwords; an internet address with 20 failures in 15 minutes is blocked for 15 minutes. Waiting for Tier C approval (TC-P1M1-06 to 12).
+- Set-up and password reset links (24 hours, single use), idle sign-out with a one-minute warning, sign out, sign out of all devices, unblock, disable and re-enable, My profile.
+- Sign-in codes are emailed through Resend once its key is added in Vercel (docs/email-setup.md). Until then nothing is sent.
+- Super admin: its own sign-in (always with an email code), the list of companies with their organisation IDs, and each company's settings and staff sign-ins.
+- Browser checks now sign in for real, and new route checks prove each company sees none of the other's rows and each role can use only its own account actions.

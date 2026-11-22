@@ -1,0 +1,184 @@
+"use client";
+
+import { useState } from "react";
+import { Button, Dialog, Field, Input } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { errorKey, postJson } from "./post";
+import "./auth.css";
+
+export interface StaffRowFacts {
+  id: string;
+  fullName: string;
+  status: "active" | "locked" | "disabled";
+  hasSignIn: boolean;
+  mobile?: string;
+}
+
+type Action = "unblock" | "disable" | "reenable" | "sign-out-everywhere" | "link";
+
+/**
+ * The account actions for one staff member, as the signed-in person is allowed to use them.
+ * The server and the database check every action again; showing a button is not permission.
+ */
+export function StaffAccessActions({
+  staff,
+  allowed,
+  phoneCountryCode,
+}: {
+  staff: StaffRowFacts;
+  allowed: Action[];
+  phoneCountryCode: string;
+}) {
+  const [open, setOpen] = useState<Action | null>(null);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState<{ url: string; mobile?: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const show = (a: Action) =>
+    allowed.includes(a) &&
+    ((a === "unblock" && staff.status === "locked") ||
+      (a === "disable" && staff.status !== "disabled") ||
+      (a === "reenable" && staff.status === "disabled") ||
+      (a === "sign-out-everywhere" && staff.hasSignIn && staff.status !== "disabled") ||
+      (a === "link" && staff.status !== "disabled"));
+
+  async function run(a: Action) {
+    setBusy(true);
+    setError(null);
+    const res = await postJson(
+      `/api/access/staff/${staff.id}/${a}`,
+      a === "disable" || a === "reenable" ? { reason } : {},
+    );
+    setBusy(false);
+    if (!res.ok) {
+      setError(t(`access.actions.errors.${errorKey(res.data)}`));
+      return;
+    }
+    if (a === "link" && typeof res.data.url === "string") {
+      setLink({
+        url: res.data.url,
+        mobile: typeof res.data.mobile === "string" ? res.data.mobile : undefined,
+      });
+      setOpen(null);
+      return;
+    }
+    setOpen(null);
+    window.location.reload();
+  }
+
+  const confirmText: Partial<Record<Action, string>> = {
+    disable: t("access.actions.confirmDisable", { name: staff.fullName }),
+    reenable: t("access.actions.confirmReenable", { name: staff.fullName }),
+    "sign-out-everywhere": t("access.actions.confirmSignOut", { name: staff.fullName }),
+  };
+  const labels: Record<Action, string> = {
+    unblock: t("access.actions.unblock"),
+    disable: t("access.actions.disable"),
+    reenable: t("access.actions.reenable"),
+    "sign-out-everywhere": t("access.actions.signOutEverywhere"),
+    link: staff.hasSignIn ? t("access.actions.issueLink") : t("access.actions.issueSetupLink"),
+  };
+  const order: Action[] = ["unblock", "link", "sign-out-everywhere", "disable", "reenable"];
+  const waHref = link?.mobile
+    ? `https://wa.me/${(phoneCountryCode + link.mobile).replace(/\D/g, "")}?text=${encodeURIComponent(
+        t("access.actions.whatsAppText", { name: staff.fullName, url: link.url }),
+      )}`
+    : undefined;
+
+  return (
+    <div className="access-actions">
+      {order.filter(show).map((a) => (
+        <Button
+          key={a}
+          size="sm"
+          variant={a === "disable" ? "danger" : "secondary"}
+          onClick={() => {
+            setReason("");
+            setError(null);
+            if (a === "unblock" || a === "link") void run(a);
+            else setOpen(a);
+          }}
+        >
+          {labels[a]}
+        </Button>
+      ))}
+      {error && !open ? (
+        <span className="access-actions__error" role="alert">
+          {error}
+        </span>
+      ) : null}
+
+      <Dialog
+        open={open !== null}
+        title={open ? labels[open] : ""}
+        description={open ? confirmText[open] : undefined}
+        onClose={() => setOpen(null)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setOpen(null)}>
+              {t("access.actions.cancel")}
+            </Button>
+            <Button
+              variant={open === "disable" ? "danger" : "primary"}
+              disabled={
+                busy || ((open === "disable" || open === "reenable") && reason.trim().length < 3)
+              }
+              onClick={() => open && void run(open)}
+            >
+              {t("access.actions.confirm")}
+            </Button>
+          </>
+        }
+      >
+        {open === "disable" || open === "reenable" ? (
+          <Field
+            label={t("access.actions.reason")}
+            hint={t("access.actions.reasonHint")}
+            id={`reason-${staff.id}`}
+          >
+            <Input
+              id={`reason-${staff.id}`}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={500}
+            />
+          </Field>
+        ) : null}
+        {error ? <p role="alert">{error}</p> : null}
+      </Dialog>
+
+      <Dialog
+        open={link !== null}
+        title={labels.link}
+        description={t("access.actions.linkReady")}
+        onClose={() => setLink(null)}
+        footer={
+          <>
+            {waHref ? (
+              <a
+                className="access-actions__wa"
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("access.actions.sendWhatsApp")}
+              </a>
+            ) : null}
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (link) void navigator.clipboard?.writeText(link.url).then(() => setCopied(true));
+              }}
+            >
+              {copied ? t("access.actions.copied") : t("access.actions.copy")}
+            </Button>
+          </>
+        }
+      >
+        <Input readOnly value={link?.url ?? ""} mono aria-label={t("access.actions.copy")} />
+      </Dialog>
+    </div>
+  );
+}
