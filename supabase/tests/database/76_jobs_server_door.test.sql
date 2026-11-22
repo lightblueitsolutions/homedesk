@@ -17,7 +17,7 @@ begin
   return 'ok';
 exception when others then
   get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;
-  return coalesce(nullif(v_hint, ''), v_state);
+  return case when v_hint ~ '^[a-z_]+(,[a-z_]+)*$' then v_hint else v_state end;
 end;
 $$;
 
