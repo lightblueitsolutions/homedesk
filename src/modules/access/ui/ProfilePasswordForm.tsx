@@ -10,6 +10,7 @@ import "./auth.css";
 
 /** Shown in My profile only when the tenant lets staff change their own password. */
 export function ProfilePasswordForm() {
+  const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -17,12 +18,14 @@ export function ProfilePasswordForm() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!current) return setMsg({ ok: false, text: t("access.profile.errors.wrong_current") });
     const problem = passwordProblem(password);
     if (problem) return setMsg({ ok: false, text: t(`access.link.errors.${problem}`) });
     if (password !== again) return setMsg({ ok: false, text: t("access.link.errors.mismatch") });
     setBusy(true);
-    const res = await postJson("/api/me/password", { password });
+    const res = await postJson("/api/me/password", { currentPassword: current, password });
     setBusy(false);
+    setCurrent("");
     setPassword("");
     setAgain("");
     setMsg(
@@ -30,9 +33,7 @@ export function ProfilePasswordForm() {
         ? { ok: true, text: t("access.profile.saved") }
         : {
             ok: false,
-            text: t(
-              `access.profile.errors.${errorKey(res.data) === "forbidden" ? "forbidden" : "unavailable"}`,
-            ),
+            text: t(`access.profile.errors.${profileError(errorKey(res.data))}`),
           },
     );
   }
@@ -44,6 +45,14 @@ export function ProfilePasswordForm() {
           {msg.text}
         </p>
       ) : null}
+      <Field label={t("access.profile.currentPassword")} id="current-password">
+        <PasswordInput
+          id="current-password"
+          value={current}
+          onChange={setCurrent}
+          autoComplete="current-password"
+        />
+      </Field>
       <Field
         label={t("access.link.newPassword")}
         hint={t("access.link.passwordHint")}
@@ -71,4 +80,8 @@ export function ProfilePasswordForm() {
       </div>
     </form>
   );
+}
+
+function profileError(key: string | undefined): "forbidden" | "wrong_current" | "unavailable" {
+  return key === "forbidden" || key === "wrong_current" ? key : "unavailable";
 }

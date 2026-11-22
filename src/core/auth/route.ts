@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { deviceLabel, isSameOrigin, visitorIp } from "./request";
+import { signInAttempts } from "./throttle";
 
 /** Reply with a small JSON body. Never echoes what was sent. */
 export function reply(body: Record<string, unknown>, status = 200) {
@@ -9,15 +10,20 @@ export function reply(body: Record<string, unknown>, status = 200) {
 
 /**
  * Reads a state-changing request: refuses other websites, oversized bodies and bad JSON.
- * Returns the parsed body and the verified visitor.
+ * Returns the parsed body and the verified visitor. signInAttempt: the route checks a password or
+ * code, so the visitor's address is held to the per-minute limit first (throttle.ts).
  */
 export async function readRequest(
   request: Request,
+  options: { signInAttempt?: boolean } = {},
 ): Promise<
   | { ok: true; body: Record<string, unknown>; visitor: { ip: string | null; device: string } }
   | { ok: false; response: NextResponse }
 > {
   if (!isSameOrigin(request)) return { ok: false, response: reply({ error: "forbidden" }, 403) };
+  const ip = visitorIp(request.headers);
+  if (options.signInAttempt && !signInAttempts.allow(ip))
+    return { ok: false, response: reply({ error: "address_blocked" }, 429) };
   const text = await request.text();
   if (text.length > 4096) return { ok: false, response: reply({ error: "too_large" }, 413) };
   let body: unknown = {};
@@ -34,7 +40,7 @@ export async function readRequest(
   return {
     ok: true,
     body: body as Record<string, unknown>,
-    visitor: { ip: visitorIp(request.headers), device: deviceLabel(request.headers) },
+    visitor: { ip, device: deviceLabel(request.headers) },
   };
 }
 
