@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { t } from "@/core/i18n";
 import { sendEmail } from "./email";
 import { sessionIdOf } from "./jwt";
@@ -84,43 +85,71 @@ async function adoptSession(
   };
 }
 
-/** Username and password (then, when needed, an email code on the next screen). */
+/**
+ * Starts a Supabase Auth session for a person HomeDesk has already checked, without any password:
+ * Supabase Auth makes a one-time token for the hidden address (nothing is emailed) and the server
+ * exchanges it at once. Supabase Auth's own password for every person is random and never used, so
+ * guessing passwords against Supabase Auth directly gets nowhere (review of PR 5, B2).
+ * If the hidden address was changed outside HomeDesk, it is put back once.
+ */
+async function startAuthSession(
+  userId: string,
+  loginEmail: string,
+): Promise<{ access_token: string; refresh_token: string } | null> {
+  const admin = serverKeyClient();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data: link, error } = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email: loginEmail,
+    });
+    const tokenHash = link?.properties?.hashed_token;
+    if (!error && tokenHash && link.user?.id === userId) {
+      const { data: verified, error: verifyError } = await bareAuthClient().auth.verifyOtp({
+        type: "magiclink",
+        token_hash: tokenHash,
+      });
+      if (verifyError || !verified.session || verified.user?.id !== userId) return null;
+      return verified.session;
+    }
+    if (attempt > 0) break;
+    const { error: repairError } = await admin.auth.admin.updateUserById(userId, {
+      email: loginEmail,
+      email_confirm: true,
+    });
+    if (repairError) return null;
+  }
+  return null;
+}
+
+/**
+ * Username and password (then, when needed, an email code on the next screen). The database checks
+ * the password itself, in the same locked step that counts wrong tries.
+ */
 export async function signInWithPassword(
   portal: Portal,
   username: string,
   password: string,
   visitor: Visitor,
 ): Promise<SignInResult> {
-  const admin = serverKeyClient();
-  const { data: begin, error } = await admin.rpc("auth_begin_password_sign_in", {
+  const { data, error } = await serverKeyClient().rpc("auth_password_sign_in", {
     p_portal: portal,
     p_username: username,
+    p_password: password,
     p_ip: visitor.ip,
   });
-  if (error || !begin) return { ok: false, error: "unavailable" };
-  const step = begin as { outcome: string; user_id?: string; login_email?: string };
+  if (error || !data) return { ok: false, error: "unavailable" };
+  const step = data as { outcome: string; user_id?: string; login_email?: string };
   if (step.outcome === "address_blocked") return { ok: false, error: "address_blocked" };
-  if (step.outcome !== "proceed" || !step.user_id || !step.login_email)
+  if (step.outcome !== "ok" || !step.user_id || !step.login_email)
     return { ok: false, error: "invalid" };
 
-  const auth = bareAuthClient();
-  const { data: signedIn, error: authError } = await auth.auth.signInWithPassword({
-    email: step.login_email,
-    password,
-  });
-  const succeeded = !authError && Boolean(signedIn.session);
-  await admin.rpc("auth_finish_password_sign_in", {
-    p_user_id: step.user_id,
-    p_succeeded: succeeded,
-    p_ip: visitor.ip,
-  });
-  if (!succeeded || !signedIn.session) return { ok: false, error: "invalid" };
-
-  return adoptSession(portal, step.user_id, signedIn.session, visitor, false);
+  const session = await startAuthSession(step.user_id, step.login_email);
+  if (!session) return { ok: false, error: "unavailable" };
+  return adoptSession(portal, step.user_id, session, visitor, false);
 }
 
 /** The session id inside the signed-in person's own, verified sign-in token. */
-async function currentSessionId(): Promise<string | null> {
+export async function currentSessionId(): Promise<string | null> {
   const supabase = await userClient();
   const { data } = await supabase.auth.getClaims();
   const sid = (data?.claims as { session_id?: unknown } | undefined)?.session_id;
@@ -171,7 +200,10 @@ export async function beginCodeSignIn(
   const r = data as { outcome: string; challenge_id?: string; code?: string; email?: string };
   if (r.outcome === "address_blocked") return { ok: false, error: "address_blocked" };
   if (!r.challenge_id) return { ok: false, error: "unavailable" };
-  if (r.code && r.email) await emailCode(r.email, r.code);
+  // Sent after the reply, so the answer time is the same whether or not the username is real
+  // (review of PR 5, S1).
+  const { code: digits, email } = r;
+  if (digits && email) after(() => emailCode(email, digits).then(() => undefined));
   return { ok: true, challengeId: r.challenge_id };
 }
 
@@ -191,24 +223,9 @@ export async function finishCodeSignIn(
   const r = data as { outcome: CodeOutcome; user_id?: string; login_email?: string };
   if (r.outcome !== "ok" || !r.user_id || !r.login_email) return { ok: false, error: r.outcome };
 
-  // Supabase Auth makes a one-time sign-in token for the hidden address; nothing is emailed.
-  const { data: link, error: linkError } = await admin.auth.admin.generateLink({
-    type: "magiclink",
-    email: r.login_email,
-  });
-  const tokenHash = link?.properties?.hashed_token;
-  if (linkError || !tokenHash) return { ok: false, error: "unavailable" };
-  const { data: verified, error: verifyError } = await bareAuthClient().auth.verifyOtp({
-    type: "magiclink",
-    token_hash: tokenHash,
-  });
-  if (verifyError || !verified.session) return { ok: false, error: "unavailable" };
-  await admin.rpc("auth_finish_password_sign_in", {
-    p_user_id: r.user_id,
-    p_succeeded: true,
-    p_ip: visitor.ip,
-  });
-  return adoptSession("staff", r.user_id, verified.session, visitor, true);
+  const session = await startAuthSession(r.user_id, r.login_email);
+  if (!session) return { ok: false, error: "unavailable" };
+  return adoptSession("staff", r.user_id, session, visitor, true);
 }
 
 /** Ends the signed-in person's own session: Sign out, or the idle timer. */

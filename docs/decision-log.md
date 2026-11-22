@@ -205,6 +205,15 @@ Decision: Resend, free plan. HomeDesk uses it as soon as RESEND_API_KEY and EMAI
 Decided by: Ibrahim (via the lead, 22 Nov 2026)
 Tier: B · Affects: login, email, hosting settings · Supersedes: DL-027 (provider choice only; the interface stays)
 
+## DL-030 · 22 Nov 2026
+
+Question: How do we stop passwords being guessed straight against Supabase Auth, around HomeDesk's 5-try lock and address limit (review of PR 5, B2)?
+Decision: HomeDesk checks passwords itself. The database keeps a bcrypt hash (cost 10) of each person's password in app_auth.credentials and checks it inside the same locked step that counts wrong tries, so attempts sent at the same moment are checked one after another and never get more than 5. Supabase Auth's own password for every person is a long random value nobody knows; after HomeDesk's check, the server starts the Supabase Auth session with a one-time token for the person's hidden address (nothing is emailed). The hidden address is now 128 random bits, never the staff id. Public sign-ups are off. Set-up and reset links, own password change and provisioning all store HomeDesk's hash; none of them sets a Supabase Auth password.
+Also decided with it: account actions, own password change and the super admin's tenant settings run in one server-only database call that acts as the caller's live session and logs the visitor's verified address (S2); wrong email codes count towards the 5-in-a-row lock (N1); an IPv6 visitor's whole /64 counts as one address (N2); running the provisioning script again unlocks the super admin (N3); the visitor's address on Vercel comes only from Vercel's own headers, never cf-connecting-ip (B3).
+Known limits: the password travels from HomeDesk's server to the database as a function argument over an encrypted connection. Supabase does not log function arguments by default; before the pilot, confirm the hosted project's statement logging stays off (docs/supabase-auth-settings.md). Every sign-in now uses Supabase Auth's token check from Vercel's addresses, so its per-address limits must be raised before the pilot (same open item as before).
+Decided by: login thread, after the independent review (to be confirmed in Ibrahim's Tier C review, TC-P1M1-06 and 07)
+Tier: C · Affects: login, database, hosting settings · Supersedes: DL-022 (hidden address built from the staff id)
+
 ## DL-040 · 22 Nov 2026
 
 Question: How do stages work when Ibrahim wants as many stages as the company likes and no minimum of three, but Phase 1 section 5.8 says "exactly one New, one Completed and one Cancelled"?

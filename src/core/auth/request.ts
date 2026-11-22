@@ -3,13 +3,25 @@
 type HeaderBag = { get(name: string): string | null };
 
 /**
- * The visitor's internet address. The edge network's own client address (cf-connecting-ip) when
- * present; otherwise the last x-forwarded-for entry, which the hosting platform's proxy adds (the
- * first entries can be typed by the visitor). Same rule as the database's app.request_ip().
+ * The visitor's internet address, from headers the visitor cannot set.
+ * - On Vercel (VERCEL=1): x-vercel-forwarded-for, then x-real-ip, then x-forwarded-for. Vercel
+ *   sets all three itself and overwrites what the visitor sent (vercel.com/docs/headers/request-headers).
+ * - Elsewhere (local and CI, behind no proxy or one proxy): the last x-forwarded-for entry, the one
+ *   the nearest proxy added; the first entries can be typed by the visitor.
+ * cf-connecting-ip is never read: HomeDesk is not behind Cloudflare, so anyone could send it
+ * (review of PR 5, B3).
  */
-export function visitorIp(headers: HeaderBag): string | null {
-  const cf = headers.get("cf-connecting-ip")?.trim();
-  if (cf && isIp(cf)) return cf;
+export function visitorIp(
+  headers: HeaderBag,
+  onVercel: boolean = process.env.VERCEL === "1",
+): string | null {
+  if (onVercel) {
+    for (const name of ["x-vercel-forwarded-for", "x-real-ip", "x-forwarded-for"]) {
+      const first = headers.get(name)?.split(",")[0]?.trim();
+      if (first && isIp(first)) return first;
+    }
+    return null;
+  }
   const xff = headers.get("x-forwarded-for");
   if (xff) {
     const parts = xff
@@ -67,4 +79,20 @@ export function isSameOrigin(request: Request): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * The web address of this HomeDesk site for links sent to people: the configured address
+ * (NEXT_PUBLIC_SITE_URL) when set, otherwise the address of this request (review of PR 5, N5).
+ */
+export function siteOrigin(request: Request): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured) {
+    try {
+      return new URL(configured).origin;
+    } catch {
+      // fall through to the request's own address
+    }
+  }
+  return new URL(request.url).origin;
 }

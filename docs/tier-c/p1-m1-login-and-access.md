@@ -1,7 +1,8 @@
 # P1-M1 Tier C review cards: login and access
 
 Draft cards from the login thread, for the lead's P1-M1 review pack. Pull request: #5 (built on #3). Not merged.
-Decisions: DL-022 to DL-028. Tests: 944 database tests (125 of them for sign-in) and 79 browser and route tests, all passing.
+Decisions: DL-022 to DL-030. Tests: 986 database tests (167 of them for sign-in) and 83 browser and route tests, all passing.
+Independent review (22 Nov 2026): 3 blockers and 5 should-fix items, all fixed (DL-030); the changes are folded into the cards below and marked "Review fix".
 
 ```
 TC-P1M1-06  ·  How staff and the super admin sign in, and the demo account
@@ -14,19 +15,25 @@ method asks for it, an email code follows; a company can also choose "email
 code only". Usernames are unique across HomeDesk and can be typed in any
 case. Field staff land on their phone screens, everyone else on the home
 screen. The super admin signs in on a separate page and always needs an email
-code. Behind the scenes each person has a hidden sign-in address made from a
-random number, never from their username.
+code. Review fix: HomeDesk checks every password itself and keeps only a
+scrambled (bcrypt) copy. Supabase Auth, which runs the sessions, holds a
+random password for each person that nobody knows, and a hidden sign-in
+address made of random characters, never the username or staff number.
+Nobody can create a sign-in through Supabase's public sign-up.
 The demo account: username "demo", the Owner of Demo Healthcare. Its password
 is never written in the code or anywhere in git. A setup step reads it from a
 private setting at deploy time.
 
 What could go wrong
 - Someone guesses a sign-in address or finds out which usernames exist.
+- Someone guesses passwords straight against Supabase Auth, around HomeDesk.
 - A staff member signs in on the super admin page, or the reverse.
 - The demo account is still open when a real company starts using HomeDesk.
 How we guard against it
 - Wrong username, wrong password, locked and disabled all give the same
-  answer.
+  answer, and take the same time (review fix).
+- Supabase Auth's own password is never used, so guessing it gets nowhere,
+  and a session made there directly reads nothing (tested).
 - Each page only accepts its own kind of person. A staff sign-in is refused
   on the super admin page, and a super admin is sent away from staff screens.
 - The demo password lives only in a private setting. Tests use a different,
@@ -65,15 +72,21 @@ What could go wrong
 - One person's mistakes lock out the whole office (one shared internet
   address).
 How we guard against it
-- Each attempt is counted before the password is checked, and attempts wait
-  in line, so parallel guessing still gets only 5 tries.
+- The database checks the password while it holds the person's record, so
+  attempts sent at the same moment wait in line: 10 at once get exactly 5
+  tries (tested through the real sign-in route). Review fix: this now also
+  covers going straight to Supabase Auth, which can no longer check
+  HomeDesk passwords at all.
+- Wrong email codes count towards the same 5 (review fix).
 - The address limit counts every failure from that address, whatever the
-  username.
+  username. A phone network address (IPv6) counts its whole block as one.
+- Review fix: on Vercel the address comes only from Vercel's own headers, so
+  a visitor cannot fake it by sending a header of their own.
 - 20 failures in 15 minutes is far more than an office makes by honest
   mistakes. The block ends by itself after 15 minutes.
 
 Tested
-Database tests, including parallel attempts. Route tests lock a real account,
+Database tests. Route tests send 10 wrong passwords at once, lock a real account,
 check that a manager of another company cannot unblock it while the person's
 own manager can, and block an address after 20 failures while other
 addresses still work.
@@ -103,13 +116,16 @@ sender address in Vercel (steps in docs/email-setup.md).
 
 What could go wrong
 - Someone reads codes from the database or guesses them.
+- Someone who knows the password keeps guessing codes.
 - Until the Resend key is added, nobody can get a code. That includes the
   super admin on the live site.
 - The free plan has a daily limit. A company moving many staff to email
   codes could reach it.
 How we guard against it
 - Codes are stored scrambled. 5 tries per code, and wrong codes count against
-  the guessing address.
+  the guessing address and, review fix, towards the account's 5-in-a-row lock.
+- Review fix: a locked super admin is unlocked by running the provisioning
+  step again (docs/supabase-auth-settings.md lists the hosted settings).
 - The Resend sender switches on with two settings and off with one. If a
   send is refused, the person is told and nothing breaks.
 
@@ -144,10 +160,14 @@ Manager's link. Nobody makes a link for themselves.
 
 What could go wrong
 - An old or leaked link is used again.
+- Two people use the same link at the same moment, or it is cancelled while
+  in use.
 - A manager resets their own boss's password to take over their account.
 How we guard against it
 - Links are long random codes, stored only scrambled. They are refused once
   used, expired or replaced.
+- Review fix: the link is used up in the same database step that stores the
+  new password, so only one use can ever set a password.
 - Who may make whose link is checked on the server and again in the database.
 
 Tested
@@ -210,22 +230,30 @@ Area: Permissions
 What changes
 Unblock, Disable (with a reason), Re-enable, "Sign out of all devices" and
 password links, each for the right people only. Managers act only on staff
-of their own branches. Only the Owner acts on a Branch Manager. Only the
-super admin acts on an Owner. Nobody acts on themselves.
+of their own branches. Only the Owner acts on a Branch Manager, a copy of
+that role, or any role that can manage staff, settings or all branches
+(review fix). Only the super admin acts on an Owner or a copy of the Owner
+role. Nobody acts on themselves. Each action is logged with the visitor's
+own internet address (review fix). Changing your own password follows the
+company setting and the password rules, with no way round them.
 
 What could go wrong
 - A receptionist or driver disables a colleague.
 - A manager acts on staff of another branch or another company.
+- A manager resets the password of someone in a copied manager role and
+  takes over their account.
 How we guard against it
-- The server checks each person's permission, and the database checks again:
-  permission, company, branch, and the Owner and Branch Manager rule.
+- The server checks each person's permission, and the database checks again,
+  in one step that acts as the person's own live session: permission,
+  company, branch, and the Owner and Branch Manager rule, copies included.
 - A button that shows on screen is not a permission. The database is the
   final word.
 
 Tested
 Route tests try every action as Owner, Branch Manager, Receptionist, Cashier,
 Verifier, Field Staff and two people from the other company. Each gets
-exactly the expected answer.
+exactly the expected answer. Database tests cover copied Branch Manager and
+Owner roles and a role with All branches.
 
 Can it be undone?
 Yes, easily.
@@ -260,7 +288,7 @@ How we guard against it
   checked in every rule.
 
 Tested
-The real-token route test finds no leak in any table. All 944 database tests
+The real-token route test finds no leak in any table. All 986 database tests
 still pass with the new check.
 
 Can it be undone?
