@@ -1,0 +1,42 @@
+name: Tier C marker
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  tier-c:
+    name: Tier C marker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Tier C areas and approvals (G15)
+        id: check
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+          BASE_BRANCH: ${{ github.base_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set +e
+          node scripts/check-tier-c.mjs | tee out.txt
+          code=${PIPESTATUS[0]}
+          if grep -q "Tier C area touched" out.txt; then echo "touched=true" >> "$GITHUB_OUTPUT"; else echo "touched=false" >> "$GITHUB_OUTPUT"; fi
+          exit $code
+      - name: Label the pull request tier-c
+        if: always() && steps.check.outputs.touched == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number, labels: ['tier-c'],
+            });

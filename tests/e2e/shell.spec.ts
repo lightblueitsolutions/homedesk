@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("staff shell", () => {
+  test("desktop: left menu, ticking 12-hour clock, refresh button", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await page.goto("/");
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    const clock = page.getByRole("timer");
+    await expect(clock).toContainText(/\d{2}:\d{2}:\d{2} (AM|PM)/);
+    const first = await clock.textContent();
+    await expect.poll(async () => clock.textContent(), { timeout: 4000 }).not.toBe(first);
+    await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
+  });
+
+  test("phone: menu folds into a button and there is no clock", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/");
+    await expect(page.getByRole("timer")).toHaveCount(0);
+    const menu = page.getByRole("button", { name: "Menu" });
+    await expect(menu).toBeVisible();
+    await menu.click();
+    await expect(
+      page
+        .getByRole("link", { name: /Field work/ })
+        .or(page.getByText("Field work"))
+        .first(),
+    ).toBeVisible();
+  });
+
+  test("field screens have no clock and no left menu", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/field");
+    await expect(page.getByRole("timer")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Menu" })).toHaveCount(0);
+  });
+
+  test("a new deployment shows the update banner with a refresh button", async ({ page }) => {
+    await page.route("**/api/version", (route) =>
+      route.fulfill({
+        json: { id: "a-newer-deployment" },
+        headers: { "cache-control": "no-store" },
+      }),
+    );
+    await page.clock.install();
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
+    await page.clock.runFor(61_000);
+    const banner = page.getByRole("status");
+    await expect(banner).toContainText("A new version of HomeDesk is available.");
+    await expect(banner.getByRole("button", { name: "Refresh now" })).toBeVisible();
+  });
+
+  test("the version route names the running deployment", async ({ request }) => {
+    const res = await request.get("/api/version");
+    expect((await res.json()).id).toBeTruthy();
+    expect(res.headers()["cache-control"]).toContain("no-store");
+  });
+});

@@ -1,0 +1,48 @@
+{
+  "product": { "name": "HomeDesk" },
+  "nav": {
+    "groupWorkspace": "Workspace",
+    "groupField": "Field",
+    "home": "Home",
+    "field": "Field work",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "skipToContent": "Skip to content"
+  },
+  "topbar": {
+    "refresh": "Refresh",
+    "refreshing": "Refreshing",
+    "clock": "Current time"
+  },
+  "update": {
+    "message": "A new version of HomeDesk is available.",
+    "action": "Refresh now"
+  },
+  "home": {
+    "title": "Home",
+    "empty": "Nothing to show yet. Orders and workspaces appear here once they are set up.",
+    "breadcrumb": "Workspace"
+  },
+  "field": {
+    "title": "Field work",
+    "empty": "No jobs assigned yet. Your current and upcoming jobs appear here."
+  },
+  "components": {
+    "title": "Components",
+    "togglesTitle": "Toggle switch",
+    "toggleLabel": "Send updates to the customer",
+    "toggleHint": "One thing on or off. Label on the left, switch on the right.",
+    "listTitle": "Toggle list",
+    "listAlpha": "Reception",
+    "listBeta": "Dispatch",
+    "listGamma": "Cash desk",
+    "tableTitle": "Table with a toggle per row",
+    "colName": "Name",
+    "colRole": "Role",
+    "rowOne": "Asha",
+    "rowTwo": "Ravi",
+    "rowThree": "Meera",
+    "roleDesk": "Desk",
+    "roleField": "Field"
+  }
+}

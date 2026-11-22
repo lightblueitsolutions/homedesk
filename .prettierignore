@@ -1,0 +1,7 @@
+node_modules
+.next
+docs/design-system
+src/core/ui/ds
+public
+package-lock.json
+*.generated.ts

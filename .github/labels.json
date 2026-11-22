@@ -1,0 +1,92 @@
+[
+  {
+    "name": "tier-c",
+    "color": "b60205",
+    "description": "Touches schema, separation, login, permissions, money, destructive or compliance data. Needs Ibrahim approval before merging to main."
+  },
+  {
+    "name": "phase-1",
+    "color": "0e8a16",
+    "description": "Phase 1"
+  },
+  {
+    "name": "phase-2",
+    "color": "0e8a16",
+    "description": "Phase 2"
+  },
+  {
+    "name": "phase-3",
+    "color": "0e8a16",
+    "description": "Phase 3"
+  },
+  {
+    "name": "phase-4",
+    "color": "0e8a16",
+    "description": "Phase 4"
+  },
+  {
+    "name": "module-platform",
+    "color": "1d76db",
+    "description": "Module: platform"
+  },
+  {
+    "name": "module-access",
+    "color": "1d76db",
+    "description": "Module: access"
+  },
+  {
+    "name": "module-customers",
+    "color": "1d76db",
+    "description": "Module: customers"
+  },
+  {
+    "name": "module-jobs",
+    "color": "1d76db",
+    "description": "Module: jobs"
+  },
+  {
+    "name": "module-field",
+    "color": "1d76db",
+    "description": "Module: field"
+  },
+  {
+    "name": "module-money",
+    "color": "1d76db",
+    "description": "Module: money"
+  },
+  {
+    "name": "module-loyalty",
+    "color": "1d76db",
+    "description": "Module: loyalty"
+  },
+  {
+    "name": "module-earnings",
+    "color": "1d76db",
+    "description": "Module: earnings"
+  },
+  {
+    "name": "module-messaging",
+    "color": "1d76db",
+    "description": "Module: messaging"
+  },
+  {
+    "name": "module-leads",
+    "color": "1d76db",
+    "description": "Module: leads"
+  },
+  {
+    "name": "module-insights",
+    "color": "1d76db",
+    "description": "Module: insights"
+  },
+  {
+    "name": "blocked",
+    "color": "d93f0b",
+    "description": "Waiting on something else"
+  },
+  {
+    "name": "needs-decision",
+    "color": "fbca04",
+    "description": "Waiting on a decision from Ibrahim"
+  }
+]
