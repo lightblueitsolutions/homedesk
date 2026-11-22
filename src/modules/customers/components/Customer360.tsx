@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { FileRemovalStatus } from "./FileRemovalStatus";
 import { Badge, Button, Card, Input, PageHeader, Select, Tabs } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
@@ -171,6 +172,9 @@ export function Customer360({ id }: { id: string }) {
         <p className="cust-banner" role="status">
           {t("customers.detail.anonymised")}
         </p>
+      ) : null}
+      {c.status === "anonymised" && viewer.permissions.anonymise ? (
+        <FileRemovalStatus customerId={c.id} />
       ) : null}
       {error ? (
         <p className="cust-error" role="alert">

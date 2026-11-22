@@ -1,13 +1,20 @@
+// Server side of the customers door. Used only by the /api/customers route (acting as the signed-in
+// person, so row level security and the database rules check everything again) and by the
+// scheduled file-removal job. Never imported by the browser.
 import type { CustomersRepository } from "./repository";
 import {
   CustomersError,
   type Address,
+  type AddressInput,
   type Attachment,
   type CustomerDetail,
   type CustomerListRow,
+  type FileRemoval,
   type FlagType,
   type Note,
 } from "../types";
+import { expandShortMapLink, isShortMapLink } from "../lib/mapLink";
+import { omit } from "../lib/omit";
 
 interface DbError {
   message: string;
@@ -46,6 +53,7 @@ export interface SupabaseLike {
         opts?: { contentType?: string; upsert?: boolean },
       ): PromiseLike<Result<unknown>>;
       createSignedUrl(path: string, seconds: number): PromiseLike<Result<{ signedUrl: string }>>;
+      createSignedUploadUrl(path: string): PromiseLike<Result<{ signedUrl: string }>>;
       remove(paths: string[]): PromiseLike<Result<unknown>>;
     };
   };
@@ -62,10 +70,83 @@ function ok<T>(r: Result<T>): T {
 const BUCKET = "attachments";
 const SIGNED_LINK_SECONDS = 600;
 
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/heic": "heic",
+  "application/pdf": "pdf",
+};
+export const PHOTO_TYPES = Object.keys(EXTENSIONS);
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Deletes the queued files (of one customer, or of everyone for the scheduled job) and records
+ * each attempt. The database marks a file removed only once storage no longer has it, so a silent
+ * storage failure stays visible and is tried again (DL-053). Returns what is still waiting.
+ */
+export async function processFileRemovals(
+  client: SupabaseLike,
+  customerId: string | null,
+): Promise<FileRemoval[]> {
+  const open = async () =>
+    ok(
+      await client.rpc("open_file_removals", { p_customer_id: customerId, p_limit: 200 }),
+    ) as Array<FileRemoval & { storage_path: string }>;
+  const rows = await open();
+  if (!rows.length) return [];
+  let error: string | null = null;
+  try {
+    const r = await client.storage.from(BUCKET).remove(rows.map((x) => x.storage_path));
+    error = r.error?.message ?? null;
+  } catch (e) {
+    error = e instanceof Error ? e.message : "Storage did not answer.";
+  }
+  for (const row of rows) {
+    ok(await client.rpc("confirm_file_removal", { p_id: row.id, p_error: error }));
+  }
+  return (await open()).map((r) => omit(r, "storage_path"));
+}
+
+/** The server's extra calls, besides the shared repository ones. */
+export interface CustomersServer extends Omit<CustomersRepository, "addPhoto" | "photoUrl"> {
+  /** Adds the file record first, then returns a one-time upload link for that path only. */
+  startPhoto(
+    customerId: string,
+    file: { name: string; type: string; size: number },
+  ): Promise<{ attachment: Attachment; uploadUrl: string }>;
+  /** The upload did not finish: the record goes to the recycle bin. */
+  abandonPhoto(id: string): Promise<void>;
+  photoUrl(attachmentId: string): Promise<string | null>;
+}
+
+/**
+ * Short links are expanded on the server to the full Google Maps link (DL-060). The database
+ * reads the coordinates from that link; coordinates sent by anyone are never used (S4).
+ */
+async function cleanAddress<T extends Partial<AddressInput>>(
+  input: T,
+  expand: (link: string) => Promise<string | null>,
+): Promise<Omit<T, "latitude" | "longitude">> {
+  const rest = omit(input, "latitude", "longitude");
+  const link = typeof rest.map_link === "string" ? rest.map_link.trim() : rest.map_link;
+  if (link && isShortMapLink(link)) {
+    const full = await expand(link);
+    if (!full)
+      throw new CustomersError(
+        "This short map link could not be read. Open it in Google Maps and paste the full link instead.",
+        "22023",
+      );
+    return { ...rest, map_link: full };
+  }
+  return rest;
+}
+
 export function createSupabaseCustomersRepository(
   client: SupabaseLike,
   tenantId: string,
-): CustomersRepository {
+  expand: (link: string) => Promise<string | null> = (l) => expandShortMapLink(l),
+): CustomersServer {
   const rpc = async <T>(name: string, args: Record<string, unknown>) =>
     ok(await client.rpc(name, args)) as T;
   const update = async (table: string, id: string, patch: Record<string, unknown>) => {
@@ -131,7 +212,7 @@ export function createSupabaseCustomersRepository(
           p_alternate_phone: input.alternate_phone ?? null,
           p_gender: input.gender ?? "not_given",
           p_date_of_birth: input.date_of_birth ?? null,
-          p_address: input.address ?? null,
+          p_address: input.address ? await cleanAddress(input.address, expand) : null,
         },
       );
       const r = rows[0]!;
@@ -141,10 +222,13 @@ export function createSupabaseCustomersRepository(
       await update("customers", id, patch);
     },
     async addAddress(customerId, input) {
-      return insert<Address>("customer_addresses", { customer_id: customerId, ...input });
+      return insert<Address>("customer_addresses", {
+        customer_id: customerId,
+        ...(await cleanAddress(input, expand)),
+      });
     },
     async updateAddress(id, patch) {
-      await update("customer_addresses", id, patch);
+      await update("customer_addresses", id, await cleanAddress(patch, expand));
     },
     async deleteAddress(id, reason) {
       await update("customer_addresses", id, {
@@ -177,21 +261,35 @@ export function createSupabaseCustomersRepository(
         removed_at: new Date().toISOString(),
       });
     },
-    async addPhoto(customerId, file) {
-      const safe = file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-80) || "file";
-      const path = `${tenantId}/customers/${customerId}/${crypto.randomUUID()}-${safe}`;
-      ok(
-        await client.storage
-          .from(BUCKET)
-          .upload(path, file, { contentType: file.type, upsert: false }),
-      );
-      return insert<Attachment>("attachments", {
+    async startPhoto(customerId, file) {
+      const ext = EXTENSIONS[file.type];
+      if (!ext) throw new CustomersError("This file type cannot be added.", "22023");
+      if (!(file.size > 0 && file.size <= MAX_PHOTO_BYTES))
+        throw new CustomersError("A file can be at most 5 MB.", "22023");
+      // A random name only: the original file name never reaches the stored path (B1).
+      const path = `${tenantId}/customers/${customerId}/${crypto.randomUUID()}.${ext}`;
+      const attachment = await insert<Attachment>("attachments", {
         customer_id: customerId,
         purpose: "customer_photo",
         storage_path: path,
-        file_name: file.name.slice(0, 200),
+        file_name: file.name.trim().slice(0, 200) || "file",
         mime_type: file.type,
         size_bytes: file.size,
+      });
+      const signed = await client.storage.from(BUCKET).createSignedUploadUrl(path);
+      if (signed.error || !signed.data) {
+        await update("attachments", attachment.id, {
+          deleted_at: new Date().toISOString(),
+          delete_reason: "Upload did not finish",
+        });
+        fail(signed.error ?? { message: "Upload could not start." });
+      }
+      return { attachment, uploadUrl: signed.data.signedUrl };
+    },
+    async abandonPhoto(id) {
+      await update("attachments", id, {
+        deleted_at: new Date().toISOString(),
+        delete_reason: "Upload did not finish",
       });
     },
     async deletePhoto(id, reason) {
@@ -200,8 +298,15 @@ export function createSupabaseCustomersRepository(
         delete_reason: reason,
       });
     },
-    async photoUrl(a) {
-      if (a.erased_at) return null;
+    async photoUrl(attachmentId) {
+      const a = ok(
+        await client
+          .from("attachments")
+          .select("storage_path, erased_at, deleted_at")
+          .eq("id", attachmentId)
+          .maybeSingle(),
+      ) as { storage_path: string; erased_at: string | null; deleted_at: string | null } | null;
+      if (!a || a.erased_at) return null;
       const r = await client.storage
         .from(BUCKET)
         .createSignedUrl(a.storage_path, SIGNED_LINK_SECONDS);
@@ -235,13 +340,20 @@ export function createSupabaseCustomersRepository(
       return rpc("merge_customers", { p_keep_id: keepId, p_merge_id: mergeId, p_reason: reason });
     },
     async anonymise(id, reason, confirm) {
-      const r = await rpc<{ storage_paths: string[] }>("anonymise_customer", {
-        p_customer_id: id,
-        p_reason: reason,
-        p_confirm: confirm,
+      // The erase and the queue of files to delete are one database change. Then the files are
+      // deleted right away; anything that fails stays queued, visible and retried (DL-053).
+      await rpc("anonymise_customer", { p_customer_id: id, p_reason: reason, p_confirm: confirm });
+      await processFileRemovals(client, id);
+    },
+    async fileRemovals(customerId) {
+      const rows = await rpc<Array<FileRemoval & { storage_path?: string }>>("open_file_removals", {
+        p_customer_id: customerId,
+        p_limit: 200,
       });
-      // The records are already erased; now remove the files themselves from the bucket.
-      if (r.storage_paths.length) ok(await client.storage.from(BUCKET).remove(r.storage_paths));
+      return rows.map((r) => omit(r, "storage_path"));
+    },
+    async retryFileRemovals(customerId) {
+      return processFileRemovals(client, customerId);
     },
     async importRows(rows, dryRun) {
       return rpc("import_customers", { p_rows: rows, p_dry_run: dryRun });

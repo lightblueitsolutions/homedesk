@@ -123,7 +123,14 @@ export function precheckRow(row: ImportRow, countryCode = "+91"): string | null 
   return null;
 }
 
-const esc = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+/**
+ * One CSV cell. A cell a spreadsheet would run as a formula (starting with = + - @, a tab or a
+ * carriage return) gets a leading apostrophe, so opening the file never runs anything.
+ */
+export function esc(value: string): string {
+  const v = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+}
 
 /** The error file: the original rows that failed, with the reason in a last column. */
 export function buildErrorCsv(

@@ -271,14 +271,14 @@ Tier: C · Affects: customers and every table that links to a customer · Supers
 ## DL-052 · 22 Nov 2026
 
 Question: What customer details may the activity log hold?
-Decision: None of the personal ones. Name, mobile, other phone, date of birth, address text, map link, landmark, coordinates, note text and file names are written as [hidden]: the log shows that a field changed, not what it said. A mobile change logs both numbers masked (last four digits only). This keeps the log useful for "who changed what" while anonymising a customer really removes their details.
+Decision: None of the personal ones. Name, mobile, other phone, date of birth, address text, map link, landmark, pin code, coordinates, note text, file names and stored file paths are written as [hidden]: the log shows that a field changed, not what it said. A mobile change logs both numbers masked (last four digits only). This keeps the log useful for "who changed what" while anonymising a customer really removes their details. Free-text reasons (delete, remove, merge, removal of details) are logged as written, so the screens ask for a reason without personal details. Updated 22 Nov 2026 after the independent review: pin code added (S5).
 Decided by: Builder convention (Playbook 10.1; compliance data)
 Tier: C · Affects: activity log, customers · Supersedes: none
 
 ## DL-053 · 22 Nov 2026
 
 Question: What does "anonymise customer" remove?
-Decision: The person types REMOVE and gives a reason; it needs "Anonymise customer". The customer row stays (so jobs and money keep their history) but the name becomes "Removed" plus the company's customer label, and mobile, other phone and date of birth are emptied. Addresses, notes and photo records of that customer and of every record merged into it are erased in place (text emptied, marked erased), and the photo files themselves are deleted from storage. Jobs and money rows are not touched. It cannot be undone.
+Decision: The person types REMOVE and gives a reason; it needs "Anonymise customer". The customer row stays (so jobs and money keep their history) but the name becomes "Removed" plus the company's customer label, and mobile, other phone and date of birth are emptied. Addresses, notes and photo records of that customer and of every record merged into it are erased in place (text emptied, marked erased). Stored files are named by a random id only, never by the original file name. In the same database change, every stored file (recycled ones too) is queued for removal. HomeDesk's server then deletes the files at once, and the database marks each one removed only when storage no longer holds it. Anything not yet gone stays on the customer page with its last error and a "Try again" button, and a nightly job tries again; after 5 tries it shows as failed. Jobs and money rows are not touched. It cannot be undone. Updated 22 Nov 2026 after the independent review (B1).
 Decided by: Builder convention (Phase 1 section 5.2; Playbook 7 Tier C)
 Tier: C · Affects: customers, addresses, notes, photos, storage · Supersedes: none
 
@@ -327,14 +327,14 @@ Tier: B · Affects: first entry, quick create · Supersedes: none
 ## DL-060 · 22 Nov 2026
 
 Question: How are short Google Maps links (maps.app.goo.gl) read?
-Decision: On HomeDesk's server only, by following the redirect from an allow-list of Google hosts, without fetching the page. Any other host is refused. The browser never fetches the link.
+Decision: On HomeDesk's server only, when an address is saved: the server follows the redirect between Google Maps hosts only, without reading any page, and saves the full link. The database reads the coordinates from the link itself and never takes coordinates sent by anyone. A short link the server cannot read is refused with a clear message ("open it in Google Maps and paste the full link"). Map links on any other host are refused, on screen and in the database. Updated 22 Nov 2026 after the independent review (S4).
 Decided by: Builder convention (Playbook 10)
 Tier: B · Affects: addresses · Supersedes: none
 
 ## DL-061 · 22 Nov 2026
 
 Question: Is the full India pin code list loaded now?
-Decision: No, deferred. The seed carries a few demo pin codes; an address whose pin code has no centre simply gets no map position until it has a map link. The loader script (Tier B) is written when routes and maps need it. Short map links (maps.app.goo.gl) are expanded by a server route built in the field and tracking module (T7), once sign-in gives a session; the helper is ready in the customers module.
+Decision: No, deferred. The seed carries a few demo pin codes; an address whose pin code has no centre simply gets no map position until it has a map link. The loader script (Tier B) is written when routes and maps need it. Short map links: first handed to the field and tracking module (T7); after the independent review (S4) the customers route expands them itself when an address is saved (DL-060), so T7 only reuses that.
 Decided by: The lead (22 Nov 2026)
 Tier: B · Affects: addresses, routes · Supersedes: none
 
@@ -344,3 +344,24 @@ Question: How does the menu use the tenant's customer word, and where does the t
 Decision: The app shell takes label values from the staff layout and fills them into menu labels, so the customers group reads "Patients" for a clinic. Until sign-in supplies tenant settings, the neutral sample word is used. The top bar search box opens /search?q= (at most 100 characters).
 Decided by: The lead (22 Nov 2026)
 Tier: A · Affects: app shell, search · Supersedes: none
+
+## DL-063 · 22 Nov 2026
+
+Question: What happens to payments and other money rows when two customers are merged?
+Decision: They stay exactly as written. Money rows are append-only (Playbook 11.2 item 5), so a merge never changes them: they keep naming the record they were written for. Every other linked record (addresses, notes, flags, photos, jobs) moves to the kept record. Screens and totals for a customer follow the "merged into" link with app.customer_family_ids (the customer plus every record merged into it), so the kept customer's money history and totals are complete. The merge preview lists the money rows that stay linked. Any table carrying the core append-only guard is treated this way automatically.
+Decided by: The lead (22 Nov 2026), from the independent review (S2)
+Tier: C · Affects: merge, money module (T8), Customer 360 history · Supersedes: the "payments move" line of Phase 1 section 6.4
+
+## DL-064 · 22 Nov 2026
+
+Question: Which phone numbers does the database accept?
+Decision: The rule follows the company's phone country code (tenant setting). India (+91, the default): exactly 10 digits starting with 6, 7, 8 or 9. Other countries, until their own rule is added: 6 to 15 digits. Checked by the database for the mobile and the other phone on every way in (screens, import, direct calls), by the import, and on screen. A duplicate mobile gets a plain message without the number.
+Decided by: The lead (22 Nov 2026), from the independent review (S3, N3)
+Tier: C · Affects: customers, import · Supersedes: none
+
+## DL-065 · 22 Nov 2026
+
+Question: How do the customer screens reach the database, and how are photos uploaded?
+Decision: Through /api/customers, which checks the person's permission for the screen and then acts as the signed-in person, so row level security and the database rules check everything again (as the settings screens do). Photos: the server adds the file record first (random stored name), then gives the browser a one-time link to upload that one file straight to storage; the storage rule accepts an upload only for the uploader's own file record of an active customer. If the upload fails the record goes to the recycle bin. Spreadsheet cells that would run as formulas are prefixed with an apostrophe in every CSV HomeDesk writes.
+Decided by: The lead (22 Nov 2026), from the independent review (S6, S7, wiring)
+Tier: C · Affects: customer screens, storage, CSV files · Supersedes: none

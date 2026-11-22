@@ -7,6 +7,7 @@ import type {
   CustomerDetail,
   CustomerEdit,
   CustomerListRow,
+  FileRemoval,
   FindParams,
   FlagType,
   ImportResult,
@@ -51,6 +52,11 @@ export interface CustomersRepository {
   changeMobile(id: string, newMobile: string, reason: string): Promise<void>;
   mergePreview(keepId: string, mergeId: string): Promise<MergePreview>;
   merge(keepId: string, mergeId: string, reason: string): Promise<Record<string, number>>;
+  /** Removes personal details; the server then deletes the stored files and confirms each one. */
   anonymise(id: string, reason: string, confirm: string): Promise<void>;
+  /** Files of this customer still waiting to be deleted from storage (empty when all are gone). */
+  fileRemovals(customerId: string): Promise<FileRemoval[]>;
+  /** Tries the waiting deletions again; returns what is still waiting. */
+  retryFileRemovals(customerId: string): Promise<FileRemoval[]>;
   importRows(rows: ImportRow[], dryRun: boolean): Promise<ImportResult>;
 }

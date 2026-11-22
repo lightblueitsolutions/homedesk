@@ -29,57 +29,51 @@ export function coordsFromMapLink(link: string | null | undefined): Coords | nul
   return null;
 }
 
-/** Hosts whose short links the server may open to find the coordinates. Nothing else is fetched. */
-export const SHORT_LINK_HOSTS = ["maps.app.goo.gl", "goo.gl"] as const;
-/** Hosts a short link may redirect to. */
-export const MAP_HOSTS = [
-  "maps.google.com",
-  "www.google.com",
-  "google.com",
-  "maps.google.co.in",
-  "www.google.co.in",
-] as const;
-
-export function isShortMapLink(link: string): boolean {
-  try {
-    const u = new URL(link);
-    return u.protocol === "https:" && (SHORT_LINK_HOSTS as readonly string[]).includes(u.hostname);
-  } catch {
-    return false;
-  }
-}
+/**
+ * Google Maps links HomeDesk accepts, the same rule as the database (app.is_map_link): long links on
+ * google.<country>/maps or maps.google.<country>, and short maps.app.goo.gl / goo.gl/maps links.
+ */
+const MAP_LINK =
+  /^https?:\/\/((www\.|maps\.)?google\.[a-z]{2,3}(\.[a-z]{2})?\/maps([/?#]|$)|maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/?#]|$)|maps\.app\.goo\.gl\/|goo\.gl\/maps\/)/i;
+const SHORT_LINK = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)\//i;
 
 export function isMapLink(link: string): boolean {
-  try {
-    const u = new URL(link);
-    return (
-      (u.protocol === "https:" || u.protocol === "http:") &&
-      ([...SHORT_LINK_HOSTS, ...MAP_HOSTS] as readonly string[]).includes(u.hostname)
-    );
-  } catch {
-    return false;
-  }
+  return MAP_LINK.test(link) && !/\s/.test(link) && link.length <= 2000;
+}
+
+export function isShortMapLink(link: string): boolean {
+  return SHORT_LINK.test(link) && isMapLink(link);
 }
 
 /**
- * Server only: follows a short map link (at most 5 redirects, allow-listed hosts only, no body
- * read) and returns the coordinates of the final address, if any.
+ * Server only (DL-060): follows a short map link to the full Google Maps link it stands for, at
+ * most 5 redirects, only between Google Maps hosts, never reading a page. Returns the full link
+ * (which carries the coordinates; the database reads them from it), or null when it cannot.
+ * A link that is not short comes back as it is.
  */
 export async function expandShortMapLink(
   link: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<Coords | null> {
-  if (!isShortMapLink(link)) return coordsFromMapLink(link);
+): Promise<string | null> {
+  if (!isShortMapLink(link)) return isMapLink(link) ? link : null;
   let current = link;
   for (let i = 0; i < 5; i += 1) {
-    const res = await fetchImpl(current, { method: "HEAD", redirect: "manual" });
+    let res: Response;
+    try {
+      res = await fetchImpl(current, {
+        method: "HEAD",
+        redirect: "manual",
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch {
+      return null;
+    }
     const next = res.headers.get("location");
-    if (!next) return coordsFromMapLink(current);
-    const resolved = new URL(next, current);
-    if (!isMapLink(resolved.toString()) || resolved.protocol !== "https:") return null;
-    const coords = coordsFromMapLink(resolved.toString());
-    if (coords) return coords;
-    current = resolved.toString();
+    if (!next) return coordsFromMapLink(current) ? current : null;
+    const resolved = new URL(next, current).toString();
+    if (!resolved.startsWith("https://") || !isMapLink(resolved)) return null;
+    if (coordsFromMapLink(resolved)) return resolved;
+    current = resolved;
   }
   return null;
 }

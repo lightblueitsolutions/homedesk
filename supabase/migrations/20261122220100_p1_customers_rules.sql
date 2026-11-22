@@ -39,11 +39,64 @@ $$;
 
 comment on function app.normalise_phone(text, text) is 'National digits of a phone number, without country code or trunk 0.';
 
+-- Whether national digits form a valid phone number for a country code. India (+91, the default
+-- country of every new company): exactly 10 digits starting 6 to 9. Other countries, until their
+-- own rule is added here: 6 to 15 digits. Used by the database, the import and (same rule) the screens.
+create or replace function app.phone_is_valid(p_digits text, p_country_code text) returns boolean
+language sql immutable
+set search_path = ''
+as $$
+  select case regexp_replace(coalesce(p_country_code, '+91'), '[^0-9]', '', 'g')
+    when '91' then coalesce(p_digits, '') ~ '^[6-9][0-9]{9}$'
+    else coalesce(p_digits, '') ~ '^[0-9]{6,15}$'
+  end
+$$;
+
+comment on function app.phone_is_valid(text, text) is
+  'True when national digits are a valid phone number for the country code (India: 10 digits, 6 to 9 first).';
+
+-- The country rule in words, for error messages.
+create or replace function app.phone_rule_text(p_country_code text) returns text
+language sql immutable
+set search_path = ''
+as $$
+  select case regexp_replace(coalesce(p_country_code, '+91'), '[^0-9]', '', 'g')
+    when '91' then 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.'
+    else 'Enter a phone number of 6 to 15 digits.'
+  end
+$$;
+
+-- Map links HomeDesk reads: Google Maps on its own hosts (long links and the short
+-- maps.app.goo.gl / goo.gl/maps links, which the server expands before saving). Any other host is
+-- refused, so a link cannot point people somewhere else.
+create or replace function app.is_map_link(p_link text) returns boolean
+language sql immutable
+set search_path = ''
+as $$
+  select coalesce(p_link, '') ~* '^https?://((www\.|maps\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/?#]|$)|maps\.app\.goo\.gl/|goo\.gl/maps/)'
+     and p_link !~ '\s'
+     and char_length(p_link) <= 2000
+$$;
+
+comment on function app.is_map_link(text) is 'True for a Google Maps link on an allowed host.';
+
 create or replace function app.tenant_phone_country_code(p_tenant_id uuid) returns text
 language sql stable security definer
 set search_path = ''
 as $$
   select ts.phone_country_code from public.tenant_settings ts where ts.tenant_id = p_tenant_id
+$$;
+
+-- Whether another customer of the tenant already has this mobile (trusted lookup; says only yes/no,
+-- which the one-per-mobile rule reveals anyway).
+create or replace function app.mobile_in_use(p_tenant_id uuid, p_mobile text, p_except_id uuid) returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.customers c
+                 where c.tenant_id = p_tenant_id and c.mobile = p_mobile and c.id is distinct from p_except_id)
+     -- A signed-in user gets an answer only about their own tenant; the server and the database's own jobs about any.
+     and (p_tenant_id = app.current_tenant_id() or (select auth.jwt() ->> 'role') is distinct from 'authenticated')
 $$;
 
 -- Status of a customer in a given tenant (null if there is no such customer in that tenant).
@@ -52,6 +105,8 @@ language sql stable security definer
 set search_path = ''
 as $$
   select c.status from public.customers c where c.tenant_id = p_tenant_id and c.id = p_customer_id
+     -- A signed-in user gets an answer only about their own tenant; the server and the database's own jobs about any.
+     and (p_tenant_id = app.current_tenant_id() or (select auth.jwt() ->> 'role') is distinct from 'authenticated')
 $$;
 
 -- Customers of the signed-in user's own jobs. Empty until the jobs module replaces this function
@@ -121,11 +176,31 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  v_cc text := app.tenant_phone_country_code(new.tenant_id);
+  v_cc text;
 begin
+  -- A row for another tenant is left to the separation rule (nothing about that tenant is looked up).
+  if app.is_untrusted() and new.tenant_id is distinct from app.current_tenant_id() then
+    return new;
+  end if;
+  v_cc := app.tenant_phone_country_code(new.tenant_id);
   new.mobile := app.normalise_phone(new.mobile, v_cc);
   new.alternate_phone := app.normalise_phone(new.alternate_phone, v_cc);
   new.name := btrim(regexp_replace(new.name, '\s+', ' ', 'g'));
+  -- Phone format follows the company's country (Playbook 10.4 item 1). Checked for every caller,
+  -- so a typo can never become a second customer.
+  if new.mobile is not null and (tg_op = 'INSERT' or new.mobile is distinct from old.mobile)
+     and not app.phone_is_valid(new.mobile, v_cc) then
+    raise exception '%', app.phone_rule_text(v_cc) using errcode = '22023';
+  end if;
+  if new.alternate_phone is not null and (tg_op = 'INSERT' or new.alternate_phone is distinct from old.alternate_phone)
+     and not app.phone_is_valid(new.alternate_phone, v_cc) then
+    raise exception 'Other phone: %', app.phone_rule_text(v_cc) using errcode = '22023';
+  end if;
+  -- One customer per mobile: say so plainly, without echoing the number back (Playbook 10.4 item 5).
+  if new.mobile is not null and (tg_op = 'INSERT' or new.mobile is distinct from old.mobile)
+     and app.mobile_in_use(new.tenant_id, new.mobile, new.id) then
+    raise exception 'This mobile number already belongs to another customer.' using errcode = '23505';
+  end if;
   return new;
 end;
 $$;
@@ -196,7 +271,9 @@ begin
       raise exception 'Erased records cannot change.' using errcode = '42501';
     end if;
   end if;
-  if p_customer_id is null then
+  -- A row for another tenant is left to the separation rule, which refuses it without saying
+  -- anything about that tenant's customer.
+  if p_customer_id is null or p_tenant_id is distinct from app.current_tenant_id() then
     return;
   end if;
   v_status := app.customer_status(p_tenant_id, p_customer_id);
@@ -221,19 +298,22 @@ declare
     or new.map_link is distinct from old.map_link
     or new.pin_code is distinct from old.pin_code
     or new.latitude is distinct from old.latitude
-    or new.longitude is distinct from old.longitude;
+    or new.longitude is distinct from old.longitude
+    or new.location_source is distinct from old.location_source;
 begin
   if new.erased_at is not null or not v_link_changed then
     return new;
   end if;
   new.map_link := nullif(btrim(new.map_link), '');
+  if new.map_link is not null and not app.is_map_link(new.map_link) then
+    raise exception 'Paste a Google Maps link (google.com/maps or maps.app.goo.gl).' using errcode = '22023';
+  end if;
+  -- Coordinates are never taken from the caller: they come from the link itself, else from the pin
+  -- code centre. A short link carries none; the server expands it to the full link before saving.
   select c.latitude, c.longitude into v_lat, v_lng from app.coords_from_map_link(new.map_link) c;
   if v_lat is not null then
     new.latitude := v_lat;
     new.longitude := v_lng;
-    new.location_source := 'map_link';
-  elsif new.map_link is not null and new.latitude is not null and new.longitude is not null then
-    -- A short link expanded by the server, which sent the coordinates it found.
     new.location_source := 'map_link';
   else
     select pc.latitude, pc.longitude into v_lat, v_lng
@@ -351,6 +431,9 @@ begin
   if new.body is distinct from old.body and not (v_is_author and v_in_window) then
     raise exception 'Only the author can edit a note, within 24 hours.' using errcode = '42501';
   end if;
+  if new.delete_reason is distinct from old.delete_reason and new.deleted_at is not distinct from old.deleted_at then
+    raise exception 'A delete reason is given only when deleting.' using errcode = '42501';
+  end if;
   if new.deleted_at is distinct from old.deleted_at then
     if not ((v_is_author and v_in_window) or app.is_owner()) then
       raise exception 'Only the author (within 24 hours) or the Owner can delete a note.' using errcode = '42501';
@@ -386,6 +469,11 @@ begin
   if tg_op = 'INSERT' then
     if new.removed_at is not null or new.removed_by is not null or new.remove_reason is not null then
       raise exception 'A new flag starts on.' using errcode = '42501';
+    end if;
+    if new.tenant_id = app.current_tenant_id() and not exists (
+         select 1 from public.flag_types ft
+         where ft.tenant_id = new.tenant_id and ft.id = new.flag_type_id and ft.is_active) then
+      raise exception 'This flag is switched off.' using errcode = '22023';
     end if;
     return new;
   end if;
@@ -435,10 +523,12 @@ begin
       raise exception 'A new file starts in use.' using errcode = '42501';
     end if;
     -- Only for the user's own tenant: a row for another tenant is refused by the separation rule.
+    -- The stored name is a random id and the type only (<tenant>/customers/<customer>/<uuid>.<ext>),
+    -- never the original file name, so nothing personal is left in a path.
     if new.tenant_id = app.current_tenant_id()
-       and (new.storage_path not like new.tenant_id::text || '/customers/' || new.customer_id::text || '/%'
-       or new.storage_path like '%..%') then
-      raise exception 'Customer files must be stored in the customer''s own folder.' using errcode = '42501';
+       and new.storage_path !~ ('^' || new.tenant_id::text || '/customers/' || new.customer_id::text
+                                || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|heic|pdf)$') then
+      raise exception 'Customer files must be stored in the customer''s own folder under a random name.' using errcode = '42501';
     end if;
     return new;
   end if;

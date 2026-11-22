@@ -1,5 +1,7 @@
+import { requireStaff } from "@/core/auth/access";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { SearchResults } from "@/modules/customers/components/SearchResults";
+import { customersViewer } from "@/modules/customers/server/viewer";
 import "@/modules/customers/components/customers.css";
 
 export const dynamic = "force-dynamic";
@@ -10,10 +12,10 @@ export default async function SearchPage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
+  const me = await requireStaff("customers.view");
   const { q } = await searchParams;
-  const devData = process.env.VERCEL_ENV !== "production";
   return (
-    <CustomersProvider devData={devData}>
+    <CustomersProvider viewer={await customersViewer(me)}>
       <SearchResults query={(q ?? "").slice(0, 100)} />
     </CustomersProvider>
   );

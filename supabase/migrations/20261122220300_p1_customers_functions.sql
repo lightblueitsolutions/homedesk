@@ -20,10 +20,21 @@ as $$
   select case when p_phone is null then null else '******' || right(p_phone, 4) end
 $$;
 
+-- Tables whose rows can never change (the activity log, and later payments and other money rows):
+-- they carry the core app.tg_refuse_change() trigger. Merge leaves their rows on the record they
+-- were written for; screens and totals follow "Merged into" through app.customer_family_ids (DL-063).
+create or replace function app.is_append_only(p_table regclass) returns boolean
+language sql stable
+set search_path = ''
+as $$
+  select exists (select 1 from pg_catalog.pg_trigger t
+                 where t.tgrelid = p_table and t.tgfoid = 'app.tg_refuse_change()'::regprocedure)
+$$;
+
 -- Every column in another table that points at a customer (composite key (tenant_id, x) ->
 -- customers (tenant_id, id)). Merge moves all of them, so tables added later by other modules
--- (jobs, payments, ...) are moved without changing this code. A table that refuses updates
--- (append-only) makes the whole merge fail and change nothing.
+-- (jobs, ...) are moved without changing this code. Append-only tables (money) are left out: their
+-- rows keep the customer they were written for (DL-063).
 create or replace function app.customer_reference_columns()
 returns table (table_name text, column_name text)
 language sql stable
@@ -41,8 +52,46 @@ as $$
     and con.conrelid <> 'public.customers'::regclass
     and n.nspname = 'public'
     and ref.attname = 'id'
+    and not app.is_append_only(con.conrelid)
   order by 1, 2
 $$;
+
+-- Append-only tables that point at customers: their rows stay put on merge.
+create or replace function app.customer_append_only_columns()
+returns table (table_name text, column_name text)
+language sql stable
+set search_path = ''
+as $$
+  select rel.relname::text, att.attname::text
+  from pg_catalog.pg_constraint con
+  join pg_catalog.pg_class rel on rel.oid = con.conrelid
+  join pg_catalog.pg_namespace n on n.oid = rel.relnamespace
+  cross join lateral unnest(con.conkey, con.confkey) as k(col, ref_col)
+  join pg_catalog.pg_attribute att on att.attrelid = con.conrelid and att.attnum = k.col
+  join pg_catalog.pg_attribute ref on ref.attrelid = con.confrelid and ref.attnum = k.ref_col
+  where con.contype = 'f'
+    and con.confrelid = 'public.customers'::regclass
+    and con.conrelid <> 'public.customers'::regclass
+    and n.nspname = 'public'
+    and ref.attname = 'id'
+    and app.is_append_only(con.conrelid)
+  order by 1, 2
+$$;
+
+-- A customer and every record merged into it. Money screens and totals use this, because money
+-- rows are never moved by a merge (DL-063).
+create or replace function app.customer_family_ids(p_tenant_id uuid, p_customer_id uuid) returns uuid[]
+language sql stable
+set search_path = ''
+as $$
+  select array_agg(c.id order by c.id = p_customer_id desc, c.id)
+  from public.customers c
+  where c.tenant_id = p_tenant_id
+    and (c.id = p_customer_id or c.merged_into_customer_id = p_customer_id)
+$$;
+
+comment on function app.customer_family_ids(uuid, uuid) is
+  'The customer and every record merged into it (merge flattens chains, so one level is enough).';
 
 -- How many records of each kind point at a customer.
 create or replace function app.customer_reference_counts(p_tenant_id uuid, p_customer_id uuid) returns jsonb
@@ -59,6 +108,28 @@ begin
       into v_count using p_tenant_id, p_customer_id;
     v_result := v_result || jsonb_build_object(v_ref.table_name,
       coalesce((v_result ->> v_ref.table_name)::bigint, 0) + v_count);
+  end loop;
+  return v_result;
+end;
+$$;
+
+-- How many append-only records (money) point at a customer: they stay where they are on merge.
+create or replace function app.customer_append_only_counts(p_tenant_id uuid, p_customer_id uuid) returns jsonb
+language plpgsql stable
+set search_path = ''
+as $$
+declare
+  v_ref    record;
+  v_count  bigint;
+  v_result jsonb := '{}';
+begin
+  for v_ref in select * from app.customer_append_only_columns() loop
+    execute format('select count(*) from public.%I where tenant_id = $1 and %I = $2', v_ref.table_name, v_ref.column_name)
+      into v_count using p_tenant_id, p_customer_id;
+    if v_count > 0 then
+      v_result := v_result || jsonb_build_object(v_ref.table_name,
+        coalesce((v_result ->> v_ref.table_name)::bigint, 0) + v_count);
+    end if;
   end loop;
   return v_result;
 end;
@@ -154,12 +225,11 @@ begin
 
   if p_address is not null and nullif(btrim(p_address ->> 'address_text'), '') is not null then
     insert into public.customer_addresses
-      (tenant_id, customer_id, label, label_text, address_text, map_link, landmark, pin_code, latitude, longitude, is_default)
+      (tenant_id, customer_id, label, label_text, address_text, map_link, landmark, pin_code, is_default)
     values
       (v_tenant, v_id, coalesce(p_address ->> 'label', 'home'), nullif(btrim(p_address ->> 'label_text'), ''),
        btrim(p_address ->> 'address_text'), nullif(btrim(p_address ->> 'map_link'), ''),
-       nullif(btrim(p_address ->> 'landmark'), ''), nullif(btrim(p_address ->> 'pin_code'), ''),
-       (p_address ->> 'latitude')::numeric, (p_address ->> 'longitude')::numeric, true);
+       nullif(btrim(p_address ->> 'landmark'), ''), nullif(btrim(p_address ->> 'pin_code'), ''), true);
   end if;
 
   customer_id := v_id;
@@ -426,7 +496,8 @@ declare
 begin
   return jsonb_build_object(
     'moves', app.customer_reference_counts(v_tenant, p_merge_id),
-    'kept_has', app.customer_reference_counts(v_tenant, p_keep_id));
+    'kept_has', app.customer_reference_counts(v_tenant, p_keep_id),
+    'stays_linked', app.customer_append_only_counts(v_tenant, p_merge_id));
 end;
 $$;
 
@@ -501,7 +572,8 @@ comment on function public.merge_customers(uuid, uuid, text) is
 -- Anonymise (Owner). Name becomes "Removed <customer label>", phone numbers and date of birth are
 -- cleared, addresses, notes and photos are erased. Jobs, money and incentive records stay.
 -- Records merged into this customer earlier are cleared too. Cannot be undone. Logged.
--- Returns the stored file paths, which the server then removes from the file bucket.
+-- Every stored file is queued in file_removals in the same change; the server deletes the files
+-- and confirm_file_removal records each one only once storage no longer has it (DL-053).
 -- ---------------------------------------------------------------------------
 
 create or replace function public.anonymise_customer(p_customer_id uuid, p_reason text, p_confirm text) returns jsonb
@@ -537,12 +609,19 @@ begin
   update public.customer_notes n set body = '', erased_at = now()
   where n.tenant_id = v_tenant and n.customer_id = any (v_ids) and n.erased_at is null;
 
+  -- Files: the record keeps no name (stored paths are a random id only), and each file is queued
+  -- for removal from storage, including files already soft-deleted to the recycle bin.
   with erased as (
     update public.attachments f set file_name = null, erased_at = now()
     where f.tenant_id = v_tenant and f.customer_id = any (v_ids) and f.erased_at is null
-    returning f.storage_path
+    returning f.id, f.customer_id, f.storage_path
+  ), queued as (
+    insert into public.file_removals (tenant_id, attachment_id, customer_id, storage_path, created_by)
+    select v_tenant, e.id, e.customer_id, e.storage_path, v_staff from erased e
+    on conflict (bucket, storage_path) do nothing
+    returning storage_path
   )
-  select coalesce(array_agg(storage_path), '{}') into v_paths from erased;
+  select coalesce(array_agg(storage_path), '{}') into v_paths from queued;
 
   update public.customers c
   set name = 'Removed ' || coalesce(v_label, 'Customer'), mobile = null, alternate_phone = null,
@@ -566,6 +645,88 @@ $$;
 
 comment on function public.anonymise_customer(uuid, text, text) is
   'Removes a customer''s personal details for good ("Anonymise customer", reason, typed REMOVE). Logged.';
+
+-- ---------------------------------------------------------------------------
+-- File removals. The server deletes each queued file from storage, then calls this. The row is
+-- marked removed only when storage really no longer holds the file; otherwise the attempt and its
+-- error are recorded (after 5 attempts the row shows as failed, and is still tried again).
+-- Signed-in users with "Anonymise customer", or the server's scheduled job (server key).
+-- ---------------------------------------------------------------------------
+
+create or replace function public.open_file_removals(p_customer_id uuid default null, p_limit integer default 100)
+returns table (id uuid, customer_id uuid, storage_path text, status text, attempts integer, last_error text,
+               last_attempt_at timestamptz)
+language plpgsql stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_tenant uuid := app.current_tenant_id();
+  -- The server's scheduled job (server key) or the database itself; never a signed-in user.
+  v_server boolean := (select auth.jwt() ->> 'role') is distinct from 'authenticated';
+begin
+  if not v_server and (v_tenant is null or not app.has_permission('customers.anonymise')) then
+    raise exception 'You cannot remove personal details.' using errcode = '42501';
+  end if;
+  return query
+    select r.id, r.customer_id, r.storage_path, r.status, r.attempts, r.last_error, r.last_attempt_at
+    from public.file_removals r
+    where r.status <> 'removed'
+      and (v_server or r.tenant_id = v_tenant)
+      and (p_customer_id is null or r.customer_id = p_customer_id
+           or r.customer_id in (select c.id from public.customers c
+                                where c.tenant_id = r.tenant_id and c.merged_into_customer_id = p_customer_id))
+    order by r.created_at, r.id
+    limit least(greatest(coalesce(p_limit, 100), 1), 500);
+end;
+$$;
+
+comment on function public.open_file_removals(uuid, integer) is
+  'Files still waiting to be deleted from storage (own tenant; every tenant for the server job).';
+
+create or replace function public.confirm_file_removal(p_id uuid, p_error text default null) returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_tenant uuid := app.current_tenant_id();
+  -- The server's scheduled job (server key) or the database itself; never a signed-in user.
+  v_server boolean := (select auth.jwt() ->> 'role') is distinct from 'authenticated';
+  v_row    public.file_removals;
+  v_left   boolean;
+begin
+  if not v_server and (v_tenant is null or not app.has_permission('customers.anonymise')) then
+    raise exception 'You cannot remove personal details.' using errcode = '42501';
+  end if;
+  select * into v_row from public.file_removals r
+  where r.id = p_id and (v_server or r.tenant_id = v_tenant)
+  for update;
+  if v_row.id is null then
+    raise exception 'Not found.' using errcode = 'P0002';
+  end if;
+  if v_row.status = 'removed' then
+    return 'removed';
+  end if;
+  select exists (select 1 from storage.objects o where o.bucket_id = v_row.bucket and o.name = v_row.storage_path)
+    into v_left;
+  if v_left then
+    update public.file_removals r
+    set attempts = r.attempts + 1, last_attempt_at = now(),
+        last_error = left(coalesce(nullif(btrim(p_error), ''), 'The file is still in storage.'), 300),
+        status = case when r.attempts + 1 >= 5 then 'failed' else 'pending' end
+    where r.id = v_row.id;
+    return case when v_row.attempts + 1 >= 5 then 'failed' else 'pending' end;
+  end if;
+  update public.file_removals r
+  set status = 'removed', removed_at = now(), attempts = r.attempts + 1, last_attempt_at = now(), last_error = null
+  where r.id = v_row.id;
+  return 'removed';
+end;
+$$;
+
+comment on function public.confirm_file_removal(uuid, text) is
+  'Records a removal attempt: removed only when storage no longer holds the file, else the error is kept.';
 
 -- Writes the one summary log line of a finished import. The rows themselves are logged by the
 -- table triggers. Callable by signed-in users with "Import customers" only.
@@ -641,8 +802,8 @@ begin
         v_name := nullif(btrim(v_row ->> 'name'), '');
         v_address := nullif(btrim(v_row ->> 'address'), '');
         v_pin := nullif(btrim(v_row ->> 'pin_code'), '');
-        if v_mobile is null or v_mobile !~ '^[0-9]{6,15}$' or (v_cc = '+91' and char_length(v_mobile) <> 10) then
-          raise exception 'Mobile is missing or not a valid number.' using errcode = 'HD001';
+        if v_mobile is null or not app.phone_is_valid(v_mobile, v_cc) then
+          raise exception 'Mobile is missing or not valid. %', app.phone_rule_text(v_cc) using errcode = 'HD001';
         end if;
         if v_mobile = any (v_seen) then
           raise exception 'This mobile appears earlier in the file.' using errcode = 'HD001';
@@ -747,6 +908,15 @@ revoke execute on function
   app.coords_from_map_link(text),
   app.check_customer_child(uuid, uuid, text, uuid, timestamptz),
   app.can_use_attachment_path(text),
+  app.can_upload_attachment_path(text),
+  app.phone_is_valid(text, text),
+  app.phone_rule_text(text),
+  app.is_map_link(text),
+  app.mobile_in_use(uuid, text, uuid),
+  app.is_append_only(regclass),
+  app.customer_append_only_columns(),
+  app.customer_append_only_counts(uuid, uuid),
+  app.customer_family_ids(uuid, uuid),
   app.mask_phone(text),
   app.customer_reference_columns(),
   app.customer_reference_counts(uuid, uuid),
@@ -774,6 +944,12 @@ grant execute on function
   app.coords_from_map_link(text),
   app.check_customer_child(uuid, uuid, text, uuid, timestamptz),
   app.can_use_attachment_path(text),
+  app.can_upload_attachment_path(text),
+  app.phone_is_valid(text, text),
+  app.phone_rule_text(text),
+  app.is_map_link(text),
+  app.mobile_in_use(uuid, text, uuid),
+  app.customer_family_ids(uuid, uuid),
   app.resolve_merged_customer(uuid, uuid),
   app.log_customer_import(integer, integer, integer)
 to authenticated;
@@ -787,7 +963,9 @@ revoke execute on function
   public.merge_customers_preview(uuid, uuid),
   public.merge_customers(uuid, uuid, text),
   public.anonymise_customer(uuid, text, text),
-  public.import_customers(jsonb, boolean)
+  public.import_customers(jsonb, boolean),
+  public.open_file_removals(uuid, integer),
+  public.confirm_file_removal(uuid, text)
 from public, anon;
 
 grant execute on function
@@ -798,5 +976,7 @@ grant execute on function
   public.merge_customers_preview(uuid, uuid),
   public.merge_customers(uuid, uuid, text),
   public.anonymise_customer(uuid, text, text),
-  public.import_customers(jsonb, boolean)
+  public.import_customers(jsonb, boolean),
+  public.open_file_removals(uuid, integer),
+  public.confirm_file_removal(uuid, text)
 to authenticated, service_role;

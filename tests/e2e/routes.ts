@@ -37,11 +37,11 @@ export const routes: RouteEntry[] = [
   { path: "/settings/external-drivers", kind: "staff", as: "staff" },
   { path: "/settings/message-templates", kind: "staff", as: "owner" },
   { path: "/settings/payment-modes", kind: "staff", as: "staff" },
-  { path: "/customers", kind: "staff", as: "staff" },
-  { path: "/customers/c0000000-0000-4000-8000-000000000001", kind: "staff", as: "staff" },
-  { path: "/customers/import", kind: "staff", as: "staff" },
-  { path: "/customers/flags", kind: "staff", as: "staff" },
-  { path: "/search?q=sample", kind: "staff", as: "staff" },
+  { path: "/customers", kind: "staff", as: "owner" },
+  { path: "/customers/d1d00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },
+  { path: "/customers/import", kind: "staff", as: "owner" },
+  { path: "/customers/flags", kind: "staff", as: "owner" },
+  { path: "/search?q=98111", kind: "staff", as: "owner" },
 ];
 
 const range = (from: number, to: number, step: number) =>

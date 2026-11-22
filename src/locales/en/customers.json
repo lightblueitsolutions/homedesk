@@ -1,5 +1,4 @@
 {
-  "unavailable": "The {pluralLower} list is not connected yet. It appears here once sign-in is connected.",
   "nav": {
     "group": "{plural}",
     "directory": "Directory",
@@ -22,7 +21,12 @@
   "errors": {
     "notAllowed": "You do not have permission for this.",
     "notFound": "{label} not found.",
-    "generic": "Something went wrong. Please try again."
+    "generic": "Something went wrong. Please try again.",
+    "network": "Could not reach HomeDesk. Check the connection and try again.",
+    "signedOut": "You were signed out. Sign in again.",
+    "duplicate": "This mobile number is already in use.",
+    "save": "This could not be saved. Please try again.",
+    "upload": "The file could not be uploaded. Please try again."
   },
   "fields": {
     "mobile": "Mobile",
@@ -133,7 +137,7 @@
     "errors": {
       "text": "Enter the address.",
       "pin": "Enter a 6-digit pin code.",
-      "link": "Paste the full link, starting with https://"
+      "link": "Paste a Google Maps link (google.com/maps or maps.app.goo.gl)."
     }
   },
   "detail": {
@@ -303,5 +307,12 @@
     "title": "Search: {query}",
     "customers": "{plural}",
     "none": "Nothing found."
+  },
+  "removals": {
+    "waiting": "{n} stored file(s) are still waiting to be deleted. They are tried again every night.",
+    "failed": "{n} stored file(s) could not be deleted after several tries. Try again, or tell support.",
+    "lastError": "Last try: {error}",
+    "retry": "Try again now",
+    "trying": "Trying…"
   }
 }
