@@ -1,0 +1,50 @@
+<!-- @dsCard group="Data" height=170 -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: var(--surface-page); }
+  body { padding: var(--space-5); }
+  #root { max-width: 920px; }
+  .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: var(--space-4); }
+  .eyebrow { text-transform: uppercase; color: var(--ink-muted); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+</style>
+</head>
+<body>
+<div id="root" class="hd-root"></div>
+<script>
+(function () {
+  var h = React.createElement;
+  var HD = window.HomeDesk;
+  var I = function (n, s) { return h(HD.Icon, { name: n, size: s || 16 }); };
+  function Demo() {
+    return h("div", { className: "col" },
+      h("div", { className: "col", style: { gap: "var(--space-2)" } },
+        h("span", { className: "eyebrow" }, "Order stages"),
+        h("div", { className: "row" },
+          h(HD.Badge, { tone: "warn", glyph: I("clock", 12) }, "Pending"),
+          h(HD.Badge, { tone: "info", glyph: I("truck", 12) }, "Out for delivery"),
+          h(HD.Badge, { tone: "brand", glyph: I("check", 12) }, "Completed"),
+          h(HD.Badge, { tone: "neutral" }, "Cancelled")
+        )
+      ),
+      h("div", { className: "col", style: { gap: "var(--space-2)" } },
+        h("span", { className: "eyebrow" }, "Payment"),
+        h("div", { className: "row" },
+          h(HD.Badge, { tone: "brand", glyph: I("check", 12) }, "Paid in full"),
+          h(HD.Badge, { tone: "warn", glyph: I("wallet", 12) }, "Advance only"),
+          h(HD.Badge, { tone: "danger", glyph: I("alert", 12) }, "Outstanding ₹ 420"),
+          h(HD.Count, null, "34")
+        )
+      )
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Demo));
+})();
+</script>
+</body>
+</html>

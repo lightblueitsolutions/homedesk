@@ -1,0 +1,45 @@
+<!-- @dsCard group="Data" height=330 subtitle="A pharmacy-delivery tenant. The component renders whatever stages the tenant configured." -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: var(--surface-page); }
+  body { padding: var(--space-5); }
+  #root { max-width: 920px; }
+  .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: var(--space-4); }
+  .eyebrow { text-transform: uppercase; color: var(--ink-muted); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+</style>
+</head>
+<body>
+<div id="root" class="hd-root"></div>
+<script>
+(function () {
+  var h = React.createElement;
+  var HD = window.HomeDesk;
+  var I = function (n, s) { return h(HD.Icon, { name: n, size: s || 16 }); };
+  var stages = [
+    { id: "1", label: "Order received", state: "done", meta: "09:12" },
+    { id: "2", label: "Packed", state: "done", meta: "10:04" },
+    { id: "3", label: "Out for delivery", state: "current", meta: "since 10:40" },
+    { id: "4", label: "Delivered", state: "todo" },
+    { id: "5", label: "Cash handed over", state: "todo" }
+  ];
+  function Demo() {
+    return h("div", { className: "col" },
+      h("span", { className: "eyebrow" }, "Horizontal · order detail header"),
+      h(HD.StageTrack, { stages: stages }),
+      h("span", { className: "eyebrow" }, "Vertical · side panel and driver phone view"),
+      h("div", { style: { maxWidth: "280px" } },
+        h(HD.StageTrack, { stages: stages.slice(0, 3), orientation: "vertical" })
+      )
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Demo));
+})();
+</script>
+</body>
+</html>

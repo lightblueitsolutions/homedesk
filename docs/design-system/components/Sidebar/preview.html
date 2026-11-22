@@ -1,0 +1,107 @@
+<!-- @dsCard group="Navigation" height=600 subtitle="Expanded and collapsed, with live group, sub-item and filter behaviour" -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { height: 100%; margin: 0; background: var(--surface-page); }
+  #root { height: 100%; }
+  .demo { display: flex; height: 100%; gap: var(--space-4); padding: var(--space-4); }
+  .demo__rail { flex: none; height: 100%; border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; display: flex; }
+  .demo__notes { flex: 1 1 auto; min-width: 0; padding: var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+  .demo__notes h4 { margin: 0 0 var(--space-3); font-size: 16px; line-height: 22px; font-weight: 700; color: var(--ink); }
+  .demo__notes ul { margin: 0; padding-left: var(--space-5); color: var(--ink-secondary); font-size: 13px; line-height: 20px; }
+  .demo__notes li + li { margin-top: var(--space-1\.5); }
+  .demo__notes code { font-family: var(--font-mono); font-size: 12px; color: var(--brand-strong); }
+</style>
+</head>
+<body>
+<div id="root" class="hd-root"></div>
+<script>
+(function () {
+  var h = React.createElement;
+  var HD = window.HomeDesk;
+  var I = function (n, s) { return h(HD.Icon, { name: n, size: s || 20 }); };
+  var mark = h("img", { src: "../../assets/Logos/homedesk-mark.svg", alt: "", width: 28, height: 28 });
+  var wordmark = h("img", { src: "../../assets/Logos/homedesk-wordmark-reversed.svg", alt: "HomeDesk" });
+
+  var groups = [
+    { id: "work", label: "Workspace", items: [
+      { id: "dash", label: "Dashboard", icon: I("grid") },
+      { id: "reception", label: "Reception", icon: I("receipt"), count: 12 },
+      { id: "jobs", label: "Jobs", icon: I("orders"), count: 34, items: [
+        { id: "jobs-all", label: "All jobs" },
+        { id: "jobs-advance", label: "Awaiting advance" },
+        { id: "jobs-unpaid", label: "Unpaid", count: 6, alert: true }
+      ] }
+    ] },
+    { id: "dept", label: "Departments", items: [
+      { id: "plumbing", label: "Plumbing", icon: I("wrench") },
+      { id: "electrical", label: "Electrical", icon: I("bolt"), count: 9 },
+      { id: "appliance", label: "Appliance repair", icon: I("package") },
+      { id: "cleaning", label: "Deep cleaning", icon: I("broom"), count: 8 },
+      { id: "pest", label: "Pest control", icon: I("spark") }
+    ] },
+    { id: "field", label: "Field", items: [
+      { id: "dispatch", label: "Dispatch board", icon: I("truck"), count: 5 },
+      { id: "techs", label: "Technicians", icon: I("users") },
+      { id: "zones", label: "Zones", icon: I("pin") }
+    ] },
+    { id: "money", label: "Money", defaultOpen: false, items: [
+      { id: "payments", label: "Payments", icon: I("wallet") },
+      { id: "handover", label: "Cash handover", icon: I("clock"), count: 2, alert: true },
+      { id: "incentives", label: "Incentives", icon: I("spark") }
+    ] },
+    { id: "insight", label: "Insight", items: [
+      { id: "reports", label: "Reports", icon: I("chart") }
+    ] }
+  ];
+  var footerItems = [{ id: "settings", label: "Settings", icon: I("settings") }];
+
+  function Demo() {
+    var active = React.useState("jobs-unpaid");
+    return h("div", { className: "demo" },
+      h("div", { className: "demo__rail" },
+        h(HD.Sidebar, {
+          product: { name: "HomeDesk", mark: mark, wordmark: wordmark },
+          branch: { label: "Branch", name: "Anna Nagar · AN-01" },
+          groups: groups,
+          activeId: active[0],
+          defaultOpenItems: ["jobs"],
+          onNavigate: function (id) { active[1](id); },
+          footerItems: footerItems,
+          user: { name: "R. Prasad", role: "Branch manager", initials: "RP" }
+        })
+      ),
+      h("div", { className: "demo__rail" },
+        h(HD.Sidebar, {
+          product: { name: "HomeDesk", mark: mark, wordmark: wordmark },
+          branch: { label: "Branch", name: "Anna Nagar · AN-01" },
+          groups: groups,
+          activeId: active[0],
+          collapsed: true,
+          searchable: false,
+          footerItems: footerItems,
+          user: { name: "R. Prasad", role: "Branch manager", initials: "RP" }
+        })
+      ),
+      h("div", { className: "demo__notes" },
+        h("h4", null, "What the rail does"),
+        h("ul", null,
+          h("li", null, "Departments are the tenant's own trades — ", h("code", null, "Plumbing"), " here, ", h("code", null, "Kitchen 1"), " for a restaurant, ", h("code", null, "Pickup"), " for a laundry, ", h("code", null, "Dispatch"), " for a pharmacy chain. Nothing in the rail is hard-coded to an industry."),
+          h("li", null, "Type in ", h("code", null, "Jump to…"), " — items filter live, sub-items included."),
+          h("li", null, "Click a group heading to fold it. ", h("code", null, "Money"), " starts folded."),
+          h("li", null, "Click ", h("code", null, "Jobs"), " to open its one level of children."),
+          h("li", null, "The active item carries a ", h("code", null, "brand"), " bar, a filled ground and a 650-weight label — three signals, never colour alone."),
+          h("li", null, "Counts sit right; ", h("code", null, "alert"), " counts turn ", h("code", null, "danger"), "."),
+          h("li", null, "Collapse with the top-right control. Labels become tooltips, counts become corner pills, widths come from ", h("code", null, "--rail-width"), " and ", h("code", null, "--rail-collapsed"), "."),
+          h("li", null, "Tab through it: every row is a real button and the ring is ", h("code", null, "focus-rail"), ".")
+        )
+      )
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Demo));
+})();
+</script>
+</body>
+</html>

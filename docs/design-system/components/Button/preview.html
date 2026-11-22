@@ -1,0 +1,58 @@
+<!-- @dsCard group="Actions" height=280 -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: var(--surface-page); }
+  body { padding: var(--space-5); }
+  #root { max-width: 920px; }
+  .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: var(--space-4); }
+  .eyebrow { text-transform: uppercase; color: var(--ink-muted); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+</style>
+</head>
+<body>
+<div id="root" class="hd-root"></div>
+<script>
+(function () {
+  var h = React.createElement;
+  var HD = window.HomeDesk;
+  var I = function (n, s) { return h(HD.Icon, { name: n, size: s || 16 }); };
+  function Demo() {
+    return h("div", { className: "col" },
+      h("div", { className: "col", style: { gap: "var(--space-2)" } },
+        h("span", { className: "eyebrow" }, "Variants · size md"),
+        h("div", { className: "row" },
+          h(HD.Button, { variant: "primary", icon: I("plus") }, "New order"),
+          h(HD.Button, { variant: "secondary", icon: I("filter") }, "Filter"),
+          h(HD.Button, { variant: "ghost" }, "Clear"),
+          h(HD.Button, { variant: "danger", icon: I("x") }, "Cancel order"),
+          h(HD.Button, { variant: "secondary", disabled: true }, "Locked")
+        )
+      ),
+      h("div", { className: "col", style: { gap: "var(--space-2)" } },
+        h("span", { className: "eyebrow" }, "Sizes · sm 32, md 36, lg 44"),
+        h("div", { className: "row" },
+          h(HD.Button, { size: "sm", variant: "secondary" }, "Dense toolbar"),
+          h(HD.Button, { size: "md", variant: "secondary" }, "Default"),
+          h(HD.Button, { size: "lg", variant: "primary" }, "Collect payment")
+        )
+      ),
+      h("div", { className: "col", style: { gap: "var(--space-2)" } },
+        h("span", { className: "eyebrow" }, "Icon only · title is the accessible name"),
+        h("div", { className: "row" },
+          h(HD.Button, { variant: "secondary", icon: I("more"), title: "More actions" }),
+          h(HD.Button, { variant: "secondary", size: "sm", icon: I("receipt"), title: "Print receipt" }),
+          h(HD.Button, { variant: "ghost", icon: I("bell"), title: "Notifications" })
+        )
+      )
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Demo));
+})();
+</script>
+</body>
+</html>

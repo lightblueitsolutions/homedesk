@@ -1,0 +1,35 @@
+<!-- @dsCard group="Data" height=190 -->
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: var(--surface-page); }
+  body { padding: var(--space-5); }
+  #root { max-width: 920px; }
+  .row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: var(--space-4); }
+  .eyebrow { text-transform: uppercase; color: var(--ink-muted); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+</style>
+</head>
+<body>
+<div id="root" class="hd-root"></div>
+<script>
+(function () {
+  var h = React.createElement;
+  var HD = window.HomeDesk;
+  var I = function (n, s) { return h(HD.Icon, { name: n, size: s || 16 }); };
+  function Demo() {
+    return h("div", { className: "grid3" },
+      h(HD.StatTile, { label: "Orders today", icon: I("orders"), value: "128", delta: { value: "9%", direction: "up" }, caption: "vs. same day last week" }),
+      h(HD.StatTile, { label: "Collected", icon: I("wallet"), value: "₹ 94,250", delta: { value: "3%", direction: "down" }, caption: "Cash ₹ 41,100 · UPI ₹ 53,150" }),
+      h(HD.StatTile, { label: "Outstanding", icon: I("alert"), value: "₹ 6,480", caption: "11 orders across 3 departments" })
+    );
+  }
+  ReactDOM.createRoot(document.getElementById("root")).render(h(Demo));
+})();
+</script>
+</body>
+</html>
