@@ -1,0 +1,162 @@
+/** Rows of the settings tables, as the screens see them. Column names match the database. */
+
+export type StageTag =
+  | "new"
+  | "verification"
+  | "ready"
+  | "dispatched"
+  | "in_progress"
+  | "on_hold"
+  | "completed"
+  | "cancelled";
+
+export const colours = ["blue", "green", "amber", "red", "purple", "teal", "pink", "grey"] as const;
+export type Colour = (typeof colours)[number];
+
+export const quickEntryIcons = [
+  "zap",
+  "phone",
+  "truck",
+  "pill",
+  "syringe",
+  "flask-conical",
+  "house",
+  "package",
+  "shopping-bag",
+  "stethoscope",
+  "heart-pulse",
+  "clipboard-list",
+  "calendar",
+  "clock",
+  "map-pin",
+  "user",
+  "users",
+  "star",
+  "bell",
+  "wrench",
+  "droplet",
+  "thermometer",
+  "scissors",
+  "car",
+  "bike",
+  "box",
+  "gift",
+  "credit-card",
+  "message-circle",
+  "shield",
+] as const;
+
+export const customFieldTypes = [
+  "text",
+  "long_text",
+  "number",
+  "money",
+  "date",
+  "dropdown",
+  "toggle",
+  "photo",
+] as const;
+export type CustomFieldType = (typeof customFieldTypes)[number];
+
+export const templateEvents = [
+  "job_received",
+  "dispatched_tracking",
+  "completed_rating",
+  "verification_needed",
+  "cancelled",
+  "custom",
+] as const;
+export type TemplateEvent = (typeof templateEvents)[number];
+
+export interface Branch {
+  id: string;
+  name: string;
+  is_active: boolean;
+}
+
+export interface Workspace {
+  id: string;
+  display_name: string;
+  workspace_type: "product_delivery" | "service";
+  job_number_prefix: string;
+  is_verification_required: boolean;
+  is_pending_leads_on: boolean;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface Stage {
+  id: string;
+  workspace_id: string;
+  name: string;
+  tag: StageTag;
+  colour: Colour;
+  sort_order: number;
+  is_hidden: boolean;
+}
+
+export interface CustomField {
+  id: string;
+  workspace_id: string;
+  label: string;
+  field_type: CustomFieldType;
+  options: string[] | null;
+  required_before_stage_id: string | null;
+  is_visible_to_field: boolean;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface QuickEntryButton {
+  id: string;
+  workspace_id: string;
+  label: string;
+  colour: Colour;
+  icon: (typeof quickEntryIcons)[number];
+  pre_filled_note: string | null;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface TransportOption {
+  id: string;
+  name: string;
+  needs_driver: boolean;
+  is_external: boolean;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface Vehicle {
+  id: string;
+  name: string;
+  vehicle_number: string;
+  is_active: boolean;
+}
+
+export interface ExternalDriver {
+  id: string;
+  name: string;
+  phone: string;
+  vehicle_number: string;
+  vehicle_type: string | null;
+  notes: string | null;
+  is_active: boolean;
+}
+
+export interface MessageTemplate {
+  id: string;
+  workspace_id: string;
+  name: string;
+  when_used: TemplateEvent;
+  message_text: string;
+  is_active: boolean;
+}
+
+/** A toggle-list link: which branches a button, vehicle or driver is available in. */
+export interface BranchLink {
+  id: string;
+  owner_id: string;
+  branch_id: string;
+  is_enabled: boolean;
+}
