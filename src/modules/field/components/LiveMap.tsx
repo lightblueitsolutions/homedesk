@@ -105,5 +105,5 @@ export function LiveMap({
     };
   }, []);
 
-  return <div ref={box} className="field-map" role="img" aria-label={label} />;
+  return <div ref={box} className="field-map" role="region" aria-label={label} />;
 }

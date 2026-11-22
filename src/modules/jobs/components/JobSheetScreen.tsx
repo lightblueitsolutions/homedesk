@@ -128,11 +128,6 @@ export function JobSheetScreen({
           }
           actions={
             <span className="jobs-actions">
-              {can.dispatch && open && !job.is_pending_lead ? (
-                <Link className="jobs-link-button" href={`/jobs/${job.id}/dispatch`}>
-                  {t("field.dispatch.open")}
-                </Link>
-              ) : null}
               <Link
                 className="jobs-link-button jobs-link-button--quiet"
                 href={`/jobs?w=${job.workspace_id}`}
@@ -167,6 +162,14 @@ export function JobSheetScreen({
             />
           )}
         </div>
+
+        {can.dispatch && open && !job.is_pending_lead ? (
+          <div className="jobs-actions">
+            <Link className="jobs-link-button" href={`/jobs/${job.id}/dispatch`}>
+              {t("field.dispatch.open")}
+            </Link>
+          </div>
+        ) : null}
 
         <ErrorList errors={errors} />
 

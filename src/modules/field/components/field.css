@@ -362,3 +362,19 @@
   font-size: 0.875rem;
   padding-top: var(--space-4);
 }
+
+/* Three tabs share the width on the smallest phones instead of pushing the page sideways. */
+.field-tabs .hd-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.field-tabs .hd-tab {
+  flex-wrap: wrap;
+  justify-content: center;
+  min-width: 0;
+  height: auto;
+  min-height: 48px;
+  padding: var(--space-1);
+  white-space: normal;
+  text-align: center;
+}

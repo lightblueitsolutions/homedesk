@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/core/i18n";
 import { Button, Card, Field, Input, Select, ToggleList } from "@/core/ui";
 import { trackingMessage, whatsappUrl, type DispatchOptions, type FieldErrorKey } from "../model";
@@ -366,9 +366,11 @@ function MapOnce({
   countMap: () => Promise<void>;
   children: React.ReactNode;
 }) {
-  const [counted] = useState(() => {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
     void countMap().catch(() => undefined);
-    return true;
-  });
-  return counted ? <>{children}</> : null;
+  }, [countMap]);
+  return <>{children}</>;
 }

@@ -20,19 +20,21 @@ export function FieldHome({ data, timeZone }: { data: FieldHomeData; timeZone: s
     <ServerClock serverTime={data.server_time}>
       <div className="field-home">
         <h1 className="field-title">{t("field.home.title")}</h1>
-        <Tabs
-          items={[
-            { id: "upcoming", label: t("field.home.tabs.upcoming"), count: data.upcoming.length },
-            {
-              id: "completed",
-              label: t("field.home.tabs.completed"),
-              count: data.completed_today.length,
-            },
-            { id: "cash", label: t("field.home.tabs.cash") },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
+        <div className="field-tabs">
+          <Tabs
+            items={[
+              { id: "upcoming", label: t("field.home.tabs.upcoming"), count: data.upcoming.length },
+              {
+                id: "completed",
+                label: t("field.home.tabs.completed"),
+                count: data.completed_today.length,
+              },
+              { id: "cash", label: t("field.home.tabs.cash") },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        </div>
         {tab === "upcoming" ? (
           data.upcoming.length === 0 ? (
             <p className="app-empty">{t("field.home.emptyUpcoming")}</p>
