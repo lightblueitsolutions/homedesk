@@ -12,6 +12,14 @@ export const routes: RouteEntry[] = [
   { path: "/", kind: "staff" },
   { path: "/components", kind: "staff" },
   { path: "/field", kind: "field" },
+  { path: "/settings/workspaces", kind: "staff" },
+  { path: "/settings/stages", kind: "staff" },
+  { path: "/settings/custom-fields", kind: "staff" },
+  { path: "/settings/quick-entry", kind: "staff" },
+  { path: "/settings/transport", kind: "staff" },
+  { path: "/settings/vehicles", kind: "staff" },
+  { path: "/settings/external-drivers", kind: "staff" },
+  { path: "/settings/message-templates", kind: "staff" },
 ];
 
 const range = (from: number, to: number, step: number) =>

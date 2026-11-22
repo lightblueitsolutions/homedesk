@@ -11,9 +11,22 @@ export const MAX_QUICK_ENTRY_BUTTONS = 3;
 
 /** Placeholders allowed in message templates (Phase 1 section 5.7). */
 export const placeholders = [
-  "customer name", "customer label", "job number", "workspace", "branch trade name", "branch phone",
-  "tracking link", "rating link", "google review link", "amount due", "staff name", "driver name",
-  "driver phone", "vehicle number", "date", "time",
+  "customer name",
+  "customer label",
+  "job number",
+  "workspace",
+  "branch trade name",
+  "branch phone",
+  "tracking link",
+  "rating link",
+  "google review link",
+  "amount due",
+  "staff name",
+  "driver name",
+  "driver phone",
+  "vehicle number",
+  "date",
+  "time",
 ] as const;
 
 /** Returns the first unknown or unclosed placeholder in the text, or null when the text is fine. */
@@ -41,11 +54,14 @@ export function isVehicleNumber(value: string): boolean {
 export const isPhone = (v: string) => /^[0-9]{6,15}$/.test(v.trim());
 
 export function canAddCustomField(fields: CustomField[], workspaceId: string): boolean {
-  return fields.filter((f) => f.workspace_id === workspaceId && f.is_active).length < MAX_CUSTOM_FIELDS;
+  return (
+    fields.filter((f) => f.workspace_id === workspaceId && f.is_active).length < MAX_CUSTOM_FIELDS
+  );
 }
 export function canAddQuickEntry(buttons: QuickEntryButton[], workspaceId: string): boolean {
   return (
-    buttons.filter((b) => b.workspace_id === workspaceId && b.is_active).length < MAX_QUICK_ENTRY_BUTTONS
+    buttons.filter((b) => b.workspace_id === workspaceId && b.is_active).length <
+    MAX_QUICK_ENTRY_BUTTONS
   );
 }
 

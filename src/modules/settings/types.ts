@@ -14,23 +14,65 @@ export const colours = ["blue", "green", "amber", "red", "purple", "teal", "pink
 export type Colour = (typeof colours)[number];
 
 export const quickEntryIcons = [
-  "zap", "phone", "truck", "pill", "syringe", "flask-conical", "house", "package", "shopping-bag",
-  "stethoscope", "heart-pulse", "clipboard-list", "calendar", "clock", "map-pin", "user", "users",
-  "star", "bell", "wrench", "droplet", "thermometer", "scissors", "car", "bike", "box", "gift",
-  "credit-card", "message-circle", "shield",
+  "zap",
+  "phone",
+  "truck",
+  "pill",
+  "syringe",
+  "flask-conical",
+  "house",
+  "package",
+  "shopping-bag",
+  "stethoscope",
+  "heart-pulse",
+  "clipboard-list",
+  "calendar",
+  "clock",
+  "map-pin",
+  "user",
+  "users",
+  "star",
+  "bell",
+  "wrench",
+  "droplet",
+  "thermometer",
+  "scissors",
+  "car",
+  "bike",
+  "box",
+  "gift",
+  "credit-card",
+  "message-circle",
+  "shield",
 ] as const;
 
 export const customFieldTypes = [
-  "text", "long_text", "number", "money", "date", "dropdown", "toggle", "photo",
+  "text",
+  "long_text",
+  "number",
+  "money",
+  "date",
+  "dropdown",
+  "toggle",
+  "photo",
 ] as const;
 export type CustomFieldType = (typeof customFieldTypes)[number];
 
 export const templateEvents = [
-  "job_received", "dispatched_tracking", "completed_rating", "verification_needed", "cancelled", "custom",
+  "job_received",
+  "dispatched_tracking",
+  "completed_rating",
+  "verification_needed",
+  "cancelled",
+  "custom",
 ] as const;
 export type TemplateEvent = (typeof templateEvents)[number];
 
-export interface Branch { id: string; name: string; is_active: boolean }
+export interface Branch {
+  id: string;
+  name: string;
+  is_active: boolean;
+}
 
 export interface Workspace {
   id: string;
@@ -85,7 +127,12 @@ export interface TransportOption {
   sort_order: number;
 }
 
-export interface Vehicle { id: string; name: string; vehicle_number: string; is_active: boolean }
+export interface Vehicle {
+  id: string;
+  name: string;
+  vehicle_number: string;
+  is_active: boolean;
+}
 
 export interface ExternalDriver {
   id: string;
@@ -107,4 +154,9 @@ export interface MessageTemplate {
 }
 
 /** A toggle-list link: which branches a button, vehicle or driver is available in. */
-export interface BranchLink { id: string; owner_id: string; branch_id: string; is_enabled: boolean }
+export interface BranchLink {
+  id: string;
+  owner_id: string;
+  branch_id: string;
+  is_enabled: boolean;
+}

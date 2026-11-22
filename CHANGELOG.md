@@ -1,5 +1,12 @@
 # Change log
 
+## P1-M2 Settings (in progress)
+
+Added
+
+- Settings screens: workspaces (with the Pending leads and Verification switches), stages (any number between New and Completed), custom fields, Quick Entry buttons, transport options, vehicles, external drivers and message templates. No tick-boxes, no sideways scroll at any checked width. Waiting for Tier C approval (TC-P1M2-11 to 13); shows sample data on previews until sign-in connects the database.
+- Database: default stages and messages for new workspaces, default transport options for new companies, 47 more database tests.
+
 ## P1-M1 Foundation (in progress)
 
 Added
