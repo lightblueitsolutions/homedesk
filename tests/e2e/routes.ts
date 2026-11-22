@@ -48,6 +48,8 @@ export const routes: RouteEntry[] = [
   { path: "/jobs/d1e00000-0000-4000-8000-000000000002", kind: "staff", as: "staff" },
   { path: "/jobs/recycle-bin", kind: "staff", as: "staff" },
   { path: "/settings/jobs", kind: "staff", as: "owner" },
+  { path: "/jobs/d1e00000-0000-4000-8000-000000000002/dispatch", kind: "staff", as: "staff" },
+  { path: "/t/an-unknown-tracking-link-0123456789", kind: "both", as: "nobody" },
 ];
 
 const range = (from: number, to: number, step: number) =>

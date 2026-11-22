@@ -1,0 +1,374 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { t } from "@/core/i18n";
+import { Button, Card, Field, Input, Select, ToggleList } from "@/core/ui";
+import { trackingMessage, whatsappUrl, type DispatchOptions, type FieldErrorKey } from "../model";
+import { postField } from "./client";
+import { LiveMap } from "./LiveMap";
+import "./field.css";
+
+/**
+ * The dispatch panel (Phase 1 section 8.2) for one job: staff, accompanying staff, lead worker,
+ * transport, vehicle and driver or external driver, the straight-line distance, the vehicle-clash
+ * warning with its reason, the customer's tracking link and the live location map. The database
+ * checks every rule again; this screen only helps choose.
+ */
+export function DispatchPanel({
+  options,
+  timeZone,
+  countMap,
+}: {
+  options: DispatchOptions;
+  timeZone: string;
+  countMap: () => Promise<void>;
+}) {
+  const router = useRouter();
+  const o = options;
+  const assignedNow = o.team.find((m) => m.role === "assigned")?.staff_id ?? "";
+  const [assigned, setAssigned] = useState(assignedNow);
+  const [team, setTeam] = useState<string[]>(
+    o.team.filter((m) => m.role === "accompanying").map((m) => m.staff_id),
+  );
+  const [lead, setLead] = useState(o.team.find((m) => m.is_lead_worker)?.staff_id ?? "");
+  const [transport, setTransport] = useState(o.job.transport_option_id ?? o.transport[0]?.id ?? "");
+  const [vehicle, setVehicle] = useState(o.job.vehicle_id ?? "");
+  const [driver, setDriver] = useState(o.job.driver_staff_id ?? "");
+  const [external, setExternal] = useState(o.job.external_driver_id ?? "");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<FieldErrorKey | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [link, setLink] = useState<string | null>(null);
+
+  const tOpt = o.transport.find((x) => x.id === transport);
+  const isExternal = Boolean(tOpt?.is_external);
+  const needsDriver = Boolean(tOpt?.needs_driver);
+  const clash =
+    needsDriver && vehicle ? (o.vehicles.find((v) => v.id === vehicle)?.out_on_job ?? null) : null;
+  const clashIsNew = clash && vehicle !== o.job.vehicle_id;
+  const teamChoices = useMemo(() => o.staff.filter((s) => s.id !== assigned), [o.staff, assigned]);
+  const choose = { value: "", label: t("field.dispatch.choose") };
+
+  const save = async (move: boolean) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const r = await postField("dispatch", {
+      jobId: o.job.id,
+      move,
+      clashReason: clashIsNew ? reason : null,
+      dispatch: {
+        assignedStaffId: isExternal ? null : assigned || null,
+        accompanyingStaffIds: isExternal ? [] : team,
+        leadWorkerId: o.workspace.is_lead_worker_used && !isExternal ? lead || null : null,
+        transportOptionId: transport || null,
+        vehicleId: needsDriver ? vehicle || null : null,
+        driverStaffId: needsDriver ? driver || null : null,
+        externalDriverId: isExternal ? external || null : null,
+      },
+    });
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    setNotice(t("field.dispatch.saved"));
+    router.refresh();
+  };
+
+  const sendLink = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await postField<{
+      url: string;
+      whatsappNumber: string | null;
+      message: string | null;
+    }>("tracking_link", {
+      jobId: o.job.id,
+    });
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    setLink(r.data.url);
+    const wa = whatsappUrl(
+      r.data.whatsappNumber,
+      trackingMessage(r.data.message, r.data.url, `${t("field.tracking.title")}: {tracking link}`),
+    );
+    if (wa) window.open(wa, "_blank", "noopener,noreferrer");
+    router.refresh();
+  };
+
+  const copy = async () => {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setNotice(t("field.dispatch.copied"));
+    } catch {
+      /* the link stays on screen to copy by hand */
+    }
+  };
+
+  const showMap = Boolean(o.location || o.destination);
+
+  return (
+    <div className="dispatch">
+      <Link href={`/jobs/${o.job.id}`} className="field-back">
+        {t("field.dispatch.back")}
+      </Link>
+      <h1 className="field-title">{t("field.dispatch.title", { number: o.job.job_number })}</h1>
+      {!o.job.is_open ? (
+        <p className="field-note field-note--warn">{t("field.dispatch.notOpen")}</p>
+      ) : null}
+      {o.job.trip_id ? <p className="field-hint">{t("field.dispatch.trip")}</p> : null}
+      {error ? (
+        <p className="field-note field-note--error" role="alert">
+          {t(`field.errors.${error}`)}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="field-note field-note--ok" role="status">
+          {notice}
+        </p>
+      ) : null}
+
+      <div className="dispatch-grid">
+        <Card title={t("field.dispatch.open")}>
+          <div className="dispatch-form">
+            <Field label={t("field.dispatch.transport")} required id="dp-transport">
+              <Select
+                id="dp-transport"
+                value={transport}
+                onChange={(e) => setTransport(e.target.value)}
+                options={o.transport.map((x) => ({ value: x.id, label: x.name }))}
+              />
+            </Field>
+
+            {isExternal ? (
+              <>
+                <Field label={t("field.dispatch.externalDriver")} required id="dp-external">
+                  <Select
+                    id="dp-external"
+                    value={external}
+                    onChange={(e) => setExternal(e.target.value)}
+                    options={[
+                      choose,
+                      ...o.external_drivers.map((d) => ({
+                        value: d.id,
+                        label: `${d.name} · ${d.vehicle_number}`,
+                      })),
+                    ]}
+                  />
+                </Field>
+                <p className="field-note field-note--warn">{t("field.dispatch.externalNotice")}</p>
+                <p className="field-hint">{t("field.dispatch.externalNoLink")}</p>
+              </>
+            ) : (
+              <Field label={t("field.dispatch.assigned")} required id="dp-assigned">
+                <Select
+                  id="dp-assigned"
+                  value={assigned}
+                  onChange={(e) => {
+                    setAssigned(e.target.value);
+                    setTeam((cur) => cur.filter((x) => x !== e.target.value));
+                  }}
+                  options={[choose, ...o.staff.map((s) => ({ value: s.id, label: s.name }))]}
+                />
+              </Field>
+            )}
+
+            {needsDriver ? (
+              <>
+                <Field
+                  label={t("field.dispatch.vehicle")}
+                  required
+                  id="dp-vehicle"
+                  hint={o.vehicles.length ? undefined : t("field.dispatch.noVehicles")}
+                >
+                  <Select
+                    id="dp-vehicle"
+                    value={vehicle}
+                    onChange={(e) => setVehicle(e.target.value)}
+                    options={[
+                      choose,
+                      ...o.vehicles.map((v) => ({
+                        value: v.id,
+                        label: `${v.name} · ${v.vehicle_number}`,
+                      })),
+                    ]}
+                  />
+                </Field>
+                {clashIsNew ? (
+                  <>
+                    <p className="field-note field-note--warn" role="alert">
+                      {t("field.dispatch.clash", { number: clash ?? "" })}
+                    </p>
+                    <Field
+                      label={t("field.dispatch.clashReason")}
+                      hint={t("field.dispatch.clashReasonHint")}
+                      required
+                      id="dp-reason"
+                    >
+                      <Input
+                        id="dp-reason"
+                        value={reason}
+                        maxLength={300}
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                    </Field>
+                  </>
+                ) : null}
+                <Field label={t("field.dispatch.driver")} required id="dp-driver">
+                  <Select
+                    id="dp-driver"
+                    value={driver}
+                    onChange={(e) => setDriver(e.target.value)}
+                    options={[choose, ...o.drivers.map((d) => ({ value: d.id, label: d.name }))]}
+                  />
+                </Field>
+              </>
+            ) : null}
+
+            {!isExternal && o.workspace.is_team_allowed && teamChoices.length ? (
+              <fieldset className="dispatch-fieldset">
+                <legend className="field-section__title">{t("field.dispatch.team")}</legend>
+                <p className="field-hint">{t("field.dispatch.teamHint")}</p>
+                <ToggleList
+                  items={teamChoices.map((s) => ({
+                    id: s.id,
+                    label: s.name,
+                    checked: team.includes(s.id),
+                  }))}
+                  onChange={(id, on) =>
+                    setTeam((cur) => (on ? [...cur, id] : cur.filter((x) => x !== id)))
+                  }
+                  onSetAll={(on) => setTeam(on ? teamChoices.map((s) => s.id) : [])}
+                />
+              </fieldset>
+            ) : null}
+
+            {!isExternal && o.workspace.is_lead_worker_used && (assigned || team.length) ? (
+              <Field label={t("field.dispatch.lead")} id="dp-lead">
+                <Select
+                  id="dp-lead"
+                  value={lead}
+                  onChange={(e) => setLead(e.target.value)}
+                  options={[
+                    choose,
+                    ...o.staff
+                      .filter((s) => s.id === assigned || team.includes(s.id))
+                      .map((s) => ({ value: s.id, label: s.name })),
+                  ]}
+                />
+              </Field>
+            ) : null}
+
+            <p className="field-hint">
+              {t("field.dispatch.distanceLine", {
+                value:
+                  o.distance_km === null
+                    ? t("field.dispatch.distanceUnknown")
+                    : t("field.dispatch.distanceValue", { km: o.distance_km }),
+              })}
+            </p>
+
+            <div className="field-dialog-actions">
+              {o.workspace.has_dispatched_stage ? (
+                <>
+                  <Button
+                    variant="secondary"
+                    onClick={() => save(false)}
+                    disabled={busy || !o.job.is_open}
+                  >
+                    {t("field.dispatch.saveOnly")}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={() => save(true)}
+                    disabled={busy || !o.job.is_open}
+                  >
+                    {t("field.dispatch.save")}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="primary"
+                  onClick={() => save(false)}
+                  disabled={busy || !o.job.is_open}
+                >
+                  {t("field.dispatch.saveOnly")}
+                </Button>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        <div className="dispatch-side">
+          <Card title={t("field.dispatch.linkTitle")}>
+            <div className="dispatch-form">
+              <p className="field-hint">
+                {o.link.allowed
+                  ? o.link.live
+                    ? t("field.dispatch.linkLive")
+                    : t("field.dispatch.linkReady")
+                  : isExternal || o.job.external_driver_id
+                    ? t("field.dispatch.externalNoLink")
+                    : t("field.dispatch.linkNotReady")}
+              </p>
+              {o.link.allowed ? (
+                <div className="field-dialog-actions">
+                  <Button variant="primary" onClick={sendLink} disabled={busy}>
+                    {t("field.dispatch.sendLink")}
+                  </Button>
+                  {link ? (
+                    <Button variant="secondary" onClick={copy}>
+                      {t("field.dispatch.copyLink")}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+              {link ? <p className="dispatch-link">{link}</p> : null}
+            </div>
+          </Card>
+
+          <Card title={t("field.dispatch.mapTitle")}>
+            {showMap ? (
+              <MapOnce countMap={countMap}>
+                <LiveMap
+                  driver={o.location}
+                  destination={o.destination}
+                  label={t("field.tracking.mapLabel")}
+                />
+              </MapOnce>
+            ) : null}
+            <p className="field-hint">
+              {o.location
+                ? t("field.dispatch.lastSeen", {
+                    time: new Intl.DateTimeFormat("en-US", {
+                      hour: "numeric",
+                      minute: "2-digit",
+                      hour12: true,
+                      timeZone,
+                    }).format(new Date(o.location.recorded_at)),
+                  })
+                : t("field.dispatch.mapNone")}
+            </p>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Counts one map load for the company when a staff map is first shown (Phase 1 section 8.4). */
+function MapOnce({
+  countMap,
+  children,
+}: {
+  countMap: () => Promise<void>;
+  children: React.ReactNode;
+}) {
+  const [counted] = useState(() => {
+    void countMap().catch(() => undefined);
+    return true;
+  });
+  return counted ? <>{children}</> : null;
+}

@@ -1,0 +1,326 @@
+// Field module (Phase 1 section 8): shapes the screens use and small pure helpers (route links,
+// map links, WhatsApp and call links, how often a phone sends its location). No server code here.
+
+export interface FieldCard {
+  id: string;
+  job_number: string;
+  workspace: string;
+  workspace_type: "service" | "product_delivery";
+  stage_name: string;
+  stage_tag: string;
+  stage_colour: string;
+  requested_on: string;
+  requested_window: string | null;
+  needs_text: string;
+  customer_name: string;
+  address_text: string | null;
+  landmark: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  trip_id: string | null;
+  is_dispatched: boolean;
+  entered_at: string;
+  stage_changed_at: string;
+}
+
+export interface FieldHomeData {
+  server_time: string;
+  upcoming: FieldCard[];
+  completed_today: Array<{
+    id: string;
+    job_number: string;
+    workspace: string;
+    customer_name: string;
+    completed_at: string;
+  }>;
+}
+
+export interface FieldAddress {
+  address_text: string;
+  landmark: string | null;
+  pin_code: string | null;
+  map_link: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface FieldJobData {
+  id: string;
+  job_number: string;
+  workspace: {
+    name: string;
+    type: "service" | "product_delivery";
+    proof_of_delivery: "none" | "photo" | "note" | "photo_or_note" | string;
+  };
+  branch: { trade_name: string; phone: string };
+  stage: { name: string; tag: string; colour: string } | null;
+  is_open: boolean;
+  completed_at: string | null;
+  cancelled_at: string | null;
+  cancel_requested: boolean;
+  requested_on: string;
+  requested_window: string | null;
+  needs_text: string;
+  proof_note: string | null;
+  entered_at: string;
+  stage_changed_at: string;
+  started_at: string | null;
+  customer: { name: string; mobile: string | null } | null;
+  contact_sharing: boolean;
+  address: FieldAddress | null;
+  is_at_customer_home: boolean;
+  external_driver: boolean;
+  files: Array<{
+    id: string;
+    purpose: "job_photo" | "proof_of_delivery";
+    storage_path: string;
+    mime_type: string;
+  }>;
+  team: Array<{ name: string; role: "assigned" | "accompanying"; is_lead_worker: boolean }>;
+  can: {
+    start: boolean;
+    complete: boolean;
+    add_proof: boolean;
+    send_link: boolean;
+    record_location: boolean;
+  };
+  completion_blockers: string[];
+  trip_count: number;
+}
+
+export interface DispatchOptions {
+  job: {
+    id: string;
+    job_number: string;
+    trip_id: string | null;
+    stage_tag: string | null;
+    is_open: boolean;
+    transport_option_id: string | null;
+    vehicle_id: string | null;
+    driver_staff_id: string | null;
+    external_driver_id: string | null;
+    dispatched_at: string | null;
+  };
+  workspace: {
+    name: string;
+    type: string;
+    is_team_allowed: boolean;
+    is_lead_worker_used: boolean;
+    has_dispatched_stage: boolean;
+  };
+  team: Array<{ staff_id: string; role: "assigned" | "accompanying"; is_lead_worker: boolean }>;
+  staff: Array<{ id: string; name: string; is_driver: boolean }>;
+  drivers: Array<{ id: string; name: string }>;
+  transport: Array<{ id: string; name: string; needs_driver: boolean; is_external: boolean }>;
+  vehicles: Array<{ id: string; name: string; vehicle_number: string; out_on_job: string | null }>;
+  external_drivers: Array<{ id: string; name: string; vehicle_number: string }>;
+  distance_km: number | null;
+  link: { allowed: boolean; live: boolean };
+  location: { latitude: number; longitude: number; recorded_at: string } | null;
+  destination: { latitude: number; longitude: number } | null;
+}
+
+export interface TrackingData {
+  state: "not_found" | "completed" | "cancelled" | "unavailable" | "live" | "waiting";
+  branch?: string;
+  job_number?: string;
+  address?: string | null;
+  destination?: { latitude: number; longitude: number } | null;
+  point?: { latitude: number; longitude: number; recorded_at: string } | null;
+  others?: number;
+  driver?: { name: string; phone: string | null; vehicle_number: string | null } | null;
+}
+
+export type FieldResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
+
+/** Rule keys the database gives (HINT) that the field screens explain in words. */
+export const FIELD_ERROR_KEYS = [
+  "assigned_only",
+  "cancel_pending",
+  "dispatch_incomplete",
+  "driver_required",
+  "external_driver",
+  "external_driver_required",
+  "fields_missing",
+  "job_ended",
+  "lead_invalid",
+  "link_not_ready",
+  "location_invalid",
+  "mobile_pending",
+  "no_start_stage",
+  "not_allowed",
+  "not_found",
+  "not_signed_in",
+  "note_too_long",
+  "pending_lead",
+  "proof_needed",
+  "reason_too_long",
+  "stage_invalid",
+  "staff_invalid",
+  "staff_required",
+  "team_not_allowed",
+  "transport_required",
+  "value_invalid",
+  "vehicle_clash",
+  "verification_required",
+] as const;
+export type FieldErrorKey = (typeof FIELD_ERROR_KEYS)[number] | "failed" | "offline";
+
+/** A hint such as "proof_needed,mobile_pending" becomes the first key the screens know. */
+export function fieldErrorKey(hint: unknown): FieldErrorKey {
+  if (typeof hint !== "string") return "failed";
+  for (const part of hint.split(",")) {
+    const k = part.trim();
+    if ((FIELD_ERROR_KEYS as readonly string[]).includes(k)) return k as FieldErrorKey;
+  }
+  return "failed";
+}
+
+export function isUuid(v: unknown): v is string {
+  return (
+    typeof v === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
+  );
+}
+
+export function isTrackingCode(v: unknown): v is string {
+  return typeof v === "string" && /^[A-Za-z0-9_-]{22,64}$/.test(v);
+}
+
+const hasCoords = (lat: unknown, lng: unknown) =>
+  typeof lat === "number" &&
+  typeof lng === "number" &&
+  Number.isFinite(lat) &&
+  Number.isFinite(lng);
+const num = (v: unknown): number | null =>
+  v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null;
+
+/** Where a stop is, for map links: its coordinates when known, else its address words. */
+function stopText(s: {
+  latitude: unknown;
+  longitude: unknown;
+  address_text: string | null;
+  pin_code?: string | null;
+}): string | null {
+  const lat = num(s.latitude);
+  const lng = num(s.longitude);
+  if (lat !== null && lng !== null && hasCoords(lat, lng)) return `${lat},${lng}`;
+  if (s.address_text) return [s.address_text, s.pin_code].filter(Boolean).join(", ");
+  return null;
+}
+
+/** "Open in maps" for one address: Google Maps opens the phone's maps app. */
+export function mapsUrl(a: FieldAddress | null): string | null {
+  if (!a) return null;
+  const q = stopText(a);
+  if (q) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+  return a.map_link;
+}
+
+/**
+ * The route on the phone (Ibrahim): directions from where the phone is now through every open job
+ * in the order shown, in Google Maps. Up to 10 stops (the last is the destination). Jobs without
+ * an address are skipped.
+ */
+export function routeUrl(cards: FieldCard[]): string | null {
+  const stops = cards
+    .map(stopText)
+    .filter((s): s is string => Boolean(s))
+    .slice(0, 10);
+  if (stops.length === 0) return null;
+  const destination = stops[stops.length - 1]!;
+  const waypoints = stops.slice(0, -1);
+  const params = new URLSearchParams({ api: "1", destination, travelmode: "driving" });
+  if (waypoints.length) params.set("waypoints", waypoints.join("|"));
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
+}
+
+/** wa.me link (Phase 1 uses wa.me links, not the WhatsApp API). Number with country code, digits only. */
+export function whatsappUrl(number: string | null, text: string | null): string | null {
+  const digits = (number ?? "").replace(/\D/g, "");
+  if (digits.length < 8) return null;
+  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
+
+/** A tap-to-call link. */
+export function telUrl(countryCode: string, mobile: string | null): string | null {
+  const digits = (mobile ?? "").replace(/\D/g, "");
+  if (!digits) return null;
+  const cc = countryCode.replace(/\D/g, "");
+  return `tel:+${cc}${digits}`;
+}
+
+/** The customer's tracking link. */
+export function trackingUrl(origin: string, code: string): string {
+  return `${origin.replace(/\/$/, "")}/t/${code}`;
+}
+
+/** The "Dispatched with tracking link" message with the link filled in, or a plain fallback. */
+export function trackingMessage(template: string | null, link: string, fallback: string): string {
+  if (!template) return fallback.replace("{tracking link}", link);
+  return template.includes("{tracking link}")
+    ? template.replace("{tracking link}", link)
+    : `${template} ${link}`;
+}
+
+/** Straight-line distance in metres between two points. */
+export function distanceM(
+  a: { latitude: number; longitude: number },
+  b: { latitude: number; longitude: number },
+): number {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const dLat = r(b.latitude - a.latitude);
+  const dLng = r(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(r(a.latitude)) * Math.cos(r(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371008.8 * Math.asin(Math.sqrt(h));
+}
+
+/** Assumption 01-12: every 20 seconds while moving, every 60 seconds when still. */
+export const SEND_MOVING_MS = 20_000;
+export const SEND_STILL_MS = 60_000;
+/** Moved less than this since the last sent point counts as still. */
+export const STILL_WITHIN_M = 25;
+
+export function shouldSendPoint(
+  last: { latitude: number; longitude: number; at: number } | null,
+  next: { latitude: number; longitude: number; at: number },
+): boolean {
+  if (!last) return true;
+  const elapsed = next.at - last.at;
+  const moved = distanceM(last, next) >= STILL_WITHIN_M;
+  return elapsed >= (moved ? SEND_MOVING_MS : SEND_STILL_MS);
+}
+
+/** "22 Nov 2026" in the tenant's time zone. */
+export function formatDay(isoDate: string, timeZone: string): string {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(isoDate)
+    ? new Date(`${isoDate}T12:00:00Z`)
+    : new Date(isoDate);
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  }).format(d);
+}
+
+/** "3:05 PM" in the tenant's time zone. */
+export function formatTime(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone,
+  }).format(new Date(iso));
+}
+
+/** The one main action of the field job view (Playbook 12.4: one main action per screen). */
+export type MainAction = "start" | "complete" | null;
+export function mainAction(job: FieldJobData): MainAction {
+  if (!job.is_open) return null;
+  if (job.can.start) return "start";
+  if (job.can.complete) return "complete";
+  return null;
+}

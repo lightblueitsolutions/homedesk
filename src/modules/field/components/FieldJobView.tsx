@@ -1,0 +1,497 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { t } from "@/core/i18n";
+import { Badge, Button, Dialog, Field } from "@/core/ui";
+import { LiveTimer, ServerClock } from "@/modules/jobs/components/LiveTimer";
+import {
+  formatDay,
+  mainAction,
+  mapsUrl,
+  shouldSendPoint,
+  telUrl,
+  trackingMessage,
+  whatsappUrl,
+  type FieldErrorKey,
+  type FieldJobData,
+} from "../model";
+import { postField } from "./client";
+import "./field.css";
+
+type UploadResult = { ok: true } | { ok: false; errors: string[] };
+
+/**
+ * The field job view (Phase 1 section 8.1; Playbook 12.4). Everything the field person needs on
+ * one phone screen, phone and maps in one tap, and ONE main action pinned at the bottom: Start
+ * job / Deliver this order, then Complete. While the job is in progress the phone shares its
+ * location (only the tracked person's phone, only then) and keeps the screen awake.
+ */
+export function FieldJobView({
+  job,
+  serverTime,
+  timeZone,
+  countryCode,
+  fileUrls,
+  uploadProof,
+}: {
+  job: FieldJobData;
+  serverTime: string;
+  timeZone: string;
+  countryCode: string;
+  fileUrls: Record<string, string>;
+  uploadProof: (form: FormData) => Promise<UploadResult | { ok: boolean; errors?: string[] }>;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<FieldErrorKey | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const noteKey = `hd.field.proofNote.${job.id}`;
+  const [note, setNote] = useState(() => {
+    // Never lose what was typed (Playbook 12.4 item 5): the proof note survives a reload.
+    try {
+      return typeof window === "undefined" ? "" : (sessionStorage.getItem(noteKey) ?? "");
+    } catch {
+      return "";
+    }
+  });
+  const fileInput = useRef<HTMLInputElement>(null);
+  const tracking = useLocationSharing(job.id, job.can.record_location, () => router.refresh());
+  useWakeLock(job.can.record_location);
+
+  const keepNote = (v: string) => {
+    setNote(v);
+    try {
+      sessionStorage.setItem(noteKey, v);
+    } catch {
+      /* storage blocked */
+    }
+  };
+
+  const run = async (
+    action: "start" | "complete" | "tracking_link",
+    extra: Record<string, unknown> = {},
+  ) => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const r = await postField<{
+      url?: string;
+      whatsappNumber?: string | null;
+      message?: string | null;
+    }>(action, {
+      jobId: job.id,
+      ...extra,
+    });
+    setBusy(false);
+    if (!r.ok) {
+      setError(r.error);
+      return null;
+    }
+    return r.data;
+  };
+
+  const start = async () => {
+    if (await run("start")) router.refresh();
+  };
+  const complete = async () => {
+    const done = await run("complete", { proofNote: note.trim() || null });
+    if (done) {
+      setConfirming(false);
+      try {
+        sessionStorage.removeItem(noteKey);
+      } catch {
+        /* storage blocked */
+      }
+      router.refresh();
+    }
+  };
+  const sendLink = async () => {
+    const d = await run("tracking_link");
+    if (!d?.url) return;
+    const text = trackingMessage(
+      d.message ?? null,
+      d.url,
+      `${t("field.tracking.title")}: {tracking link}`,
+    );
+    const wa = whatsappUrl(d.whatsappNumber ?? null, text);
+    setNotice(t("field.job.linkSent"));
+    if (wa) window.location.href = wa;
+  };
+  const addProof = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    const form = new FormData();
+    form.set("jobId", job.id);
+    form.set("purpose", "proof_of_delivery");
+    form.set("file", file);
+    const r = await uploadProof(form).catch(() => ({ ok: false, errors: ["failed"] }));
+    setBusy(false);
+    if (fileInput.current) fileInput.current.value = "";
+    if (!r.ok) {
+      setError("failed");
+      return;
+    }
+    setNotice(t("field.job.proofAdded"));
+    router.refresh();
+  };
+
+  const isProduct = job.workspace.type === "product_delivery";
+  const main = mainAction(job);
+  const call = telUrl(countryCode, job.customer?.mobile ?? null);
+  const wa = whatsappUrl(
+    job.customer?.mobile ? `${countryCode}${job.customer.mobile}` : null,
+    null,
+  );
+  const maps = mapsUrl(job.address);
+  const photos = job.files.filter((f) => f.purpose === "job_photo");
+  const proofs = job.files.filter((f) => f.purpose === "proof_of_delivery");
+
+  return (
+    <ServerClock serverTime={serverTime}>
+      <div className="field-job">
+        <Link href="/field" className="field-back">
+          {t("field.job.back")}
+        </Link>
+        <div className="field-job__head">
+          <h1 className="field-title">{t("field.job.title", { number: job.job_number })}</h1>
+          {job.stage ? (
+            <Badge tone={job.stage.tag === "in_progress" ? "brand" : "neutral"}>
+              {job.stage.name}
+            </Badge>
+          ) : null}
+        </div>
+        <p className="field-hint">
+          {job.workspace.name} · {t("field.job.requested")} {formatDay(job.requested_on, timeZone)}
+          {job.requested_window ? ` · ${job.requested_window}` : ""}
+        </p>
+        <div className="field-card__timers">
+          <LiveTimer since={job.entered_at} label={t("field.home.sinceEntry")} />
+          <LiveTimer since={job.stage_changed_at} label={t("field.home.sinceStage")} />
+        </div>
+
+        {job.completed_at ? (
+          <p className="field-note field-note--ok">{t("field.job.done")}</p>
+        ) : null}
+        {job.cancelled_at ? (
+          <p className="field-note field-note--warn">{t("field.job.cancelled")}</p>
+        ) : null}
+        {job.cancel_requested ? (
+          <p className="field-note field-note--warn">{t("field.job.cancelRequested")}</p>
+        ) : null}
+        {job.external_driver ? (
+          <p className="field-note field-note--warn">{t("field.job.externalDriver")}</p>
+        ) : null}
+        {job.trip_count > 1 ? (
+          <p className="field-hint">{t("field.job.trip", { count: job.trip_count })}</p>
+        ) : null}
+
+        {error ? (
+          <p className="field-note field-note--error" role="alert">
+            {t(`field.errors.${error}`)}
+          </p>
+        ) : null}
+        {notice ? (
+          <p className="field-note field-note--ok" role="status">
+            {notice}
+          </p>
+        ) : null}
+
+        <section className="field-section" aria-labelledby="fj-customer">
+          <h2 id="fj-customer" className="field-section__title">
+            {t("field.job.customer")}
+          </h2>
+          <p className="field-big">{job.customer?.name}</p>
+          {call || wa ? (
+            <div className="field-buttons">
+              {call ? (
+                <a className="field-button" href={call}>
+                  {t("field.job.call")}
+                </a>
+              ) : null}
+              {wa ? (
+                <a className="field-button" href={wa} target="_blank" rel="noopener noreferrer">
+                  {t("field.job.whatsapp")}
+                </a>
+              ) : null}
+            </div>
+          ) : (
+            <p className="field-hint">{t("field.job.numberHidden")}</p>
+          )}
+        </section>
+
+        <section className="field-section" aria-labelledby="fj-address">
+          <h2 id="fj-address" className="field-section__title">
+            {t("field.job.address")}
+          </h2>
+          {job.address ? (
+            <>
+              <p className="field-text">
+                {[job.address.address_text, job.address.landmark, job.address.pin_code]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
+              {maps ? (
+                <div className="field-buttons">
+                  <a className="field-button" href={maps} target="_blank" rel="noopener noreferrer">
+                    {t("field.job.openMaps")}
+                  </a>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <p className="field-text">{t("field.job.atBranch")}</p>
+          )}
+        </section>
+
+        <section className="field-section" aria-labelledby="fj-needs">
+          <h2 id="fj-needs" className="field-section__title">
+            {t("field.job.needs")}
+          </h2>
+          <p className="field-text field-text--pre">{job.needs_text}</p>
+          {photos.length ? (
+            <div className="field-photos" aria-label={t("field.job.photos")}>
+              {photos.map((p, i) =>
+                fileUrls[p.storage_path] ? (
+                  <a
+                    key={p.id}
+                    href={fileUrls[p.storage_path]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={fileUrls[p.storage_path]}
+                      alt={t("field.job.photo", { n: i + 1 })}
+                      loading="lazy"
+                    />
+                  </a>
+                ) : null,
+              )}
+            </div>
+          ) : null}
+        </section>
+
+        {job.team.length > 1 ? (
+          <section className="field-section" aria-labelledby="fj-team">
+            <h2 id="fj-team" className="field-section__title">
+              {t("field.job.team")}
+            </h2>
+            <ul className="field-plain-list">
+              {job.team.map((m) => (
+                <li key={m.name + m.role}>
+                  {m.name}
+                  {m.is_lead_worker
+                    ? ` · ${t("field.job.lead")}`
+                    : m.role === "accompanying"
+                      ? ` · ${t("field.job.accompanying")}`
+                      : ""}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {job.can.record_location ? (
+          <section className="field-section field-section--live" aria-live="polite">
+            <p className="field-text">
+              {tracking === "denied"
+                ? t("field.job.trackingDenied")
+                : tracking === "on"
+                  ? t("field.job.tracking")
+                  : t("field.job.trackingOff")}
+            </p>
+            <p className="field-hint">{t("field.job.trackingNote")}</p>
+            <p className="field-hint">{t("field.job.awake")}</p>
+          </section>
+        ) : null}
+
+        {job.is_open && (job.can.add_proof || job.can.send_link) ? (
+          <div className="field-buttons field-buttons--stack">
+            {job.can.send_link ? (
+              <button type="button" className="field-button" onClick={sendLink} disabled={busy}>
+                {t("field.job.sendLink")}
+              </button>
+            ) : null}
+            {job.can.add_proof && job.workspace.proof_of_delivery !== "none" ? (
+              <>
+                <button
+                  type="button"
+                  className="field-button"
+                  onClick={() => fileInput.current?.click()}
+                  disabled={busy}
+                >
+                  {t("field.job.addProof")}
+                  {proofs.length ? ` (${proofs.length})` : ""}
+                </button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/heic"
+                  capture="environment"
+                  hidden
+                  onChange={(e) => addProof(e.target.files?.[0])}
+                />
+              </>
+            ) : null}
+          </div>
+        ) : null}
+
+        {job.is_open && main === "complete" && job.completion_blockers.length ? (
+          <section className="field-section" aria-labelledby="fj-blockers">
+            <h2 id="fj-blockers" className="field-section__title">
+              {t("field.job.blockers")}
+            </h2>
+            <ul className="field-plain-list">
+              {job.completion_blockers.map((b) => (
+                <li key={b}>{t(`field.errors.${b}`)}</li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {job.is_open && !main ? <p className="field-hint">{t("field.job.nothingToDo")}</p> : null}
+
+        {main ? (
+          <div className="field-actionbar">
+            <button
+              type="button"
+              className="field-main"
+              disabled={busy}
+              onClick={main === "start" ? start : () => setConfirming(true)}
+            >
+              {busy
+                ? t("field.job.working")
+                : main === "start"
+                  ? isProduct
+                    ? t("field.job.deliver")
+                    : t("field.job.start")
+                  : t("field.job.complete")}
+            </button>
+          </div>
+        ) : null}
+
+        <Dialog
+          open={confirming}
+          title={t("field.job.completeTitle")}
+          description={t("field.job.completeHint")}
+          onClose={() => setConfirming(false)}
+          footer={
+            <div className="field-dialog-actions">
+              <Button variant="secondary" onClick={() => setConfirming(false)}>
+                {t("field.job.cancel")}
+              </Button>
+              <Button variant="primary" onClick={complete} disabled={busy}>
+                {busy ? t("field.job.working") : t("field.job.confirmComplete")}
+              </Button>
+            </div>
+          }
+        >
+          <Field
+            label={t("field.job.proofNote")}
+            hint={t("field.job.proofNoteHint")}
+            id="fj-proof-note"
+          >
+            <textarea
+              id="fj-proof-note"
+              className="field-textarea"
+              rows={3}
+              maxLength={1000}
+              value={note}
+              onChange={(e) => keepNote(e.target.value)}
+            />
+          </Field>
+          {error ? (
+            <p className="field-note field-note--error" role="alert">
+              {t(`field.errors.${error}`)}
+            </p>
+          ) : null}
+        </Dialog>
+      </div>
+    </ServerClock>
+  );
+}
+
+type Sharing = "off" | "on" | "denied";
+
+/**
+ * Shares the phone's location while the job is in progress (Phase 1 section 8.4): every 20 seconds
+ * while moving, every 60 seconds when still (assumption 01-12). Stops when the server says no job
+ * is recording any more (completed, cancelled, or this phone is not the tracked one).
+ */
+function useLocationSharing(jobId: string, active: boolean, onStopped: () => void): Sharing {
+  const [state, setState] = useState<Sharing>("off");
+  const last = useRef<{ latitude: number; longitude: number; at: number } | null>(null);
+  const sending = useRef(false);
+  useEffect(() => {
+    if (!active || typeof navigator === "undefined" || !navigator.geolocation) return;
+    let stopped = false;
+    const watch = navigator.geolocation.watchPosition(
+      async (pos) => {
+        setState("on");
+        const next = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          at: Date.now(),
+        };
+        if (sending.current || !shouldSendPoint(last.current, next)) return;
+        sending.current = true;
+        const r = await postField<{ stored: number }>("location", {
+          latitude: next.latitude,
+          longitude: next.longitude,
+          accuracy_m: Math.round(pos.coords.accuracy),
+          recorded_at: new Date(pos.timestamp || Date.now()).toISOString(),
+        });
+        sending.current = false;
+        if (r.ok) {
+          last.current = next;
+          if (r.data.stored === 0 && !stopped) {
+            stopped = true;
+            navigator.geolocation.clearWatch(watch);
+            setState("off");
+            onStopped();
+          }
+        }
+      },
+      (err) => setState(err.code === err.PERMISSION_DENIED ? "denied" : "off"),
+      { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000 },
+    );
+    return () => {
+      stopped = true;
+      navigator.geolocation.clearWatch(watch);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobId, active]);
+  return state;
+}
+
+/** Keeps the screen on while a job is in progress (Phase 1 section 8.3, Playbook 12.4 item 6). */
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
+    let lock: { release: () => Promise<void> } | null = null;
+    const ask = async () => {
+      try {
+        lock = await (
+          navigator as Navigator & {
+            wakeLock: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> };
+          }
+        ).wakeLock.request("screen");
+      } catch {
+        lock = null;
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void ask();
+    };
+    void ask();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      void lock?.release().catch(() => undefined);
+    };
+  }, [active]);
+}
