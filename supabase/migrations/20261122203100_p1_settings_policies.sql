@@ -79,9 +79,19 @@ create policy vehicles_insert on public.vehicles for insert to authenticated
   with check ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('field.manage_vehicles')))
               or (select app.is_super_admin()));
 create policy vehicles_update on public.vehicles for update to authenticated
-  using ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('field.manage_vehicles')))
+  using ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('field.manage_vehicles'))
+          and ((select app.is_owner()) or (select app.has_permission('access.all_branches'))
+               or created_by = (select app.current_staff_id())
+               or exists (select 1 from public.vehicle_branches l
+                          where l.vehicle_id = vehicles.id and l.is_enabled
+                            and l.branch_id = any ((select app.visible_branch_ids())::uuid[]))))
          or (select app.is_super_admin()))
-  with check ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('field.manage_vehicles')))
+  with check ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('field.manage_vehicles'))
+               and ((select app.is_owner()) or (select app.has_permission('access.all_branches'))
+               or created_by = (select app.current_staff_id())
+               or exists (select 1 from public.vehicle_branches l
+                          where l.vehicle_id = vehicles.id and l.is_enabled
+                            and l.branch_id = any ((select app.visible_branch_ids())::uuid[]))))
               or (select app.is_super_admin()));
 
 create policy vehicle_branches_select on public.vehicle_branches for select to authenticated
@@ -112,9 +122,19 @@ create policy external_drivers_insert on public.external_drivers for insert to a
   with check ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('field.manage_vehicles')))
               or (select app.is_super_admin()));
 create policy external_drivers_update on public.external_drivers for update to authenticated
-  using ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('field.manage_vehicles')))
+  using ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('field.manage_vehicles'))
+          and ((select app.is_owner()) or (select app.has_permission('access.all_branches'))
+               or created_by = (select app.current_staff_id())
+               or exists (select 1 from public.external_driver_branches l
+                          where l.driver_id = external_drivers.id and l.is_enabled
+                            and l.branch_id = any ((select app.visible_branch_ids())::uuid[]))))
          or (select app.is_super_admin()))
-  with check ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('field.manage_vehicles')))
+  with check ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('field.manage_vehicles'))
+               and ((select app.is_owner()) or (select app.has_permission('access.all_branches'))
+               or created_by = (select app.current_staff_id())
+               or exists (select 1 from public.external_driver_branches l
+                          where l.driver_id = external_drivers.id and l.is_enabled
+                            and l.branch_id = any ((select app.visible_branch_ids())::uuid[]))))
               or (select app.is_super_admin()));
 
 create policy external_driver_branches_select on public.external_driver_branches for select to authenticated

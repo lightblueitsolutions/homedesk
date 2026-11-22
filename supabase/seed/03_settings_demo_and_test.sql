@@ -25,7 +25,7 @@ on conflict do nothing;
 
 -- Quick Entry buttons (their branch rows come from the default trigger) and custom fields.
 insert into public.quick_entry_buttons (id, tenant_id, workspace_id, label, colour, icon, pre_filled_note, sort_order) values
-  ('d1f20000-0000-4000-8000-000000000001', 'd1000000-0000-4000-8000-000000000000', 'd1a00000-0000-4000-8000-000000000001', 'Repeat order', 'green', 'pill', 'Repeat of the last order.', 1),
+  ('d1f20000-0000-4000-8000-000000000001', 'd1000000-0000-4000-8000-000000000000', 'd1a00000-0000-4000-8000-000000000001', 'Repeat order', 'green', 'package', 'Repeat of the last order.', 1),
   ('e2f20000-0000-4000-8000-000000000001', 'e2000000-0000-4000-8000-000000000000', 'e2a00000-0000-4000-8000-000000000001', 'Test button', 'blue', 'zap', null, 1)
 on conflict do nothing;
 
