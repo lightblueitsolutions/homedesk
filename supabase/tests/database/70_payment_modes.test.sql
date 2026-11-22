@@ -1,0 +1,284 @@
+-- Payment modes (Phase 1 section 5.5 and 5.8; Tier C list item 9; assumption 17).
+--   built-in modes per tenant, fixed names and cash-like flag, Loyalty Points and Pay Later locked
+--   off in Phase 1, custom modes, "Manage settings" only, a used mode can never be removed and its
+--   cash-like flag can never change, activity log.
+-- Separation (G6) for payment_modes is covered by 10_separation.test.sql: every tenant has built-in
+-- rows from the seed, so the table is probed in both directions automatically.
+begin;
+\ir _fixtures.psql
+
+select plan(69);
+
+-- ---------------------------------------------------------------------------
+-- Built-in modes
+-- ---------------------------------------------------------------------------
+
+select has_table('public', 'payment_modes', 'payment_modes table exists');
+
+select results_eq(
+  format($$select base_key, name, is_cash_like, is_active, is_locked
+           from public.payment_modes where tenant_id = %L and is_built_in order by sort_order$$, :tenant_a),
+  $$values ('cash', 'Cash', true, true, false), ('upi', 'UPI', false, true, false),
+           ('card', 'Card', false, true, false), ('loyalty_points', 'Loyalty Points', false, false, true),
+           ('pay_later', 'Pay Later', false, false, true)$$,
+  'tenant A has the five built-in modes; only Cash is cash-like; Loyalty Points and Pay Later locked off');
+
+select is((select count(*) from public.payment_modes where tenant_id = :tenant_b and is_built_in), 5::bigint,
+          'tenant B has the five built-in modes too');
+
+-- A tenant created later gets them at once, and creating them twice does not double them.
+select app.create_tenant('f3000000-0000-4000-8000-000000000000', 'Later Tenant Private Limited', 'Later Tenant');
+select is((select count(*) from public.payment_modes where tenant_id = 'f3000000-0000-4000-8000-000000000000'), 5::bigint,
+          'a new tenant gets the five built-in modes');
+select lives_ok($$select app.create_builtin_payment_modes('f3000000-0000-4000-8000-000000000000')$$,
+                'creating the built-in modes again is harmless');
+select is((select count(*) from public.payment_modes where tenant_id = 'f3000000-0000-4000-8000-000000000000'), 5::bigint,
+          'running it again does not add duplicates');
+
+-- Even a direct tenant insert (super admin path) gets them.
+insert into public.tenants (id, legal_name, display_name)
+values ('f4000000-0000-4000-8000-000000000000', 'Direct Tenant Private Limited', 'Direct Tenant');
+select is((select count(*) from public.payment_modes where tenant_id = 'f4000000-0000-4000-8000-000000000000'), 5::bigint,
+          'a tenant inserted directly also gets the five built-in modes');
+
+-- Locked means locked for everyone, including server code: the database itself refuses.
+select throws_ok(
+  format($$update public.payment_modes set is_active = true where tenant_id = %L and base_key = 'pay_later'$$, :tenant_a),
+  '23514', null, 'not even server code can switch Pay Later on while it is locked');
+
+-- ---------------------------------------------------------------------------
+-- The Owner (has "Manage settings")
+-- ---------------------------------------------------------------------------
+
+select pg_temp.login_as(:a_owner);
+set local role authenticated;
+
+select is((select count(*) from public.payment_modes), 5::bigint, 'the Owner sees the five modes of their own tenant only');
+
+select throws_ok($$update public.payment_modes set is_active = true where base_key = 'loyalty_points'$$,
+  null, null, 'the Owner cannot switch Loyalty Points on in Phase 1');
+select throws_ok($$update public.payment_modes set is_active = true where base_key = 'pay_later'$$,
+  null, null, 'the Owner cannot switch Pay Later on in Phase 1');
+select throws_ok($$update public.payment_modes set is_locked = false where base_key = 'pay_later'$$,
+  '42501', null, 'the Owner cannot unlock Pay Later');
+select throws_ok($$update public.payment_modes set name = 'Online' where base_key = 'upi'$$,
+  '42501', null, 'the Owner cannot rename a built-in mode');
+select throws_ok($$update public.payment_modes set is_cash_like = false where base_key = 'cash'$$,
+  '42501', null, 'the Owner cannot change whether Cash is cash-like');
+select throws_ok($$update public.payment_modes set is_cash_like = true where base_key = 'upi'$$,
+  '42501', null, 'the Owner cannot make UPI cash-like');
+select throws_ok($$update public.payment_modes set base_key = 'card' where base_key = 'upi'$$,
+  '42501', null, 'the Owner cannot change a built-in mode''s fixed key');
+select throws_ok($$update public.payment_modes set is_built_in = false where base_key = 'card'$$,
+  '42501', null, 'the Owner cannot turn a built-in mode into a custom one');
+select throws_ok($$select public.delete_payment_mode((select id from public.payment_modes where base_key = 'card'), 'Not used')$$,
+  '42501', null, 'the Owner cannot delete a built-in mode');
+select throws_ok($$delete from public.payment_modes where base_key = 'card'$$,
+  '42501', null, 'nobody deletes a mode with a direct statement (no reason would be recorded)');
+
+select is(pg_temp.rows_changed($$update public.payment_modes set is_active = false where base_key = 'upi'$$), 1::bigint,
+          'the Owner can switch UPI off');
+select is(pg_temp.rows_changed($$update public.payment_modes set is_active = true where base_key = 'upi'$$), 1::bigint,
+          'the Owner can switch UPI back on');
+select is(pg_temp.rows_changed($$update public.payment_modes set is_active = false where base_key = 'cash'$$), 1::bigint,
+          'the Owner can switch Cash off');
+select is(pg_temp.rows_changed($$update public.payment_modes set sort_order = 5 where base_key = 'card'$$), 1::bigint,
+          'the Owner can change the order of a built-in mode');
+
+-- Custom modes.
+select lives_ok($$insert into public.payment_modes (id, tenant_id, name, is_cash_like)
+                  values ('d1f00000-0000-4000-8000-000000000001', app.current_tenant_id(), 'Cheque', true)$$,
+                'the Owner can add a custom cash-like mode (Cheque)');
+select lives_ok($$insert into public.payment_modes (id, tenant_id, name)
+                  values ('d1f00000-0000-4000-8000-000000000002', app.current_tenant_id(), 'Bank transfer')$$,
+                'the Owner can add a custom mode that is not cash-like (Bank transfer)');
+select is((select is_cash_like from public.payment_modes where name = 'Bank transfer'), false,
+          'a custom mode is not cash-like unless switched on');
+select is((select is_active from public.payment_modes where name = 'Bank transfer'), true,
+          'a custom mode is active when added');
+
+select throws_ok($$insert into public.payment_modes (tenant_id, name) values (app.current_tenant_id(), '  cheque ')$$,
+  '23505', null, 'two modes cannot share a name (ignoring case and spaces)');
+select throws_ok($$insert into public.payment_modes (tenant_id, name) values (app.current_tenant_id(), 'CASH')$$,
+  '23505', null, 'a custom mode cannot take a built-in mode''s name');
+select throws_ok($$insert into public.payment_modes (tenant_id, name) values (app.current_tenant_id(), '   ')$$,
+  '23514', null, 'a mode needs a name');
+select throws_ok($$insert into public.payment_modes (tenant_id, name) values (app.current_tenant_id(), repeat('x', 41))$$,
+  '23514', null, 'a mode name is at most 40 characters');
+select throws_ok($$insert into public.payment_modes (tenant_id, name, base_key, is_built_in)
+                  values (app.current_tenant_id(), 'Fake points', 'loyalty_points', true)$$,
+  '42501', null, 'the Owner cannot create a built-in mode');
+select throws_ok($$insert into public.payment_modes (tenant_id, name, is_locked)
+                  values (app.current_tenant_id(), 'Locked one', true)$$,
+  '42501', null, 'the Owner cannot create a locked mode');
+select throws_ok($$insert into public.payment_modes (tenant_id, name, first_used_at)
+                  values (app.current_tenant_id(), 'Pre-used', now())$$,
+  '42501', null, 'the Owner cannot create a mode that claims to be used already');
+select throws_ok(format($$insert into public.payment_modes (tenant_id, name) values (%L, 'Sneaky')$$, :tenant_b),
+  '42501', null, 'the Owner cannot add a mode to another tenant');
+
+select is(pg_temp.rows_changed($$update public.payment_modes set name = 'Cheque (bank)', is_cash_like = false
+                                 where name = 'Cheque'$$), 1::bigint,
+          'an unused custom mode can be renamed and its cash-like flag changed');
+select is(pg_temp.rows_changed($$update public.payment_modes set is_cash_like = true where name = 'Cheque (bank)'$$), 1::bigint,
+          'and changed back');
+select throws_ok($$update public.payment_modes set first_used_at = now() where name = 'Bank transfer'$$,
+  '42501', null, 'the Owner cannot mark a mode as used');
+
+reset role;
+
+-- Every change is in the activity log.
+select ok(exists (select 1 from public.activity_log
+                  where action = 'money.payment_mode.created' and record_id = 'd1f00000-0000-4000-8000-000000000001'
+                    and created_by = :a_owner),
+          'adding a mode is logged with the Owner as actor');
+select ok(exists (select 1 from public.activity_log
+                  where action = 'money.payment_mode.updated' and record_id = 'd1f00000-0000-4000-8000-000000000001'
+                    and new_values ->> 'name' = 'Cheque (bank)' and old_values ->> 'name' = 'Cheque'),
+          'renaming a mode is logged with old and new name');
+
+-- ---------------------------------------------------------------------------
+-- Used modes: never removed, cash-like never changes, can still be switched off.
+-- A stand-in payments table (rolled back) uses the same foreign key and trigger the money module must use.
+-- ---------------------------------------------------------------------------
+
+create table public.zz_test_payments (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references public.tenants (id) on delete restrict,
+  payment_mode_id uuid not null,
+  foreign key (tenant_id, payment_mode_id) references public.payment_modes (tenant_id, id) on delete restrict
+);
+create index on public.zz_test_payments (tenant_id, payment_mode_id);
+create trigger zz_test_payments_mode_used after insert on public.zz_test_payments
+  for each row execute function app.tg_payment_mode_used('payment_mode_id');
+
+insert into public.zz_test_payments (tenant_id, payment_mode_id)
+values (:tenant_a, 'd1f00000-0000-4000-8000-000000000001');
+
+select isnt((select first_used_at from public.payment_modes where id = 'd1f00000-0000-4000-8000-000000000001'), null,
+            'recording a payment marks its mode as used');
+select is((select first_used_at from public.payment_modes where id = 'd1f00000-0000-4000-8000-000000000002'), null,
+          'other modes stay unused');
+select ok((select count(*) from public.payment_modes where tenant_id = :tenant_a and base_key = 'cash' and first_used_at is null) = 1,
+          'a mode is not marked used until a payment uses it');
+
+select pg_temp.login_as(:a_owner);
+set local role authenticated;
+select throws_ok($$select public.delete_payment_mode('d1f00000-0000-4000-8000-000000000001', 'Typing mistake')$$,
+  '42501', null, 'the Owner cannot delete a mode that has payments');
+select throws_ok($$update public.payment_modes set is_cash_like = false where id = 'd1f00000-0000-4000-8000-000000000001'$$,
+  '42501', null, 'the cash-like flag of a used mode can never change (it would rewrite cash in hand)');
+select is(pg_temp.rows_changed($$update public.payment_modes set is_active = false
+                                 where id = 'd1f00000-0000-4000-8000-000000000001'$$), 1::bigint,
+          'a used mode can still be switched off');
+select is(pg_temp.rows_changed($$update public.payment_modes set name = 'Cheque (old)'
+                                 where id = 'd1f00000-0000-4000-8000-000000000001'$$), 1::bigint,
+          'a used custom mode can still be renamed (the change is logged)');
+select throws_ok($$select public.delete_payment_mode('d1f00000-0000-4000-8000-000000000002', ' ')$$,
+  '22023', null, 'deleting needs a reason');
+select lives_ok($$select public.delete_payment_mode('d1f00000-0000-4000-8000-000000000002', 'Added by mistake')$$,
+          'the Owner can delete a custom mode that was never used, with a reason');
+select is((select count(*) from public.payment_modes where id = 'd1f00000-0000-4000-8000-000000000002'), 0::bigint,
+          'the unused mode is gone');
+reset role;
+
+select ok(exists (select 1 from public.activity_log
+                  where action = 'money.payment_mode.deleted' and record_id = 'd1f00000-0000-4000-8000-000000000002'
+                    and old_values ->> 'name' = 'Bank transfer' and new_values ->> 'reason' = 'Added by mistake'
+                    and created_by = :a_owner),
+          'deleting an unused mode is logged with what was deleted and why');
+
+-- Server code cannot remove a used mode either: the guard and the foreign key both refuse.
+select throws_ok($$delete from public.payment_modes where id = 'd1f00000-0000-4000-8000-000000000001'$$,
+  '42501', null, 'not even server code can delete a used mode');
+select throws_ok($$update public.payment_modes set is_cash_like = false where id = 'd1f00000-0000-4000-8000-000000000001'$$,
+  '42501', null, 'not even server code can change the cash-like flag of a used mode');
+select throws_ok($$update public.payment_modes set first_used_at = null where id = 'd1f00000-0000-4000-8000-000000000001'$$,
+  '42501', null, 'a used mode can never be marked unused again');
+select throws_ok(format($$delete from public.payment_modes where tenant_id = %L and base_key = 'upi'$$, :tenant_a),
+  '42501', null, 'not even server code can delete a built-in mode');
+select throws_ok(format($$update public.payment_modes set name = 'Online' where tenant_id = %L and base_key = 'upi'$$, :tenant_a),
+  '42501', null, 'not even server code can rename a built-in mode');
+
+-- Every table that points at payment_modes must block deletes and mark modes as used.
+select is_empty($$
+  select con.conrelid::regclass::text from pg_constraint con
+  where con.contype = 'f' and con.confrelid = 'public.payment_modes'::regclass and con.confdeltype not in ('r', 'a')
+$$, 'every reference to a payment mode blocks deleting it');
+select is_empty($$
+  select con.conrelid::regclass::text from pg_constraint con
+  where con.contype = 'f' and con.confrelid = 'public.payment_modes'::regclass
+    and not exists (select 1 from pg_trigger tg join pg_proc p on p.oid = tg.tgfoid
+                    where tg.tgrelid = con.conrelid and p.proname = 'tg_payment_mode_used')
+$$, 'every table that records payment modes marks them as used');
+
+drop table public.zz_test_payments;
+
+-- ---------------------------------------------------------------------------
+-- Everyone else: reads modes (needed to record payments), changes nothing.
+-- ---------------------------------------------------------------------------
+
+create function pg_temp.try_as(p_user uuid, p_sql text) returns text
+language plpgsql as $$
+declare v bigint;
+begin
+  perform pg_temp.login_as(p_user);
+  perform set_config('role', 'authenticated', true);
+  begin
+    execute p_sql;
+    get diagnostics v = row_count;
+    perform set_config('role', 'none', true);
+    return v || ' rows';
+  exception when others then
+    perform set_config('role', 'none', true);
+    return 'refused ' || sqlstate;
+  end;
+end;
+$$;
+
+create function pg_temp.count_as(p_user uuid) returns bigint
+language plpgsql as $$
+declare v bigint;
+begin
+  perform pg_temp.login_as(p_user);
+  perform set_config('role', 'authenticated', true);
+  select count(*) into v from public.payment_modes;
+  perform set_config('role', 'none', true);
+  return v;
+end;
+$$;
+
+select ok(pg_temp.count_as(:a_manager) >= 5, 'a Branch Manager can read the modes');
+select ok(pg_temp.count_as(:a_cashier) >= 5, 'a Cashier can read the modes');
+select ok(pg_temp.count_as(:a_field1) >= 5, 'Field Staff can read the modes');
+
+select isnt(pg_temp.try_as(:a_manager, $$insert into public.payment_modes (tenant_id, name) values (app.current_tenant_id(), 'BM mode')$$),
+            '1 rows', 'a Branch Manager cannot add a mode');
+select is(pg_temp.try_as(:a_manager, $$update public.payment_modes set is_active = false where base_key = 'upi'$$),
+          '0 rows', 'a Branch Manager cannot switch a mode off');
+select is(pg_temp.try_as(:a_cashier, $$update public.payment_modes set is_active = false where base_key = 'upi'$$),
+          '0 rows', 'a Cashier cannot switch a mode off');
+select isnt(pg_temp.try_as(:a_cashier, $$insert into public.payment_modes (tenant_id, name) values (app.current_tenant_id(), 'Cashier mode')$$),
+            '1 rows', 'a Cashier cannot add a mode');
+select is(pg_temp.try_as(:a_field1, $$select public.delete_payment_mode((select id from public.payment_modes where name = 'Cheque (old)'), 'No reason')$$),
+          'refused 42501', 'Field Staff cannot delete a mode');
+insert into public.payment_modes (id, tenant_id, name) values ('e2f00000-0000-4000-8000-000000000001', :tenant_b, 'B custom');
+select is(pg_temp.try_as(:a_owner, $$select public.delete_payment_mode('e2f00000-0000-4000-8000-000000000001', 'Not mine')$$),
+          'refused 42501', 'an Owner cannot delete another tenant''s mode');
+
+-- It follows the permission, not the role name: a Branch Manager given "Manage settings" can.
+insert into public.role_permissions (tenant_id, role_id, permission_key, scope)
+select sp.tenant_id, sp.role_id, 'access.manage_settings', 'full' from public.staff_profiles sp where sp.id = :a_manager
+on conflict (role_id, permission_key) do update set is_granted = true;
+select is(pg_temp.try_as(:a_manager, $$update public.payment_modes set is_active = false where base_key = 'card'$$),
+          '1 rows', 'with "Manage settings" granted, the same user can switch a mode off');
+
+-- Signed-in users cannot run the server-only functions.
+select is_empty($$
+  select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'app' and p.proname in ('create_builtin_payment_modes', 'tg_payment_mode_used')
+    and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
+$$, 'signed-in users cannot run the payment mode server functions');
+
+select * from finish();
+rollback;
