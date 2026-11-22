@@ -240,8 +240,7 @@ export const ERROR_KEYS = [
 export type JobsErrorKey = (typeof ERROR_KEYS)[number];
 
 export type JobsResult<T = undefined> =
-  | { ok: true; data: T }
-  | { ok: false; errors: JobsErrorKey[] };
+  { ok: true; data: T } | { ok: false; errors: JobsErrorKey[] };
 
 const KNOWN = new Set<string>(ERROR_KEYS);
 
@@ -249,7 +248,9 @@ const KNOWN = new Set<string>(ERROR_KEYS);
  * Turns a database refusal into error keys. The completion check can give several reasons at
  * once ("mobile_pending,proof_needed"); unknown reasons become "failed", never raw text.
  */
-export function errorKeysFrom(e: { hint?: string | null; code?: string | null } | null): JobsErrorKey[] {
+export function errorKeysFrom(
+  e: { hint?: string | null; code?: string | null } | null,
+): JobsErrorKey[] {
   if (!e) return ["failed"];
   const parts = (e.hint ?? "")
     .split(",")
@@ -324,7 +325,10 @@ export interface BoardColumn {
 export function groupBoard(board: Board): { pending: BoardJob[]; columns: BoardColumn[] } {
   const pending = board.jobs
     .filter((j) => j.is_pending_lead)
-    .sort((a, b) => a.entered_at.localeCompare(b.entered_at) || a.job_number.localeCompare(b.job_number));
+    .sort(
+      (a, b) =>
+        a.entered_at.localeCompare(b.entered_at) || a.job_number.localeCompare(b.job_number),
+    );
   const columns = board.stages.map((stage) => ({
     stage,
     jobs: board.jobs.filter((j) => !j.is_pending_lead && j.stage_id === stage.id),

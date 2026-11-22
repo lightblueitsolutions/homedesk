@@ -42,6 +42,12 @@ export const routes: RouteEntry[] = [
   { path: "/customers/import", kind: "staff", as: "owner" },
   { path: "/customers/flags", kind: "staff", as: "owner" },
   { path: "/search?q=98111", kind: "staff", as: "owner" },
+  { path: "/jobs", kind: "staff", as: "staff" },
+  { path: "/jobs/new", kind: "staff", as: "staff" },
+  { path: "/jobs/d1e00000-0000-4000-8000-000000000001", kind: "staff", as: "staff" },
+  { path: "/jobs/d1e00000-0000-4000-8000-000000000002", kind: "staff", as: "staff" },
+  { path: "/jobs/recycle-bin", kind: "staff", as: "staff" },
+  { path: "/settings/jobs", kind: "staff", as: "owner" },
 ];
 
 const range = (from: number, to: number, step: number) =>

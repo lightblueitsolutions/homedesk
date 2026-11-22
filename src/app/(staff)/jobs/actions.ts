@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { can, getAccess, type StaffAccess } from "@/core/auth/access";
+import { getAccess, type StaffAccess } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import {
   CANCEL_REASONS,
@@ -61,14 +61,6 @@ export async function refreshBoard(input: unknown): Promise<Board | null> {
   const branch = a.branchId === null || a.branchId === undefined ? null : a.branchId;
   if (branch !== null && !isUuid(branch)) return null;
   return loadBoard(c.db, a.workspaceId, branch);
-}
-
-/** The existing-customer card for a typed mobile (the customers module's own lookup). */
-export async function lookupCustomer(mobile: unknown): Promise<unknown> {
-  const c = await ctx();
-  if (!c || typeof mobile !== "string" || !/^\+?[0-9]{6,15}$/.test(mobile)) return null;
-  const { data, error } = await c.db.rpc("customer_by_mobile", { p_mobile: mobile });
-  return error ? null : (data ?? null);
 }
 
 // ---------------------------------------------------------------- first entry
@@ -277,11 +269,20 @@ export async function setCustomValue(input: unknown): Promise<JobsResult> {
 }
 
 const FILE_PURPOSES = ["job_photo", "verification_photo", "proof_of_delivery"] as const;
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/heic": "heic",
+  "image/heif": "heif",
+};
 
 /**
- * Stores a photo in the job's own folder as the signed-in person (the storage rules check the
- * folder), then records it. The database checks the purpose, the person and the 5-photo limit.
+ * Adds a photo to a job, the same way customer photos work (DL-065): the database records the file
+ * first (checking the purpose, the person and the 5-photo limit), and only then does storage accept
+ * the upload, for that record's own random path in the job's folder. If the upload fails, the record
+ * goes to the recycle bin.
  */
 export async function uploadJobFile(form: FormData): Promise<JobsResult> {
   const c = await ctx();
@@ -292,25 +293,33 @@ export async function uploadJobFile(form: FormData): Promise<JobsResult> {
   if (!isUuid(jobId) || !FILE_PURPOSES.includes(purpose as (typeof FILE_PURPOSES)[number]))
     return invalid();
   if (!(file instanceof File) || file.size === 0 || file.size > MAX_FILE_BYTES) return invalid();
-  if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)) return invalid();
+  const ext = EXTENSIONS[file.type];
+  if (!ext) return invalid();
 
   const { data: job } = await c.db.from("jobs").select("customer_id").eq("id", jobId).maybeSingle();
   if (!job) return { ok: false, errors: ["not_found"] };
-  const ext = file.type.split("/")[1] === "jpeg" ? "jpg" : file.type.split("/")[1];
+  // A random name only: the original file name never reaches the stored path.
   const path = `${c.me.tenantId}/customers/${job.customer_id}/jobs/${jobId}/${crypto.randomUUID()}.${ext}`;
-  const up = await c.db.storage
-    .from("attachments")
-    .upload(path, file, { contentType: file.type, upsert: false });
-  if (up.error) return { ok: false, errors: ["failed"] };
-  const r = await call<string>(c.db, "add_job_attachment", {
+  const recorded = await call<string>(c.db, "add_job_attachment", {
     p_job_id: jobId,
     p_purpose: purpose,
     p_storage_path: path,
-    p_file_name: file.name.slice(0, 200) || null,
+    p_file_name: file.name.trim().slice(0, 200) || "file",
     p_mime_type: file.type,
     p_size_bytes: file.size,
   });
-  return r.ok ? { ok: true, data: undefined } : r;
+  if (!recorded.ok) return recorded;
+  const up = await c.db.storage
+    .from("attachments")
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (up.error) {
+    await c.db
+      .from("attachments")
+      .update({ deleted_at: new Date().toISOString(), delete_reason: "Upload did not finish" })
+      .eq("id", recorded.data);
+    return { ok: false, errors: ["failed"] };
+  }
+  return { ok: true, data: undefined };
 }
 
 /** A 10-minute link to view one of the job's files. */
@@ -336,7 +345,9 @@ export async function restoreBinItem(id: unknown): Promise<JobsResult> {
  * The daily auto-cancel time (typed in any common format) and who may complete jobs. Only the
  * Owner may change company settings; the database's row rules check that again.
  */
-export async function saveJobSettings(input: unknown): Promise<JobsResult<{ autoCancelAt: string }>> {
+export async function saveJobSettings(
+  input: unknown,
+): Promise<JobsResult<{ autoCancelAt: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
@@ -347,13 +358,11 @@ export async function saveJobSettings(input: unknown): Promise<JobsResult<{ auto
   if (!time) return { ok: false, errors: ["value_invalid"] };
   const { error } = await c.db
     .from("tenant_settings")
-    .update({ pending_auto_cancel_at: time, is_completion_assigned_only: a.isCompletionAssignedOnly })
+    .update({
+      pending_auto_cancel_at: time,
+      is_completion_assigned_only: a.isCompletionAssignedOnly,
+    })
     .eq("tenant_id", c.me.tenantId);
   if (error) return refuse(error);
   return { ok: true, data: { autoCancelAt: time } };
-}
-
-/** Whether the signed-in person may see the recycle bin (for the menu and the page). */
-export async function canRestore(): Promise<boolean> {
-  return can(await getAccess(), "jobs.restore_recycle_bin");
 }

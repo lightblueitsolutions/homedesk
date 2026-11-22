@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import { t } from "@/core/i18n";
+import { requireStaff } from "@/core/auth/access";
+import { userClient } from "@/core/auth/supabase";
+import { customersViewer } from "@/modules/customers/server/viewer";
+import { loadContext } from "@/modules/jobs/server/data";
+import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
+import { createEntry } from "../actions";
+
+export const metadata: Metadata = {
+  title: `${t("jobs.entry.title")} · ${t("shell.product.name")}`,
+};
+
+/** "Today" in the company's time zone, as YYYY-MM-DD, plus the last day a request may be for. */
+function companyDays(timeZone: string): { today: string; lastDay: string } {
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const today = fmt.format(new Date());
+  const last = new Date(`${today}T12:00:00Z`);
+  last.setUTCDate(last.getUTCDate() + 14);
+  return { today, lastDay: last.toISOString().slice(0, 10) };
+}
+
+export default async function NewEntryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ w?: string }>;
+}) {
+  const me = await requireStaff("jobs.create_first_entry");
+  const { w } = await searchParams;
+  const ctx = await loadContext(await userClient(), me.tenantId, me.branchIds);
+  if (!ctx.workspaces.length || !ctx.branches.length)
+    return <p className="app-empty">{t("jobs.home.noWorkspaces")}</p>;
+  const { today, lastDay } = companyDays(ctx.settings.timeZone);
+  return (
+    <FirstEntryForm
+      branches={ctx.branches.filter((b) => ctx.workspaces.some((x) => x.branchIds.includes(b.id)))}
+      workspaces={ctx.workspaces}
+      initialWorkspaceId={ctx.workspaces.some((x) => x.id === w) ? (w ?? null) : null}
+      today={today}
+      lastDay={lastDay}
+      viewer={await customersViewer(me)}
+      submit={createEntry}
+    />
+  );
+}

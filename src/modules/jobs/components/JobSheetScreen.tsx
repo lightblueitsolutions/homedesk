@@ -3,7 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Badge, Button, Dialog, Icon, Input, PageHeader, Select, StageTrack, Toggle } from "@/core/ui";
+import {
+  Badge,
+  Button,
+  Dialog,
+  Icon,
+  Input,
+  PageHeader,
+  Select,
+  StageTrack,
+  Toggle,
+} from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
@@ -115,7 +125,10 @@ export function JobSheetScreen({
             </span>
           }
           actions={
-            <Link className="jobs-link-button jobs-link-button--quiet" href={`/jobs?w=${job.workspace_id}`}>
+            <Link
+              className="jobs-link-button jobs-link-button--quiet"
+              href={`/jobs?w=${job.workspace_id}`}
+            >
               {t("jobs.sheet.backToBoard")}
             </Link>
           }
@@ -132,7 +145,11 @@ export function JobSheetScreen({
         ) : null}
 
         <div className="jobs-timers-row">
-          <LiveTimer since={job.created_at} label={t("jobs.card.sinceEntry")} className="jobs-timer jobs-timer--big" />
+          <LiveTimer
+            since={job.created_at}
+            label={t("jobs.card.sinceEntry")}
+            className="jobs-timer jobs-timer--big"
+          />
           {ended ? null : (
             <LiveTimer
               since={job.stage_changed_at}
@@ -148,7 +165,9 @@ export function JobSheetScreen({
           <div className="jobs-alert" role="status">
             <Icon name="alert" size={20} />
             <span>
-              {t("jobs.sheet.cancelWaiting", { reason: t(`jobs.cancelReason.${job.cancel_reason}`) })}
+              {t("jobs.sheet.cancelWaiting", {
+                reason: t(`jobs.cancelReason.${job.cancel_reason}`),
+              })}
             </span>
             {can.approveCancel ? (
               <Button size="sm" variant="secondary" onClick={() => setDialog("decideCancel")}>
@@ -198,7 +217,12 @@ export function JobSheetScreen({
                 busy={busy}
                 onApprove={(note) =>
                   void run(() =>
-                    actions.decideVerification({ jobId: job.id, approve: true, note, outcome: null }),
+                    actions.decideVerification({
+                      jobId: job.id,
+                      approve: true,
+                      note,
+                      outcome: null,
+                    }),
                   )
                 }
                 onReject={() => setDialog("reject")}
@@ -211,7 +235,9 @@ export function JobSheetScreen({
                     key={s.id}
                     variant={s === moves.forward[0] ? "primary" : "secondary"}
                     disabled={busy}
-                    onClick={() => void run(() => actions.move({ jobId: job.id, stageId: s.id, reason: null }))}
+                    onClick={() =>
+                      void run(() => actions.move({ jobId: job.id, stageId: s.id, reason: null }))
+                    }
                   >
                     {t("jobs.sheet.moveTo", { stage: s.name })}
                   </Button>
@@ -264,7 +290,9 @@ export function JobSheetScreen({
                 {job.is_number_pending ? (
                   <AddMobile
                     busy={busy}
-                    onSave={(mobile) => void run(() => actions.setMobile({ jobId: job.id, mobile }))}
+                    onSave={(mobile) =>
+                      void run(() => actions.setMobile({ jobId: job.id, mobile }))
+                    }
                   />
                 ) : (
                   <p className="jobs-mono">{sheet.customer.mobile ?? ""}</p>
@@ -370,7 +398,11 @@ export function JobSheetScreen({
             <p className="jobs-muted">{t("jobs.sheet.noFiles")}</p>
           )}
           {!job.cancelled_at ? (
-            <UploadForm jobId={job.id} busy={busy} onUpload={(fd) => void run(() => actions.upload(fd))} />
+            <UploadForm
+              jobId={job.id}
+              busy={busy}
+              onUpload={(fd) => void run(() => actions.upload(fd))}
+            />
           ) : null}
         </Panel>
 
@@ -400,7 +432,9 @@ export function JobSheetScreen({
             busy={busy}
             errors={errors}
             onClose={() => setDialog(null)}
-            onSave={(reason, text) => void run(() => actions.cancel({ jobId: job.id, reason, text }))}
+            onSave={(reason, text) =>
+              void run(() => actions.cancel({ jobId: job.id, reason, text }))
+            }
           />
         ) : null}
         {dialog === "hold" && moves.onHold ? (
@@ -545,7 +579,10 @@ function CustomField({
   if (field.type === "photo") {
     return (
       <Field label={field.label} hint={hint}>
-        <Input value={initial ? t("jobs.sheet.photoAdded") : t("jobs.sheet.photoMissing")} readOnly />
+        <Input
+          value={initial ? t("jobs.sheet.photoAdded") : t("jobs.sheet.photoMissing")}
+          readOnly
+        />
       </Field>
     );
   }
@@ -582,7 +619,13 @@ function CustomField({
           <Input
             value={value}
             disabled={disabled}
-            type={field.type === "date" ? "date" : field.type === "number" || field.type === "money" ? "number" : "text"}
+            type={
+              field.type === "date"
+                ? "date"
+                : field.type === "number" || field.type === "money"
+                  ? "number"
+                  : "text"
+            }
             inputMode={field.type === "number" || field.type === "money" ? "decimal" : undefined}
             onChange={(e) => setValue(e.target.value)}
           />
@@ -732,7 +775,11 @@ function ReasonDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("jobs.common.close")}
           </Button>
-          <Button variant="primary" disabled={busy || !text.trim()} onClick={() => onSave(text.trim())}>
+          <Button
+            variant="primary"
+            disabled={busy || !text.trim()}
+            onClick={() => onSave(text.trim())}
+          >
             {t("jobs.common.save")}
           </Button>
         </div>
@@ -771,7 +818,11 @@ function RejectDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("jobs.common.close")}
           </Button>
-          <Button variant="danger" disabled={busy} onClick={() => onSave(note.trim() || null, outcome)}>
+          <Button
+            variant="danger"
+            disabled={busy}
+            onClick={() => onSave(note.trim() || null, outcome)}
+          >
             {t("jobs.sheet.reject")}
           </Button>
         </div>
@@ -816,10 +867,18 @@ function DecideCancelDialog({
       onClose={onClose}
       footer={
         <div className="jobs-actions">
-          <Button variant="ghost" disabled={busy} onClick={() => onDecide(false, note.trim() || null)}>
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => onDecide(false, note.trim() || null)}
+          >
             {t("jobs.sheet.keepJob")}
           </Button>
-          <Button variant="danger" disabled={busy} onClick={() => onDecide(true, note.trim() || null)}>
+          <Button
+            variant="danger"
+            disabled={busy}
+            onClick={() => onDecide(true, note.trim() || null)}
+          >
             {t("jobs.sheet.approveCancel")}
           </Button>
         </div>

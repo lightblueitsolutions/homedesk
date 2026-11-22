@@ -1,14 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Dialog, Input, PageHeader, Select, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
-import {
-  ExistingCustomerCard,
-  MobileLookup,
-} from "@/modules/customers/components/MobileLookup";
+import { ExistingCustomerCard, MobileLookup } from "@/modules/customers/components/MobileLookup";
 import {
   AddressFields,
   addressProblems,
@@ -16,7 +13,6 @@ import {
   emptyAddress,
 } from "@/modules/customers/components/AddressFields";
 import { Field } from "@/modules/customers/components/Field";
-import type { CustomersRepository } from "@/modules/customers/data/repository";
 import type { AddressInput, CustomerCard, Viewer } from "@/modules/customers/types";
 import {
   DEFER_REASONS,
@@ -55,7 +51,8 @@ const TRIP_WARNING_SECONDS = 5;
 
 /**
  * First entry (Ibrahim's flow, step 1): one quick form for reception. The mobile number finds an
- * existing customer at once (the customers module's own lookup), so no duplicates are made and
+ * existing customer at once (the customers module's own lookup, through its permission-checked
+ * /api/customers door), so no duplicates are made and
  * none of the customer's details are copied onto the job.
  */
 export function FirstEntryForm(props: {
@@ -65,20 +62,10 @@ export function FirstEntryForm(props: {
   today: string;
   lastDay: string;
   viewer: Viewer;
-  lookup: (mobile: string) => Promise<unknown>;
   submit: (input: EntryPayload) => Promise<JobsResult<Created>>;
 }) {
-  // A lookup-only door for the customers module's mobile box: the job form never edits customers.
-  const repo = useMemo(
-    () =>
-      ({
-        byMobile: async (mobile: string) => (await props.lookup(mobile)) as CustomerCard | null,
-      }) as Partial<CustomersRepository> as CustomersRepository,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
   return (
-    <CustomersProvider devData={false} repository={repo} viewer={props.viewer}>
+    <CustomersProvider viewer={props.viewer}>
       <EntryForm {...props} />
     </CustomersProvider>
   );
@@ -120,16 +107,19 @@ function EntryForm({
   const [showProblems, setShowProblems] = useState(false);
 
   // Workspaces not offered at the chosen branch are switched off.
-  useEffect(() => {
-    setChosen((c) => c.filter((id) => offered.some((w) => w.id === id)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [branchId]);
+  const changeBranch = (id: string) => {
+    setBranchId(id);
+    setChosen((c) =>
+      c.filter((w) => workspaces.some((x) => x.id === w && x.branchIds.includes(id))),
+    );
+  };
 
   // A found customer's default address is chosen; a new number starts a new address.
-  useEffect(() => {
-    const def = card?.addresses.find((a) => a.is_default) ?? card?.addresses[0];
+  const found = (next: CustomerCard | null) => {
+    setCard(next);
+    const def = next?.addresses.find((a) => a.is_default) ?? next?.addresses[0];
     setAddressId(def?.id ?? "");
-  }, [card]);
+  };
 
   const chosenWs = offered.filter((w) => chosen.includes(w.id));
   const needsAddress = chosenWs.some((w) => w.type === "product_delivery") || atHome;
@@ -200,7 +190,7 @@ function EntryForm({
             <Field label={t("jobs.entry.branch")} required>
               <Select
                 value={branchId}
-                onChange={(e) => setBranchId(e.target.value)}
+                onChange={(e) => changeBranch(e.target.value)}
                 options={branches.map((b) => ({ value: b.id, label: b.name }))}
               />
             </Field>
@@ -208,10 +198,12 @@ function EntryForm({
           <p className="jobs-muted">{t("jobs.entry.workspacesHint")}</p>
           <ToggleList
             showBulk={false}
-            items={offered.map((w) => ({ id: w.id, label: w.name, checked: chosen.includes(w.id) }))}
-            onChange={(id, on) =>
-              setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)))
-            }
+            items={offered.map((w) => ({
+              id: w.id,
+              label: w.name,
+              checked: chosen.includes(w.id),
+            }))}
+            onChange={(id, on) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)))}
           />
           {showProblems && !chosen.length ? (
             <p className="jobs-field-error">{t("jobs.errors.workspace_required")}</p>
@@ -226,13 +218,13 @@ function EntryForm({
             checked={numberPending}
             onChange={(v) => {
               setNumberPending(v);
-              if (v) setCard(null);
+              if (v) found(null);
             }}
             label={t("jobs.entry.numberPending")}
             hint={t("jobs.entry.numberPendingHint")}
           />
           {numberPending ? null : (
-            <MobileLookup value={mobile} onChange={setMobile} onFound={setCard} autoFocus />
+            <MobileLookup value={mobile} onChange={setMobile} onFound={found} autoFocus />
           )}
           {card && !numberPending ? <ExistingCustomerCard card={card} /> : null}
           {numberPending || !card ? (

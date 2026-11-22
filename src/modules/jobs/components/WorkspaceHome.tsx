@@ -85,8 +85,6 @@ export function WorkspaceHome({
     (b) => b.workspaceId === workspaceId && (!entryBranch || b.branchIds.includes(entryBranch)),
   );
 
-  useEffect(() => setBoard(initialBoard), [initialBoard]);
-
   const refresh = useCallback(async () => {
     setRefreshing(true);
     const next = await actions.refresh({ workspaceId, branchId }).catch(() => null);
@@ -147,11 +145,7 @@ export function WorkspaceHome({
           }
           actions={
             <div className="jobs-actions">
-              <Button
-                variant="secondary"
-                onClick={() => void refresh()}
-                disabled={refreshing}
-              >
+              <Button variant="secondary" onClick={() => void refresh()} disabled={refreshing}>
                 {refreshing ? t("jobs.home.refreshing") : t("jobs.home.refresh")}
               </Button>
               {canCreate ? (

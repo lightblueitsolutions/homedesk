@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { formatElapsed } from "../model";
 
 /**
@@ -11,16 +11,17 @@ import { formatElapsed } from "../model";
 const NowCtx = createContext<number>(0);
 
 export function ServerClock({ serverTime, children }: { serverTime: string; children: ReactNode }) {
-  const [offset, setOffset] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
+  // Starts at the database's time; each tick adds how far this computer's clock has moved since.
+  const offset = useRef<number | null>(null);
+  const [now, setNow] = useState(() => new Date(serverTime).getTime());
   useEffect(() => {
-    setOffset(new Date(serverTime).getTime() - Date.now());
+    offset.current = new Date(serverTime).getTime() - Date.now();
   }, [serverTime]);
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    const id = window.setInterval(() => setNow(Date.now() + (offset.current ?? 0)), 1000);
     return () => window.clearInterval(id);
   }, []);
-  return <NowCtx.Provider value={now + offset}>{children}</NowCtx.Provider>;
+  return <NowCtx.Provider value={now}>{children}</NowCtx.Provider>;
 }
 
 export function useServerNow(): number {

@@ -1,5 +1,18 @@
 # Change log
 
+## P1-M3 Jobs (in progress)
+
+Added
+
+- Jobs for every company: first entry (one quick form, the mobile number finds the existing customer), pending leads, tenant-defined stages, verification, cancellation with optional approval, trips, custom job details, photos and a 90-day recycle bin. Waiting for Tier C approval (TC-P1M3-01 to 06).
+- Workspace home: pending leads first and largest, oldest on top, with a live waiting timer; every open stage on one screen without sideways scrolling; two live timers on every job; Quick Entry buttons; alert when a new lead arrives.
+- Daily auto-cancel of unconfirmed pending leads at the company's own time (default 3 AM), typed in any format.
+- Database checks: 147 jobs tests, including two-company separation of every jobs table.
+
+Fixed
+
+- A Quick Entry button switched off for a branch no longer works there.
+
 ## P1-M2 Settings (in progress)
 
 Added

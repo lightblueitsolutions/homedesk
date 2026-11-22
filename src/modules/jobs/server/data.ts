@@ -1,12 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type {
-  Board,
-  BranchOption,
-  QuickButton,
-  Sheet,
-  WorkspaceOption,
-} from "../model";
+import type { Board, BranchOption, QuickButton, Sheet, WorkspaceOption } from "../model";
 
 // Reads for the jobs screens. Every one runs as the signed-in person (the caller passes the
 // user's database connection), so row level security decides what comes back.
@@ -63,13 +57,19 @@ export async function loadContext(
       .select("id, display_name, workspace_type, is_pending_leads_on, is_active, sort_order")
       .eq("is_active", true)
       .order("sort_order"),
-    db.from("branch_workspaces").select("branch_id, workspace_id, is_enabled").eq("is_enabled", true),
+    db
+      .from("branch_workspaces")
+      .select("branch_id, workspace_id, is_enabled")
+      .eq("is_enabled", true),
     db
       .from("quick_entry_buttons")
       .select("id, workspace_id, label, colour, is_active, sort_order")
       .eq("is_active", true)
       .order("sort_order"),
-    db.from("quick_entry_button_branches").select("button_id, branch_id, is_enabled").eq("is_enabled", true),
+    db
+      .from("quick_entry_button_branches")
+      .select("button_id, branch_id, is_enabled")
+      .eq("is_enabled", true),
   ]);
   const mine = new Set(branchIds);
   const branches = rows(b)
