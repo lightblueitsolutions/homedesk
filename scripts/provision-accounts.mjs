@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Creates sign-ins that cannot be made from a screen: the super admin, the demo Owner, and (local
 // tests only) a sign-in for every seeded staff member. Passwords come ONLY from environment
-// variables and are never printed, logged or written anywhere. Safe to run again: it updates
-// passwords and links instead of making duplicates.
+// variables and are never printed, logged or written anywhere. HomeDesk's database stores only a
+// bcrypt hash; Supabase Auth gets a random password nobody knows (DL-030). Safe to run again: it
+// updates passwords and links instead of making duplicates. Running it again for the super admin
+// also unlocks them after 5 wrong tries.
 //
 //   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   which Supabase project, and its server key
 //
@@ -19,7 +21,7 @@
 //     Local and CI test databases only (refused for any non-local address): every seeded staff
 //     member of both seed tenants, plus the super admin "test.admin", gets TEST_USER_PASSWORD.
 
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 const DEMO_TENANT_OWNER_STAFF_ID = "d1c00000-0000-4000-8000-000000000001";
@@ -55,39 +57,36 @@ function checkPassword(name, value) {
     fail(`${name} ${problem}. Choose a stronger one; the policy is not relaxed for scripts.`);
 }
 
-const internalEmail = (kind, id) => `${kind === "staff" ? "s" : "p"}.${id}@login.homedesk.invalid`;
+// Hidden Supabase Auth address: random, never derived from an id or a username (DL-030).
+const newLoginEmail = (kind) =>
+  `${kind === "staff" ? "s" : "p"}.${randomBytes(16).toString("hex")}@login.homedesk.invalid`;
+const unusedPassword = () => randomBytes(32).toString("base64url");
 
-async function findUserByEmail(email) {
-  for (let page = 1; page < 100; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-    if (error) fail(`Could not list sign-ins (${error.message}).`);
-    const hit = data.users.find((u) => u.email === email);
-    if (hit) return hit;
-    if (data.users.length < 200) return null;
+/**
+ * Makes sure the Supabase Auth user exists (random password, which HomeDesk never uses), then
+ * stores the real password's hash in HomeDesk's database.
+ */
+async function upsertSignIn({ id, kind, password }) {
+  let userId = id;
+  if (userId) {
+    const { error } = await admin.auth.admin.updateUserById(userId, { password: unusedPassword() });
+    if (error) userId = undefined;
   }
-  return null;
-}
-
-/** Creates the Supabase Auth user, or sets the password of the one that is already there. */
-async function upsertAuthUser({ id, email, password }) {
-  if (id) {
-    const { error } = await admin.auth.admin.updateUserById(id, { password });
-    if (!error) return id;
+  if (!userId) {
+    const { data, error } = await admin.auth.admin.createUser({
+      email: newLoginEmail(kind),
+      password: unusedPassword(),
+      email_confirm: true,
+    });
+    if (error || !data.user) fail(`Could not create a sign-in (${error?.message ?? "no user"}).`);
+    userId = data.user.id;
   }
-  const existing = await findUserByEmail(email);
-  if (existing) {
-    const { error } = await admin.auth.admin.updateUserById(existing.id, { password });
-    if (error) fail(`Could not set a password (${error.message}).`);
-    return existing.id;
-  }
-  const { data, error } = await admin.auth.admin.createUser({
-    ...(id ? { id } : {}),
-    email,
-    password,
-    email_confirm: true,
+  const { error } = await admin.rpc("auth_provision_password", {
+    p_user_id: userId,
+    p_password: password,
   });
-  if (error || !data.user) fail(`Could not create a sign-in (${error?.message ?? "no user"}).`);
-  return data.user.id;
+  if (error) fail(`Could not set a password (${error.message}).`);
+  return userId;
 }
 
 async function provisionStaff(staffId, password, username) {
@@ -97,11 +96,7 @@ async function provisionStaff(staffId, password, username) {
     .eq("id", staffId)
     .maybeSingle();
   if (error || !sp) fail(`Staff member ${staffId} was not found. Run the seed first.`);
-  const userId = await upsertAuthUser({
-    id: sp.user_id ?? undefined,
-    email: internalEmail("staff", sp.id),
-    password,
-  });
+  const userId = await upsertSignIn({ id: sp.user_id ?? undefined, kind: "staff", password });
   const { error: linkError } = await admin.rpc("auth_provision_staff_login", {
     p_staff_id: sp.id,
     p_user_id: userId,
@@ -116,10 +111,9 @@ async function provisionSuperAdmin({ username, email, password, name }) {
     p_username: username,
   });
   if (findError) fail(`Could not look up the super admin (${findError.message}).`);
-  const id = typeof existing === "string" ? existing : randomUUID();
-  const userId = await upsertAuthUser({
+  const userId = await upsertSignIn({
     id: typeof existing === "string" ? existing : undefined,
-    email: internalEmail("platform", id),
+    kind: "platform",
     password,
   });
   const { error } = await admin.rpc("auth_provision_platform_admin", {

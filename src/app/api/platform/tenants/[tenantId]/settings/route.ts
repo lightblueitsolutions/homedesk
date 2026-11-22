@@ -1,6 +1,7 @@
 import { getAccess } from "@/core/auth/access";
 import { isUuid, reply, readRequest, str } from "@/core/auth/route";
-import { userClient } from "@/core/auth/supabase";
+import { currentSessionId } from "@/core/auth/sign-in";
+import { serverKeyClient } from "@/core/auth/supabase";
 
 const METHODS = new Set(["password", "password_email_otp", "email_otp"]);
 
@@ -14,8 +15,9 @@ function validTimeZone(tz: string): boolean {
 }
 
 /**
- * Super admin: saves a tenant's super-admin settings. Checked here, then by the database's row
- * rules (only a super admin may change these columns) and its own value checks.
+ * Super admin: saves a tenant's super-admin settings. Checked here, then in the database, which
+ * saves both tables together or not at all, as the caller's live session and with the visitor's
+ * verified address (review of PR 5, S2 and N7), and applies its own value checks.
  */
 export async function POST(request: Request, ctx: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = await ctx.params;
@@ -57,29 +59,24 @@ export async function POST(request: Request, ctx: { params: Promise<{ tenantId: 
     return reply({ error: "invalid" }, 400);
   }
 
-  const supabase = await userClient();
-  const tenant = await supabase
-    .from("tenants")
-    .update({ display_name: displayName, legal_name: legalName })
-    .eq("id", tenantId)
-    .select("id");
-  if (tenant.error)
-    return reply({ error: tenant.error.code === "42501" ? "forbidden" : "invalid" }, 400);
-  if (!tenant.data?.length) return reply({ error: "not_found" }, 404);
-  const settings = await supabase
-    .from("tenant_settings")
-    .update({
+  const sessionId = await currentSessionId();
+  if (!sessionId) return reply({ error: "signed_out" }, 401);
+  const { data, error } = await serverKeyClient().rpc("platform_save_tenant_settings", {
+    p_session_id: sessionId,
+    p_ip: r.visitor.ip,
+    p_tenant_id: tenantId,
+    p_values: {
+      display_name: displayName,
+      legal_name: legalName,
       currency_code: currency,
       time_zone: timeZone,
       phone_country_code: phoneCode,
       sign_in_method: method,
       idle_sign_out_minutes: idle,
       is_own_password_change_allowed: ownPassword,
-    })
-    .eq("tenant_id", tenantId)
-    .select("tenant_id");
-  if (settings.error)
-    return reply({ error: settings.error.code === "42501" ? "forbidden" : "invalid" }, 400);
-  if (!settings.data?.length) return reply({ error: "not_found" }, 404);
+    },
+  });
+  if (error) return reply({ error: error.code === "42501" ? "forbidden" : "invalid" }, 400);
+  if (data === "not_found") return reply({ error: "not_found" }, 404);
   return reply({ ok: true });
 }
