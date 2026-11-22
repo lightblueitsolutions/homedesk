@@ -249,7 +249,10 @@ test.describe("Supabase Auth cannot be used around HomeDesk", () => {
         password: testPassword(),
       }),
     });
-    expect(res.status).toBe(400);
+    // Refused (Supabase Auth versions answer 400 or 422 for wrong credentials).
+    expect(res.ok).toBe(false);
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
   });
 
   test("nobody can create a sign-in through the public sign-up", async () => {
