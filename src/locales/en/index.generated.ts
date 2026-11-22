@@ -2,6 +2,7 @@
 import access from "./access.json";
 import core from "./core.json";
 import platform from "./platform.json";
+import settings from "./settings.json";
 import shell from "./shell.json";
 
-export const en = { "access": access, "core": core, "platform": platform, "shell": shell } as const;
+export const en = { "access": access, "core": core, "platform": platform, "settings": settings, "shell": shell } as const;

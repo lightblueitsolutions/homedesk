@@ -149,6 +149,48 @@ Decision: Only the Owner edits an Owner or a Branch Manager, including their ema
 Decided by: Builder convention, from the PR 3 security review (Playbook 10)
 Tier: C · Affects: staff, roles, activity log, CI · Supersedes: none
 
+## DL-040 · 22 Nov 2026
+
+Question: How do stages work when Ibrahim wants as many stages as the company likes and no minimum of three, but Phase 1 section 5.8 says "exactly one New, one Completed and one Cancelled"?
+Decision: Ibrahim's requirement wins. Every workspace always has three system stages: New (the first stage, fixed first), Completed (the delivered stage, fixed last in the flow) and Cancelled (fixed at the very end; cancelled orders and the daily auto-cancel of unconfirmed pending first entries land there). They can be renamed and recoloured but never removed, hidden, moved or re-tagged. Everything between New and Completed belongs to the company: any number, including none, so a workspace can be as short as New then Completed. Pending lead is not a stage row; it is the per-workspace switch (is_pending_leads_on), so it never counts toward any minimum. The Verification stage is kept by the database in step with the workspace Verification switch (added visible when on, hidden when off). Stages are never deleted, only hidden; the rule "a stage with jobs in it cannot be hidden" is added by the jobs module when jobs exist. Conflict logged: doc 01 section 5.8 first checklist line is replaced by "a workspace always has New, Completed and Cancelled and can have any number of stages between".
+Decided by: Ibrahim (UX requirement 2, 22 Nov 2026); mechanics from the builder
+Tier: C · Affects: workspace_stages, jobs module later · Supersedes: none
+
+## DL-041 · 22 Nov 2026
+
+Question: The limits of 15 custom fields and 3 Quick Entry buttons per workspace: do switched-off items count, given nothing is ever deleted?
+Decision: Only switched-on items count. A company that switches one off can add another; switching one back on when the limit is reached is refused. The database enforces this (and locks the workspace row so two people at once cannot both pass); the screen also disables "Add" and explains why. A custom field's type cannot change after creation, since jobs will store values of that type.
+Decided by: Builder convention (Playbook 11)
+Tier: C · Affects: workspace_custom_fields, quick_entry_buttons · Supersedes: none
+
+## DL-042 · 22 Nov 2026
+
+Question: Who can read and change the settings tables?
+Decision: Stages, custom fields, Quick Entry buttons (and their branch lists), transport options and message templates are readable by all staff of the company (the front desk and field screens need them) and changed only with "Manage settings" (Owner by default). Vehicles and external drivers, which hold phone numbers, are readable only with "Manage vehicles and external drivers", "Dispatch jobs" or "Manage settings", and only for branches the person can see (Owner and "See all branches" see all); changed with "Manage vehicles and external drivers" (Owner and Branch Manager, Phase 1 section 4.6), and a manager can switch a vehicle or driver on or off only for branches they can see. Nothing here can be deleted by anyone. Driver phone numbers are hidden in the activity log.
+Decided by: Builder convention, from Phase 1 section 4.6
+Tier: C · Affects: policies of the 10 settings tables · Supersedes: none
+
+## DL-043 · 22 Nov 2026
+
+Question: How do the settings screens get their data?
+Decision: Updated after review. The screens talk to one data door in the browser, which calls the server route /api/settings. That route checks the signed-in person and the permission the table needs (Manage settings, or Manage vehicles and external drivers), accepts only listed tables and columns, takes the company from the sign-in and never from the request, and runs the call as the signed-in person through the database client from the access module, so the database rules check it again. Branch names for the toggle lists are read-only. The in-browser sample is kept only for screen tests and is not reachable on any address. Payment modes are in a separate pull request (money Tier C, Opus thread).
+Decided by: Builder convention; wiring requested by the lead after the PR 6 review
+Tier: C · Affects: src/modules/settings, /api/settings · Supersedes: the earlier sample-data decision
+
+## DL-044 · 22 Nov 2026
+
+Question: Where do default rows come from?
+Decision: The database creates them, so every company and workspace gets them the same way: a new workspace gets its default stages (New, Ready, Dispatched, Out for delivery or Started, Completed, Cancelled) and five message templates (job received, dispatched with tracking link, completed with rating link, verification needed, cancelled); a new company gets the five default transport options (Own bike, Company vehicle needs a driver, Cab, Public transport, External driver is external). Running the function again adds only what is missing and never brings back a stage a company hid. Vehicles, external drivers and sample Quick Entry buttons and custom fields come from seed files only (03_settings_demo_and_test.sql). Words such as "Auto-rickshaw" live only in seed data.
+Decided by: Builder convention (Phase 1 sections 5.2, 5.6, 5.7)
+Tier: C · Affects: new-workspace and new-company defaults · Supersedes: none
+
+## DL-045 · 22 Nov 2026
+
+Question: What counts as the same vehicle, and how many templates per event?
+Decision: Vehicle numbers are stored in capitals with single spaces; "KL 07 AB 1234", "kl07-ab1234" count as the same vehicle (unique per company, ignoring spaces and dashes). A workspace can have one switched-on template per automatic event and any number of custom ones. Templates may use only the 16 listed placeholders; unknown or unclosed placeholders are refused by the database.
+Decided by: Builder convention (Phase 1 sections 5.6, 5.7)
+Tier: B · Affects: vehicles, external drivers, message_templates · Supersedes: none
+
 ## DL-022 · 22 Nov 2026
 
 Question: How do HomeDesk usernames sign in to Supabase Auth?
@@ -204,6 +246,13 @@ Question: Which email provider sends sign-in codes?
 Decision: Resend, free plan. HomeDesk uses it as soon as RESEND_API_KEY and EMAIL_FROM exist in the hosting settings (Vercel), and sends nothing until then. EMAIL_PROVIDER=none switches it off without removing the key. The key lives only in Vercel's settings, never in git or chat. Setup steps and setting names: docs/email-setup.md. Watch the free plan's daily limit if companies move many staff to email codes.
 Decided by: Ibrahim (via the lead, 22 Nov 2026)
 Tier: B · Affects: login, email, hosting settings · Supersedes: DL-027 (provider choice only; the interface stays)
+
+## DL-046 · 22 Nov 2026
+
+Question: How are the independent review findings on PR 6 closed?
+Decision: (1) The name Verification is reserved for the Verification stage; an own stage cannot take it, and if one exists from before, switching Verification on renames it "... (own)" and always creates the stage. (2) Updating a vehicle or external driver needs the same branch visibility as reading it (Owner, "See all branches", the creator, or a branch the person can see), so an update with no filter cannot touch rows outside the manager's branches. (3) Places 1 to 9 are reserved: Verification sits at 5, own stages at 10 and above, so nothing of the company's own can come before Verification; New is first, Completed and Cancelled last. (4) A custom field cannot be required before New, Cancelled or a hidden stage. (5) The Quick Entry icon list is neutral (no industry icons). Each fix has a database test that failed before the fix (56_settings_review_fixes.test.sql).
+Decided by: Builder convention, from the PR 6 review
+Tier: C · Affects: workspace_stages, workspace_custom_fields, quick_entry_buttons, vehicles, external_drivers · Supersedes: parts of DL-040, DL-042
 
 ## DL-030 · 22 Nov 2026
 
