@@ -102,18 +102,45 @@ $$;
 -- A new Lab sample collection job (service, no pending leads) recorded by reception.
 create function pg_temp.new_ls_job(p_mobile text) returns uuid
 language plpgsql as $$
-declare v jsonb;
+declare v jsonb; v_session uuid := gen_random_uuid();
 begin
-  perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000003');
-  perform set_config('role', 'authenticated', true);
-  v := public.create_first_entry(jsonb_build_object(
-    'branch_id', 'd1b00000-0000-4000-8000-000000000001',
-    'workspace_ids', jsonb_build_array('d1a00000-0000-4000-8000-000000000002'),
-    'mobile', p_mobile, 'customer_name', 'Field Test', 'order_source', 'phone', 'needs_text', 'Field test request',
-    'new_address', jsonb_build_object('address_text', '7 Field Road', 'pin_code', '682020',
-                                      'map_link', 'https://www.google.com/maps?q=9.96,76.29')));
+  -- Job changes go only through the server-only door (jobs_action), as the HomeDesk server does.
+  insert into app_auth.sessions (session_id, user_id, kind, tenant_id, staff_id, needs_code)
+  select v_session, sp.user_id, 'staff', sp.tenant_id, sp.id, false
+  from public.staff_profiles sp where sp.id = 'd1c00000-0000-4000-8000-000000000003';
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  perform set_config('role', 'service_role', true);
+  v := public.jobs_action(v_session, '198.51.100.80'::inet, 'create_first_entry', jsonb_build_object('entry',
+    jsonb_build_object(
+      'branch_id', 'd1b00000-0000-4000-8000-000000000001',
+      'workspace_ids', jsonb_build_array('d1a00000-0000-4000-8000-000000000002'),
+      'mobile', p_mobile, 'customer_name', 'Field Test', 'order_source', 'phone', 'needs_text', 'Field test request',
+      'new_address', jsonb_build_object('address_text', '7 Field Road', 'pin_code', '682020',
+                                        'map_link', 'https://www.google.com/maps?q=9.96,76.29'))));
   perform set_config('role', 'none', true);
-  return (v -> 'jobs' -> 0 ->> 'id')::uuid;
+  return (v -> 'data' -> 'jobs' -> 0 ->> 'id')::uuid;
+end;
+$$;
+
+-- Runs one job action through the server-only door (jobs_action) as the server would.
+-- Returns the action's result as text, or the rule key (HINT), else the error code.
+create function pg_temp.door(p_user uuid, p_action text, p_args jsonb) returns text
+language plpgsql as $$
+declare v jsonb; v_session uuid := gen_random_uuid(); v_hint text; v_state text;
+begin
+  insert into app_auth.sessions (session_id, user_id, kind, tenant_id, staff_id, needs_code)
+  select v_session, sp.user_id, 'staff', sp.tenant_id, sp.id, false from public.staff_profiles sp where sp.user_id = p_user;
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  perform set_config('role', 'service_role', true);
+  begin
+    v := public.jobs_action(v_session, '198.51.100.80'::inet, p_action, p_args);
+  exception when others then
+    get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;
+    perform set_config('role', 'none', true);
+    return coalesce(nullif(v_hint, ''), v_state);
+  end;
+  perform set_config('role', 'none', true);
+  return v -> 'data' #>> '{}';
 end;
 $$;
 
@@ -313,7 +340,7 @@ select is((select latitude from public.location_points where job_id = (select v 
   'no location is stored for a job after Completed (acceptance 8.6)');
 
 -- Cancelled.
-select is(pg_temp.read_as(:a_reception, format('select public.cancel_job(%L, ''customer_cancelled'')', (select v from t where k = 'job2'))),
+select is(pg_temp.door(:a_reception, 'cancel_job', jsonb_build_object('job_id', (select v from t where k = 'job2'), 'reason', 'customer_cancelled')),
   'cancelled', 'reception cancels the second order');
 select is(pg_temp.page((select v from t where k = 'link2'), '198.18.9.10') ->> 'state', 'cancelled', 'the link then shows "cancelled"');
 select is(pg_temp.loc(:a_field2, 9.97, now() + interval '90 seconds'), 'ok {"stored": 0}', 'location recording stops on cancel');
