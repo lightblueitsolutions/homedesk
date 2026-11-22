@@ -695,33 +695,36 @@ begin
 end;
 $$;
 
--- Enters the email code for my session. ok, wrong, expired, too_many (session ended after 5 tries).
-create or replace function public.my_session_verify_code(p_code text) returns text
+-- Enters the email code for a session (server-only: the server reads the session id from the
+-- person's verified sign-in token and passes the verified visitor address, so wrong codes count
+-- against the visitor's address, not the server's). ok, wrong, expired, too_many (session ended
+-- after 5 tries), address_blocked.
+create or replace function public.auth_verify_session_code(p_session_id uuid, p_code text, p_ip inet) returns text
 language plpgsql volatile security definer
 set search_path = ''
 as $$
 declare
-  v_session uuid := app.auth_my_session_id();
   v_code_id uuid;
   v_outcome text;
 begin
-  if app.auth_address_blocked_until(app.request_ip()) is not null then
+  perform app.auth_note_visitor_ip(p_ip);
+  if app.auth_address_blocked_until(p_ip) is not null then
     return 'address_blocked';
   end if;
   if not exists (select 1 from app_auth.sessions s
-                 where s.session_id = v_session and s.user_id = auth.uid() and s.revoked_at is null
+                 where s.session_id = p_session_id and s.revoked_at is null
                    and s.needs_code and s.code_verified_at is null) then
     return 'expired';
   end if;
   select c.id into v_code_id from app_auth.sign_in_codes c
-  where c.session_id = v_session and c.used_at is null and c.cancelled_at is null
+  where c.session_id = p_session_id and c.used_at is null and c.cancelled_at is null
   order by c.created_at desc limit 1;
-  v_outcome := app.auth_check_code(v_code_id, p_code, app.request_ip());
+  v_outcome := app.auth_check_code(v_code_id, p_code, p_ip);
   if v_outcome = 'ok' then
-    update app_auth.sessions set code_verified_at = now(), last_seen_at = now() where session_id = v_session;
+    update app_auth.sessions set code_verified_at = now(), last_seen_at = now() where session_id = p_session_id;
   elsif v_outcome = 'too_many' then
     update app_auth.sessions set revoked_at = now(), revoked_reason = 'too_many_code_tries'
-    where session_id = v_session and revoked_at is null;
+    where session_id = p_session_id and revoked_at is null;
   end if;
   return v_outcome;
 end;
@@ -817,6 +820,7 @@ revoke execute on function
   public.auth_finish_password_sign_in(uuid, boolean, inet),
   public.auth_start_session(text, uuid, uuid, inet, text, boolean),
   public.auth_resend_session_code(uuid, inet),
+  public.auth_verify_session_code(uuid, text, inet),
   public.auth_begin_code_sign_in(text, inet),
   public.auth_verify_code_sign_in(uuid, text, inet),
   public.auth_check_link(text, text),
@@ -829,6 +833,7 @@ grant execute on function
   public.auth_finish_password_sign_in(uuid, boolean, inet),
   public.auth_start_session(text, uuid, uuid, inet, text, boolean),
   public.auth_resend_session_code(uuid, inet),
+  public.auth_verify_session_code(uuid, text, inet),
   public.auth_begin_code_sign_in(text, inet),
   public.auth_verify_code_sign_in(uuid, text, inet),
   public.auth_check_link(text, text),
@@ -838,10 +843,10 @@ grant execute on function
 to service_role;
 
 revoke execute on function
-  public.my_session(), public.my_session_touch(), public.my_session_end(text), public.my_session_verify_code(text),
+  public.my_session(), public.my_session_touch(), public.my_session_end(text),
   public.my_access(), public.my_password_changed()
 from public, anon;
 grant execute on function
-  public.my_session(), public.my_session_touch(), public.my_session_end(text), public.my_session_verify_code(text),
+  public.my_session(), public.my_session_touch(), public.my_session_end(text),
   public.my_access(), public.my_password_changed()
 to authenticated, service_role;

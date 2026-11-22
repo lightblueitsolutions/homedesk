@@ -67,6 +67,9 @@ begin
 end;
 $$;
 
+create function pg_temp.verify(p_code text) returns text
+language sql as $$ select public.auth_verify_session_code(app.auth_my_session_id(), p_code, '10.9.9.9') $$;
+
 -- 1. Who can sign in ---------------------------------------------------------
 
 select is(public.auth_begin_password_sign_in('staff', 'nobody.here', '10.1.1.2') ->> 'outcome', 'refused',
@@ -183,11 +186,11 @@ select is((select count(*)::int from app_auth.sign_in_codes c join s1 on c.sessi
            where c.code_hash = (s1.v ->> 'code')), 0, 'only a hash of the code is stored');
 select is(pg_temp.visible_staff(), 0::bigint, 'before the code is entered, the session reads nothing');
 select is(public.my_session() ->> 'status', 'needs_code', 'my_session says a code is needed');
-select is(public.my_session_verify_code(case when (select v ->> 'code' from s1) = '000000' then '111111' else '000000' end),
+select is(pg_temp.verify(case when (select v ->> 'code' from s1) = '000000' then '111111' else '000000' end),
           'wrong', 'a wrong code is refused');
-select is(public.my_session_verify_code((select v ->> 'code' from s1)), 'ok', 'the right code is accepted');
+select is(pg_temp.verify((select v ->> 'code' from s1)), 'ok', 'the right code is accepted');
 select is(pg_temp.visible_staff() > 0, true, 'after the code, the session reads data');
-select is(public.my_session_verify_code((select v ->> 'code' from s1)), 'expired', 'a code works only once');
+select is(pg_temp.verify((select v ->> 'code' from s1)), 'expired', 'a code works only once');
 select is(pg_temp.start('staff', :a_field1) ->> 'needs_code', 'false', 'staff without an email stay on password');
 
 -- Five wrong codes end the session.
@@ -195,24 +198,24 @@ create temp table s2 as select pg_temp.start('staff', :a_owner) as v;
 select set_config('request.jwt.claims',
   json_build_object('sub', :a_owner, 'role', 'authenticated', 'session_id', (select v ->> 'session_id' from s2))::text, true);
 create temp table tries as
-  select n, public.my_session_verify_code(case when (select v ->> 'code' from s2) = '000000' then '111111' else '000000' end) as r
+  select n, pg_temp.verify(case when (select v ->> 'code' from s2) = '000000' then '111111' else '000000' end) as r
   from generate_series(1, 5) n;
 select is((select r from tries where n = 5), 'too_many', 'the 5th wrong code uses up the tries');
 select is(public.my_session() ->> 'status', 'ended', 'after 5 wrong codes the session is ended');
-select is(public.my_session_verify_code((select v ->> 'code' from s2)), 'expired', 'even the right code no longer works');
+select is(pg_temp.verify((select v ->> 'code' from s2)), 'expired', 'even the right code no longer works');
 
 -- An expired code (10 minutes) is refused.
 create temp table s3 as select pg_temp.start('staff', :a_owner) as v;
 update app_auth.sign_in_codes set expires_at = now() - interval '1 second'
 where session_id = (select (v ->> 'session_id')::uuid from s3);
-select is(public.my_session_verify_code((select v ->> 'code' from s3)), 'expired', 'a code older than 10 minutes is refused');
+select is(pg_temp.verify((select v ->> 'code' from s3)), 'expired', 'a code older than 10 minutes is refused');
 select is((public.auth_resend_session_code((select (v ->> 'session_id')::uuid from s3), '10.9.9.9') ->> 'outcome'), 'wait',
           'a new code can be asked for only 30 seconds after the last one');
 update app_auth.sign_in_codes set created_at = now() - interval '1 minute'
 where session_id = (select (v ->> 'session_id')::uuid from s3);
 create temp table s3b as select public.auth_resend_session_code((select (v ->> 'session_id')::uuid from s3), '10.9.9.9') as v;
 select is((select v ->> 'outcome' from s3b), 'sent', 'a fresh code is sent');
-select is(public.my_session_verify_code((select v ->> 'code' from s3b)), 'ok', 'the fresh code works');
+select is(pg_temp.verify((select v ->> 'code' from s3b)), 'ok', 'the fresh code works');
 update public.tenant_settings set sign_in_method = 'password' where tenant_id = :tenant_a;
 
 -- Super admins always need a code.
@@ -225,7 +228,7 @@ update app_auth.sign_in_state set failed_password_count = 0;
 create temp table sa as select pg_temp.start('platform', :super_admin) as v;
 select is((select v ->> 'needs_code' from sa), 'true', 'a super admin always needs the email code');
 select is(pg_temp.visible_staff(), 0::bigint, 'a super admin without the code sees nothing');
-select public.my_session_verify_code((select v ->> 'code' from sa));
+select pg_temp.verify((select v ->> 'code' from sa));
 select ok(pg_temp.visible_staff() >= 10, 'with the code, the super admin sees staff of both tenants');
 
 -- Code-only sign-in ("Email OTP only").
