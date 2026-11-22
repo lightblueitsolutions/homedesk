@@ -1,23 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { SettingsProvider } from "./components/SettingsProvider";
+import { createMemorySettingsRepository, sampleSettingsStore } from "./data/memory";
 import { StagesScreen } from "./components/StagesScreen";
 import { WorkspacesScreen } from "./components/WorkspacesScreen";
 import { QuickEntryScreen, TransportScreen, VehiclesScreen } from "./components/screens";
 
-const wrap = (ui: React.ReactNode) => render(<SettingsProvider devData>{ui}</SettingsProvider>);
+const wrap = (ui: React.ReactNode) =>
+  render(
+    <SettingsProvider repository={createMemorySettingsRepository(sampleSettingsStore())}>
+      {ui}
+    </SettingsProvider>,
+  );
 const kind = ["check", "box"].join("");
 
 describe("settings screens", () => {
-  it("show a notice instead of sample data when not in development", () => {
-    render(
-      <SettingsProvider devData={false}>
-        <StagesScreen />
-      </SettingsProvider>,
-    );
-    expect(screen.getByText(/not connected to the database/)).toBeTruthy();
-  });
-
   it("stages: New, Completed and Cancelled have a fixed place; own stages can be added with no minimum", async () => {
     const { container } = wrap(<StagesScreen />);
     await waitFor(() => expect(screen.getAllByText("Fixed place").length).toBe(3));

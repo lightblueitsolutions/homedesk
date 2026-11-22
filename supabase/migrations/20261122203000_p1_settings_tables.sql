@@ -31,10 +31,12 @@ create table public.workspace_stages (
   foreign key (tenant_id, workspace_id) references public.workspaces (tenant_id, id) on delete restrict,
   foreign key (tenant_id, created_by) references public.staff_profiles (tenant_id, id) on delete restrict,
   -- New is fixed first, Completed and Cancelled fixed last; every other stage sits between.
+  -- Places 1 to 9 are reserved so nothing of the company's own can come before Verification (place 5).
   check ((tag = 'new' and sort_order = 0)
+      or (tag = 'verification' and sort_order = 5)
       or (tag = 'completed' and sort_order = 999999)
       or (tag = 'cancelled' and sort_order = 1000000)
-      or (tag not in ('new', 'completed', 'cancelled') and sort_order between 1 and 999998)),
+      or (tag not in ('new', 'verification', 'completed', 'cancelled') and sort_order between 10 and 999998)),
   check (not (is_hidden and tag in ('new', 'completed', 'cancelled')))
 );
 
@@ -94,10 +96,10 @@ create table public.quick_entry_buttons (
   label           text not null check (char_length(btrim(label)) between 1 and 20),
   colour          text not null default 'blue' check (colour in ('blue', 'green', 'amber', 'red', 'purple', 'teal', 'pink', 'grey')),
   icon            text not null default 'zap' check (icon in (
-                    'zap', 'phone', 'truck', 'pill', 'syringe', 'flask-conical', 'house', 'package', 'shopping-bag',
-                    'stethoscope', 'heart-pulse', 'clipboard-list', 'calendar', 'clock', 'map-pin', 'user', 'users',
-                    'star', 'bell', 'wrench', 'droplet', 'thermometer', 'scissors', 'car', 'bike', 'box', 'gift',
-                    'credit-card', 'message-circle', 'shield')),
+                    'zap', 'phone', 'truck', 'package', 'shopping-bag', 'house', 'clipboard-list', 'calendar',
+                    'clock', 'map-pin', 'user', 'users', 'star', 'bell', 'wrench', 'droplet', 'thermometer',
+                    'scissors', 'car', 'bike', 'box', 'gift', 'credit-card', 'message-circle', 'shield', 'tag',
+                    'flag', 'camera', 'key', 'mail')),
   pre_filled_note text check (char_length(pre_filled_note) <= 300),
   is_active       boolean not null default true,
   sort_order      integer not null default 0,
@@ -340,6 +342,9 @@ begin
   if not app.is_untrusted() or app.is_super_admin() then
     return new;
   end if;
+  if new.tag <> 'verification' and lower(btrim(new.name)) = 'verification' then
+    raise exception 'The name Verification is kept for the Verification stage.' using errcode = '23514';
+  end if;
   if tg_op = 'INSERT' then
     if new.tag in ('new', 'completed', 'cancelled', 'verification') then
       raise exception 'The New, Completed, Cancelled and Verification stages are managed by the system.' using errcode = '42501';
@@ -360,6 +365,26 @@ $$;
 
 create trigger workspace_stages_guard before insert or update on public.workspace_stages
   for each row execute function app.tg_workspace_stages_guard();
+
+-- A field can be required before a stage that jobs really pass through: not New, not Cancelled
+-- (that would block cancelling) and not a hidden stage.
+create or replace function app.tg_custom_fields_stage_check() returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.required_before_stage_id is not null and exists (
+       select 1 from public.workspace_stages s
+       where s.id = new.required_before_stage_id and (s.tag in ('new', 'cancelled') or s.is_hidden)) then
+    raise exception 'A field cannot be required before the New or Cancelled stage, or before a hidden stage.' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger workspace_custom_fields_stage_check before insert or update of required_before_stage_id on public.workspace_custom_fields
+  for each row execute function app.tg_custom_fields_stage_check();
 
 -- ---------------------------------------------------------------------------
 -- Limits: 15 custom fields and 3 Quick Entry buttons per workspace (switched on). Lock the
@@ -507,9 +532,12 @@ begin
     and (s.tag in ('new', 'completed', 'cancelled') or not exists (select 1 from public.workspace_stages y where y.workspace_id = w.id));
 
   if w.is_verification_required then
+    -- A company's own stage that already uses the name makes way for the real Verification stage.
+    update public.workspace_stages set name = left(name, 30) || ' (own)'
+    where workspace_id = w.id and tag <> 'verification' and lower(btrim(name)) = 'verification';
     insert into public.workspace_stages (tenant_id, workspace_id, name, tag, colour, sort_order)
     values (w.tenant_id, w.id, 'Verification', 'verification', 'amber', 5)
-    on conflict do nothing;
+    on conflict (workspace_id) where tag = 'verification' do nothing;
     update public.workspace_stages set is_hidden = false
     where workspace_id = w.id and tag = 'verification' and is_hidden;
   else
@@ -630,6 +658,6 @@ revoke execute on function
   app.create_workspace_defaults(uuid), app.create_tenant_defaults(uuid), app.tg_workspaces_defaults(),
   app.tg_tenants_defaults(), app.tg_custom_fields_limit(), app.tg_quick_entry_limit(),
   app.tg_quick_entry_default_branches(), app.tg_quick_entry_branch_check(), app.tg_message_templates_validate(),
-  app.tg_workspace_stages_guard(), app.tg_normalise_vehicle_number()
+  app.tg_workspace_stages_guard(), app.tg_normalise_vehicle_number(), app.tg_custom_fields_stage_check()
 from authenticated;
 grant execute on all functions in schema app to service_role;

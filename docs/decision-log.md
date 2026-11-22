@@ -151,6 +151,8 @@ Tier: C · Affects: staff, roles, activity log, CI · Supersedes: none
 
 ## DL-050 · 22 Nov 2026
 
+## DL-040 · 22 Nov 2026
+
 Question: Do customers belong to a branch or to the whole company?
 Decision: To the whole company. There is one customer per mobile number per company (Build Brief 3.6), so a receptionist at any branch finds the existing customer instead of making a duplicate. The same mobile may exist in two companies; they never see each other. A preferred branch is kept as a field, not as a wall. Who sees customers follows "View customers": full sees all; own sees only the customers of their own jobs.
 Decided by: Builder convention (Build Brief 3.6; Phase 1 section 4.6)
@@ -205,6 +207,11 @@ Decision: People with "Manage settings", on Customers > Flags. Each flag has a n
 Decided by: Builder convention
 Tier: A · Affects: customer flags · Supersedes: none
 
+Question: How do the settings screens get their data?
+Decision: Updated after review. The screens talk to one data door in the browser, which calls the server route /api/settings. That route checks the signed-in person and the permission the table needs (Manage settings, or Manage vehicles and external drivers), accepts only listed tables and columns, takes the company from the sign-in and never from the request, and runs the call as the signed-in person through the database client from the access module, so the database rules check it again. Branch names for the toggle lists are read-only. The in-browser sample is kept only for screen tests and is not reachable on any address. Payment modes are in a separate pull request (money Tier C, Opus thread).
+Decided by: Builder convention; wiring requested by the lead after the PR 6 review
+Tier: C · Affects: src/modules/settings, /api/settings · Supersedes: the earlier sample-data decision
+
 ## DL-058 · 22 Nov 2026
 
 Question: Where does an address get its map position when no map link is given?
@@ -239,6 +246,12 @@ Question: How does the menu use the tenant's customer word, and where does the t
 Decision: The app shell takes label values from the staff layout and fills them into menu labels, so the customers group reads "Patients" for a clinic. Until sign-in supplies tenant settings, the neutral sample word is used. The top bar search box opens /search?q= (at most 100 characters).
 Decided by: The lead (22 Nov 2026)
 Tier: A · Affects: app shell, search · Supersedes: none
+
+
+Question: What counts as the same vehicle, and how many templates per event?
+Decision: Vehicle numbers are stored in capitals with single spaces; "KL 07 AB 1234", "kl07-ab1234" count as the same vehicle (unique per company, ignoring spaces and dashes). A workspace can have one switched-on template per automatic event and any number of custom ones. Templates may use only the 16 listed placeholders; unknown or unclosed placeholders are refused by the database.
+Decided by: Builder convention (Phase 1 sections 5.6, 5.7)
+Tier: B · Affects: vehicles, external drivers, message_templates · Supersedes: none
 
 ## DL-022 · 22 Nov 2026
 
@@ -337,3 +350,10 @@ Question: What counts as the same vehicle, and how many templates per event?
 Decision: Vehicle numbers are stored in capitals with single spaces; "KL 07 AB 1234", "kl07-ab1234" count as the same vehicle (unique per company, ignoring spaces and dashes). A workspace can have one switched-on template per automatic event and any number of custom ones. Templates may use only the 16 listed placeholders; unknown or unclosed placeholders are refused by the database.
 Decided by: Builder convention (Phase 1 sections 5.6, 5.7)
 Tier: B · Affects: vehicles, external drivers, message_templates · Supersedes: none
+
+## DL-046 · 22 Nov 2026
+
+Question: How are the independent review findings on PR 6 closed?
+Decision: (1) The name Verification is reserved for the Verification stage; an own stage cannot take it, and if one exists from before, switching Verification on renames it "... (own)" and always creates the stage. (2) Updating a vehicle or external driver needs the same branch visibility as reading it (Owner, "See all branches", the creator, or a branch the person can see), so an update with no filter cannot touch rows outside the manager's branches. (3) Places 1 to 9 are reserved: Verification sits at 5, own stages at 10 and above, so nothing of the company's own can come before Verification; New is first, Completed and Cancelled last. (4) A custom field cannot be required before New, Cancelled or a hidden stage. (5) The Quick Entry icon list is neutral (no industry icons). Each fix has a database test that failed before the fix (56_settings_review_fixes.test.sql).
+Decided by: Builder convention, from the PR 6 review
+Tier: C · Affects: workspace_stages, workspace_custom_fields, quick_entry_buttons, vehicles, external_drivers · Supersedes: parts of DL-040, DL-042
