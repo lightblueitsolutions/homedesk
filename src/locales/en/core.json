@@ -1,0 +1,12 @@
+{
+  "toggle": {
+    "on": "On",
+    "off": "Off",
+    "turnAllOn": "Turn all on",
+    "turnAllOff": "Turn all off",
+    "selectAll": "Select all",
+    "selectRow": "Select row"
+  },
+  "table": { "empty": "Nothing here yet." },
+  "errors": { "generic": "Something went wrong. Try again, or refresh the page." }
+}

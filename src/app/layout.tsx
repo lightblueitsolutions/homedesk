@@ -1,0 +1,27 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import { t } from "@/core/i18n";
+import "@/core/ui/ds/tokens.css";
+import "@/core/ui/ds/bundle.css";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: t("shell.product.name"),
+  applicationName: t("shell.product.name"),
+  appleWebApp: { capable: true, title: t("shell.product.name"), statusBarStyle: "default" },
+  icons: { icon: "/brand/homedesk-mark.svg" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}

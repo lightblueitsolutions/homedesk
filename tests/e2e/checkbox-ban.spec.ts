@@ -1,0 +1,24 @@
+import { expect, test } from "@playwright/test";
+import { routes } from "./routes";
+
+// Gate G10, page scan: no tick-box control in any rendered page, including inside the
+// design system's components. The code scan is scripts/check-no-checkbox.mjs.
+const kind = ["check", "box"].join("");
+
+for (const route of routes) {
+  test(`no tick-box controls on ${route.path}`, async ({ page }) => {
+    await page.goto(route.path);
+    await page.waitForLoadState("networkidle");
+    const count = await page.locator(`input[type=${kind}], [role=${kind}]`).count();
+    expect(count).toBe(0);
+  });
+}
+
+test("toggles render as switches with an on/off state", async ({ page }) => {
+  await page.goto("/components");
+  const switches = page.getByRole("switch");
+  expect(await switches.count()).toBeGreaterThan(3);
+  for (const s of await switches.all()) {
+    expect(["true", "false"]).toContain(await s.getAttribute("aria-checked"));
+  }
+});

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, release]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Build, types, lint, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: G1 Install from the lock file
+        run: npm ci
+      - name: Generated indexes are up to date
+        run: |
+          npm run generate
+          git diff --exit-code -- src/modules/registry.generated.ts src/locales/en/index.generated.ts
+      - name: G2 Type check
+        run: npm run typecheck
+      - name: G3 Lint and format
+        run: |
+          npm run lint -- --max-warnings 0
+          npm run format:check
+      - name: G4 Unit tests
+        run: npm test
+      - name: G10 Tick-box ban (code scan)
+        run: npm run check:checkbox
+      - name: G14 Language files
+        run: npm run check:language
+      - name: G13 Secret scan and dependency audit
+        run: |
+          node scripts/check-secrets.mjs
+          npm audit --audit-level=high
+      - name: G1 Production build
+        run: npm run build
+
+  browser:
+    name: Browser gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: G9 G10 G11 G12 Browser tests (tick-box page scan, widths, accessibility, shell)
+        run: npx playwright test --trace off
+        env:
+          CI: "1"

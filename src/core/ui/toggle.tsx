@@ -1,0 +1,170 @@
+"use client";
+
+import { useId } from "react";
+import { t } from "@/core/i18n";
+import "./toggle.css";
+
+export interface ToggleProps {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  /** Visible label, shown on the left. Omit only for row toggles that carry `ariaLabel`. */
+  label?: string;
+  hint?: string;
+  ariaLabel?: string;
+  disabled?: boolean;
+  name?: string;
+  /** A stable key for repeated taps, used by the money modules later. Not used for display. */
+  id?: string;
+}
+
+/** The only on/off control in HomeDesk. Renders role="switch"; there is no checkbox anywhere. */
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  hint,
+  ariaLabel,
+  disabled,
+  name,
+  id,
+}: ToggleProps) {
+  const auto = useId();
+  const labelId = `${id ?? auto}-label`;
+  const hintId = `${id ?? auto}-hint`;
+  const sw = (
+    <button
+      type="button"
+      role="switch"
+      id={id ?? auto}
+      aria-checked={checked}
+      aria-labelledby={label ? labelId : undefined}
+      aria-label={label ? undefined : ariaLabel}
+      aria-describedby={hint ? hintId : undefined}
+      disabled={disabled}
+      className="hd-toggle hd-focusable"
+      data-state={checked ? "on" : "off"}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="hd-toggle__thumb" aria-hidden="true" />
+      <span className="hd-toggle__sr">{checked ? t("core.toggle.on") : t("core.toggle.off")}</span>
+    </button>
+  );
+  if (!label) {
+    return (
+      <>
+        {sw}
+        {name ? <input type="hidden" name={name} value={checked ? "on" : "off"} /> : null}
+      </>
+    );
+  }
+  return (
+    <div className="hd-toggle-row" data-disabled={disabled ? "true" : undefined}>
+      <div className="hd-toggle-row__text">
+        <span id={labelId} className="hd-toggle-row__label">
+          {label}
+        </span>
+        {hint ? (
+          <span id={hintId} className="hd-toggle-row__hint">
+            {hint}
+          </span>
+        ) : null}
+      </div>
+      {sw}
+      {name ? <input type="hidden" name={name} value={checked ? "on" : "off"} /> : null}
+    </div>
+  );
+}
+
+export interface ToggleListItem {
+  id: string;
+  label: string;
+  hint?: string;
+  checked: boolean;
+  disabled?: boolean;
+}
+
+/** Choose several from a list: one toggle row each, with "Turn all on" and "Turn all off" above. */
+export function ToggleList({
+  items,
+  onChange,
+  onSetAll,
+  showBulk = true,
+}: {
+  items: ToggleListItem[];
+  onChange: (id: string, next: boolean) => void;
+  onSetAll?: (next: boolean) => void;
+  showBulk?: boolean;
+}) {
+  const setAll = (next: boolean) => {
+    if (onSetAll) onSetAll(next);
+    else items.forEach((i) => !i.disabled && i.checked !== next && onChange(i.id, next));
+  };
+  return (
+    <div className="hd-toggle-list">
+      {showBulk ? (
+        <div className="hd-toggle-list__bulk">
+          <button
+            type="button"
+            className="hd-toggle-list__link hd-focusable"
+            onClick={() => setAll(true)}
+          >
+            {t("core.toggle.turnAllOn")}
+          </button>
+          <button
+            type="button"
+            className="hd-toggle-list__link hd-focusable"
+            onClick={() => setAll(false)}
+          >
+            {t("core.toggle.turnAllOff")}
+          </button>
+        </div>
+      ) : null}
+      <div role="group" className="hd-toggle-list__rows">
+        {items.map((i) => (
+          <Toggle
+            key={i.id}
+            id={`tl-${i.id}`}
+            label={i.label}
+            hint={i.hint}
+            checked={i.checked}
+            disabled={i.disabled}
+            onChange={(next) => onChange(i.id, next)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A toggle at the start of a table row. `rowLabel` names the row for screen readers. */
+export function RowToggle({
+  checked,
+  onChange,
+  rowLabel,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  rowLabel: string;
+  disabled?: boolean;
+}) {
+  return (
+    <Toggle
+      checked={checked}
+      onChange={onChange}
+      ariaLabel={`${t("core.toggle.selectRow")}: ${rowLabel}`}
+      disabled={disabled}
+    />
+  );
+}
+
+/** The "Select all" toggle for a table header. */
+export function SelectAllToggle({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return <Toggle checked={checked} onChange={onChange} ariaLabel={t("core.toggle.selectAll")} />;
+}
