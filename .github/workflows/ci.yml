@@ -73,6 +73,8 @@ jobs:
         run: |
           supabase init --force
           sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          # Same as the hosted project must be: nobody may create a sign-in through the public API.
+          sed -i 's/^enable_signup = true/enable_signup = false/' supabase/config.toml
           supabase start -x realtime,storage-api,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
           for f in supabase/seed/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
       - name: Local keys and a throwaway test password (never a real one)

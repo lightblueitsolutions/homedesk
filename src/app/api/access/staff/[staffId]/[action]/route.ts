@@ -1,25 +1,29 @@
 import { can, getAccess, type Access } from "@/core/auth/access";
 import { isUuid, reply, readRequest, str } from "@/core/auth/route";
-import { userClient } from "@/core/auth/supabase";
+import { currentSessionId } from "@/core/auth/sign-in";
+import { serverKeyClient } from "@/core/auth/supabase";
+import { siteOrigin } from "@/core/auth/request";
 
 // Account actions on one staff member. Each is checked here first (permission of the signed-in
 // person), then again inside the database (permission, branch, tenant, Owner/Branch Manager rule).
+// The database call is one server-only step that acts as the caller's live session and logs the
+// visitor's verified address (review of PR 5, S2).
 const ACTIONS = {
   unblock: {
-    rpc: "access_unblock",
+    rpc: "unblock",
     allowed: (a: Access) => isOwnerOrSuper(a) || can(a, "access.unblock_accounts"),
   },
   disable: {
-    rpc: "access_disable",
+    rpc: "disable",
     allowed: (a: Access) => isOwnerOrSuper(a) || can(a, "access.manage_staff"),
   },
-  reenable: { rpc: "access_reenable", allowed: (a: Access) => isOwnerOrSuper(a) },
+  reenable: { rpc: "reenable", allowed: (a: Access) => isOwnerOrSuper(a) },
   "sign-out-everywhere": {
-    rpc: "access_sign_out_everywhere",
+    rpc: "sign_out_everywhere",
     allowed: (a: Access) => isOwnerOrSuper(a),
   },
   link: {
-    rpc: "access_issue_link",
+    rpc: "link",
     allowed: (a: Access) => isOwnerOrSuper(a) || can(a, "access.issue_reset_links"),
   },
 } as const;
@@ -42,15 +46,21 @@ export async function POST(
   if (!access) return reply({ error: "signed_out" }, 401);
   if (!def.allowed(access)) return reply({ error: "forbidden" }, 403);
 
-  const args: Record<string, unknown> = { p_staff_id: staffId };
+  let reason: string | null = null;
   if (action === "disable" || action === "reenable") {
-    const reason = str(r.body.reason, 500)?.trim();
+    reason = str(r.body.reason, 500)?.trim() ?? null;
     if (!reason || reason.length < 3) return reply({ error: "reason_needed" }, 400);
-    args.p_reason = reason;
   }
+  const sessionId = await currentSessionId();
+  if (!sessionId) return reply({ error: "signed_out" }, 401);
 
-  const supabase = await userClient();
-  const { data, error } = await supabase.rpc(def.rpc, args);
+  const { data, error } = await serverKeyClient().rpc("access_action", {
+    p_session_id: sessionId,
+    p_ip: r.visitor.ip,
+    p_action: def.rpc,
+    p_staff_id: staffId,
+    p_reason: reason,
+  });
   if (error) {
     if (error.code === "42501") return reply({ error: "forbidden" }, 403);
     if (error.code === "22023") return reply({ error: "not_possible" }, 400);
@@ -64,7 +74,7 @@ export async function POST(
       full_name: string;
       mobile: string;
     };
-    const origin = new URL(request.url).origin;
+    const origin = siteOrigin(request);
     return reply({
       url: `${origin}/link/${d.token}`,
       purpose: d.purpose,
