@@ -269,7 +269,7 @@ comment on table public.attachments is
 -- ---------------------------------------------------------------------------
 -- Row defaults (created_at, created_by, frozen tenant_id) and the activity log.
 -- Personal details are never written into the activity log, which can never be changed: the log
--- shows that the field changed, with the value as [hidden] (DL-030). Otherwise an anonymised
+-- shows that the field changed, with the value as [hidden] (DL-052). Otherwise an anonymised
 -- customer's name and number would live on forever in the log.
 -- ---------------------------------------------------------------------------
 

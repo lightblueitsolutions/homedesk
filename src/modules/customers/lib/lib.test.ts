@@ -1,0 +1,111 @@
+import { describe, expect, it, vi } from "vitest";
+import { formatPhone, isCompleteMobile, maskPhone, normalisePhone } from "./phone";
+import { coordsFromMapLink, expandShortMapLink, isShortMapLink } from "./mapLink";
+import {
+  buildErrorCsv,
+  guessMapping,
+  missingRequired,
+  parseCsv,
+  precheckRow,
+  toImportRows,
+} from "./csv";
+
+describe("phone numbers", () => {
+  it("keeps national digits only, like the database", () => {
+    expect(normalisePhone("+91 98470 12345")).toBe("9847012345");
+    expect(normalisePhone("098470-12345")).toBe("9847012345");
+    expect(normalisePhone("919847012345")).toBe("9847012345");
+    expect(normalisePhone("0091 9847012345")).toBe("9847012345");
+    expect(normalisePhone("(984) 701-2345")).toBe("9847012345");
+    expect(normalisePhone("   ")).toBeNull();
+  });
+  it("knows a complete Indian mobile", () => {
+    expect(isCompleteMobile("9847012345")).toBe(true);
+    expect(isCompleteMobile("984701234")).toBe(false);
+    expect(isCompleteMobile("1847012345")).toBe(false);
+    expect(isCompleteMobile("123456", "+971")).toBe(true);
+  });
+  it("masks and formats", () => {
+    expect(maskPhone("9847012345")).toBe("******2345");
+    expect(formatPhone("9847012345")).toBe("98470 12345");
+  });
+});
+
+describe("map links", () => {
+  it("reads a WhatsApp location link", () => {
+    expect(
+      coordsFromMapLink("https://maps.google.com/maps?q=9.955123%2C76.259876&z=17&hl=en"),
+    ).toEqual({
+      latitude: 9.955123,
+      longitude: 76.259876,
+    });
+  });
+  it("reads a Google Maps place link (the pin, not the map centre)", () => {
+    expect(
+      coordsFromMapLink(
+        "https://www.google.com/maps/place/X/@9.9612345,76.2712345,17z/data=!3d9.9612399!4d76.2712399",
+      ),
+    ).toEqual({ latitude: 9.96124, longitude: 76.27124 });
+  });
+  it("returns nothing for a link without coordinates", () => {
+    expect(coordsFromMapLink("https://maps.app.goo.gl/abc123")).toBeNull();
+    expect(coordsFromMapLink(null)).toBeNull();
+  });
+  it("follows a short link only to allow-listed map hosts", async () => {
+    expect(isShortMapLink("https://maps.app.goo.gl/abc")).toBe(true);
+    expect(isShortMapLink("https://evil.example/abc")).toBe(false);
+    const good = vi.fn(async () => ({
+      headers: new Headers({ location: "https://maps.google.com/?q=10.1,76.2" }),
+    })) as unknown as typeof fetch;
+    expect(await expandShortMapLink("https://maps.app.goo.gl/abc", good)).toEqual({
+      latitude: 10.1,
+      longitude: 76.2,
+    });
+    const bad = vi.fn(async () => ({
+      headers: new Headers({ location: "http://169.254.169.254/latest" }),
+    })) as unknown as typeof fetch;
+    expect(await expandShortMapLink("https://maps.app.goo.gl/abc", bad)).toBeNull();
+    const notShort = vi.fn() as unknown as typeof fetch;
+    await expandShortMapLink("https://evil.example/?q=1,2", notShort);
+    expect(notShort).not.toHaveBeenCalled();
+  });
+});
+
+describe("CSV import", () => {
+  it("reads quoted fields, escaped quotes and line breaks", () => {
+    const rows = parseCsv(
+      '﻿mobile,name,address\r\n9847012345,"Rao, Anil","12 ""A"" Street\nKochi"\r\n\r\n',
+    );
+    expect(rows).toEqual([
+      ["mobile", "name", "address"],
+      ["9847012345", "Rao, Anil", '12 "A" Street\nKochi'],
+    ]);
+  });
+  it("guesses the column mapping from the header", () => {
+    const m = guessMapping(["Phone Number", "Full Name", "Pincode", "Remarks"]);
+    expect(m.mobile).toBe(0);
+    expect(m.name).toBe(1);
+    expect(m.pin_code).toBe(2);
+    expect(m.notes).toBe(3);
+    expect(m.flags).toBe(-1);
+    expect(missingRequired(guessMapping(["name"]))).toEqual(["mobile"]);
+  });
+  it("finds the 10 bad rows of a 1,000-row file and builds the error file", () => {
+    const header = ["mobile", "name", "address", "pin_code"];
+    const data: string[][] = [];
+    for (let i = 0; i < 990; i += 1)
+      data.push([String(9700000000 + i), `Person ${i}`, `House ${i}`, "682016"]);
+    for (let i = 0; i < 5; i += 1) data.push(["12", `Bad mobile ${i}`, "", ""]);
+    for (let i = 0; i < 3; i += 1) data.push([String(9600000000 + i), "", "", ""]);
+    for (let i = 0; i < 2; i += 1) data.push([String(9500000000 + i), "No pin", "Somewhere", ""]);
+    const rows = toImportRows(data, guessMapping(header));
+    const errors = rows
+      .map((r) => ({ line: r.line, message: precheckRow(r) }))
+      .filter((e): e is { line: number; message: string } => e.message !== null);
+    expect(errors).toHaveLength(10);
+    expect(rows.length - errors.length).toBe(990);
+    const csv = buildErrorCsv(header, data, errors, "Problem");
+    expect(csv.trim().split("\r\n")).toHaveLength(11);
+    expect(csv.split("\r\n")[1]).toBe("12,Bad mobile 0,,,invalidMobile");
+  });
+});

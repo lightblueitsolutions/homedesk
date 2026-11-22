@@ -1,0 +1,91 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Badge, Button, Card, Input, PageHeader, Select, Toggle } from "@/core/ui";
+import { Field } from "./Field";
+import { useCustomers, useLabelled } from "./CustomersProvider";
+import { errorText } from "./format";
+import type { FlagType, Tone } from "../types";
+
+const TONES: Tone[] = ["warn", "danger", "info", "brand", "neutral"];
+
+/** The tenant's flag names (Owner, "Manage settings"). Flags are switched off, never deleted. */
+export function FlagTypesScreen() {
+  const { repo, viewer } = useCustomers();
+  const t = useLabelled();
+  const [rows, setRows] = useState<FlagType[]>([]);
+  const [name, setName] = useState("");
+  const [tone, setTone] = useState<Tone>("warn");
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => {
+    repo
+      .flagTypes()
+      .then(setRows)
+      .catch((e) => setError(errorText(e)));
+  }, [repo]);
+  useEffect(load, [load]);
+  const save = async (input: Partial<FlagType> & { name: string }) => {
+    setError(null);
+    try {
+      await repo.saveFlagType(input);
+      load();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  if (!viewer.permissions.manageSettings)
+    return <p className="app-empty">{t("customers.errors.notAllowed")}</p>;
+  return (
+    <div className="cust-page">
+      <PageHeader
+        title={t("customers.flagTypes.title")}
+        breadcrumbs={[t("customers.list.title")]}
+      />
+      <Card title={t("customers.flagTypes.addTitle")}>
+        <div className="cust-inline-form">
+          <Field label={t("customers.flagTypes.name")}>
+            <Input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label={t("customers.flagTypes.tone")}>
+            <Select
+              value={tone}
+              onChange={(e) => setTone(e.target.value as Tone)}
+              options={TONES.map((x) => ({ value: x, label: t(`customers.flagTypes.tones.${x}`) }))}
+            />
+          </Field>
+          <Button
+            variant="primary"
+            disabled={!name.trim()}
+            onClick={() =>
+              save({ name: name.trim(), tone, sort_order: rows.length + 1 }).then(() => setName(""))
+            }
+          >
+            {t("customers.flagTypes.add")}
+          </Button>
+        </div>
+      </Card>
+      {error ? (
+        <p className="cust-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <Card title={t("customers.flagTypes.listTitle")}>
+        {rows.length === 0 ? <p className="cust-muted">{t("customers.flagTypes.none")}</p> : null}
+        <ul className="cust-list">
+          {rows.map((f) => (
+            <li key={f.id} className="cust-list__item">
+              <Badge tone={f.tone} dot={false}>
+                {f.name}
+              </Badge>
+              <Toggle
+                label={t("customers.flagTypes.inUse")}
+                checked={f.is_active}
+                onChange={(on) => save({ id: f.id, name: f.name, is_active: on })}
+              />
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
+  );
+}
