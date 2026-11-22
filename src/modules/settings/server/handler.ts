@@ -1,0 +1,228 @@
+// The settings door on the server. Checks who is signed in and which permission the table needs,
+// keeps to a short list of tables and columns, then runs the call as the signed-in person so row
+// level security and the database rules check it all again (Playbook 10.2). Framework-free so it
+// can be tested without a browser.
+import type { SettingsTable } from "../data/repository";
+
+export const settingsTables = [
+  "workspaces",
+  "workspace_stages",
+  "workspace_custom_fields",
+  "quick_entry_buttons",
+  "quick_entry_button_branches",
+  "transport_options",
+  "vehicles",
+  "vehicle_branches",
+  "external_drivers",
+  "external_driver_branches",
+  "message_templates",
+  "branches",
+] as const satisfies readonly SettingsTable[];
+
+const MANAGE_SETTINGS = "access.manage_settings";
+const MANAGE_VEHICLES = "field.manage_vehicles";
+
+/** The permission a table needs for the settings screens. */
+export const tablePermission: Record<SettingsTable, string> = {
+  workspaces: MANAGE_SETTINGS,
+  workspace_stages: MANAGE_SETTINGS,
+  workspace_custom_fields: MANAGE_SETTINGS,
+  quick_entry_buttons: MANAGE_SETTINGS,
+  quick_entry_button_branches: MANAGE_SETTINGS,
+  transport_options: MANAGE_SETTINGS,
+  message_templates: MANAGE_SETTINGS,
+  vehicles: MANAGE_VEHICLES,
+  vehicle_branches: MANAGE_VEHICLES,
+  external_drivers: MANAGE_VEHICLES,
+  external_driver_branches: MANAGE_VEHICLES,
+  // Branch names for the toggle lists: either permission is enough (checked in the handler).
+  branches: MANAGE_SETTINGS,
+};
+
+/** Columns a person may send. tenant_id, created_by and the like are never accepted. */
+export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonly string[]> = {
+  workspaces: [
+    "display_name",
+    "workspace_type",
+    "job_number_prefix",
+    "is_verification_required",
+    "is_pending_leads_on",
+    "is_active",
+    "sort_order",
+  ],
+  workspace_stages: ["workspace_id", "name", "tag", "colour", "sort_order", "is_hidden"],
+  workspace_custom_fields: [
+    "workspace_id",
+    "label",
+    "field_type",
+    "options",
+    "required_before_stage_id",
+    "is_visible_to_field",
+    "is_active",
+    "sort_order",
+  ],
+  quick_entry_buttons: [
+    "workspace_id",
+    "label",
+    "colour",
+    "icon",
+    "pre_filled_note",
+    "is_active",
+    "sort_order",
+  ],
+  quick_entry_button_branches: ["button_id", "branch_id", "is_enabled"],
+  transport_options: ["name", "needs_driver", "is_external", "is_active", "sort_order"],
+  vehicles: ["name", "vehicle_number", "is_active"],
+  vehicle_branches: ["vehicle_id", "branch_id", "is_enabled"],
+  external_drivers: ["name", "phone", "vehicle_number", "vehicle_type", "notes", "is_active"],
+  external_driver_branches: ["driver_id", "branch_id", "is_enabled"],
+  message_templates: ["workspace_id", "name", "when_used", "message_text", "is_active"],
+};
+
+const filterColumns = ["workspace_id", "button_id", "vehicle_id", "driver_id"];
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface Who {
+  tenantId: string;
+  isOwner: boolean;
+  permissions: Record<string, string>;
+}
+
+/** The part of the database client this handler uses (the real Supabase client fits). */
+export interface Db {
+  from(table: string): {
+    select(columns: string): Q;
+    insert(row: Record<string, unknown>): {
+      select(): { single(): PromiseLike<R<Record<string, unknown>>> };
+    };
+    update(patch: Record<string, unknown>): {
+      eq(
+        col: string,
+        value: string,
+      ): { select(): { single(): PromiseLike<R<Record<string, unknown>>> } };
+    };
+  };
+  rpc(name: string, args: Record<string, unknown>): PromiseLike<{ error: DbError | null }>;
+}
+interface DbError {
+  code?: string;
+  message: string;
+}
+interface R<T> {
+  data: T | null;
+  error: DbError | null;
+}
+interface Q extends PromiseLike<R<Record<string, unknown>[]>> {
+  eq(col: string, value: string): Q;
+  order(col: string): Q;
+}
+
+export type Outcome = { status: number; body: Record<string, unknown> };
+const out = (status: number, body: Record<string, unknown>): Outcome => ({ status, body });
+
+/** A person-readable reason. Raw database wording for constraints is replaced by a plain message. */
+function failure(e: DbError): Outcome {
+  if (e.code === "42501") return out(403, { error: "forbidden" });
+  if (e.code === "23505") return out(409, { error: "duplicate" });
+  const own = e.code === "23514" || e.code === "22023" || e.code === "23503";
+  const technical = /violates|constraint|duplicate key|syntax/i.test(e.message);
+  return out(
+    400,
+    own && !technical ? { error: "refused", message: e.message } : { error: "invalid" },
+  );
+}
+
+const isTable = (v: unknown): v is SettingsTable =>
+  typeof v === "string" && (settingsTables as readonly string[]).includes(v);
+
+function allowed(who: Who, perm: string): boolean {
+  return who.isOwner || perm in who.permissions;
+}
+
+function pick(table: SettingsTable, row: unknown): Record<string, unknown> | null {
+  if (table === "branches" || !row || typeof row !== "object" || Array.isArray(row)) return null;
+  const cols = writableColumns[table];
+  const input = row as Record<string, unknown>;
+  const clean: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (!cols.includes(k)) return null; // unknown column: refuse the whole request
+    clean[k] = v;
+  }
+  return clean;
+}
+
+export async function handleSettings(
+  who: Who,
+  db: Db,
+  body: Record<string, unknown>,
+): Promise<Outcome> {
+  const op = body.op;
+
+  if (op === "reorder") {
+    if (!allowed(who, MANAGE_SETTINGS)) return out(403, { error: "forbidden" });
+    const ids = body.stageIds;
+    if (
+      typeof body.workspaceId !== "string" ||
+      !uuid.test(body.workspaceId) ||
+      !Array.isArray(ids) ||
+      ids.length > 200 ||
+      !ids.every((i) => typeof i === "string" && uuid.test(i))
+    )
+      return out(400, { error: "bad_request" });
+    const { error } = await db.rpc("reorder_workspace_stages", {
+      p_workspace_id: body.workspaceId,
+      p_stage_ids: ids,
+    });
+    return error ? failure(error) : out(200, { ok: true });
+  }
+
+  const table = body.table;
+  if (!isTable(table)) return out(400, { error: "bad_request" });
+  const need = tablePermission[table];
+  const permitted =
+    table === "branches"
+      ? allowed(who, MANAGE_SETTINGS) || allowed(who, MANAGE_VEHICLES)
+      : allowed(who, need);
+  if (!permitted) return out(403, { error: "forbidden" });
+
+  if (op === "list") {
+    const filter =
+      body.filter && typeof body.filter === "object" && !Array.isArray(body.filter)
+        ? (body.filter as Record<string, unknown>)
+        : {};
+    const cols = table === "branches" ? "id, name, is_active" : "*";
+    let q = db.from(table).select(cols);
+    for (const [k, v] of Object.entries(filter)) {
+      if (!filterColumns.includes(k) || typeof v !== "string" || !(uuid.test(v) || v === "none"))
+        return out(400, { error: "bad_request" });
+      // "none" asks for nothing (no workspace chosen yet).
+      if (v === "none") return out(200, { rows: [] });
+      q = q.eq(k, v);
+    }
+    const { data, error } = await q.order(table === "branches" ? "name" : "created_at");
+    return error ? failure(error) : out(200, { rows: data ?? [] });
+  }
+
+  if (table === "branches") return out(403, { error: "forbidden" });
+
+  if (op === "insert") {
+    const row = pick(table, body.row);
+    if (!row) return out(400, { error: "bad_request" });
+    const { data, error } = await db
+      .from(table)
+      .insert({ ...row, tenant_id: who.tenantId })
+      .select()
+      .single();
+    return error || !data ? failure(error ?? { message: "none" }) : out(200, { row: data });
+  }
+
+  if (op === "update") {
+    const patch = pick(table, body.patch);
+    if (!patch || typeof body.id !== "string" || !uuid.test(body.id))
+      return out(400, { error: "bad_request" });
+    const { data, error } = await db.from(table).update(patch).eq("id", body.id).select().single();
+    return error || !data ? failure(error ?? { message: "none" }) : out(200, { row: data });
+  }
+
+  return out(400, { error: "bad_request" });
+}

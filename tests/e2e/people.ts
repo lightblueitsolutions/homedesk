@@ -3,12 +3,13 @@ import path from "node:path";
 import { request, type APIRequestContext } from "@playwright/test";
 
 /** Who a browser gate visits a page as. The saved sign-ins are made once by auth.setup.ts. */
-export type Who = "staff" | "field" | "platform" | "nobody";
+export type Who = "owner" | "staff" | "field" | "platform" | "nobody";
 
 export const signedInAs: Record<
   Exclude<Who, "nobody">,
   { username: string; portal: "staff" | "platform" }
 > = {
+  owner: { username: "demo.owner", portal: "staff" },
   staff: { username: "demo.manager", portal: "staff" },
   field: { username: "demo.field1", portal: "staff" },
   platform: { username: "test.admin", portal: "platform" },

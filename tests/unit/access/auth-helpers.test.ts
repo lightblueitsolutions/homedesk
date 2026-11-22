@@ -39,18 +39,36 @@ describe("usernames and codes", () => {
   });
 });
 
-describe("visitor address", () => {
-  it("prefers the edge network's own client address", () => {
-    expect(visitorIp(h({ "cf-connecting-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9" }))).toBe(
-      "1.2.3.4",
-    );
+describe("visitor address (review of PR 5, B3)", () => {
+  it("never trusts a visitor-sent cf-connecting-ip, on Vercel or elsewhere", () => {
+    const spoof = { "cf-connecting-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9" };
+    expect(visitorIp(h(spoof), false)).toBe("9.9.9.9");
+    expect(visitorIp(h({ ...spoof, "x-vercel-forwarded-for": "8.8.8.8" }), true)).toBe("8.8.8.8");
+    expect(visitorIp(h({ "cf-connecting-ip": "1.2.3.4" }), true)).toBeNull();
   });
-  it("otherwise takes the last forwarded entry, never a typed first entry", () => {
-    expect(visitorIp(h({ "x-forwarded-for": "6.6.6.6, 5.5.5.5" }))).toBe("5.5.5.5");
+  it("on Vercel uses the platform's own headers first", () => {
+    expect(
+      visitorIp(
+        h({
+          "x-vercel-forwarded-for": "8.8.8.8",
+          "x-real-ip": "7.7.7.7",
+          "x-forwarded-for": "6.6.6.6",
+        }),
+        true,
+      ),
+    ).toBe("8.8.8.8");
+    expect(visitorIp(h({ "x-real-ip": "7.7.7.7", "x-forwarded-for": "6.6.6.6" }), true)).toBe(
+      "7.7.7.7",
+    );
+    expect(visitorIp(h({ "x-forwarded-for": "6.6.6.6" }), true)).toBe("6.6.6.6");
+  });
+  it("elsewhere takes the last forwarded entry, never a typed first entry", () => {
+    expect(visitorIp(h({ "x-forwarded-for": "6.6.6.6, 5.5.5.5" }), false)).toBe("5.5.5.5");
   });
   it("ignores values that are not addresses", () => {
-    expect(visitorIp(h({ "x-forwarded-for": "not-an-ip" }))).toBeNull();
-    expect(visitorIp(h({}))).toBeNull();
+    expect(visitorIp(h({ "x-forwarded-for": "not-an-ip" }), false)).toBeNull();
+    expect(visitorIp(h({ "x-vercel-forwarded-for": "not-an-ip" }), true)).toBeNull();
+    expect(visitorIp(h({}), false)).toBeNull();
   });
   it("labels devices without storing the full browser string", () => {
     expect(

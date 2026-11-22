@@ -4,7 +4,7 @@ Draft cards from the settings thread (T4), for the lead's P1-M2 review pack. Pay
 Not merged: nothing touching `supabase/` merges to main before the Supabase production-branch fix and approval.
 
 ```
-TC-P1M2-11  ·  Stages, custom fields, Quick Entry buttons, message templates
+TC-P1M2-01  ·  Stages, custom fields, Quick Entry buttons, message templates
 Phase list item: Phase 1, item 4
 Area: Schema
 
@@ -36,10 +36,17 @@ How we guard against it
   company can read them. Nothing can be deleted: stages are hidden, the rest
   switched off. Every change is in the activity log.
 
+Review fixes (after the independent review, DL-046)
+- The name Verification is reserved, so switching Verification on always gives
+  the Verification stage. Nothing of your own can come before it.
+- A field cannot be required before New, Cancelled or a hidden stage.
+- The Quick Entry icons are neutral (no industry icons).
+
 Tested
-47 new database tests (limits, fixed stages, re-ordering, placeholders,
-permissions, other-company attempts); the full run is 1,217 database tests, all
-passing. 29 screen and rule tests; browser checks for no tick-boxes, no sideways
+56 new database tests, 13 of them for the review fixes, each failing before its
+fix (limits, fixed stages, re-ordering, placeholders, permissions, other-company
+attempts); the full run is 1,365 database tests, all passing. 53 screen, rule
+and server-door tests; browser checks for no tick-boxes, no sideways
 scroll at 30 desktop and phone widths, and accessibility on all 8 screens.
 
 Can it be undone?
@@ -57,7 +64,7 @@ preview link (sample data until the sign-in step connects the database).
 ```
 
 ```
-TC-P1M2-12  ·  Transport options, vehicles and external drivers
+TC-P1M2-02  ·  Transport options, vehicles and external drivers
 Phase list item: Phase 1, item 4
 Area: Schema, permissions, personal data (driver phone numbers)
 
@@ -79,10 +86,14 @@ How we guard against it
 - "KL 07 AB 1234" and "kl07-ab1234" count as one vehicle; a duplicate is refused.
 - Branch lists can be changed only for branches the person can see. Nothing can
   be deleted; rows are switched off.
+- After review: changing a vehicle or driver itself also needs the same branch
+  visibility as reading it, so a manager cannot change a van or a driver's phone
+  number in a branch they cannot see, even with an update that names no row.
 
 Tested
-Database tests for the above, and separation tests against the other company on
-every new table. Browser checks as in TC-P1M2-11.
+Database tests for the above (including the no-filter update by a Branch
+Manager), and separation tests against the other company on every new table.
+Browser checks as in TC-P1M2-01.
 
 Can it be undone?
 Yes, with effort.
@@ -95,7 +106,7 @@ Settings, then Transport, Vehicles, External drivers.
 ```
 
 ```
-TC-P1M2-13  ·  Default rows the database creates
+TC-P1M2-03  ·  Default rows the database creates
 Phase list item: Phase 1, item 4
 Area: Schema (defaults)
 

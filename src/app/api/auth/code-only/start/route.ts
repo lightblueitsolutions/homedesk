@@ -4,7 +4,7 @@ import { beginCodeSignIn } from "@/core/auth/sign-in";
 import { authCookieOptions } from "@/core/auth/supabase";
 
 export async function POST(request: Request) {
-  const r = await readRequest(request);
+  const r = await readRequest(request, { signInAttempt: true });
   if (!r.ok) return r.response;
   const username = str(r.body.username, 60);
   if (!username) return reply({ error: "invalid" }, 400);
