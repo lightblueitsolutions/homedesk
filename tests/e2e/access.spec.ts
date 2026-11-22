@@ -337,6 +337,37 @@ test.describe("Supabase Auth cannot be used around HomeDesk", () => {
   });
 });
 
+test.describe("changing your own password", () => {
+  test("needs the current password, and the company setting on", async ({ baseURL }) => {
+    const field2 = staffIds["demo.field2"];
+    sql(
+      `update public.tenant_settings set is_own_password_change_allowed = true where tenant_id = '${DEMO_TENANT}'`,
+    );
+    const me = await signIn(baseURL!, "demo.field2");
+    const change = (body: Record<string, string>) => me.post("/api/me/password", { data: body });
+    try {
+      const none = await change({ password: "Field-new-55" });
+      expect(none.status()).toBe(400);
+      expect((await none.json()).error).toBe("wrong_current");
+      const wrong = await change({ currentPassword: "Not-mine-77", password: "Field-new-55" });
+      expect(wrong.status()).toBe(400);
+      expect((await wrong.json()).error).toBe("wrong_current");
+      expect(
+        (await change({ currentPassword: testPassword(), password: "Field-new-55" })).status(),
+      ).toBe(200);
+      // Put the test password back, through the same route.
+      expect(
+        (await change({ currentPassword: "Field-new-55", password: testPassword() })).status(),
+      ).toBe(200);
+    } finally {
+      sql(
+        `update public.tenant_settings set is_own_password_change_allowed = false where tenant_id = '${DEMO_TENANT}'; update app_auth.sign_in_state set failed_password_count = 0 where user_id = (select user_id from public.staff_profiles where id = '${field2}')`,
+      );
+      await me.dispose();
+    }
+  });
+});
+
 test.describe("G6: two-tenant separation with real sign-in tokens", () => {
   const tables = () =>
     sql(

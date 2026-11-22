@@ -1,7 +1,7 @@
 # P1-M1 Tier C review cards: login and access
 
 Draft cards from the login thread, for the lead's P1-M1 review pack. Pull request: #5 (built on #3). Not merged.
-Decisions: DL-022 to DL-030. Tests: 986 database tests (167 of them for sign-in) and 83 browser and route tests, all passing.
+Decisions: DL-022 to DL-030. Tests: 989 database tests (170 of them for sign-in), 38 unit tests and 84 browser and route tests, all passing.
 Independent review (22 Nov 2026): 3 blockers and 5 should-fix items, all fixed (DL-030); the changes are folded into the cards below and marked "Review fix".
 
 ```
@@ -77,7 +77,14 @@ How we guard against it
   tries (tested through the real sign-in route). Review fix: this now also
   covers going straight to Supabase Auth, which can no longer check
   HomeDesk passwords at all.
-- Wrong email codes count towards the same 5 (review fix).
+- Wrong email codes count towards the same 5 (review fix). For a company on
+  "email code only", this means anyone who knows a username can lock that
+  account with 5 wrong codes, the same as 5 wrong passwords today. The
+  person's managers are told and Unblock opens it again.
+- Review fix: the sign-in pages also slow floods before they reach the
+  database: at most 30 tries a minute from one internet address, and only a
+  few password checks at the same moment, so a flood cannot slow HomeDesk
+  for every company.
 - The address limit counts every failure from that address, whatever the
   username. A phone network address (IPv6) counts its whole block as one.
 - Review fix: on Vercel the address comes only from Vercel's own headers, so
@@ -235,7 +242,9 @@ that role, or any role that can manage staff, settings or all branches
 (review fix). Only the super admin acts on an Owner or a copy of the Owner
 role. Nobody acts on themselves. Each action is logged with the visitor's
 own internet address (review fix). Changing your own password follows the
-company setting and the password rules, with no way round them.
+company setting and the password rules, with no way round them, and asks for
+the current password first (review fix), so someone at a desk left signed in
+cannot change it.
 
 What could go wrong
 - A receptionist or driver disables a colleague.
@@ -288,7 +297,7 @@ How we guard against it
   checked in every rule.
 
 Tested
-The real-token route test finds no leak in any table. All 986 database tests
+The real-token route test finds no leak in any table. All 989 database tests
 still pass with the new check.
 
 Can it be undone?

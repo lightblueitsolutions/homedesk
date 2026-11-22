@@ -4,7 +4,7 @@ import { isUuid, reply, readRequest, str } from "@/core/auth/route";
 import { finishCodeSignIn } from "@/core/auth/sign-in";
 
 export async function POST(request: Request) {
-  const r = await readRequest(request);
+  const r = await readRequest(request, { signInAttempt: true });
   if (!r.ok) return r.response;
   const store = await cookies();
   const challenge = store.get("hd_code_challenge")?.value;

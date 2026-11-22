@@ -3,6 +3,7 @@ import { after } from "next/server";
 import { t } from "@/core/i18n";
 import { sendEmail } from "./email";
 import { sessionIdOf } from "./jwt";
+import { passwordChecks } from "./throttle";
 import { bareAuthClient, serverKeyClient, userClient } from "./supabase";
 
 export type Portal = "staff" | "platform";
@@ -131,12 +132,16 @@ export async function signInWithPassword(
   password: string,
   visitor: Visitor,
 ): Promise<SignInResult> {
-  const { data, error } = await serverKeyClient().rpc("auth_password_sign_in", {
-    p_portal: portal,
-    p_username: username,
-    p_password: password,
-    p_ip: visitor.ip,
-  });
+  const checked = await passwordChecks.run(async () =>
+    serverKeyClient().rpc("auth_password_sign_in", {
+      p_portal: portal,
+      p_username: username,
+      p_password: password,
+      p_ip: visitor.ip,
+    }),
+  );
+  if (!checked) return { ok: false, error: "unavailable" };
+  const { data, error } = checked;
   if (error || !data) return { ok: false, error: "unavailable" };
   const step = data as { outcome: string; user_id?: string; login_email?: string };
   if (step.outcome === "address_blocked") return { ok: false, error: "address_blocked" };
