@@ -150,15 +150,18 @@ export function JobLocationPanel({
           {shown ? (
             <div className="locate-row locate-row--wrap">
               <span className="locate-coords">{coordsText(shown)}</span>
-              <a
-                className="hd-btn hd-btn--secondary hd-focusable locate-open"
-                href={pointMapsUrl(shown)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ExternalLink size={16} aria-hidden="true" />
-                {t("locate.job.openMaps")}
-              </a>
+              {/* The field job screen already has its own big "Open in maps" button. */}
+              {variant === "desk" ? (
+                <a
+                  className="hd-btn hd-btn--secondary hd-focusable locate-open"
+                  href={pointMapsUrl(shown)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink size={16} aria-hidden="true" />
+                  {t("locate.job.openMaps")}
+                </a>
+              ) : null}
             </div>
           ) : null}
           {data.source === "pincode_centre" ? (

@@ -165,7 +165,8 @@ describe("order location panel", () => {
 
   it("on the phone: the point and a pin correction, no link sending", () => {
     render(<JobLocationPanel data={base} timeZone="Asia/Kolkata" variant="phone" />);
-    expect(screen.getByRole("link", { name: "Open in Maps" })).toBeTruthy();
+    // The field screen has its own big "Open in maps" button, so the panel does not repeat it.
+    expect(screen.queryByRole("link", { name: "Open in Maps" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Send location link on WhatsApp" })).toBeNull();
     expect(screen.getByRole("button", { name: "Place the pin on the map" })).toBeTruthy();
   });
