@@ -10,7 +10,7 @@ export interface PanelTemplate {
   when_used: string;
 }
 export interface PanelLogRow {
-  kind: "template" | "rating_link" | "google_review";
+  kind: "template" | "rating_link" | "google_review" | "tracking_link";
   template_name: string | null;
   when_used: string | null;
   by: string;

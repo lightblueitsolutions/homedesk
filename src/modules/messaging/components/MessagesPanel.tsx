@@ -245,7 +245,9 @@ export function MessagesPanel({
                   ? t("messaging.panel.logTemplate", { name: row.template_name ?? "" })
                   : row.kind === "rating_link"
                     ? t("messaging.panel.logRating")
-                    : t("messaging.panel.logGoogle")}
+                    : row.kind === "tracking_link"
+                      ? t("messaging.panel.logTracking")
+                      : t("messaging.panel.logGoogle")}
               </span>
               <span className="msg-log__by">
                 {t("messaging.panel.logBy", { by: row.by, at: fmt(row.at, timeZone) })}
