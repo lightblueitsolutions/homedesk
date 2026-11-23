@@ -186,7 +186,8 @@
 }
 .insights-row__value,
 .insights-service__amount {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -222,7 +223,8 @@
   color: var(--danger);
 }
 .insights-service__number {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 .insights-service__amount {
