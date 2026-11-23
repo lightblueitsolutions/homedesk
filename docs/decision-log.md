@@ -374,7 +374,7 @@ Tier: C · Affects: customer screens, storage, CSV files · Supersedes: none
 Question: How do we stop passwords being guessed straight against Supabase Auth, around HomeDesk's 5-try lock and address limit (review of PR 5, B2)?
 Decision: HomeDesk checks passwords itself. The database keeps a bcrypt hash (cost 10) of each person's password in app_auth.credentials and checks it inside the same locked step that counts wrong tries, so attempts sent at the same moment are checked one after another and never get more than 5. Supabase Auth's own password for every person is a long random value nobody knows; after HomeDesk's check, the server starts the Supabase Auth session with a one-time token for the person's hidden address (nothing is emailed). The hidden address is now 128 random bits, never the staff id. Public sign-ups are off. Set-up and reset links, own password change and provisioning all store HomeDesk's hash; none of them sets a Supabase Auth password.
 Also decided with it: account actions, own password change and the super admin's tenant settings run in one server-only database call that acts as the caller's live session and logs the visitor's verified address (S2); wrong email codes count towards the 5-in-a-row lock (N1); an IPv6 visitor's whole /64 counts as one address (N2); running the provisioning script again unlocks the super admin (N3); the visitor's address on Vercel comes only from Vercel's own headers, never cf-connecting-ip (B3).
-Known limits: the password travels from HomeDesk's server to the database as a function argument over an encrypted connection, so the database must never log statements with their values: log_statement stays at none or ddl, log_min_duration_statement stays off (-1), and auto_explain stays off for this project (docs/supabase-auth-settings.md, docs/incidents.md). Each password check costs about 45 ms of database CPU on purpose, so the sign-in routes slow floods before the database: at most 30 sign-in requests a minute per visitor address and 4 password checks at once per server instance (src/core/auth/throttle.ts), plus a Vercel firewall rate limit on /api/auth/* before the pilot. Changing your own password needs the current password, and wrong current passwords count towards the 5-in-a-row lock (re-review R3). Every sign-in now uses Supabase Auth's token check from Vercel's addresses, so its per-address limits must be raised before the pilot (same open item as before).
+Known limits: the password travels from HomeDesk's server to the database as a function argument over an encrypted connection, so the database must never log statements with their values: log_statement stays at none or ddl, log_min_duration_statement stays off (-1), and auto_explain stays off for this project (docs/supabase-auth-settings.md, docs/incidents.md). Each password check costs about 45 ms of database CPU on purpose, so the sign-in routes slow floods before the database: at most 30 sign-in requests a minute per visitor address and 4 password checks at once per server instance (src/core/auth/throttle.ts), plus a Vercel firewall rate limit on /api/auth/\* before the pilot. Changing your own password needs the current password, and wrong current passwords count towards the 5-in-a-row lock (re-review R3). Every sign-in now uses Supabase Auth's token check from Vercel's addresses, so its per-address limits must be raised before the pilot (same open item as before).
 Decided by: login thread, after the independent review (to be confirmed in Ibrahim's Tier C review, TC-P1M1-06 and 07)
 Tier: C · Affects: login, database, hosting settings · Supersedes: DL-022 (hidden address built from the staff id)
 
@@ -764,6 +764,41 @@ Question: What changed after the independent review of the Today board (PR 24)?
 Decision: (1) A carried-over job's "From" date is the day it was due, not the day it was first requested. (2) The sheet's 2,000-job limit keeps the jobs due first, in a fixed order, and the sheet says when jobs were left out. (3) The Out now area has a name screen readers announce. (4) The new-lead alert fires when a newer lead arrived, even if another lead was confirmed in the same 30 seconds and the total did not grow. (5) The workspace home's "assigned to" name now shows for receptionists too: it is read through the staff directory (names only), like the Today board, instead of the staff table they may not read.
 Decided by: Builder, after the independent review of PR 24
 Tier: C · Affects: Today board, daily job sheet, workspace home · Supersedes: none
+
+## DL-170 · 23 Nov 2026
+
+Question: Whose names does the job sheet show, and to whom?
+Decision: The assigned team and the person behind each stage change are named for everyone who may open the job, read through the staff directory (name and role only), like the workspace home and Today board (DL-154). Before, receptionists and field staff saw a blank "Assigned" and "System" for other people's changes. Found by the Phase 1 acceptance run (A4).
+Decided by: Builder, Phase 1 acceptance run; follows DL-154
+Tier: C · Affects: job sheet · Supersedes: none
+
+## DL-171 · 23 Nov 2026
+
+Question: How does a field person record a payment from the phone (section 8.1 "Record payment")?
+Decision: The field job screen has a "Bill and payment" button that opens the job's bill and payment panel; the database decides what that person may record (Record payments at "own" scope, DL-013, and the assigned-only rule, DL-092). A phone-first payment panel inside the field screen is a follow-up. Found by the acceptance run (A2).
+Decided by: Builder, Phase 1 acceptance run; Phase 1 section 8.1 and Ibrahim's requirement 7
+Tier: B · Affects: field job screen · Supersedes: none
+
+## DL-172 · 23 Nov 2026
+
+Question: Where does HomeDesk's server code run?
+Decision: In Vercel's Mumbai region (bom1), next to the Supabase database in Mumbai, instead of Vercel's default (Washington). Every screen makes several database calls, so this removes a round trip across the world from each, and keeps personal data in India. Free on the current plan. Found by the acceptance run (A8).
+Decided by: Builder, Phase 1 acceptance run; Build Brief stack (Supabase India, Mumbai)
+Tier: B · Affects: hosting · Supersedes: none
+
+## DL-173 · 23 Nov 2026
+
+Question: How is the Phase 1 acceptance checklist run and kept?
+Decision: As a Playwright test group "acceptance" (tests/acceptance) that runs after every gate on each pull request, plus the database gates for the lines they already prove; results in docs/acceptance/phase-1.md. Requirements found not built are kept as expected-failure tests so they turn red once built. Staff screens are also checked at 320 px there (the width gate starts at 360, DL-008 widths unchanged).
+Decided by: Builder, Playbook sections 6 and 9.2
+Tier: C · Affects: test gates · Supersedes: none
+
+## DL-174 · 23 Nov 2026
+
+Question: Does "No invoice for this job" need a reason?
+Decision: Yes, as the database already required (money is never marked "no invoice" silently); the screen now says "Reason" and marks it required instead of "Note (optional)". Found by the acceptance run (A5).
+Decided by: Builder, Phase 1 acceptance run; DL-091
+Tier: C · Affects: money screen wording · Supersedes: none
 
 ## DL-175 · 23 Nov 2026
 

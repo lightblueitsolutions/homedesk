@@ -8,6 +8,24 @@ Added
 - The bell rings the chosen sound for each new pending lead and each reminder, on devices where sound is switched on. The workspace home offers "Turn on sound" once per device; Settings, Pending lead sound has the device switch and a test sound.
 - Lead reminders can now repeat every minute (was every 2 minutes at least).
 
+## P1-M5 Phase 1 acceptance run
+
+Added
+
+- Phase 1 acceptance suite: Ibrahim's whole flow end to end (first entry, pending lead, confirm, own stages, dispatch, field phone, payment, completion, gone from the board), every screen at 320, 360, 768, 1024, 1366 and 1920 px, the company switches, the 3 AM auto-cancel, separation and permission spot checks. Report: docs/acceptance/phase-1.md (DL-173).
+
+Fixed
+
+- Field job screen: "Bill and payment" button so the field person can record the payment on the phone (DL-171); completion reasons now read as sentences instead of internal codes.
+- Job sheet: receptionists and field staff see who is assigned and who moved the job (DL-170). Waiting for Tier C approval (TC-P1M5-20).
+- "No invoice for this job" asks for the reason it always required (DL-174, TC-P1M5-21).
+- No sideways scrolling at 320 px on pages whose header has buttons; map credits link underlined.
+- Server code runs in Mumbai, next to the database (DL-172).
+
+Not built yet (found by the run)
+
+- Company admin screens: staff, roles, branches, company settings and the activity log screen (Phase 1 sections 4.1 and 13). High; needs its own build step.
+
 ## P1-M5 Today board
 
 Added
