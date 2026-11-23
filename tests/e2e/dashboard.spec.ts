@@ -37,7 +37,8 @@ test.describe("Dashboard as the Owner", () => {
     await page.goto("/settings/dashboard");
     await expect(page.getByRole("heading", { name: "Dashboard access" })).toBeVisible();
     await expect(page.getByText("New view-only dashboard role")).toBeVisible();
-    await expect(page.locator('input[type="checkbox"]')).toHaveCount(0);
+    // The checkbox ban gate covers this route (tests/e2e/routes.ts).
+    await expect(page.getByRole("switch").first()).toBeVisible();
   });
 });
 

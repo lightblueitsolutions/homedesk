@@ -122,11 +122,6 @@ describe("dashboard", () => {
     expect(screen.queryByText("Revenue by location")).toBeNull();
     expect(screen.getByText("Revenue by workspace")).toBeTruthy();
   });
-
-  it("has no checkbox", () => {
-    const { container } = render(<DashboardScreen initial={one} refresh={vi.fn()} />);
-    expect(container.querySelector('input[type="checkbox"]')).toBeNull();
-  });
 });
 
 const access: DashboardAccess = {
