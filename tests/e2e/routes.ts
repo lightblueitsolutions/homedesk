@@ -64,6 +64,7 @@ export const routes: RouteEntry[] = [
   { path: "/earnings/mine", kind: "staff", as: "staff" },
   { path: "/field/earnings", kind: "field", as: "field" },
   { path: "/settings/messages", kind: "staff", as: "owner" },
+  { path: "/settings/lead-sound", kind: "staff", as: "owner" },
   { path: "/ratings", kind: "staff", as: "owner" },
   { path: "/r/an-unknown-rating-link-0123456789", kind: "both", as: "nobody" },
   { path: "/staff", kind: "staff", as: "owner" },

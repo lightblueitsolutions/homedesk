@@ -83,6 +83,10 @@ export interface Workspace {
   is_pending_leads_on: boolean;
   is_pending_reminder_on: boolean;
   pending_reminder_minutes: number;
+  /** Pending lead sound (DL-175): on/off, which built-in sound, and its volume (10 to 100). */
+  is_pending_sound_on: boolean;
+  pending_sound: string;
+  pending_sound_volume: number;
   is_active: boolean;
   sort_order: number;
 }

@@ -1,7 +1,8 @@
 {
   "nav": {
     "ratings": "Ratings",
-    "settings": "Messages and ratings"
+    "settings": "Messages and ratings",
+    "leadSound": "Pending lead sound"
   },
   "panel": {
     "title": "Messages",
@@ -180,5 +181,50 @@
     "link_not_ready": "The tracking link is ready once this order is dispatched on its own or started.",
     "external_driver": "Orders with an external driver have no tracking link.",
     "failed": "That did not work. Please try again."
+  },
+  "sound": {
+    "title": "Pending lead sound",
+    "intro": "A sound on HomeDesk screens when a new pending lead arrives, repeated while it waits. It plays on every computer or phone where HomeDesk is open and sound is switched on for that device.",
+    "workspace": "{name}",
+    "pendingOff": "Pending leads are off for this workspace, so there is nothing to ring for. Switch them on in Settings, Workspaces.",
+    "on": "Play a sound for new pending leads",
+    "sound": "Sound",
+    "preview": "Play",
+    "previewLabel": "Play {sound}",
+    "volume": "Volume",
+    "volumeValue": "{n}%",
+    "repeat": "Repeat while the lead waits",
+    "repeatHint": "Rings again, and sends a reminder to the bell and phones, until the lead is confirmed or cancelled.",
+    "every": "Repeat every",
+    "minutes": "{n} min",
+    "minute": "1 min",
+    "save": "Save",
+    "saved": "Saved.",
+    "readOnly": "Only people who manage settings can change these.",
+    "deviceTitle": "Sound on this device",
+    "deviceHint": "Browsers make sound only after you tap or click on HomeDesk once each time it opens. Keep HomeDesk open in a tab. On phones with push switched on, the phone's own notification sound plays too.",
+    "deviceLabel": "Sound on this device",
+    "test": "Play a test sound",
+    "testPlayed": "Did you hear it? If not, check the volume of this computer or phone.",
+    "unsupported": "This browser cannot play sounds.",
+    "blocked": "Tap anywhere on the page once, then try again.",
+    "banner": "Hear a sound when a pending lead arrives?",
+    "bannerOn": "Turn on sound",
+    "bannerLater": "Not now",
+    "names": {
+      "chime": "Chime",
+      "bell": "Bell",
+      "ding": "Ding",
+      "double_ping": "Double ping",
+      "marimba": "Marimba",
+      "xylophone": "Xylophone",
+      "doorbell": "Doorbell",
+      "rising": "Rising tone",
+      "beacon": "Beacon",
+      "alarm": "Alarm",
+      "siren": "Siren",
+      "soft_pulse": "Soft pulse"
+    },
+    "error": "The settings could not be saved. Please try again."
   }
 }
