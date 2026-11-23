@@ -6,12 +6,15 @@ import { usePathname, useRouter } from "next/navigation";
 import { Menu, Search, X } from "lucide-react";
 import { Button, Icon, Sidebar, type IconName } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { mergeNavGroups } from "@/core/nav/merge";
+import { isSettingsPath, railGroups, settingsItems, type MenuAccess } from "@/core/nav/visible";
 import { moduleRegistries } from "@/modules/registry.generated";
 import { Clock } from "./Clock";
 import { RefreshButton } from "./RefreshButton";
 import { UpdateBanner } from "./UpdateBanner";
 import "./shell.css";
+
+/** The single Settings button at the foot of the left menu; it opens the Settings page. */
+const SETTINGS_ID = "settings-home";
 
 /** Where the top bar's search box sends the person: the global search page. */
 export function searchHref(query: string): string | null {
@@ -28,12 +31,15 @@ export function AppShell({
   labelVars,
   account,
   railTone = "dark",
+  menuAccess = "all",
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
   account?: ReactNode;
   /** The person's own left menu colour (Ibrahim, 23 Nov; set on My profile). */
   railTone?: "dark" | "light";
+  /** What the person may open: the menu hides the rest (the server still checks every page). */
+  menuAccess?: MenuAccess;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -46,9 +52,10 @@ export function AppShell({
     if (href) router.push(href);
   };
 
-  const { groups, hrefById } = useMemo(() => {
+  const { groups, hrefById, settingsNav } = useMemo(() => {
     const hrefs = new Map<string, string>();
-    const gs = mergeNavGroups(moduleRegistries.flatMap((r) => r.nav)).map((g) => ({
+    const all = moduleRegistries.flatMap((r) => r.nav);
+    const gs = railGroups(all, menuAccess).map((g) => ({
       id: g.id,
       label: t(g.labelKey, labelVars),
       items: g.items.map((i) => {
@@ -60,10 +67,13 @@ export function AppShell({
         };
       }),
     }));
-    return { groups: gs, hrefById: hrefs };
-  }, [labelVars]);
+    hrefs.set(SETTINGS_ID, "/settings");
+    return { groups: gs, hrefById: hrefs, settingsNav: settingsItems(all, menuAccess) };
+  }, [labelVars, menuAccess]);
 
   const activeId = useMemo(() => {
+    // Every settings screen lights up the one Settings button at the foot of the menu.
+    if (isSettingsPath(pathname, settingsNav)) return SETTINGS_ID;
     let best: string | undefined;
     let bestLen = -1;
     hrefById.forEach((href, id) => {
@@ -75,7 +85,7 @@ export function AppShell({
       }
     });
     return best;
-  }, [pathname, hrefById]);
+  }, [pathname, hrefById, settingsNav]);
 
   useEffect(() => {
     if (!open) return;
@@ -96,6 +106,9 @@ export function AppShell({
             mark: <Image src="/brand/homedesk-mark.svg" alt="" width={28} height={28} />,
           }}
           groups={groups}
+          footerItems={[
+            { id: SETTINGS_ID, label: t("shell.nav.settings"), icon: <Icon name="settings" /> },
+          ]}
           activeId={activeId}
           onNavigate={(id) => {
             const href = hrefById.get(id);

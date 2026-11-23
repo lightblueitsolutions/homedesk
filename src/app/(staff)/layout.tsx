@@ -33,6 +33,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     <AppShell
       labelVars={customerLabelVars(label)}
       railTone={railTone}
+      menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
       account={
         <>
           <NotificationBell />

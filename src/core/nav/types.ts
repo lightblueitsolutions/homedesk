@@ -8,7 +8,23 @@ export interface NavItem {
   icon: string; // an Icon name from the design system
   /** Permission key checked before the item shows (wired up in the access module). */
   permission?: string;
+  /** Only the company owner sees it (pages with no permission key, such as Roles). */
+  ownerOnly?: boolean;
+  /**
+   * Settings items only (group id "settings"): which part of the Settings page the item sits in,
+   * and a one-line language key saying what it changes. Items with no section are listed under
+   * "More settings", so a new module's setting always shows up somewhere.
+   */
+  section?: SettingsSectionId;
+  descriptionKey?: string;
 }
+
+/** The parts of the Settings page, in the order they show. */
+export const SETTINGS_SECTIONS = ["company", "orders", "field", "money", "customers"] as const;
+export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number];
+
+/** The menu group whose items live on the Settings page instead of the left menu. */
+export const SETTINGS_GROUP_ID = "settings";
 
 export interface NavGroup {
   id: string;

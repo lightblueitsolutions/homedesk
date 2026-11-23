@@ -28,9 +28,17 @@ const registry: ModuleRegistry = {
           icon: "receipt",
           permission: "jobs.restore_recycle_bin",
         },
+      ],
+    },
+    {
+      id: "settings",
+      labelKey: "settings.nav.group",
+      items: [
         {
           id: "jobs-settings",
           labelKey: "jobs.nav.settings",
+          section: "orders",
+          descriptionKey: "settings.home.items.jobsDesc",
           href: "/settings/jobs",
           icon: "settings",
           permission: "access.manage_settings",

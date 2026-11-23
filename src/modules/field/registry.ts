@@ -13,6 +13,8 @@ const registry: ModuleRegistry = {
         {
           id: "field-location-settings",
           labelKey: "field.history.settingsNav",
+          section: "field",
+          descriptionKey: "settings.home.items.locationDesc",
           href: "/settings/location",
           icon: "settings",
           permission: "access.manage_settings",

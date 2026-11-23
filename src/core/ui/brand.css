@@ -1,0 +1,120 @@
+/*
+ * Product-wide brand layer (Ibrahim, 23 Nov): the HomeDesk green carried lightly beyond the left
+ * menu, rounded edges, and neat segmented tabs. Loaded after the design-system bundle so it only
+ * adjusts it; every colour is a design-system token.
+ */
+
+/* A thin green edge along the top bar. */
+.app-topbar {
+  border-top: 3px solid var(--brand);
+}
+
+/* A short green rule under every page title. */
+.hd-page-head {
+  position: relative;
+}
+.hd-page-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 56px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+}
+
+/* Panels with a title get a thin green top edge. */
+.hd-card:has(> .hd-card__head) {
+  border-top: 3px solid var(--brand);
+}
+
+/* Tabs: a rounded, segmented bar. The open tab is a raised white segment in HomeDesk green.
+   Tabs wrap onto a second line rather than scroll sideways. */
+.hd-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  max-width: 100%;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius-md) + 2px);
+}
+.hd-tab {
+  height: var(--control-sm);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink-secondary);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.hd-tab:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+.hd-tab--active,
+.hd-tab--active:hover {
+  background: var(--surface);
+  color: var(--brand-strong);
+  box-shadow:
+    0 1px 2px rgba(12, 21, 18, 0.1),
+    inset 0 -2px 0 var(--brand);
+}
+
+/* Tables on a phone: each row becomes a small card, each cell a "Column: value" line, so no
+   column is ever cut off or pushes the page sideways. */
+@media (max-width: 599px) {
+  .hd-table,
+  .hd-table tbody,
+  .hd-table tr,
+  .hd-table td {
+    display: block;
+    width: 100%;
+  }
+  .hd-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .hd-table tbody tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .hd-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .hd-table td,
+  .hd-table--dense td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    height: auto;
+    min-height: 40px;
+    padding: var(--space-1) var(--space-4);
+    border-bottom: 0;
+    text-align: right !important;
+  }
+  .hd-table td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 45%;
+    text-align: left;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
+  .hd-table td:not([data-label]) {
+    justify-content: flex-end;
+  }
+  .hd-table td.hd-table__empty {
+    display: block;
+    text-align: center !important;
+  }
+}

@@ -15,6 +15,7 @@ import {
 import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
 import { isMapLink } from "@/modules/customers/lib/mapLink";
+import { MapLinkButtons } from "./MapLinkButtons";
 import type { AddressInput, CustomerCard, Viewer } from "@/modules/customers/types";
 import {
   DEFER_REASONS,
@@ -271,19 +272,10 @@ function EntryForm({
           save();
         }}
       >
-        <section className="jobs-panel" aria-labelledby="entry-who">
+        <section className="jobs-panel jobs-panel--half" aria-labelledby="entry-who">
           <h2 id="entry-who" className="jobs-panel__title">
             {t("jobs.entry.who")}
           </h2>
-          <Toggle
-            checked={numberPending}
-            onChange={(v) => {
-              setNumberPending(v);
-              if (v) found(null);
-            }}
-            label={t("jobs.entry.numberPending")}
-            hint={t("jobs.entry.numberPendingHint")}
-          />
           {numberPending ? null : (
             <MobileLookup value={mobile} onChange={setMobile} onFound={found} autoFocus />
           )}
@@ -339,9 +331,19 @@ function EntryForm({
               <Input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
             </Field>
           ) : null}
+          {/* Rarely needed, so it sits under the number instead of before it. */}
+          <Toggle
+            checked={numberPending}
+            onChange={(v) => {
+              setNumberPending(v);
+              if (v) found(null);
+            }}
+            label={t("jobs.entry.numberPending")}
+            hint={t("jobs.entry.numberPendingHint")}
+          />
         </section>
 
-        <section className="jobs-panel" aria-labelledby="entry-where">
+        <section className="jobs-panel jobs-panel--half" aria-labelledby="entry-where">
           <h2 id="entry-where" className="jobs-panel__title">
             {t("jobs.entry.serviceTitle")}
           </h2>
@@ -369,7 +371,7 @@ function EntryForm({
           ) : null}
         </section>
 
-        <section className="jobs-panel" aria-labelledby="entry-address">
+        <section className="jobs-panel jobs-panel--half" aria-labelledby="entry-address">
           <h2 id="entry-address" className="jobs-panel__title">
             {t("jobs.entry.addressTitle")}
           </h2>
@@ -408,7 +410,7 @@ function EntryForm({
         </section>
 
         {needsAddress ? (
-          <section className="jobs-panel" aria-labelledby="entry-location">
+          <section className="jobs-panel jobs-panel--half" aria-labelledby="entry-location">
             <h2 id="entry-location" className="jobs-panel__title">
               {t("jobs.entry.locationTitle")}
             </h2>
@@ -448,6 +450,9 @@ function EntryForm({
                 />
               </Field>
             ) : null}
+            {kind === "map_link" && !savedLink ? (
+              <MapLinkButtons onPaste={(link) => setLocationLink(link)} />
+            ) : null}
             <p className="jobs-muted">
               {isLead ? t("jobs.entry.locationLockedLead") : t("jobs.entry.locationLocked")}
             </p>
@@ -466,13 +471,13 @@ function EntryForm({
           >
             <textarea
               className="cust-textarea"
-              rows={3}
+              rows={2}
               maxLength={2000}
               value={needs}
               onChange={(e) => setNeeds(e.target.value)}
             />
           </Field>
-          <div className="cust-form-grid">
+          <div className="cust-form-grid jobs-entry__when">
             <Field label={t("jobs.entry.requestedOn")} hint={t("jobs.entry.requestedOnHint")}>
               <Input
                 type="date"
@@ -550,7 +555,7 @@ function EntryForm({
             onContinue={(reason) => void send(reason)}
           />
         ) : null}
-        <div className="jobs-actions jobs-actions--end">
+        <div className="jobs-actions jobs-actions--end jobs-entry__actions">
           <Button variant="ghost" onClick={() => router.back()}>
             {t("jobs.common.cancel")}
           </Button>

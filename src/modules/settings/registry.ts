@@ -10,6 +10,8 @@ const registry: ModuleRegistry = {
         {
           id: "settings-workspaces",
           labelKey: "settings.nav.workspaces",
+          section: "orders",
+          descriptionKey: "settings.home.items.workspacesDesc",
           href: "/settings/workspaces",
           icon: "grid",
           permission: "access.manage_settings",
@@ -17,6 +19,8 @@ const registry: ModuleRegistry = {
         {
           id: "settings-stages",
           labelKey: "settings.nav.stages",
+          section: "orders",
+          descriptionKey: "settings.home.items.stagesDesc",
           href: "/settings/stages",
           icon: "orders",
           permission: "access.manage_settings",
@@ -24,6 +28,8 @@ const registry: ModuleRegistry = {
         {
           id: "settings-custom-fields",
           labelKey: "settings.nav.customFields",
+          section: "orders",
+          descriptionKey: "settings.home.items.customFieldsDesc",
           href: "/settings/custom-fields",
           icon: "settings",
           permission: "access.manage_settings",
@@ -31,6 +37,8 @@ const registry: ModuleRegistry = {
         {
           id: "settings-uploads",
           labelKey: "settings.nav.uploads",
+          section: "orders",
+          descriptionKey: "settings.home.items.uploadsDesc",
           href: "/settings/uploads",
           icon: "package",
           permission: "access.manage_settings",
@@ -38,6 +46,8 @@ const registry: ModuleRegistry = {
         {
           id: "settings-quick-entry",
           labelKey: "settings.nav.quickEntry",
+          section: "orders",
+          descriptionKey: "settings.home.items.quickEntryDesc",
           href: "/settings/quick-entry",
           icon: "bolt",
           permission: "access.manage_settings",
@@ -45,6 +55,8 @@ const registry: ModuleRegistry = {
         {
           id: "settings-transport",
           labelKey: "settings.nav.transport",
+          section: "field",
+          descriptionKey: "settings.home.items.transportDesc",
           href: "/settings/transport",
           icon: "truck",
           permission: "access.manage_settings",
@@ -52,6 +64,8 @@ const registry: ModuleRegistry = {
         {
           id: "settings-vehicles",
           labelKey: "settings.nav.vehicles",
+          section: "field",
+          descriptionKey: "settings.home.items.vehiclesDesc",
           href: "/settings/vehicles",
           icon: "truck",
           permission: "field.manage_vehicles",
@@ -59,6 +73,8 @@ const registry: ModuleRegistry = {
         {
           id: "settings-drivers",
           labelKey: "settings.nav.drivers",
+          section: "field",
+          descriptionKey: "settings.home.items.driversDesc",
           href: "/settings/external-drivers",
           icon: "users",
           permission: "field.manage_vehicles",
@@ -66,8 +82,39 @@ const registry: ModuleRegistry = {
         {
           id: "settings-templates",
           labelKey: "settings.nav.templates",
+          section: "customers",
+          descriptionKey: "settings.home.items.templatesDesc",
           href: "/settings/message-templates",
           icon: "receipt",
+          permission: "access.manage_settings",
+        },
+        {
+          id: "company-roles",
+          labelKey: "settings.nav.roles",
+          section: "company",
+          descriptionKey: "settings.home.items.rolesDesc",
+          href: "/staff/roles",
+          icon: "users",
+          // Owner only: the Roles page itself sends everyone else away.
+          ownerOnly: true,
+        },
+        {
+          id: "settings-pay-later",
+          labelKey: "settings.nav.payLater",
+          section: "money",
+          descriptionKey: "settings.home.items.payLaterDesc",
+          href: "/money/pay-later/settings",
+          icon: "receipt",
+          // Owner only: the Pay Later settings page shows nothing to anyone else.
+          ownerOnly: true,
+        },
+        {
+          id: "settings-payment-modes",
+          labelKey: "settings.nav.paymentModes",
+          section: "money",
+          descriptionKey: "settings.home.items.paymentModesDesc",
+          href: "/settings/payment-modes",
+          icon: "wallet",
           permission: "access.manage_settings",
         },
       ],
