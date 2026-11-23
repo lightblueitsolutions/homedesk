@@ -18,6 +18,7 @@ export const ERROR_KEYS = [
   "date_invalid",
   "day_closed",
   "day_not_started",
+  "day_too_early",
   "difference_reason_required",
   "driver_cash_limit",
   "driver_invalid",

@@ -572,7 +572,7 @@ Tier: C · Affects: money, activity log · Supersedes: none
 ## DL-098 · 23 Nov 2026
 
 Question: With "Only the assigned field person" on, may the desk still take an advance on a job someone is on?
-Decision: No. While someone is on the job, every advance and the final payment are taken only by the person assigned to it, so the desk cannot take the whole balance as an "advance". Before dispatch, and on a job nobody is on, the desk takes advances as before. Once the bill is known (an invoice row or "No invoice"), an advance can never be more than the balance due.
+Decision: No. While someone is on the job, every advance and the final payment are taken only by the person assigned to it, so the desk cannot take the whole balance as an "advance". "On the job" is DL-075's meaning: it starts as soon as a field person is assigned, even while the job is still at its first stage, not only after Dispatched. On a job nobody has been assigned to yet, the desk takes advances as before; to take an advance on the phone call, take it before assigning anyone. (Wording corrected after the re-review of PR 15, N9; the rule did not change.) Once the bill is known (an invoice row or "No invoice"), an advance can never be more than the balance due.
 Decided by: Lead, under Ibrahim's standing orders, on the independent review of PR 15 (S1, S2); follows Ibrahim's requirement 7 ("complete / mark delivered / handle payment")
 Tier: C · Affects: money · Supersedes: DL-092 in part (DL-092 limited DL-012 to the final payment)
 

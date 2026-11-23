@@ -235,6 +235,7 @@
     "date_invalid": "Choose a valid day.",
     "day_closed": "That day is already closed.",
     "day_not_started": "That day has not started yet.",
+    "day_too_early": "That day is before this branch recorded any money. Days up to 31 days back can be closed.",
     "difference_reason_required": "The cash counted differs from what is expected. Give the reason.",
     "driver_cash_limit": "This external driver holds more cash than the company limit. A branch manager can allow it with a reason.",
     "driver_invalid": "Choose an external driver of this company.",

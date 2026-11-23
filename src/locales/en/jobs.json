@@ -267,6 +267,7 @@
     "verification_required": "This job must pass Verification first.",
     "workspace_invalid": "This branch does not offer that workspace.",
     "workspace_required": "Switch on at least one workspace.",
+    "vehicle_clash": "This order's vehicle is already out on another job. Use Dispatch on the job sheet and give a reason to send it anyway.",
     "invoice_missing": "Add the invoice rows, or mark the job as having no invoice.",
     "balance_due": "Collect the balance due before completing.",
     "driver_cash_limit": "This external driver holds more cash than the company limit. A branch manager can allow it with a reason."
