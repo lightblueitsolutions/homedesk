@@ -2,19 +2,49 @@
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Menu, Search, X } from "lucide-react";
-import { Button, Icon, Sidebar, type IconName } from "@/core/ui";
+import { Button, Icon, Sidebar } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { isSettingsPath, railGroups, settingsItems, type MenuAccess } from "@/core/nav/visible";
 import { moduleRegistries } from "@/modules/registry.generated";
 import { Clock } from "./Clock";
 import { RefreshButton } from "./RefreshButton";
+import { railIcon } from "./rail-icons";
 import { UpdateBanner } from "./UpdateBanner";
 import "./shell.css";
 
 /** The single Settings button at the foot of the left menu; it opens the Settings page. */
 const SETTINGS_ID = "settings-home";
+
+/** A long menu (an owner sees about 20 rows) gets a "filter" box at its top. */
+const RAIL_FILTER_FROM = 12;
+
+/**
+ * The menu row for the page open now: the longest matching address wins, so /jobs/new lights
+ * "New entry", not "Workspace home". A row whose address carries a query (Settle incentives is
+ * /earnings/lines?settle) matches only when the page has that query too.
+ */
+export function activeMenuId(
+  pathname: string,
+  search: { has(key: string): boolean } | null,
+  hrefById: Map<string, string>,
+): string | undefined {
+  let best: string | undefined;
+  let bestLen = -1;
+  hrefById.forEach((full, id) => {
+    const [href, query] = full.split("?") as [string, string | undefined];
+    const keys = query ? [...new URLSearchParams(query).keys()] : [];
+    if (keys.some((k) => !search?.has(k))) return;
+    const match =
+      href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+    if (match && full.length > bestLen) {
+      best = id;
+      bestLen = full.length;
+    }
+  });
+  return best;
+}
 
 /** Where the top bar's search box sends the person: the global search page. */
 export function searchHref(query: string): string | null {
@@ -43,6 +73,7 @@ export function AppShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const search = useSearchParams();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -63,7 +94,7 @@ export function AppShell({
         return {
           id: i.id,
           label: t(i.labelKey, labelVars),
-          icon: <Icon name={i.icon as IconName} />,
+          icon: railIcon(i.id, i.icon),
         };
       }),
     }));
@@ -74,18 +105,10 @@ export function AppShell({
   const activeId = useMemo(() => {
     // Every settings screen lights up the one Settings button at the foot of the menu.
     if (isSettingsPath(pathname, settingsNav)) return SETTINGS_ID;
-    let best: string | undefined;
-    let bestLen = -1;
-    hrefById.forEach((href, id) => {
-      const match =
-        href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-      if (match && href.length > bestLen) {
-        best = id;
-        bestLen = href.length;
-      }
-    });
-    return best;
-  }, [pathname, hrefById, settingsNav]);
+    return activeMenuId(pathname, search, hrefById);
+  }, [pathname, search, hrefById, settingsNav]);
+
+  const itemCount = groups.reduce((n, g) => n + g.items.length, 0);
 
   useEffect(() => {
     if (!open) return;
@@ -106,6 +129,7 @@ export function AppShell({
             mark: <Image src="/brand/homedesk-mark.svg" alt="" width={28} height={28} />,
           }}
           groups={groups}
+          searchable={itemCount > RAIL_FILTER_FROM}
           footerItems={[
             { id: SETTINGS_ID, label: t("shell.nav.settings"), icon: <Icon name="settings" /> },
           ]}

@@ -1,4 +1,5 @@
 import { mergeNavGroups } from "./merge";
+import { RAIL_LAST_GROUP, RAIL_LAYOUT } from "./rail";
 import {
   SETTINGS_GROUP_ID,
   SETTINGS_SECTIONS,
@@ -19,20 +20,6 @@ export function mayOpen(item: NavItem, access: MenuAccess): boolean {
   if (item.ownerOnly) return false;
   if (!item.permission) return true;
   return access.includes(item.permission);
-}
-
-/**
- * The order of the left menu's groups: today's work first, then the people and the money it
- * produces, the company's own records last. A group not listed (a new module) goes just before
- * the company group.
- */
-const RAIL_ORDER = ["workspace", "jobs", "leads", "customers", "field", "money", "earnings"];
-const RAIL_LAST = "company";
-
-function railRank(id: string): number {
-  if (id === RAIL_LAST) return RAIL_ORDER.length + 1;
-  const i = RAIL_ORDER.indexOf(id);
-  return i === -1 ? RAIL_ORDER.length : i;
 }
 
 /**
@@ -72,19 +59,35 @@ export function withSettingsPlaced(groups: NavGroup[]): NavGroup[] {
   return out.filter((g) => g.items.length > 0);
 }
 
-/** The left menu: every group except Settings, filtered to what the person may open. */
+/**
+ * The left menu: every screen except the settings ones, in the plain groups of RAIL_LAYOUT,
+ * filtered to what the person may open. A screen the layout does not name keeps its module's
+ * group, placed before Reports, so a new module never disappears from the menu.
+ */
 export function railGroups(groups: NavGroup[], access: MenuAccess): NavGroup[] {
-  return withSettingsPlaced(groups)
-    .filter((g) => g.id !== SETTINGS_GROUP_ID)
-    .map((g) => ({
-      ...g,
-      // Home is always the first row of its group.
-      items: g.items
-        .filter((i) => mayOpen(i, access))
-        .sort((a, b) => Number(b.id === "home") - Number(a.id === "home")),
-    }))
-    .filter((g) => g.items.length > 0)
-    .sort((a, b) => railRank(a.id) - railRank(b.id));
+  const placed = withSettingsPlaced(groups).filter((g) => g.id !== SETTINGS_GROUP_ID);
+  const byId = new Map<string, NavItem>();
+  for (const g of placed) for (const i of g.items) if (!byId.has(i.id)) byId.set(i.id, i);
+  const laidOut = new Set(RAIL_LAYOUT.flatMap((l) => l.items));
+  const laid: NavGroup[] = RAIL_LAYOUT.map((l) => ({
+    id: l.id,
+    labelKey: l.labelKey,
+    items: l.items.flatMap((id) => byId.get(id) ?? []),
+  }));
+  const extra: NavGroup[] = [];
+  for (const g of placed) {
+    const rest = g.items.filter((i) => !laidOut.has(i.id));
+    if (rest.length === 0) continue;
+    const target = laid.find((x) => x.id === g.id) ?? extra.find((x) => x.id === g.id);
+    if (target) target.items = [...target.items, ...rest];
+    else extra.push({ ...g, items: rest });
+  }
+  const last = laid.findIndex((g) => g.id === RAIL_LAST_GROUP);
+  const ordered =
+    last === -1 ? [...laid, ...extra] : [...laid.slice(0, last), ...extra, ...laid.slice(last)];
+  return ordered
+    .map((g) => ({ ...g, items: g.items.filter((i) => mayOpen(i, access)) }))
+    .filter((g) => g.items.length > 0);
 }
 
 /** Every settings destination the person may open. */
