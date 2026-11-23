@@ -1,0 +1,138 @@
+/* Branch hours panel and the first entry closed-day note. Tokens only; no font family here (the
+   app's --font-sans applies). Every row wraps instead of scrolling sideways. */
+.bh-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.bh-panel__title {
+  margin: 0;
+  font-size: var(--text-lg, 1.125rem);
+}
+.bh-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.bh-week {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.bh-day {
+  display: grid;
+  grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+.bh-day:first-child {
+  border-top: 0;
+}
+.bh-day__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.bh-day__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bh-day__times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 12rem));
+  gap: var(--space-2);
+  min-width: 0;
+}
+.bh-day__closed {
+  color: var(--ink-secondary);
+}
+.bh-holidays {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.bh-holiday {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+.bh-holiday:first-child {
+  border-top: 0;
+}
+.bh-holiday__text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bh-holiday__date {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.bh-add {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.bh-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.bh-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  overflow-wrap: anywhere;
+}
+.bh-errors {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+}
+.bh-errors p {
+  margin: 0;
+}
+.bh-closed-warning {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .bh-day {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bh-day__times {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bh-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
