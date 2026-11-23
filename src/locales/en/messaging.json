@@ -115,6 +115,7 @@
       "handover_confirmed": "A cash handover was confirmed."
     },
     "messaging": {
+      "announcement": "New announcement: {title}",
       "low_rating": "A customer gave a low rating on {job_number}. Open the job to see it.",
       "sms_credits_low": "SMS credits are running low ({balance} left). Ask Light Blue IT Solutions for a top-up."
     }
