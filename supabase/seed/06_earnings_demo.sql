@@ -8,7 +8,7 @@ insert into public.incentive_rules (id, tenant_id, rule_name, workspace_ids, bas
                                     first_used_at, created_by)
 values ('d1e90000-0000-4000-8000-000000000001', 'd1000000-0000-4000-8000-000000000000',
         'Home delivery and sample collection incentive, whole delivery team',
-        array['d1a00000-0000-4000-8000-000000000001']::uuid[], 'flat_per_job', 1234567.50, current_date - 30, false,
+        array['d1a00000-0000-4000-8000-000000000001']::uuid[], 'flat_per_job', 1234567.50, app.tenant_today('d1000000-0000-4000-8000-000000000000') - 30, false,
         now(), 'd1c00000-0000-4000-8000-000000000001')
 on conflict do nothing;
 
@@ -16,7 +16,7 @@ insert into public.incentive_lines (id, tenant_id, branch_id, workspace_id, job_
                                     status, earned_on, calc, decided_at, reject_reason, settled_at, settled_by, settle_note)
 select v.id, 'd1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001',
        'd1a00000-0000-4000-8000-000000000001', 'd1e00000-0000-4000-8000-000000000002',
-       'd1e90000-0000-4000-8000-000000000001', v.staff_id, v.kind, v.amount, v.status, current_date,
+       'd1e90000-0000-4000-8000-000000000001', v.staff_id, v.kind, v.amount, v.status, app.tenant_today('d1000000-0000-4000-8000-000000000000'),
        jsonb_build_object('basis', 'flat_per_job', 'split', 'equal', 'share_percent', 50, 'reason', 'Demo line'),
        case when v.status <> 'pending_approval' then now() end, v.reason,
        case when v.status = 'settled' then now() end,
