@@ -156,6 +156,22 @@ function allowed(who: Who, perm: string): boolean {
   return who.isOwner || perm in who.permissions;
 }
 
+/**
+ * Marks each workspace that already has a job, so the screen can show type and prefix as fixed
+ * (DL-430). A workspace's job counter row exists from its first job; jobs are never deleted.
+ * The database refuses the change anyway; this only lets the screen say so before saving.
+ */
+async function withJobFlag(
+  db: Db,
+  rows: Record<string, unknown>[],
+): Promise<Record<string, unknown>[]> {
+  const { data } = await db.from("job_number_counters").select("workspace_id, last_number");
+  const used = new Set(
+    (data ?? []).filter((c) => Number(c.last_number) > 0).map((c) => String(c.workspace_id)),
+  );
+  return rows.map((r) => ({ ...r, has_jobs: used.has(String(r.id)) }));
+}
+
 function pick(table: SettingsTable, row: unknown): Record<string, unknown> | null {
   if (table === "branches" || !row || typeof row !== "object" || Array.isArray(row)) return null;
   const cols = writableColumns[table];
@@ -165,6 +181,9 @@ function pick(table: SettingsTable, row: unknown): Record<string, unknown> | nul
     if (!cols.includes(k)) return null; // unknown column: refuse the whole request
     clean[k] = v;
   }
+  // Workspace names are saved without spaces at either end ("Deliveries " is "Deliveries").
+  if (table === "workspaces" && typeof clean.display_name === "string")
+    clean.display_name = clean.display_name.trim();
   return clean;
 }
 
@@ -217,7 +236,9 @@ export async function handleSettings(
       q = q.eq(k, v);
     }
     const { data, error } = await q.order(table === "branches" ? "name" : "created_at");
-    return error ? failure(error) : out(200, { rows: data ?? [] });
+    if (error) return failure(error);
+    if (table === "workspaces") return out(200, { rows: await withJobFlag(db, data ?? []) });
+    return out(200, { rows: data ?? [] });
   }
 
   if (table === "branches") return out(403, { error: "forbidden" });

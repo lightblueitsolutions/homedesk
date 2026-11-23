@@ -198,6 +198,33 @@ select is(pg_temp.try_as(:a_owner, format('update public.workspace_stages set is
 select is(pg_temp.try_as(:a_owner, format('update public.workspaces set workspace_type = %L where id = %L', 'product_delivery', :ws_iv)),
   '23514', 'the workspace type cannot change once a job exists');
 
+-- Workspace rename (DL-430): the name can change at any time, the job number prefix cannot once
+-- a job exists, existing job numbers never change, and every rename is in the activity log.
+select is(pg_temp.try_as(:a_owner, format('update public.workspaces set job_number_prefix = %L where id = %L', 'IX', :ws_iv)),
+  '23514', 'the job number prefix cannot change once a job exists');
+select is(pg_temp.try_as(:a_owner, format('update public.workspaces set display_name = %L where id = %L', 'Injection rounds', :ws_iv)),
+  'ok', 'the Owner can rename a workspace that has jobs');
+select is((select display_name from public.workspaces where id = :ws_iv), 'Injection rounds', 'the new name is saved');
+select ok(exists (select 1 from public.jobs where workspace_id = :ws_iv and job_number = 'IV-000001'),
+  'existing job numbers keep their prefix after a rename');
+select ok(exists (select 1 from public.activity_log where tenant_id = :tenant_a and record_id = :ws_iv
+                    and action = 'jobs.workspace.updated'
+                    and new_values ->> 'display_name' = 'Injection rounds' and old_values ? 'display_name'),
+  'the rename is in the activity log with the old and new name');
+select is(pg_temp.try_as(:a_owner, format('update public.workspaces set display_name = %L where id = %L',
+    upper((select display_name from public.workspaces where id = :ws_pd)), :ws_iv)),
+  '23505', 'two workspaces of a company cannot share a name, in any case');
+select is(pg_temp.try_as(:a_owner, format('update public.workspaces set display_name = %L where id = %L', ' x ', :ws_iv)),
+  '23514', 'a name needs at least 2 characters');
+select is(pg_temp.try_as(:a_field1, format('update public.workspaces set display_name = %L where id = %L', 'Field rename', :ws_iv)),
+  'ok', 'a person without Manage settings runs the update ...');
+select is(pg_temp.try_as(:b_owner, format('update public.workspaces set display_name = %L where id = %L', 'Other company', :ws_iv)),
+  'ok', '... and so does the other company''s Owner ...');
+select is((select display_name from public.workspaces where id = :ws_iv), 'Injection rounds',
+  '... but neither changes the name (row level security)');
+select is(pg_temp.try_as(:a_owner, format('update public.workspaces set display_name = (select display_name from public.workspaces where id = %L) where id = %L', :ws_iv, :ws_iv)),
+  'ok', 'saving the same name again is fine');
+
 -- ---------------------------------------------------------------- completion (DL-012)
 -- Money for Completed (money module, Phase 1 section 7.6): PD-000001 gets "No invoice" and its
 -- trip's balance is paid, so the tests below check the job rules only. 93_money tests the money part.

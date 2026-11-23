@@ -1,3 +1,4 @@
+import { t } from "@/core/i18n";
 import type { HasId, Row, SettingsRepository, SettingsTable } from "./repository";
 import { badPlaceholder, MAX_CUSTOM_FIELDS, MAX_QUICK_ENTRY_BUTTONS } from "../validation";
 
@@ -57,6 +58,7 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
       if (table === "message_templates" && badPlaceholder(String(row.message_text ?? "")))
         fail("Unknown placeholder.");
       if (table === "workspace_upload_rules") fail("Upload rules are made with their workspace.");
+      if (table === "workspaces") sameWorkspace(store.workspaces, row, null);
       const created = { is_active: true, sort_order: 0, ...row, id: uid() } as Row;
       store[table].push(created);
       // Like the database: every new workspace gets its two upload rules, switched off.
@@ -69,6 +71,22 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
       patch: Record<string, unknown>,
     ) {
       const row = store[table].find((r) => r.id === id) ?? fail("Not found.");
+      if (table === "workspaces") {
+        sameWorkspace(store.workspaces, patch, id);
+        // Like the database (DL-430): type and prefix are fixed once the workspace has a job.
+        if (
+          row.has_jobs &&
+          patch.workspace_type !== undefined &&
+          patch.workspace_type !== row.workspace_type
+        )
+          fail("The workspace type cannot change once a job exists.");
+        if (
+          row.has_jobs &&
+          patch.job_number_prefix !== undefined &&
+          patch.job_number_prefix !== row.job_number_prefix
+        )
+          fail("The job number prefix cannot change once the workspace has a job.");
+      }
       if (
         table === "workspace_stages" &&
         ["new", "completed", "cancelled"].includes(String(row.tag)) &&
@@ -110,6 +128,22 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
       });
     },
   };
+}
+
+/** Like the database: workspace names (any case) and prefixes are unique within the company. */
+function sameWorkspace(rows: Row[], change: Record<string, unknown>, id: string | null): void {
+  const others = rows.filter((r) => r.id !== id);
+  const name = typeof change.display_name === "string" ? change.display_name.trim() : null;
+  if (name !== null) {
+    change.display_name = name;
+    if (others.some((r) => String(r.display_name).toLowerCase() === name.toLowerCase()))
+      throw new Error(t("settings.errors.duplicate"));
+  }
+  if (
+    typeof change.job_number_prefix === "string" &&
+    others.some((r) => r.job_number_prefix === change.job_number_prefix)
+  )
+    throw new Error(t("settings.errors.duplicate"));
 }
 
 /** The two switched-off upload rules of a workspace (the database adds the same, DL-400). */
@@ -158,6 +192,7 @@ export function sampleSettingsStore(): Partial<Store> {
       pending_sound_volume: 80,
       is_active: true,
       sort_order: 1,
+      has_jobs: true,
     },
     {
       id: "w2",
