@@ -1799,21 +1799,21 @@ Tier: C · Affects: first entry, job sheet, field job page, new public page · S
 ## DL-1201 · 23 Nov 2026
 
 Question: How is a link's code made and kept so that it cannot be guessed or read back?
-Decision: 32 random bytes as 43 URL-safe characters. Only its SHA-256 fingerprint is stored; signed-in users cannot read even that. The page and its save run only through the server (service role). Wrong codes count per verified visitor address: after 20 in 15 minutes that address gets "not found" for every code. Saves are limited to 10 per minute per address on the server. Opening the page never uses the link; only a save does.
+Decision: 32 random bytes as 43 URL-safe characters. Only its SHA-256 fingerprint is stored; signed-in users cannot read even that. The page and its save run only through the server (service role). Wrong codes count per verified visitor address: after 20 in 15 minutes that address gets "not found" for every code. Saves are limited to 10 per minute per address on the server. A real code is never refused because of the wrong-code count (changed after the independent review: many phones share one mobile network address, so a lock-out would stop real customers). Opening the page never uses the link; only a save does.
 Decided by: Builder
 Tier: C · Affects: public page · Supersedes: none
 
 ## DL-1202 · 23 Nov 2026
 
 Question: How long does a link work, and how many times can it save?
-Decision: Default 24 hours and 1 save, both set by the Owner on Settings, Location by link (1 to 168 hours, 1 to 5 saves). A link also ends when a new link is sent for the same order, when staff press "Stop this link", and at once for every link when the Owner switches "Location links" off (default on).
+Decision: Default 24 hours and 1 save, both set by the Owner on Settings, Location by link (1 to 168 hours, 1 to 5 saves). A link also ends when a new link is sent for the same order, when staff press "Stop this link", and for good for every link when the Owner switches "Location links" off (default on; switching on again does not bring old links back). The database also accepts "Location link" as the way the location came without a link (for example from Quick Entry); the job sheet then says no link reached the order (DL-1214).
 Decided by: Builder
 Tier: C · Affects: settings · Supersedes: none
 
 ## DL-1203 · 23 Nov 2026
 
 Question: How does a link work at first entry, before the order exists?
-Decision: A new "how the location came" choice, "Location link (customer shares from their phone)", appears when the feature is on. Staff send the link from the form (WhatsApp to the number typed, another number, email, or copy); the form waits for the link to be sent before it saves, then attaches the link to the new order(s). If the customer already shared, the point goes onto the address at once; otherwise it lands when they do. A first-entry link can be attached only by the person who made it, once, before it ends, and only to orders that share one address (orders without an address are skipped). At most 30 first-entry links per person per hour. The map preview on the form shows the customer's point, else the point from a typed Google Maps link, else the address's saved point.
+Decision: A new "how the location came" choice, "Location link (customer shares from their phone)", appears when the feature is on. Staff send the link from the form (WhatsApp to the number typed, another number, email, or copy); the form waits for the link to be sent before it saves, then attaches the link to the new order(s). If the customer already shared, the point goes onto the address at once; otherwise it lands when they do. A first-entry link can be attached only by the person who made it, once, before it ends, only to orders that share one address (orders without an address are skipped), and only to orders that person's own first entry made after the link (DL-1214). At most 30 first-entry links per person per hour. The map preview on the form shows the customer's point, else the point from a typed Google Maps link, else the address's saved point.
 Decided by: Builder (reading Ibrahim's "from the first entry itself")
 Tier: C · Affects: first entry · Supersedes: none
 
@@ -1827,7 +1827,7 @@ Tier: C · Affects: job sheet, field job page · Supersedes: DL-321 (only for th
 ## DL-1205 · 23 Nov 2026
 
 Question: What is kept about location changes?
-Decision: An append-only history per address: when, who (or "customer"), how (customer's phone, Google Maps link, pin) and the previous point. It cannot be edited or deleted; anonymising the customer erases the points in it. The job sheet shows the last 20 under "Location history". The activity log records each link and change with coordinates and fingerprints hidden.
+Decision: An append-only history per address: when, who (or "customer"), how (customer's phone, Google Maps link, pin, pin code area) and the previous point. Every way the point moves leaves a line, including the older ones outside the location panel (address map link or pin code edited on the customer screen, a later first entry or pending lead giving the address its first map link). It cannot be edited or deleted; anonymising the customer erases the points in it. The job sheet shows the last 20 under "Location history". The activity log records each link and change with coordinates and fingerprints hidden.
 Decided by: Builder
 Tier: C · Affects: job sheet, activity log · Supersedes: none
 
@@ -1841,7 +1841,7 @@ Tier: B · Affects: first entry, job sheet · Supersedes: none
 ## DL-1207 · 23 Nov 2026
 
 Question: Should the link also go by SMS?
-Decision: Not in this change. SMS (PR 57) is not merged. The Settings page says "SMS: not available yet. It will use the company's SMS credits once SMS is set up." It can be added as a fourth way once SMS is live.
+Decision: Not in this change. SMS (PR 57) merged while this was in review, but sending needs a platform DLT template for the location message, the SMS gateway keys and company credits, none of which exist yet; adding the SMS way is a small follow-up on top of app.sms_queue. The Settings page says "SMS: not available yet. It will use the company's SMS credits once SMS is set up." It can be added as a fourth way once SMS is live.
 Decided by: Builder
 Tier: B · Affects: settings · Supersedes: none
 
@@ -2117,3 +2117,10 @@ Question: Who may switch the incentive calculator on or off? (Review S3: the che
 Decision: The Owner only, like the other company switches (Pay Later, location history). Anyone with "Manage incentive rules" still sees the setting and can preview every plan, but the switch is greyed for them with "Only the Owner can change this."
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
+
+## DL-1214 · 23 Nov 2026
+
+Question: What did the independent review of the location link (PR 63) change?
+Decision: (1) A trigger on addresses writes a history line whenever the point moves outside the location panel, so card TC-P2M8-04's "nothing is overwritten without a history row" holds for every path. (2) When staff place the pin or paste a Google Maps link, links still open for that address stop, and a cancelled order's link ends, so an old link opened later cannot move a staff pin. (3) A first-entry link can only be tied to the orders its maker's own entry made after the link, so a staff phone cannot pass as the customer's. (4) If "Location link" was chosen but no link reached the order, the job sheet says "The location link did not reach this order. Send a new one."; changing the branch on the form drops the link already made. (5) A real code is never refused because of wrong codes from the same address. (6) A staff point from a pasted Google Maps link shows as "From a Google Maps link". (7) The panel's history shows only lines from orders or branches the person can see. (8) Switching links off stops them for good. (9) The first entry screen stops watching after 30 minutes. Completed orders' links still work until they end (the customer may still correct the address for the next visit); Ibrahim may ask otherwise.
+Decided by: Builder, from the independent review
+Tier: C · Affects: location history, links, first entry · Supersedes: none

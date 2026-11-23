@@ -15,6 +15,7 @@ type Raw = {
   is_feature_on: boolean;
   country_code: string;
   mobile: string | null;
+  link_missing?: boolean;
   open_link: { request_id: string; expires_at: string; use_count: number; max_uses: number } | null;
   history: {
     id: string;
@@ -42,6 +43,7 @@ export async function loadJobLocation(
     isFeatureOn: r.is_feature_on,
     countryCode: r.country_code,
     mobile: r.mobile,
+    linkMissing: r.link_missing === true,
     openLink: r.open_link
       ? {
           requestId: r.open_link.request_id,

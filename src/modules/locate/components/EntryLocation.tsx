@@ -11,6 +11,8 @@ import { PointMap } from "./PointMap";
 import "./locate.css";
 
 const POLL_MS = 4_000;
+/** Stops watching after 30 minutes, like the job sheet (DL-1213). */
+const WATCH_MS = 30 * 60_000;
 
 /**
  * The location part of a first entry (DL-1202): with "Send location link" chosen, staff send the
@@ -44,7 +46,12 @@ export function EntryLocation({
   useEffect(() => {
     if (!link || captured) return;
     let stop = false;
+    const started = Date.now();
     const id = window.setInterval(async () => {
+      if (Date.now() - started > WATCH_MS) {
+        window.clearInterval(id);
+        return;
+      }
       const r = await postLocate<{ point: Point | null; ended: boolean }>("status", {
         requestId: link.requestId,
       });

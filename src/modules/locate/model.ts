@@ -1,5 +1,5 @@
 /**
- * Customer location by link (DL-1200 to DL-1212). Shared by the staff screens, the customer's page
+ * Customer location by link (DL-1200 to DL-1214). Shared by the staff screens, the customer's page
  * and the server routes. No server-only code here.
  */
 
@@ -126,7 +126,7 @@ export interface NewLink {
 /** One line of an address's location history. */
 export interface LocationChange {
   id: string;
-  source: "customer_link" | "map_link" | "pin";
+  source: "customer_link" | "map_link" | "pin" | "pincode_centre";
   point: Point | null;
   at: string;
   by: string | null;
@@ -142,6 +142,8 @@ export interface JobLocation {
   isFeatureOn: boolean;
   countryCode: string;
   mobile: string | null;
+  /** "Location link" was chosen at first entry but no link reached this order. */
+  linkMissing: boolean;
   openLink: { requestId: string; expiresAt: string; useCount: number; maxUses: number } | null;
   history: LocationChange[];
 }

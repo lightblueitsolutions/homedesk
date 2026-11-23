@@ -1,6 +1,6 @@
 # Tier C review cards: Customer location by link (HomeDesk's own one-time link)
 
-Cards from the location link thread (Ibrahim's messages of 23 Nov 2026: "that link is of ours itself. the customer clicks it and gives location access through the browser and it immediately closes and then the captured point is shared ... to the field"). Decisions: DL-1200 to DL-1214. Tests: 124 new database tests (99_locate_links: rights, code format and hash-only storage, expiry, replay, revoke, switch off, Google Maps link fallback, first-entry links and attaching, hourly limit, pin and map link changes, append-only history, activity log without coordinates, the signed-in read, anonymising, retention, the wrong-code limit per visitor address, two companies); the new tables join the automatic two-company separation and catalogue checks; the whole database suite (6,423 tests, 50 files) passes locally. 16 new unit and screen tests. A new browser test sends a link, opens it on an emulated phone with a fixed location, checks the point lands on the job sheet, checks a second open says "already used", and checks another company's Owner and a guessed code get "not found".
+Cards from the location link thread (Ibrahim's messages of 23 Nov 2026: "that link is of ours itself. the customer clicks it and gives location access through the browser and it immediately closes and then the captured point is shared ... to the field"). Decisions: DL-1200 to DL-1214 (DL-1214 records the fixes from the independent review). Tests: 151 new database tests (99_locate_links: rights, code format and hash-only storage, expiry, replay, revoke, switch off, Google Maps link fallback, first-entry links and attaching, hourly limit, pin and map link changes, append-only history, activity log without coordinates, the signed-in read, anonymising, retention, the wrong-code limit per visitor address, two companies); the new tables join the automatic two-company separation and catalogue checks; the whole database suite passes locally. 16 new unit and screen tests. A new browser test sends a link, opens it on an emulated phone with a fixed location, checks the point lands on the job sheet, checks a second open says "already used", and checks another company's Owner and a guessed code get "not found".
 
 ```
 TC-P2M8-01  ·  New tables for location links and location history
@@ -59,14 +59,18 @@ What could go wrong
 How we guard against it
 - The code is 32 random bytes (256 bits): guessing one is not practical.
   Codes are checked by format before the database is asked. Tested.
-- After 20 wrong codes in 15 minutes from one visitor address, that
-  address gets "not found" even for a real code; saves are also limited
-  to 10 per minute per address on the server. Tested.
+- Wrong codes are counted per visitor address, and saves are limited to
+  10 per minute per address on the server. A real code is never
+  refused because of the count: many phones share one mobile network
+  address, and a 256-bit code cannot be guessed anyway. Tested.
 - Each link allows 1 save by default (Owner may set up to 5); after that
   the page says "already used" and nothing is written. Tested.
 - A link ends after 24 hours by default (1 to 168), when a new link is
-  sent for the same order, when staff press "Stop this link", or when the
-  company switches the feature off. Tested.
+  sent for the same order, when staff press "Stop this link", when staff
+  place the pin or paste a Google Maps link themselves (so an old link
+  opened later cannot move a staff pin), when its order is cancelled,
+  and for good when the company switches the feature off (switching on
+  again does not bring old links back). Tested.
 - The page shows only the company's trade name and the state of the
   link. No customer name, address, order or number. Tested.
 - The page and its save tell search engines not to index or follow it.
@@ -103,7 +107,15 @@ How we guard against it
   a field person not on the job gets "not found", the assigned field
   person is allowed, another company's Owner gets "not found". Tested.
 - Only the person who made a first-entry link may attach it, only once,
-  only before it ends, and only to orders that share one address. Tested.
+  only before it ends, only to orders that share one address, and only
+  to the orders their own first entry made after the link. So a staff
+  member cannot open their own link on their own phone and put it on
+  an older order to make it look as if the customer's phone gave it.
+  Tested.
+- If the link does not reach the order (for example the branch was
+  changed after sending), the job sheet says "The location link did not
+  reach this order. Send a new one." Changing the branch on the form
+  drops the link already made.
 - At most 30 first-entry links per person per hour. Tested.
 - Settings: Owner only. Tested.
 - Every link and every change is in the activity log with the verified
@@ -133,7 +145,10 @@ What could go wrong
   address.
 How we guard against it
 - Nothing is overwritten without a history row that keeps the previous
-  point. Tested.
+  point, whichever way the point moves: the location panel, the
+  customer's page, editing the address's Google Maps link or pin code on
+  the customer screen, a later first entry that gives the address its
+  first map link, or a pending lead's location. Tested for each.
 - The point belongs to the address, so every order at that address does
   see the newest point. This is intended (it is the same door) and is
   shown on the history.
@@ -166,8 +181,10 @@ How we guard against it
   7 days after the link ended (nightly job). Tested.
 - Anonymising a customer's address erases every history point for it,
   clears captured points on its links and stops open links. Tested.
-- The activity log hides coordinates and fingerprints. Server logs print
-  no codes or points.
+- The activity log hides coordinates and fingerprints. HomeDesk's own
+  logs print no codes or points. (The hosting platform's request log
+  holds the page address, and so the code, for its usual time, as with
+  the rating links; a code only works for its link's short life.)
 
 Can it be undone?
 The erase cannot (by design). Retention can be lengthened by a later

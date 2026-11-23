@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { storageStateFor } from "./people";
 
-// Customer location by link (DL-1200 to DL-1212), signed in for real on local Supabase. Staff make a
+// Customer location by link (DL-1200 to DL-1214), signed in for real on local Supabase. Staff make a
 // one-time link from the job sheet; the customer opens it on a phone with no sign-in, the browser
 // gives the location, and the point appears on the order. Every rule (guessing, replay, expiry,
 // uses, switch, separation, permissions, history) is tested in full in the database

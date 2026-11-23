@@ -1,4 +1,4 @@
--- Customer location by link (Ibrahim, 23 Nov 2026; DL-1200 to DL-1212, cards TC-P2M8-01 to 06):
+-- Customer location by link (Ibrahim, 23 Nov 2026; DL-1200 to DL-1214, cards TC-P2M8-01 to 06):
 -- the one-time link, the customer's page (state, capture, guessing, replay, expiry, uses, switch),
 -- first-entry links attached after saving, staff points (pasted map link, pin), the append-only
 -- history, the address keeping a customer point, anonymise, the nightly clean-up, the Owner's
@@ -77,6 +77,18 @@ create function pg_temp.page(p_code text, p_ip text default '198.51.100.81') ret
 language sql as $$ select public.locate_page(p_code, p_ip::inet) ->> 'state' $$;
 create function pg_temp.capture(p_code text, p_point jsonb, p_ip text default '198.51.100.81') returns text
 language sql as $$ select public.locate_capture(p_code, p_ip::inet, p_point) ->> 'state' $$;
+-- A first entry by p_user for the customer and address of PD-000001 (the orders a first-entry link
+-- may be tied to are the ones that entry makes). Returns the new order's id.
+create function pg_temp.pd_entry(p_user uuid, p_branch uuid) returns uuid
+language sql as $$
+  select (public.jobs_action(pg_temp.session(p_user), '198.51.100.81'::inet, 'create_first_entry', jsonb_build_object('entry',
+    jsonb_build_object('branch_id', p_branch, 'workspace_ids', jsonb_build_array('d1a00000-0000-4000-8000-000000000001'),
+                       'mobile', (select c.mobile from public.customers c join public.jobs j on j.customer_id = c.id
+                                  where j.job_number = 'PD-000001'),
+                       'order_source', 'phone', 'needs_text', 'Location link entry', 'duplicate_reason', 'test',
+                       'address_id', (select j.address_id from public.jobs j where j.job_number = 'PD-000001'))))
+          -> 'data' -> 'jobs' -> 0 ->> 'id')::uuid
+$$;
 create function pg_temp.addr(p_job text) returns public.customer_addresses
 language sql as $$ select a.* from public.customer_addresses a join public.jobs j on j.address_id = a.id where j.job_number = p_job $$;
 
@@ -230,18 +242,33 @@ select is(pg_temp.door(:a_reception, 'attach', jsonb_build_object('request_id', 
   'job_ids', '[]'::jsonb)), 'value_invalid', 'it needs an order');
 select is(pg_temp.door(:a_reception, 'attach', jsonb_build_object('request_id', (select d ->> 'request_id' from t6),
   'job_ids', 'x')), 'value_invalid', 'a list of orders');
+create temp table e6m as select pg_temp.pd_entry(:a_manager, :a_branch_parent) as id;
+select is(pg_temp.door(:a_reception, 'attach', jsonb_build_object('request_id', (select d ->> 'request_id' from t6),
+  'job_ids', jsonb_build_array((select id from e6m)))), 'not_allowed',
+  'never to an order someone else''s entry made (a staff phone cannot pass as the customer''s)');
+create temp table e6o as select pg_temp.pd_entry(:a_reception, :a_branch_parent) as id;
+-- (Everything here runs in one transaction, so the order is dated back by hand, past the row rules.)
+set local session_replication_role = replica;
+update public.jobs set created_at = now() - interval '1 day' where id = (select id from e6o);
+set local session_replication_role = origin;
+select is(pg_temp.door(:a_reception, 'attach', jsonb_build_object('request_id', (select d ->> 'request_id' from t6),
+  'job_ids', jsonb_build_array((select id from e6o)))), 'not_allowed',
+  'nor to the maker''s own order saved before the link was made');
+create temp table e6 as select pg_temp.pd_entry(:a_reception, :a_branch_parent) as id;
+select ok((select id from e6) is not null, 'the entry is saved');
 select is((pg_temp.door_data(:a_reception, 'attach', jsonb_build_object('request_id', (select d ->> 'request_id' from t6),
-  'job_ids', jsonb_build_array((pg_temp.job('PD-000001')).id))) ->> 'applied'), 'true',
+  'job_ids', jsonb_build_array((select id from e6)))) ->> 'applied'), 'true',
   'once saved, the entry''s orders get the link and the point given');
 select is((select latitude::text || ',' || location_source from pg_temp.addr('PD-000001')), '9.991000,customer_link',
   'the order''s address has the customer''s point');
 select is(pg_temp.door(:a_reception, 'attach', jsonb_build_object('request_id', (select d ->> 'request_id' from t6),
-  'job_ids', jsonb_build_array((pg_temp.job('PD-000001')).id))), 'locate_attached', 'a link is attached once');
+  'job_ids', jsonb_build_array((select id from e6)))), 'locate_attached', 'a link is attached once');
 -- A link attached before the customer answers puts the point on the address when they do.
 create temp table t7 as select pg_temp.door_data(:a_reception, 'new_link',
   jsonb_build_object('branch_id', :a_branch_parent, 'channel', 'email')) as d;
+create temp table e7 as select pg_temp.pd_entry(:a_reception, :a_branch_parent) as id;
 select is(pg_temp.door(:a_reception, 'attach', jsonb_build_object('request_id', (select d ->> 'request_id' from t7),
-  'job_ids', jsonb_build_array((pg_temp.job('PD-000001')).id))), 'ok', 'attached before the customer answers');
+  'job_ids', jsonb_build_array((select id from e7)))), 'ok', 'attached before the customer answers');
 select is(pg_temp.capture((select d ->> 'code' from t7), '{"latitude": 9.992, "longitude": 76.302}'), 'saved', 'they answer later');
 select is((select latitude::text from pg_temp.addr('PD-000001')), '9.992000', 'and the address follows');
 -- Too many first-entry links in an hour.
@@ -269,8 +296,8 @@ select is((select changed_by::text || ',' || previous_latitude::text from public
   :a_reception || ',9.992000', 'history keeps who moved it and where it was (the address is shared with PD-000001)');
 select is(pg_temp.door(:a_reception, 'set_point', jsonb_build_object('job_id', (pg_temp.job('LS-000001')).id,
   'source', 'map_link', 'link', 'https://maps.google.com/?q=9.982,76.282')), 'ok', 'or paste a Google Maps link');
-select is((select latitude::text || ',' || location_source from pg_temp.addr('LS-000001')), '9.982000,pin',
-  'the point comes from the link');
+select is((select latitude::text || ',' || location_source from pg_temp.addr('LS-000001')), '9.982000,map_link',
+  'the point comes from the link (and says so)');
 select is(pg_temp.door(:a_reception, 'set_point', jsonb_build_object('job_id', (pg_temp.job('LS-000001')).id,
   'source', 'map_link', 'link', 'https://maps.app.goo.gl/abc')), 'locate_link_no_point', 'a link with no point is refused');
 select is(pg_temp.door(:a_reception, 'set_point', jsonb_build_object('job_id', (pg_temp.job('LS-000001')).id,
@@ -346,11 +373,120 @@ select ok(not has_function_privilege('anon', 'public.locate_job(uuid)', 'execute
 create temp table t10 as select pg_temp.door_data(:a_owner, 'new_link', jsonb_build_object('branch_id', :a_branch_parent)) as d;
 select is(pg_temp.door(:a_owner, 'attach', jsonb_build_object('request_id', (select d ->> 'request_id' from t10),
   'job_ids', jsonb_build_array((pg_temp.job('LS-970001')).id))), 'locate_no_address', 'orders without an address take no link');
+create temp table e10 as select pg_temp.pd_entry(:a_owner, :a_branch_parent) as id;
 select is(pg_temp.door(:a_owner, 'attach', jsonb_build_object('request_id', (select d ->> 'request_id' from t10),
-  'job_ids', jsonb_build_array((pg_temp.job('LS-970001')).id, (pg_temp.job('PD-000001')).id))), 'ok',
+  'job_ids', jsonb_build_array((pg_temp.job('LS-970001')).id, (select id from e10)))), 'ok',
   'with others that have one, it is skipped');
 select is((select job_id from public.location_requests where id = (select d ->> 'request_id' from t10)::uuid),
-  (pg_temp.job('PD-000001')).id, 'the link belongs to the order with the address');
+  (select id from e10), 'the link belongs to the order with the address');
+
+-- ======================================================================== every other way the point moves (review B1)
+create function pg_temp.jdoor(p_user uuid, p_action text, p_args jsonb) returns text
+language plpgsql as $$
+declare v_hint text; v_state text;
+begin
+  perform public.jobs_action(pg_temp.session(p_user), '198.51.100.81'::inet, p_action, p_args);
+  return 'ok';
+exception when others then
+  get stacked diagnostics v_hint = pg_exception_hint, v_state = returned_sqlstate;
+  return case when v_hint ~ '^[a-z_]+(,[a-z_]+)*$' then v_hint else v_state end;
+end;
+$$;
+-- The history line that set this point (all lines here share one transaction time).
+create function pg_temp.change_to(p_address uuid, p_lat numeric) returns public.location_changes
+language sql as $$
+  select * from public.location_changes c where c.address_id = p_address and c.latitude = p_lat limit 1
+$$;
+
+-- 1. The address's Google Maps link edited on the customer screen.
+create temp table b1 as select (pg_temp.addr('LS-000001')).id as address_id, (pg_temp.addr('LS-000001')).latitude as before_lat,
+  (select count(*) from public.location_changes c where c.address_id = (pg_temp.addr('LS-000001')).id) as n;
+select is(pg_temp.err_as(:a_owner, format(
+  'update public.customer_addresses set map_link = %L where id = %L',
+  'https://www.google.com/maps?q=10.555555,76.444444', (select address_id from b1))), 'ok',
+  'the Owner edits the address''s Google Maps link on the customer screen');
+select is((select latitude::text || ',' || location_source from pg_temp.addr('LS-000001')), '10.555555,map_link',
+  'the point follows the new link');
+select is((select count(*) from public.location_changes c where c.address_id = (select address_id from b1)) - (select n from b1), 1::bigint,
+  'and a history line is added');
+select is((select source || ',' || latitude::text || ',' || previous_latitude::text || ',' || changed_by::text
+           from pg_temp.change_to((select address_id from b1), 10.555555)),
+  'map_link,10.555555,' || (select before_lat::text from b1) || ',' || :a_owner,
+  'with how, the new point, the point before and who');
+select is(pg_temp.err_as(:a_owner, format(
+  'with f as (select set_config(''app.locate_point'', ''on'', true)) update public.customer_addresses set map_link = %L where id = %L and exists (select 1 from f)',
+  'https://www.google.com/maps?q=10.666666,76.444444', (select address_id from b1))), 'ok',
+  'a user who sets the location door''s own switch ...');
+select is((select latitude::text from pg_temp.change_to((select address_id from b1), 10.666666)), '10.666666',
+  '... still leaves a history line');
+
+-- 2. A later first entry gives an address with no map link its first one.
+create temp table b2 as select (public.jobs_action(pg_temp.session(:a_reception), :ip::inet, 'create_first_entry', jsonb_build_object('entry',
+  jsonb_build_object('branch_id', :a_branch_parent, 'workspace_ids', jsonb_build_array('d1a00000-0000-4000-8000-000000000002'),
+                     'mobile', '9833300002', 'customer_name', 'Repeat Customer', 'order_source', 'phone',
+                     'needs_text', 'First visit', 'duplicate_reason', 'test',
+                     'new_address', jsonb_build_object('address_text', '7 Repeat Road', 'pin_code', '682020'))))
+  -> 'data' -> 'jobs' -> 0 ->> 'id')::uuid as job_id;
+create temp table b2a as select j.address_id from public.jobs j where j.id = (select job_id from b2);
+select is(pg_temp.door(:a_reception, 'new_link', jsonb_build_object('job_id', (select job_id from b2))), 'ok',
+  'a repeat customer: a link for the first order ...');
+select is(pg_temp.capture((select (pg_temp.door_data(:a_reception, 'new_link', jsonb_build_object('job_id', (select job_id from b2)))) ->> 'code'),
+  '{"latitude": 9.931, "longitude": 76.261}'), 'saved', '... and the customer''s phone gives the point');
+select is(pg_temp.jdoor(:a_reception, 'create_first_entry', jsonb_build_object('entry',
+  jsonb_build_object('branch_id', :a_branch_parent, 'workspace_ids', jsonb_build_array('d1a00000-0000-4000-8000-000000000002'),
+                     'mobile', '9833300002', 'order_source', 'phone', 'needs_text', 'Second visit', 'duplicate_reason', 'test',
+                     'address_id', (select address_id from b2a), 'location_kind', 'map_link',
+                     'location_link', 'https://maps.google.com/?q=9.941000,76.271000'))), 'ok',
+  'the next first entry comes with a Google Maps link');
+select is((select source || ',' || latitude::text || ',' || previous_latitude::text || ',' || changed_by::text
+           from pg_temp.change_to((select address_id from b2a), 9.941)),
+  'map_link,9.941000,9.931000,' || :a_reception,
+  'the customer''s point it replaced is kept in the history');
+
+-- 3. A pending lead's location given on its card.
+create temp table b3 as select (public.jobs_action(pg_temp.session(:a_reception), :ip::inet, 'create_first_entry', jsonb_build_object('entry',
+  jsonb_build_object('branch_id', :a_branch_parent, 'workspace_ids', jsonb_build_array('d1a00000-0000-4000-8000-000000000001'),
+                     'mobile', '9833300003', 'customer_name', 'Lead Customer', 'order_source', 'phone',
+                     'needs_text', 'Lead', 'duplicate_reason', 'test', 'location_kind', 'whatsapp',
+                     'new_address', jsonb_build_object('address_text', '9 Lead Road', 'pin_code', '682020'))))
+  -> 'data' -> 'jobs' -> 0 ->> 'id')::uuid as job_id;
+create temp table b3a as select j.address_id, (select count(*) from public.location_changes c where c.address_id = j.address_id) as n
+  from public.jobs j where j.id = (select job_id from b3);
+select is(pg_temp.jdoor(:a_reception, 'set_lead_location', jsonb_build_object('job_id', (select job_id from b3),
+  'kind', 'map_link', 'link', 'https://maps.google.com/?q=9.951000,76.291000')), 'ok', 'the pending lead''s location is given');
+select is((select count(*) from public.location_changes c where c.address_id = (select address_id from b3a)) - (select n from b3a),
+  1::bigint, 'and the point it set is in the history');
+select is((select source || ',' || latitude::text || ',' || changed_by::text from pg_temp.change_to((select address_id from b3a), 9.951)),
+  'map_link,9.951000,' || :a_reception, 'with how and who');
+
+-- ======================================================================== stale links (review S1)
+create temp table s1 as select pg_temp.door_data(:a_reception, 'new_link', jsonb_build_object('job_id', (select job_id from b2))) as d;
+select is(pg_temp.door(:a_reception, 'set_point', jsonb_build_object('job_id', (select job_id from b2),
+  'source', 'pin', 'latitude', 9.961, 'longitude', 76.281)), 'ok', 'staff place the pin after sending a link');
+select is(pg_temp.page((select d ->> 'code' from s1)), 'expired', 'the link sent earlier stops');
+select is(pg_temp.capture((select d ->> 'code' from s1), '{"latitude": 12.9, "longitude": 77.5}'), 'expired',
+  'so the customer opening it later cannot move the staff pin');
+select is((select latitude::text || ',' || location_source from public.customer_addresses where id = (select address_id from b2a)),
+  '9.961000,pin', 'the pin stays');
+create temp table s1b as select pg_temp.door_data(:a_reception, 'new_link', jsonb_build_object('job_id', (select job_id from b3))) as d;
+update public.jobs set cancelled_at = now(), cancelled_by = :a_reception, cancel_reason = 'customer_cancelled'
+where id = (select job_id from b3);
+select is(pg_temp.page((select d ->> 'code' from s1b)), 'expired', 'a cancelled order''s link ends');
+select is(pg_temp.capture((select d ->> 'code' from s1b), '{"latitude": 12.9, "longitude": 77.5}'), 'expired',
+  'and writes nothing');
+
+-- ======================================================================== a link that never reached its order (review S3)
+select is(pg_temp.value_as(:a_reception, format('select public.locate_job(%L) ->> ''link_missing''',
+  (select j.id from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '9833300001'))), 'true',
+  'an order saved as "Location link" with no link tied to it says so');
+select is(pg_temp.value_as(:a_reception, format('select public.locate_job(%L) ->> ''link_missing''', (select id from e6))), 'false',
+  'an order with its link does not');
+
+-- ======================================================================== switching off stops links for good (N5)
+create temp table n5 as select pg_temp.door_data(:a_reception, 'new_link', jsonb_build_object('job_id', (select job_id from b2))) as d;
+select is(pg_temp.door(:a_owner, 'save_settings', '{"on": false, "hours": 24, "uses": 1}'), 'ok', 'the Owner switches links off');
+select is(pg_temp.door(:a_owner, 'save_settings', '{"on": true, "hours": 24, "uses": 1}'), 'ok', 'and on again');
+select is(pg_temp.page((select d ->> 'code' from n5)), 'expired', 'a link sent before stays stopped');
 
 -- ======================================================================== anonymise and clean-up
 update public.customer_addresses set erased_at = now() where id = (pg_temp.addr('LS-000001')).id;
@@ -377,11 +513,12 @@ select is((select count(*)::int from generate_series(1, 20) g
            where pg_temp.page(repeat('z', 42) || g, '203.0.113.9') = 'not_found'), 20, 'twenty wrong codes from one address');
 create temp table t9 as select pg_temp.door_data(:a_reception, 'new_link',
   jsonb_build_object('branch_id', :a_branch_parent)) as d;
-select is(pg_temp.page((select d ->> 'code' from t9), '203.0.113.9'), 'not_found',
-  'then even a real code finds nothing from that address for 15 minutes');
-select is(pg_temp.capture((select d ->> 'code' from t9), '{"latitude": 9.9, "longitude": 76.2}', '203.0.113.9'), 'not_found',
-  'and cannot save');
-select is(pg_temp.page((select d ->> 'code' from t9), '203.0.113.10'), 'ready', 'other addresses are not affected');
+select is((select count(*)::int from locate_private.misses where ip_address = '203.0.113.9'::inet), 20,
+  'each wrong code is counted against the visitor address');
+select is(pg_temp.page((select d ->> 'code' from t9), '203.0.113.9'), 'ready',
+  'but a real code still works from that address (many phones share one mobile network address)');
+select is(pg_temp.capture((select d ->> 'code' from t9), '{"latitude": 9.9, "longitude": 76.2}', '203.0.113.9'), 'saved',
+  'and saves');
 
 select * from finish();
 rollback;

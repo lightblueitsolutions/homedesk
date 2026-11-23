@@ -132,6 +132,7 @@ describe("order location panel", () => {
     isFeatureOn: true,
     countryCode: "91",
     mobile: "9811100001",
+    linkMissing: false,
     openLink: null,
     history: [
       {
@@ -161,6 +162,17 @@ describe("order location panel", () => {
     expect(screen.getByRole("link", { name: "Open in Maps" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Place the pin on the map" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Send location link on WhatsApp" })).toBeNull();
+  });
+
+  it("says when the first entry's location link never reached the order", () => {
+    render(
+      <JobLocationPanel
+        data={{ ...base, point: null, source: null, history: [], linkMissing: true }}
+        timeZone="Asia/Kolkata"
+        variant="desk"
+      />,
+    );
+    expect(screen.getByText(/did not reach this order/)).toBeTruthy();
   });
 
   it("on the phone: the point and a pin correction, no link sending", () => {

@@ -129,6 +129,11 @@ export function JobLocationPanel({
       </h2>
 
       {!data.hasAddress ? <p className="locate-muted">{t("locate.job.noAddress")}</p> : null}
+      {data.hasAddress && data.linkMissing && !data.openLink && data.source !== "customer_link" ? (
+        <p className="locate-error" role="status">
+          {t("locate.job.linkMissing")}
+        </p>
+      ) : null}
 
       {data.hasAddress ? (
         <>

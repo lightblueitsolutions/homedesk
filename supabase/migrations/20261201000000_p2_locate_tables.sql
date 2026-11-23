@@ -1,6 +1,6 @@
 -- Customer location by link, 1/2: settings, tables, rules and read rights. Tier C (schema, compliance
 -- data: customer location; a public page). Ibrahim, 23 Nov 2026. Cards TC-P2M8-01 to 06, decisions
--- DL-1200 to DL-1212.
+-- DL-1200 to DL-1214.
 --
 -- What it is: staff send the customer a one-time HomeDesk link (on WhatsApp, by email, or copied).
 -- The customer opens it, allows location in the browser, and the point is saved on the order's
@@ -82,7 +82,7 @@ begin
   -- the flag is honoured only outside a direct user statement.
   if tg_op = 'UPDATE' and not app.is_untrusted()
      and coalesce(current_setting('app.locate_point', true), '') = 'on'
-     and new.location_source in ('customer_link', 'pin')
+     and new.location_source in ('customer_link', 'pin', 'map_link')
      and new.map_link is not distinct from old.map_link and new.pin_code is not distinct from old.pin_code then
     return new;
   end if;
@@ -185,7 +185,7 @@ create table public.location_changes (
   -- The order the change was made from (null only for a link attached to no order).
   job_id             uuid,
   request_id         uuid,
-  source             text not null check (source in ('customer_link', 'map_link', 'pin')),
+  source             text not null check (source in ('customer_link', 'map_link', 'pin', 'pincode_centre')),
   latitude           numeric(9, 6) check (latitude between -90 and 90),
   longitude          numeric(9, 6) check (longitude between -180 and 180),
   accuracy_m         integer check (accuracy_m between 0 and 100000),
@@ -273,6 +273,52 @@ $$;
 
 create trigger customer_addresses_erase_locate after update of erased_at on public.customer_addresses
   for each row execute function app.tg_customer_addresses_erase_locate();
+
+-- Every other way the point moves (the address's Google Maps link or pin code edited on the customer
+-- screen, a later first entry or pending lead that gives the address its first map link) also leaves
+-- a history row with the previous point (review B1). The location door writes its own, richer row,
+-- so it is skipped here; a signed-in user setting the door's flag does not skip it.
+create or replace function app.tg_customer_addresses_point_history() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_job_id    uuid;
+  v_branch_id uuid;
+  v_staff     uuid := app.current_staff_id();
+begin
+  if new.erased_at is not null or new.latitude is null then
+    return null;
+  end if;
+  if coalesce(current_setting('app.locate_point', true), '') = 'on'
+     and coalesce(current_setting('role', true), '') not in ('authenticated', 'anon') then
+    return null;
+  end if;
+  select j.id, j.branch_id into v_job_id, v_branch_id from public.jobs j
+  where j.tenant_id = new.tenant_id and j.address_id = new.id
+  order by j.created_at desc limit 1;
+  if v_branch_id is null then
+    select c.preferred_branch_id into v_branch_id from public.customers c
+    where c.tenant_id = new.tenant_id and c.id = new.customer_id;
+  end if;
+  if v_branch_id is null then
+    select b.id into v_branch_id from public.branches b where b.tenant_id = new.tenant_id order by b.created_at limit 1;
+  end if;
+  insert into public.location_changes (tenant_id, branch_id, address_id, customer_id, job_id, source, latitude,
+                                       longitude, previous_latitude, previous_longitude, changed_by, created_by)
+  values (new.tenant_id, v_branch_id, new.id, new.customer_id, v_job_id,
+          case when new.location_source = 'pincode_centre' then 'pincode_centre' else 'map_link' end,
+          new.latitude, new.longitude, old.latitude, old.longitude, v_staff, v_staff);
+  return null;
+end;
+$$;
+
+create trigger customer_addresses_point_history after update on public.customer_addresses
+  for each row
+  when (old.latitude is distinct from new.latitude or old.longitude is distinct from new.longitude)
+  execute function app.tg_customer_addresses_point_history();
+
+revoke execute on function app.tg_customer_addresses_point_history() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Row defaults and the activity log (never the code hash, never a coordinate)

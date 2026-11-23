@@ -1,6 +1,6 @@
 -- Customer location by link, 2/2: the first entry's new location kind, the staff door, and the two
 -- public functions behind the customer's page. Tier C (compliance data, a public page, permissions).
--- Cards TC-P2M8-01 to 06, decisions DL-1200 to DL-1212.
+-- Cards TC-P2M8-01 to 06, decisions DL-1200 to DL-1214.
 --
 --   * app.jobs_create_entry: unchanged from PR 32 except that "location_link" is an accepted kind.
 --   * public.locate_action(session, ip, action, args): server only, acts as the person's live session
@@ -249,7 +249,7 @@ begin
   perform set_config('app.locate_point', 'on', true);
   update public.customer_addresses a
   set latitude = round(p_latitude, 6), longitude = round(p_longitude, 6),
-      location_source = case when p_source = 'customer_link' then 'customer_link' else 'pin' end
+      location_source = case when p_source in ('customer_link', 'map_link') then p_source else 'pin' end
   where a.tenant_id = p_tenant_id and a.id = p_address_id;
   perform set_config('app.locate_point', '', true);
   insert into public.location_changes (tenant_id, branch_id, address_id, customer_id, job_id, request_id, source,
@@ -409,6 +409,11 @@ begin
     -- An entry can also make a service at the branch, which has no address: it is skipped. The
     -- orders that have one must all share it.
     continue when v_job.address_id is null;
+    -- Only the orders this entry made (review S2): the maker's own first entry, saved after the link.
+    -- A link cannot be put on an older order to make a staff point look like the customer's phone.
+    if v_job.first_entry_by is distinct from v_caller.staff_id or v_job.created_at < v_req.created_at then
+      perform app.jobs_fail('not_allowed', 'You cannot change this order.', '42501');
+    end if;
     if v_address is not null and v_job.address_id <> v_address then
       perform app.jobs_fail('locate_no_address', 'This order has no address to locate.');
     end if;
@@ -474,6 +479,11 @@ begin
                           v_lat, v_lng, null, v_caller.staff_id) then
     perform app.jobs_fail('locate_no_address', 'This order has no address to locate.');
   end if;
+  -- Staff gave the point: links still open for this address stop, so an old link opened later
+  -- cannot move it again (review S1).
+  update public.location_requests r set revoked_at = now(), revoked_by = v_caller.staff_id
+  where r.tenant_id = v_job.tenant_id and r.address_id = v_job.address_id and r.revoked_at is null
+    and r.expires_at > now() and r.use_count < r.max_uses;
   return jsonb_build_object('latitude', round(v_lat, 6), 'longitude', round(v_lng, 6));
 end;
 $$;
@@ -537,6 +547,11 @@ begin
   update public.tenant_settings ts
   set is_location_link_on = (v ->> 'on')::boolean, location_link_hours = v_hours, location_link_uses = v_uses
   where ts.tenant_id = v_caller.tenant_id;
+  -- Off stops every link already sent for good: switching on again does not bring them back.
+  if not (v ->> 'on')::boolean then
+    update public.location_requests r set revoked_at = now(), revoked_by = v_caller.staff_id
+    where r.tenant_id = v_caller.tenant_id and r.revoked_at is null and r.expires_at > now();
+  end if;
   return jsonb_build_object('on', (v ->> 'on')::boolean, 'hours', v_hours, 'uses', v_uses);
 end;
 $$;
@@ -591,11 +606,8 @@ declare
                     else host(p_ip)::inet end;
   v_on boolean;
 begin
-  if v_ip is not null and (select count(*) from locate_private.misses m
-      where m.ip_address = v_ip and m.missed_at > now() - interval '15 minutes') >= 20 then
-    state := 'not_found';
-    return;
-  end if;
+  -- Wrong codes are counted per visitor address, but a real code always works: many phones share
+  -- one mobile network address, and a 256-bit code cannot be guessed anyway (review S4).
   if p_code is null or p_code !~ '^[A-Za-z0-9_-]{40,64}$' then
     if v_ip is not null then insert into locate_private.misses (ip_address) values (v_ip); end if;
     state := 'not_found';
@@ -613,7 +625,10 @@ begin
   select ts.is_location_link_on into v_on from public.tenant_settings ts where ts.tenant_id = link.tenant_id;
   if not coalesce(v_on, false) then
     state := 'off';
-  elsif link.revoked_at is not null or link.expires_at <= now() then
+  elsif link.revoked_at is not null or link.expires_at <= now()
+        or exists (select 1 from public.jobs j
+                   where j.tenant_id = link.tenant_id and j.id = link.job_id and j.cancelled_at is not null) then
+    -- A cancelled order's link ends too (review S1).
     state := 'expired';
   elsif link.use_count >= link.max_uses then
     state := 'used';
@@ -745,6 +760,9 @@ begin
     'is_feature_on', coalesce(v_on, false),
     'country_code', regexp_replace(app.tenant_phone_country_code(v_job.tenant_id), '[^0-9]', '', 'g'),
     'mobile', (select c.mobile from public.customers c where c.tenant_id = v_job.tenant_id and c.id = v_job.customer_id),
+    -- "Location link" was chosen at first entry but no link reached this order (review S3).
+    'link_missing', v_job.location_kind = 'location_link'
+      and not exists (select 1 from public.location_requests r where r.tenant_id = v_job.tenant_id and r.job_id = v_job.id),
     'open_link', case when v_link.id is not null then jsonb_build_object(
       'request_id', v_link.id, 'expires_at', v_link.expires_at, 'use_count', v_link.use_count,
       'max_uses', v_link.max_uses) end,
@@ -754,6 +772,10 @@ begin
                        order by h.created_at desc)
       from (select * from public.location_changes c
             where c.tenant_id = v_job.tenant_id and c.address_id = v_addr.id
+              -- Only lines the person could see on their own (another branch's staff names stay hidden).
+              and (app.can_see_branch(c.branch_id)
+                   or exists (select 1 from public.jobs j
+                              where j.tenant_id = c.tenant_id and j.id = c.job_id and app.can_see_job(j.branch_id, j.id)))
             order by c.created_at desc limit 20) h
       left join public.staff_profiles sp on sp.tenant_id = h.tenant_id and sp.id = h.changed_by), '[]'::jsonb)
   );

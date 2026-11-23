@@ -56,7 +56,8 @@
     "linkSaved": "Location saved from the link.",
     "history": "Location history ({count})",
     "byCustomer": "customer",
-    "erased": "point erased"
+    "erased": "point erased",
+    "linkMissing": "The location link did not reach this order. Send a new one."
   },
   "source": {
     "customer_link": "From the customer's phone",

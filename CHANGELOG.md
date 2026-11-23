@@ -8,6 +8,7 @@ Added
 - Send the link on WhatsApp to the typed number or another number, by email (once email is set up) or copy it, from first entry ("Location link" as the way the location came) and from the job sheet (DL-1203, DL-1206).
 - A map of the customer's location on first entry, the job sheet and the field phone, with "Open in Maps" and coordinates; change it any time by a new link, a Google Maps link or dragging the pin, with an append-only history (DL-1204, DL-1205, DL-1208).
 - Settings, Location by link (Owner): on/off, hours a link works (24) and saves per link (1) (DL-1202, DL-1209).
+- From the independent review: every way the point moves is in the history; a staff pin stops older links; cancelled orders' links end; a link only goes on the orders its own entry made; the job sheet says when a link never reached the order; a real link always works on a shared mobile network (DL-1214).
 - Waiting for Tier C approval: TC-P2M8-01 to TC-P2M8-06.
 
 ## P3-M1 Phase 3 schema and SMS credits (Phase 3 steps 1 and 2)

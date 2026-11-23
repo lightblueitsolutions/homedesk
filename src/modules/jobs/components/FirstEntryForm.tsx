@@ -166,6 +166,8 @@ function EntryForm({
   // Workspaces not offered at the chosen branch are switched off.
   const changeBranch = (id: string) => {
     setBranchId(id);
+    // A location link belongs to one branch: a new branch needs a new link (review S3).
+    setLocateRequest(null);
     setChosen((c) =>
       c.filter((w) => workspaces.some((x) => x.id === w && x.branchIds.includes(id))),
     );
@@ -509,6 +511,7 @@ function EntryForm({
             ) : null}
             {locate ? (
               <EntryLocation
+                key={branchId}
                 branchId={branchId}
                 mobile={numberPending ? null : mobile.replace(/[^\d+]/g, "") || null}
                 countryCode={locate.countryCode}
