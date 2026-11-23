@@ -67,7 +67,7 @@
 }
 @media (min-width: 900px) {
   .platform-row--tenant {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
     align-items: center;
   }
   .platform-row--staff {

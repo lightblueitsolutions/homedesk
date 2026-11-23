@@ -1,0 +1,131 @@
+/* SMS credits and registered texts. Tokens only; no font family here (the app's --font-sans
+   applies). Rows wrap instead of scrolling sideways at every width. */
+.sms-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.sms-panel__title {
+  margin: 0;
+  font-size: var(--text-lg, 1.125rem);
+}
+.sms-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.sms-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  min-width: 0;
+}
+.sms-facts > div {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.sms-facts dt {
+  color: var(--ink-secondary);
+  font-size: var(--text-sm, 0.875rem);
+}
+.sms-facts dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xl, 1.25rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sms-alert {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--warning-line, var(--line));
+  background: var(--warning-surface, var(--surface-page));
+  overflow-wrap: anywhere;
+}
+.sms-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+  align-items: end;
+  min-width: 0;
+}
+.sms-form--stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sms-textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+  padding: var(--space-2);
+  border: 1px solid var(--line-strong, var(--line));
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  resize: vertical;
+}
+.sms-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.sms-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.sms-row:first-child {
+  border-top: 0;
+}
+.sms-row__main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sms-row__title {
+  font-weight: 600;
+}
+.sms-row__amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.sms-row__amount--minus {
+  color: var(--ink-secondary);
+}
+.sms-row__wide {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.sms-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.sms-errors {
+  margin: 0;
+  color: var(--danger, #b42318);
+}
+.sms-errors p {
+  margin: 0;
+}
+.sms-ok {
+  margin: 0;
+  color: var(--success, #067647);
+}
