@@ -86,7 +86,7 @@
 }
 .earn-total dd {
   margin: var(--space-1) 0 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures); font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -102,7 +102,7 @@
   font-weight: 600;
 }
 .earn-unpaid span:last-child {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures); font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
 }
 
@@ -149,7 +149,7 @@
   min-width: 0;
 }
 .earn-amount {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures); font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   white-space: nowrap;

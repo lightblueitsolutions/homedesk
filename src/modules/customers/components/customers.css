@@ -42,7 +42,7 @@
   font-weight: 650;
 }
 .cust-phone {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures); font-variant-numeric: tabular-nums;
   color: inherit;
 }
 
@@ -110,7 +110,7 @@
   overflow-wrap: anywhere;
 }
 .cust-card__mobile {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures); font-variant-numeric: tabular-nums;
 }
 .cust-cell-name {
   display: grid;

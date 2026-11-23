@@ -12,7 +12,7 @@ Every approved form of the HomeDesk logo, and the geometry that builds them. The
 
 ## Rules
 
-- Use the files. Do not re-typeset the wordmark in Manrope, do not re-letter it, do not re-space it.
+- Use the files. Do not re-typeset the wordmark in Inter, do not re-letter it, do not re-space it.
 - Never recolour the mark, never put it on a green ground, never place the lockup on a photograph.
 - Clear space on all sides is a quarter of the mark's width. Nothing — not a tagline, not a byline, not a divider — enters it.
 - There is no tagline in any lockup, and no approved tagline yet. When one exists it is set beside the lockup, outside the clear space, never inside the artwork.

@@ -974,3 +974,10 @@ Question: What changed after the independent review of the admin screens (PR 30)
 Decision: (1) An Owner stepping down themselves (disabling themselves or moving to another role) now needs another Owner who is active and has a sign-in; a newly added Owner without a sign-in, or a locked one, is not enough. Support and other people keep the DL-181 rule. (2) Sign-in by email code ("Password and email code" or "Email code") cannot be chosen while the email service is not set up; the screen says so and the server refuses it, so nobody is locked out by codes that never arrive. (3) Leaving the joining date empty when editing a person keeps the saved date instead of erasing it.
 Decided by: Builder, after the independent review of PR 30
 Tier: C · Affects: staff, company settings · Supersedes: none
+
+## DL-190 · 23 Nov 2026
+
+Question: Which typeface does the product use?
+Decision: Inter (variable, latin, SIL Open Font License, self-hosted in public/fonts) is the one interface face, replacing Manrope. Money, counts, IDs and timers use Inter with tabular figures through the `--font-figures` token, replacing IBM Plex Mono. DM Sans stays for the logo wordmark only. The monospace token stays, as a system monospace, only for real code (typed codes, change logs). Manrope and IBM Plex Mono files are removed. All future work sets type only through the font tokens and never writes a font family by name.
+Decided by: Ibrahim, after viewing the font preview (23 Nov 2026)
+Tier: B · Affects: every screen's text, print slip, design system · Supersedes: the design system's Manrope and IBM Plex Mono choice
