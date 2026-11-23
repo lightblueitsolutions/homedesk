@@ -16,7 +16,15 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
   {
     id: "work",
     labelKey: "shell.nav.groups.work",
-    items: ["home", "jobs-new", "jobs-home", "today-sheet", "appointments", "field"],
+    items: [
+      "home",
+      "jobs-new",
+      "jobs-home",
+      "today-sheet",
+      "appointments",
+      "field",
+      "announcements",
+    ],
   },
   {
     id: "leads",
@@ -66,6 +74,7 @@ export const RAIL_ICON: Record<string, string> = {
   "today-sheet": "ClipboardList",
   appointments: "CalendarDays",
   field: "Truck",
+  announcements: "Megaphone",
   "leads-mine": "Contact",
   "leads-follow-ups": "CalendarClock",
   "leads-all": "Users",

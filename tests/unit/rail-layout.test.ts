@@ -41,7 +41,7 @@ describe("the left menu", () => {
   });
 
   it("gives a field person a short menu", () => {
-    expect(railIds([])).toEqual(["home", "field"]);
+    expect(railIds([])).toEqual(["home", "field", "announcements"]);
   });
 });
 
