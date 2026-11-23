@@ -79,6 +79,9 @@ export function FirstEntryForm(props: {
   branches: BranchOption[];
   workspaces: WorkspaceOption[];
   initialWorkspaceId: string | null;
+  /** Filled in when a lead or a follow-up call is converted (Phase 2 section 4.3). */
+  initialMobile?: string;
+  initialName?: string;
   today: string;
   lastDay: string;
   viewer: Viewer;
@@ -96,6 +99,8 @@ function EntryForm({
   branches,
   workspaces,
   initialWorkspaceId,
+  initialMobile,
+  initialName,
   today,
   lastDay,
   submit,
@@ -107,10 +112,10 @@ function EntryForm({
   const [chosen, setChosen] = useState<string[]>(
     initialWorkspaceId ? [initialWorkspaceId] : offered.length === 1 ? [offered[0]!.id] : [],
   );
-  const [mobile, setMobile] = useState("");
+  const [mobile, setMobile] = useState(initialMobile ?? "");
   const [numberPending, setNumberPending] = useState(false);
   const [card, setCard] = useState<CustomerCard | null>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName ?? "");
   const [addressId, setAddressId] = useState<string>("");
   const [address, setAddress] = useState<AddressInput>(emptyAddress());
   const [atHome, setAtHome] = useState(true);

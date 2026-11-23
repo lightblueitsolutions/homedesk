@@ -1088,3 +1088,80 @@ Question: Which typeface does the product use?
 Decision: Inter (variable, latin, SIL Open Font License, self-hosted in public/fonts) is the one interface face, replacing Manrope. Money, counts, IDs and timers use Inter with tabular figures through the `--font-figures` token, replacing IBM Plex Mono. DM Sans stays for the logo wordmark only. The monospace token stays, as a system monospace, only for real code (typed codes, change logs). Manrope and IBM Plex Mono files are removed. All future work sets type only through the font tokens and never writes a font family by name.
 Decided by: Ibrahim, after viewing the font preview (23 Nov 2026)
 Tier: B · Affects: every screen's text, print slip, design system · Supersedes: the design system's Manrope and IBM Plex Mono choice
+
+## DL-600 · 23 Nov 2026
+
+Question: Which card numbers and migration does the leads step (Phase 2 step 3) use?
+Decision: The plan puts leads in milestone P2-M1, whose cards TC-P2M1-01 to 08 are taken by the schema step, so the leads cards are TC-P2M1-31 onward (a gap left so the parallel branch-hours step can use 09 to 30). One migration, 20261124860000_p2_leads.sql, adds functions only: no table, column or policy changes to the Phase 2 schema.
+Decided by: Builder
+Tier: A · Affects: review cards, migrations · Supersedes: none
+
+## DL-601 · 23 Nov 2026
+
+Question: How does "Interested: convert now" work with the First entry flow already built (PR 32)?
+Decision: It opens the normal First entry screen with the lead's mobile and name filled in. Saving makes the job exactly as any First entry does (pending lead toggle, department confirm and stages unchanged), then a second step links the job to the lead, records the call as "Interested: convert now" and marks the lead Converted. Pending leads are not duplicated: a converted lead is simply the source of a First entry.
+Decided by: Builder, following Phase 2 section 4.3 and Ibrahim's UX requirement 2
+Tier: C · Affects: leads, first entry · Supersedes: none
+
+## DL-602 · 23 Nov 2026
+
+Question: Which jobs may a lead be linked to?
+Decision: Only a job the same person entered in the last 2 hours, not cancelled, not already linked to another lead, whose customer's mobile is the lead's mobile (for a follow-up item: the same customer, following merged customers). Anything else is refused, so a lead cannot be marked converted against someone else's order.
+Decided by: Builder
+Tier: C · Affects: leads, conversion counts · Supersedes: none
+
+## DL-603 · 23 Nov 2026
+
+Question: What happens if the job is saved but linking it to the lead fails?
+Decision: The job stays (the customer's request is never lost) and the lead stays open; the person sees the job and can close the lead from its call screen. Nothing is rolled back across the two steps.
+Decided by: Builder
+Tier: B · Affects: leads · Supersedes: none
+
+## DL-604 · 23 Nov 2026
+
+Question: What does each call outcome do to the lead?
+Decision: Call later needs a next call time (from 5 minutes ago to one year ahead). No answer and Switched off add one unanswered call and set the next call to tomorrow at the same time unless one is given; the fifth closes the lead as unreachable (assumption 02-3). Not interested needs a reason and closes it. Wrong number closes it as invalid; Already a customer closes it as existing customer. Every call is kept; a double tap saves once.
+Decided by: Phase 2 section 4.3; details by the builder
+Tier: B · Affects: leads · Supersedes: none
+
+## DL-605 · 23 Nov 2026
+
+Question: Can a converted or closed lead be edited or given to someone else?
+Decision: No. Only open leads (new or follow-up) can be edited or assigned; closed and converted leads are history. Only people with "Import and assign leads" change a lead's owner or branch.
+Decided by: Builder
+Tier: B · Affects: leads · Supersedes: none
+
+## DL-606 · 23 Nov 2026
+
+Question: Which follow-up items are called from the Follow-up list with the lead outcomes?
+Decision: Win-back, declined recurring call-back, reminder plan call and next step call. Call later, No answer and Switched off keep the item open and move its due time; any other outcome finishes it. Follow-up items have no unanswered-call counter (Phase 2 gives that rule for leads only). Other item kinds open their own screens when their steps are built.
+Decided by: Builder
+Tier: B · Affects: follow-up list · Supersedes: none
+
+## DL-607 · 23 Nov 2026
+
+Question: Who may call a lead?
+Decision: Its owner, and anyone with "Import and assign leads" in the lead's branch (a manager covering a day off). A person with only "Work leads (own)" adds leads for themselves only.
+Decided by: Builder
+Tier: C · Affects: permissions, leads · Supersedes: none
+
+## DL-608 · 23 Nov 2026
+
+Question: How does an import treat repeated mobiles, existing leads and the "Interested in" field?
+Decision: Rows with the same mobile in one file become one lead, filling empty fields from later rows. A mobile that already has an open lead is skipped and listed (never merged into someone else's lead). "Interested in" and the campaign name are chosen once for the whole file (the campaign defaults to the file name). Leads are shared round-robin among the chosen people in the order chosen. Rows the import does not take can be downloaded with the reason; that file only returns the person's own file rows, so it is not an export (export stays with Phase 2 step 11).
+Decided by: Phase 2 section 4.5; details by the builder
+Tier: C · Affects: leads import · Supersedes: none
+
+## DL-609 · 23 Nov 2026
+
+Question: What does the Follow-up list show?
+Decision: Leads due by the end of today in the company's time zone (overdue first, marked), open follow-up items, and for people with "View queue" the deferred First entries whose call-back day has come. "Only mine" narrows it to the person's own. The list gives the mobile large with tap-to-call, the same as the pending lead card (DL-323).
+Decided by: Phase 2 section 4.4; details by the builder
+Tier: B · Affects: follow-up list · Supersedes: none
+
+## DL-610 · 23 Nov 2026
+
+Question: Does a lead show that the number already belongs to a customer?
+Decision: Yes, as "Already a customer" with the last order date, only to people with a lead permission, and nothing else about that customer. The caller can then save "Already a customer" to close the lead.
+Decided by: Builder
+Tier: C · Affects: leads, customer data · Supersedes: none

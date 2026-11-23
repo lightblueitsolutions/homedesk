@@ -1,0 +1,265 @@
+{
+  "nav": {
+    "followUps": "Follow-up list",
+    "mine": "My leads",
+    "all": "All leads"
+  },
+  "permissions": {
+    "work_own": "Work leads (own)",
+    "import_assign": "Import and assign leads"
+  },
+  "common": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "refresh": "Refresh",
+    "saving": "Saving…"
+  },
+  "mine": {
+    "title": "My leads",
+    "empty": "You have no leads here. New leads given to you appear here, next call first."
+  },
+  "all": {
+    "title": "All leads",
+    "empty": "No leads match these filters."
+  },
+  "list": {
+    "add": "Add lead",
+    "import": "Import leads",
+    "followUps": "Follow-up list",
+    "filters": "Filters",
+    "statusFilter": "Show",
+    "dueFilter": "Next call",
+    "search": "Search",
+    "searchHint": "Name or part of the mobile",
+    "allBranches": "All branches",
+    "everyone": "Everyone",
+    "anySource": "Any source",
+    "count": "{n} leads",
+    "noName": "No name given",
+    "nextCall": "Next call {when}",
+    "attempts": "{n} of {max} unanswered",
+    "owner": "With {name}",
+    "pick": "{name}",
+    "chosen": "{n} chosen",
+    "assignTitle": "Give leads to someone",
+    "giveTo": "Give the chosen leads to",
+    "choosePerson": "Choose a person",
+    "assign": "Give to them",
+    "assigned": "{n} leads given to someone else.",
+    "more": "Show more"
+  },
+  "filters": {
+    "status": {
+      "open": "Open",
+      "converted": "Converted",
+      "closed": "Closed",
+      "any": "All"
+    },
+    "due": {
+      "any": "Any time",
+      "today": "Due today",
+      "overdue": "Overdue"
+    }
+  },
+  "status": {
+    "new": "New",
+    "follow_up": "Follow-up",
+    "converted": "Converted",
+    "closed_not_interested": "Closed: not interested",
+    "closed_invalid": "Closed: wrong number",
+    "closed_existing_customer": "Closed: existing customer",
+    "closed_unreachable": "Closed: unreachable"
+  },
+  "sources": {
+    "import": "Import",
+    "campaign": "Campaign",
+    "walk_in_enquiry": "Walk-in enquiry",
+    "referral": "Referral",
+    "other": "Other"
+  },
+  "outcomes": {
+    "interested_convert": "Interested: convert now",
+    "interested_later": "Interested: call later",
+    "no_answer": "No answer",
+    "not_reachable": "Switched off or not reachable",
+    "not_interested": "Not interested",
+    "wrong_number": "Wrong number",
+    "already_customer": "Already a customer"
+  },
+  "note": {
+    "alreadyCustomer": "Already a customer: last job on {date}",
+    "alreadyCustomerNoJob": "Already a customer",
+    "short": "Already a customer"
+  },
+  "fields": {
+    "mobile": "Mobile",
+    "name": "Name",
+    "area": "Area",
+    "areaText": "Area",
+    "pinCode": "Pin code",
+    "workspace": "Interested in",
+    "noWorkspace": "Not said",
+    "source": "Source",
+    "campaign": "Campaign name",
+    "owner": "Lead owner",
+    "branch": "Branch",
+    "nextCall": "Next call on",
+    "attempts": "Unanswered calls",
+    "notes": "Notes",
+    "closedReason": "Reason"
+  },
+  "call": {
+    "title": "Lead",
+    "contact": "Who to call",
+    "dial": "Call {number}",
+    "whatHappened": "What happened on the call?",
+    "nextCall": "Call again on",
+    "nextCallDefault": "Tomorrow at this time if left as it is.",
+    "reason": "Why not interested?",
+    "note": "Note (optional)",
+    "save": "Save call",
+    "saved": "Call saved: {outcome}.",
+    "history": "Calls so far",
+    "noCalls": "No calls yet.",
+    "by": "{when} by {name}",
+    "nextOn": "Next call {when}",
+    "openJob": "Open the job",
+    "convertedTo": "Converted to job {number}"
+  },
+  "edit": {
+    "open": "Edit lead details",
+    "title": "Lead details",
+    "save": "Save details",
+    "saved": "Lead details saved."
+  },
+  "add": {
+    "title": "Add a lead",
+    "me": "Me",
+    "save": "Add lead",
+    "nextCallHint": "Leave empty to call today.",
+    "noBranch": "You do not work in any branch yet. Ask your manager to add you to one."
+  },
+  "convert": {
+    "title": "Convert lead",
+    "notice": "Converting the lead {name}: when this first entry is saved, the lead is closed as Converted and linked to the new job.",
+    "itemNotice": "Recording a new request for {name}: when it is saved, this call is marked done and linked to the new job.",
+    "closed": "This lead is closed or not yours, so it cannot be converted.",
+    "itemClosed": "This call is already done or not yours.",
+    "back": "Back",
+    "noWorkspaces": "No workspace is set up for your branches yet."
+  },
+  "import": {
+    "title": "Import leads",
+    "uploadTitle": "Choose a file",
+    "uploadHelp": "A CSV or Excel (.xlsx) file with a header row and up to {max} rows. Only the mobile column is required. The first sheet of an Excel file is read.",
+    "file": "File",
+    "unreadable": "This file could not be read. Save it as CSV or Excel (.xlsx) and try again.",
+    "emptyFile": "The file has no rows under the header.",
+    "tooMany": "The file has more than {max} rows. Split it into smaller files.",
+    "mapTitle": "Match the columns of {file} ({rows} rows)",
+    "notInFile": "Not in the file",
+    "column": "Column {n}",
+    "needMobile": "Choose the column with the mobile number.",
+    "fields": {
+      "mobile": "Mobile",
+      "name": "Name",
+      "area_text": "Area",
+      "pin_code": "Pin code",
+      "notes": "Notes"
+    },
+    "detailsTitle": "About these leads",
+    "campaignHint": "Leave empty to use the file name ({file}).",
+    "whoCalls": "Who will call them",
+    "roundRobin": "The leads are shared out in turn, in file order, between the people switched on.",
+    "noOwners": "Nobody in this branch works leads yet.",
+    "previewTitle": "What will happen",
+    "rows": "Rows in the file",
+    "willBeLeads": "New leads",
+    "mergedCount": "Same mobile twice (merged)",
+    "problemCount": "Rows with a problem",
+    "skipHelp": "Mobiles that are already open leads are skipped and listed after the import. Rows with a problem are not imported; you can download them to fix and import again.",
+    "import": "Import {n} leads",
+    "importing": "Importing…",
+    "doneTitle": "Import finished",
+    "created": "Leads added",
+    "skipped": "Already open leads (skipped)",
+    "line": "Line {n}",
+    "moreProblems": "and {n} more in the download",
+    "downloadErrors": "Download rows not imported",
+    "problemColumn": "Why not imported",
+    "toAll": "Go to All leads",
+    "problems": {
+      "mobile_invalid": "The mobile number is not valid.",
+      "pin_invalid": "The pin code is not valid.",
+      "text_too_long": "A value is too long.",
+      "already_lead": "This mobile is already an open lead."
+    }
+  },
+  "followUps": {
+    "title": "Follow-up list",
+    "callTitle": "Follow-up call",
+    "summary": "{n} calls due today, {overdue} overdue",
+    "onlyMine": "Only mine",
+    "empty": "Nothing is due a call today.",
+    "dueAt": "Due {when}",
+    "overdueSince": "Overdue since {when}",
+    "due": "Due",
+    "result": "Result",
+    "openLead": "Call",
+    "openJob": "Open first entry",
+    "openItem": "Open",
+    "openCustomer": "Open the customer",
+    "kinds": {
+      "lead": "Lead call",
+      "deferred_entry": "Deferred first entry",
+      "recurring_confirm": "Recurring confirm call",
+      "reminder_plan_call": "Reminder-plan call",
+      "declined_recurring_callback": "Declined recurring call-back",
+      "win_back": "Win-back call",
+      "next_step_call": "Next-step call",
+      "plan_expired_message": "Plan expired message",
+      "plan_expiry_reminder": "Plan expiry reminder"
+    },
+    "deferReasons": {
+      "customer_not_ready": "Customer not ready",
+      "out_of_stock": "Out of stock",
+      "will_call_back": "Will call back",
+      "price": "Price",
+      "other": "Other reason"
+    },
+    "status": {
+      "open": "Open",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    }
+  },
+  "errors": {
+    "not_signed_in": "Please sign in again.",
+    "not_allowed": "You are not allowed to do this.",
+    "value_invalid": "Something in the form is not valid. Check it and try again.",
+    "failed": "That did not work. Try again.",
+    "branch_invalid": "Choose one of your branches.",
+    "owner_invalid": "Choose someone who works leads in this branch.",
+    "source_invalid": "Choose where the lead came from.",
+    "mobile_invalid": "Enter a valid mobile number.",
+    "workspace_invalid": "Choose one of the company's workspaces.",
+    "pin_invalid": "Enter a valid pin code.",
+    "text_too_long": "A text is too long.",
+    "lead_exists": "This mobile is already an open lead.",
+    "lead_not_found": "This lead is not one of yours.",
+    "lead_closed": "This lead is closed.",
+    "rows_required": "The file has no rows to import.",
+    "too_many_rows": "A file can have up to 5,000 rows.",
+    "outcome_invalid": "Choose what happened on the call.",
+    "next_call_required": "Choose when to call again.",
+    "next_call_invalid": "Choose a call time from now to a year ahead.",
+    "reason_required": "Say why they are not interested.",
+    "job_invalid": "The new job could not be linked to this lead.",
+    "job_linked": "This job is already linked to a lead.",
+    "item_not_found": "This call is not on your list.",
+    "item_closed": "This call is already done.",
+    "item_kind_invalid": "This call is handled on its own screen.",
+    "link_failed": "The job was saved, but the lead could not be linked to it."
+  }
+}
