@@ -1089,83 +1089,6 @@ Decision: Inter (variable, latin, SIL Open Font License, self-hosted in public/f
 Decided by: Ibrahim, after viewing the font preview (23 Nov 2026)
 Tier: B · Affects: every screen's text, print slip, design system · Supersedes: the design system's Manrope and IBM Plex Mono choice
 
-## DL-700 · 23 Nov 2026
-
-Question: How do the company's Pay Later switch and the "Pay Later" payment mode stay in step?
-Decision: The Owner's switch (Pay Later settings, tenant_settings.is_pay_later_on) is the only control. Step 5's migration unlocks the built-in Pay Later mode for every company (it stays off) and new companies get it unlocked. Turning the switch on or off turns the mode on or off in the same save; the payment modes screen shows the mode's toggle fixed, with "Switched on and off with Pay Later", and the database refuses a direct change of that mode's on/off (hint pay_later_switch). Switching off stops new Pay Later charges only: what is owed stays owed and can still be settled, written off, corrected or reversed.
-Decided by: Builder (Phase 2 section 7.1; plan note "step 5 unlocks the mode")
-Tier: C · Affects: money, payment modes, settings · Supersedes: Phase 1 assumption 17 for Pay Later (Loyalty Points stays locked)
-
-## DL-701 · 23 Nov 2026
-
-Question: When is a customer charged on Pay Later, and who may go above the limit?
-Decision: Only a final payment can be taken in the Pay Later mode (not an advance, refund or tip), only on a job with a customer, only while the switch is on. The charge goes on the customer's wallet in the same save as the payment line. The limit is the customer's own limit, else the company default (default 0: only customers given a limit can use it, Phase 2 assumption 7). Above the limit the database refuses unless the person has "Set Pay Later limits" and can see the job's branch and gives a reason; the reason is kept on the wallet entry and the entry is marked above limit. The wallet row is locked first, so two charges for one customer at once run one after the other (race check).
-Decided by: Builder (Phase 2 section 7.2)
-Tier: C · Affects: money · Supersedes: none
-
-## DL-702 · 23 Nov 2026
-
-Question: How is money owed on Pay Later paid back, and whose cash is it?
-Decision: "Record settlement" on the customer's Pay Later card: branch that received it (branches the person sees, with Record payments in full), mode (any active mode except Pay Later), amount (not more than owed), reference, and who has the money (me at the desk, or an active staff member of that branch). The settlement is a payment line of kind "Pay Later settlement" on the customer's oldest unpaid Pay Later job (first in, first out over the customer and anyone merged into them), so a cash settlement enters that person's cash in hand and goes through handover and the day close like any cash. It reduces the wallet in the same save.
-Decided by: Builder (Phase 2 section 7.3)
-Tier: C · Affects: money, cash handover · Supersedes: none
-
-## DL-703 · 23 Nov 2026
-
-Question: Does a settlement count towards the bill of the job it is anchored to?
-Decision: No. Settlements and their corrections pay the wallet, not a bill: bill totals (paid, balance due, refunds) leave them out, and the job's payment panel does not list them; they show on the customer's Pay Later card. The Pay Later final itself does count as paid on its bill, as it did in Phase 1 for any mode.
-Decided by: Builder (plan note: "step 5 must make the money reads ignore settlement lines in bill totals")
-Tier: C · Affects: money reads · Supersedes: none
-
-## DL-704 · 23 Nov 2026
-
-Question: What happens to Pay Later when the job is cancelled?
-Decision: When a job with a Pay Later final is cancelled, the database writes a "less" correction of that payment (reason "Job cancelled: Pay Later reversed") and a cancel reversal on the wallet, for the smallest of: what is left of that payment, what the bill now shows paid above its total, and what the customer still owes. So a customer who already settled is never pushed below zero; what they paid in real money for a cancelled job is refunded in another mode by the usual refund step. It works with the switch off too.
-Decided by: Builder (Phase 2 section 7.4)
-Tier: C · Affects: money, jobs · Supersedes: none
-
-## DL-705 · 23 Nov 2026
-
-Question: How do corrections of Pay Later and settlement lines work?
-Decision: Like every money line: never edited, a correction line with a reason. A "less" correction of a Pay Later final reduces the wallet in the same save (refused when the customer has already paid it off: pay_later_already_paid); it is allowed even when Pay Later is switched off (the only switched-off mode where a "less" correction is allowed, DL-710). A "more" correction can never be taken in the Pay Later mode (more on Pay Later is a new final payment). A "less" correction of a settlement puts the amount back on the wallet; a "more" one takes it off (not below zero). The database checks at the end of every save that each Pay Later and settlement line has its matching wallet entry (pay_later_entry_missing), whoever writes it.
-Decided by: Builder (Phase 2 section 7; Phase 1 money rules)
-Tier: C · Affects: money · Supersedes: none
-
-## DL-706 · 23 Nov 2026
-
-Question: Who may write off Pay Later money?
-Decision: Only the Owner (DL-212: checked as "is the Owner", not a permission key), with a reason, up to what is owed. It is a wallet entry, never a payment line, so it changes no bill and no cash. A write-off cannot be undone; a mistake is fixed by charging again.
-Decided by: Builder (DL-212)
-Tier: C · Affects: money · Supersedes: none
-
-## DL-707 · 23 Nov 2026
-
-Question: What happens to a Pay Later balance when two customers are merged?
-Decision: The balance moves to the kept customer as two wallet entries in the merge's own save ("moved out" on the merged customer, "moved in" on the kept one), so both wallets still equal their entries and nothing is edited. The kept customer keeps their own limit; if they have none and the merged customer had one, the kept customer takes it. The history of both shows on the kept customer's card, and the oldest unpaid job is found over both.
-Decided by: Builder (Build Brief 3.6, plan note on merge)
-Tier: C · Affects: customers, money · Supersedes: none
-
-## DL-708 · 23 Nov 2026
-
-Question: What does the Pay-later list show, and how are reminders sent?
-Decision: Money, Pay Later lists customers who owe, oldest unpaid first (a switch shows everyone with a Pay Later account), with mobile, balance, limit (own or company default), oldest unpaid and last reminder, plus the total owed; it is open to whoever may see Pay Later balances (customers in full, all cash, or Pay Later limits) and the database decides. "Send reminder on WhatsApp" fills the workspace's "Pay Later reminder" message template (new template event; {amount due} is the formatted balance) or, when there is none, a plain sentence; the person sees it first and opens WhatsApp themselves (nothing is sent by HomeDesk). Opening it notes the time and the person on the wallet.
-Decided by: Builder (Phase 2 section 7.3)
-Tier: B · Affects: money, messaging templates · Supersedes: none
-
-## DL-709 · 23 Nov 2026
-
-Question: How are Pay Later changes kept safe when two people act at once?
-Decision: Every Pay Later change locks the customer's wallet row before it reads the balance (charge, settlement, write-off, corrections, cancel reversal, merge transfer). Two-connection checks prove it: two finals over the limit (the second waits, then is refused), a settlement and a write-off of the same balance (the second waits, then is refused), and a settlement while the job is cancelled (the cancel waits and then reverses nothing already paid). No wallet ever goes below zero.
-Decided by: Builder
-Tier: C · Affects: money · Supersedes: none
-
-## DL-710 · 23 Nov 2026
-
-Question: What happens to Pay Later when a job's customer changes (independent review of PR 46, B1, S1, S2)?
-Decision: (1) Pay Later needs a known customer: a walk-in whose mobile number is still pending cannot pay on Pay Later (pay_later_number_pending), refused by the server and by the database whoever writes the line, because adding the number later can move the job to the customer who owns it. (2) While a Pay Later final of a job (or of its trip's bill) still has an amount left, the job's customer cannot change by any route (pay_later_job_customer); a "less" correction first takes it off. Customer merge is the one exception and moves the balance with transfer entries (DL-707). (3) The minus-correction exemption for a switched-off mode (DL-705) is for the Pay Later mode only; every other mode keeps the Phase 1 rule (review P7-S1). (4) The Pay-later list works out every customer's oldest unpaid date in one pass, with a timed test at 5,000 owing customers.
-Decided by: Builder, after the independent review of PR 46
-Tier: C · Affects: money, jobs, customers · Supersedes: none
-
 ## DL-400 · 23 Nov 2026
 
 Question: How does a company ask for a photo or file on the orders of a workspace (Ibrahim, 23 Nov 2026: "for recurring and for all orders ... optional or mandatory ... for individual workspaces")?
@@ -1291,3 +1214,171 @@ Question: Which review card ids does this step use?
 Decision: TC-P2M1-50 and TC-P2M1-51. The Phase 2 plan puts step 2 in milestone P2-M1 (steps 1 to 3), so the prefix is TC-P2M1 rather than the TC-P2M2 the lead suggested "unless the plan says otherwise"; numbers from 50 keep clear of step 1's cards (01 to 08) and of the leads step running alongside. Decision ids are DL-500 to DL-509 as the lead handed out (the plan's DL-220 block was not used, to avoid clashing with other numbering already on main).
 Decided by: Builder
 Tier: B · Affects: process · Supersedes: none
+
+## DL-600 · 23 Nov 2026
+
+Question: Which card numbers and migration does the leads step (Phase 2 step 3) use?
+Decision: The plan puts leads in milestone P2-M1, whose cards TC-P2M1-01 to 08 are taken by the schema step, so the leads cards are TC-P2M1-31 onward (a gap left so the parallel branch-hours step can use 09 to 30). One migration, 20261124860000_p2_leads.sql, adds functions only: no table, column or policy changes to the Phase 2 schema.
+Decided by: Builder
+Tier: A · Affects: review cards, migrations · Supersedes: none
+
+## DL-601 · 23 Nov 2026
+
+Question: How does "Interested: convert now" work with the First entry flow already built (PR 32)?
+Decision: It opens the normal First entry screen with the lead's mobile and name filled in. Saving makes the job exactly as any First entry does (pending lead toggle, department confirm and stages unchanged), then a second step links the job to the lead, records the call as "Interested: convert now" and marks the lead Converted. Pending leads are not duplicated: a converted lead is simply the source of a First entry.
+Decided by: Builder, following Phase 2 section 4.3 and Ibrahim's UX requirement 2
+Tier: C · Affects: leads, first entry · Supersedes: none
+
+## DL-602 · 23 Nov 2026
+
+Question: Which jobs may a lead be linked to?
+Decision: Only a job the same person entered in the last 2 hours, not cancelled, not already linked to another lead, whose customer's mobile is the lead's mobile (for a follow-up item: the same customer, following merged customers). Anything else is refused, so a lead cannot be marked converted against someone else's order.
+Decided by: Builder
+Tier: C · Affects: leads, conversion counts · Supersedes: none
+
+## DL-603 · 23 Nov 2026
+
+Question: What happens if the job is saved but linking it to the lead fails?
+Decision: The job stays (the customer's request is never lost) and the lead stays open. The person is taken back to the lead (or follow-up call) with a notice: "The order was saved, but this was not marked as converted", the reason, and a link to the order. Nothing is rolled back across the two steps. Linking an existing recent order from the call screen is left for a later leads step.
+Decided by: Builder
+Tier: B · Affects: leads · Supersedes: none
+
+## DL-604 · 23 Nov 2026
+
+Question: What does each call outcome do to the lead?
+Decision: Call later needs a next call time (from 5 minutes ago to one year ahead). No answer and Switched off add one unanswered call and set the next call to tomorrow at the same time unless one is given; the fifth closes the lead as unreachable (assumption 02-3). Not interested needs a reason and closes it. Wrong number closes it as invalid; Already a customer closes it as existing customer. Every call is kept; a double tap saves once.
+Decided by: Phase 2 section 4.3; details by the builder
+Tier: B · Affects: leads · Supersedes: none
+
+## DL-605 · 23 Nov 2026
+
+Question: Can a converted or closed lead be edited or given to someone else?
+Decision: No. Only open leads (new or follow-up) can be edited or assigned; closed and converted leads are history. Only people with "Import and assign leads" change a lead's owner or branch.
+Decided by: Builder
+Tier: B · Affects: leads · Supersedes: none
+
+## DL-606 · 23 Nov 2026
+
+Question: Which follow-up items are called from the Follow-up list with the lead outcomes?
+Decision: Win-back, declined recurring call-back, reminder plan call and next step call. Call later, No answer and Switched off keep the item open and move its due time; any other outcome finishes it. Follow-up items have no unanswered-call counter (Phase 2 gives that rule for leads only). Other item kinds open their own screens when their steps are built.
+Decided by: Builder
+Tier: B · Affects: follow-up list · Supersedes: none
+
+## DL-607 · 23 Nov 2026
+
+Question: Who may call a lead?
+Decision: Its owner, and anyone with "Import and assign leads" in the lead's branch (a manager covering a day off). A person with only "Work leads (own)" adds leads for themselves only.
+Decided by: Builder
+Tier: C · Affects: permissions, leads · Supersedes: none
+
+## DL-608 · 23 Nov 2026
+
+Question: How does an import treat repeated mobiles, existing leads and the "Interested in" field?
+Decision: Rows with the same mobile in one file become one lead, filling empty fields from later rows. A mobile that already has an open lead is skipped and listed (never merged into someone else's lead). "Interested in" and the campaign name are chosen once for the whole file (the campaign defaults to the file name). Leads are shared round-robin among the chosen people in the order chosen. Rows the import does not take can be downloaded with the reason; that file only returns the person's own file rows, so it is not an export (export stays with Phase 2 step 11).
+Decided by: Phase 2 section 4.5; details by the builder
+Tier: C · Affects: leads import · Supersedes: none
+
+## DL-609 · 23 Nov 2026
+
+Question: What does the Follow-up list show?
+Decision: Leads due by the end of today in the company's time zone (overdue first, marked), open follow-up items, and for people with "View queue" the deferred First entries whose call-back day has come. "Only mine" narrows it to the person's own. The list gives the mobile large with tap-to-call, the same as the pending lead card (DL-323).
+Decided by: Phase 2 section 4.4; details by the builder
+Tier: B · Affects: follow-up list · Supersedes: none
+
+## DL-610 · 23 Nov 2026
+
+Question: Does a lead show that the number already belongs to a customer?
+Decision: Yes, as "Already a customer" with the last order date, only to people with a lead permission, and nothing else about that customer. The caller can then save "Already a customer" to close the lead.
+Decided by: Builder
+Tier: C · Affects: leads, customer data · Supersedes: none
+
+## DL-611 · 23 Nov 2026
+
+Question: How does a 5,000-row lead file get to the server when one request may carry at most 1 MB?
+Decision: The screen merges repeated mobiles across the whole file first, then sends the rows in parts of at most 1,000 rows and about 0.5 MB each, one after the other. The later parts carry the first part's batch number and how many leads were made so far, so the file stays one import batch and the round-robin carries on. A batch can only be continued by the person who started it, in the same branch. If a part fails, the screen stops, says how many rows went in, and keeps the leads already made (importing the file again skips them). Files over 10 MB are refused before reading.
+Decided by: Builder, after the independent review of PR 44 (B1)
+Tier: C · Affects: leads import · Supersedes: none
+
+## DL-612 · 23 Nov 2026
+
+Question: Does a converted lead whose order is later cancelled count as a conversion?
+Decision: No. The lead keeps its history as Converted, but scorecards ("Leads converted", Phase 2 step 9), the dashboard conversion rate and any report count a conversion only while its order is not cancelled (auto-cancelled pending leads, declined requests and orders cancelled by staff do not count). This stops entering-then-cancelling from inflating a scorecard.
+Decided by: Builder, after the independent review of PR 44 (S2); for step 9 and the dashboard to apply
+Tier: B · Affects: scorecards, dashboard, reports · Supersedes: none
+
+## DL-700 · 23 Nov 2026
+
+Question: How do the company's Pay Later switch and the "Pay Later" payment mode stay in step?
+Decision: The Owner's switch (Pay Later settings, tenant_settings.is_pay_later_on) is the only control. Step 5's migration unlocks the built-in Pay Later mode for every company (it stays off) and new companies get it unlocked. Turning the switch on or off turns the mode on or off in the same save; the payment modes screen shows the mode's toggle fixed, with "Switched on and off with Pay Later", and the database refuses a direct change of that mode's on/off (hint pay_later_switch). Switching off stops new Pay Later charges only: what is owed stays owed and can still be settled, written off, corrected or reversed.
+Decided by: Builder (Phase 2 section 7.1; plan note "step 5 unlocks the mode")
+Tier: C · Affects: money, payment modes, settings · Supersedes: Phase 1 assumption 17 for Pay Later (Loyalty Points stays locked)
+
+## DL-701 · 23 Nov 2026
+
+Question: When is a customer charged on Pay Later, and who may go above the limit?
+Decision: Only a final payment can be taken in the Pay Later mode (not an advance, refund or tip), only on a job with a customer, only while the switch is on. The charge goes on the customer's wallet in the same save as the payment line. The limit is the customer's own limit, else the company default (default 0: only customers given a limit can use it, Phase 2 assumption 7). Above the limit the database refuses unless the person has "Set Pay Later limits" and can see the job's branch and gives a reason; the reason is kept on the wallet entry and the entry is marked above limit. The wallet row is locked first, so two charges for one customer at once run one after the other (race check).
+Decided by: Builder (Phase 2 section 7.2)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-702 · 23 Nov 2026
+
+Question: How is money owed on Pay Later paid back, and whose cash is it?
+Decision: "Record settlement" on the customer's Pay Later card: branch that received it (branches the person sees, with Record payments in full), mode (any active mode except Pay Later), amount (not more than owed), reference, and who has the money (me at the desk, or an active staff member of that branch). The settlement is a payment line of kind "Pay Later settlement" on the customer's oldest unpaid Pay Later job (first in, first out over the customer and anyone merged into them), so a cash settlement enters that person's cash in hand and goes through handover and the day close like any cash. It reduces the wallet in the same save.
+Decided by: Builder (Phase 2 section 7.3)
+Tier: C · Affects: money, cash handover · Supersedes: none
+
+## DL-703 · 23 Nov 2026
+
+Question: Does a settlement count towards the bill of the job it is anchored to?
+Decision: No. Settlements and their corrections pay the wallet, not a bill: bill totals (paid, balance due, refunds) leave them out, and the job's payment panel does not list them; they show on the customer's Pay Later card. The Pay Later final itself does count as paid on its bill, as it did in Phase 1 for any mode.
+Decided by: Builder (plan note: "step 5 must make the money reads ignore settlement lines in bill totals")
+Tier: C · Affects: money reads · Supersedes: none
+
+## DL-704 · 23 Nov 2026
+
+Question: What happens to Pay Later when the job is cancelled?
+Decision: When a job with a Pay Later final is cancelled, the database writes a "less" correction of that payment (reason "Job cancelled: Pay Later reversed") and a cancel reversal on the wallet, for the smallest of: what is left of that payment, what the bill now shows paid above its total, and what the customer still owes. So a customer who already settled is never pushed below zero; what they paid in real money for a cancelled job is refunded in another mode by the usual refund step. It works with the switch off too.
+Decided by: Builder (Phase 2 section 7.4)
+Tier: C · Affects: money, jobs · Supersedes: none
+
+## DL-705 · 23 Nov 2026
+
+Question: How do corrections of Pay Later and settlement lines work?
+Decision: Like every money line: never edited, a correction line with a reason. A "less" correction of a Pay Later final reduces the wallet in the same save (refused when the customer has already paid it off: pay_later_already_paid); it is allowed even when Pay Later is switched off (the only switched-off mode where a "less" correction is allowed, DL-710). A "more" correction can never be taken in the Pay Later mode (more on Pay Later is a new final payment). A "less" correction of a settlement puts the amount back on the wallet; a "more" one takes it off (not below zero). The database checks at the end of every save that each Pay Later and settlement line has its matching wallet entry (pay_later_entry_missing), whoever writes it.
+Decided by: Builder (Phase 2 section 7; Phase 1 money rules)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-706 · 23 Nov 2026
+
+Question: Who may write off Pay Later money?
+Decision: Only the Owner (DL-212: checked as "is the Owner", not a permission key), with a reason, up to what is owed. It is a wallet entry, never a payment line, so it changes no bill and no cash. A write-off cannot be undone; a mistake is fixed by charging again.
+Decided by: Builder (DL-212)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-707 · 23 Nov 2026
+
+Question: What happens to a Pay Later balance when two customers are merged?
+Decision: The balance moves to the kept customer as two wallet entries in the merge's own save ("moved out" on the merged customer, "moved in" on the kept one), so both wallets still equal their entries and nothing is edited. The kept customer keeps their own limit; if they have none and the merged customer had one, the kept customer takes it. The history of both shows on the kept customer's card, and the oldest unpaid job is found over both.
+Decided by: Builder (Build Brief 3.6, plan note on merge)
+Tier: C · Affects: customers, money · Supersedes: none
+
+## DL-708 · 23 Nov 2026
+
+Question: What does the Pay-later list show, and how are reminders sent?
+Decision: Money, Pay Later lists customers who owe, oldest unpaid first (a switch shows everyone with a Pay Later account), with mobile, balance, limit (own or company default), oldest unpaid and last reminder, plus the total owed; it is open to whoever may see Pay Later balances (customers in full, all cash, or Pay Later limits) and the database decides. "Send reminder on WhatsApp" fills the workspace's "Pay Later reminder" message template (new template event; {amount due} is the formatted balance) or, when there is none, a plain sentence; the person sees it first and opens WhatsApp themselves (nothing is sent by HomeDesk). Opening it notes the time and the person on the wallet.
+Decided by: Builder (Phase 2 section 7.3)
+Tier: B · Affects: money, messaging templates · Supersedes: none
+
+## DL-709 · 23 Nov 2026
+
+Question: How are Pay Later changes kept safe when two people act at once?
+Decision: Every Pay Later change locks the customer's wallet row before it reads the balance (charge, settlement, write-off, corrections, cancel reversal, merge transfer). Two-connection checks prove it: two finals over the limit (the second waits, then is refused), a settlement and a write-off of the same balance (the second waits, then is refused), and a settlement while the job is cancelled (the cancel waits and then reverses nothing already paid). No wallet ever goes below zero.
+Decided by: Builder
+Tier: C · Affects: money · Supersedes: none
+
+## DL-710 · 23 Nov 2026
+
+Question: What happens to Pay Later when a job's customer changes (independent review of PR 46, B1, S1, S2)?
+Decision: (1) Pay Later needs a known customer: a walk-in whose mobile number is still pending cannot pay on Pay Later (pay_later_number_pending), refused by the server and by the database whoever writes the line, because adding the number later can move the job to the customer who owns it. (2) While a Pay Later final of a job (or of its trip's bill) still has an amount left, the job's customer cannot change by any route (pay_later_job_customer); a "less" correction first takes it off. Customer merge is the one exception and moves the balance with transfer entries (DL-707). (3) The minus-correction exemption for a switched-off mode (DL-705) is for the Pay Later mode only; every other mode keeps the Phase 1 rule (review P7-S1). (4) The Pay-later list works out every customer's oldest unpaid date in one pass, with a timed test at 5,000 owing customers.
+Decided by: Builder, after the independent review of PR 46
+Tier: C · Affects: money, jobs, customers · Supersedes: none

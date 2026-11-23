@@ -1,0 +1,301 @@
+// Leads & Follow-ups (Phase 2 section 4, Module 10). Types, choices and checks shared by the
+// screens, the server actions and the tests. The database checks every rule again.
+
+export const LEAD_SOURCES = ["import", "campaign", "walk_in_enquiry", "referral", "other"] as const;
+export type LeadSource = (typeof LEAD_SOURCES)[number];
+
+export const LEAD_STATUSES = [
+  "new",
+  "follow_up",
+  "converted",
+  "closed_not_interested",
+  "closed_invalid",
+  "closed_existing_customer",
+  "closed_unreachable",
+] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+/** Outcomes a call can be saved with (section 4.3). "Convert now" opens First entry instead. */
+export const CALL_OUTCOMES = [
+  "interested_later",
+  "no_answer",
+  "not_reachable",
+  "not_interested",
+  "wrong_number",
+  "already_customer",
+] as const;
+export type CallOutcome = (typeof CALL_OUTCOMES)[number];
+export type AnyOutcome = CallOutcome | "interested_convert";
+
+/** Filters of the list screens. */
+export const STATUS_FILTERS = ["open", "converted", "closed", "any"] as const;
+export type StatusFilter = (typeof STATUS_FILTERS)[number];
+export const DUE_FILTERS = ["any", "today", "overdue"] as const;
+export type DueFilter = (typeof DUE_FILTERS)[number];
+
+/** Follow-up items called with the lead outcomes (DL-606). Others open their own screens. */
+export const CALLABLE_ITEM_KINDS = [
+  "win_back",
+  "declined_recurring_callback",
+  "reminder_plan_call",
+  "next_step_call",
+] as const;
+
+/** After this many unanswered calls a lead closes as unreachable (assumption 02-3). */
+export const MAX_UNANSWERED = 5;
+export const MAX_IMPORT_ROWS = 5000;
+export const MAX_ASSIGN = 500;
+
+export interface CustomerNote {
+  customer_id: string;
+  last_job_at: string | null;
+}
+
+export interface Lead {
+  id: string;
+  mobile: string;
+  name: string | null;
+  area_text: string | null;
+  pin_code: string | null;
+  workspace_id: string | null;
+  workspace_name: string | null;
+  source: LeadSource;
+  campaign_name: string | null;
+  status: LeadStatus;
+  unanswered_attempts: number;
+  next_call_at: string | null;
+  notes: string | null;
+  closed_reason: string | null;
+  owner_staff_id: string;
+  owner_name: string | null;
+  branch_id: string;
+  branch_name: string | null;
+  converted_job_id: string | null;
+  converted_at: string | null;
+  customer: CustomerNote | null;
+  created_at: string;
+}
+
+export interface LeadCall {
+  id: string;
+  outcome: AnyOutcome;
+  next_call_at: string | null;
+  reason: string | null;
+  note: string | null;
+  converted_job_id: string | null;
+  created_at: string;
+  by_name: string | null;
+}
+
+export interface LeadDetail extends Lead {
+  can_work: boolean;
+  can_manage: boolean;
+  converted_job_number: string | null;
+  calls: LeadCall[];
+}
+
+export interface LeadList {
+  rows: Lead[];
+  total: number;
+  limit?: number;
+  offset?: number;
+  not_allowed?: boolean;
+}
+
+export interface FollowUpRow {
+  kind: "lead" | "deferred_entry" | string;
+  id: string;
+  due_at: string;
+  name: string | null;
+  mobile: string | null;
+  branch_id: string;
+  workspace_name: string | null;
+  owner_name?: string | null;
+  attempts?: number;
+  job_number?: string;
+  reason?: string | null;
+  note?: string | null;
+  can_call?: boolean;
+  href: string | null;
+  is_overdue: boolean;
+}
+
+export interface FollowUpList {
+  rows: FollowUpRow[];
+  today?: string;
+}
+
+export interface FollowUpItem {
+  id: string;
+  kind: string;
+  status: "open" | "done" | "cancelled";
+  due_at: string;
+  note: string | null;
+  outcome: string | null;
+  branch_id: string;
+  customer_id: string;
+  workspace_id: string | null;
+  workspace_name: string | null;
+  name: string | null;
+  mobile: string | null;
+  can_call: boolean;
+  calls: LeadCall[];
+}
+
+export interface Option {
+  id: string;
+  name: string;
+}
+
+export interface ImportOutcome {
+  batch_id: string;
+  created: number;
+  merged: number;
+  skipped: Array<{ row: number; mobile: string }>;
+  skipped_at_same_time: number;
+  invalid: Array<{ row: number; mobile: string | null; problem: string }>;
+}
+
+export const LEADS_ERRORS = [
+  "not_signed_in",
+  "not_allowed",
+  "value_invalid",
+  "failed",
+  "branch_invalid",
+  "owner_invalid",
+  "source_invalid",
+  "mobile_invalid",
+  "workspace_invalid",
+  "pin_invalid",
+  "text_too_long",
+  "lead_exists",
+  "lead_not_found",
+  "lead_closed",
+  "rows_required",
+  "too_many_rows",
+  "outcome_invalid",
+  "next_call_required",
+  "next_call_invalid",
+  "reason_required",
+  "job_invalid",
+  "job_linked",
+  "item_not_found",
+  "item_closed",
+  "item_kind_invalid",
+  "link_failed",
+] as const;
+export type LeadsErrorKey = (typeof LEADS_ERRORS)[number];
+const KNOWN = new Set<string>(LEADS_ERRORS);
+
+export type LeadsResult<T = undefined> =
+  { ok: true; data: T } | { ok: false; errors: LeadsErrorKey[] };
+
+/** The database's refusal as language keys (its HINT), or a general one. */
+export function errorKeysFrom(
+  e: { hint?: string | null; code?: string | null } | null,
+): LeadsErrorKey[] {
+  if (!e) return ["failed"];
+  const parts = (e.hint ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => KNOWN.has(p)) as LeadsErrorKey[];
+  if (parts.length) return parts;
+  if (e.code === "42501") return ["not_allowed"];
+  return ["failed"];
+}
+
+export function isUuid(v: unknown): v is string {
+  return (
+    typeof v === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
+  );
+}
+
+export const isOpen = (s: LeadStatus): boolean => s === "new" || s === "follow_up";
+
+/** What the outcome asks for on the call screen (section 4.3). */
+export function outcomeNeeds(outcome: CallOutcome): { nextCall: boolean; reason: boolean } {
+  return {
+    nextCall: outcome === "interested_later",
+    reason: outcome === "not_interested",
+  };
+}
+
+/** Whether a call outcome counts as unanswered (adds one attempt). */
+export const isUnanswered = (o: AnyOutcome): boolean => o === "no_answer" || o === "not_reachable";
+
+/**
+ * A date-time typed in a `datetime-local` field ("2026-11-24T10:30"), read in the company's time
+ * zone, as an ISO instant. Null when empty or not a real time.
+ */
+export function zonedToIso(local: string, timeZone: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local.trim());
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
+  const asUtc = Date.UTC(y, mo - 1, d, h, mi);
+  if (Number.isNaN(asUtc)) return null;
+  // The zone's offset at that moment: format the UTC guess in the zone and compare.
+  const offsetAt = (ms: number) => {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).formatToParts(new Date(ms));
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+    return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute")) - ms;
+  };
+  const guess = asUtc - offsetAt(asUtc);
+  const exact = asUtc - offsetAt(guess);
+  const check = new Date(exact);
+  return Number.isNaN(check.getTime()) ? null : check.toISOString();
+}
+
+/** An instant as a `datetime-local` value in the company's time zone. */
+export function isoToZoned(iso: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+
+/** "Tomorrow at this time", as a `datetime-local` value, for the next call field. */
+export function tomorrowLocal(now: Date, timeZone: string): string {
+  return isoToZoned(new Date(now.getTime() + 24 * 3600 * 1000).toISOString(), timeZone);
+}
+
+/** Date and time for lists, e.g. "24 Nov, 10:30 AM", in the company's time zone. */
+export function formatWhen(iso: string, timeZone: string): string {
+  const d = new Date(iso);
+  const day = new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(
+    d,
+  );
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(d);
+  return `${day}, ${time}`;
+}
+
+/** A day as "24 Nov 2026" (dates without a time, such as a call-back day). */
+export function formatDay(iso: string, timeZone: string): string {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: /^\d{4}-\d{2}-\d{2}$/.test(iso) ? "UTC" : timeZone,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(d);
+}

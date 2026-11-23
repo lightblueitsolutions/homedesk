@@ -1,0 +1,235 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Badge, Button, PageHeader, Toggle } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { formatDialNumber, telHref } from "@/modules/jobs/model";
+import {
+  MAX_UNANSWERED,
+  formatDay,
+  formatWhen,
+  type FollowUpItem,
+  type FollowUpList,
+  type FollowUpRow,
+  type LeadsResult,
+} from "../model";
+import { CallHistory } from "./LeadCallScreen";
+import { DialNumber } from "./DialNumber";
+import { OutcomePanel, type OutcomeInput } from "./OutcomePanel";
+
+/** The kind of a Follow-up list row in plain words (step 4 adds its own kinds to the language file). */
+const kindLabel = (kind: string) => t(`leads.followUps.kinds.${kind}`);
+
+/**
+ * The Follow-up list (section 4.1: RC, BM, OW and lead owners): everything due a call today in one
+ * list, overdue first: lead calls, deferred first entries whose call-back day has come, recurring
+ * confirm calls, reminder-plan calls, declined-recurring call-backs and win-back calls. "Only mine"
+ * narrows it to the person's own leads and calls.
+ */
+export function FollowUpScreen({
+  initial,
+  timeZone,
+  countryCode,
+  refresh,
+}: {
+  initial: FollowUpList;
+  timeZone: string;
+  countryCode: string;
+  refresh: (mine: boolean) => Promise<FollowUpList | null>;
+}) {
+  const [list, setList] = useState(initial);
+  const [mine, setMine] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const reload = async (m: boolean) => {
+    setBusy(true);
+    const next = await refresh(m);
+    setBusy(false);
+    if (next) setList(next);
+  };
+
+  const overdue = list.rows.filter((r) => r.is_overdue).length;
+
+  return (
+    <div className="leads">
+      <PageHeader
+        title={t("leads.followUps.title")}
+        meta={
+          <span className="leads-muted">
+            {t("leads.followUps.summary", { n: list.rows.length, overdue })}
+          </span>
+        }
+        actions={
+          <Button variant="secondary" disabled={busy} onClick={() => void reload(mine)}>
+            {t("leads.common.refresh")}
+          </Button>
+        }
+      />
+      <div className="leads-filters">
+        <Toggle
+          label={t("leads.followUps.onlyMine")}
+          checked={mine}
+          onChange={(m) => {
+            setMine(m);
+            void reload(m);
+          }}
+        />
+      </div>
+      {list.rows.length === 0 ? (
+        <p className="leads-empty">{t("leads.followUps.empty")}</p>
+      ) : (
+        <ul className="leads-cards">
+          {list.rows.map((r) => (
+            <FollowUpCard
+              key={`${r.kind}-${r.id}`}
+              row={r}
+              timeZone={timeZone}
+              countryCode={countryCode}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function FollowUpCard({
+  row,
+  timeZone,
+  countryCode,
+}: {
+  row: FollowUpRow;
+  timeZone: string;
+  countryCode: string;
+}) {
+  const when = /^\d{4}-\d{2}-\d{2}$/.test(row.due_at)
+    ? formatDay(row.due_at, timeZone)
+    : formatWhen(row.due_at, timeZone);
+  const open =
+    row.kind === "lead"
+      ? t("leads.followUps.openLead")
+      : row.kind === "deferred_entry"
+        ? t("leads.followUps.openJob")
+        : t("leads.followUps.openItem");
+  return (
+    <li className="leads-card" data-overdue={row.is_overdue ? "true" : undefined}>
+      <div className="leads-card__main leads-card__main--static">
+        <span className="leads-card__top">
+          <span className="leads-card__name">{row.name ?? t("leads.list.noName")}</span>
+          <Badge
+            tone={row.kind === "lead" ? "info" : row.kind === "deferred_entry" ? "warn" : "neutral"}
+          >
+            {kindLabel(row.kind)}
+          </Badge>
+        </span>
+        {row.mobile ? (
+          <a className="leads-card__mobile hd-focusable" href={telHref(row.mobile, countryCode)}>
+            {formatDialNumber(row.mobile)}
+          </a>
+        ) : null}
+        <span className="leads-card__meta">
+          <span className={row.is_overdue ? "leads-overdue" : undefined}>
+            {row.is_overdue
+              ? t("leads.followUps.overdueSince", { when })
+              : t("leads.followUps.dueAt", { when })}
+          </span>
+          {row.workspace_name ? <span>{row.workspace_name}</span> : null}
+          {row.job_number ? <span>{row.job_number}</span> : null}
+          {row.kind === "deferred_entry" && row.reason ? (
+            <span>{t(`leads.followUps.deferReasons.${row.reason}`)}</span>
+          ) : null}
+          {row.kind === "lead" && row.attempts ? (
+            <span>{t("leads.list.attempts", { n: row.attempts, max: MAX_UNANSWERED })}</span>
+          ) : null}
+          {row.owner_name ? <span>{t("leads.list.owner", { name: row.owner_name })}</span> : null}
+        </span>
+        {row.note ? <span className="leads-muted">{row.note}</span> : null}
+      </div>
+      {row.href ? (
+        <Link className="leads-card__go hd-focusable" href={row.href}>
+          {open}
+        </Link>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * A follow-up item's call screen (win-back, declined-recurring call-back, reminder-plan and next-step
+ * calls): the number to dial, what happened with the lead outcomes, and earlier calls. "Interested —
+ * convert now" opens First entry for the customer.
+ */
+export function ItemCallScreen({
+  item,
+  timeZone,
+  countryCode,
+  save,
+}: {
+  item: FollowUpItem;
+  timeZone: string;
+  countryCode: string;
+  save: (input: OutcomeInput & { itemId: string }) => Promise<LeadsResult<unknown>>;
+}) {
+  const router = useRouter();
+  const [notice, setNotice] = useState<string | null>(null);
+  return (
+    <div className="leads leads--call">
+      <PageHeader
+        title={item.name ?? t("leads.list.noName")}
+        breadcrumbs={[t("leads.followUps.title")]}
+        meta={<Badge tone="neutral">{kindLabel(item.kind)}</Badge>}
+      />
+      {notice ? (
+        <p className="leads-notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+      <section className="leads-callhead" aria-label={t("leads.call.contact")}>
+        {item.mobile ? <DialNumber mobile={item.mobile} countryCode={countryCode} /> : null}
+        <dl className="leads-facts">
+          <dt>{t("leads.followUps.due")}</dt>
+          <dd>{formatWhen(item.due_at, timeZone)}</dd>
+          {item.workspace_name ? (
+            <>
+              <dt>{t("leads.fields.workspace")}</dt>
+              <dd>{item.workspace_name}</dd>
+            </>
+          ) : null}
+          {item.note ? (
+            <>
+              <dt>{t("leads.fields.notes")}</dt>
+              <dd>{item.note}</dd>
+            </>
+          ) : null}
+          {item.status !== "open" ? (
+            <>
+              <dt>{t("leads.followUps.result")}</dt>
+              <dd>
+                {item.outcome
+                  ? t(`leads.outcomes.${item.outcome}`)
+                  : t(`leads.followUps.status.${item.status}`)}
+              </dd>
+            </>
+          ) : null}
+        </dl>
+        <Link className="leads-link" href={`/customers/${item.customer_id}`}>
+          {t("leads.followUps.openCustomer")}
+        </Link>
+      </section>
+      {item.can_call ? (
+        <OutcomePanel
+          convertHref={`/follow-ups/${item.id}/convert`}
+          timeZone={timeZone}
+          save={(input) => save({ ...input, itemId: item.id })}
+          onSaved={(o) => {
+            setNotice(t("leads.call.saved", { outcome: t(`leads.outcomes.${o}`) }));
+            router.refresh();
+          }}
+        />
+      ) : null}
+      <CallHistory calls={item.calls} timeZone={timeZone} />
+    </div>
+  );
+}
