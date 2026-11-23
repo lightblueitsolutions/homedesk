@@ -178,7 +178,6 @@
     "settingsNav": "Location history",
     "keepLabel": "Keep staff location history",
     "keepHint": "When on, HomeDesk keeps the route of each person who also agrees on their own profile, for up to 30 days. When off, only each person's latest location is kept. Turning this off deletes all saved routes straight away.",
-    "ownerOnly": "Only the Owner can change this setting.",
-    "navGroup": "Location"
+    "ownerOnly": "Only the Owner can change this setting."
   }
 }
