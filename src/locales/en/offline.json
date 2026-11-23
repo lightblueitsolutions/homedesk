@@ -1,0 +1,146 @@
+{
+  "title": "Offline mode",
+  "loading": "Opening what this phone saved…",
+  "nothingSaved": "Nothing is saved on this phone for offline use. Open your jobs once with a connection, and your company must have offline mode on.",
+  "backToField": "Back to my jobs",
+  "banner": {
+    "offline": "You are offline",
+    "offlineHint": "What you do here is kept on this phone and sent, in order, when you are back online.",
+    "online": "You are online",
+    "onlineHint": "Waiting changes are sent now. Open My jobs for the latest."
+  },
+  "savedAt": "Jobs saved at {time}.",
+  "savedStale": "Jobs saved at {time}. They may be out of date: check with your desk before you act.",
+  "sendNow": "Send now",
+  "sending": "Sending…",
+  "waiting": {
+    "title": "Waiting to send ({count})",
+    "onJob": "Waiting to send for this job",
+    "at": "Made at {time}"
+  },
+  "results": {
+    "title": "Sent changes",
+    "clear": "Clear this list"
+  },
+  "jobs": {
+    "title": "Today's jobs",
+    "none": "No open jobs were saved for today.",
+    "pending": "{count} waiting to send",
+    "back": "All jobs"
+  },
+  "stage": {
+    "started": "Started (waiting to send)",
+    "completed": "Completed (waiting to send)"
+  },
+  "saved": {
+    "start": "Saved on this phone. It is sent when you are back online.",
+    "complete": "Completed on this phone. It is sent when you are back online.",
+    "payment": "Payment saved on this phone. It is sent when you are back online.",
+    "note": "Note saved on this phone.",
+    "photo": "Photo saved on this phone. It is sent when you are back online."
+  },
+  "pay": {
+    "titleFinal": "Record a payment",
+    "titleAdvance": "Record an advance",
+    "due": "Due when saved: {amount}",
+    "noInvoice": "No invoice yet: this is recorded as an advance.",
+    "amount": "Amount",
+    "mode": "Payment mode",
+    "reference": "Reference",
+    "referenceHint": "Optional, such as the UPI reference.",
+    "save": "Save payment"
+  },
+  "note": {
+    "hint": "Replaces the proof note of this job.",
+    "save": "Save note"
+  },
+  "completeHint": "Completed is sent when you are back online. The desk's rules are checked then.",
+  "completeMoney": "Money is still due on this job. Record the payment first, or it may not complete.",
+  "kind": {
+    "start": "{job}: start",
+    "complete": "{job}: complete",
+    "note": "{job}: proof note",
+    "photo": "{job}: proof photo",
+    "payment": "{job}: {amount} by {mode}"
+  },
+  "outcome": {
+    "applied": "Saved",
+    "overwritten": "Not used: a later change won",
+    "refused": "Not saved",
+    "keptForManager": "kept for your branch manager to review",
+    "tellDesk": "Tell your desk about this money today."
+  },
+  "reasons": {
+    "already_done": "Already done.",
+    "not_found": "This job is no longer yours or no longer exists.",
+    "not_allowed": "You are not allowed to do this.",
+    "job_ended": "The job was closed or cancelled meanwhile.",
+    "nothing_due": "Nothing is due on this job.",
+    "more_than_due": "More than what is due.",
+    "amount_invalid": "Type an amount above zero with at most two decimals.",
+    "assigned_only": "Only the assigned person can do this.",
+    "pending_lead": "The lead is not confirmed yet.",
+    "online_only_mode": "This payment mode is recorded only when online.",
+    "mode_invalid": "Choose a payment mode.",
+    "value_invalid": "Something in this change is not valid.",
+    "note_too_long": "Keep the note under 1000 characters.",
+    "offline_off": "Your company switched offline mode off. Ask your manager.",
+    "not_signed_in": "Sign in again to send this.",
+    "signed_out": "Sign in again to send this.",
+    "forbidden": "Open HomeDesk again to send this.",
+    "not_yours": "Made by someone else on this phone.",
+    "photo_failed": "The photo could not be added.",
+    "photo_too_big": "The photo is larger than 5 MB.",
+    "request_key_used": "This change was already used.",
+    "no_start_stage": "This workspace has no In progress stage.",
+    "blocked": "Something must be done before Completed.",
+    "storage": "This phone could not save it. Try again.",
+    "other": "A rule did not allow it."
+  },
+  "bar": {
+    "offline": "You are offline.",
+    "offlineOff": "You are offline. Your company does not use offline mode, so wait for a connection.",
+    "waiting": "{count} changes waiting to send.",
+    "waitingOff": "{count} changes waiting: offline mode is switched off. Ask your manager.",
+    "attention": "{count} sent changes need your attention.",
+    "open": "Open offline mode"
+  },
+  "settings": {
+    "nav": "Offline mode",
+    "title": "Offline mode for field staff",
+    "description": "Field staff can keep working without a connection; changes are sent later.",
+    "label": "Offline mode",
+    "hint": "Field staff can see today's jobs, start and complete their own jobs, record payments, and add the proof note and photos without a connection. Never offline: cash handover, new customers, points or vouchers, settings.",
+    "rules": "Changes are sent in order when the phone is back online. If someone else changed the job meanwhile, the later change wins and the other is kept for the branch manager to review. A payment is never lost or recorded twice.",
+    "ownerOnly": "Only the Owner can change this.",
+    "saved": "Saved.",
+    "failed": "Could not save. Try again.",
+    "conflictsLink": "Open the offline changes to review"
+  },
+  "conflicts": {
+    "nav": "Offline changes to review",
+    "title": "Offline changes to review",
+    "intro": "Changes made on a phone without a connection that a later change replaced, and offline payments the money rules did not accept. Nothing here was lost: check each one and mark it reviewed.",
+    "empty": "Nothing to review.",
+    "showReviewed": "Show reviewed",
+    "lost": "Not used",
+    "won": "Kept",
+    "madeBy": "Made by {name} at {time}, sent at {sent}",
+    "reviewed": "Reviewed by {name}",
+    "review": "Mark reviewed",
+    "openJob": "Open job",
+    "failed": "Could not save. Try again.",
+    "kind": {
+      "stage": "Stage",
+      "note": "Proof note",
+      "photo": "Photo",
+      "payment": "Payment not recorded"
+    },
+    "value": {
+      "stage": "Stage: {stage}",
+      "note": "Note: {note}",
+      "payment": "{amount} ({kind})",
+      "refused": "Refused: {reason}"
+    }
+  }
+}

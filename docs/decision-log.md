@@ -2068,3 +2068,143 @@ Question: Who may switch the incentive calculator on or off? (Review S3: the che
 Decision: The Owner only, like the other company switches (Pay Later, location history). Anyone with "Manage incentive rules" still sees the setting and can preview every plan, but the switch is greyed for them with "Only the Owner can change this."
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
+
+## DL-1570 · 23 Nov 2026
+
+Question: Which offline actions are built, exactly?
+Decision: Only Phase 3 section 15's "Allowed offline" list, read narrowly. View today's jobs (the field person's own open jobs); start a job and the stage moves the field screen has (Start job / Deliver this order, and Complete); record payments on own jobs (advance or final, taken by the person themselves); add the proof note and proof photos. Never offline: cash handover, new customers, points or vouchers, settings, refunds, Pay Later, invoice rows, dispatch, tracking links. "Add notes" is the job's proof note, the only note a field person writes on a job.
+Decided by: Builder (Phase 3 section 15)
+Tier: C (TC-P3M15-01) · Affects: field, money · Supersedes: none
+
+## DL-1571 · 23 Nov 2026
+
+Question: Is offline mode a company setting, and who changes it?
+Decision: Yes: tenant_settings.is_offline_mode_on, off by default, changed only by the Owner through the server-only door, like the other company switches (Pay Later, location history, incentive calculator, DL-1110). It sits on the Settings page under Field. While it is off, the phone keeps nothing and the door refuses new offline changes.
+Decided by: Builder (coordinator brief: tenant toggle)
+Tier: C (TC-P3M15-02) · Affects: settings, field · Supersedes: none
+
+## DL-1572 · 23 Nov 2026
+
+Question: How is a change made offline trusted when it arrives?
+Decision: It is not. Every change goes through one server-only door (public.offline_action, service role only) that acts as the person's live session, logs the verified visitor address and then calls the same database actions the online screens use (field_start, field_complete, update_job_request, money_record_payment). The company, the job's team (own jobs only), the permission and every stage and money rule are checked again at arrival. The phone's own claims about who it is, which company or what it may do are never used; the owner id it sends must equal the live session's person.
+Decided by: Builder
+Tier: C (TC-P3M15-02) · Affects: field, money, access · Supersedes: none
+
+## DL-1573 · 23 Nov 2026
+
+Question: How is a resend recognised, so nothing is saved twice?
+Decision: Each change carries an id made on the phone. The door takes a transaction lock on that id, then looks for its receipt in a new append-only table, offline_changes (one row per change: what was sent, when made, when arrived, outcome). A second copy, even arriving at the same moment, waits and is answered from the receipt. A payment also uses the change id as its one-time key (payments.request_key, unique per company), so a payment can never be recorded twice. A different person using the same id is refused.
+Decided by: Builder (Phase 3 section 15: unique id made on the phone)
+Tier: C (TC-P3M15-01, TC-P3M15-04) · Affects: field, money · Supersedes: none
+
+## DL-1574 · 23 Nov 2026
+
+Question: What exactly does "the latest change wins" mean?
+Decision: The phone sends what it last saw (the stage's change time; the proof note). If the job has not changed since, the change is simply applied. If it has: when the other change happened after this phone's change was made, the other change wins and this one is not used; when it happened before, this phone's change wins. Either way the change that lost is written to offline_conflicts with both values for the branch manager. For the proof note, the job's last update time stands in for the note's own change time (the job keeps no separate note time).
+Decided by: Builder (Phase 3 section 15 clash rule)
+Tier: C (TC-P3M15-03) · Affects: field, jobs · Supersedes: none
+
+## DL-1575 · 23 Nov 2026
+
+Question: Do payments follow the latest-wins rule?
+Decision: No. A payment is never "overwritten": each one is added (money is append-only). A payment the money rules refuse when it arrives (job closed meanwhile, more than the balance, and so on) is still kept in offline_conflicts as change kind "payment" with the amount, mode and reason, so money taken in the field is never lost from view; the phone also tells the person to tell their desk. Offline, Pay Later and loyalty points modes are never taken and refunds are not offered. The payment is final when the bill has an invoice, else an advance. Its business day is the day it arrives.
+Decided by: Builder
+Tier: C (TC-P3M15-04) · Affects: money · Supersedes: none
+
+## DL-1576 · 23 Nov 2026
+
+Question: What if the phone's clock is wrong?
+Decision: A change can never count as made later than it arrived: a phone time in the future counts as the arrival time. The phone's own time is kept in the receipt for the manager.
+Decided by: Builder
+Tier: C (TC-P3M15-03) · Affects: field · Supersedes: none
+
+## DL-1577 · 23 Nov 2026
+
+Question: When are saved jobs shown as out of date?
+Decision: When they were saved more than 12 hours ago, or on an earlier day in the company's time zone. The offline screen then says plainly: "They may be out of date: check with your desk before you act." Every screen shows when the jobs were saved.
+Decided by: Builder (coordinator brief: stale data shown plainly)
+Tier: B (screen) · Affects: field · Supersedes: none
+
+## DL-1578 · 23 Nov 2026
+
+Question: What is kept on the phone, and where?
+Decision: In the browser's own database (IndexedDB) on that phone: the person's open jobs for today (at most 40, the same fields the field job view shows), what is due on each, the company's offline payment modes, the queue of waiting changes and the outcomes of sent ones. In the browser's page cache: only the empty /offline screen and the scripts, styles and fonts it loads, with no personal data. The page script keeps nothing else and every other request goes to the network as before.
+Decided by: Builder
+Tier: C (TC-P3M15-05) · Affects: field · Supersedes: none
+
+## DL-1579 · 23 Nov 2026
+
+Question: What happens to the phone's data at sign-out?
+Decision: Signing out (the button or the idle timer) first sends what can be sent (up to about 8 seconds), then removes the saved jobs, the outcomes and the kept offline screen. The sign-in screen removes them again in every case (session ended elsewhere, timed out). Changes that could not be sent are NOT removed, because they may be money the person took: they stay hidden, tagged with their owner and company, are never shown to anyone else signed in on that phone, and are sent only when that same person signs in again.
+Decided by: Builder (coordinator brief: sign-out clears the cache; section 15: payments never lost)
+Tier: C (TC-P3M15-05) · Affects: field, access · Supersedes: none
+
+## DL-1580 · 23 Nov 2026
+
+Question: What if the company switches offline mode off while changes are waiting on phones?
+Decision: Nothing on a phone is lost. A change already received is still answered from its receipt; a new one is refused with "offline_off" and stays on the phone, and the field bar says "offline mode is switched off, ask your manager". Switching it on again sends them.
+Decided by: Builder
+Tier: C (TC-P3M15-02) · Affects: field · Supersedes: none
+
+## DL-1581 · 23 Nov 2026
+
+Question: How are offline proof photos sent?
+Decision: The photo is kept on the phone (5 MB at most, the bucket's own limit) and, once online and in its place in the queue, sent through the normal proof photo path, which checks the person, the job, the type and the size itself. Photos are not money: if the phone stops exactly between the upload and removing it from the queue, the same photo can be added twice. Accepted.
+Decided by: Builder
+Tier: C (TC-P3M15-05) · Affects: field, jobs · Supersedes: none
+
+## DL-1582 · 23 Nov 2026
+
+Question: Who sees and reviews the conflict log?
+Decision: Desk staff of the branch ("View the job queue" for that branch) and the person whose change it was can read it, as the Phase 3 schema already set. Only the Owner or a manager of the job's branch marks a row reviewed; the review is written to the activity log; nothing else on a row ever changes. Screen: Reports and history, "Offline changes to review" (/offline-changes).
+Decided by: Builder (Phase 3 section 15: conflict log for BM review)
+Tier: C (TC-P3M15-03) · Affects: jobs, navigation · Supersedes: none
+
+## DL-1583 · 23 Nov 2026
+
+Question: Where does offline mode appear?
+Decision: Field screens: a bar under the top bar ("You are offline", "N changes waiting to send", "N sent changes need your attention") with "Open offline mode". The offline screen /offline: today's saved jobs, each job's details, Start/Complete as the one main action pinned at the bottom, payment, note and photo, the waiting list and the outcomes. Desk: the conflict log under Reports and history. Settings: Field, "Offline mode".
+Decided by: Builder
+Tier: B (screens, navigation) · Affects: field, navigation, settings · Supersedes: none
+
+## DL-1584 · 23 Nov 2026
+
+Question: Which card ids does this work use?
+Decision: TC-P3M15-01 to TC-P3M15-05 (Phase 3 step 15).
+Decided by: Builder (coordinator brief)
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1585 · 23 Nov 2026
+
+Question: Which answers stop the queue, and which mark a change as refused?
+Decision: A lost connection, a server error, a lock or timeout, offline mode switched off, or a sign-in that ended: the change stays queued and the run stops (order is kept). A rule's refusal: the change gets its outcome (the receipt and, for money, the conflict row) and the run goes on. A refusal before the job is known (not this person's job, another company's) leaves no receipt; the phone keeps it in its own list until the person clears it.
+Decided by: Builder
+Tier: C (TC-P3M15-02) · Affects: field · Supersedes: none
+
+## DL-1586 · 23 Nov 2026
+
+Question: What does Complete offline do when money is still due?
+Decision: The offline screen asks for the payment first and warns that the job may not complete otherwise; it does not block. At arrival the completion rules decide; a refused Complete shows as "Not saved" with the reason.
+Decided by: Builder
+Tier: B (screen) · Affects: field, money · Supersedes: none
+
+## DL-1587 · 23 Nov 2026
+
+Question: Which jobs are kept for offline use?
+Decision: The person's open jobs (team member or driver) requested for today or earlier, plus any In progress or Dispatched, at most 40, in the field home's order. Each uses the field job view's own read, so what the phone holds is exactly what the online screen shows, including the company's contact-sharing setting.
+Decided by: Builder
+Tier: C (TC-P3M15-05) · Affects: field · Supersedes: none
+
+## DL-1588 · 23 Nov 2026
+
+Question: Is the optional offline sync reviewer needed now?
+Decision: Not on present evidence: the database tests (99_offline_mode) and the two-connection race checks (races 18 and 19) show no lost or doubled change. Phase 3 section 15 says to hire one only if testing shows lost or doubled records. Ibrahim's call if he wants one anyway.
+Decided by: Builder (Phase 3 section 15)
+Tier: C (TC-P3M15-04) · Affects: money · Supersedes: none
+
+## DL-1589 · 23 Nov 2026
+
+Question: Where does the unsent queue live if two people share one phone?
+Decision: One queue per phone, each change tagged with its owner and company. Sending, counting and showing only ever use the signed-in person's own changes; the server refuses a change whose owner is not the live session's person.
+Decided by: Builder
+Tier: C (TC-P3M15-05) · Affects: field, access · Supersedes: none
