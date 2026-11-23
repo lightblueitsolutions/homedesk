@@ -202,4 +202,61 @@ describe("settings door", () => {
       ).body,
     ).toEqual({ error: "invalid" });
   });
+
+  it("workspaces: marks the ones that have jobs, and trims a new name (DL-430)", async () => {
+    const tables: Record<string, Record<string, unknown>[]> = {
+      workspaces: [
+        { id: "w1", display_name: "Deliveries" },
+        { id: "w2", display_name: "Home visits" },
+        { id: "w3", display_name: "Unused" },
+      ],
+      job_number_counters: [
+        { workspace_id: "w1", last_number: 12 },
+        { workspace_id: "w3", last_number: 0 },
+      ],
+    };
+    const updates: Record<string, unknown>[] = [];
+    const db = {
+      from: (t: string) => {
+        const q = Object.assign(Promise.resolve({ data: tables[t] ?? [], error: null }), {
+          eq: () => q,
+          order: () => q,
+        });
+        return {
+          select: () => q,
+          update: (p: Record<string, unknown>) => (
+            updates.push(p),
+            {
+              eq: () => ({
+                select: () => ({ single: () => Promise.resolve({ data: { id: W }, error: null }) }),
+              }),
+            }
+          ),
+        };
+      },
+    } as unknown as Db;
+    const res = await handleSettings(owner, db, { op: "list", table: "workspaces" });
+    expect(res.status).toBe(200);
+    expect(
+      (res.body.rows as Array<{ id: string; has_jobs: boolean }>).map((r) => r.has_jobs),
+    ).toEqual([true, false, false]);
+    await handleSettings(owner, db, {
+      op: "update",
+      table: "workspaces",
+      id: W,
+      patch: { display_name: "  Home care  " },
+    });
+    expect(updates).toEqual([{ display_name: "Home care" }]);
+    // has_jobs is read only: sending it is refused like any unknown column.
+    expect(
+      (
+        await handleSettings(owner, db, {
+          op: "update",
+          table: "workspaces",
+          id: W,
+          patch: { has_jobs: false },
+        })
+      ).status,
+    ).toBe(400);
+  });
 });
