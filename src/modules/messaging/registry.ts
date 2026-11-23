@@ -27,6 +27,13 @@ const registry: ModuleRegistry = {
           icon: "settings",
           permission: "access.manage_settings",
         },
+        {
+          id: "messaging-lead-sound",
+          labelKey: "messaging.nav.leadSound",
+          href: "/settings/lead-sound",
+          icon: "bell",
+          permission: "access.manage_settings",
+        },
       ],
     },
   ],

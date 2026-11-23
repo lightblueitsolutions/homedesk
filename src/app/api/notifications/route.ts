@@ -3,6 +3,8 @@ import { getAccess } from "@/core/auth/access";
 import { readRequest, reply, isUuid } from "@/core/auth/route";
 import { userClient } from "@/core/auth/supabase";
 import { deliverDuePushes } from "@/modules/messaging/server/push";
+import { withLeadSounds } from "@/modules/messaging/server/data";
+import { ALERT_EVENTS } from "@/modules/messaging/model";
 
 // The bell (Phase 1 section 11.4): the person's last 50 notifications and the unread count, read
 // as the person (row level security: their own only). Each open HomeDesk screen asks every 20
@@ -15,7 +17,7 @@ export async function GET() {
   const [list, unread] = await Promise.all([
     db
       .from("notifications")
-      .select("id, event_key, params, link_path, created_at, read_at")
+      .select("id, event_key, params, link_path, created_at, read_at, record_id")
       .order("created_at", { ascending: false })
       .limit(50),
     db.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
@@ -25,7 +27,13 @@ export async function GET() {
   after(async () => {
     await deliverDuePushes(tenantId);
   });
-  return reply({ items: list.data ?? [], unread: unread.count ?? 0 });
+  // Pending lead notices carry their workspace's sound (DL-175); record ids stay on the server.
+  const items = (await withLeadSounds(db, list.data ?? [], ALERT_EVENTS)).map((i) => {
+    const out: Record<string, unknown> = { ...i };
+    delete out.record_id;
+    return out;
+  });
+  return reply({ items, unread: unread.count ?? 0 });
 }
 
 // Marks notifications read: the given ones, or all. Only the read time can change, and only on
