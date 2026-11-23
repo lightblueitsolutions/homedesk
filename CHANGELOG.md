@@ -19,6 +19,12 @@ Changed after the independent review
 - Branch managers can allow an external driver above the cash limit from the job sheet; one override covers a whole trip.
 - Restarting a handover while the code is being typed no longer fails with a server error.
 
+## Release work (23 Nov 2026)
+
+- Merged to main: core, login, settings, payment modes, customers and jobs, each after its independent review, with its Tier C cards recorded as approved by Ibrahim's chat order of 23 Nov 2026.
+- The hosted sandbox has every migration up to jobs and the Demo Healthcare demo rows (docs/hosted-sandbox.md). DEMO signs in there.
+- Still to do by a person or with a paid plan: docs/pre-pilot-checklist.md.
+
 ## P1-M3 Jobs (in progress)
 
 Added

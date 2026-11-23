@@ -512,3 +512,17 @@ Question: With "Only the assigned field person" on, may the desk still take an a
 Decision: No. While someone is on the job, every advance and the final payment are taken only by the person assigned to it, so the desk cannot take the whole balance as an "advance". Before dispatch, and on a job nobody is on, the desk takes advances as before. Once the bill is known (an invoice row or "No invoice"), an advance can never be more than the balance due.
 Decided by: Lead, under Ibrahim's standing orders, on the independent review of PR 15 (S1, S2); follows Ibrahim's requirement 7 ("complete / mark delivered / handle payment")
 Tier: C · Affects: money · Supersedes: DL-092 in part (DL-092 limited DL-012 to the final payment)
+
+## DL-101 · 23 Nov 2026
+
+Question: What goes into the hosted sandbox database, and how was the DEMO sign-in made?
+Decision: Only Demo Healthcare rows, run by hand from the seed files after each module's migrations applied (docs/hosted-sandbox.md). The separation test company is never seeded there. The DEMO sign-in was made by the provisioning route of DL-030 (bcrypt hash, Supabase Auth user with a random password and hidden address); its password is in no file, log or commit, and must be changed before any real company.
+Decided by: Merge thread, under Ibrahim's order of 23 Nov 2026 02:39 IST (chat message cmsg_018iPxArNKZrka8CPzWioQG1MLChfDbBy4ZvVmaCf8Pnpu)
+Tier: B · Affects: hosted sandbox database · Supersedes: none
+
+## DL-102 · 23 Nov 2026
+
+Question: What do the Supabase advisors report on the hosted sandbox after jobs, and what is done about it?
+Decision: (1) "RLS on, no policy" on `app.request_secrets` and the `app_auth` tables: intended, only server-side code reads them. (2) Signed-in users can call 16 security definer functions: intended, each checks the person's permission inside (customers, payment modes, session and directory reads). (3) `public.rls_auto_enable()` is callable by anyone: it is Supabase's own event-trigger function for the "RLS on by default" setting; its only action is to switch row level security ON for tables created in the same command, and called directly it does nothing (checked as `anon` on 23 Nov 2026), so it cannot weaken anything; revoking it needs a Tier C migration, left for Ibrahim (docs/pre-pilot-checklist.md). (4) Leaked password protection off: HomeDesk checks passwords itself (DL-030). (5) Performance: only "unused index" notes on an empty database, and the Auth connection setting.
+Decided by: Merge thread (23 Nov 2026)
+Tier: B · Affects: hosted database, pre-pilot checklist · Supersedes: none
