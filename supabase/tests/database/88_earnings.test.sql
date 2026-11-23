@@ -563,6 +563,24 @@ select is(pg_temp.read_as(:a_field2, 'select public.earnings_mine()'), null::jso
 select is(pg_temp.read_as(:a_field2, 'select count(*)::text::jsonb from public.incentive_lines'), '0'::jsonb,
   'and no lines from the table');
 
+-- ======================================================================== branch scope and the chosen approver (DL-117)
+-- The demo seed makes the branch manager everyone's approver; take that away first.
+update public.staff_profiles set is_incentive_approval_needed = true, incentive_approver_staff_id = null where id = :a_field1;
+alter table j add column scope uuid;
+update j set scope = pg_temp.mkjob(:ws_iv, 'IV-700020', array[:a_field1]::uuid[], null, :a_owner);
+select pg_temp.done((select scope from j));
+-- The branch manager loses the branch for a moment (no staff branch, no managed branch).
+update public.staff_branches set is_active = false where staff_id = :a_manager;
+update public.branch_managers set is_active = false where staff_id = :a_manager;
+select is(pg_temp.etry(:a_manager, 'approve_lines', jsonb_build_object('line_ids', pg_temp.line_ids((select scope from j), :a_field1, 'pending_approval'))),
+  'not_allowed', 'a branch manager cannot approve lines of a branch they cannot see');
+update public.staff_profiles set incentive_approver_staff_id = :a_manager where id = :a_field1;
+select is(pg_temp.etry(:a_manager, 'approve_lines', jsonb_build_object('line_ids', pg_temp.line_ids((select scope from j), :a_field1, 'pending_approval'))),
+  'ok', 'but can when chosen as that person''s incentive approver');
+update public.staff_profiles set is_incentive_approval_needed = false where id = :a_field1;
+update public.staff_branches set is_active = true where staff_id = :a_manager;
+update public.branch_managers set is_active = true where staff_id = :a_manager;
+
 -- ======================================================================== two tenants (G6 through the door)
 select is(pg_temp.etry(:b_owner, 'approve_lines', jsonb_build_object('line_ids', pg_temp.line_ids((select team3 from j), :a_field1, 'approved'))),
   'not_found', 'another company''s Owner cannot touch these lines');

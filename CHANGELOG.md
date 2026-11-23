@@ -1,5 +1,15 @@
 # Change log
 
+## P1-M4 Earnings (in progress)
+
+Added
+
+- Incentive rules (Owner): workspaces, branches, who earns (job team or first-entry person), roles, flat per job, percent of recorded sales, or tiers by jobs or sales this month; from and to dates; pause. A rule that has made lines keeps its money terms (rename, pause or end it instead). A preview shows who gets what using the same calculation. Waiting for Tier C approval (TC-P1M4-08 to 12).
+- Lines are worked out when a job is Completed and corrected (never edited) when it is cancelled or reopened, or its invoice, team or shares change afterwards. Team split equal, with the lead worker's share, or by set percentages kept per job on the job sheet.
+- Incentive lines screen: approve, reject with a reason, and mark settled (paid outside HomeDesk), by person, status, month and branch. Nobody but the Owner decides or settles their own lines.
+- My earnings on the phone: the month's lines, totals by status and approved-not-yet-paid.
+- Database checks: 100 earnings tests and a speed test at 20,000 jobs (slowest screen about 51 ms locally).
+
 ## P1-M4 Money (in progress)
 
 Added
