@@ -73,6 +73,9 @@ How we guard against it
   it on one job of a trip adds it to the others too.
 - Review fix: the duplicate guard was missing; now built for first entry and
   Quick Entry, in the database and on screen.
+- Follow-up (DL-078): the warning no longer shows the number of a job the
+  person cannot open; two identical saves at the same moment cannot both pass
+  it; adding a mobile on a trip leaves its cancelled jobs as they were.
 
 Tested
 Database tests for every rule, including the duplicate guard (24 hours, other
@@ -148,6 +151,8 @@ How we guard against it
 - Review fix: with the switch on, jobs with nobody assigned could never be
   completed, not even by the Owner. Fixed and tested for external drivers and
   branch services; assigned jobs still need the assigned person.
+- Follow-up (DL-078): with the switch on, a job already on its way cannot be
+  handed to an external driver alone, which would leave nobody on it.
 
 Tested
 Database tests for each rule and each built-in role.

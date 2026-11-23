@@ -417,6 +417,11 @@ Tier: C · Affects: jobs, workspaces, stages, attachments · Supersedes: none
 
 ## DL-074 · 22 Nov 2026
 
+Question: How does the activity log record the real internet address of every job change, when the job actions run as the signed-in person?
+Decision: Every job change goes through one server-only database call, public.jobs_action, the same design as the login module's access_action (PR 5, S2). The HomeDesk server reads the person's live session from their verified sign-in token and the visitor's address from the hosting platform's own headers (never cf-connecting-ip), and passes both in that one call. The database then acts as that session, so every permission and rule applies exactly as for the person, records the address for the transaction, and runs the action. Signed-in users cannot call it. Reads (the workspace home, the job sheet, the recycle bin) still run directly as the person under row level security. The job rules (auto-cancel time, assigned-only) are saved the same way, Owner only.
+Decided by: The lead (22 Nov 2026); mechanics from PR 5
+Tier: C · Affects: jobs, activity log · Supersedes: none
+
 ## DL-075 · 22 Nov 2026
 
 Question: With "Only the assigned field person" on (DL-012), who completes a job that nobody is on?
@@ -437,3 +442,10 @@ Question: Where the workspace home differs from the Phase 1 text, which wins?
 Decision: Ibrahim's one-screen home (requirement 3) wins, and these differences are recorded: (1) a deferred entry shows in the New column at once with a "Deferred" badge and its call-back date, instead of appearing only on its call-back date (section 7.2); (2) a pending lead card shows one large "waiting" timer, because for a lead the time since first entry and the time since the last change are the same moment (requirement 4); both timers show once it is confirmed; (3) on a trip where one workspace uses pending leads and the other does not, each job is confirmed or auto-cancelled on its own; the trip only links them. Also: a job holds no copied customer details, but its free text (what is needed, time window, offer made, reasons) may hold whatever staff type; customer anonymise does not clear job text (a later anonymise rule may).
 Decided by: Ibrahim (requirement 3, 4); recorded by the builder from the PR 9 review (N4, N5, N6, N9)
 Tier: B · Affects: workspace home, jobs · Supersedes: none
+
+## DL-078 · 23 Nov 2026
+
+Question: Follow-ups from the PR 9 re-review (R1 to R4): what do re-dispatch, the duplicate warning and the trip mobile fix do at the edges?
+Decision: (1) With "Only the assigned field person" on, a job at or after its Dispatched stage cannot be handed to an external driver alone, because that would leave nobody on it and let anyone complete it (DL-075). Hand it to another field person instead; before Dispatched it is allowed. (2) The duplicate warning still shows when the earlier job is one the person cannot open, but without its number or link ("It belongs to a job you cannot open"). (3) The duplicate check is locked per company and customer for the length of the save, so two identical saves at the same moment cannot both pass. (4) Setting the mobile on a trip job changes the customer only on the trip's jobs that are not cancelled; a cancelled job keeps its history as it was.
+Decided by: The lead (review follow-up, 23 Nov 2026); refines DL-075 and DL-076
+Tier: C · Affects: jobs, dispatch, first entry · Supersedes: none

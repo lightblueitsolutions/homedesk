@@ -30,7 +30,8 @@ export function DuplicateWarning({
         {t("jobs.duplicate.title")}
       </h2>
       <p>{t("jobs.duplicate.body")}</p>
-      <ul className="jobs-duplicate__list">
+      {duplicates.length ? null : <p>{t("jobs.duplicate.hidden")}</p>}
+      <ul className="jobs-duplicate__list" hidden={!duplicates.length}>
         {duplicates.map((d) => (
           <li key={d.id}>
             <Link href={`/jobs/${d.id}`} target="_blank" rel="noopener">
