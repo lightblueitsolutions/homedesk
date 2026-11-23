@@ -25,5 +25,6 @@ import settings from "./settings.json";
 import shell from "./shell.json";
 import sms from "./sms.json";
 import today from "./today.json";
+import vouchers from "./vouchers.json";
 
-export const en = { "access": access, "aiConnector": aiConnector, "announcements": announcements, "branchHours": branchHours, "complaints": complaints, "core": core, "customers": customers, "delayAlerts": delayAlerts, "driverPay": driverPay, "earnings": earnings, "field": field, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "locate": locate, "loyalty": loyalty, "messaging": messaging, "money": money, "offline": offline, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "sms": sms, "today": today } as const;
+export const en = { "access": access, "aiConnector": aiConnector, "announcements": announcements, "branchHours": branchHours, "complaints": complaints, "core": core, "customers": customers, "delayAlerts": delayAlerts, "driverPay": driverPay, "earnings": earnings, "field": field, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "locate": locate, "loyalty": loyalty, "messaging": messaging, "money": money, "offline": offline, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "sms": sms, "today": today, "vouchers": vouchers } as const;

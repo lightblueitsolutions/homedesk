@@ -2211,6 +2211,139 @@ Decision: On a cancelled job with money paid above its bill (its advance), staff
 Decided by: Builder (assumption 03-3)
 Tier: C · Affects: points, money · Supersedes: none
 
+## DL-941 · 23 Nov 2026
+
+Question: Where is a customer's VIP kept?
+Decision: On the customer record, as VIP (on or off) and VIP since. Only "Set VIP" (through the server) and the nightly automatic VIP run change them; any other change is refused in the database. A customer counts as VIP if any record merged into it is VIP.
+Decided by: Builder (section 5.3; the step 1 schema had no VIP field)
+Tier: C · Affects: customers, vouchers · Supersedes: none
+
+## DL-942 · 23 Nov 2026
+
+Question: What does "Automatic" mean for a voucher?
+Decision: It comes already chosen on the job card of every job it fits, and staff still tap Apply once. HomeDesk cannot know the bill before discount by itself, and the discount is given by hand in the billing software, so a person confirms it.
+Decided by: Builder (section 5.2; assumption 03-5)
+Tier: C · Affects: vouchers · Supersedes: none
+
+## DL-943 · 23 Nov 2026
+
+Question: How many vouchers can one job have?
+Decision: One at a time. To change it, remove the voucher (with a reason) and apply another. A removed or released voucher no longer counts.
+Decided by: Builder (section 5.3)
+Tier: C · Affects: vouchers · Supersedes: none
+
+## DL-944 · 23 Nov 2026
+
+Question: What happens at the budget limit?
+Decision: A use that would take the discount given past the budget is refused in full; it is never given in part. Two applies at the same moment run one after the other, so the budget is never passed (race check).
+Decided by: Builder (section 5.4 acceptance: budget 1,000 stops)
+Tier: C · Affects: vouchers · Supersedes: none
+
+## DL-945 · 23 Nov 2026
+
+Question: How much is free delivery worth?
+Decision: The delivery fee the customer pays on that bill. A job with no customer-paid delivery fee gets nothing off, and the voucher is refused there.
+Decided by: Builder (section 5.2)
+Tier: C · Affects: vouchers, money · Supersedes: none
+
+## DL-973 · 23 Nov 2026
+
+Question: How is a one-time code checked so that a failed action cannot undo a wrong try (review B1 and S3 of PR 57)?
+Decision: Two calls. The server checks the typed code in its own call (public.sms_otp_verify), which saves the try for good and marks a right code as checked. Only then does the step's action use it (app.sms_otp_consume), once, and only for the same customer or job the code was sent for. Checking and using in one transaction is refused. A code sent for one customer is refused for another without spending a try.
+Decided by: Builder (independent review of PR 57)
+Tier: C · Affects: SMS codes, steps 3, 9 and 14 · Supersedes: none
+
+## DL-974 · 23 Nov 2026
+
+Question: Which country code does an SMS number get (review S2 of PR 57)?
+Decision: The company's own phone country code, never a fixed 91. The gateway (MSG91 with Light Blue's registered sender) serves India only, so a company with another country code cannot send SMS at all, and "can SMS be sent" says no. A number is accepted as 10 digits starting 6 to 9, with or without the country code or a leading 0.
+Decided by: Builder (independent review of PR 57; project rule: never hard-code a company's details)
+Tier: C · Affects: SMS · Supersedes: DL-926
+
+## DL-975 · 23 Nov 2026
+
+Question: What happens to a message whose gateway answer never arrives (review S4 of PR 57)?
+Decision: Every 10 minutes, a message still waiting after 15 minutes is marked failed ("no answer") and its credits come back. The server also tries recording the gateway's answer a second time before giving up.
+Decided by: Builder
+Tier: C · Affects: SMS credits · Supersedes: none
+
+## DL-976 · 23 Nov 2026
+
+Question: When may a screen offer an SMS, and what may it receive (review S6 and S7 of PR 57)?
+Decision: A screen offers SMS only when the database says yes AND the gateway keys are set on the server; until then every feature uses its fallback. After a step's action queues an SMS, the server sends it and passes on a copy of the answer without the number, the text and the registered text id, so a code never reaches a browser.
+Decided by: Builder
+Tier: C · Affects: SMS, steps 3, 9 and 14 · Supersedes: none
+
+## DL-977 · 23 Nov 2026
+
+Question: Who reads promoters and free delivery rights (review N3 of PR 57)?
+Decision: Promoters (outside people's names and mobiles): only staff who may read loyalty. Free delivery rights: staff who see every customer, and those who manage free delivery; field staff limited to their own customers no longer read them for the whole company.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-978 · 23 Nov 2026
+
+Question: Can a coupon code be used again after its job is cancelled?
+Decision: Yes. When a job is cancelled, or its voucher removed, the use is released, the budget comes back and a coupon code becomes usable again. Otherwise a used code stays used.
+Decided by: Builder (section 5.3 "use and budget returned")
+Tier: C · Affects: vouchers · Supersedes: none
+
+## DL-979 · 23 Nov 2026
+
+Question: How does automatic VIP work?
+Decision: Every night (01:20 India time) a customer whose recorded sales (invoice amounts of completed, not cancelled jobs) in the last 12 months are above the company's amount becomes VIP. It only ever switches VIP on; switching it off is a person's decision. Leaving the amount empty means VIP is set by hand only.
+Decided by: Builder (section 5.3)
+Tier: C · Affects: customers, vouchers · Supersedes: none
+
+## DL-980 · 23 Nov 2026
+
+Question: Voucher and points on the same job?
+Decision: When the loyalty setting "Allow voucher and points on the same job" is off, both directions are refused: points on a job with a voucher, and a voucher on a job already paid partly with points. The job card says why.
+Decided by: Builder (section 4.1)
+Tier: C · Affects: vouchers, points · Supersedes: none
+
+## DL-981 · 23 Nov 2026
+
+Question: How are flash-sale days and hours counted?
+Decision: In the company's time zone. The end minute counts: a 17:00 to 19:00 sale takes 19:00 and refuses 19:01. Choosing all seven days is kept as "every day".
+Decided by: Builder (section 5.4 acceptance: Saturday 5 to 7 PM refused at 7:01)
+Tier: C · Affects: vouchers · Supersedes: none
+
+## DL-982 · 23 Nov 2026
+
+Question: Who can apply and remove a voucher, and what can change later?
+Decision: "Who can apply" starts as the Owner and Branch Manager roles and is set per voucher; the Owner can always apply. A voucher on a job can be removed by those who may apply it or by voucher managers. A coupon voucher stays a coupon, and a voucher already used keeps its kind of discount.
+Decided by: Builder (section 16a "Apply vouchers: per voucher")
+Tier: C · Affects: vouchers · Supersedes: none
+
+## DL-983 · 23 Nov 2026
+
+Question: How is the discount worked out?
+Decision: Staff type the bill before discount when they apply. Percent off is rounded to the paisa and held to the maximum if one is set; an amount off is never more than the bill; the minimum bill is compared with the bill before discount. HomeDesk then shows the amount to give off in the billing software.
+Decided by: Builder (section 5.2; assumption 03-5)
+Tier: C · Affects: vouchers · Supersedes: none
+
+## DL-984 · 23 Nov 2026
+
+Question: What do codes look like?
+Decision: A shared typed code is 3 to 30 capital letters, digits or dashes, unique in the company across all vouchers and coupons, even switched-off ones. Coupon codes are 8 characters from letters and digits that are easy to read out (no 0, O, 1 or I), made 1 to 1,000 at a time, at most 10,000 per voucher, and downloaded as a CSV file by voucher managers only.
+Decided by: Builder (section 5.2)
+Tier: C · Affects: vouchers · Supersedes: none
+
+## DL-985 · 23 Nov 2026
+
+Question: How are the per-customer limit and "new customers" counted?
+Decision: Across the customer's merged records together. The form starts with 1 use per customer; empty means no limit. A new customer is one with no completed job yet.
+Decided by: Builder (section 5.2)
+Tier: C · Affects: vouchers · Supersedes: none
+
+## DL-986 · 23 Nov 2026
+
+Question: Which vouchers does the job card offer?
+Decision: Only those the person may apply that are open now for this job's workspace, branch and customer, within their use limits, and (for an amount off) still within the budget. The full list with what each voucher has given is for voucher managers only.
+Decided by: Builder (section 5.2)
+Tier: C · Affects: vouchers · Supersedes: none
+
 ## DL-1030 · 23 Nov 2026
 
 Question: What stops a doubled "Use points" (a double tap or a network retry) from taking points twice (review B1 of PR 65)?

@@ -14,6 +14,9 @@ import {
 import { loadPointsCustomer } from "@/modules/loyalty/server/data";
 import { correctPoints } from "@/modules/loyalty/server/actions";
 import { PointsCard } from "@/modules/loyalty/ui/PointsCard";
+import { loadCustomerVip } from "@/modules/vouchers/server/data";
+import { setVip } from "@/modules/vouchers/server/actions";
+import { VipCard } from "@/modules/vouchers/ui/Vip";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,6 +25,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       <Customer360 id={id} />
       {isUuid(id) ? <PayLaterSection customerId={id} /> : null}
       {isUuid(id) ? <PointsSection customerId={id} /> : null}
+      {isUuid(id) ? <VipSection customerId={id} /> : null}
     </div>
   );
 }
@@ -85,6 +89,26 @@ async function PointsSection({ customerId }: { customerId: string }) {
       timeZone={settings.timeZone}
       whatsAppMobile={mobile ? `${code}${mobile}`.replace(/\D/g, "") : null}
       correct={can(me, "loyalty.manage_settings") ? correctPoints : null}
+    />
+  );
+}
+
+/** VIP and VIP since on Customer 360 (Phase 3 section 5.3); the switch for people with "Set VIP". */
+async function VipSection({ customerId }: { customerId: string }) {
+  const me = await requireStaff();
+  const db = await userClient();
+  const [vip, settings] = await Promise.all([
+    loadCustomerVip(db, customerId),
+    loadMoneySettings(db, me.tenantId),
+  ]);
+  if (!vip) return null;
+  return (
+    <VipCard
+      customerId={customerId}
+      isVip={vip.is_vip}
+      vipSince={vip.vip_since}
+      timeZone={settings.timeZone}
+      setVip={can(me, "customers.set_vip") ? setVip : null}
     />
   );
 }
