@@ -2,7 +2,7 @@ import { getAccess } from "@/core/auth/access";
 import { reply } from "@/core/auth/route";
 import { userClient } from "@/core/auth/supabase";
 import { t } from "@/core/i18n";
-import { bellText, safeLinkPath } from "@/modules/messaging/model";
+import { PUSH_EVENTS, bellText, safeLinkPath } from "@/modules/messaging/model";
 
 // Asked by HomeDesk's page script on the device when a push wakes it (pushes carry no content,
 // DL-133): the person's newest unread notification as words, read as the person. Signed out, it
@@ -15,6 +15,7 @@ export async function GET() {
     .from("notifications")
     .select("id, event_key, params, link_path")
     .is("read_at", null)
+    .in("event_key", [...PUSH_EVENTS])
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();

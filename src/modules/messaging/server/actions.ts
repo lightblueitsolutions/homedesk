@@ -9,9 +9,10 @@ import { t } from "@/core/i18n";
 import {
   errorKeysFrom,
   fillLinks,
-  isOwnTrackingLink,
+  isLinkCode,
   isUuid,
   ratingUrl,
+  trackingUrl,
   waUrl,
   type MessagingResult,
 } from "../model";
@@ -84,22 +85,20 @@ type Filled = {
   text: string | null;
   empty: string[];
   rating_token?: string | null;
+  tracking_token?: string | null;
   trade_name?: string;
 };
 
-/** A message template button (section 11.1). `trackingLink` comes from the field module's
- * "Tracking link ready" step, and is accepted only when it is this site's own tracking page. */
+/** A message template button (section 11.1). A template with {tracking link} gets a fresh link
+ * from the field module in the same database call; the server turns its code into this site's
+ * own tracking page address. */
 export async function openTemplate(input: {
   jobId: string;
   templateId: string;
-  trackingLink?: string | null;
 }): Promise<MessagingResult<PreparedMessage>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(input?.jobId) || !isUuid(input?.templateId)) return invalid();
-  const tracking = input.trackingLink ?? null;
-  if (tracking !== null && (typeof tracking !== "string" || !isOwnTrackingLink(tracking, c.origin)))
-    return { ok: false, errors: ["tracking_link_invalid"] };
   const r = await call<Filled>(c, "open_template", {
     job_id: input.jobId,
     template_id: input.templateId,
@@ -108,7 +107,9 @@ export async function openTemplate(input: {
   const filled = fillLinks(
     r.data.text ?? "",
     {
-      tracking,
+      tracking: isLinkCode(r.data.tracking_token)
+        ? trackingUrl(c.origin, r.data.tracking_token)
+        : null,
       rating: r.data.rating_token ? ratingUrl(c.origin, r.data.rating_token) : null,
     },
     r.data.empty ?? [],

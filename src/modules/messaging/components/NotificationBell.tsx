@@ -23,6 +23,8 @@ export function NotificationBell() {
   const [items, setItems] = useState<BellItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
+  // Where the panel starts on phones (just under the bell), measured when it opens (review S6).
+  const [panelTop, setPanelTop] = useState<number | null>(null);
   const [alert, setAlert] = useState<BellItem | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const seen = useRef<Set<string> | null>(null);
@@ -111,7 +113,10 @@ export function NotificationBell() {
         title={label}
         aria-expanded={open}
         aria-haspopup="true"
-        onClick={() => setOpen((v) => !v)}
+        onClick={(e) => {
+          setPanelTop(Math.round(e.currentTarget.getBoundingClientRect().bottom + 6));
+          setOpen((v) => !v);
+        }}
       >
         <Bell size={20} aria-hidden="true" />
         {unread > 0 ? (
@@ -121,7 +126,16 @@ export function NotificationBell() {
         ) : null}
       </button>
       {open ? (
-        <div className="msg-bell__panel" role="dialog" aria-label={t("messaging.bell.title")}>
+        <div
+          className="msg-bell__panel"
+          role="dialog"
+          aria-label={t("messaging.bell.title")}
+          style={
+            panelTop === null
+              ? undefined
+              : ({ "--msg-panel-top": `${panelTop}px` } as React.CSSProperties)
+          }
+        >
           <div className="msg-bell__head">
             <h2>{t("messaging.bell.title")}</h2>
             {unread > 0 ? (

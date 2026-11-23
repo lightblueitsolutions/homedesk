@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { t } from "@/core/i18n";
-import { starRows, type WorkspaceType } from "../model";
+import { rateStateKey, starRows, type WorkspaceType } from "../model";
 
 type Row = "product" | "driver" | "service";
-type State = "open" | "thanks" | "used" | "expired" | "not_found" | "failed";
+type State = "open" | "thanks" | "used" | "expired" | "not_found" | "replaced" | "failed";
 
 /**
  * The customer's rating form (Phase 1 section 11.2): big star buttons, one main action. Shows only
@@ -45,7 +45,9 @@ export function RatingForm({
       const body = (await res.json()) as { state?: string };
       const s = body.state;
       setState(
-        s === "thanks" || s === "used" || s === "expired" || s === "not_found" ? s : "failed",
+        s === "thanks" || s === "used" || s === "expired" || s === "not_found" || s === "replaced"
+          ? s
+          : "failed",
       );
     } catch {
       setState("failed");
@@ -60,18 +62,8 @@ export function RatingForm({
         <p>{t("messaging.rate.thanksText", { trade })}</p>
       </div>
     );
-  if (state === "used" || state === "expired" || state === "not_found")
-    return (
-      <p role="status">
-        {t(
-          state === "used"
-            ? "messaging.rate.used"
-            : state === "expired"
-              ? "messaging.rate.expired"
-              : "messaging.rate.notFound",
-        )}
-      </p>
-    );
+  if (state === "used" || state === "expired" || state === "not_found" || state === "replaced")
+    return <p role="status">{t(rateStateKey(state))}</p>;
 
   return (
     <form

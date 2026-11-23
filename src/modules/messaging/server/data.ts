@@ -40,6 +40,7 @@ export interface MessagesPanelData {
   } | null;
   google_prompt: boolean;
   has_review_link: boolean;
+  tracking_link_live: boolean;
 }
 
 export async function loadPanel(

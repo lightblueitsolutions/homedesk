@@ -162,6 +162,17 @@
   background: var(--surface);
   box-shadow: var(--shadow-pop);
 }
+/* Phones: the bell sits left of the user menu, so a panel anchored to it would start beyond the
+   left edge. There the panel spans the screen with a 16px gutter on each side (review S6). */
+@media (max-width: 600px) {
+  .msg-bell__panel {
+    position: fixed;
+    top: var(--msg-panel-top, 64px);
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}
 .msg-bell__head {
   display: flex;
   flex-wrap: wrap;

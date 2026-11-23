@@ -12,15 +12,34 @@
 -- Small shared pieces
 -- ---------------------------------------------------------------------------
 
--- Placeholder for the money module (P1-M4): the balance still due on a job, as display text in
--- the company's currency. Empty until the money module replaces this function.
+-- {amount due}: the balance still due on the job's bill (the trip's bill when it is in a trip),
+-- from the money module's own totals (P1-M4, app.money_bill_totals), as display text in the
+-- company's currency: Indian rupees as "₹1,25,000.50", any other currency as "USD 12,345.00".
+-- Blank while the bill has no amount yet (no invoice rows and no delivery fee), so the screen
+-- lists it as a blank part. Never below zero (an overpaid bill shows 0.00).
 create or replace function app.message_amount_due(p_job public.jobs) returns text
-language sql stable security definer
+language plpgsql stable security definer
 set search_path = ''
-as $$ select null::text $$;
+as $$
+declare
+  v_totals   record;
+  v_currency text;
+  v_amount   numeric;
+begin
+  select * into v_totals from app.money_bill_totals(p_job.tenant_id, app.money_bill_id(p_job));
+  if coalesce(v_totals.grand_total_amount, 0) = 0 then
+    return null;
+  end if;
+  select ts.currency_code into v_currency from public.tenant_settings ts where ts.tenant_id = p_job.tenant_id;
+  v_amount := greatest(coalesce(v_totals.balance_due_amount, 0), 0);
+  return case when coalesce(v_currency, 'INR') = 'INR'
+              then '₹' || to_char(v_amount, 'FM9,99,99,99,99,990.00')
+              else v_currency || ' ' || to_char(v_amount, 'FM999,999,999,990.00') end;
+end;
+$$;
 
 comment on function app.message_amount_due(public.jobs) is
-  'Balance due on a job as text for the {amount due} placeholder. Replaced by the money module; empty until then.';
+  'Balance due on the job''s bill as display text for the {amount due} placeholder; blank while the bill has no amount.';
 
 -- May the signed-in person open a customer message for this job (section 7.4 "Messages: any staff
 -- on the job")? Desk staff who see the customer's number in full, or people on the job itself when
@@ -211,6 +230,7 @@ declare
   v_tpl   public.message_templates;
   v_fill  jsonb;
   v_token text;
+  v_track text;
 begin
   v_job := app.msg_load_job(p_job_id);
   select * into v_tpl from public.message_templates t
@@ -222,11 +242,17 @@ begin
   if v_tpl.when_used = 'completed_rating' and position('{rating link}' in v_tpl.message_text) > 0 then
     v_token := app.msg_issue_rating_link(v_job);
   end if;
+  -- A template with {tracking link} gets a fresh link from the field module, with its own checks
+  -- (who may send it, order dispatched or started, no external driver); it replaces the earlier
+  -- link (DL-081). The screen asks first when a link is still live.
+  if position('{tracking link}' in v_tpl.message_text) > 0 then
+    v_track := app.field_issue_tracking_link(v_job.id) ->> 'token';
+  end if;
   v_fill := app.msg_fill(v_tpl.message_text, app.msg_values(v_job));
   perform app.msg_log(v_job, case when v_token is null then 'template' else 'rating_link' end, v_tpl);
   -- A rating-link message is logged as "rating_link" but still names its template.
   return v_fill || jsonb_build_object('number', app.msg_whatsapp_number(v_job), 'rating_token', v_token,
-                                      'template_name', v_tpl.name);
+                                      'tracking_token', v_track, 'template_name', v_tpl.name);
 end;
 $$;
 
@@ -432,8 +458,9 @@ begin
     return null;
   end if;
   select * into v_rating from public.ratings r where r.tenant_id = v_job.tenant_id and r.job_id = v_job.id;
+  -- The link that counts: the live one when there is one, else the newest.
   select * into v_link from public.rating_links l where l.tenant_id = v_job.tenant_id and l.job_id = v_job.id
-  order by l.created_at desc limit 1;
+  order by l.revoked_at is not null, l.created_at desc, l.id limit 1;
   select * into v_branch from public.branches b where b.tenant_id = v_job.tenant_id and b.id = v_job.branch_id;
   select ts.is_rating_request_sent into v_ratings_on from public.tenant_settings ts where ts.tenant_id = v_job.tenant_id;
 
@@ -461,6 +488,11 @@ begin
       'state', case when v_link.used_at is not null then 'used'
                     when v_link.revoked_at is not null then 'replaced'
                     when v_link.expires_at <= now() then 'expired' else 'open' end) end,
+    -- A tracking link the customer may still be using (DL-087: 12 hours): sending the tracking
+    -- message again replaces it, so the screen asks first.
+    'tracking_link_live', exists (select 1 from public.tracking_links l
+                                  where l.tenant_id = v_job.tenant_id and l.job_id = v_job.id and l.revoked_at is null
+                                    and l.created_at > now() - interval '12 hours'),
     'is_rated', v_rating.id is not null,
     'rating', case when v_rating.id is not null and app.can_view_ratings() then jsonb_build_object(
       'product', v_rating.product_stars, 'driver', v_rating.driver_stars, 'service', v_rating.service_stars,
@@ -488,8 +520,12 @@ begin
     return jsonb_build_object('state', 'not_found');
   end if;
   select * into v_link from public.rating_links l where l.token_hash = extensions.digest(p_token, 'sha256');
-  if v_link.id is null or v_link.revoked_at is not null then
+  if v_link.id is null then
     return jsonb_build_object('state', 'not_found');
+  end if;
+  -- A newer link was sent: say so, rather than "not found" (review of PR 20, S1).
+  if v_link.revoked_at is not null and v_link.used_at is null then
+    return jsonb_build_object('state', 'replaced');
   end if;
   if v_link.used_at is not null then
     return jsonb_build_object('state', 'used');
@@ -525,8 +561,12 @@ begin
     return jsonb_build_object('state', 'not_found');
   end if;
   select * into v_link from public.rating_links l where l.token_hash = extensions.digest(p_token, 'sha256') for update;
-  if v_link.id is null or v_link.revoked_at is not null then
+  if v_link.id is null then
     return jsonb_build_object('state', 'not_found');
+  end if;
+  -- A newer link was sent: say so, rather than "not found" (review of PR 20, S1).
+  if v_link.revoked_at is not null and v_link.used_at is null then
+    return jsonb_build_object('state', 'replaced');
   end if;
   if v_link.used_at is not null then
     return jsonb_build_object('state', 'used');
@@ -560,7 +600,8 @@ begin
   returning * into v_rating;
 
   -- Assumption 01-8: a 1 or 2 star rating alerts the branch's managers (the Owner when the branch
-  -- has none).
+  -- has none). The alert carries no stars: under "Named people" a manager may not be allowed to
+  -- see ratings (DL-134), so it only names the job (review of PR 20, B1).
   if v_rating.lowest_stars <= 2 then
     for v_who in
       select distinct bm.staff_id from public.branch_managers bm
@@ -569,7 +610,7 @@ begin
       where bm.tenant_id = v_link.tenant_id and bm.is_active and (bm.branch_id = b.id or bm.branch_id = b.parent_branch_id)
     loop
       perform app.notify(v_link.tenant_id, v_who, 'messaging.low_rating',
-                         jsonb_build_object('job_number', v_job.job_number, 'stars', v_rating.lowest_stars),
+                         jsonb_build_object('job_number', v_job.job_number),
                          'jobs', v_job.id, '/jobs/' || v_job.id);
       v_told := v_told + 1;
     end loop;
@@ -580,7 +621,7 @@ begin
         where sp.tenant_id = v_link.tenant_id and sp.status = 'active'
       loop
         perform app.notify(v_link.tenant_id, v_who, 'messaging.low_rating',
-                           jsonb_build_object('job_number', v_job.job_number, 'stars', v_rating.lowest_stars),
+                           jsonb_build_object('job_number', v_job.job_number),
                            'jobs', v_job.id, '/jobs/' || v_job.id);
       end loop;
     end if;

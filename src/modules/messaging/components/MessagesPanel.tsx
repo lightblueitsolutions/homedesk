@@ -50,6 +50,11 @@ export function MessagesPanel({
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<MessagingErrorKey[]>([]);
   const [ready, setReady] = useState<PreparedMessage | null>(null);
+  // A link the customer may still be using: asked before a new one replaces it (review S1).
+  const [confirm, setConfirm] = useState<{
+    text: string;
+    go: () => Promise<MessagingResult<PreparedMessage>>;
+  } | null>(null);
 
   const run = async (work: () => Promise<MessagingResult<PreparedMessage>>) => {
     setBusy(true);
@@ -63,6 +68,38 @@ export function MessagesPanel({
     setReady(r.data);
     router.refresh();
   };
+
+  /** Runs the work, first asking when it would replace a link the customer may still be using. */
+  const send = (
+    replaces: "rating" | "tracking" | null,
+    work: () => Promise<MessagingResult<PreparedMessage>>,
+  ) => {
+    const live =
+      replaces === "rating"
+        ? panel.rating_link?.state === "open"
+        : replaces === "tracking"
+          ? panel.tracking_link_live
+          : false;
+    if (!live) {
+      void run(work);
+      return;
+    }
+    setConfirm({
+      text:
+        replaces === "rating"
+          ? t("messaging.panel.replaceRating", {
+              sent: panel.rating_link ? fmt(panel.rating_link.sent_at, timeZone) : "",
+            })
+          : t("messaging.panel.replaceTracking"),
+      go: work,
+    });
+  };
+  const replacesOf = (whenUsed: string) =>
+    whenUsed === "completed_rating"
+      ? ("rating" as const)
+      : whenUsed === "dispatched_tracking"
+        ? ("tracking" as const)
+        : null;
 
   const canSend = panel.can_message && panel.has_mobile;
   // The Completed message carries the rating link: offered only when a link can be sent.
@@ -107,7 +144,11 @@ export function MessagesPanel({
                 key={tpl.id}
                 variant="secondary"
                 disabled={busy}
-                onClick={() => void run(() => actions.openTemplate({ jobId, templateId: tpl.id }))}
+                onClick={() =>
+                  send(replacesOf(tpl.when_used), () =>
+                    actions.openTemplate({ jobId, templateId: tpl.id }),
+                  )
+                }
               >
                 {tpl.name}
               </Button>
@@ -124,7 +165,7 @@ export function MessagesPanel({
           <Button
             variant="primary"
             disabled={busy}
-            onClick={() => void run(() => actions.sendRatingLink({ jobId }))}
+            onClick={() => send("rating", () => actions.sendRatingLink({ jobId }))}
           >
             {t("messaging.panel.sendRating")}
           </Button>
@@ -213,6 +254,33 @@ export function MessagesPanel({
           ))}
         </ul>
       )}
+
+      <Dialog
+        open={confirm !== null}
+        title={t("messaging.panel.replaceTitle")}
+        onClose={() => setConfirm(null)}
+        footer={
+          confirm ? (
+            <div className="msg-buttons">
+              <Button variant="ghost" onClick={() => setConfirm(null)}>
+                {t("messaging.panel.replaceCancel")}
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  const go = confirm.go;
+                  setConfirm(null);
+                  void run(go);
+                }}
+              >
+                {t("messaging.panel.replaceGo")}
+              </Button>
+            </div>
+          ) : null
+        }
+      >
+        {confirm ? <p>{confirm.text}</p> : null}
+      </Dialog>
 
       <Dialog
         open={ready !== null}

@@ -31,6 +31,7 @@ const panel = (over: Partial<MessagesPanelData> = {}): MessagesPanelData => ({
   rating: null,
   google_prompt: false,
   has_review_link: false,
+  tracking_link_live: false,
   ...over,
 });
 
@@ -163,6 +164,74 @@ describe("Messages panel", () => {
   });
 });
 
+describe("Messages panel: links the customer already has (review S1)", () => {
+  const openLink = {
+    sent_at: "2026-11-23T05:00:00Z",
+    expires_at: "2026-11-30T05:00:00Z",
+    state: "open" as const,
+  };
+
+  it("asks before a new rating link replaces the one the customer has", async () => {
+    const a = actions();
+    render(
+      <MessagesPanel
+        jobId={id(9)}
+        panel={panel({ is_completed: true, rating_link: openLink })}
+        timeZone="Asia/Kolkata"
+        actions={a}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Send rating link" }));
+    expect(a.sendRatingLink).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("the earlier link stops working");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(a.sendRatingLink).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Completed with rating link" }));
+    expect(a.openTemplate).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Send a new link" }));
+    });
+    expect(a.openTemplate).toHaveBeenCalledWith({ jobId: id(9), templateId: id(2) });
+  });
+
+  it("asks before the tracking message replaces a live tracking link", async () => {
+    const a = actions();
+    const tracking = { id: id(4), name: "On the way", when_used: "dispatched_tracking" };
+    render(
+      <MessagesPanel
+        jobId={id(9)}
+        panel={panel({ tracking_link_live: true, templates: [tracking] })}
+        timeZone="Asia/Kolkata"
+        actions={a}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "On the way" }));
+    expect(a.openTemplate).not.toHaveBeenCalled();
+    expect((await screen.findByRole("dialog")).textContent).toContain("tracking link");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send a new link" }));
+    });
+    expect(a.openTemplate).toHaveBeenCalledWith({ jobId: id(9), templateId: id(4) });
+  });
+
+  it("sends straight away when no link is live", async () => {
+    const a = actions();
+    render(
+      <MessagesPanel
+        jobId={id(9)}
+        panel={panel({ is_completed: true })}
+        timeZone="Asia/Kolkata"
+        actions={a}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send rating link" }));
+    });
+    expect(a.sendRatingLink).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("Bell", () => {
   const items = [
     {
@@ -282,6 +351,29 @@ describe("Rating page form", () => {
       fireEvent.click(screen.getByRole("button", { name: "Send rating" }));
     });
     expect(await screen.findByText(/already been used/)).toBeTruthy();
+  });
+});
+
+describe("Rating page: a replaced link (review S1)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("says a newer link was sent, not that the link is invalid", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ state: "replaced" }), { status: 409 })),
+    );
+    render(
+      <RatingForm
+        code={"e".repeat(32)}
+        trade="Demo Healthcare"
+        date="23 November 2026"
+        workspaceType="service"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Service quality: 5 of 5 stars" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send rating" }));
+    });
+    expect(await screen.findByText(/newer rating link/)).toBeTruthy();
   });
 });
 

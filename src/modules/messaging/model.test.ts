@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  ALERT_EVENTS,
+  PUSH_EVENTS,
   agoKey,
   bellText,
   errorKeysFrom,
@@ -126,6 +128,25 @@ describe("bell text", () => {
       params: { job_number: "PD-000123", workspace: "Pharmacy delivery" },
     });
     expect(t(key, vars)).toContain("PD-000123");
+  });
+
+  it("a low rating alert names the job and never the stars (review B1)", () => {
+    const { key, vars } = bellText({
+      event_key: "messaging.low_rating",
+      params: { job_number: "PD-000123" },
+    });
+    const text = t(key, vars);
+    expect(text).toContain("PD-000123");
+    expect(text).not.toMatch(/star/i);
+  });
+
+  it("reminders raise the same large alert as the first notice", () => {
+    expect(ALERT_EVENTS.has("jobs.pending_lead_reminder")).toBe(true);
+  });
+
+  it("a push shows only an event that is pushed (review N6)", () => {
+    expect(PUSH_EVENTS).toContain("jobs.pending_lead_reminder");
+    expect(PUSH_EVENTS).not.toContain("jobs.new_job");
   });
 
   it("an unknown event still reads as a notification", () => {

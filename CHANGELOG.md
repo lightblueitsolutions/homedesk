@@ -10,7 +10,16 @@ Added
 - Push notifications per device (My profile), with no content inside the push. Nothing is sent until the push keys are added (docs/push-setup.md).
 - Settings, Messages and ratings: rating requests on or off, when the Google prompt shows, who sees ratings, and each branch's Google review link. A Ratings list for the people allowed to see them.
 - Repeated pending lead reminders: per workspace, on by default, every 10 minutes unless the Owner picks another interval (Settings, Workspaces). One unread notice per waiting lead. Waiting for Tier C approval (TC-P1M5-05).
-- Database checks: 87 messaging tests and 23 reminder tests, including two-company separation of every new table.
+- Database checks: 87 messaging tests, 23 reminder tests and 25 review-fix tests, including two-company separation of every new table.
+
+Changed after the independent review
+
+- The low-rating alert names the job but not the stars, so people not allowed to see ratings never see them.
+- Sending a rating or tracking message again asks first when the customer's earlier link still works; a replaced rating link says a newer one was sent.
+- Pending-lead alerts and notices clear for everyone once the lead is confirmed or cancelled.
+- {amount due} shows the bill's balance from the money module, {tracking link} a fresh tracking link from the field module.
+- "Job dispatched to you" is now sent to the job's people.
+- The bell panel fits narrow phones; a flaky test was fixed.
 
 ## P1-M4 Money (in progress)
 

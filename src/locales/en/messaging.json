@@ -17,6 +17,11 @@
     "ratingLinkUsed": "The customer used the rating link.",
     "ratingLinkExpired": "The rating link expired unused. You can send a new one.",
     "ratingLinkReplaced": "An older rating link was replaced by a newer one.",
+    "replaceTitle": "Send a new link?",
+    "replaceRating": "A rating link was sent on {sent}. Sending again makes a new link, and the earlier link stops working for the customer.",
+    "replaceTracking": "A tracking link is live for this order. Sending again makes a new tracking link, and the earlier link stops working for the customer.",
+    "replaceGo": "Send a new link",
+    "replaceCancel": "Cancel",
     "googlePrompt": "Share your Google review link to get a good positive review.",
     "googleButton": "Share Google review link",
     "googleNoLink": "Add a Google review link in branch settings.",
@@ -59,6 +64,7 @@
     "used": "This rating link has already been used. Thank you.",
     "expired": "This rating link has expired.",
     "notFound": "This rating link is not valid.",
+    "replaced": "A newer rating link was sent to you. Please use the newest message.",
     "failed": "Your rating could not be sent. Please try again.",
     "poweredBy": "Sent with HomeDesk"
   },
@@ -104,7 +110,7 @@
       "handover_confirmed": "A cash handover was confirmed."
     },
     "messaging": {
-      "low_rating": "Low rating ({stars} stars) on {job_number}"
+      "low_rating": "A customer gave a low rating on {job_number}. Open the job to see it."
     }
   },
   "push": {
@@ -169,6 +175,8 @@
     "no_review_link": "Add a Google review link in branch settings.",
     "review_link_invalid": "The link must start with https:// and have no spaces.",
     "tracking_link_invalid": "That tracking link is not from HomeDesk.",
+    "link_not_ready": "The tracking link is ready once this order is dispatched on its own or started.",
+    "external_driver": "Orders with an external driver have no tracking link.",
     "failed": "That did not work. Please try again."
   }
 }

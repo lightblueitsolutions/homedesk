@@ -21,6 +21,8 @@ export const ERROR_KEYS = [
   "no_review_link",
   "review_link_invalid",
   "tracking_link_invalid",
+  "link_not_ready",
+  "external_driver",
   "failed",
 ] as const;
 export type MessagingErrorKey = (typeof ERROR_KEYS)[number];
@@ -74,6 +76,9 @@ export function fillLinks(
   return { text: out.replace(/[ \t]{2,}/g, " ").trim(), empty: missing };
 }
 
+/** The customer's tracking page (field module, DL-081) for a link code. */
+export const trackingUrl = (origin: string, code: string) => `${origin}/t/${code}`;
+
 /** The wa.me address that opens WhatsApp on this number with the text typed in (section 11.1). */
 export function waUrl(number: string, text: string): string {
   const digits = number.replace(/[^0-9]/g, "");
@@ -118,6 +123,30 @@ export interface BellItem {
 
 /** Events the bell shows as a prominent alert as well (Ibrahim's requirement 5). */
 export const ALERT_EVENTS = new Set(["jobs.pending_lead_waiting", "jobs.pending_lead_reminder"]);
+
+/** Events that go out as a push: the same list as the database's app.push_events(). The device
+ * asks for the newest of these, so a push never shows a bell-only notice (review N6). */
+export const PUSH_EVENTS = [
+  "access.account_locked",
+  "jobs.pending_lead_waiting",
+  "jobs.pending_lead_reminder",
+  "jobs.verification_needed",
+  "jobs.job_assigned",
+  "jobs.job_dispatched",
+  "jobs.cancel_requested",
+  "jobs.job_cancelled",
+  "money.cash_overdue",
+  "money.driver_cash_over_limit",
+  "messaging.low_rating",
+] as const;
+
+/** The language key for a rating link that can no longer be used. */
+export function rateStateKey(state: string): string {
+  if (state === "used") return "messaging.rate.used";
+  if (state === "expired") return "messaging.rate.expired";
+  if (state === "replaced") return "messaging.rate.replaced";
+  return "messaging.rate.notFound";
+}
 
 /** The language key and values for a notification's text. */
 export function bellText(item: Pick<BellItem, "event_key" | "params">): {

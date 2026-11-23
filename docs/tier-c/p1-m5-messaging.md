@@ -1,7 +1,7 @@
 # P1-M5 Tier C review cards: messaging and notifications
 
 Draft cards from the messaging thread (Phase 1 build step 10), for the lead's P1-M5 review pack. Pull request: draft, built on main after jobs (#9, #17). Not merged.
-Decisions: DL-130 to DL-136. Tests: 110 new database tests (files 85 and 86) plus the two-company separation and catalogue gates over the four new tables, and 32 new unit and screen tests; all database tests and all 212 unit tests pass locally. The rating page was checked for sideways scrolling at 320, 360, 375, 390, 412, 430, 768, 1280 and 1920 pixels; the staff screens are in the CI width gate.
+Decisions: DL-130 to DL-137. Tests: 135 new database tests (files 85 to 87) plus the two-company separation and catalogue gates over the four new tables, and 32 new unit and screen tests; all database tests and all 212 unit tests pass locally. The rating page was checked for sideways scrolling at 320, 360, 375, 390, 412, 430, 768, 1280 and 1920 pixels; the staff screens are in the CI width gate.
 
 ```
 TC-P1M5-01  ·  Messaging tables and who can see them
@@ -64,8 +64,9 @@ How we guard against it
   open any message (tested).
 - The database fills every placeholder from the job itself; another
   workspace's message cannot be used on the job (tested).
-- The tracking link is accepted only if it is HomeDesk's own tracking
-  page; the rating link is made by the database.
+- The tracking link and the rating link are made by the database at the
+  moment the message opens; when the customer may still be using an
+  earlier link, the screen asks before replacing it (DL-137).
 - Each opening is logged with the person and their verified internet
   address.
 
@@ -93,7 +94,8 @@ customer's page shows only the branch's trade name, the job date and the
 star rows, with "Sent with HomeDesk". A 1 or 2 star row alerts the
 branch's managers (the Owner when there are none). A 5-star rating (or any
 rating, if the Owner chooses) shows staff the Google review prompt with
-the branch's Google review link. Ratings are shown by role ("View
+the branch's Google review link. The low-rating alert names only the
+job, not the stars (DL-137). Ratings are shown by role ("View
 ratings", Branch Manager by default) or only to people the Owner names;
 the Owner always sees them (DL-134).
 
@@ -102,8 +104,9 @@ What could go wrong
 - The page shows another customer's name, number or address.
 - A rating is seen by people the company did not allow.
 How we guard against it
-- 32-character random codes; each link works once and for 7 days; a
-  limit of 10 tries a minute per internet address on the submit step.
+- 32-character random codes (guessing is impossible); each link works
+  once and for 7 days; each server also slows repeated tries from one
+  internet address.
 - The page receives four facts only (state, trade name, job date, kind of
   workspace); tested that nothing else comes back.
 - The database applies the visibility setting on every read; tested with
@@ -130,7 +133,9 @@ What changes
 A bell in the top bar with the unread count and the last 50
 notifications; tapping one opens the record. A new pending lead shows a
 large alert across the top of every screen (the workspace home keeps its
-own). Each person can switch on push per device in My profile; the push
+own). The alert and the notices go away for everyone once the lead is
+confirmed or cancelled. "Job dispatched to you" tells the job's people
+when it goes out (DL-137). Each person can switch on push per device in My profile; the push
 itself carries no content: the device wakes and asks HomeDesk, signed in,
 what to show. Nothing is sent until the company's push keys are added in
 Vercel (free; steps in docs/push-setup.md).

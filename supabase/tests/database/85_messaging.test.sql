@@ -82,7 +82,7 @@ select ok(not has_table_privilege('authenticated', 'public.message_log', 'insert
 -- ------------------------------------------------------------------ wa.me message with placeholders
 update public.message_templates set message_text =
   'Hi {customer name} ({customer label}), {job number} for {workspace} at {branch trade name} {branch phone} '
-  || 'on {date} {time}. Staff {staff name}. Due {amount due}. Track {tracking link}'
+  || 'on {date} {time}. Staff {staff name}. Due {amount due}.'
 where id = (select id from tpl where workspace_id = :ws_iv and when_used = 'job_received');
 
 create temp table r1 as select pg_temp.door(:a_reception, 'open_template', jsonb_build_object(
@@ -90,12 +90,12 @@ create temp table r1 as select pg_temp.door(:a_reception, 'open_template', jsonb
   'template_id', (select id from tpl where workspace_id = :ws_iv and when_used = 'job_received'))) as v;
 
 select is((select v ->> 'text' from r1),
-  format('Hi Asha Message (Patient), %s for Injection visit at %s %s on 05 Dec 2026 10 to 11 AM. Staff %s. Due . Track {tracking link}',
+  format('Hi Asha Message (Patient), %s for Injection visit at %s %s on 05 Dec 2026 10 to 11 AM. Staff %s. Due .',
          (select job_number from public.jobs where id = (select id from t where name = 'iv')),
          (select trade_name from public.branches where id = :a_branch_parent),
          (select phone from public.branches where id = :a_branch_parent),
          (select full_name from public.staff_profiles where id = :a_reception)),
-  'every placeholder is filled from the job; the tracking link is left for the server to fill');
+  'every placeholder is filled from the job');
 select is((select v -> 'empty' from r1), '["amount due"]'::jsonb, 'empty placeholders are listed so the screen can warn');
 select is((select v ->> 'number' from r1),
   regexp_replace((select phone_country_code from public.tenant_settings where tenant_id = :tenant_a), '[^0-9]', '', 'g') || '9811100851',
@@ -180,8 +180,8 @@ select is((select count(*)::int from public.rating_links
 select ok((select expires_at between now() + interval '6 days 23 hours' and now() + interval '7 days 1 minute'
            from public.rating_links where token_hash = extensions.digest((select v ->> 'rating_token' from l1), 'sha256')),
   'the link is valid for 7 days');
-select is((select kind from public.message_log where job_id = (select id from t where name = 'iv') order by created_at desc, id limit 1),
-  'template', 'sanity: the earlier template message is in the log');
+select ok((select count(*) from public.message_log where job_id = (select id from t where name = 'iv') and kind = 'template') >= 1,
+  'sanity: the earlier template message is in the log');
 select is((select count(*)::int from public.message_log where job_id = (select id from t where name = 'iv') and kind = 'rating_link'),
   1, 'sending the rating link is logged');
 
@@ -190,7 +190,8 @@ create temp table l2 as select pg_temp.door(:a_reception, 'open_template', jsonb
   'job_id', (select id from t where name = 'iv'),
   'template_id', (select id from tpl where workspace_id = :ws_iv and when_used = 'completed_rating'))) as v;
 select ok((select v ->> 'rating_token' from l2) is not null, 'the Completed template button also makes a fresh link');
-select is(public.rating_page((select v ->> 'rating_token' from l1)) ->> 'state', 'not_found', 'the replaced link no longer opens');
+select is(public.rating_page((select v ->> 'rating_token' from l1)) ->> 'state', 'replaced',
+  'the replaced link no longer opens, and says a newer one was sent');
 
 -- The public page: only the branch's trade name, the job date and the kind of star rows.
 create temp table p1 as select public.rating_page((select v ->> 'rating_token' from l2)) as v;

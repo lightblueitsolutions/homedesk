@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { t } from "@/core/i18n";
 import { serverKeyClient } from "@/core/auth/supabase";
-import { isLinkCode, type WorkspaceType } from "@/modules/messaging/model";
+import { isLinkCode, rateStateKey, type WorkspaceType } from "@/modules/messaging/model";
 import { RatingForm } from "@/modules/messaging/components/RatingForm";
 import "@/modules/messaging/components/messaging.css";
 
@@ -48,15 +48,7 @@ export default async function RatingPage({ params }: { params: Promise<{ code: s
             workspaceType={page.workspace_type}
           />
         ) : (
-          <p role="status">
-            {t(
-              page.state === "used"
-                ? "messaging.rate.used"
-                : page.state === "expired"
-                  ? "messaging.rate.expired"
-                  : "messaging.rate.notFound",
-            )}
-          </p>
+          <p role="status">{t(rateStateKey(page.state))}</p>
         )}
         <p className="msg-rate__foot">
           <Image src="/brand/homedesk-mark.svg" alt="" width={16} height={16} />{" "}
