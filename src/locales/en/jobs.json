@@ -241,7 +241,7 @@
     "cancelName": "Reason",
     "cancelTextRequired": "Explanation required",
     "cancelActive": "In use",
-    "cancelSave": "Save",
+    "cancelSave": "Save reason",
     "cancelNew": "New reason"
   },
   "errors": {
