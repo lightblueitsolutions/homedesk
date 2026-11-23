@@ -340,17 +340,19 @@ $$;
 create trigger sms_log_guard before update on public.sms_log
   for each row execute function app.tg_sms_log_guard();
 
--- A one-time code: only its try count (up, never down), its check time (once) and its SMS change.
+-- A one-time code: only its try count (up, never down), its check time and use time (each once) and
+-- its SMS change.
 create or replace function app.tg_sms_otps_guard() returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if (to_jsonb(new) - array['tries', 'verified_at', 'sms_log_id', 'updated_at'])
-       is distinct from (to_jsonb(old) - array['tries', 'verified_at', 'sms_log_id', 'updated_at']) then
+  if (to_jsonb(new) - array['tries', 'verified_at', 'consumed_at', 'sms_log_id', 'updated_at'])
+       is distinct from (to_jsonb(old) - array['tries', 'verified_at', 'consumed_at', 'sms_log_id', 'updated_at']) then
     raise exception 'A one-time code cannot change.' using errcode = '42501';
   end if;
   if new.tries < old.tries or (old.verified_at is not null and new.verified_at is distinct from old.verified_at)
+     or (old.consumed_at is not null and new.consumed_at is distinct from old.consumed_at)
      or (old.sms_log_id is not null and new.sms_log_id is distinct from old.sms_log_id) then
     raise exception 'A one-time code cannot change.' using errcode = '42501';
   end if;

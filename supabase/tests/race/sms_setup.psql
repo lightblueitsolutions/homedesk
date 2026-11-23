@@ -1,0 +1,10 @@
+-- Setup for the SMS two-connection race checks (scripts/db-race-test.mjs, review S5 of PR 57).
+-- Included at the end of earnings_setup.psql, so the fixtures are already loaded (each company has
+-- 49 SMS credits and the points code text). It COMMITS: run it only on a throwaway database.
+
+-- Company B is brought down to its last credit for the "two messages at the last credit" race.
+insert into public.sms_credit_entries (tenant_id, entry_kind, credits, corrects_entry_id, note, platform_user_id, request_key)
+select :tenant_b, 'correction_minus', s.balance_credits - 1,
+       (select e.id from public.sms_credit_entries e where e.tenant_id = :tenant_b and e.entry_kind = 'top_up' limit 1),
+       'Race check: leave one credit', '5a000000-0000-4000-8000-000000000001', gen_random_uuid()
+from public.sms_settings s where s.tenant_id = :tenant_b;

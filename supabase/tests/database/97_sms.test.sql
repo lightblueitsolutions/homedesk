@@ -9,7 +9,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(71);
+select plan(102);
 
 -- 'ok', or the rule key (HINT), else the error code.
 create function pg_temp.try(p_sql text) returns text
@@ -155,32 +155,90 @@ select ok((select position((select c from code1) in o.code_hash) = 0 and o.code_
            where o.id = (select (d ->> 'otp_id')::uuid from o1)), 'only a one-way hash of the code is stored');
 select is((select body_shown ~ '[0-9]{6}' from public.sms_log where id = (select (d ->> 'sms_log_id')::uuid from o1)), false,
           'the stored message hides the code');
-select is(app.sms_otp_check(:tenant_a, (select (d ->> 'otp_id')::uuid from o1), 'points_redeem', '000000x'), 'wrong',
-          'a wrong code is refused');
-select is(app.sms_otp_check(:tenant_a, (select (d ->> 'otp_id')::uuid from o1), 'booking', (select c from code1)), 'not_found',
+-- Checking is the server's own call (public.sms_otp_verify); using is the step's door
+-- (app.sms_otp_consume). pg_temp.new_tx clears the "verified in this transaction" mark, as a new
+-- transaction would.
+create function pg_temp.new_tx() returns void language sql as $$ select set_config('app.otp_verified_in_tx', '', true) $$;
+\set otp1 '(select (d ->> ''otp_id'')::uuid from o1)'
+select is(public.sms_otp_verify(:tenant_a, :otp1, 'points_redeem', '000000x'), 'wrong', 'a wrong code is refused');
+select is((select tries::int from public.sms_otps where id = :otp1), 1, 'and the try is counted');
+select is(public.sms_otp_verify(:tenant_a, :otp1, 'booking', (select c from code1)), 'not_found',
           'a code works only for its purpose');
-select is(app.sms_otp_check(:tenant_b, (select (d ->> 'otp_id')::uuid from o1), 'points_redeem', (select c from code1)), 'not_found',
+select is(public.sms_otp_verify(:tenant_b, :otp1, 'points_redeem', (select c from code1)), 'not_found',
           'a code works only for its company');
-select is(app.sms_otp_check(:tenant_a, (select (d ->> 'otp_id')::uuid from o1), 'points_redeem', (select c from code1)), 'ok',
-          'the right code is accepted');
-select is(app.sms_otp_check(:tenant_a, (select (d ->> 'otp_id')::uuid from o1), 'points_redeem', (select c from code1)), 'used',
-          'a code works once');
+select pg_temp.new_tx();
+select is(pg_temp.try(format($$ select app.sms_otp_consume(%L, %L, 'points_redeem') $$, :tenant_a, :otp1)), 'otp_not_verified',
+          'a code cannot be used before the server checked it');
+select is(public.sms_otp_verify(:tenant_a, :otp1, 'points_redeem', (select c from code1)), 'ok', 'the right code is accepted');
+select is(public.sms_otp_verify(:tenant_a, :otp1, 'points_redeem', (select c from code1)), 'ok',
+          'checking it again before use answers ok again (a retried screen)');
+select is(pg_temp.try(format($$ select app.sms_otp_consume(%L, %L, 'points_redeem') $$, :tenant_a, :otp1)), 'otp_verify_separately',
+          'checking and using in the same transaction is refused, so a door can never undo a try');
+select pg_temp.new_tx();
+select is(pg_temp.try(format($$ select app.sms_otp_consume(%L, %L, 'booking') $$, :tenant_a, :otp1)), 'otp_not_found',
+          'a checked code is used only for its purpose');
+select is(pg_temp.try(format($$ select app.sms_otp_consume(%L, %L, 'points_redeem') $$, :tenant_a, :otp1)), 'ok',
+          'a checked code is used by the step''s door');
+select is(pg_temp.try(format($$ select app.sms_otp_consume(%L, %L, 'points_redeem') $$, :tenant_a, :otp1)), 'otp_used',
+          'a code is used once');
+select is(public.sms_otp_verify(:tenant_a, :otp1, 'points_redeem', (select c from code1)), 'used',
+          'and checking a used code says so');
+select pg_temp.new_tx();
 select is(pg_temp.try(format($$ select app.sms_otp_start(%L, 'points_redeem', '9123456789', gen_random_uuid()) $$, :tenant_a)),
           'otp_wait', 'a second code for the same number within 30 seconds is refused');
+select is(pg_temp.try(format($$ select app.sms_otp_start(%L, 'points_redeem', '+91 91234 56780', gen_random_uuid()) $$, :tenant_a)),
+          'ok', 'a number typed with the country code and spaces is accepted');
+
+-- A code made for one customer or job works only for that customer or job (review S3 of PR 57).
+create temp table o3 as
+  select app.sms_otp_start(:tenant_a, 'points_redeem', '9444444444', gen_random_uuid(),
+                           null, (select id from public.jobs where tenant_id = :tenant_a order by created_at limit 1),
+                           (select id from public.customers where tenant_id = :tenant_a order by created_at limit 1)) as d;
+create temp table j3 as select (d ->> 'otp_id')::uuid as otp, (select job_id from public.sms_otps where id = (d ->> 'otp_id')::uuid) as job,
+  (select customer_id from public.sms_otps where id = (d ->> 'otp_id')::uuid) as cust,
+  substring(d ->> 'text' from '([0-9]{6})') as code from o3;
+select is(public.sms_otp_verify(:tenant_a, (select otp from j3), 'points_redeem', (select code from j3),
+          (select id from public.customers where tenant_id = :tenant_a and id <> (select cust from j3) limit 1), (select job from j3)),
+          'not_found', 'the right code for another customer is refused');
+select is((select tries::int from public.sms_otps where id = (select otp from j3)), 0, 'without spending a try');
+select is(public.sms_otp_verify(:tenant_a, (select otp from j3), 'points_redeem', (select code from j3), (select cust from j3), null),
+          'not_found', 'and for no job when it was made for a job');
+select is(public.sms_otp_verify(:tenant_a, (select otp from j3), 'points_redeem', (select code from j3), (select cust from j3), (select job from j3)),
+          'ok', 'the right customer and job are accepted');
+select pg_temp.new_tx();
+select is(pg_temp.try(format($$ select app.sms_otp_consume(%L, %L, 'points_redeem', %L, %L) $$, :tenant_a, (select otp from j3),
+          (select id from public.customers where tenant_id = :tenant_a and id <> (select cust from j3) limit 1), (select job from j3))),
+          'otp_not_found', 'a checked code cannot be used for another customer');
+select is(pg_temp.try(format($$ select app.sms_otp_consume(%L, %L, 'points_redeem', %L, %L) $$, :tenant_a, (select otp from j3),
+          (select cust from j3), (select job from j3))), 'ok', 'and is used for its own');
+
+-- A failed door does not undo a try: the try is committed by the server's own call before the door
+-- runs. Here a door that raises after using the code is rolled back to a savepoint; the try count and
+-- the check stay. (The two-connection run in scripts/db-race-test.mjs proves it with real commits.)
+create temp table o4 as select app.sms_otp_start(:tenant_a, 'points_redeem', '9555555555', gen_random_uuid()) as d;
+select is(public.sms_otp_verify(:tenant_a, (select (d ->> 'otp_id')::uuid from o4), 'points_redeem', '000000'), 'wrong', 'a wrong try');
+savepoint door;
+select pg_temp.new_tx();
+select is(pg_temp.try(format($$ select app.sms_otp_consume(%L, %L, 'points_redeem') $$, :tenant_a, (select (d ->> 'otp_id')::uuid from o4))),
+          'otp_not_verified', 'the door is refused');
+rollback to savepoint door;
+select is((select tries::int from public.sms_otps where id = (select (d ->> 'otp_id')::uuid from o4)), 1,
+          'and the try is still counted after the door is undone');
 
 -- Five wrong tries.
 create temp table o2 as select app.sms_otp_start(:tenant_a, 'points_redeem', '9111111111', gen_random_uuid()) as d;
-select app.sms_otp_check(:tenant_a, (select (d ->> 'otp_id')::uuid from o2), 'points_redeem', '999999') from generate_series(1, 4);
-select is(app.sms_otp_check(:tenant_a, (select (d ->> 'otp_id')::uuid from o2), 'points_redeem', '999999'), 'too_many_tries',
+select public.sms_otp_verify(:tenant_a, (select (d ->> 'otp_id')::uuid from o2), 'points_redeem', '999999') from generate_series(1, 4);
+select is(public.sms_otp_verify(:tenant_a, (select (d ->> 'otp_id')::uuid from o2), 'points_redeem', '999999'), 'too_many_tries',
           'the fifth wrong try ends the code');
-select is(app.sms_otp_check(:tenant_a, (select (d ->> 'otp_id')::uuid from o2), 'points_redeem',
+select is(public.sms_otp_verify(:tenant_a, (select (d ->> 'otp_id')::uuid from o2), 'points_redeem',
           substring((select d ->> 'text' from o2) from '([0-9]{6})')), 'too_many_tries', 'even the right code is refused after that');
+select is((select tries::int from public.sms_otps where id = (select (d ->> 'otp_id')::uuid from o2)), 5, 'tries stop at 5');
 
 -- An expired code (written directly with times in the past).
 insert into public.sms_otps (tenant_id, purpose, mobile, code_hash, expires_at, request_key, created_at)
 values (:tenant_a, 'points_redeem', '919222222222', extensions.crypt('123456', extensions.gen_salt('bf', 4)), now() - interval '1 minute',
         'cccc0000-0000-4000-8000-000000000001', now() - interval '11 minutes');
-select is(app.sms_otp_check(:tenant_a, (select id from public.sms_otps where request_key = 'cccc0000-0000-4000-8000-000000000001'),
+select is(public.sms_otp_verify(:tenant_a, (select id from public.sms_otps where request_key = 'cccc0000-0000-4000-8000-000000000001'),
           'points_redeem', '123456'), 'expired', 'a code older than 10 minutes is refused');
 
 -- Three codes in 15 minutes is the limit.
@@ -206,7 +264,7 @@ select is(pg_temp.platform(:sa_session, 'top_up', jsonb_build_object('tenant_id'
           'request_key', 'dddd0000-0000-4000-8000-000000000001')), 'ok', 'a top-up of tenant A');
 select is(pg_temp.platform(:sa_session, 'top_up', jsonb_build_object('tenant_id', :tenant_a, 'credits', 1000, 'note', 'Paid by bank',
           'request_key', 'dddd0000-0000-4000-8000-000000000001')), 'ok', 'a double click is accepted');
-select is(pg_temp.balance(:tenant_a), 1046, 'but adds the credits once (46 left after the two codes above, plus 1,000)');
+select is(pg_temp.balance(:tenant_a), 1043, 'but adds the credits once (43 left after the five codes above, plus 1,000)');
 select is((select actor_kind || ':' || host(ip_address) || ':' || (new_values ->> 'note') from public.activity_log
            where tenant_id = :tenant_a and action = 'messaging.sms_credits.created'
              and new_values ->> 'request_key' = 'dddd0000-0000-4000-8000-000000000001'), 'super_admin:198.51.100.60:[hidden]',
@@ -218,6 +276,36 @@ select is(pg_temp.platform(:sa_session, 'add_template', jsonb_build_object('even
           'body', 'HomeDesk points code {#var#}. Do not share it.')), 'ok', 'the super admin adds a new registered text');
 select is((select count(*)::int from public.sms_templates where event_key = 'otp_points_redeem' and is_active), 1,
           'one active text per event: the old one is switched off');
+
+-- ---------------------------------------------------------------------------
+-- A company in a country the gateway does not serve (review S2 of PR 57)
+-- ---------------------------------------------------------------------------
+
+update public.tenant_settings set phone_country_code = '+971' where tenant_id = :tenant_b;
+select is(app.sms_can_send(:tenant_b, 'otp_points_redeem'), false, 'a company outside India cannot send SMS');
+select is(pg_temp.try(format($$ select pg_temp.queue(%L) $$, :tenant_b)), 'sms_country_unsupported',
+          'and its messages are refused, never sent to an Indian number');
+update public.tenant_settings set phone_country_code = '+91' where tenant_id = :tenant_b;
+select is(pg_temp.try(format($$ select app.sms_queue(%L, 'otp_points_redeem', '971501234567', array['1'], gen_random_uuid()) $$, :tenant_b)),
+          'sms_mobile_invalid', 'a foreign number is refused for an Indian company');
+
+-- ---------------------------------------------------------------------------
+-- A message whose gateway answer never came (review S4 of PR 57)
+-- ---------------------------------------------------------------------------
+
+-- In one test transaction the clock does not move, so the sweep is asked for anything queued before
+-- now. First the messages the tests above left queued are swept.
+select ok(app.sms_sweep_stuck(interval '-1 second') > 0, 'messages left queued by the tests above are swept');
+create temp table bal_b as select pg_temp.balance(:tenant_b) as b;
+create temp table stuck as select pg_temp.queue(:tenant_b) as d;
+select is(pg_temp.balance(:tenant_b), (select b - 1 from bal_b), 'a queued message takes its credit');
+select is(app.sms_sweep_stuck(), 0, 'a message queued just now is left alone');
+select is(app.sms_sweep_stuck(interval '-1 second'), 1, 'a message with no answer is swept');
+select is((select status || ':' || failure_code from public.sms_log where id = (select (d ->> 'sms_log_id')::uuid from stuck)),
+          'failed:no_answer', 'it is marked failed, no answer');
+select is(pg_temp.balance(:tenant_b), (select b from bal_b), 'and its credit comes back');
+select is(app.sms_sweep_stuck(interval '-1 second'), 0, 'a swept message is not swept again');
+select ok(exists (select 1 from cron.job where jobname = 'homedesk-sms-sweep'), 'the sweep runs every 10 minutes');
 
 -- ---------------------------------------------------------------------------
 -- Staff: "can SMS be sent?" and rights
@@ -234,6 +322,10 @@ select is(pg_temp.try($$ select public.sms_record_result(gen_random_uuid(), true
           'staff cannot record a gateway answer');
 select is(pg_temp.try($$ select public.platform_sms_action(gen_random_uuid(), null, 'top_up', '{}') $$), '42501',
           'staff cannot call the super admin door');
+select is(pg_temp.try($$ select public.sms_otp_verify(app.current_tenant_id(), gen_random_uuid(), 'points_redeem', '123456') $$), '42501',
+          'staff cannot check a code directly');
+select is(pg_temp.try($$ select app.sms_otp_consume(app.current_tenant_id(), gen_random_uuid(), 'points_redeem') $$), '42501',
+          'or use one');
 reset role;
 
 select * from finish();

@@ -1788,6 +1788,7 @@ Question: How should the left menu be organised so a basic user finds things ("o
 Decision: The menu now has six plain groups in a fixed order, the day's work first: Daily work (Home, New entry, Workspace home, Daily job sheet, Field work), Leads (My leads, Follow-up list, All leads), the customer word of the tenant, e.g. Patients (Directory, Ratings, Import), Money (Receive cash, Desk statement, Day-end close, Cash overview, Pay Later), Earnings and pay (My earnings, Incentive lines, Settle incentives, Driver payouts, Payment profiles) and Reports and history (Dashboard, Activity log, Recycle bin). The old "Workspace", "Jobs", "Field" and "Company" groups are gone; nothing was removed, only regrouped. Every row has its own icon (no icon repeats). Settings stays one button at the foot (DL-800). A role sees only the rows it may open (DL-801), so a field person sees about six rows. A menu longer than 12 rows gets a "Jump to" filter box at the top. The right row is lit on every page, including Settle incentives (which shares its page with Incentive lines). The layout lives in src/core/nav/rail.ts, so modules keep registering screens as before; a new module's screen keeps its own group, placed before Reports and history. The pending lead alert now sits just under the top bar, so on a phone it no longer covers the menu button.
 Decided by: Ibrahim (chat, 23 Nov: side menu not proper); grouping, names and icons from the builder
 Tier: B (screen only) · Affects: left menu, pending lead alert position · Supersedes: none
+
 ## DL-900 · 23 Nov 2026
 
 Question: Who creates the Phase 3 tables?
@@ -1976,3 +1977,37 @@ Question: What stops a double click making two complaints?
 Decision: Every save carries a one-time request key. The same key a second time returns the first complaint instead of making another.
 Decided by: Builder
 Tier: B · Affects: complaints · Supersedes: none
+## DL-973 · 23 Nov 2026
+
+Question: How is a one-time code checked so that a failed action cannot undo a wrong try (review B1 and S3 of PR 57)?
+Decision: Two calls. The server checks the typed code in its own call (public.sms_otp_verify), which saves the try for good and marks a right code as checked. Only then does the step's action use it (app.sms_otp_consume), once, and only for the same customer or job the code was sent for. Checking and using in one transaction is refused. A code sent for one customer is refused for another without spending a try.
+Decided by: Builder (independent review of PR 57)
+Tier: C · Affects: SMS codes, steps 3, 9 and 14 · Supersedes: none
+
+## DL-974 · 23 Nov 2026
+
+Question: Which country code does an SMS number get (review S2 of PR 57)?
+Decision: The company's own phone country code, never a fixed 91. The gateway (MSG91 with Light Blue's registered sender) serves India only, so a company with another country code cannot send SMS at all, and "can SMS be sent" says no. A number is accepted as 10 digits starting 6 to 9, with or without the country code or a leading 0.
+Decided by: Builder (independent review of PR 57; project rule: never hard-code a company's details)
+Tier: C · Affects: SMS · Supersedes: DL-926
+
+## DL-975 · 23 Nov 2026
+
+Question: What happens to a message whose gateway answer never arrives (review S4 of PR 57)?
+Decision: Every 10 minutes, a message still waiting after 15 minutes is marked failed ("no answer") and its credits come back. The server also tries recording the gateway's answer a second time before giving up.
+Decided by: Builder
+Tier: C · Affects: SMS credits · Supersedes: none
+
+## DL-976 · 23 Nov 2026
+
+Question: When may a screen offer an SMS, and what may it receive (review S6 and S7 of PR 57)?
+Decision: A screen offers SMS only when the database says yes AND the gateway keys are set on the server; until then every feature uses its fallback. After a step's action queues an SMS, the server sends it and passes on a copy of the answer without the number, the text and the registered text id, so a code never reaches a browser.
+Decided by: Builder
+Tier: C · Affects: SMS, steps 3, 9 and 14 · Supersedes: none
+
+## DL-977 · 23 Nov 2026
+
+Question: Who reads promoters and free delivery rights (review N3 of PR 57)?
+Decision: Promoters (outside people's names and mobiles): only staff who may read loyalty. Free delivery rights: staff who see every customer, and those who manage free delivery; field staff limited to their own customers no longer read them for the whole company.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
