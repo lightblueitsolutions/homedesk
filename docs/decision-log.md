@@ -449,3 +449,45 @@ Question: Follow-ups from the PR 9 re-review (R1 to R4): what do re-dispatch, th
 Decision: (1) With "Only the assigned field person" on, a job at or after its Dispatched stage cannot be handed to an external driver alone, because that would leave nobody on it and let anyone complete it (DL-075). Hand it to another field person instead; before Dispatched it is allowed. (2) The duplicate warning still shows when the earlier job is one the person cannot open, but without its number or link ("It belongs to a job you cannot open"). (3) The duplicate check is locked per company and customer for the length of the save, so two identical saves at the same moment cannot both pass. (4) Setting the mobile on a trip job changes the customer only on the trip's jobs that are not cancelled; a cancelled job keeps its history as it was.
 Decided by: The lead (review follow-up, 23 Nov 2026); refines DL-075 and DL-076
 Tier: C · Affects: jobs, dispatch, first entry · Supersedes: none
+
+## DL-130 · 23 Nov 2026
+
+Question: How do customer messages, the message log and rating links work (Phase 1 sections 11.1 and 11.2)?
+Decision: Each message button on a job shows the filled-in message first; "Open WhatsApp" then opens wa.me with the customer's number and the text, in a new tab. HomeDesk logs "Message opened: template, by, time" when the message is prepared, because it cannot know whether it was sent; the message text itself is not stored (it holds customer details; the template name is enough). The log can never be changed or deleted. "Send rating link" (and the "Completed with rating link" template) makes a one-time link for a Completed job: a random 32-character code, of which only a hash is kept, valid 7 days, one submission; sending a new one replaces the older unused link; a job that is already rated gets no new link; the company switch "Send rating requests" turns it off. The rating page shows only the branch's trade name, the job date and the star rows (Product and Driver for a product delivery; Service quality for a service), plus an optional comment and "Sent with HomeDesk". Ratings can never be changed or deleted, one per job. A 1 or 2 star row alerts the branch's managers, or the Owner when the branch has none (assumption 01-8). The future WhatsApp Business API fields stay empty and hidden (core tables already hold them).
+Decided by: Phase 1 sections 11.1 to 11.2, assumptions 01-8 and 01-9; mechanics from the builder
+Tier: C · Affects: jobs, customers, ratings · Supersedes: none
+
+## DL-131 · 23 Nov 2026
+
+Question: What does each message placeholder become?
+Decision: {customer name}, {job number}, {workspace}, {branch trade name}, {branch phone} and {google review link} come from the job, its customer and its branch; {customer label} is the company's word for a customer (for example "Patient"). {date} and {time} are the date and time window the customer asked for (the job's requested date, and its typed time window, blank when none). {staff name} is the assigned staff member, or the person sending when nobody is assigned. {driver name}, {driver phone} and {vehicle number} come from the staff driver and vehicle, or the external driver. {amount due} stays blank until the money module (P1-M4) replaces one placeholder function (app.message_amount_due). {tracking link} is filled only with this site's own tracking page link handed over by the field module (P1-M3, PR 11), and {rating link} only by a new rating link. Before WhatsApp opens, the screen lists any part that came out blank, so staff can fix it or send anyway.
+Decided by: Phase 1 section 5.7 (the list); meanings of {date}, {time} and {staff name} from the builder
+Tier: B · Affects: message templates, jobs · Supersedes: none
+
+## DL-132 · 23 Nov 2026
+
+Question: Who may message a job's customer, and who sets a branch's Google review link?
+Decision: Section 7.4 says "any staff on the job". Built as: the Owner; desk staff of the job's branch who see customers in full and the job queue (with the default roles: Branch Manager, Receptionist, Cashier, Verifier); and people on the job itself (entered it, assigned, accompanying or driving) when the company's "Share customer contact with field staff" switch is on. With that switch off, field staff cannot open a message, because the wa.me link carries the customer's number. A job with no customer mobile yet cannot be messaged. The Google review prompt opens only after a rating that earns it (5 stars by default; "Any rating" when the Owner chooses) and only when the branch has a Google review link; the Owner, or that branch's manager, sets the link (it must start with https://).
+Decided by: Phase 1 sections 4.6, 7.4 and 11.3; scope from the builder
+Tier: C · Affects: permissions, jobs, branches · Supersedes: none
+
+## DL-133 · 23 Nov 2026
+
+Question: How do web push notifications work without exposing data or spending money?
+Decision: A push carries no content. It only wakes the device; HomeDesk's page script on the device then asks HomeDesk, with the person's own sign-in, for their newest notification and shows it. So no customer or job detail passes through the browser makers' push services. The site's push keys (VAPID) live only in Vercel's settings; until they exist nothing is sent and My profile says push is not set up (the same rule as email, DL-029; steps in docs/push-setup.md, free, no account needed). Each person switches push on per device in My profile; on iPhone the hint says "Add to Home Screen" first. A browser belongs to whoever switched it on last, so a shared browser never shows another person's alerts. Pushes go out for the "Bell + push" events of Phase 1 (account locked, verification needed, job assigned or dispatched, cancel requested, job cancelled, cash overdue, external driver cash above limit) plus pending leads (requirement 5) and low ratings; "New job in queue" stays bell-only. Each notification is pushed once, within 24 hours. Sending: every open HomeDesk screen checks the bell every 20 seconds, and after answering, the server sends that company's due pushes, so pushes reach phones within seconds while anyone is working. A scheduled run (/api/cron/push, CRON_SECRET) catches the rest; Vercel's free plan allows only daily schedules, so a frequent schedule (database schedule or a paid plan) is a pre-pilot item.
+Decided by: Phase 1 section 11.4 and Ibrahim's requirement 5; mechanics from the builder
+Tier: C · Affects: notifications, push devices, privacy · Supersedes: none
+
+## DL-134 · 23 Nov 2026
+
+Question: What does "View ratings: per tenant rating visibility setting" (section 4.6) mean in practice?
+Decision: The company setting has two choices. "By role" (default): roles with the "View ratings" permission (Branch Manager by default) see ratings of the branches they can see. "Named people": only the people the Owner switches on in Settings, Messages and ratings, see them. The Owner always sees ratings. Others see that a job was rated, not the stars. The database enforces this on every read.
+Decided by: Phase 1 section 4.6 and the core tenant setting (rating_visibility); mechanics from the builder
+Tier: C · Affects: permissions, ratings · Supersedes: none
+
+## DL-135 · 23 Nov 2026
+
+Question: How is staff told that a pending lead is waiting (Ibrahim's requirement 5)?
+Decision: Three ways, all from the one notification the jobs module already makes for each new pending lead (DL-070): the bell's unread count; a prominent alert across the top of every HomeDesk screen ("Pending lead waiting: PD-000123. Call the customer and confirm.", Open or Dismiss), except the workspace home, which already shows its own alert above the board; and a push on every device where the person switched push on. No repeated reminders while a lead stays pending: no document asks for them, so none were invented. Ask Ibrahim if he wants them.
+Decided by: Ibrahim (requirement 5); mechanics from the builder
+Tier: B · Affects: bell, workspace home, push · Supersedes: none

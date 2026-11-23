@@ -1,5 +1,16 @@
 # Change log
 
+## P1-M5 Messaging and notifications (in progress)
+
+Added
+
+- Customer messages on every job: a button per message template, the message filled in from the job and shown first, then "Open WhatsApp" (wa.me). Every opening is logged on the job. Waiting for Tier C approval (TC-P1M5-01 to 04).
+- Rating links after Completed (valid 7 days, one use) and the customer's rating page: branch trade name and job date only, big star buttons, "Sent with HomeDesk". A 1 or 2 star rating alerts the branch manager; a 5-star rating shows staff the Google review prompt.
+- Bell in the top bar with the unread count and the last 50 notifications; a large alert on every screen when a pending lead is waiting (Ibrahim's requirement 5).
+- Push notifications per device (My profile), with no content inside the push. Nothing is sent until the push keys are added (docs/push-setup.md).
+- Settings, Messages and ratings: rating requests on or off, when the Google prompt shows, who sees ratings, and each branch's Google review link. A Ratings list for the people allowed to see them.
+- Database checks: 87 messaging tests, including two-company separation of every new table.
+
 ## P1-M3 Jobs (in progress)
 
 Added

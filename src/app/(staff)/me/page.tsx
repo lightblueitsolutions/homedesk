@@ -3,6 +3,7 @@ import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
 import { requireStaff } from "@/core/auth/access";
 import { ProfilePasswordForm } from "@/modules/access/ui/ProfilePasswordForm";
+import { PushToggle } from "@/modules/messaging/components/PushToggle";
 import "@/modules/access/ui/auth.css";
 
 export const metadata: Metadata = {
@@ -33,6 +34,9 @@ export default async function MyProfilePage() {
             </div>
           ))}
         </dl>
+      </Card>
+      <Card title={t("messaging.push.title")}>
+        <PushToggle />
       </Card>
       {me.mayChangeOwnPassword ? (
         <Card title={t("access.profile.passwordTitle")} subtitle={t("access.profile.passwordHint")}>

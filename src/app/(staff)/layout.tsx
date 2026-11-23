@@ -4,6 +4,7 @@ import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
+import { NotificationBell } from "@/modules/messaging/components/NotificationBell";
 import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
       labelVars={customerLabelVars(label)}
       account={
         <>
+          <NotificationBell />
           <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
           <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
         </>

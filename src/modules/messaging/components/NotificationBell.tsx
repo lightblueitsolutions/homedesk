@@ -1,0 +1,182 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Bell } from "lucide-react";
+import { Button } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { ALERT_EVENTS, agoKey, bellText, safeLinkPath, type BellItem } from "../model";
+import "./messaging.css";
+
+/** How often an open screen asks for new notifications (and lets the server send due pushes). */
+export const BELL_POLL_MS = 20_000;
+
+/**
+ * The bell in the top bar (Phase 1 section 11.4): unread count, the last 50 notifications, tap
+ * opens the record. A new pending lead also shows a prominent alert at the top of every screen
+ * until opened or dismissed (Ibrahim's requirement 5).
+ */
+export function NotificationBell() {
+  const router = useRouter();
+  // The workspace home shows its own pending lead alert above the board (PR 9); no second one.
+  const onHome = usePathname() === "/jobs";
+  const [items, setItems] = useState<BellItem[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [alert, setAlert] = useState<BellItem | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const seen = useRef<Set<string> | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/notifications", { cache: "no-store" });
+      if (!res.ok) return;
+      const body = (await res.json()) as { items: BellItem[]; unread: number };
+      setItems(body.items);
+      setUnread(body.unread);
+      setNow(Date.now());
+      // Any unread pending lead not alerted yet (on the first load: every unread one) shows the alert.
+      const fresh = body.items.find(
+        (i) => !i.read_at && ALERT_EVENTS.has(i.event_key) && !seen.current?.has(i.id),
+      );
+      if (fresh) setAlert(fresh);
+      seen.current = new Set(body.items.map((i) => i.id));
+    } catch {
+      // Offline: try again at the next tick.
+    }
+  }, []);
+
+  useEffect(() => {
+    const first = window.setTimeout(() => void load(), 0);
+    const timer = window.setInterval(() => void load(), BELL_POLL_MS);
+    const onFocus = () => void load();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [load]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onClick = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [open]);
+
+  const markRead = async (body: { ids: string[] } | { all: true }) => {
+    try {
+      await fetch("/api/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      // The next load shows the true state.
+    }
+  };
+
+  const openItem = async (item: BellItem) => {
+    setOpen(false);
+    if (alert?.id === item.id) setAlert(null);
+    if (!item.read_at) {
+      setItems((list) =>
+        list.map((i) => (i.id === item.id ? { ...i, read_at: new Date().toISOString() } : i)),
+      );
+      setUnread((n) => Math.max(0, n - 1));
+      await markRead({ ids: [item.id] });
+    }
+    const link = safeLinkPath(item.link_path);
+    if (link) router.push(link);
+  };
+
+  const label =
+    unread > 0 ? t("messaging.bell.openCount", { count: unread }) : t("messaging.bell.open");
+
+  return (
+    <div className="msg-bell" ref={box}>
+      <button
+        type="button"
+        className="msg-bell__button"
+        aria-label={label}
+        title={label}
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <Bell size={20} aria-hidden="true" />
+        {unread > 0 ? (
+          <span className="msg-bell__count" aria-hidden="true">
+            {unread > 99 ? "99+" : unread}
+          </span>
+        ) : null}
+      </button>
+      {open ? (
+        <div className="msg-bell__panel" role="dialog" aria-label={t("messaging.bell.title")}>
+          <div className="msg-bell__head">
+            <h2>{t("messaging.bell.title")}</h2>
+            {unread > 0 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setItems((list) =>
+                    list.map((i) => ({ ...i, read_at: i.read_at ?? new Date().toISOString() })),
+                  );
+                  setUnread(0);
+                  setAlert(null);
+                  void markRead({ all: true });
+                }}
+              >
+                {t("messaging.bell.markAll")}
+              </Button>
+            ) : null}
+          </div>
+          {items.length === 0 ? (
+            <p className="msg-bell__empty">{t("messaging.bell.empty")}</p>
+          ) : (
+            <ul className="msg-bell__list">
+              {items.map((item) => {
+                const { key, vars } = bellText(item);
+                const ago = agoKey(item.created_at, now);
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="msg-bell__item"
+                      data-unread={item.read_at ? "false" : "true"}
+                      onClick={() => void openItem(item)}
+                    >
+                      <span>{t(key, vars)}</span>
+                      <span className="msg-bell__time">{t(ago.key, { n: ago.n })}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      ) : null}
+      {alert && !onHome ? (
+        <div className="msg-alert" role="alert">
+          <p>{t(bellText(alert).key, bellText(alert).vars)}</p>
+          <Button variant="primary" onClick={() => void openItem(alert)}>
+            {t("messaging.bell.alertOpen")}
+          </Button>
+          <Button variant="ghost" onClick={() => setAlert(null)}>
+            {t("messaging.bell.alertDismiss")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

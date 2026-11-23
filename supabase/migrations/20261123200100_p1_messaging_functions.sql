@@ -251,6 +251,8 @@ begin
   insert into public.message_log (tenant_id, job_id, branch_id, kind, template_id, when_used, template_name, created_by)
   values (v_job.tenant_id, v_job.id, v_job.branch_id, 'rating_link', v_tpl.id, 'completed_rating', v_tpl.name, app.current_staff_id());
   return v_fill || jsonb_build_object('number', app.msg_whatsapp_number(v_job), 'rating_token', v_token,
+                                      'customer_name', coalesce((select c.name from public.customers c
+                                                                 where c.tenant_id = v_job.tenant_id and c.id = v_job.customer_id), ''),
                                       'trade_name', (select b.trade_name from public.branches b
                                                      where b.tenant_id = v_job.tenant_id and b.id = v_job.branch_id));
 end;

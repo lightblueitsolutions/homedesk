@@ -6,6 +6,9 @@ import { userClient } from "@/core/auth/supabase";
 import { isUuid } from "@/modules/jobs/model";
 import { loadSettings, loadSheet } from "@/modules/jobs/server/data";
 import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
+import { loadPanel } from "@/modules/messaging/server/data";
+import { MessagesPanel } from "@/modules/messaging/components/MessagesPanel";
+import { openGoogleReview, openTemplate, sendRatingLink } from "@/modules/messaging/server/actions";
 import {
   cancelJob,
   confirmLead,
@@ -35,31 +38,45 @@ export default async function JobSheetPage({
   const { created } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings] = await Promise.all([loadSheet(db, id), loadSettings(db, me.tenantId)]);
+  const [sheet, settings, messages] = await Promise.all([
+    loadSheet(db, id),
+    loadSettings(db, me.tenantId),
+    loadPanel(db, id),
+  ]);
   if (!sheet) notFound();
   return (
-    <JobSheetScreen
-      sheet={sheet}
-      serverTime={new Date().toISOString()}
-      timeZone={settings.timeZone}
-      created={Math.min(10, Math.max(0, Number(created) || 0))}
-      can={{
-        move: can(me, "jobs.move_stage"),
-        cancel: can(me, "jobs.cancel"),
-        approveCancel: can(me, "jobs.approve_cancellation"),
-        verify: can(me, "jobs.approve_verification"),
-      }}
-      actions={{
-        confirm: confirmLead,
-        move: moveStage,
-        cancel: cancelJob,
-        decideCancel: decideCancellation,
-        decideVerification,
-        setMobile: setJobMobile,
-        setValue: setCustomValue,
-        upload: uploadJobFile,
-        fileLink,
-      }}
-    />
+    <div className="app-stack">
+      <JobSheetScreen
+        sheet={sheet}
+        serverTime={new Date().toISOString()}
+        timeZone={settings.timeZone}
+        created={Math.min(10, Math.max(0, Number(created) || 0))}
+        can={{
+          move: can(me, "jobs.move_stage"),
+          cancel: can(me, "jobs.cancel"),
+          approveCancel: can(me, "jobs.approve_cancellation"),
+          verify: can(me, "jobs.approve_verification"),
+        }}
+        actions={{
+          confirm: confirmLead,
+          move: moveStage,
+          cancel: cancelJob,
+          decideCancel: decideCancellation,
+          decideVerification,
+          setMobile: setJobMobile,
+          setValue: setCustomValue,
+          upload: uploadJobFile,
+          fileLink,
+        }}
+      />
+      {messages ? (
+        <MessagesPanel
+          jobId={id}
+          panel={messages}
+          timeZone={settings.timeZone}
+          actions={{ openTemplate, sendRatingLink, openGoogleReview }}
+        />
+      ) : null}
+    </div>
   );
 }

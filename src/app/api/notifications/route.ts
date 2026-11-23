@@ -1,0 +1,53 @@
+import { after } from "next/server";
+import { getAccess } from "@/core/auth/access";
+import { readRequest, reply, isUuid } from "@/core/auth/route";
+import { userClient } from "@/core/auth/supabase";
+import { deliverDuePushes } from "@/modules/messaging/server/push";
+
+// The bell (Phase 1 section 11.4): the person's last 50 notifications and the unread count, read
+// as the person (row level security: their own only). Each open HomeDesk screen asks every 20
+// seconds; after answering, the server also sends this company's pushes that are due, so a pending
+// lead reaches phones within seconds while anyone is working (DL-133).
+export async function GET() {
+  const me = await getAccess();
+  if (!me || me.kind !== "staff") return reply({ error: "signed_out" }, 401);
+  const db = await userClient();
+  const [list, unread] = await Promise.all([
+    db
+      .from("notifications")
+      .select("id, event_key, params, link_path, created_at, read_at")
+      .order("created_at", { ascending: false })
+      .limit(50),
+    db.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+  ]);
+  if (list.error) return reply({ error: "unavailable" }, 503);
+  const tenantId = me.tenantId;
+  after(async () => {
+    await deliverDuePushes(tenantId);
+  });
+  return reply({ items: list.data ?? [], unread: unread.count ?? 0 });
+}
+
+// Marks notifications read: the given ones, or all. Only the read time can change, and only on
+// the person's own notifications (column right, row level security and a guard in the database).
+export async function POST(request: Request) {
+  const r = await readRequest(request);
+  if (!r.ok) return r.response;
+  const me = await getAccess();
+  if (!me || me.kind !== "staff") return reply({ error: "signed_out" }, 401);
+  const db = await userClient();
+  const now = new Date().toISOString();
+  if (r.body.all === true) {
+    const { error } = await db.from("notifications").update({ read_at: now }).is("read_at", null);
+    return error ? reply({ error: "unavailable" }, 503) : reply({ ok: true });
+  }
+  const ids = r.body.ids;
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 50 || !ids.every(isUuid))
+    return reply({ error: "bad_request" }, 400);
+  const { error } = await db
+    .from("notifications")
+    .update({ read_at: now })
+    .in("id", ids)
+    .is("read_at", null);
+  return error ? reply({ error: "unavailable" }, 503) : reply({ ok: true });
+}
