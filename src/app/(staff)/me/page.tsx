@@ -2,16 +2,23 @@ import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
 import { requireStaff } from "@/core/auth/access";
+import { userClient } from "@/core/auth/supabase";
 import { ProfilePasswordForm } from "@/modules/access/ui/ProfilePasswordForm";
+import { loadHistorySwitches } from "@/modules/field/server/data";
+import { HistorySwitch } from "@/modules/field/components/HistorySwitch";
 import "@/modules/access/ui/auth.css";
 
 export const metadata: Metadata = {
   title: `${t("access.profile.title")} · ${t("shell.product.name")}`,
 };
 
-/** My profile: who I am signed in as, and (only when my company allows it) my own password. */
+/**
+ * My profile: who I am signed in as, my own location-history agreement (DL-086), and (only when
+ * my company allows it) my own password.
+ */
 export default async function MyProfilePage() {
   const me = await requireStaff();
+  const location = await loadHistorySwitches(await userClient(), me.tenantId, me.staffId);
   const facts: [string, string][] = [
     [t("access.profile.name"), me.fullName],
     [t("access.profile.username"), me.username],
@@ -33,6 +40,17 @@ export default async function MyProfilePage() {
             </div>
           ))}
         </dl>
+      </Card>
+      <Card
+        title={t("field.history.consentTitle")}
+        subtitle={location.companyKeeps ? undefined : t("field.history.consentCompanyOff")}
+      >
+        <HistorySwitch
+          kind="consent"
+          initial={location.myConsent}
+          label={t("field.history.consentLabel")}
+          hint={t("field.history.consentHint")}
+        />
       </Card>
       {me.mayChangeOwnPassword ? (
         <Card title={t("access.profile.passwordTitle")} subtitle={t("access.profile.passwordHint")}>

@@ -11,6 +11,7 @@ import {
   mainAction,
   mapsUrl,
   shouldSendPoint,
+  SEND_STILL_MS,
   telUrl,
   trackingMessage,
   whatsappUrl,
@@ -425,44 +426,57 @@ type Sharing = "off" | "on" | "denied";
 function useLocationSharing(jobId: string, active: boolean, onStopped: () => void): Sharing {
   const [state, setState] = useState<Sharing>("off");
   const last = useRef<{ latitude: number; longitude: number; at: number } | null>(null);
+  const fix = useRef<{ latitude: number; longitude: number; accuracy: number } | null>(null);
   const sending = useRef(false);
   useEffect(() => {
     if (!active || typeof navigator === "undefined" || !navigator.geolocation) return;
     let stopped = false;
-    const watch = navigator.geolocation.watchPosition(
-      async (pos) => {
+    let watch = 0;
+    let timer = 0;
+    const stop = () => {
+      stopped = true;
+      navigator.geolocation.clearWatch(watch);
+      window.clearInterval(timer);
+    };
+    // Sends the latest fix when it is due: 20 seconds after moving, 60 seconds when still.
+    const trySend = async () => {
+      const f = fix.current;
+      if (!f || stopped || sending.current) return;
+      const next = { latitude: f.latitude, longitude: f.longitude, at: Date.now() };
+      if (!shouldSendPoint(last.current, next)) return;
+      sending.current = true;
+      const r = await postField<{ stored: number }>("location", {
+        latitude: next.latitude,
+        longitude: next.longitude,
+        accuracy_m: Math.round(f.accuracy),
+        recorded_at: new Date(next.at).toISOString(),
+      });
+      sending.current = false;
+      if (r.ok) {
+        last.current = next;
+        if (r.data.stored === 0 && !stopped) {
+          stop();
+          setState("off");
+          onStopped();
+        }
+      }
+    };
+    watch = navigator.geolocation.watchPosition(
+      (pos) => {
         setState("on");
-        const next = {
+        fix.current = {
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
-          at: Date.now(),
+          accuracy: pos.coords.accuracy,
         };
-        if (sending.current || !shouldSendPoint(last.current, next)) return;
-        sending.current = true;
-        const r = await postField<{ stored: number }>("location", {
-          latitude: next.latitude,
-          longitude: next.longitude,
-          accuracy_m: Math.round(pos.coords.accuracy),
-          recorded_at: new Date(pos.timestamp || Date.now()).toISOString(),
-        });
-        sending.current = false;
-        if (r.ok) {
-          last.current = next;
-          if (r.data.stored === 0 && !stopped) {
-            stopped = true;
-            navigator.geolocation.clearWatch(watch);
-            setState("off");
-            onStopped();
-          }
-        }
+        void trySend();
       },
       (err) => setState(err.code === err.PERMISSION_DENIED ? "denied" : "off"),
       { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000 },
     );
-    return () => {
-      stopped = true;
-      navigator.geolocation.clearWatch(watch);
-    };
+    // Phones often stop reporting while standing still: the last fix is sent again every minute.
+    timer = window.setInterval(() => void trySend(), SEND_STILL_MS);
+    return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId, active]);
   return state;

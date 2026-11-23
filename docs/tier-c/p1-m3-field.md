@@ -1,7 +1,9 @@
 # P1-M3 Tier C review cards: field and tracking
 
 Draft cards from the field thread, for the lead's P1-M3 review pack. Pull request: draft, built on the jobs pull request (#9). Not merged.
-Decisions: DL-080 to DL-085. Tests: 2,653 database tests (86 of them for field and tracking) and 183 unit and screen tests, all passing locally; browser width checks run in CI.
+Decisions: DL-080 to DL-088. Tests: 2,701 database tests (134 of them for field and tracking, 48 added after the independent review) and 184 unit and screen tests, all passing locally; browser width checks run in CI.
+
+After the independent review (reviews/p1-m3-pr11-field-review.md): B1 one live order per driver, 12-hour links and "last seen" (TC-P1M3-09, 11); B2 fast location reads with a 600,000-row speed test (TC-P1M3-08); S1 the vehicle clash checked on every dispatch path (TC-P1M3-12); S2 the desk sees only the latest point (TC-P1M3-08); S3 the consent and company switches, deleting history at once (TC-P1M3-09, DL-086).
 
 ```
 TC-P1M3-08  ·  Location, tracking links and map counts: tables and who can see them
@@ -21,14 +23,17 @@ What could go wrong
 - Someone with database read access rebuilds a live tracking link.
 How we guard against it
 - Row level security on every table, tested with two companies.
-- A field person sees only their own points; the desk only its branches,
-  and only with Dispatch or as branch manager.
+- A field person sees only their own points. Desk staff with Dispatch see
+  only the latest point of open jobs in their branches; only the person,
+  the Owner and branch managers see a route history.
+- Reads stay fast: with 600,000 location rows each screen's read is
+  tested to finish in under half a second (about 0.1 s measured).
 - Links are stored as SHA-256 fingerprints; the column is not even
   readable by signed-in users.
 
 Tested
-86 database tests, plus the shared separation and catalogue tests for
-every new table.
+134 database tests, plus the shared separation and catalogue tests for
+every new table, and the 600,000-row speed test.
 
 Can it be undone?
 Yes, before real data exists. Afterwards tables are only added to.
@@ -45,7 +50,9 @@ Area: Field, privacy
 What changes
 While a job is in progress, the phone of the person being tracked (the
 driver, or else the assigned staff) sends its location every 20 seconds
-when moving and every 60 seconds when still. Nothing is sent before Start
+when moving and every 60 seconds when still. A person is tracked on one
+order at a time: the one they started last. Nothing is stored for an order
+in progress for more than 12 hours. Nothing is sent before Start
 or after Complete. The phone tells the person when location is shared and
 when it is blocked. Only the latest point is kept, unless the company keeps
 history and that person consented. Coordinates never go into the activity
@@ -60,20 +67,24 @@ How we guard against it
   started job in progress; the phone stops sharing when the job ends.
 - Phone time is checked against the server clock; points under 8 seconds
   apart are skipped.
-- History needs both the company switch and personal consent.
+- History needs both the company switch and personal consent. Each person
+  has a "Keep my location history" switch on My profile; the Owner has the
+  company switch under Settings, Location history.
 
 Tested
 Database tests for: no point before Start, the wrong person refused, the
-throttle, latest only versus history with consent, and no coordinates in
-the activity log.
+throttle, latest only versus history with consent, one live order per
+driver, the 12-hour limit, the switches (Owner only for the company one),
+deletion at once with its log line, and no coordinates in the activity log.
 
 Can it be undone?
-Yes. Switching history off stops it at once; points are removed by the
-30-day clean-up (TC-P1M3-10).
+Yes. Switching either history switch off stops history and deletes the
+kept route at once (DL-086); latest points go with the 30-day clean-up
+(TC-P1M3-10).
 
 Recommendation
-Approve. Withdrawing consent stops new history at once; history already
-kept goes with the 30-day clean-up (DL-083, to confirm with Ibrahim).
+Approve. Deleting kept history at once on withdrawal is the safer choice
+(DL-086, to confirm with Ibrahim).
 ```
 
 ```
@@ -82,7 +93,7 @@ Phase list item: Phase 1, item 12
 Area: Database schedule, retention
 
 What changes
-Every night at 02:15 a database schedule deletes every location row older
+Every night at 02:15 UTC (07:45 in India) a database schedule deletes every location row older
 than 30 days, the latest point included, and logs per company how many
 rows it removed. It also clears the record of wrong tracking link attempts
 older than a day.
@@ -113,9 +124,12 @@ Area: Public page, security
 What changes
 Desk or field staff send the customer a WhatsApp message with a link. The
 page shows the branch trade name, "Tracking by HomeDesk", the delivery
-address, the driver's latest point on a map and, only when the company
+address, the driver's latest point on a map (or "Last seen" with its time
+when the point is more than 10 minutes old) and, only when the company
 shares contacts, the driver's name, phone and vehicle number. Sending
-again makes a new link and switches the old one off. Once the order is
+again makes a new link and switches the old one off. A link works for 12
+hours. When the driver has several orders, only the one started last is
+live; the others see how many stops come first. Once the order is
 completed or cancelled the page shows only that and the branch name.
 
 What could go wrong
@@ -123,15 +137,18 @@ What could go wrong
 - An old link keeps showing a person's location.
 - The page shows more than the customer should see.
 How we guard against it
-- Links are 32 random characters; 30 wrong tries in 15 minutes block that
-  address. Pages are not indexed by search engines and send no referrer.
+- Links are 32 random characters and expire after 12 hours; 30 wrong
+  tries in 15 minutes block that address (IPv6 counted per /64; visits
+  with no address are never put in one shared bucket). Pages are not indexed by search engines and send no referrer.
 - No location after completion or cancellation, or for a replaced link.
 - Before the driver starts, the page shows only how many other jobs come
   first, not where the driver is.
 
 Tested
-Database tests for each state, the old link switched off, external driver
-refused, the contact sharing switch and the attempt limit.
+Database tests for each state, the old link switched off, link expiry,
+one live order per driver, "last seen", external driver refused, the
+contact sharing switch, every message placeholder filled and the attempt
+limit.
 
 Can it be undone?
 Yes. A link can be switched off by sending a new one; the page can be
@@ -159,13 +176,17 @@ What could go wrong
 - Someone completes a job they were not on.
 - A job is marked done without the proof the company asks for.
 How we guard against it
-- The clash is checked in the database; the reason is required and logged.
+- The clash is checked by the database on every way a vehicle is set (the
+  panel and the jobs actions alike), with the vehicle locked so two desks
+  cannot send it at the same moment; the reason is required and logged.
+- Only active drivers of the job's branch can be chosen, also checked by
+  the database (DL-088).
 - Completion goes through the jobs module's stage rules (DL-012).
 - Completion is refused until the proof is there.
 
 Tested
-Database tests for the clash, the reason, the notification, Start by the
-team only, the completion rule and the proof note saved on completion;
+Database tests for the clash (on the jobs actions too), the reason, the
+notification, drivers of the branch only, Start by the team only, the completion rule and the proof note saved on completion;
 the proof check itself is in the jobs tests.
 
 Can it be undone?

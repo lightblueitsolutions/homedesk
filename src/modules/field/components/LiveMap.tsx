@@ -94,7 +94,11 @@ export function LiveMap({
         [start?.latitude ?? 20.59, start?.longitude ?? 78.96],
         start ? 14 : 4,
       );
-      L.tileLayer(TILES, { maxZoom: 19, attribution: t("field.map.attribution") }).addTo(s.map);
+      L.tileLayer(TILES, {
+        maxZoom: 19,
+        attribution: t("field.map.attribution"),
+        referrerPolicy: "origin",
+      }).addTo(s.map);
       placeMarkers(L, s.map, s.markers, d, dest);
     });
     return () => {

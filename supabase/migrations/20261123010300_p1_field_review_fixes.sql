@@ -251,6 +251,28 @@ create trigger jobs_field_vehicle_clash before update of vehicle_id on public.jo
   for each row when (new.vehicle_id is not null and new.vehicle_id is distinct from old.vehicle_id)
   execute function app.tg_field_vehicle_clash();
 
+-- N7: a driver must be active staff of the job's branch, on every dispatch path. The trigger name
+-- sorts before the vehicle clash check, so a wrong driver is reported first.
+create or replace function app.tg_field_driver_branch() returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (select 1 from public.staff_branches sb
+                 where sb.tenant_id = new.tenant_id and sb.staff_id = new.driver_staff_id
+                   and sb.branch_id = new.branch_id and sb.is_active) then
+    perform app.jobs_fail('driver_required', 'Choose a driver who works at this branch.');
+  end if;
+  return new;
+end;
+$$;
+revoke all on function app.tg_field_driver_branch() from public, anon, authenticated;
+
+create trigger jobs_field_driver_branch before update of driver_staff_id on public.jobs
+  for each row when (new.driver_staff_id is not null and new.driver_staff_id is distinct from old.driver_staff_id)
+  execute function app.tg_field_driver_branch();
+
 -- The field dispatch action now only passes the reason; the trigger does the check.
 create or replace function app.field_dispatch(p_job_id uuid, p_dispatch jsonb, p_clash_reason text, p_move boolean)
 returns jsonb

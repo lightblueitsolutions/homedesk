@@ -122,6 +122,7 @@
     "vehicle": "Vehicle {number}",
     "callDriver": "Call",
     "updated": "Location updated {time}",
+    "lastSeen": "Last seen {time}. The driver's location has not updated for a while.",
     "waitingPoint": "Waiting for the first location update.",
     "order": "Order {number}",
     "from": "From",
@@ -164,5 +165,20 @@
     "value_invalid": "Check what you typed.",
     "vehicle_clash": "This vehicle is already out on another job. Give a reason to send it anyway.",
     "verification_required": "This job must pass Verification first."
+  },
+  "history": {
+    "consentTitle": "Location history",
+    "consentLabel": "Keep my location history",
+    "consentHint": "While you are on an order, HomeDesk always shares your live location with the customer and your managers. Turn this on to also keep your route for up to 30 days. Turning it off deletes your saved route straight away.",
+    "consentCompanyOff": "Your company does not keep location history, so only your latest location is ever saved.",
+    "saved": "Saved.",
+    "failed": "That did not save. Check your connection and try again.",
+    "notAllowed": "Only the Owner can change this.",
+    "settingsTitle": "Location",
+    "settingsNav": "Location history",
+    "keepLabel": "Keep staff location history",
+    "keepHint": "When on, HomeDesk keeps the route of each person who also agrees on their own profile, for up to 30 days. When off, only each person's latest location is kept. Turning this off deletes all saved routes straight away.",
+    "ownerOnly": "Only the Owner can change this setting.",
+    "navGroup": "Location"
   }
 }

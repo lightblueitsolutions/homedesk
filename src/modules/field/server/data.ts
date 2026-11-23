@@ -63,3 +63,29 @@ export async function signFiles(
   for (const row of data ?? []) if (row.path && row.signedUrl) out[row.path] = row.signedUrl;
   return out;
 }
+
+/** The two location-history switches: the company's and this person's own agreement (DL-086). */
+export async function loadHistorySwitches(
+  db: SupabaseClient,
+  tenantId: string,
+  staffId: string,
+): Promise<{ companyKeeps: boolean; myConsent: boolean }> {
+  const [company, mine] = await Promise.all([
+    db
+      .from("tenant_settings")
+      .select("is_location_history_kept")
+      .eq("tenant_id", tenantId)
+      .maybeSingle(),
+    db
+      .from("staff_profiles")
+      .select("has_location_history_consent")
+      .eq("id", staffId)
+      .maybeSingle(),
+  ]);
+  return {
+    companyKeeps: Boolean(
+      (company.data as Record<string, unknown> | null)?.is_location_history_kept,
+    ),
+    myConsent: Boolean((mine.data as Record<string, unknown> | null)?.has_location_history_consent),
+  };
+}

@@ -126,7 +126,13 @@ export interface TrackingData {
   job_number?: string;
   address?: string | null;
   destination?: { latitude: number; longitude: number } | null;
-  point?: { latitude: number; longitude: number; recorded_at: string } | null;
+  point?: {
+    latitude: number;
+    longitude: number;
+    recorded_at: string;
+    /** True when the latest point is more than 10 minutes old: shown as "last seen". */
+    is_stale?: boolean;
+  } | null;
   others?: number;
   driver?: { name: string; phone: string | null; vehicle_number: string | null } | null;
 }

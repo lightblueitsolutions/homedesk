@@ -265,6 +265,16 @@ select ok(not exists (
                     and sb.branch_id = (select branch_id from public.jobs where id = (select v from t where k = 'c')::uuid) and sb.is_active)),
   'the dispatch panel offers only drivers of the job''s branch');
 
+-- the jobs door also refuses a driver who is not active staff of the job's branch (database check)
+savepoint n7;
+update public.staff_branches set is_active = false
+where staff_id = :a_field2 and branch_id = (select branch_id from public.jobs where id = (select v from t where k = 'c')::uuid);
+select is(pg_temp.door(:a_reception, 'set_job_dispatch', jsonb_build_object('job_id', (select v from t where k = 'c'),
+  'dispatch', jsonb_build_object('assigned_staff_id', :a_field1, 'transport_option_id', pg_temp.transport('vehicle'),
+                                 'vehicle_id', :van, 'driver_staff_id', :a_field2, 'clash_reason', 'Second van is in service'))),
+  'driver_required', 'a driver from another branch is refused on every dispatch path');
+rollback to savepoint n7;
+
 -- ---------------------------------------------------------------- N8 placeholders
 update public.message_templates set message_text = 'Hi {customer name}, {customer label} {job number}: {driver name} {driver phone} {vehicle number} {date} {time} {tracking link}'
 where tenant_id = :tenant_a and when_used = 'dispatched_tracking';

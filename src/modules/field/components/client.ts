@@ -6,7 +6,14 @@ export type PostResult<T> = { ok: true; data: T } | { ok: false; error: FieldErr
 
 /** Sends one field action to the server. A dropped connection is reported, never thrown. */
 export async function postField<T = Record<string, unknown>>(
-  action: "dispatch" | "start" | "complete" | "tracking_link" | "location",
+  action:
+    | "dispatch"
+    | "start"
+    | "complete"
+    | "tracking_link"
+    | "location"
+    | "consent"
+    | "history_setting",
   body: Record<string, unknown>,
 ): Promise<PostResult<T>> {
   if (typeof navigator !== "undefined" && navigator.onLine === false)

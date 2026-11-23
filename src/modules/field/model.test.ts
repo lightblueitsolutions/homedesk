@@ -166,6 +166,12 @@ describe("what the server accepts from a screen", () => {
     expect(fieldPayload("location", { latitude: 95, longitude: 1 })).toBeNull();
     expect(fieldPayload("location", { latitude: "x", longitude: 1 })).toBeNull();
   });
+  it("history switches: a real on or off only, no job id", () => {
+    expect(fieldPayload("consent", { on: false })).toEqual({ consent: false });
+    expect(fieldPayload("consent", { on: "no" })).toBeNull();
+    expect(fieldPayload("history_setting", { on: true })).toEqual({ keep: true });
+    expect(fieldPayload("history_setting", {})).toBeNull();
+  });
   it("job actions need a job id", () => {
     expect(fieldPayload("start", { jobId: "nope" })).toBeNull();
     expect(fieldPayload("start", { jobId: id })).toEqual({ job_id: id });

@@ -458,9 +458,9 @@ Tier: C · Affects: location points · Supersedes: none
 ## DL-083 · 22 Nov 2026
 
 Question: How long is location kept?
-Decision: Every location row, the latest point included, is deleted 30 days after it was recorded, by a database schedule at 02:15 each night. The clean-up logs one line per company with how many rows were removed (no coordinates). This is location data, not a business record, so deleting it is allowed. Withdrawing consent stops new history at once; history already kept is removed by the 30-day clean-up, not at the moment of withdrawal (to confirm with Ibrahim).
+Decision: Every location row, the latest point included, is deleted 30 days after it was recorded, by a database schedule at 02:15 UTC each night (07:45 in India). The clean-up logs one line per company with how many rows were removed (no coordinates). This is location data, not a business record, so deleting it is allowed. What happens to kept history when consent is withdrawn is now DL-086.
 Decided by: Builder, from Phase 1 section 8.2 (30-day history) and the minimisation rule
-Tier: C · Affects: location points, database schedule · Supersedes: none
+Tier: C · Affects: location points, database schedule · Supersedes: none (its withdrawal part is superseded by DL-086)
 
 ## DL-084 · 22 Nov 2026
 
@@ -475,3 +475,24 @@ Question: Which map is used and how is its use counted (assumption 11)?
 Decision: Leaflet (an open map library) with OpenStreetMap tiles by default; the tile address is a server setting so a paid or self-hosted provider can be swapped in without a code change. Map loads are counted per company per day in map_usage, by kind: the customer tracking page and the desk's dispatch map. Before real customers, the lead should confirm OpenStreetMap's tile usage policy suits production traffic or set a provider.
 Decided by: Assumption 11; mechanics from the builder
 Tier: B · Affects: maps, usage counts · Supersedes: none
+
+## DL-086 · 23 Nov 2026
+
+Question: What happens to kept location history when a person withdraws consent, or the company stops keeping history?
+Decision: It is deleted at once. Turning off "Keep my location history" on My profile deletes that person's saved route (every point except the latest one of each job); turning off "Keep staff location history" on Settings, Location history (Owner only) deletes the saved routes of everyone in the company. Each deletion logs one line with the reason and how many rows went (no coordinates). The latest point of a job is kept, because the desk and the customer need it while the order is open, and it goes with the 30-day clean-up. This is the safer reading of consent; the earlier "keep until the 30-day clean-up" is withdrawn (to confirm with Ibrahim).
+Decided by: Builder, after the independent review of PR 11 (S3), the safer option under the minimisation rule
+Tier: C · Affects: location points, My profile, settings · Supersedes: DL-083 (withdrawal part)
+
+## DL-087 · 23 Nov 2026
+
+Question: What does the customer see when the driver has several orders at once, or the phone stops sending?
+Decision: A driver or field person is tracked on one order at a time: the open order they started most recently. Only that order's customer sees the live point; the customers of the driver's other started orders see "on the way soon" with the number of stops before theirs. A point older than 10 minutes is shown as "Last seen" with its time and no live pin. An order in progress for more than 12 hours stops sharing location and its page says tracking is not available. Each tracking link works for 12 hours from when it was sent; after that the page says the link was not found, and the desk can send a new one.
+Decided by: Builder, after the independent review of PR 11 (B1), from Phase 1 section 8.3 and the minimisation rule
+Tier: C · Affects: tracking page, location points, tracking links · Supersedes: none
+
+## DL-088 · 23 Nov 2026
+
+Question: Who may tap Start on a field job, and may a job be started without being dispatched?
+Decision: The assigned staff, the accompanying team and the driver may all tap Start, because any of them may be the one standing at the door. A job may be started straight from its first stage without dispatch, for walk-in or same-street visits; the vehicle clash check still runs whenever a vehicle is set on the job, on every path. Drivers offered in the Dispatch panel are only active staff of the job's branch, and the database refuses any other driver on every dispatch path.
+Decided by: Builder, after the independent review of PR 11 (N6, N7), from Phase 1 sections 7.6 and 8.1 (to confirm with Ibrahim)
+Tier: B · Affects: field screens, dispatch · Supersedes: none

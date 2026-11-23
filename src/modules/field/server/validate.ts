@@ -4,13 +4,16 @@ import { isUuid } from "../model";
 // database checks every rule again (Playbook 10.2, 10.4).
 
 type Body = Record<string, unknown>;
-export type FieldActionName = "dispatch" | "start" | "complete" | "tracking_link" | "location";
+export type FieldActionName =
+  "dispatch" | "start" | "complete" | "tracking_link" | "location" | "consent" | "history_setting";
 export const FIELD_ACTIONS: readonly FieldActionName[] = [
   "dispatch",
   "start",
   "complete",
   "tracking_link",
   "location",
+  "consent",
+  "history_setting",
 ];
 
 const optUuid = (v: unknown) => v === undefined || v === null || v === "" || isUuid(v);
@@ -42,6 +45,8 @@ export function fieldPayload(action: FieldActionName, b: Body): Record<string, u
       recorded_at: at,
     };
   }
+  if (action === "consent") return typeof b.on === "boolean" ? { consent: b.on } : null;
+  if (action === "history_setting") return typeof b.on === "boolean" ? { keep: b.on } : null;
   if (!isUuid(b.jobId)) return null;
   if (action === "start" || action === "tracking_link") return { job_id: b.jobId };
   if (action === "complete") {

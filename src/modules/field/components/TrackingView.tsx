@@ -31,6 +31,7 @@ export function TrackingView({ code, initial }: { code: string; initial: Trackin
     return () => window.clearInterval(id);
   }, [code, live]);
 
+  const stale = data.point?.is_stale === true;
   const updated = data.point?.recorded_at
     ? new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(
         new Date(data.point.recorded_at),
@@ -81,14 +82,16 @@ export function TrackingView({ code, initial }: { code: string; initial: Trackin
           <>
             <h1 className="field-title">{t("field.tracking.liveTitle")}</h1>
             <LiveMap
-              driver={data.point ?? null}
+              driver={stale ? null : (data.point ?? null)}
               destination={data.destination ?? null}
               label={t("field.tracking.mapLabel")}
             />
             <p className="field-hint" aria-live="polite">
-              {updated
-                ? t("field.tracking.updated", { time: updated })
-                : t("field.tracking.waitingPoint")}
+              {updated && stale
+                ? t("field.tracking.lastSeen", { time: updated })
+                : updated
+                  ? t("field.tracking.updated", { time: updated })
+                  : t("field.tracking.waitingPoint")}
             </p>
           </>
         ) : null}
