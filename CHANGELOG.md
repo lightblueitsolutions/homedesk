@@ -1,5 +1,16 @@
 # Change log
 
+## P4-M1 Platform core (Phase 4 steps 1 and 2)
+
+Added
+
+- Plans (Core, Growth, Full) and which modules each includes; prices and branches included are "Not set" until Ibrahim sets them (DL-1501 to DL-1503).
+- Every company has a subscription (plan, cycle, allowed branches, paid until, state, Appointments add-on), module overrides, an append-only state history, append-only subscription payments with full reversals, and append-only SMS prices. Existing companies are on the Full plan, Active, so nothing changes for them (DL-1504 to DL-1507).
+- Two platform roles: Super admin and Support. Support sees everything the Super admin sees and can change nothing (DL-1500, DL-1508, DL-1509).
+- Platform console: a company list with plan, state, branches used of allowed, paid until, SMS credits, map loads this month and filters (DL-1515); each company page with subscription, modules, payments, state history, SMS price and a read-only summary of its data (DL-1510); Plans; Platform users with add, set-up links, role change, switch off and on (DL-1511 to DL-1513).
+- Fixed: the Super admin's staff account buttons on a company page were blocked before reaching the server (DL-1514).
+- Waiting for Tier C approval: TC-P4M1-01 to TC-P4M1-08.
+
 ## P3-M4 Announcements (Phase 3 step 13)
 
 Added

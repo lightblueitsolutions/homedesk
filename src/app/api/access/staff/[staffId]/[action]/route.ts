@@ -1,4 +1,4 @@
-import { can, getAccess, type Access } from "@/core/auth/access";
+import { can, getAccess, isSuperAdmin, type Access } from "@/core/auth/access";
 import { isUuid, reply, readRequest, str } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient } from "@/core/auth/supabase";
@@ -29,7 +29,8 @@ const ACTIONS = {
 } as const;
 
 function isOwnerOrSuper(a: Access): boolean {
-  return a.kind === "platform" || a.isOwner;
+  // Platform side: the Super admin only (Support is view only); the database checks again.
+  return isSuperAdmin(a) || (a.kind === "staff" && a.isOwner);
 }
 
 export async function POST(

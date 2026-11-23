@@ -2068,3 +2068,122 @@ Question: Who may switch the incentive calculator on or off? (Review S3: the che
 Decision: The Owner only, like the other company switches (Pay Later, location history). Anyone with "Manage incentive rules" still sees the setting and can preview every plan, but the switch is greyed for them with "Only the Owner can change this."
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
+
+## DL-1500 · 23 Nov 2026
+
+Question: How are the two platform roles (Super admin, Support) stored?
+Decision: The existing platform_admins list gains a role (super_admin or support), who added the person and when they were switched off. A platform user is never deleted: switching off sets the date, ends their sessions and cancels open set-up links. app.is_super_admin() now means "active and Super admin"; app.is_platform_support() and app.is_platform_user() are added beside it.
+Decided by: Builder (Phase 4 section 3.2)
+Tier: C (TC-P4M1-05) · Affects: platform, sign-in · Supersedes: none
+
+## DL-1501 · 23 Nov 2026
+
+Question: Which modules exist for plans, and which can never be switched off?
+Decision: Twelve module keys: tenants, access, customers, jobs, recurring orders, field, money, loyalty, earnings, messaging, leads, insights. Eight are always on (tenants, access, customers, jobs, field, money, earnings, messaging); the database refuses an override that switches one of them off. Appointments stay a separate add-on on the subscription, not a module.
+Decided by: Builder (Phase 4 section 6.1; assumption 04-1)
+Tier: C (TC-P4M1-01) · Affects: platform, module switch layer (step 3) · Supersedes: none
+
+## DL-1502 · 23 Nov 2026
+
+Question: Which modules does each plan include?
+Decision: Core: everything except recurring orders, loyalty, leads and full insights (the Today board and daily job sheet stay, as part of Jobs, assumption 04-1). Growth and Full: every module. Plans are named Core, Growth and Full; a plan key never changes once made.
+Decided by: Builder (Phase 4 section 6.1)
+Tier: C (TC-P4M1-01) · Affects: platform · Supersedes: none
+
+## DL-1503 · 23 Nov 2026
+
+Question: What are the plan prices, branches included and extra branch prices?
+Decision: Not set. The columns exist and are empty; every screen shows "Not set". Waiting for Ibrahim. No placeholder number is stored, so nothing can be charged by mistake.
+Decided by: Waiting for Ibrahim
+Tier: C (TC-P4M1-01) · Affects: platform, plans · Supersedes: none
+
+## DL-1504 · 23 Nov 2026
+
+Question: What subscription does a company that already exists (or is made before onboarding arrives) get?
+Decision: The Full plan, monthly, status Active, "paid until" not set, allowed branches equal to its active branches (at least 1), and one "from plan" override row per module. It is made automatically with the company's settings. Nothing changes for Demo Healthcare.
+Decided by: Builder (keeps today's companies working exactly as before; onboarding in step 4 will choose the plan)
+Tier: C (TC-P4M1-02) · Affects: platform, every tenant · Supersedes: none
+
+## DL-1505 · 23 Nov 2026
+
+Question: How are subscription payments recorded and corrected?
+Decision: Append-only. A payment cannot be edited or deleted; a mistake is corrected with a reversal of the full amount that points at the payment, at most one per payment, of the same company. Each entry keeps method, reference, period covered, note, who recorded it and a request key so a double tap records it once. Amounts are in rupees (platform currency INR).
+Decided by: Builder (Build Brief money rules)
+Tier: C (TC-P4M1-03) · Affects: platform, money · Supersedes: none
+
+## DL-1506 · 23 Nov 2026
+
+Question: How is the history of a company's state kept?
+Decision: Every change of a subscription's state writes a row to tenant_status_history (append-only) with the old and new state, the reason and who (a person or the system). Removed is final: the database refuses any change away from it.
+Decided by: Builder (Phase 4 section 7)
+Tier: C (TC-P4M1-02) · Affects: platform · Supersedes: none
+
+## DL-1507 · 23 Nov 2026
+
+Question: How is the SMS price per company stored, and what is the platform default?
+Decision: Both are append-only lists (newest wins): sms_price per company and sms_price_defaults for the platform. The platform default is not set: waiting for Ibrahim. A company with no own price shows "Uses the default".
+Decided by: Builder; price waiting for Ibrahim
+Tier: C (TC-P4M1-03) · Affects: platform, SMS · Supersedes: none
+
+## DL-1508 · 23 Nov 2026
+
+Question: How does Support see the same tenant data as the Super admin without being able to change it?
+Decision: For every read rule that lets the Super admin read a table, a twin read-only rule is made for Support (app.p4_mirror_support_reads(), 124 rules). Support gets no write rule, no server door accepts Support, and the screens hide every button. Any later migration that adds a table with a Super admin read rule must call app.p4_mirror_support_reads() again (the separation test fails otherwise).
+Decided by: Builder (Phase 4 section 3.2)
+Tier: C (TC-P4M1-04, TC-P4M1-06) · Affects: every table, platform · Supersedes: none
+
+## DL-1509 · 23 Nov 2026
+
+Question: May Support download or export anything?
+Decision: No. No platform screen offers a download today; the SMS credit top-up, credit corrections, company settings and staff account actions are hidden for Support and refused by the server and the database. The platform SMS texts screen is Super admin only.
+Decided by: Builder (Phase 4 section 3.2)
+Tier: C (TC-P4M1-06) · Affects: platform · Supersedes: none
+
+## DL-1510 · 23 Nov 2026
+
+Question: How does the Super admin "open a company to view" it in this step?
+Decision: The company page shows a read-only summary from the company's own data (branches, customer count, newest jobs) next to the subscription, modules, payments, state history and SMS price. Opening the company's own screens as the company is not built in this step (no sign-in as another person); the full view stays on the list for a later step. There is no record of which companies the Super admin looked at (accepted risk, Phase 4 section 3.2).
+Decided by: Builder
+Tier: C (TC-P4M1-04) · Affects: platform · Supersedes: none
+
+## DL-1511 · 23 Nov 2026
+
+Question: How is a new platform user added?
+Decision: The Super admin types name, username, email and role. The server makes a sign-in account with a hidden random address (never the typed email) and the database adds the person and issues a set-up link valid 24 hours (assumption 04-4), stored only as a hash. The link is shown once with Copy and "Send email" (opens the Super admin's own mail app; nothing is sent by HomeDesk until email is set up). A new link cancels the old one. Platform users sign in at /platform/sign-in, separately from companies.
+Decided by: Builder (Phase 4 section 3.2)
+Tier: C (TC-P4M1-08) · Affects: platform, sign-in · Supersedes: none
+
+## DL-1512 · 23 Nov 2026
+
+Question: What stops the platform from losing its last Super admin?
+Decision: Nobody can change their own role or switch themselves off, and the last active Super admin cannot be switched off or made Support. Two Super admins switching each other off at the same moment leaves one (the door locks every active Super admin row in a fixed order first). Tested with two connections.
+Decided by: Builder
+Tier: C (TC-P4M1-05) · Affects: platform · Supersedes: none
+
+## DL-1513 · 23 Nov 2026
+
+Question: Where are platform actions recorded?
+Decision: platform_activity_log, append-only, readable by the Super admin only: who, what, which user or company, the visitor address and when. Adding a person, a new link, role changes, switching off and on, and using a set-up link are recorded.
+Decided by: Builder
+Tier: C (TC-P4M1-08) · Affects: platform · Supersedes: none
+
+## DL-1514 · 23 Nov 2026
+
+Question: The Super admin's staff account buttons (unblock, new link, switch off) on a company page were refused before they reached the server. Fix it?
+Decision: Yes. The page guard sent a platform account away from /api/access/staff/; it now lets platform accounts through, and the route still allows only the Super admin or that company's Owner. Support is refused.
+Decided by: Builder (found while building this step)
+Tier: C (TC-P4M1-07) · Affects: platform, access · Supersedes: none
+
+## DL-1515 · 23 Nov 2026
+
+Question: What does the company list show?
+Decision: Name, legal name and organisation ID, plan and billing cycle, state, branches used of allowed (warning colour when over), paid until, SMS credits, map loads this month (counted in the company's time zone) and created on, with filters by state and plan. The same list for Super admin and Support.
+Decided by: Builder (Phase 4 section 3.2)
+Tier: B (screen) · Affects: platform · Supersedes: none
+
+## DL-1516 · 23 Nov 2026
+
+Question: Which card ids does this work use?
+Decision: TC-P4M1-01 to TC-P4M1-08 (docs/tier-c/p4-m1-platform-core.md).
+Decided by: Builder
+Tier: C (process) · Affects: Tier C check · Supersedes: none

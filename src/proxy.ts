@@ -97,7 +97,10 @@ export async function proxy(request: NextRequest) {
   if (isCodeStep && !isApi) return redirectTo(request, s.kind === "platform" ? "/platform" : "/");
   const onPlatform =
     path === "/platform" || path.startsWith("/platform/") || path.startsWith("/api/platform/");
-  if (s.kind === "platform" && !onPlatform && !path.startsWith("/api/auth/")) {
+  // The staff account actions route serves the Owner's screens and the super admin's tenant page
+  // (Phase 4 "Owner account actions"); it checks the caller itself and the database checks again.
+  const sharedApi = path.startsWith("/api/access/staff/");
+  if (s.kind === "platform" && !onPlatform && !sharedApi && !path.startsWith("/api/auth/")) {
     return isApi ? json(403) : redirectTo(request, "/platform");
   }
   if (s.kind === "staff" && onPlatform) {

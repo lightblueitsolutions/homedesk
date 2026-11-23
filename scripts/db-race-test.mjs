@@ -567,6 +567,41 @@ try {
   check(tries === "5", "eight wrong tries with the door undone each time still count: 5", tries);
   const last = await verify(rightCode);
   check(last === "too_many_tries", "and the right code is refused after that", last);
+
+  // Race 16 (Phase 4): two Super admins switch each other off at the same moment. The second waits,
+  // then finds it is no longer a Super admin, so one active Super admin always remains.
+  const sa1 = "5a000000-0000-4000-8000-000000000001";
+  const sa2 = "5a000000-0000-4000-8000-0000000000c2";
+  const off = (session, target) =>
+    `select public.platform_user_action('${session}'::uuid, '198.51.100.9'::inet, 'deactivate', '${target}'::uuid) ->> 'outcome';`;
+  const r16 = await hold(
+    off("5a5e0000-0000-4000-8000-000000000001", sa2),
+    off("5a5e0000-0000-4000-8000-000000000002", sa1),
+  );
+  check(r16.blocked, "the second switch-off waits for the first");
+  check(
+    /42501|Only a HomeDesk super admin/.test(r16.bErr?.message ?? ""),
+    "and is then refused: its caller is no longer a super admin",
+    r16.bErr?.message ?? "the second switch-off was accepted",
+  );
+  const active16 = await one(
+    `select string_agg(user_id::text, ',') from public.platform_admins where is_active and platform_role = 'super_admin';`,
+  );
+  check(active16 === sa1, "exactly one super admin is still active", active16);
+
+  // Race 17 (Phase 4): one platform set-up link used twice at the same moment.
+  const redeem = (pw) =>
+    `select public.auth_redeem_platform_link('race-link-0123456789012345678901234567890123', '${pw}', '198.51.100.9'::inet) ->> 'outcome';`;
+  const r17 = await hold(redeem("RaceFirst2026"), redeem("RaceSecond2026"));
+  check(r17.blocked, "the second use of a link waits for the first");
+  const used17 = await one(
+    `select count(*) from app_auth.platform_links where token_hash = app.auth_hash_token('race-link-0123456789012345678901234567890123') and used_at is not null;`,
+  );
+  check(used17 === "1", "the link is used once", used17);
+  const pw17 = await one(
+    `select extensions.crypt('RaceFirst2026', password_hash) = password_hash from app_auth.credentials where user_id = '5a000000-0000-4000-8000-000000000002';`,
+  );
+  check(pw17 === "t", "the first password is the one kept", pw17);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);
