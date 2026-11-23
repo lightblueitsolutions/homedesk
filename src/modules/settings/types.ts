@@ -81,6 +81,8 @@ export interface Workspace {
   job_number_prefix: string;
   is_verification_required: boolean;
   is_pending_leads_on: boolean;
+  is_pending_reminder_on: boolean;
+  pending_reminder_minutes: number;
   is_active: boolean;
   sort_order: number;
 }

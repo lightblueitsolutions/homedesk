@@ -22,6 +22,8 @@ import { useSettingsRepository } from "./SettingsProvider";
 import "./settings.css";
 
 const types = ["product_delivery", "service"] as const;
+/** Minutes offered between pending lead reminders (the database allows 2 to 120). */
+export const REMINDER_MINUTES = [2, 5, 10, 15, 20, 30, 45, 60, 90, 120] as const;
 
 /** Workspaces (5.1) with the per-workspace switches: Pending leads and Verification. */
 export function WorkspacesScreen() {
@@ -85,6 +87,35 @@ export function WorkspacesScreen() {
       ),
     },
     {
+      key: "is_pending_reminder_on",
+      header: t("settings.workspaces.reminders"),
+      render: (w) =>
+        w.is_pending_leads_on ? (
+          <div className="settings-inline">
+            <RowToggle
+              checked={w.is_pending_reminder_on}
+              rowLabel={`${w.display_name}: ${t("settings.workspaces.reminders")}`}
+              onChange={(n) => void patch(w, { is_pending_reminder_on: n })}
+            />
+            {w.is_pending_reminder_on ? (
+              <Select
+                aria-label={`${w.display_name}: ${t("settings.workspaces.reminderEvery")}`}
+                value={String(w.pending_reminder_minutes)}
+                onChange={(e) =>
+                  void patch(w, { pending_reminder_minutes: Number(e.target.value) })
+                }
+                options={REMINDER_MINUTES.map((n) => ({
+                  value: String(n),
+                  label: t("settings.workspaces.minutes", { n }),
+                }))}
+              />
+            ) : null}
+          </div>
+        ) : (
+          <span className="settings-muted">{t("settings.workspaces.remindersOff")}</span>
+        ),
+    },
+    {
       key: "is_verification_required",
       header: t("settings.workspaces.verification"),
       render: (w) => (
@@ -128,6 +159,7 @@ export function WorkspacesScreen() {
         }
       />
       <p className="settings-note">{t("settings.workspaces.pendingHint")}</p>
+      <p className="settings-note">{t("settings.workspaces.reminderHint")}</p>
       {rows.length >= MAX_WORKSPACES ? (
         <p className="settings-note">{t("settings.workspaces.limit")}</p>
       ) : null}

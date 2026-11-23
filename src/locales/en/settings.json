@@ -62,6 +62,11 @@
     "type": "Type",
     "pendingLeads": "Pending leads",
     "verification": "Verification",
+    "reminders": "Lead reminders",
+    "reminderEvery": "Remind every",
+    "minutes": "{n} min",
+    "remindersOff": "Pending leads are off",
+    "reminderHint": "Lead reminders: while a pending lead waits, everyone who handles the job queue is reminded again at this interval, on the bell and as a push, until the lead is confirmed or cancelled.",
     "pendingHint": "Pending leads: when on, a new first entry waits as a Pending lead until the department calls the customer and confirms it. Unconfirmed ones are cancelled each day at the auto-cancel time.",
     "limit": "A company can have at most 10 workspaces.",
     "invalid": "Enter a name and a prefix of 2 to 4 capital letters."
