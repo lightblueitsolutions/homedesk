@@ -13,7 +13,8 @@ import moneyRegistry from "./money/registry";
 import paymentModesRegistry from "./payment-modes/registry";
 import settingsRegistry from "./settings/registry";
 import shellRegistry from "./shell/registry";
+import smsRegistry from "./sms/registry";
 import todayRegistry from "./today/registry";
 import type { ModuleRegistry } from "@/core/nav/types";
 
-export const moduleRegistries: ModuleRegistry[] = [accessRegistry, customersRegistry, delayAlertsRegistry, driverPayRegistry, earningsRegistry, fieldRegistry, insightsRegistry, jobsRegistry, leadsRegistry, messagingRegistry, moneyRegistry, paymentModesRegistry, settingsRegistry, shellRegistry, todayRegistry];
+export const moduleRegistries: ModuleRegistry[] = [accessRegistry, customersRegistry, delayAlertsRegistry, driverPayRegistry, earningsRegistry, fieldRegistry, insightsRegistry, jobsRegistry, leadsRegistry, messagingRegistry, moneyRegistry, paymentModesRegistry, settingsRegistry, shellRegistry, smsRegistry, todayRegistry];

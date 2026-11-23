@@ -1,5 +1,16 @@
 # Change log
 
+## P3-M1 Phase 3 schema and SMS credits (Phase 3 steps 1 and 2)
+
+Added
+
+- Every Phase 3 table (SMS, points, vouchers, memberships, referrals, free delivery and compensation, bookings and appointments, complaints, announcements, pin codes, photo checklists, staff documents, offline conflicts, retention) with read rules, ten new permission keys and default settings for every company (DL-900 to DL-911).
+- Platform, SMS texts: the super admin adds DLT-registered texts per kind and language; one is on at a time (DL-902).
+- Platform, a company: SMS credits with add credits, the credit list and a correction per entry, each with a note (DL-922, DL-924). The company list shows each balance and "low".
+- Settings, SMS credits (Owner): balance, the 20% warning, "finished" at zero, the credit list and the newest messages with numbers and codes hidden (DL-925).
+- SMS sending through the gateway once it is set up (docs/sms-setup.md); one-time codes with limits for later steps (DL-920, DL-921, DL-923, DL-926).
+- Waiting for Tier C approval: TC-P3M1-01 to TC-P3M1-06.
+
 ## P2-M6 Delivery payment modes (Ibrahim's request of 23 Nov 2026)
 
 Fixed
