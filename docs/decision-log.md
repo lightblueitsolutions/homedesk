@@ -2138,3 +2138,10 @@ Question: What does a branch-limited person see of offers, codes and budgets? (R
 Decision: Only offers set up for their branches (or used there); codes used counted from uses in their branches; codes made and budget only for Owner or "See all branches". A download is logged after the file is built, with the location, and refused for a location the person cannot see. Per-location points "balance" is renamed "Net to date" with a note, since points earned at one location and used at another can show below zero there.
 Decided by: Builder (independent review)
 Tier: B · Affects: insights · Supersedes: part of DL-1493, DL-1495
+
+## DL-1307 · 23 Nov 2026
+
+Question: Why does 88_today fail every evening between 18:30 and 24:00 UTC (tests 59 and 60)?
+Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database's date (`current_date`, UTC), while the product and the test use the company's date (`app.tenant_today`, Asia/Kolkata for Demo Healthcare). From 18:30 UTC the company is already on the next day, so the seed's "today" job looked left over from yesterday. Seeds 05 (demo jobs) and 06 (demo incentive lines and rule start) now use `app.tenant_today` for Demo Healthcare, which is what "today" means everywhere in the product. No assertion changed. Reproduced on main at 20:19 UTC (2 failures) and fixed with this change at the same hour. A full database run inside the window found no other file with the same pattern (the earlier 85_money case was fixed in PR 40). Seed rows already in the hosted sandbox are not touched: the seed only inserts missing rows.
+Decided by: Builder
+Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
