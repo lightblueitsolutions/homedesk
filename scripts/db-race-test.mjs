@@ -567,6 +567,74 @@ try {
   check(tries === "5", "eight wrong tries with the door undone each time still count: 5", tries);
   const last = await verify(rightCode);
   check(last === "too_many_tries", "and the right code is refused after that", last);
+  // Phase 3 section 8: free delivery, urgent surcharge and late compensation.
+  const offersDoor = (sessionId, action, args) =>
+    `select public.offers_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const manager2 = await session("d1c00000-0000-4000-8000-000000000002");
+
+  // Race 16: two approvers press Approve on the same late-delivery compensation at once.
+  const dj1 = await jobId("DO-990001");
+  const comp16 = await one(`select id from public.compensations where job_id = '${dj1}';`);
+  check(/^[0-9a-f-]{36}$/.test(comp16), "race 16 starts with a compensation waiting", comp16);
+  const r16 = await hold(
+    offersDoor(manager2, "approve_compensation", { compensation_id: comp16 }),
+    offersDoor(owner, "approve_compensation", { compensation_id: comp16 }),
+  );
+  check(r16.blocked, "a second approval of the same compensation waits for the first");
+  check(
+    /already_decided/.test(r16.bErr?.message ?? ""),
+    "and is then refused: already decided",
+    r16.bErr?.message ?? "the second approval was accepted",
+  );
+  const p16 = await one(
+    `select count(*) || ' ' || coalesce(sum(points), 0) from public.point_entries
+     where request_key = md5('compensation:' || '${comp16}')::uuid;`,
+  );
+  check(p16 === "1 20.00", "the customer gets one batch of 20 points, never two", p16);
+
+  // Race 17: two people mark the same job urgent at once, each with their own request key.
+  const dj2 = await jobId("DO-990002");
+  const urgent = (sessionId) =>
+    offersDoor(sessionId, "set_urgent", { job_id: dj2, is_urgent: true, request_key: key() });
+  const r17 = await hold(urgent(reception), urgent(owner));
+  check(r17.blocked, "a second Urgent on the same job waits for the first");
+  check(!r17.bErr, "and is then answered as no change", r17.bErr?.message ?? "");
+  const s17 = await one(
+    `select count(*) || ' ' || sum(amount) from public.urgent_surcharges where job_id = '${dj2}';`,
+  );
+  check(s17 === "1 50.00", "one surcharge of 50 on the job, never two", s17);
+  const t17 = await one(
+    `select t.grand_total_amount from app.money_bill_totals('${tenantA}', '${dj2}') t;`,
+  );
+  check(t17 === "50.00", "the bill adds 50 once", t17);
+
+  // Race 18: free delivery is given to customer 2 while reception charges a fee on their delivery.
+  const dj3 = await jobId("DO-990003");
+  const r18 = await hold(
+    offersDoor(owner, "add_free_delivery", {
+      customer_id: cust2,
+      workspace_ids: ["d1a00000-0000-4000-8000-000000000001"],
+      ends_at: null,
+      reason: "Regular customer",
+      request_key: key(),
+    }),
+    moneyDoor(reception, "set_delivery_fee", {
+      job_id: dj3,
+      is_customer_paying: true,
+      amount: "40",
+      request_key: key(),
+    }),
+  );
+  check(r18.blocked, "a delivery fee charged while free delivery is being given waits for it");
+  check(
+    /free_delivery_active/.test(r18.bErr?.message ?? ""),
+    "and is then refused: free delivery covers the job",
+    r18.bErr?.message ?? "the fee was charged",
+  );
+  const f18 = await one(
+    `select count(*) from public.delivery_fees where job_id = '${dj3}' and is_customer_paying;`,
+  );
+  check(f18 === "0", "no fee is charged on a job with free delivery", f18);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

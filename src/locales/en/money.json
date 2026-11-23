@@ -71,6 +71,8 @@
     "feeCustomerPays": "Customer pays {amount}.",
     "feeFree": "Free delivery.",
     "feeNone": "No delivery fee set.",
+    "urgentSurcharge": "Urgent surcharge",
+    "feeLockedFree": "This customer has free delivery. The delivery fee stays off while it lasts.",
     "customerPays": "Customer pays a delivery fee",
     "payments": "Payments",
     "noPayments": "No payments yet.",
@@ -290,6 +292,7 @@
     "stage_invalid": "Choose another stage of this workspace.",
     "due_changed": "The amount to collect has changed since this window opened. Close it and open it again.",
     "invoice_exists": "Someone has already entered the invoice. Close this window and open it again.",
+    "free_delivery_active": "This customer has free delivery, so no delivery fee can be charged.",
     "failed": "That did not work. Try again."
   },
   "payLater": {

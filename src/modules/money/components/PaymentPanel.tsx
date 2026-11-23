@@ -106,6 +106,7 @@ export function PaymentPanel({
   actions,
   payment = null,
   choiceNotSaved = false,
+  freeDelivery = false,
 }: {
   panel: JobPanel;
   currency: string;
@@ -118,6 +119,8 @@ export function PaymentPanel({
   payment?: JobPayment | null;
   /** First entry could not save the payment choice on its orders (review S1). */
   choiceNotSaved?: boolean;
+  /** Free delivery covers this bill (Phase 3 section 8.1): the delivery fee is off and locked. */
+  freeDelivery?: boolean;
 }) {
   const [open, setOpen] = useState<Open>(null);
   const choice = useAction();
@@ -132,6 +135,12 @@ export function PaymentPanel({
     (r) => r.kind === "no_invoice" && r.job_id === panel.job_id,
   );
   const overpaid = Math.max(0, Number(totals.paid) - Number(totals.grand_total));
+  // The urgent surcharge (Phase 3 section 8.2) is the part of the grand total above the invoice
+  // rows and the delivery fee: the database adds it, the screen only names it.
+  const surcharge =
+    Math.round(
+      (Number(totals.grand_total) - Number(totals.invoice) - Number(totals.delivery_fee)) * 100,
+    ) / 100;
   const corrected = new Set(panel.invoice_rows.map((r) => r.corrects_row_id).filter(Boolean));
 
   const close = () => setOpen(null);
@@ -152,6 +161,9 @@ export function PaymentPanel({
       <div className="money-totals">
         <MoneyLine label={t("money.panel.invoiceTotal")} value={money(totals.invoice)} />
         <MoneyLine label={t("money.panel.deliveryFee")} value={money(totals.delivery_fee)} />
+        {surcharge > 0 ? (
+          <MoneyLine label={t("money.panel.urgentSurcharge")} value={money(surcharge)} />
+        ) : null}
         <MoneyLine label={t("money.panel.grandTotal")} value={money(totals.grand_total)} strong />
         <MoneyLine label={t("money.panel.paid")} value={money(totals.paid)} />
         <MoneyLine
@@ -326,6 +338,7 @@ export function PaymentPanel({
               : t("money.panel.feeFree")
             : t("money.panel.feeNone")}
         </p>
+        {freeDelivery ? <p className="money-muted">{t("money.panel.feeLockedFree")}</p> : null}
       </MoneySection>
 
       <MoneySection title={t("money.panel.payments")}>
@@ -454,7 +467,12 @@ export function PaymentPanel({
         />
       ) : null}
       {open?.kind === "fee" ? (
-        <FeeDialog panel={panel} onClose={close} action={actions.setDeliveryFee} />
+        <FeeDialog
+          panel={panel}
+          onClose={close}
+          action={actions.setDeliveryFee}
+          freeDelivery={freeDelivery}
+        />
       ) : null}
       {open?.kind === "pay" ? (
         <PayDialog
@@ -824,13 +842,17 @@ function FeeDialog({
   panel,
   onClose,
   action,
+  freeDelivery = false,
 }: {
   panel: JobPanel;
   onClose: () => void;
   action: PaymentPanelActions["setDeliveryFee"];
+  freeDelivery?: boolean;
 }) {
   const [key] = useState(newKey);
-  const [paying, setPaying] = useState(panel.delivery_fee?.is_customer_paying ?? true);
+  const [paying, setPaying] = useState(
+    freeDelivery ? false : (panel.delivery_fee?.is_customer_paying ?? true),
+  );
   const [amount, setAmount] = useState(
     panel.delivery_fee?.is_customer_paying ? String(panel.delivery_fee.amount) : "",
   );
@@ -869,7 +891,13 @@ function FeeDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        <Toggle checked={paying} onChange={setPaying} label={t("money.panel.customerPays")} />
+        <Toggle
+          checked={paying}
+          onChange={setPaying}
+          label={t("money.panel.customerPays")}
+          hint={freeDelivery ? t("money.panel.feeLockedFree") : undefined}
+          disabled={freeDelivery}
+        />
         {paying ? <AmountField value={amount} onChange={setAmount} /> : null}
         {changing ? (
           <Field label={t("money.common.reason")} required>

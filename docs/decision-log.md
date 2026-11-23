@@ -2019,3 +2019,129 @@ Question: Who may switch the incentive calculator on or off? (Review S3: the che
 Decision: The Owner only, like the other company switches (Pay Later, location history). Anyone with "Manage incentive rules" still sees the setting and can preview every plan, but the switch is greyed for them with "Only the Owner can change this."
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
+
+## DL-1420 · 23 Nov 2026
+
+Question: Which ids does Phase 3 step 7 (free delivery, urgent surcharge, late compensation) use?
+Decision: Cards TC-P3M7-01 to TC-P3M7-06, decisions DL-1420 to DL-1439, migrations from 20261201200000.
+Decided by: Builder (coordinator's ranges)
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1421 · 23 Nov 2026
+
+Question: Where is an urgent surcharge kept?
+Decision: In a new append-only record per change (urgent_surcharges): the order, urgent on or off, the amount copied from the workspace setting at that moment, who, when, the reason. The latest record counts. jobs.is_urgent is a copy kept by the database and refused to anyone else.
+Decided by: Builder
+Tier: C (TC-P3M7-01) · Affects: jobs, money · Supersedes: none
+
+## DL-1422 · 23 Nov 2026
+
+Question: How is the surcharge added to a trip bill, and what happens when an order is cancelled?
+Decision: A trip bill adds the latest surcharge of each live order in it. A cancelled order, or one still waiting for a number, drops its surcharge.
+Decided by: Builder
+Tier: C (TC-P3M7-02) · Affects: money · Supersedes: none
+
+## DL-1423 · 23 Nov 2026
+
+Question: Who may mark an order urgent?
+Decision: Anyone who can record money on the order or make first entries in its branch (the same rule as choosing how the customer pays). Only while the order is open.
+Decided by: Builder
+Tier: C (TC-P3M7-05) · Affects: jobs, permissions · Supersedes: none
+
+## DL-1424 · 23 Nov 2026
+
+Question: Does taking the surcharge off need a reason?
+Decision: Yes, when the order carries a surcharge above zero. Turning Urgent off with no surcharge needs none. Both only while the order is open.
+Decided by: Builder
+Tier: C (TC-P3M7-02) · Affects: money · Supersedes: none
+
+## DL-1425 · 23 Nov 2026
+
+Question: How does first entry mark new orders urgent without changing the first-entry rule?
+Decision: First entry saves the orders, then makes a second call to mark them urgent with one request number (as the payment choice already does). If that call fails the order page opens with a note asking to mark it again. The first-entry database rule is not redefined because PR 63 (customer location link) changes it.
+Decided by: Builder
+Tier: B (screen) · Affects: first entry · Supersedes: none
+
+## DL-1426 · 23 Nov 2026
+
+Question: What happens to a delivery fee already charged when free delivery starts?
+Decision: It stays until someone switches it off (money is never edited). From then on a fee cannot be charged on the customer's covered orders; the fee switch starts off and is greyed with a note.
+Decided by: Builder
+Tier: C (TC-P3M7-03) · Affects: money · Supersedes: none
+
+## DL-1427 · 23 Nov 2026
+
+Question: Is a trip covered by free delivery when only some of its orders are?
+Decision: Yes: the trip has one delivery fee, so it is covered when any live order in it is covered for its workspace.
+Decided by: Builder
+Tier: C (TC-P3M7-03) · Affects: money · Supersedes: none
+
+## DL-1428 · 23 Nov 2026
+
+Question: Are points compensation given while loyalty points are switched off?
+Decision: No. No compensation is suggested while points are off; the settings page says so when Points is chosen.
+Decided by: Builder
+Tier: C (TC-P3M7-04) · Affects: loyalty · Supersedes: none
+
+## DL-1429 · 23 Nov 2026
+
+Question: Which late orders get compensation?
+Decision: Only orders that were dispatched, completed for the first time, not cancelled and not waiting for a number. Late minutes are completed minus dispatched minus the promised time, rounded up; at least 1.
+Decided by: Builder
+Tier: C (TC-P3M7-04) · Affects: loyalty · Supersedes: none
+
+## DL-1430 · 23 Nov 2026
+
+Question: When do compensation points expire?
+Decision: Like earned points: after the company's expiry months. They use the same per-customer lock as the points step (PR 65) so balances stay right.
+Decided by: Builder
+Tier: C (TC-P3M7-04) · Affects: loyalty · Supersedes: none
+
+## DL-1431 · 23 Nov 2026
+
+Question: What does a voucher compensation do before the vouchers step is merged?
+Decision: It is recorded and shown with the voucher's name. Issuing the customer's voucher code comes with step 4; that step should issue codes for compensations already given.
+Decided by: Builder
+Tier: C (TC-P3M7-04) · Affects: loyalty, vouchers · Supersedes: none
+
+## DL-1432 · 23 Nov 2026
+
+Question: Who may change the urgent and late delivery settings?
+Decision: People with Manage loyalty settings. Others with access see them read-only. The page is on Settings under Orders.
+Decided by: Builder
+Tier: C (TC-P3M7-05) · Affects: settings · Supersedes: none
+
+## DL-1433 · 23 Nov 2026
+
+Question: How is a fee kept out when free delivery is given at the same moment?
+Decision: Giving free delivery and charging a delivery fee both take a lock on the customer, so one waits for the other (race check 18).
+Decided by: Builder
+Tier: C (TC-P3M7-03) · Affects: money · Supersedes: none
+
+## DL-1434 · 23 Nov 2026
+
+Question: Who is told that free delivery is ending?
+Decision: Seven days before it ends, once: the person who gave it, plus the people in the customer's preferred branch who may manage free delivery, or the Owners when the customer has no preferred branch. Nightly at 02:15 UTC.
+Decided by: Builder
+Tier: B (notification) · Affects: customers · Supersedes: none
+
+## DL-1435 · 23 Nov 2026
+
+Question: Where do urgent orders sit on the board?
+Decision: At the top of their column with a red Urgent badge and a red left edge; oldest first within urgent and within the rest. The board rule itself is not redefined; urgent marks come from a separate read.
+Decided by: Builder
+Tier: B (screen) · Affects: jobs board · Supersedes: none
+
+## DL-1436 · 23 Nov 2026
+
+Question: Is the shared bill total rule changed?
+Decision: Yes: app.money_bill_totals adds the urgent surcharge to the grand total; nothing else changed and the columns are the same. No open branch changed it on 23 Nov. Any later change must keep the surcharge line.
+Decided by: Builder
+Tier: C (TC-P3M7-06) · Affects: money · Supersedes: none
+
+## DL-1437 · 23 Nov 2026
+
+Question: What is the default promised time?
+Decision: 120 minutes after Dispatched (assumption 15), between 5 minutes and 7 days.
+Decided by: Builder
+Tier: B (setting) · Affects: settings · Supersedes: none

@@ -5,6 +5,7 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
+import { freeDeliveryFor, setUrgent } from "@/modules/delivery-offers/server/actions";
 import { isUuid } from "@/modules/leads/model";
 import { loadFollowUpItem } from "@/modules/leads/server/data";
 import { entryFormProps } from "@/modules/leads/server/entry";
@@ -48,6 +49,8 @@ export default async function ConvertItemPage({ params }: { params: Promise<{ id
         initialName={item.name ?? ""}
         submit={convertItem.bind(null, item.id)}
         listPeople={listPeople}
+        setUrgent={setUrgent}
+        freeDeliveryFor={freeDeliveryFor}
       />
     </>
   );
