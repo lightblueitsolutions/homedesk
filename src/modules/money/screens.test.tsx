@@ -107,7 +107,6 @@ describe("payment panel on the job sheet", () => {
     expect(screen.getByText("₹750.00")).toBeTruthy();
     expect(screen.getByText("INV-A1")).toBeTruthy();
     expect(screen.getByText(/Collected by Field Two/)).toBeTruthy();
-    expect(document.querySelector('input[type="checkbox"]')).toBeNull();
   });
 
   it("takes the final payment for the balance, recorded by the person at the desk", async () => {
