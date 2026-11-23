@@ -44,7 +44,18 @@ insert into expected_matrix values
   ('access.view_activity_log',  'B----'),
   ('jobs.restore_recycle_bin',  'B----'),
   -- "See all branches" (DL-014): Owner only.
-  ('access.all_branches',       '-----');
+  ('access.all_branches',       '-----'),
+  -- Phase 2 section 12 (DL-201). Owner-only rows are '-----': the Owner has every key.
+  ('leads.work_own',                   'YY---'),
+  ('leads.import_assign',              'Y----'),
+  ('jobs.manage_recurring',            'YY---'),
+  ('money.set_pay_later_limits',       'Y----'),
+  ('earnings.manage_payment_profiles', '-----'),
+  ('earnings.settle_driver_payouts',   'Y-Y--'),
+  ('insights.view_reports',            'Y----'),
+  ('insights.view_money_reports',      'Y-Y--'),
+  ('insights.export_data',             '-----'),
+  ('insights.reconciliation_upload',   'Y-Y--');
 
 create temp table role_users (role_label text, col int, user_id uuid);
 insert into role_users values

@@ -514,3 +514,126 @@ begin
   end loop;
 end;
 $$;
+-- Phase 2 schema (P2 step 1): one row in every Phase 2 table for both tenants, written directly by
+-- the test runner (users have no write rights on these tables; the step threads add the actions).
+-- Branch hours, delay alert settings and scorecard settings are made automatically. Tenant A uses
+-- customer 1 and LS-000001 (on a trip); tenant B uses its customer and TD-000001 (no trip).
+do $$
+declare
+  v_t uuid; v_branch uuid; v_owner uuid; v_cust uuid; v_addr uuid; v_ws uuid; v_job public.jobs;
+  v_lead uuid; v_item uuid; v_plan uuid; v_rule uuid; v_wallet uuid; v_pay uuid; v_pl_job uuid; v_profile uuid; v_up uuid;
+begin
+  foreach v_t in array array['d1000000-0000-4000-8000-000000000000', 'e2000000-0000-4000-8000-000000000000']::uuid[] loop
+    select j.* into v_job from public.jobs j where j.tenant_id = v_t and j.job_number in ('LS-000001', 'TD-000001');
+    v_branch := v_job.branch_id; v_cust := v_job.customer_id; v_ws := v_job.workspace_id;
+    select a.id into v_addr from public.customer_addresses a where a.tenant_id = v_t and a.customer_id = v_cust order by a.created_at limit 1;
+    select sp.id into v_owner from public.staff_profiles sp
+    join public.roles r on r.id = sp.role_id and r.base_key = 'owner' where sp.tenant_id = v_t limit 1;
+
+    insert into public.branch_holidays (tenant_id, branch_id, holiday_on, name, created_by)
+    values (v_t, v_branch, current_date + 30, 'Fixture holiday', v_owner);
+
+    insert into public.leads (tenant_id, branch_id, owner_staff_id, mobile, name, source, campaign_name, next_call_at, created_by)
+    values (v_t, v_branch, v_owner, '9700000001', 'Fixture lead', 'campaign', 'Fixture campaign', now(), v_owner)
+    returning id into v_lead;
+
+    insert into public.recurring_plans (tenant_id, branch_id, workspace_id, customer_id, plan_type, address_id, repeat_every,
+                                        repeat_unit, day_of_month, first_on, ends_on, needs_text, signed_by_staff_id, created_by)
+    values (v_t, v_branch, v_ws, v_cust, 'standing_order', v_addr, 1, 'month', 5, current_date + 5, current_date + 95,
+            'Fixture monthly order', v_owner, v_owner)
+    returning id into v_plan;
+
+    insert into public.follow_up_items (tenant_id, branch_id, kind, customer_id, workspace_id, recurring_plan_id, due_at, dedupe_key, created_by)
+    values (v_t, v_branch, 'recurring_confirm', v_cust, v_ws, v_plan, now(), 'fixture-' || v_plan, v_owner)
+    returning id into v_item;
+
+    insert into public.lead_calls (tenant_id, branch_id, lead_id, outcome, next_call_at, request_key, created_by)
+    values (v_t, v_branch, v_lead, 'no_answer', now() + interval '1 day', gen_random_uuid(), v_owner);
+    insert into public.recurring_plan_changes (tenant_id, branch_id, plan_id, change_kind, request_key, created_by)
+    values (v_t, v_branch, v_plan, 'created', gen_random_uuid(), v_owner);
+    insert into public.recurring_plan_calls (tenant_id, branch_id, plan_id, follow_up_item_id, call_purpose, outcome, request_key, created_by)
+    values (v_t, v_branch, v_plan, v_item, 'confirm', 'no_answer', gen_random_uuid(), v_owner);
+
+    insert into public.next_step_rules (tenant_id, workspace_id, name, suggestion_text, created_by)
+    values (v_t, v_ws, 'Fixture next step', 'Offer a monthly plan', v_owner)
+    returning id into v_rule;
+    insert into public.next_step_answers (tenant_id, branch_id, rule_id, customer_id, job_id, answer, request_key, created_by)
+    values (v_t, v_branch, v_rule, v_cust, v_job.id, 'not_now', gen_random_uuid(), v_owner);
+
+    -- Pay Later is on only for the moment of the fixture charge (the default stays off). The switch
+    -- is not written to the activity log, so tests that read the newest company-settings log row
+    -- still see their own change.
+    alter table public.tenant_settings disable trigger tenant_settings_activity;
+    update public.tenant_settings set is_pay_later_on = true where tenant_id = v_t;
+    insert into public.wallets (tenant_id, customer_id, pay_later_limit_amount, created_by)
+    values (v_t, v_cust, 1000, v_owner) returning id into v_wallet;
+    -- The charge is the final payment of 100, taken in the Pay Later mode, of a job of its own (so
+    -- no Phase 1 money test sees it). The mode stays locked until step 5's migration, and no money
+    -- test expects it used, so the fixture writes this one payment as the test runner with the
+    -- "mode used" and activity triggers off; the payments table's own rules still apply.
+    -- The job was completed a year ago, so no board, sheet or day total of the Phase 1 tests lists it.
+    insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on,
+                             needs_text, stage_id, stage_changed_at, completed_at, completed_by, first_entry_by, created_by,
+                             created_at)
+    select v_t, v_branch, v_ws, w.job_number_prefix || '-970001', v_cust, 'phone', current_date - 365, 'Fixture Pay Later job',
+           (select st.id from public.workspace_stages st where st.workspace_id = v_ws and st.tag = 'completed'),
+           now() - interval '365 days', now() - interval '365 days', v_owner, v_owner, v_owner, now() - interval '366 days'
+    from public.workspaces w where w.id = v_ws
+    returning id into v_pl_job;
+    alter table public.payments disable trigger payments_mode_used;
+    alter table public.payments disable trigger payments_activity;
+    insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
+                                 collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+    select v_t, v_branch, v_pl_job, v_pl_job, 'final', m.id, m.is_cash_like, 100, v_owner, true,
+           current_date, gen_random_uuid(), v_owner
+    from public.payment_modes m where m.tenant_id = v_t and m.base_key = 'pay_later'
+    returning id into v_pay;
+    alter table public.payments enable trigger payments_mode_used;
+    alter table public.payments enable trigger payments_activity;
+    insert into public.wallet_entries (tenant_id, branch_id, wallet_id, customer_id, entry_kind, amount, job_id, payment_id,
+                                       business_date, request_key, created_by)
+    values (v_t, v_branch, v_wallet, v_cust, 'charge', 100, v_pl_job, v_pay, current_date, gen_random_uuid(), v_owner);
+    update public.tenant_settings set is_pay_later_on = false where tenant_id = v_t;
+    alter table public.tenant_settings enable trigger tenant_settings_activity;
+
+    insert into public.payment_profiles (tenant_id, name, created_by) values (v_t, 'Fixture profile', v_owner)
+    returning id into v_profile;
+    insert into public.payment_profile_rules (tenant_id, profile_id, rule_type, minimum_amount, included_km, per_km_amount, created_by)
+    values (v_t, v_profile, 'distance_minimum', 100, 5, 22, v_owner);
+    insert into public.driver_profile_assignments (tenant_id, profile_id, external_driver_id, created_by)
+    select v_t, v_profile, d.id, v_owner from public.external_drivers d where d.tenant_id = v_t order by d.created_at limit 1;
+    insert into public.driver_payouts (tenant_id, branch_id, profile_id, external_driver_id, trip_id, job_id, calculated_amount,
+                                       calculation, business_date, request_key, created_by)
+    select v_t, v_branch, v_profile, d.id, v_job.trip_id, case when v_job.trip_id is null then v_job.id end, 144,
+           '{"distance_km": 7}', current_date, gen_random_uuid(), v_owner
+    from public.external_drivers d where d.tenant_id = v_t order by d.created_at limit 1;
+
+    insert into public.saved_reports (tenant_id, owner_staff_id, name, base, columns, created_by)
+    values (v_t, v_owner, 'Fixture report', 'jobs', '["job_number", "stage"]', v_owner);
+
+    insert into public.reconciliation_uploads (tenant_id, branch_id, file_name, column_map, compared_from, compared_to, row_count,
+                                               matched_count, request_key, created_by)
+    values (v_t, v_branch, 'fixture.csv', '{"invoice_number": "A", "amount": "B"}', current_date - 30, current_date, 1, 1,
+            gen_random_uuid(), v_owner)
+    returning id into v_up;
+    insert into public.reconciliation_rows (tenant_id, upload_id, result, invoice_number, file_row_number, billing_amount,
+                                            homedesk_amount, job_id, created_by)
+    values (v_t, v_up, 'matched', 'INV-FIXTURE', 2, 500, 500, v_job.id, v_owner);
+
+    insert into public.export_jobs (tenant_id, kind, report_key, file_format, request_key, created_by)
+    values (v_t, 'report', 'jobs_by_stage', 'csv', gen_random_uuid(), v_owner);
+
+    -- Earnings (step 7 tables): a decided ("kept") dispute of the fixture incentive line, so no
+    -- open dispute blocks other tests from settling it, and a leaver override on the fixture plan.
+    insert into public.incentive_disputes (tenant_id, branch_id, line_id, staff_id, reason, old_amount, status, decided_by,
+                                           decided_at, request_key, created_by)
+    select l.tenant_id, l.branch_id, l.id, l.staff_id, 'Fixture dispute', l.amount, 'kept', v_owner, now(), gen_random_uuid(),
+           l.staff_id
+    from public.incentive_lines l join public.incentive_rules r on r.tenant_id = l.tenant_id and r.id = l.rule_id
+    where l.tenant_id = v_t and r.rule_name like 'Fixture tier rule %';
+    insert into public.recurring_incentive_overrides (tenant_id, branch_id, plan_id, original_signer_staff_id, pay_to_staff_id,
+                                                      ends_on, reason, request_key, created_by)
+    values (v_t, v_branch, v_plan, v_owner, v_owner, current_date + 60, 'Fixture override', gen_random_uuid(), v_owner);
+  end loop;
+end;
+$$;
