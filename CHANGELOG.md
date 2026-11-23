@@ -11,6 +11,12 @@ Added
 - Settings, Referrals and promoters: the switch (off by default), reward amounts, and the promoters list (staff or outside people; never deleted). A waiting referral can be cancelled with a reason (DL-1408).
 - Waiting for Tier C approval: TC-P3M6-01 to TC-P3M6-06.
 
+## Test fix: demo seed uses the company's date
+
+Fixed
+
+- The demo jobs and demo incentive lines in the seed now use the company's date, not the database's UTC date, so the Today board checks no longer fail every evening after 6:30 PM UTC (DL-1307).
+
 ## P3-M4 Announcements (Phase 3 step 13)
 
 Added
