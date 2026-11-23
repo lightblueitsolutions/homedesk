@@ -1,5 +1,6 @@
 // Messaging: pure helpers shared by the server and the screens (no database, no secrets).
 import { en } from "@/locales/en/index.generated";
+import { isSoundKey, type SoundKey } from "./sound/sounds";
 
 const EVENT_TEXT = en.messaging.events as unknown as Record<
   string,
@@ -119,6 +120,26 @@ export interface BellItem {
   link_path: string | null;
   created_at: string;
   read_at: string | null;
+  /** For a pending lead notice: the workspace's sound, or null when its sound is off (DL-175). */
+  sound?: { key: string; volume: number } | null;
+}
+
+/**
+ * The sound the bell plays after a check (DL-175): the workspace sound of the first unread
+ * pending lead notice (new lead or reminder) that was not there at the last check. Nothing on
+ * the first check after a page opens, so opening HomeDesk does not ring for old notices; one
+ * sound per check, however many leads arrived.
+ */
+export function soundToPlay(
+  items: BellItem[],
+  seenBefore: Set<string> | null,
+): { key: SoundKey; volume: number } | null {
+  if (!seenBefore) return null;
+  for (const i of items) {
+    if (i.read_at || !ALERT_EVENTS.has(i.event_key) || seenBefore.has(i.id)) continue;
+    if (i.sound && isSoundKey(i.sound.key)) return { key: i.sound.key, volume: i.sound.volume };
+  }
+  return null;
 }
 
 /** Events the bell shows as a prominent alert as well (Ibrahim's requirement 5). */
