@@ -2012,3 +2012,80 @@ Question: Who reads promoters and free delivery rights (review N3 of PR 57)?
 Decision: Promoters (outside people's names and mobiles): only staff who may read loyalty. Free delivery rights: staff who see every customer, and those who manage free delivery; field staff limited to their own customers no longer read them for the whole company.
 Decided by: Builder
 Tier: C · Affects: permissions · Supersedes: none
+
+## DL-1100 · 23 Nov 2026
+
+Question: Should a company be able to turn the incentive calculator off, and is it on or off to start with?
+Decision: A company setting "Staff can use the incentive calculator", on by default (Ibrahim asked for the calculator to motivate staff). Only the Owner changes it (DL-1110), on Settings, Money. Off hides the screen and its link from staff; the Owner can still preview.
+Decided by: Builder (Ibrahim asked for an on/off setting; the default is the builder's)
+Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: none
+
+## DL-1101 · 23 Nov 2026
+
+Question: How does the calculator work out a month without trusting numbers from the screen?
+Decision: The database works out the whole month for the plan: what the 1st, 2nd, ... nth job pays and the running total, by calling the same arithmetic the real incentive run uses, one job at a time, as the real run reaches each job of a month (levels by jobs: the nth job counts n; levels by sales: n times the average sale). The screen only looks up the total for the slider's number and adds the base pay the person typed (whole paise, no rounding drift). Base pay is never sent or saved.
+Decided by: Builder
+Tier: C (TC-P3M12-01) · Affects: earnings · Supersedes: none
+
+## DL-1102 · 23 Nov 2026
+
+Question: What does the preview assume about each job's sale?
+Decision: Every job has the same sale. For plans that depend on the sale (percent of sales, a level paid as a percent, levels counted by sales) the screen asks for an average sale per job, starting from the person's own average over their last 90 days of completed jobs on that plan's department; they can change it. Plans that do not depend on the sale do not ask.
+Decided by: Builder
+Tier: C (TC-P3M12-01) · Affects: earnings · Supersedes: none
+
+## DL-1103 · 23 Nov 2026
+
+Question: What does the preview assume about team jobs?
+Decision: That the person does each job alone and earns its full amount. A job shared with a team is split by the department's split rule, so pays less. The screen says so in plain words under the result.
+Decided by: Builder
+Tier: C (TC-P3M12-01) · Affects: earnings · Supersedes: none
+
+## DL-1104 · 23 Nov 2026
+
+Question: Which plans does a person see?
+Decision: Plans (incentive rules) that are switched on, have started and not ended today (company time zone), include at least one active department, and cover the person's role (or all roles) and one of their active branches (or all branches). Grouped by department; a plan in two departments shows under both. Needs "View own incentives".
+Decided by: Builder (Ibrahim: only those they have access to)
+Tier: C (TC-P3M12-01) · Affects: earnings, permissions · Supersedes: none
+
+## DL-1105 · 23 Nov 2026
+
+Question: Can the Owner see the calculator for plans that do not cover them?
+Decision: Yes: anyone with "Manage incentive rules" may preview every current plan, so they can see what staff see (and Ibrahim can try it with the demo Owner). For a plan that is not their own, no person's numbers are shown.
+Decided by: Builder
+Tier: C (TC-P3M12-02) · Affects: earnings, permissions · Supersedes: none
+
+## DL-1106 · 23 Nov 2026
+
+Question: How far does the slider go?
+Decision: From 0 to the larger of 30, one and a half times where the top level starts (for levels by sales, converted to jobs with the average sale), and twice the person's usual month; rounded up to a multiple of 10, at most 500. It starts at the person's pace this month projected to month end, else their usual month, else the start of level 2.
+Decided by: Builder
+Tier: B (screen) · Affects: earnings · Supersedes: none
+
+## DL-1107 · 23 Nov 2026
+
+Question: How does the screen motivate?
+Decision: The month's incentive is the largest thing on the screen and glides as the slider moves; level marks sit on the slider; a panel says how many more jobs reach the next level, how much the month grows and what each job then pays, with a one-tap "Show me"; a bar chart shows the month job by job with the levels shaded and the chosen number highlighted; the total with base pay sits beside it. Plain text: "Preview only, actual pay depends on approved sales."
+Decided by: Builder (Ibrahim: large, tempting, very interactive, good looking)
+Tier: B (screen) · Affects: earnings · Supersedes: none
+
+## DL-1108 · 23 Nov 2026
+
+Question: Where is the calculator in the menu and on the phone?
+Decision: Earnings, Incentive calculator (desk), /field/earnings/calculator (field phone), and a button at the top of My earnings on both when the calculator is on and the person has a plan. The switch is on the Settings page under Money.
+Decided by: Builder
+Tier: B (navigation) · Affects: earnings, navigation, settings · Supersedes: none
+
+## DL-1109 · 23 Nov 2026
+
+Question: Which card ids does this work use?
+Decision: TC-P3M12-01 to TC-P3M12-04. The coordinator suggested TC-P3C-01, but the Tier C check only recognises ids shaped TC-P<n>M<n>-<n>, so a Phase 3 milestone number (12) is used instead.
+Decided by: Builder
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1110 · 23 Nov 2026
+
+Question: Who may switch the incentive calculator on or off? (Review S3: the check allowed anyone with "Manage incentive rules", the wording said "Only the Owner".)
+Decision: The Owner only, like the other company switches (Pay Later, location history). Anyone with "Manage incentive rules" still sees the setting and can preview every plan, but the switch is greyed for them with "Only the Owner can change this."
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
