@@ -2145,3 +2145,10 @@ Question: Is a driver paid for a redo trip?
 Decision: The company chooses (Ibrahim, 23 Nov): the Owner's switch "Pay drivers for redo trips", On by default, so drivers are paid as for any trip. Off: a redo visit makes no driver payout line. It changes nothing already made. Only the Owner changes it.
 Decided by: Ibrahim (chat, 23 Nov: tenant chooses)
 Tier: C · Affects: money, driver pay · Supersedes: DL-950 (open question)
+
+## DL-1307 · 23 Nov 2026
+
+Question: Why does 88_today fail every evening between 18:30 and 24:00 UTC (tests 59 and 60)?
+Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database's date (`current_date`, UTC), while the product and the test use the company's date (`app.tenant_today`, Asia/Kolkata for Demo Healthcare). From 18:30 UTC the company is already on the next day, so the seed's "today" job looked left over from yesterday. Seeds 05 (demo jobs) and 06 (demo incentive lines and rule start) now use `app.tenant_today` for Demo Healthcare, which is what "today" means everywhere in the product. No assertion changed. Reproduced on main at 20:19 UTC (2 failures) and fixed with this change at the same hour. A full database run inside the window found no other file with the same pattern (the earlier 85_money case was fixed in PR 40). Seed rows already in the hosted sandbox are not touched: the seed only inserts missing rows.
+Decided by: Builder
+Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none

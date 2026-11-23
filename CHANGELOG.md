@@ -10,6 +10,12 @@ Added
 - Bell and push alerts for a complaint given to you and for escalation.
 - Waiting for Tier C approval: TC-P3M10-01 to TC-P3M10-06.
 
+## Test fix: demo seed uses the company's date
+
+Fixed
+
+- The demo jobs and demo incentive lines in the seed now use the company's date, not the database's UTC date, so the Today board checks no longer fail every evening after 6:30 PM UTC (DL-1307).
+
 ## P3-M4 Announcements (Phase 3 step 13)
 
 Added
