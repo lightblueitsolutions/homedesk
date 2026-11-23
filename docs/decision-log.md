@@ -729,3 +729,87 @@ Question: Does the dispatch screen's "Send tracking link" appear in the job's me
 Decision: Yes (the follow-up named in DL-137 point 4). Each tracking link sent from the dispatch screen adds one "Tracking link sent from Dispatch" row to the job's message log, by the person who sent it, and only after the link was actually made (a refused send logs nothing). The message log accepts a fourth kind, tracking_link, with no template. A message template that contains {tracking link} keeps logging as a template message, so one send is never logged twice. The log stays append-only and follows its job, as in TC-P1M5-01; the link rules stay as in TC-P1M3-11.
 Decided by: Builder, following DL-137 point 4
 Tier: C · Affects: message log, field tracking link · Supersedes: none (completes DL-137 point 4)
+
+## DL-200 · 23 Nov 2026
+
+Question: How is the Phase 2 schema (step 1) split from the later Phase 2 steps?
+Decision: Step 1 creates every Phase 2 table of section 13 (24 tables), the Phase 2 company settings (Pay Later switch and default limit, longest plan in months, win-back days and per-workspace list), the workspace switch "Next-step panel compulsory", the Phase 2 permission keys, and the few changes Phase 2 needs on Phase 1 tables: jobs get the source "Recurring" and a link to their plan and plan date; payments accept the kinds "Pay Later settlement" and "Tip". Each later step builds only the logic and screens over its tables, so no two step threads alter the same table at once. Nothing writes the new tables, kinds or columns until the step that owns them; every new setting starts at the value that keeps Phase 1 behaviour.
+Decided by: Phase 2 document sections 2 and 13; split from the builder (Playbook 4.4 table ownership)
+Tier: C · Affects: database, all Phase 2 steps · Supersedes: none
+
+## DL-201 · 23 Nov 2026
+
+Question: How do the Phase 2 permissions of section 12 become permission keys?
+Decision: Twelve keys. Work leads (own): Owner, Branch Manager, Receptionist. Import and assign leads: Owner, Branch Manager. Create and change recurring plans: Owner, Branch Manager, Receptionist. Set Pay Later limits: Owner, Branch Manager. Approve and settle driver payouts: Owner, Branch Manager, Cashier. Reconciliation upload: Owner, Branch Manager, Cashier. "View reports" is two keys because the Cashier sees money reports only: View reports (Owner, Branch Manager) and View money reports (Owner, Branch Manager, Cashier). Owner-only rows (leaver recurring incentive override, write off Pay Later, manage payment profiles) and Export data ("Owner can give") are keys granted to no built-in role: the Owner has them and can switch them on for a custom role. "Owner full download" is not a key at all: it is checked as "is the Owner", so it can never be given away. "Decide incentive disputes: Approvers" is not a new key: the line's incentive approver decides (step 7).
+Decided by: Phase 2 document section 12; key names and the reports split from the builder
+Tier: C · Affects: permissions, roles screen · Supersedes: none
+
+## DL-202 · 23 Nov 2026
+
+Question: Who may write the Phase 2 tables?
+Decision: Nobody directly: signed-in users and the server key have read rights only on all 24 tables. Every change goes through the reviewed actions each step builds behind its own server-only door, acting as the person's live session and logging their verified address, as the jobs and money modules do.
+Decided by: Builder, following the Phase 1 server-only door pattern (DL-090 and the coordinator's instruction of 22 Nov 2026)
+Tier: C · Affects: all Phase 2 tables · Supersedes: none
+
+## DL-203 · 23 Nov 2026
+
+Question: Who may read the Phase 2 records?
+Decision: Own company only (the super admin sees all, accepted risk). Leads: their owner, and people with "Import and assign leads" in the lead's branch (section 4.3, "Staff see only their own leads; BM and OW see all of their branches"). Calls: as their lead or follow-up item, plus the caller. Follow-up items: the person assigned, and people with "View queue" or "Import and assign leads" in the branch. Recurring plans and their changes and calls: the signer, and people with "Create and change recurring plans" or "View queue" in the branch. Next-step rules: every staff member; answers: the person who answered and the branch desk. Wallets and entries (company-wide, as customers are): people who see all customers in full, "View all cash" and "Set Pay Later limits"; field staff with own customers only do not read wallets. Payment profiles: "Manage payment profiles" or "Approve and settle driver payouts". Payout lines: the driver, payout settlers of the branch, and the dispatching desk of the branch (section 8.3). Saved reports: their owner, and roles they are shared with when that role may view reports. Reconciliation: the uploader and reconciliation users of the branch. Downloads: only the person who asked. Branch hours: everyone in the branch. Scorecard and delay settings: everyone in the company.
+Decided by: Phase 2 sections 4 to 12; scope details from the builder
+Tier: C · Affects: row level security · Supersedes: none
+
+## DL-204 · 23 Nov 2026
+
+Question: How does the one Follow-up list hold lead calls, deferred first entries and recurring calls (section 4.1)?
+Decision: Lead calls are read from the leads (next call date) and deferred first entries from the jobs (call-back date); they are never copied. Everything else due a call or a one-tap message is a follow-up item: recurring confirm calls, reminder-plan calls, declined-recurring call-backs, win-back calls, next-step follow-up calls, "Plan expired, send message" and the signer's 7-day expiry reminder. A scheduled run can never add the same item twice. Calls with the lead outcomes are recorded on a lead or on a follow-up item (win-back, declined call-backs). Finished items stay finished; nothing is deleted.
+Decided by: Phase 2 sections 4.1, 4.4, 5.5 and 5.6; design from the builder
+Tier: B · Affects: leads, recurring orders, follow-up list · Supersedes: none
+
+## DL-205 · 23 Nov 2026
+
+Question: How are wallets and Pay Later kept safe (Phase 2 Tier C items 3 and 4)?
+Decision: One wallet per customer, so one per mobile per company (Build Brief 3.6). Its Pay Later balance is never typed: the database moves it with each wallet entry, in the same save, with the wallet locked, and refuses any balance below zero (paying off or writing off more than is owed). Entries (charge, settlement, cancel reversal, write-off, corrections) are never changed or deleted. A charge needs Pay Later switched on for the company; one that takes the balance above the customer's limit (their own, or the company default, 0 unless set) is refused unless it carries a manager's reason. Write-offs and corrections need a reason. Points and prepaid balance arrive in Phase 3 as further balances and entry kinds on the same wallet, never a second wallet. Who may use the override, write off and settle is checked in step 5's actions.
+Decided by: Phase 2 section 7, assumption 02-7, Build Brief 3.6; mechanics from the builder
+Tier: C · Affects: wallets, Pay Later, Customer 360 · Supersedes: none
+
+## DL-206 · 23 Nov 2026
+
+Question: How does the database keep the recurring-order rules (Phase 2 Tier C item 2)?
+Decision: Every plan has an end date, never before its first date and never later than the first date plus the company's longest plan (12 months by default, assumption 02-5), checked when a plan is made and whenever its dates change, against the longest plan in force then (lowering the setting does not touch plans whose dates do not change). A standing order needs an address; a monthly plan needs its day of the month (1 to 28). A job can be linked to a plan only when the plan is Active (its confirm call said Confirmed), is a standing order, is for the plan's customer, workspace and branch, and is for a plan date inside the plan's dates; one job per plan date at most; the link never changes. Ended plans (expired, cancelled, declined) never change and plans are never deleted. Staff changes (skip, change date, pause, cancel, edit) carry a reason.
+Decided by: Phase 2 sections 5.3 to 5.5, Build Brief 3.6; mechanics from the builder
+Tier: C · Affects: recurring orders, jobs · Supersedes: none
+
+## DL-207 · 23 Nov 2026
+
+Question: How does the database keep the driver pay rules (Phase 2 Tier C items 5 and 6)?
+Decision: Only drivers can be on a payment profile: a staff member whose role is a driver, or an external driver (section 8.3). One active profile per driver; an assignment ends and is never restarted (a new row is the history); no one is put on a paused profile. A payout line is made once per trip, otherwise once per job (assumption 02-8). It keeps the calculation and its inputs. The desk override needs a reason and, like tips, can change only while the line is Calculated. Status moves Calculated, Approved, Settled and never back; a settled line never changes and is fixed with a correction line with a reason. Lines are never deleted. The amount owed is the override, else the calculation, plus tips passed through.
+Decided by: Phase 2 section 8, assumption 02-8; mechanics from the builder
+Tier: C · Affects: payment profiles, driver payouts · Supersedes: none
+
+## DL-208 · 23 Nov 2026
+
+Question: How are branch hours, delay alert settings and scorecard settings stored?
+Decision: Branch hours are one row per branch per weekday (Monday 1 to Sunday 7), made for every branch, old and new, with the section 3.1 defaults (Monday to Saturday 09:00 to 21:00, Sunday closed); an open day has both times with opening first, a closed day has none. Delay alert settings are one row per workspace (60 and 120 minutes, branch manager and receptionists alerted, assumption 02-11). Scorecard settings are one row per company (driver weights 50/50 adding up to 100, public leaderboard off, assumption 02-10). These rows are changed, never deleted, and never move to another branch, day or workspace, so a missing row can never mean "no rule".
+Decided by: Phase 2 sections 3.1, 9.3 and 10, assumptions 02-10 and 02-11; storage from the builder
+Tier: B · Affects: branches, workspaces, settings · Supersedes: none
+
+## DL-209 · 23 Nov 2026
+
+Question: How are downloads and reconciliation runs recorded (Phase 2 Tier C item 8)?
+Decision: Every report download and Owner full download is a download record, seen only by the person who asked, never deleted. It moves Queued, Preparing, then Ready or Failed, and Ready becomes Expired; what it asked for never changes. A ready link is valid at most 24 hours (assumption 02-13); the Owner full download is always a zip. Reconciliation runs and their result lines are never changed or deleted, and change nothing else in HomeDesk (section 11.4). Every download and run is in the activity log.
+Decided by: Phase 2 sections 11.2, 11.4 and 11.7, assumptions 02-13 and 02-14; mechanics from the builder
+Tier: C · Affects: insights, exports · Supersedes: none
+
+## DL-210 · 23 Nov 2026
+
+Question: How do incentive disputes and the leaver override of recurring incentives sit next to the Phase 1 earnings tables (Phase 2 Tier C item 7)?
+Decision: A dispute belongs to one incentive line and records who raised it, why, the line's amount then, and the decision: keep, change (new amount and reason) or reject. One open dispute per line; a decided dispute never changes; nothing is deleted. While a line has an open dispute it cannot be settled (acceptance 9.4). The Owner's leaver override is one per plan, names who is paid and until when (never past the plan's end date), carries a reason, and is never changed or deleted. The "disputed" line status and the "recurring" rule kind on the Phase 1 earnings tables are added by step 7 with its actions.
+Decided by: Phase 2 sections 9.1 and 9.2; mechanics from the builder
+Tier: C · Affects: earnings · Supersedes: none
+
+## DL-211 · 23 Nov 2026
+
+Question: Two Phase 2 tables cannot use the usual test or key form; what is done instead?
+Decision: (1) A wallet entry's link to its payment has no database key, as a handover attempt's link to its handover (money module): a key would stop the payments table's own refusal from answering first. The wallet rule checks instead that the payment is in the same company and for the same job's bill. (2) Reconciliation runs are append-only, but their result lines point at them, so Postgres refuses emptying the table before the guard answers; the shared catalogue test therefore leaves it out and the Phase 2 schema test checks its refusals itself. No test was loosened.
+Decided by: Builder
+Tier: B · Affects: tests, wallet entries, reconciliation · Supersedes: none
