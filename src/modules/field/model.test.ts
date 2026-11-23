@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import field from "@/locales/en/field.json";
+import {
+  FIELD_ERROR_KEYS,
+  fieldErrorKey,
+  isTrackingCode,
+  mainAction,
+  mapsUrl,
+  routeUrl,
+  shouldSendPoint,
+  telUrl,
+  trackingMessage,
+  whatsappUrl,
+  type FieldCard,
+  type FieldJobData,
+} from "./model";
+import { fieldPayload } from "./server/validate";
+
+const card = (over: Partial<FieldCard>): FieldCard => ({
+  id: "1",
+  job_number: "LS-000001",
+  workspace: "Lab",
+  workspace_type: "service",
+  stage_name: "Dispatched",
+  stage_tag: "dispatched",
+  stage_colour: "purple",
+  requested_on: "2026-11-23",
+  requested_window: null,
+  needs_text: "x",
+  customer_name: "A",
+  address_text: "5 Road",
+  landmark: null,
+  latitude: null,
+  longitude: null,
+  trip_id: null,
+  is_dispatched: true,
+  entered_at: "2026-11-22T10:00:00Z",
+  stage_changed_at: "2026-11-22T10:00:00Z",
+  ...over,
+});
+
+describe("route on the phone (Ibrahim)", () => {
+  it("goes through every job in order, coordinates first, address words otherwise", () => {
+    const url = routeUrl([
+      card({ latitude: 9.95, longitude: 76.27 }),
+      card({ address_text: "7 Field Road" }),
+      card({ latitude: 9.97, longitude: 76.29 }),
+    ])!;
+    const q = new URL(url).searchParams;
+    expect(url.startsWith("https://www.google.com/maps/dir/?")).toBe(true);
+    expect(q.get("destination")).toBe("9.97,76.29");
+    expect(q.get("waypoints")).toBe("9.95,76.27|7 Field Road");
+  });
+  it("has no route when no job has an address", () => {
+    expect(routeUrl([card({ address_text: null })])).toBeNull();
+    expect(routeUrl([])).toBeNull();
+  });
+  it("stops at 10 stops", () => {
+    const url = routeUrl(
+      Array.from({ length: 14 }, (_, i) => card({ latitude: i, longitude: i })),
+    )!;
+    expect(new URL(url).searchParams.get("waypoints")!.split("|")).toHaveLength(9);
+  });
+});
+
+describe("links", () => {
+  it("opens one address in maps by its position, else its words", () => {
+    expect(
+      mapsUrl({
+        address_text: "a",
+        landmark: null,
+        pin_code: "682020",
+        map_link: null,
+        latitude: 9.9,
+        longitude: 76.2,
+      }),
+    ).toContain("query=9.9%2C76.2");
+    expect(
+      mapsUrl({
+        address_text: "5 Road",
+        landmark: null,
+        pin_code: "682020",
+        map_link: null,
+        latitude: null,
+        longitude: null,
+      }),
+    ).toContain("5%20Road%2C%20682020");
+    expect(mapsUrl(null)).toBeNull();
+  });
+  it("builds wa.me and tel links from digits only", () => {
+    expect(whatsappUrl("+91 98111 00001", "Hi there")).toBe(
+      "https://wa.me/919811100001?text=Hi%20there",
+    );
+    expect(whatsappUrl("123", null)).toBeNull();
+    expect(telUrl("+91", "9811100001")).toBe("tel:+919811100001");
+    expect(telUrl("+91", null)).toBeNull();
+  });
+  it("puts the tracking link into the template", () => {
+    expect(trackingMessage("Follow here: {tracking link}", "https://x/t/abc", "f")).toBe(
+      "Follow here: https://x/t/abc",
+    );
+    expect(trackingMessage("No placeholder", "L", "f")).toBe("No placeholder L");
+    expect(trackingMessage(null, "L", "Track: {tracking link}")).toBe("Track: L");
+  });
+  it("accepts only well-formed tracking codes", () => {
+    expect(isTrackingCode("A".repeat(32))).toBe(true);
+    expect(isTrackingCode("short")).toBe(false);
+    expect(isTrackingCode("../../etc/passwd/aaaaaaaaaaaaaaaa")).toBe(false);
+  });
+});
+
+describe("location sending (assumption 01-12)", () => {
+  const at = (s: number, lat = 9.95) => ({ latitude: lat, longitude: 76.27, at: s * 1000 });
+  it("sends the first point at once", () => expect(shouldSendPoint(null, at(0))).toBe(true));
+  it("every 20 seconds while moving", () => {
+    expect(shouldSendPoint(at(0), at(19, 9.96))).toBe(false);
+    expect(shouldSendPoint(at(0), at(20, 9.96))).toBe(true);
+  });
+  it("every 60 seconds when still", () => {
+    expect(shouldSendPoint(at(0), at(30))).toBe(false);
+    expect(shouldSendPoint(at(0), at(60))).toBe(true);
+  });
+});
+
+describe("one main action per screen", () => {
+  const job = (can: Partial<FieldJobData["can"]>, open = true) =>
+    ({
+      is_open: open,
+      can: {
+        start: false,
+        complete: false,
+        add_proof: false,
+        send_link: false,
+        record_location: false,
+        ...can,
+      },
+    }) as FieldJobData;
+  it("Start first, then Complete, nothing when closed", () => {
+    expect(mainAction(job({ start: true, complete: true }))).toBe("start");
+    expect(mainAction(job({ complete: true }))).toBe("complete");
+    expect(mainAction(job({}))).toBeNull();
+    expect(mainAction(job({ complete: true }, false))).toBeNull();
+  });
+});
+
+describe("error keys", () => {
+  it("every rule key has words in the language file", () => {
+    for (const k of [...FIELD_ERROR_KEYS, "failed", "offline"])
+      expect((field.errors as Record<string, string>)[k], k).toBeTruthy();
+  });
+  it("takes the first known key of a list and falls back to failed", () => {
+    expect(fieldErrorKey("unknown,proof_needed")).toBe("proof_needed");
+    expect(fieldErrorKey(undefined)).toBe("failed");
+  });
+});
+
+describe("what the server accepts from a screen", () => {
+  const id = "d1c00000-0000-4000-8000-000000000006";
+  it("location: real coordinates only, rounded", () => {
+    expect(
+      fieldPayload("location", { latitude: 9.1234567, longitude: 76.1, accuracy_m: 12.4 }),
+    ).toMatchObject({
+      latitude: 9.123457,
+      accuracy_m: 12,
+    });
+    expect(fieldPayload("location", { latitude: 95, longitude: 1 })).toBeNull();
+    expect(fieldPayload("location", { latitude: "x", longitude: 1 })).toBeNull();
+  });
+  it("history switches: a real on or off only, no job id", () => {
+    expect(fieldPayload("consent", { on: false })).toEqual({ consent: false });
+    expect(fieldPayload("consent", { on: "no" })).toBeNull();
+    expect(fieldPayload("history_setting", { on: true })).toEqual({ keep: true });
+    expect(fieldPayload("history_setting", {})).toBeNull();
+  });
+  it("job actions need a job id", () => {
+    expect(fieldPayload("start", { jobId: "nope" })).toBeNull();
+    expect(fieldPayload("start", { jobId: id })).toEqual({ job_id: id });
+    expect(fieldPayload("start", { jobId: id, clashReason: "Van back soon" })).toEqual({
+      job_id: id,
+      clash_reason: "Van back soon",
+    });
+    expect(fieldPayload("start", { jobId: id, clashReason: "x".repeat(301) })).toBeNull();
+    expect(fieldPayload("complete", { jobId: id, proofNote: "x".repeat(1001) })).toBeNull();
+  });
+  it("dispatch: ids only, team of at most 20", () => {
+    expect(fieldPayload("dispatch", { jobId: id, dispatch: { assignedStaffId: "x" } })).toBeNull();
+    expect(
+      fieldPayload("dispatch", {
+        jobId: id,
+        dispatch: { accompanyingStaffIds: Array(21).fill(id) },
+      }),
+    ).toBeNull();
+    expect(
+      fieldPayload("dispatch", {
+        jobId: id,
+        dispatch: { assignedStaffId: id, transportOptionId: id },
+      }),
+    ).toMatchObject({
+      move: true,
+      dispatch: { assigned_staff_id: id, transport_option_id: id, accompanying_staff_ids: [] },
+    });
+  });
+});
