@@ -7,6 +7,8 @@ import { t } from "@/core/i18n";
 import type { MessagingErrorKey, MessagingResult } from "../model";
 import type { MessagesPanelData } from "../server/data";
 import type { PreparedMessage } from "../server/actions";
+import type { SmsOptionResult } from "@/modules/sms-options/model";
+import { LinkSmsButton } from "@/modules/sms-options/ui/LinkSmsButton";
 import "./messaging.css";
 
 export interface MessagesPanelActions {
@@ -40,11 +42,16 @@ export function MessagesPanel({
   panel,
   timeZone,
   actions,
+  ratingSms,
 }: {
   jobId: string;
   panel: MessagesPanelData;
   timeZone: string;
   actions: MessagesPanelActions;
+  /** "Send by SMS" beside "Send rating link" (Phase 3 section 14), when the company has it on. */
+  ratingSms?:
+    | ((input: { jobId: string; requestKey: string }) => Promise<SmsOptionResult<{ sent: true }>>)
+    | null;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -169,6 +176,14 @@ export function MessagesPanel({
           >
             {t("messaging.panel.sendRating")}
           </Button>
+          {ratingSms ? (
+            <LinkSmsButton
+              jobId={jobId}
+              kind="rating"
+              send={ratingSms}
+              onSent={() => router.refresh()}
+            />
+          ) : null}
         </div>
       ) : null}
 

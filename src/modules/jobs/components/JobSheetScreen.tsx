@@ -30,6 +30,10 @@ import { LiveTimer, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
 import { uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
 import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
+import {
+  CodeCancelDialog,
+  type CodeCancelActions,
+} from "@/modules/sms-options/ui/CodeCancelDialog";
 import { CollectDialog, type CompleteAndCollect } from "@/modules/money/components/CollectDialog";
 import type { JobPanel, JobPayment } from "@/modules/money/model";
 
@@ -95,6 +99,7 @@ export function JobSheetScreen({
   uploads,
   categories = [],
   collect,
+  codeCancel,
 }: {
   sheet: Sheet;
   serverTime: string;
@@ -110,6 +115,11 @@ export function JobSheetScreen({
   categories?: CancelCategory[];
   /** The last step with money (DL-854); without it, Completed is a plain move. */
   collect?: SheetCollect | null;
+  /**
+   * Cancel with the customer's code (Phase 3 section 14): given when the company asks for it and a
+   * code can be sent now. A manager who approves cancellations keeps the plain cancel.
+   */
+  codeCancel?: CodeCancelActions | null;
 }) {
   const router = useRouter();
   const { job } = sheet;
@@ -532,7 +542,19 @@ export function JobSheetScreen({
           </ol>
         </Panel>
 
-        {dialog === "cancel" ? (
+        {dialog === "cancel" && codeCancel && !can.approveCancel && !job.is_pending_lead ? (
+          <CodeCancelDialog
+            jobId={job.id}
+            jobNumber={job.job_number}
+            categories={categories}
+            actions={codeCancel}
+            onClose={() => setDialog(null)}
+            onDone={() => {
+              setDialog(null);
+              router.refresh();
+            }}
+          />
+        ) : dialog === "cancel" ? (
           <CategoryCancelDialog
             jobId={job.id}
             jobNumber={job.job_number}

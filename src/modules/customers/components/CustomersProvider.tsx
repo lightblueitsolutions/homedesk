@@ -6,10 +6,31 @@ import { createHttpCustomersRepository } from "../data/http";
 import type { CustomersRepository } from "../data/repository";
 import type { Viewer } from "../types";
 import { customerLabelVars, sampleCustomerLabel } from "../lib/label";
+import type { SmsOptionResult } from "@/modules/sms-options/model";
+
+/**
+ * Change of mobile through the SMS options door (Phase 3 section 14): a code to the new number while
+ * the company needs one. Given by the server; without it (tests) the repository's change is used.
+ */
+export interface MobileCodeActions {
+  change: (input: {
+    customerId: string;
+    newMobile: string;
+    reason: string;
+    otpId?: string;
+    code?: string;
+  }) => Promise<SmsOptionResult<{ changed: boolean; with_code: boolean }>>;
+  sendCode: (input: {
+    customerId: string;
+    newMobile: string;
+    requestKey: string;
+  }) => Promise<SmsOptionResult<{ otpId: string | null }>>;
+}
 
 interface Ctx {
   repo: CustomersRepository;
   viewer: Viewer;
+  mobileCode?: MobileCodeActions;
 }
 const CustomersCtx = createContext<Ctx | null>(null);
 
@@ -40,14 +61,18 @@ export const sampleViewer: Viewer = {
 export function CustomersProvider({
   repository,
   viewer,
+  mobileCode,
   children,
 }: {
   repository?: CustomersRepository;
   viewer: Viewer;
+  mobileCode?: MobileCodeActions;
   children: ReactNode;
 }) {
   const repo = useMemo(() => repository ?? createHttpCustomersRepository(), [repository]);
-  return <CustomersCtx.Provider value={{ repo, viewer }}>{children}</CustomersCtx.Provider>;
+  return (
+    <CustomersCtx.Provider value={{ repo, viewer, mobileCode }}>{children}</CustomersCtx.Provider>
+  );
 }
 
 export function useCustomers(): Ctx {

@@ -49,6 +49,12 @@ import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
+import { loadSmsOptions } from "@/modules/sms-options/server/data";
+import {
+  cancelWithCode,
+  sendCancelCode,
+  sendRatingSms,
+} from "@/modules/sms-options/server/actions";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -80,6 +86,8 @@ export default async function JobSheetPage({
       db.rpc("driver_pay_job", { p_job_id: id }),
       db.rpc("money_job_payment", { p_job_id: id }),
     ]);
+  // What can go by SMS now (Phase 3 section 14): switches, credits, gateway, registered texts.
+  const smsOptions = await loadSmsOptions(db);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
   const earnings = (earned.data as JobEarnings | null) ?? null;
@@ -99,6 +107,11 @@ export default async function JobSheetPage({
         created={Math.min(10, Math.max(0, Number(created) || 0))}
         categories={categories}
         collect={collect}
+        codeCancel={
+          smsOptions.cancelByCode
+            ? { sendCode: sendCancelCode, cancelWithCode, askManager: cancelWithCategory }
+            : null
+        }
         can={{
           move: can(me, "jobs.move_stage"),
           cancel: can(me, "jobs.cancel"),
@@ -178,6 +191,7 @@ export default async function JobSheetPage({
           panel={messages}
           timeZone={settings.timeZone}
           actions={{ openTemplate, sendRatingLink, openGoogleReview }}
+          ratingSms={smsOptions.ratingBySms ? sendRatingSms : null}
         />
       ) : null}
     </div>

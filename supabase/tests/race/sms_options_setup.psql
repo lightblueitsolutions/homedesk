@@ -1,0 +1,20 @@
+-- Setup for the SMS options two-connection race checks (scripts/db-race-test.mjs, Phase 3 step 14).
+-- Included at the end of sms_setup.psql. It COMMITS: run it only on a throwaway database.
+-- Company A asks for the customer's code to cancel and sends rating links by SMS; it gets the code
+-- and link texts, an open job to cancel (RC-790101) and a Completed job to rate (RC-790102).
+
+insert into public.sms_templates (event_key, language, dlt_template_id, body) values
+  ('otp_cancel', 'en', '1107000000000000021', 'Your code to cancel your order is {#var#}. -HomeDesk'),
+  ('rating_link', 'en', '1107000000000000022', 'Rate {#var#}: {#url#} -HomeDesk');
+update public.tenant_settings set cancellation_control = 'needs_customer_code' where tenant_id = :tenant_a;
+update public.sms_settings set is_rating_link_by_sms = true where tenant_id = :tenant_a;
+
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on,
+                         needs_text, stage_id, stage_changed_at, first_entry_by, created_by)
+select w.tenant_id, :a_branch_parent, w.id, 'RC-790101',
+       (select c.id from public.customers c where c.tenant_id = w.tenant_id and c.mobile is not null order by c.created_at limit 1),
+       'phone', current_date, 'Race test job: cancel with a code',
+       (select s.id from public.workspace_stages s where s.workspace_id = w.id and s.tag = 'new'), now(), :a_owner, :a_owner
+from public.workspaces w where w.id = 'd1a00000-0000-4000-8000-000000000002';
+
+select pg_temp.race_job('RC-790102', :a_field1);

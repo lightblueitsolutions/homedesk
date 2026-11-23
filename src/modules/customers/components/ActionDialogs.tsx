@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, Input } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
@@ -23,15 +23,71 @@ export function ChangeMobileDialog(props: ChangeMobileProps) {
 }
 
 function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: ChangeMobileProps) {
-  const { repo, viewer } = useCustomers();
+  const { repo, viewer, mobileCode } = useCustomers();
   const t = useLabelled();
   const [mobile, setMobile] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [otherId, setOtherId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // A code to the new number (Phase 3 section 14): its id once sent, and what is typed.
+  const [otpId, setOtpId] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const sendKey = useRef<string | null>(null);
   const digits = normalisePhone(mobile, viewer.countryCode);
   const ok = isCompleteMobile(digits, viewer.countryCode) && reason.trim().length >= 3;
+  const codeOk = /^[0-9]{6}$/.test(code.replace(/\s+/g, ""));
+
+  const refused = (r: { errors: string[]; otherCustomerId?: string }) => {
+    if (r.otherCustomerId) {
+      setOtherId(r.otherCustomerId);
+      setError(t("customers.changeMobile.belongsToOther"));
+    } else setError(r.errors.map((e) => t(`smsOptions.errors.${e}`)).join(" "));
+  };
+  const sendCode = async () => {
+    if (!mobileCode) return;
+    sendKey.current ??= crypto.randomUUID();
+    const r = await mobileCode.sendCode({
+      customerId: customer.id,
+      newMobile: digits!,
+      requestKey: sendKey.current,
+    });
+    sendKey.current = null;
+    if (r.ok && r.data.otpId) {
+      setOtpId(r.data.otpId);
+      setCode("");
+    } else if (!r.ok) refused(r);
+  };
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (mobileCode) {
+        const r = await mobileCode.change({
+          customerId: customer.id,
+          newMobile: digits!,
+          reason: reason.trim(),
+          ...(otpId ? { otpId, code: code.replace(/\s+/g, "") } : {}),
+        });
+        if (r.ok) {
+          onChanged();
+          onClose();
+        } else if (!otpId && r.errors.includes("mobile_code_required")) await sendCode();
+        else refused(r);
+        return;
+      }
+      await repo.changeMobile(customer.id, digits!, reason.trim());
+      onChanged();
+      onClose();
+    } catch (e) {
+      if (e instanceof CustomersError && e.code === "23505" && e.hint) {
+        setOtherId(e.hint);
+        setError(t("customers.changeMobile.belongsToOther"));
+      } else setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <Dialog
       open={open}
@@ -52,25 +108,10 @@ function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: 
           ) : (
             <Button
               variant="primary"
-              disabled={!ok || busy}
-              onClick={async () => {
-                setBusy(true);
-                setError(null);
-                try {
-                  await repo.changeMobile(customer.id, digits!, reason.trim());
-                  onChanged();
-                  onClose();
-                } catch (e) {
-                  if (e instanceof CustomersError && e.code === "23505" && e.hint) {
-                    setOtherId(e.hint);
-                    setError(t("customers.changeMobile.belongsToOther"));
-                  } else setError(errorText(e));
-                } finally {
-                  setBusy(false);
-                }
-              }}
+              disabled={!ok || busy || (otpId !== null && !codeOk)}
+              onClick={() => void save()}
             >
-              {t("customers.changeMobile.save")}
+              {otpId ? t("smsOptions.mobile.confirm") : t("customers.changeMobile.save")}
             </Button>
           )}
         </div>
@@ -83,7 +124,7 @@ function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: 
             inputMode="tel"
             mono
             value={mobile}
-            onChange={(e) => (setMobile(e.target.value), setOtherId(null))}
+            onChange={(e) => (setMobile(e.target.value), setOtherId(null), setOtpId(null))}
           />
         </Field>
         <Field
@@ -99,6 +140,32 @@ function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: 
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
+        {otpId ? (
+          <>
+            <p className="cust-muted" role="status">
+              {t("smsOptions.mobile.codeSent")}
+            </p>
+            <Field
+              label={t("smsOptions.mobile.code")}
+              hint={t("smsOptions.mobile.codeHint")}
+              required
+            >
+              <Input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={7}
+                mono
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </Field>
+            <div>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void sendCode()}>
+                {t("smsOptions.mobile.resend")}
+              </Button>
+            </div>
+          </>
+        ) : null}
         {error ? (
           <p className="cust-error" role="alert">
             {error}

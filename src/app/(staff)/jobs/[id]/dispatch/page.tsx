@@ -9,6 +9,8 @@ import { loadDispatchOptions, loadFieldSettings } from "@/modules/field/server/d
 import { loadMoneySettings } from "@/modules/money/server/data";
 import type { JobPanel } from "@/modules/money/model";
 import { overrideDriverLimit } from "../../../money/actions";
+import { loadSmsOptions } from "@/modules/sms-options/server/data";
+import { sendTrackingSms } from "@/modules/sms-options/server/actions";
 import "@/modules/money/components/money.css";
 
 export const metadata: Metadata = {
@@ -28,11 +30,12 @@ export default async function DispatchPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [options, settings, money, panel] = await Promise.all([
+  const [options, settings, money, panel, smsOptions] = await Promise.all([
     loadDispatchOptions(db, id),
     loadFieldSettings(db, me.tenantId),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
+    loadSmsOptions(db),
   ]);
   if (!options) notFound();
   // The money module fills driver_limit only for the Owner and the branch's managers; the
@@ -48,6 +51,7 @@ export default async function DispatchPage({ params }: { params: Promise<{ id: s
       timeZone={settings.timeZone}
       countMap={countJobMap}
       driverLimit={driverLimit}
+      trackingSms={smsOptions.trackingBySms ? sendTrackingSms : null}
     />
   );
 }

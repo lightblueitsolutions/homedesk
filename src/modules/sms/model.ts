@@ -31,6 +31,7 @@ export const SMS_ERRORS = [
   "dlt_id_invalid",
   "body_invalid",
   "body_one_value",
+  "body_link_value",
   "template_not_found",
 ] as const;
 export type SmsErrorKey = (typeof SMS_ERRORS)[number];
@@ -55,6 +56,8 @@ export function smsErrorKeys(
 
 export const MAX_CREDITS = 1_000_000;
 export const VAR = "{#var#}";
+/** DLT's link value type: the place for a rating or tracking link (DL-1553). */
+export const URL_VAR = "{#url#}";
 
 /** Credits as typed: a whole number from 1 to 1,000,000 (digits only, no separators). */
 export function parseCredits(v: unknown): number | null {
@@ -71,6 +74,8 @@ export const isDltId = (v: unknown): v is string =>
 
 /** Places for values in a registered text. */
 export const varCount = (body: string): number => body.split(VAR).length - 1;
+/** Places for a link in a registered text. */
+export const urlCount = (body: string): number => body.split(URL_VAR).length - 1;
 
 /** Problems with a registered text as typed, in the database's words (empty when it is fine). */
 export function templateProblems(input: {
@@ -82,8 +87,15 @@ export function templateProblems(input: {
   if (!isSmsEvent(input.event)) out.push("value_invalid");
   if (!isDltId(input.dltId)) out.push("dlt_id_invalid");
   const body = input.body.trim();
-  if (body.length < 10 || body.length > 640 || varCount(body) < 1) out.push("body_invalid");
-  else if (input.event.startsWith("otp_") && varCount(body) !== 1) out.push("body_one_value");
+  if (body.length < 10 || body.length > 640 || varCount(body) + urlCount(body) < 1)
+    out.push("body_invalid");
+  else if (input.event.startsWith("otp_") && (varCount(body) !== 1 || urlCount(body) !== 0))
+    out.push("body_one_value");
+  else if (
+    (input.event === "rating_link" || input.event === "tracking_link") &&
+    (urlCount(body) !== 1 || varCount(body) > 1)
+  )
+    out.push("body_link_value");
   return out;
 }
 

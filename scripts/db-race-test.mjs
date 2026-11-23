@@ -567,6 +567,67 @@ try {
   check(tries === "5", "eight wrong tries with the door undone each time still count: 5", tries);
   const last = await verify(rightCode);
   check(last === "too_many_tries", "and the right code is refused after that", last);
+
+  // Phase 3 step 14: SMS options. The door locks the job (cancel with a code) and the request key
+  // (a link SMS), so two at once run one after the other.
+  const optDoor = (sessionId, action, args) =>
+    `select public.sms_options_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+
+  // Race 16: two cancels with the same checked customer code at the same moment.
+  const rc1 = await jobId("RC-790101");
+  const rcCustomer = await one(`select customer_id from public.jobs where id = '${rc1}';`);
+  const cancelCode = JSON.parse(
+    await one(
+      `select app.sms_otp_start('${tenantA}', 'cancel', (select mobile from public.customers where id = '${rcCustomer}'),
+         '${key()}', null, '${rc1}', '${rcCustomer}')::text;`,
+    ),
+  );
+  const cancelRight = /([0-9]{6})/.exec(cancelCode.text)[1];
+  const checked = await one(
+    `select public.sms_otp_verify('${tenantA}', '${cancelCode.otp_id}', 'cancel', '${cancelRight}', '${rcCustomer}', '${rc1}');`,
+  );
+  check(checked === "ok", "race 16: the server checks the customer's code", checked);
+  const cancelWithCode = optDoor(manager, "cancel_with_code", {
+    job_id: rc1,
+    otp_id: cancelCode.otp_id,
+    reason: "customer_cancelled",
+  });
+  const r16 = await hold(cancelWithCode, cancelWithCode);
+  check(r16.blocked, "a second cancel with the same code waits for the first");
+  check(
+    /otp_used|job_ended/.test(r16.bErr?.message ?? ""),
+    "and is then refused: the code is used and the job closed",
+    r16.bErr?.message ?? "the second cancel was accepted",
+  );
+  const n16 = await one(
+    `select count(*) from public.activity_log where record_id = '${rc1}' and action = 'jobs.job.cancel_customer_code';`,
+  );
+  check(n16 === "1", "the job is cancelled once with the code", n16);
+
+  // Race 17: the same rating link SMS sent twice with one request key (a double click).
+  const rc2 = await jobId("RC-790102");
+  const k17 = key();
+  const before17 = await smsBalance(tenantA);
+  const ratingSms = optDoor(manager, "rating_sms", {
+    job_id: rc2,
+    request_key: k17,
+    link_base: "https://homedesk.example",
+  });
+  const r17 = await hold(ratingSms, ratingSms);
+  check(r17.blocked, "a repeated rating SMS waits for the first one");
+  check(!r17.bErr, "and is then answered as a repeat, not refused", r17.bErr?.message ?? "");
+  const n17 = await one(`select count(*) from public.sms_log where request_key = '${k17}';`);
+  check(n17 === "1", "one rating SMS, not two", n17);
+  const live17 = await one(
+    `select count(*) from public.rating_links where job_id = '${rc2}' and revoked_at is null;`,
+  );
+  check(live17 === "1", "one live rating link: the one texted was not replaced", live17);
+  const after17 = await smsBalance(tenantA);
+  check(
+    Number(before17) - Number(after17) === 1,
+    "one credit taken, not two",
+    `${before17} -> ${after17}`,
+  );
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);
