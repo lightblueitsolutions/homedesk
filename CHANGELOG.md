@@ -11,6 +11,12 @@ Added
 - Settings, Company and team, Staff document types (DL-1478).
 - Waiting for Tier C approval: TC-P3M13-01 to TC-P3M13-05.
 
+## Test fix: demo seed uses the company's date
+
+Fixed
+
+- The demo jobs and demo incentive lines in the seed now use the company's date, not the database's UTC date, so the Today board checks no longer fail every evening after 6:30 PM UTC (DL-1307).
+
 ## P3-M4 Announcements (Phase 3 step 13)
 
 Added
