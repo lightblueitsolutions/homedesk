@@ -1404,6 +1404,76 @@ Decision: TC-P2M1-50 and TC-P2M1-51. The Phase 2 plan puts step 2 in milestone P
 Decided by: Builder
 Tier: B · Affects: process · Supersedes: none
 
+## DL-510 · 23 Nov 2026
+
+Question: How does a timer find "late" without counting open time row by row (the reviewer's speed note on step 2)?
+Decision: A new read, app.branch_open_cutoff(branch, at, seconds), gives the moment before which a branch has been open for the given seconds (walking back day by day, at most 400 days; empty when it was never open that long). Each check then works out one cut-off per branch and limit and compares start times with it, instead of counting open time for every job or payment. Speed test at 20,000 jobs, 3,000 open and 5,000 cash payments: finding late jobs about 150 ms, the cash read about 5 ms.
+Decided by: Builder
+Tier: B · Affects: delay alerts, cash overdue timer · Supersedes: none
+
+## DL-511 · 23 Nov 2026
+
+Question: Who may change the delay alert settings, and how?
+Decision: People with "Manage settings" (and the Owner), on a new Settings screen "Delay alerts", one card per workspace. Changes go through one server-only database door, public.delay_alerts_action (action save_settings), the same design as branch hours: it acts as the person's live session, records the verified visitor address, checks the permission and every rule again, and only then updates the two limits and three switches. Users keep read rights only on the table, as step 1 set for every Phase 2 table. The step 1 activity trigger records each change. Limits: send out within 5 to 1,440 minutes, finish within 5 to 2,880 minutes.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-512 · 23 Nov 2026
+
+Question: When does a job count as "not sent out in time"?
+Decision: Home services only (at the customer's home), not pending leads, not deferred, not yet dispatched, in a stage tagged new, verification, ready or on hold, and requested for today or earlier. The clock starts at the later of the moment the order was confirmed (or first entered) and the start of the requested day in the company's time zone, so an order booked for next week does not alert today. It is late when the branch's open time since then reaches the workspace's limit.
+Decided by: Builder
+Tier: B · Affects: delay alerts · Supersedes: none
+
+## DL-513 · 23 Nov 2026
+
+Question: When does a job count as "not finished in time"?
+Decision: Dispatched, not yet completed or cancelled, and the branch's open time since dispatch reaches the workspace's "finish within" limit.
+Decided by: Builder
+Tier: B · Affects: delay alerts · Supersedes: none
+
+## DL-514 · 23 Nov 2026
+
+Question: How often is a job alerted, and what is kept?
+Decision: Once per job, per kind (not sent out, not finished) and per start time; a job sent out again gets a fresh "not finished" clock. Each alert sent is kept in app.delay_alerts_sent with the branch, stage, limit, the start time, the moment counted up to and the open seconds counted, so anyone can see exactly what the open-time count covered (the reviewer's note on step 2). The check runs every minute. It looks at clocks started in the last 60 days, which is longer than the largest limit (2,880 open minutes) takes even at 48 open minutes a day, and bounds the scan by the requested day or the dispatch time, never by when the job was entered, so a job booked months ahead still alerts on its day (independent review B1 and B2). Only clocks started after this step went live count (app.delay_alerts_live), so jobs forgotten before go-live do not flood the bell. Switched-off workspaces and branches do not alert.
+Decided by: Builder
+Tier: B · Affects: delay alerts · Supersedes: none
+
+## DL-515 · 23 Nov 2026
+
+Question: Who receives a delay alert?
+Decision: By the workspace's three switches: the staff assigned to the job and its driver; the branch's managers (and the parent branch's, as for cash); and the branch's receptionists. Active staff only, each person once. The alert goes to the bell and as a push (section 10 "bell + push"), with the job number, workspace and the limit in open minutes, and opens the job.
+Decided by: Builder
+Tier: B · Affects: delay alerts, notifications · Supersedes: none
+
+## DL-516 · 23 Nov 2026
+
+Question: How does the Phase 1 "cash overdue" timer count open hours?
+Decision: Cash in hand is overdue when it was taken before the branch's open-time cut-off for the company's overdue hours (default 12). Before, it was 12 hours on the clock. Same reads and same screens; only "recent" changes. A branch that has not been open that long in the last 400 days counts as not overdue. The money texts now say "hours of branch opening time". Money is Tier C (TC-P2M3-52).
+Decided by: Builder
+Tier: C · Affects: cash overdue, money · Supersedes: DL-094 timer (hours on the clock)
+
+## DL-517 · 23 Nov 2026
+
+Question: Why does a Phase 1 money test change?
+Decision: 85_money checked that a cash reminder fires 13 hours later. With open hours, 13 hours on the clock is no longer always 12 open hours (for example overnight). The test now looks three days ahead, which passes 12 open hours whatever the time of day. Nothing else in that test changes and nothing is skipped.
+Decided by: Builder
+Tier: B · Affects: tests · Supersedes: none
+
+## DL-518 · 23 Nov 2026
+
+Question: Which review cards and numbers does this step use?
+Decision: Cards TC-P2M3-50 to TC-P2M3-52 (the plan puts step 10 in milestone P2-M3; the plan says no Tier C for delay alerts, but the settings write right, the alert run and the cash timer change touch permissions and money, so they get cards). Migration 20261124900000, decisions DL-510 to DL-519.
+Decided by: Builder
+Tier: B · Affects: process · Supersedes: none
+
+## DL-519 · 23 Nov 2026
+
+Question: Two readings of section 10 to confirm with Ibrahim (independent review S1).
+Decision: Built as follows until he says otherwise. (1) The plan says "once per job per stage"; the build alerts once per job per kind (not sent out, not finished) and per start time, so a job moving New to Verification to Ready gets one "not sent out" alert, not one per stage. (2) A job in an "on hold" stage counts as not sent out, so a job parked on hold on purpose still alerts once its limit passes. Changing either is a small edit to app.delay_alert_due.
+Decided by: Builder (waiting for Ibrahim)
+Tier: B · Affects: delay alerts · Supersedes: none
+
 ## DL-600 · 23 Nov 2026
 
 Question: Which card numbers and migration does the leads step (Phase 2 step 3) use?

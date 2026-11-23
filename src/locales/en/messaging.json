@@ -100,7 +100,9 @@
       "job_dispatched": "Job dispatched to you: {job_number}",
       "cancel_requested": "Cancellation waiting for approval: {job_number}",
       "job_cancelled": "Job cancelled: {job_number}",
-      "callback_due": "Call-back due today: {job_number}"
+      "callback_due": "Call-back due today: {job_number}",
+      "delay_not_dispatched": "Not sent out yet after {minutes} open minutes: {job_number} ({workspace}).",
+      "delay_not_completed": "Not finished yet after {minutes} open minutes: {job_number} ({workspace})."
     },
     "field": {
       "vehicle_clash_overridden": "A vehicle already out was sent again: {job_number}"

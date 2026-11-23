@@ -12,6 +12,17 @@ Added
 - My driver pay on the field phone (DL-774).
 - Waiting for Tier C approval: TC-P2M5-01 to TC-P2M5-08.
 
+## P2 step 10 Delay alerts and open-hours timers
+
+Added
+
+- Settings, Delay alerts: per workspace, "Send out within" and "Finish within" in minutes, and toggles for who is alerted (assigned staff and driver, branch managers, receptionists). Waiting for Tier C approval (TC-P2M3-50, DL-511).
+- Home services that wait too long to be sent out or finished alert the chosen people once, in the bell and by push. Minutes count only the branch's opening hours (TC-P2M3-51, DL-510, DL-512 to DL-515).
+
+Changed
+
+- Cash in hand is overdue after 12 hours of the branch's opening time, not 12 clock hours (TC-P2M3-52, DL-516).
+
 ## P2-M2 Pay Later (Phase 2 step 5)
 
 Added
