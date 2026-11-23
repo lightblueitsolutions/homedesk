@@ -189,6 +189,11 @@ function BatchCard({ index, entry }: { index: number; entry: BatchWithOptions })
               </div>
             </div>
           ) : null}
+          {needsDriver && chosen.length > 1 ? (
+            <p className="fx-muted" data-testid="batch-one-vehicle">
+              {t("fieldExtras.batches.oneVehicle", { n: chosen.length })}
+            </p>
+          ) : null}
           <Button
             variant="primary"
             disabled={busy || !chosen.length || isExternal}

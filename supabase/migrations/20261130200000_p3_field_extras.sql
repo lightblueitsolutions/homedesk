@@ -102,6 +102,21 @@ as $$
                    and app.order_upload_is_stored(a.storage_path, a.size_bytes))
 $$;
 
+-- An item added after an order had already reached (or passed) the item's stage never applies to
+-- that order: it could no longer be a real "before" photo (review S3, DL-958).
+create or replace function app.checklist_applies(p_tenant_id uuid, p_job_id uuid, p_item_created timestamptz, p_item_sort integer)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select not exists (
+    select 1 from public.job_stage_history h
+    join public.workspace_stages hs on hs.tenant_id = h.tenant_id and hs.id = h.to_stage_id
+    where h.tenant_id = p_tenant_id and h.job_id = p_job_id and h.created_at < p_item_created
+      and h.event in ('entered', 'confirmed', 'moved', 'verification_approved')
+      and hs.sort_order >= p_item_sort)
+$$;
+
 -- Items still without a photo that an order must have before it reaches a stage (every active item
 -- of its workspace whose stage is that stage or earlier). Labels, in the company's order.
 create or replace function app.checklist_missing(p_job public.jobs, p_to_sort integer) returns text[]
@@ -113,6 +128,7 @@ as $$
   join public.workspace_stages s on s.tenant_id = i.tenant_id and s.id = i.stage_id
   where i.tenant_id = p_job.tenant_id and i.workspace_id = p_job.workspace_id and i.is_active
     and s.sort_order <= p_to_sort
+    and app.checklist_applies(i.tenant_id, p_job.id, i.created_at, s.sort_order)
     and not app.checklist_item_done(i.tenant_id, p_job.id, i.id)
 $$;
 
@@ -212,7 +228,7 @@ grant select (id, tenant_id, staff_id, mime_type, created_at, updated_at) on pub
 grant all on public.staff_photos to service_role;
 
 create policy staff_photos_select on public.staff_photos for select to authenticated
-  using (tenant_id = (select app.current_tenant_id()) or (select app.is_super_admin()));
+  using ((tenant_id = (select app.current_tenant_id()) and app.can_see_staff(staff_id)) or (select app.is_super_admin()));
 
 -- A staff picture for the signed-in person's own company (the staff screens).
 create or replace function public.staff_photo(p_staff_id uuid) returns jsonb
@@ -221,7 +237,7 @@ set search_path = ''
 as $$
   select jsonb_build_object('mime_type', p.mime_type, 'data', encode(p.image, 'base64'))
   from public.staff_photos p
-  where p.staff_id = p_staff_id and p.tenant_id = app.current_tenant_id()
+  where p.staff_id = p_staff_id and p.tenant_id = app.current_tenant_id() and app.can_see_staff(p_staff_id)
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -352,7 +368,8 @@ begin
   end if;
   v_person := app.field_tracked_staff(v_job);
   v_tag := app.field_stage_tag(v_job);
-  if v_person is null or v_tag not in ('dispatched', 'in_progress') then
+  if v_person is null or v_tag not in ('dispatched', 'in_progress')
+     or (v_tag = 'in_progress' and v_job.started_at < now() - interval '12 hours') then
     return null;
   end if;
   select ts.is_contact_sharing_on into v_sharing from public.tenant_settings ts where ts.tenant_id = v_job.tenant_id;
@@ -405,7 +422,9 @@ begin
   into v_items
   from public.photo_checklist_items i
   join public.workspace_stages s on s.tenant_id = i.tenant_id and s.id = i.stage_id
-  where i.tenant_id = v_job.tenant_id and i.workspace_id = v_job.workspace_id and i.is_active;
+  where i.tenant_id = v_job.tenant_id and i.workspace_id = v_job.workspace_id and i.is_active
+    and (app.checklist_applies(i.tenant_id, v_job.id, i.created_at, s.sort_order)
+         or app.checklist_item_done(i.tenant_id, v_job.id, i.id));
   return jsonb_build_object(
     'can_add', v_open,
     'items', v_items,
@@ -527,6 +546,31 @@ begin
   return jsonb_build_object('logged', v_n);
 end;
 $$;
+
+-- Every order made outside a branch's pin code list leaves a history entry at once, even when the
+-- browser never sends the reason (review S2). The reason, when given, is added by log_outside_area.
+create or replace function app.tg_jobs_outside_area() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_pin text;
+begin
+  select a.pin_code into v_pin from public.customer_addresses a
+  where a.tenant_id = new.tenant_id and a.id = new.address_id and a.erased_at is null;
+  if v_pin is not null
+     and exists (select 1 from public.branch_pincodes b where b.tenant_id = new.tenant_id and b.branch_id = new.branch_id)
+     and not exists (select 1 from public.branch_pincodes b
+                     where b.tenant_id = new.tenant_id and b.branch_id = new.branch_id and b.pin_code = app.pincode_norm(v_pin)) then
+    perform app.log_activity(new.tenant_id, 'jobs.service_area.outside', 'jobs', new.id, new.branch_id,
+                             null, jsonb_build_object('pin_code', app.pincode_norm(v_pin), 'reason', 'No reason given'));
+  end if;
+  return new;
+end;
+$$;
+
+create trigger jobs_outside_area after insert on public.jobs
+  for each row execute function app.tg_jobs_outside_area();
 
 -- checklist_save: args id (to change one), workspace_id, label, stage_id, sort_order, is_active.
 -- "Manage settings". An item is never deleted: switch it off. At most 12 active per workspace.
@@ -713,7 +757,7 @@ begin
     perform app.admin_fail('not_allowed', 'You cannot change this picture.', '42501');
   end if;
   if not (v_staff = v_me or app.is_owner()
-          or (app.has_permission('access.manage_staff') and not app.is_elevated_role(v_role))) then
+          or (app.has_permission('access.manage_staff') and app.can_see_staff(v_staff) and not app.is_elevated_role(v_role))) then
     perform app.admin_fail('not_allowed', 'You cannot change this picture.', '42501');
   end if;
   if v_mime not in ('image/jpeg', 'image/webp') or v_data is null or v_data !~ '^[A-Za-z0-9+/]+={0,2}$'
@@ -749,7 +793,7 @@ begin
   select sp.role_id into v_role from public.staff_profiles sp where sp.id = v_staff and sp.tenant_id = v_tenant;
   if v_role is null
      or not (v_staff = v_me or app.is_owner()
-             or (app.has_permission('access.manage_staff') and not app.is_elevated_role(v_role))) then
+             or (app.has_permission('access.manage_staff') and app.can_see_staff(v_staff) and not app.is_elevated_role(v_role))) then
     perform app.admin_fail('not_allowed', 'You cannot change this picture.', '42501');
   end if;
   select * into v_row from public.staff_photos ph where ph.tenant_id = v_tenant and ph.staff_id = v_staff for update;
@@ -806,7 +850,7 @@ comment on function public.field_extras_action(uuid, inet, text, jsonb) is
 
 revoke execute on function
   app.pincode_norm(text), app.tg_attachments_checklist_guard(), app.checklist_item_done(uuid, uuid, uuid),
-  app.checklist_missing(public.jobs, integer), app.tg_jobs_checklist_required(), app.tg_photo_checklist_items_guard(),
+  app.checklist_missing(public.jobs, integer), app.checklist_applies(uuid, uuid, timestamptz, integer), app.tg_jobs_checklist_required(), app.tg_jobs_outside_area(), app.tg_photo_checklist_items_guard(),
   app.field_extras_save_pincodes(jsonb), app.field_extras_log_outside(jsonb), app.field_extras_checklist_save(jsonb),
   app.field_extras_checklist_photo_add(jsonb), app.field_extras_checklist_photo_remove(jsonb),
   app.field_extras_staff_photo_set(jsonb), app.field_extras_staff_photo_remove(jsonb),
@@ -817,7 +861,7 @@ from public, anon, authenticated;
 
 grant execute on function
   app.pincode_norm(text), app.tg_attachments_checklist_guard(), app.checklist_item_done(uuid, uuid, uuid),
-  app.checklist_missing(public.jobs, integer), app.tg_jobs_checklist_required(), app.tg_photo_checklist_items_guard(),
+  app.checklist_missing(public.jobs, integer), app.checklist_applies(uuid, uuid, timestamptz, integer), app.tg_jobs_checklist_required(), app.tg_jobs_outside_area(), app.tg_photo_checklist_items_guard(),
   app.field_extras_save_pincodes(jsonb), app.field_extras_log_outside(jsonb), app.field_extras_checklist_save(jsonb),
   app.field_extras_checklist_photo_add(jsonb), app.field_extras_checklist_photo_remove(jsonb),
   app.field_extras_staff_photo_set(jsonb), app.field_extras_staff_photo_remove(jsonb),
@@ -828,7 +872,7 @@ to service_role;
 
 -- Signed-in people read through these (each checks the person itself) and fire these triggers.
 grant execute on function
-  app.pincode_norm(text), app.tg_attachments_checklist_guard(), app.tg_jobs_checklist_required(),
+  app.pincode_norm(text), app.tg_attachments_checklist_guard(), app.tg_jobs_checklist_required(), app.tg_jobs_outside_area(),
   app.tg_photo_checklist_items_guard(), public.pincode_check(uuid, text), public.staff_photo(uuid),
   public.job_checklist(uuid), public.route_batch_candidates(uuid)
 to authenticated;

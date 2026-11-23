@@ -98,6 +98,7 @@
     "refused": "{number}: {why}",
     "open": "Open job {number}",
     "clashReason": "Same route batch",
+    "oneVehicle": "One vehicle will carry these {n} orders. The reason \"Same route batch\" is recorded for the vehicle check.",
     "pickPerson": "Choose who goes first.",
     "pickVehicle": "Choose the vehicle and a driver for this transport.",
     "notAllowed": "You cannot dispatch jobs.",

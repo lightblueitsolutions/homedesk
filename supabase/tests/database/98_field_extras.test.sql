@@ -6,7 +6,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(79);
+select plan(89);
 
 \set ws_lab '''d1a00000-0000-4000-8000-000000000002'''
 \set ws_inj '''d1a00000-0000-4000-8000-000000000003'''
@@ -143,13 +143,17 @@ select is(pg_temp.jobs((select reception from s), 'create_first_entry', jsonb_bu
 create temp table j as
 select jb.id, jb.customer_id, jb.tenant_id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '9811100093';
 grant select on j to authenticated;
+select is((select count(*)::int from public.activity_log where action = 'jobs.service_area.outside' and record_id = (select id from j)
+           and new_values ->> 'reason' = 'No reason given'), 1,
+  'the order''s history already says it is outside the area, even if the browser never sends a reason');
 select is(pg_temp.fx((select reception from s), 'log_outside_area',
   jsonb_build_object('job_ids', jsonb_build_array((select id from j)), 'pin_code', '682999', 'reason', '  ')),
   'reason_required', 'continuing outside the area needs a reason');
 select is(pg_temp.fx_data((select reception from s), 'log_outside_area',
   jsonb_build_object('job_ids', jsonb_build_array((select id from j)), 'pin_code', '682999', 'reason', 'Regular customer')) ->> 'logged',
   '1', 'with a reason it is logged once');
-select is((select new_values ->> 'reason' from public.activity_log where action = 'jobs.service_area.outside' and record_id = (select id from j)),
+select is((select new_values ->> 'reason' from public.activity_log where action = 'jobs.service_area.outside' and record_id = (select id from j)
+           and new_values ->> 'reason' <> 'No reason given'),
   'Regular customer', 'the reason is in the order''s history');
 select is(pg_temp.fx_data((select reception from s), 'log_outside_area',
   jsonb_build_object('job_ids', jsonb_build_array((select id from j)), 'pin_code', '682001', 'reason', 'Made up')) ->> 'logged',
@@ -300,6 +304,33 @@ select is(pg_temp.value_as(:a_owner, format($$select jsonb_typeof(public.route_b
   'the Owner reads the route batch candidates (the query itself runs)');
 select is(pg_temp.value_as(:b_owner, format($$select (public.route_batch_candidates(%L) is null)::text$$, :a_branch_parent)), 'true',
   'another company gets nothing from the route batch candidates');
+
+-- Review fixes: an item added after an order reached its stage never applies to that order.
+select is(app.checklist_applies(:tenant_a, (select id from j), now() + interval '1 hour', 0), false,
+  'an item added after the order was already at or past its stage does not apply to it');
+select is(app.checklist_applies(:tenant_a, (select id from j), now() - interval '1 day', 0), true,
+  'an item that existed before the order reached its stage applies');
+
+-- Route batch candidates: only for dispatchers, and only Ready jobs of the branch.
+select is(pg_temp.value_as(:a_field1, format($$select (public.route_batch_candidates(%L) is null)::text$$, :a_branch_parent)), 'true',
+  'a person without dispatch rights gets nothing');
+select is(pg_temp.value_as(:a_owner, format($$select jsonb_array_length(public.route_batch_candidates(%L))::text$$, :a_branch_parent))::int,
+  (select count(*)::int from public.jobs jb join public.workspace_stages st on st.tenant_id = jb.tenant_id and st.id = jb.stage_id and st.tag = 'ready'
+   where jb.branch_id = :a_branch_parent and jb.completed_at is null and jb.cancelled_at is null),
+  'a dispatcher gets exactly the Ready, open jobs of the branch');
+
+-- Staff pictures follow who can see the staff record (branch manager of one branch, person of another).
+delete from public.staff_branches where staff_id = :a_field2;
+select is(pg_temp.fx((select manager from s), 'staff_photo_set', jsonb_build_object('staff_id', :a_field2, 'mime_type', 'image/jpeg', 'data', pg_temp.pic1())),
+  'not_allowed', 'a manager cannot set the picture of a person they cannot see');
+select is(pg_temp.fx((select manager from s), 'staff_photo_remove', jsonb_build_object('staff_id', :a_field2)),
+  'not_allowed', 'nor remove it');
+select is(pg_temp.fx((select owner from s), 'staff_photo_set', jsonb_build_object('staff_id', :a_field2, 'mime_type', 'image/jpeg', 'data', pg_temp.pic1())),
+  'ok', 'the Owner still can');
+select is(pg_temp.value_as(:a_reception, format($$select (public.staff_photo(%L) is null)::text$$, :a_field2)), 'true',
+  'a colleague who cannot see the staff record cannot read the picture');
+select is(pg_temp.value_as(:a_owner, format($$select public.staff_photo(%L) ->> 'mime_type'$$, :a_field2)), 'image/jpeg',
+  'the Owner reads it');
 
 select * from finish();
 rollback;

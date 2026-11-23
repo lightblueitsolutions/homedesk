@@ -319,7 +319,7 @@ function EntryForm({
 
   // Before saving: outside the served area asks for a reason (a warning, never a block).
   const gate = async () => {
-    if (checkArea && !areaReason.current) {
+    if (checkArea) {
       setBusy(true);
       const area = await checkArea({
         branchId,
@@ -327,7 +327,14 @@ function EntryForm({
         pinCode: usingNewAddress ? address.pin_code : "",
       }).catch(() => null);
       setBusy(false);
-      if (area?.state === "outside" && area.pin) {
+      // A reason given for another pin code, branch or address no longer counts.
+      if (
+        areaReason.current &&
+        !(area?.state === "outside" && area.pin === areaReason.current.pin)
+      ) {
+        areaReason.current = null;
+      }
+      if (area?.state === "outside" && area.pin && !areaReason.current) {
         setTripWarning(false);
         setOutside(area.pin);
         return;

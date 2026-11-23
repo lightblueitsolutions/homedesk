@@ -44,8 +44,9 @@ What could go wrong
 How we guard against it
 - The picture route checks the tracking link and the driver-details
   switch; the image column is not readable by the app's normal reads.
-- Only the person, the Owner, or a person with staff management over a
-  non-elevated target can set or remove it. Tested.
+- Only the person, the Owner, or a person with staff management who can
+  see that staff record (and a non-elevated role) can set or remove it;
+  only people who can see the record can read it. Tested.
 Can it be undone?
 Yes: remove the picture, or switch driver details off.
 Recommendation
@@ -60,7 +61,8 @@ Area: Branch service area
 What changes
 Owner or branch manager keeps a list of served pin codes per branch.
 Entering an outside address warns and asks for a reason; the reason
-is logged. Nothing is blocked.
+is logged. Nothing is blocked. Batch dispatch records the fixed reason
+"Same route batch" for the vehicle clash check, and says so on screen.
 
 What could go wrong
 - A wrong person edits a branch list.

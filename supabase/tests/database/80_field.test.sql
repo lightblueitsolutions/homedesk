@@ -316,6 +316,11 @@ select is(pg_temp.photo((select v from t where k = 'link1b')) ->> 'mime_type', '
 select is(pg_temp.photo((select v from t where k = 'link1')), null, 'an older, replaced link cannot');
 select is(pg_temp.photo('A' || repeat('b', 30)), null, 'a made-up code cannot');
 select is(pg_temp.photo(null), null, 'nor no code');
+create temp table started_keep as select id, started_at from public.jobs where id in (select (v)::uuid from t where k in ('job1'));
+update public.jobs set started_at = now() - interval '13 hours' where id in (select id from started_keep);
+select is(pg_temp.photo((select v from t where k = 'link1b')), null,
+  'after the 12-hour cutoff of an in-progress order the picture is not given, like the page');
+update public.jobs j set started_at = k.started_at from started_keep k where j.id = k.id;
 update public.tenant_settings set is_contact_sharing_on = false where tenant_id = :tenant_a;
 select is(pg_temp.photo((select v from t where k = 'link1b')), null, 'with driver details off the picture is not given');
 select is(pg_temp.page((select v from t where k = 'link1b')) -> 'driver', 'null'::jsonb, 'and the card is not on the page');
