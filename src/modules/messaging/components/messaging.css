@@ -394,15 +394,24 @@
   max-width: 100%;
 }
 .msg-sound-banner {
+  /* Floats over the page (like the alert) so it never widens the top bar it lives in. */
+  position: fixed;
+  bottom: var(--space-3);
+  left: 50%;
+  z-index: 55;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin: 0 0 var(--space-3);
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: var(--surface, transparent);
+  background: var(--surface, var(--bg, #fff));
+  color: var(--ink);
+  box-shadow: var(--shadow-modal);
+  transform: translateX(-50%);
 }
 .msg-sound-banner p {
   margin: 0;
