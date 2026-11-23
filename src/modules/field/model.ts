@@ -167,6 +167,7 @@ export const FIELD_ERROR_KEYS = [
   "staff_required",
   "team_not_allowed",
   "transport_required",
+  "upload_needed",
   "value_invalid",
   "vehicle_clash",
   "verification_required",

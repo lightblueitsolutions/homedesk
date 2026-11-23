@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
 import { Badge, Button, Dialog, Field } from "@/core/ui";
 import { LiveTimer, ServerClock } from "@/modules/jobs/components/LiveTimer";
@@ -36,6 +36,7 @@ export function FieldJobView({
   countryCode,
   fileUrls,
   uploadProof,
+  uploads,
 }: {
   job: FieldJobData;
   serverTime: string;
@@ -43,6 +44,8 @@ export function FieldJobView({
   countryCode: string;
   fileUrls: Record<string, string>;
   uploadProof: (form: FormData) => Promise<UploadResult | { ok: boolean; errors?: string[] }>;
+  /** The order photo or file the workspace asks for (P1-M8, DL-400). */
+  uploads?: ReactNode;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -362,6 +365,8 @@ export function FieldJobView({
             ) : null}
           </div>
         ) : null}
+
+        {uploads}
 
         {job.is_open && main === "complete" && job.completion_blockers.length ? (
           <section className="field-section" aria-labelledby="fj-blockers">

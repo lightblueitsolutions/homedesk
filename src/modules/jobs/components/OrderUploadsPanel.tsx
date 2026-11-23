@@ -1,0 +1,213 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { Badge, Button, Dialog, Icon, Input } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { Field } from "@/modules/customers/components/Field";
+import type { JobsErrorKey, JobsResult } from "../model";
+import {
+  ORDER_UPLOAD_MAX_BYTES,
+  acceptFor,
+  canAddMore,
+  isAcceptedFile,
+  type OrderUploads,
+} from "../order-uploads";
+import { ErrorList } from "./ErrorList";
+
+export interface OrderUploadActions {
+  upload: (form: FormData) => Promise<JobsResult>;
+  remove: (input: { attachmentId: string; reason: string }) => Promise<JobsResult>;
+  fileLink: (path: string) => Promise<string | null>;
+}
+
+/**
+ * The photo or file a workspace asks for on its orders (Ibrahim, 23 Nov 2026; DL-400). Shown on the
+ * job sheet and on the field person's phone. On the phone (variant "phone") the add button is
+ * full width and opens the camera when only photos are asked for.
+ */
+export function OrderUploadsPanel({
+  jobId,
+  data,
+  actions,
+  variant = "desk",
+}: {
+  jobId: string;
+  data: OrderUploads | null;
+  actions: OrderUploadActions;
+  variant?: "desk" | "phone";
+}) {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<JobsErrorKey[]>([]);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  if (!data || !data.is_on) return null;
+
+  const phone = variant === "phone";
+  const run = async (fn: () => Promise<JobsResult>) => {
+    setBusy(true);
+    setErrors([]);
+    const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
+    setBusy(false);
+    if (!r.ok) {
+      setErrors(r.errors);
+      return false;
+    }
+    router.refresh();
+    return true;
+  };
+
+  const add = (file: File | undefined) => {
+    if (input.current) input.current.value = "";
+    if (!file) return;
+    if (!isAcceptedFile(data.file_kind, file.type, file.size)) {
+      setErrors([file.size > ORDER_UPLOAD_MAX_BYTES ? "file_too_big" : "file_type_invalid"]);
+      return;
+    }
+    const form = new FormData();
+    form.set("jobId", jobId);
+    form.set("file", file);
+    void run(() => actions.upload(form));
+  };
+
+  const view = (path: string) =>
+    void actions.fileLink(path).then((url) => {
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+  const titleId = `order-uploads-${jobId}`;
+  return (
+    <section
+      className={phone ? "field-section order-uploads" : "jobs-panel order-uploads"}
+      aria-labelledby={titleId}
+      data-testid="order-uploads"
+    >
+      <div className="order-uploads__head">
+        <h2 id={titleId} className={phone ? "field-section__title" : "jobs-panel__title"}>
+          {t(`jobs.uploads.title.${data.file_kind}`)}
+        </h2>
+        <Badge
+          tone={data.is_missing ? "warn" : data.is_mandatory ? "brand" : "neutral"}
+          glyph={<Icon name={data.is_missing ? "alert" : "check"} size={12} />}
+        >
+          {data.is_mandatory ? t("jobs.uploads.mandatory") : t("jobs.uploads.optional")}
+        </Badge>
+      </div>
+      {data.instruction ? <p className="order-uploads__instruction">{data.instruction}</p> : null}
+      {data.is_mandatory ? (
+        <p className={data.is_missing ? "order-uploads__needed" : "jobs-muted"}>
+          {t("jobs.uploads.neededBefore", { stage: data.required_stage_name ?? "" })}
+        </p>
+      ) : null}
+
+      {data.files.length ? (
+        <ul className="jobs-files order-uploads__files">
+          {data.files.map((f) => (
+            <li key={f.id}>
+              <span className="order-uploads__name">
+                {f.file_name ?? t("jobs.uploads.file")}
+                {f.by ? <span className="jobs-muted"> · {f.by}</span> : null}
+                {!f.is_stored ? (
+                  <span className="jobs-muted"> · {t("jobs.uploads.notFinished")}</span>
+                ) : null}
+              </span>
+              <span className="order-uploads__buttons">
+                {f.is_stored ? (
+                  <Button size="sm" variant="ghost" onClick={() => view(f.storage_path)}>
+                    {t("jobs.sheet.view")}
+                  </Button>
+                ) : null}
+                {f.can_remove && !(data.is_locked && f.is_stored) ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => {
+                      setReason("");
+                      setErrors([]);
+                      setRemoving(f.id);
+                    }}
+                  >
+                    {t("jobs.uploads.remove")}
+                  </Button>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="jobs-muted">{t("jobs.uploads.none")}</p>
+      )}
+      {data.is_locked ? <p className="jobs-muted">{t("jobs.uploads.locked")}</p> : null}
+
+      {canAddMore(data) ? (
+        <>
+          {phone ? (
+            <button
+              type="button"
+              className="field-button order-uploads__add"
+              onClick={() => input.current?.click()}
+              disabled={busy}
+            >
+              {busy ? t("jobs.uploads.uploading") : t(`jobs.uploads.add.${data.file_kind}`)}
+            </button>
+          ) : (
+            <div className="order-uploads__add">
+              <Button variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
+                {busy ? t("jobs.uploads.uploading") : t(`jobs.uploads.add.${data.file_kind}`)}
+              </Button>
+            </div>
+          )}
+          <input
+            ref={input}
+            type="file"
+            accept={acceptFor(data.file_kind)}
+            capture={phone && data.file_kind === "photo" ? "environment" : undefined}
+            hidden
+            aria-label={t(`jobs.uploads.add.${data.file_kind}`)}
+            onChange={(e) => add(e.target.files?.[0])}
+          />
+          <p className="jobs-muted">
+            {t(`jobs.uploads.hint.${data.file_kind}`, { n: data.max_files })}
+          </p>
+        </>
+      ) : data.can_add ? (
+        <p className="jobs-muted">{t("jobs.uploads.full", { n: data.max_files })}</p>
+      ) : null}
+      {!removing ? <ErrorList errors={errors} /> : null}
+
+      <Dialog
+        open={removing !== null}
+        title={t("jobs.uploads.removeTitle")}
+        onClose={() => setRemoving(null)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setRemoving(null)}>
+              {t("jobs.common.cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              disabled={busy || !reason.trim()}
+              onClick={() =>
+                void run(() => actions.remove({ attachmentId: removing!, reason })).then(
+                  (ok) => ok && setRemoving(null),
+                )
+              }
+            >
+              {t("jobs.uploads.remove")}
+            </Button>
+          </>
+        }
+      >
+        <div className="jobs-upload">
+          <Field label={t("jobs.uploads.reason")} hint={t("jobs.uploads.reasonHint")}>
+            <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <ErrorList errors={errors} />
+        </div>
+      </Dialog>
+    </section>
+  );
+}

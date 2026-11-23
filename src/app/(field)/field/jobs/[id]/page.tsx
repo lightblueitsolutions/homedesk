@@ -6,7 +6,11 @@ import { userClient } from "@/core/auth/supabase";
 import { isUuid } from "@/modules/field/model";
 import { FieldJobView } from "@/modules/field/components/FieldJobView";
 import { loadFieldJob, loadFieldSettings, signFiles } from "@/modules/field/server/data";
-import { uploadJobFile } from "@/app/(staff)/jobs/actions";
+import { fileLink, uploadJobFile } from "@/app/(staff)/jobs/actions";
+import { removeOrderFile, uploadOrderFile } from "@/app/(staff)/jobs/order-uploads";
+import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
+import type { OrderUploads } from "@/modules/jobs/order-uploads";
+import "@/modules/jobs/components/jobs.css";
 
 export const metadata: Metadata = {
   title: `${t("field.home.title")} · ${t("shell.product.name")}`,
@@ -18,9 +22,10 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [job, settings] = await Promise.all([
+  const [job, settings, uploads] = await Promise.all([
     loadFieldJob(db, id),
     loadFieldSettings(db, me.tenantId),
+    db.rpc("order_uploads", { p_job_id: id }),
   ]);
   if (!job) notFound();
   const fileUrls = await signFiles(
@@ -36,6 +41,14 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       countryCode={settings.countryCode}
       fileUrls={fileUrls}
       uploadProof={uploadJobFile}
+      uploads={
+        <OrderUploadsPanel
+          jobId={id}
+          variant="phone"
+          data={(uploads.data as OrderUploads | null) ?? null}
+          actions={{ upload: uploadOrderFile, remove: removeOrderFile, fileLink }}
+        />
+      }
     />
   );
 }

@@ -173,7 +173,8 @@
     "transport_required": "Choose the transport.",
     "value_invalid": "Check what you typed.",
     "vehicle_clash": "This vehicle is already out on another job. Give a reason to send it anyway.",
-    "verification_required": "This job must pass Verification first."
+    "verification_required": "This job must pass Verification first.",
+    "upload_needed": "Add the order photo or file first."
   },
   "history": {
     "consentTitle": "Location history",

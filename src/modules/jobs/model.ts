@@ -241,6 +241,14 @@ export const ERROR_KEYS = [
   "verification_required",
   "workspace_invalid",
   "workspace_required",
+  // Order uploads (P1-M8, DL-400).
+  "upload_needed",
+  "upload_off",
+  "upload_limit",
+  "upload_last_needed",
+  "file_type_invalid",
+  "file_too_big",
+  "already_removed",
   "failed",
 ] as const;
 export type JobsErrorKey = (typeof ERROR_KEYS)[number];

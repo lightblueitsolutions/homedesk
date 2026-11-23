@@ -918,3 +918,59 @@ Question: Which smaller database rules were added after the PR 27 review?
 Decision: (1) A job with the source Recurring always names its plan, and a plan link needs that source. (2) Linking a job to a plan reads the plan with a share lock, so a pause or cancel saved at the same moment is never missed. (3) A driver payout line always starts Calculated and a staff member on one is a driver; approving and settling are later changes. (4) Steps 5 and 6 both change the same Phase 1 money read functions (leaving Pay Later settlement and Tip payments out of bill totals), so they run one after the other: step 5 first, step 6 after it merges.
 Decided by: PR 27 review (N1 to N3) and coordinator; mechanics from the builder
 Tier: C · Affects: jobs, recurring orders, driver pay, Phase 2 plan · Supersedes: none
+
+## DL-400 · 23 Nov 2026
+
+Question: How does a company ask for a photo or file on the orders of a workspace (Ibrahim, 23 Nov 2026: "for recurring and for all orders ... optional or mandatory ... for individual workspaces")?
+Decision: Each workspace has two upload rules, one for one-off orders and one for orders made from a recurring order, each switched on separately (switching both on covers all orders). Each rule has: on or off, needed (mandatory) or optional, what can be added (photos only, or photos and PDF files), the most files on one order (1 to 10, default 3), the stage a needed upload must be in place before, and a short instruction staff see ("Photo of the signed delivery note"). The database makes both rules, switched off, when a workspace is added; they are never deleted. Settings, Order uploads changes them; it needs "Manage settings", like every other workspace setting. An order follows the recurring rule when it came from a recurring order, otherwise the one-off rule.
+Decided by: Ibrahim (feature request, 23 Nov 2026); form of the settings from the builder
+Tier: C · Affects: settings, jobs, recurring orders · Supersedes: none
+
+## DL-401 · 23 Nov 2026
+
+Question: Before which stage is a needed upload required, and what if that stage changes?
+Decision: Completed unless the company picks another stage of the workspace. New (every order starts there) and Cancelled cannot be picked. If the picked stage is later hidden, the upload is needed before Completed. A rule switched on, or made needed, while orders are already under way applies to their next forward move at or past that stage; orders already completed are not touched.
+Decided by: Builder (coordinator's brief: "default: completion")
+Tier: C · Affects: jobs · Supersedes: none
+
+## DL-402 · 23 Nov 2026
+
+Question: What is a "file" here?
+Decision: ASSUMED: "picture upload" means photos (JPEG, PNG, WebP, HEIC) and "file upload" means photos or PDF files, up to 5 MB each, the same limits as every other HomeDesk file. Other types (Word, Excel, archives) are not accepted, because they can carry harmful content and nothing in the documents asks for them. To confirm with Ibrahim; adding a type later is a small change.
+Decided by: Builder (assumption)
+Tier: C · Affects: files · Supersedes: none
+
+## DL-403 · 23 Nov 2026
+
+Question: Who adds and who removes an order upload, and what stops a needed file disappearing?
+Decision: Anyone who may work on the order adds one: the staff on it, the desk, the branch manager and the Owner; after Completed only within the edit window (branch manager) or the Owner, as for every job file. Removal always needs a reason, goes to the recycle bin (restorable for 90 days) and the activity log, and is never a hard delete. The person who added a file removes it while the order is open; the branch manager (within the edit window) and the Owner at any time. Once an order has passed the needed stage, its last file cannot be removed: add the replacement first. A signed-in person's own database statement can never change an order upload, so the 24-hour "uploader may delete" rule of customer photos does not apply to these.
+Decided by: Builder (coordinator's brief: "no hard-delete of records, replace/void with history")
+Tier: C · Affects: files, recycle bin · Supersedes: none
+
+## DL-404 · 23 Nov 2026
+
+Question: Where is the "cannot move on without the upload" rule checked?
+Decision: In the database, on every forward move of an order to the needed stage or past it, whatever screen or module makes the move (a trigger on the order's stage), and again in the list of reasons an order cannot be completed, so the job sheet and the phone say "Add the order photo or file first" before Complete is tapped. Moving back, putting on hold and cancelling are never blocked. A recorded file counts only once storage really holds it, so a file whose upload never finished does not satisfy the rule.
+Decided by: Builder
+Tier: C · Affects: jobs · Supersedes: none
+
+## DL-405 · 23 Nov 2026
+
+Question: How do order uploads sit next to the existing "Proof of delivery" workspace setting?
+Decision: Separately. Proof of delivery (photo, or photo or note, before Completed) stays as it is. Order uploads are the general, per order kind, per stage rule Ibrahim asked for. A workspace may use either or both; both are listed as completion reasons when missing.
+Decided by: Builder
+Tier: B · Affects: jobs, settings · Supersedes: none
+
+## DL-406 · 23 Nov 2026
+
+Question: Found while building: why could no job photo, verification photo or proof of delivery reach storage?
+Decision: The jobs module stores job files at <company>/customers/<customer>/jobs/<order>/<file> and relied on the customers module's storage rule, which only accepted 4-part customer paths, so every job file upload was refused by storage and its record went to the recycle bin ("Upload did not finish"). The storage rule now also accepts job paths, for people who may see that order of that customer in their own company; customer paths keep exactly the old rule. Covered by database tests (another company, someone who did not record the file, a field person not on the order) and a real browser upload test.
+Decided by: Builder (defect fix)
+Tier: C · Affects: storage, jobs, field · Supersedes: none
+
+## DL-407 · 23 Nov 2026
+
+Question: What does the demo show?
+Decision: Demo Healthcare's Pharmacy delivery asks for an optional "Photo of the prescription, if the customer has one" (photos or PDF) on one-off orders, so previews and the browser gates show the upload panel. Optional, so no demo order is blocked.
+Decided by: Builder
+Tier: C · Affects: seed data · Supersedes: none

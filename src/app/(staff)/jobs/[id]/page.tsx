@@ -38,6 +38,9 @@ import {
   setInvoiceNumber,
 } from "../../money/actions";
 import { setJobShares } from "../../earnings/actions";
+import { removeOrderFile, uploadOrderFile } from "../order-uploads";
+import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
+import type { OrderUploads } from "@/modules/jobs/order-uploads";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -56,13 +59,14 @@ export default async function JobSheetPage({
   const { created } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages, earned] = await Promise.all([
+  const [sheet, settings, money, panel, messages, earned, uploads] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     loadPanel(db, id),
     db.rpc("earnings_job", { p_job_id: id }),
+    db.rpc("order_uploads", { p_job_id: id }),
   ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
@@ -81,6 +85,13 @@ export default async function JobSheetPage({
           verify: can(me, "jobs.approve_verification"),
           dispatch: can(me, "jobs.dispatch"),
         }}
+        uploads={
+          <OrderUploadsPanel
+            jobId={id}
+            data={(uploads.data as OrderUploads | null) ?? null}
+            actions={{ upload: uploadOrderFile, remove: removeOrderFile, fileLink }}
+          />
+        }
         money={
           <>
             {bill ? (

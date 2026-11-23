@@ -71,6 +71,7 @@ export function JobSheetScreen({
   can,
   actions,
   money,
+  uploads,
 }: {
   sheet: Sheet;
   serverTime: string;
@@ -80,6 +81,8 @@ export function JobSheetScreen({
   actions: JobSheetActions;
   /** The money module's payment panel (Phase 1 section 9.1), when the person may see it. */
   money?: ReactNode;
+  /** The order photo or file the workspace asks for (P1-M8, DL-400). */
+  uploads?: ReactNode;
 }) {
   const router = useRouter();
   const { job } = sheet;
@@ -390,6 +393,8 @@ export function JobSheetScreen({
             </div>
           </Panel>
         ) : null}
+
+        {uploads}
 
         <Panel title={t("jobs.sheet.filesTitle")}>
           {sheet.files.length ? (
