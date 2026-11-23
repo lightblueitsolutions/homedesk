@@ -1,0 +1,194 @@
+import { describe, expect, it } from "vitest";
+import {
+  ALERT_EVENTS,
+  PUSH_EVENTS,
+  agoKey,
+  bellText,
+  errorKeysFrom,
+  fillLinks,
+  isLinkCode,
+  isOwnTrackingLink,
+  ratingUrl,
+  safeLinkPath,
+  starRows,
+  validStars,
+  waUrl,
+} from "./model";
+import { t } from "@/core/i18n";
+import { en } from "@/locales/en/index.generated";
+
+describe("fillLinks", () => {
+  it("fills the tracking and rating links the server builds", () => {
+    const r = fillLinks("Track {tracking link} and rate {rating link}", {
+      tracking: "https://hd.example/t/abc",
+      rating: "https://hd.example/r/xyz",
+    });
+    expect(r).toEqual({
+      text: "Track https://hd.example/t/abc and rate https://hd.example/r/xyz",
+      empty: [],
+    });
+  });
+
+  it("reports a link it could not fill, together with the database's empty parts", () => {
+    const r = fillLinks("Track {tracking link}. Due {x}", {}, ["amount due"]);
+    expect(r.text).toBe("Track . Due {x}");
+    expect(r.empty).toEqual(["amount due", "tracking link"]);
+  });
+
+  it("fills a placeholder used twice", () => {
+    expect(fillLinks("{rating link} {rating link}", { rating: "R" }).text).toBe("R R");
+  });
+
+  it("leaves text without link placeholders alone", () => {
+    expect(fillLinks("Hello", { rating: "R" })).toEqual({ text: "Hello", empty: [] });
+  });
+});
+
+describe("waUrl", () => {
+  it("opens wa.me with the number in digits and the text encoded", () => {
+    expect(waUrl("+91 98111 00001", "Hi & bye?\nLine 2")).toBe(
+      "https://wa.me/919811100001?text=Hi%20%26%20bye%3F%0ALine%202",
+    );
+  });
+});
+
+describe("links", () => {
+  it("accepts only this site's own tracking page", () => {
+    const o = "https://homedesk.example";
+    expect(isOwnTrackingLink(`${o}/t/${"a".repeat(32)}`, o)).toBe(true);
+    expect(isOwnTrackingLink(`https://evil.example/t/${"a".repeat(32)}`, o)).toBe(false);
+    expect(isOwnTrackingLink(`${o}/r/${"a".repeat(32)}`, o)).toBe(false);
+    expect(isOwnTrackingLink(`${o}/t/${"a".repeat(32)}?x=1`, o)).toBe(false);
+    expect(isOwnTrackingLink("not a link", o)).toBe(false);
+  });
+
+  it("builds the rating page address and checks link codes", () => {
+    expect(ratingUrl("https://hd.example", "c".repeat(32))).toBe(
+      `https://hd.example/r/${"c".repeat(32)}`,
+    );
+    expect(isLinkCode("A-b_".repeat(8))).toBe(true);
+    expect(isLinkCode("short")).toBe(false);
+    expect(isLinkCode("has space in it 0123456789")).toBe(false);
+  });
+
+  it("opens only paths inside HomeDesk from a notification", () => {
+    expect(safeLinkPath("/jobs/123")).toBe("/jobs/123");
+    expect(safeLinkPath("//evil.example")).toBeNull();
+    expect(safeLinkPath("https://evil.example")).toBeNull();
+    expect(safeLinkPath("javascript:alert(1)")).toBeNull();
+    expect(safeLinkPath(null)).toBeNull();
+  });
+});
+
+describe("rating rows", () => {
+  it("product delivery has Product and Driver rows; service has Service quality", () => {
+    expect(starRows("product_delivery")).toEqual(["product", "driver"]);
+    expect(starRows("service")).toEqual(["service"]);
+  });
+  it("stars are whole numbers 1 to 5", () => {
+    expect([1, 5].every(validStars)).toBe(true);
+    expect([0, 6, 2.5, "5", null].some(validStars)).toBe(false);
+  });
+});
+
+describe("bell text", () => {
+  it("every event the database sends has words in the language file", () => {
+    const events = [
+      "access.account_locked",
+      "access.contact_changed",
+      "jobs.new_job",
+      "jobs.pending_lead_waiting",
+      "jobs.pending_lead_reminder",
+      "jobs.verification_needed",
+      "jobs.job_assigned",
+      "jobs.job_dispatched",
+      "jobs.cancel_requested",
+      "jobs.job_cancelled",
+      "field.vehicle_clash_overridden",
+      "money.cash_overdue",
+      "money.cash_recorded_for_you",
+      "money.day_not_closed",
+      "money.driver_cash_over_limit",
+      "money.handover_confirmed",
+      "messaging.low_rating",
+    ];
+    for (const e of events) {
+      const { key, vars } = bellText({
+        event_key: e,
+        params: { job_number: "PD-000001", stars: 2, minutes: 10 },
+      });
+      expect(key).toBe(`messaging.events.${e}`);
+      expect(t(key, vars)).not.toBe(key);
+    }
+  });
+
+  it("shows the pending lead's job number", () => {
+    const { key, vars } = bellText({
+      event_key: "jobs.pending_lead_waiting",
+      params: { job_number: "PD-000123", workspace: "Pharmacy delivery" },
+    });
+    expect(t(key, vars)).toContain("PD-000123");
+  });
+
+  it("a low rating alert names the job and never the stars (review B1)", () => {
+    const { key, vars } = bellText({
+      event_key: "messaging.low_rating",
+      params: { job_number: "PD-000123" },
+    });
+    const text = t(key, vars);
+    expect(text).toContain("PD-000123");
+    expect(text).not.toMatch(/star/i);
+  });
+
+  it("reminders raise the same large alert as the first notice", () => {
+    expect(ALERT_EVENTS.has("jobs.pending_lead_reminder")).toBe(true);
+  });
+
+  it("a push shows only an event that is pushed (review N6)", () => {
+    expect(PUSH_EVENTS).toContain("jobs.pending_lead_reminder");
+    expect(PUSH_EVENTS).not.toContain("jobs.new_job");
+  });
+
+  it("an unknown event still reads as a notification", () => {
+    const { key } = bellText({ event_key: "jobs.something_new", params: {} });
+    expect(t(key)).not.toBe(key);
+    expect(bellText({ event_key: "BAD KEY", params: {} }).key).toBe("messaging.events.fallback");
+  });
+
+  it("says how long ago", () => {
+    const now = Date.parse("2026-11-23T10:00:00Z");
+    expect(agoKey("2026-11-23T09:59:30Z", now)).toEqual({ key: "messaging.bell.justNow", n: 0 });
+    expect(agoKey("2026-11-23T09:55:00Z", now)).toEqual({ key: "messaging.bell.minutesAgo", n: 5 });
+    expect(agoKey("2026-11-23T07:00:00Z", now)).toEqual({ key: "messaging.bell.hoursAgo", n: 3 });
+    expect(agoKey("2026-11-21T10:00:00Z", now)).toEqual({ key: "messaging.bell.daysAgo", n: 2 });
+  });
+});
+
+describe("errors", () => {
+  it("maps the database's reasons to language keys", () => {
+    expect(errorKeysFrom({ hint: "already_rated" })).toEqual(["already_rated"]);
+    expect(errorKeysFrom({ hint: "something_else", code: "42501" })).toEqual(["not_allowed"]);
+    expect(errorKeysFrom(null)).toEqual(["failed"]);
+  });
+  it("every reason has words", () => {
+    const errors = (en as unknown as { messaging: { errors: Record<string, string> } }).messaging
+      .errors;
+    for (const k of [
+      "not_signed_in",
+      "not_allowed",
+      "not_found",
+      "value_invalid",
+      "no_mobile",
+      "template_not_found",
+      "ratings_off",
+      "rating_not_ready",
+      "already_rated",
+      "google_not_earned",
+      "no_review_link",
+      "review_link_invalid",
+      "tracking_link_invalid",
+      "failed",
+    ])
+      expect(errors[k]).toBeTruthy();
+  });
+});

@@ -454,3 +454,35 @@ from public.jobs j where j.job_number in ('LS-000001', 'TD-000001');
 insert into public.map_usage (tenant_id, used_on, kind, loads) values
   (:tenant_a, current_date - 1, 'tracking_page', 3),
   (:tenant_b, current_date - 1, 'tracking_page', 2);
+-- Messaging module (T10): one opened message, one used rating link with its rating, a second open
+-- link, and one named rating viewer in each tenant, written directly by the test runner (normally
+-- only the server-only functions write these).
+do $$
+declare
+  v_t uuid; v_job public.jobs; v_tpl uuid; v_link uuid; v_staff uuid;
+begin
+  foreach v_t in array array['d1000000-0000-4000-8000-000000000000', 'e2000000-0000-4000-8000-000000000000']::uuid[] loop
+    select j.* into v_job from public.jobs j where j.tenant_id = v_t and j.job_number like any (array['LS-0%', 'TD-0%'])
+    order by j.created_at limit 1;
+    select t.id into v_tpl from public.message_templates t where t.tenant_id = v_t and t.workspace_id = v_job.workspace_id
+    order by t.name limit 1;
+    select sp.id into v_staff from public.staff_profiles sp
+    join public.roles r on r.id = sp.role_id and r.base_key = 'owner' where sp.tenant_id = v_t limit 1;
+    insert into public.message_log (tenant_id, job_id, branch_id, kind, template_id, when_used, template_name, created_by)
+    select v_t, v_job.id, v_job.branch_id, 'template', t.id, t.when_used, t.name, v_staff
+    from public.message_templates t where t.id = v_tpl;
+    insert into public.rating_links (tenant_id, job_id, branch_id, token_hash, expires_at, used_at)
+    values (v_t, v_job.id, v_job.branch_id, extensions.digest('fixture-used-' || v_t, 'sha256'), now() + interval '7 days', now())
+    returning id into v_link;
+    insert into public.rating_links (tenant_id, job_id, branch_id, token_hash, expires_at)
+    values (v_t, v_job.id, v_job.branch_id, extensions.digest('fixture-open-' || v_t, 'sha256'), now() + interval '7 days');
+    insert into public.ratings (tenant_id, job_id, branch_id, rating_link_id, workspace_type, product_stars, driver_stars, service_stars)
+    select v_t, v_job.id, v_job.branch_id, v_link, w.workspace_type,
+           case when w.workspace_type = 'product_delivery' then 4 end,
+           case when w.workspace_type = 'product_delivery' then 5 end,
+           case when w.workspace_type = 'service' then 4 end
+    from public.workspaces w where w.tenant_id = v_t and w.id = v_job.workspace_id;
+    insert into public.rating_viewers (tenant_id, staff_id, is_enabled) values (v_t, v_staff, true);
+  end loop;
+end;
+$$;

@@ -29,6 +29,24 @@ test.describe("staff shell", () => {
     ).toBeVisible();
   });
 
+  test("phone: the open bell panel stays inside the screen", async ({ page }) => {
+    for (const width of [320, 360, 375]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto("/");
+      await page.getByRole("button", { name: /^Notifications/ }).click();
+      const panel = page.locator(".msg-bell__panel");
+      await expect(panel).toBeVisible();
+      const box = await panel.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      const sideways = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(sideways).toBe(false);
+    }
+  });
+
   test("field screens have no clock and no left menu", async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, storageState: storageStateFor("field") });
     const page = await context.newPage();
