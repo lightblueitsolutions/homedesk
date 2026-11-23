@@ -15,7 +15,7 @@ import {
 } from "@/modules/access/server/admin-data";
 import { saveStaff } from "@/modules/access/server/admin-actions";
 import { StaffForm } from "@/modules/access/ui/admin/StaffForm";
-import { statusKey, statusTone } from "@/modules/access/ui/admin/StaffList";
+import { statusKey, statusTone } from "@/modules/access/admin-model";
 import { StaffAccessActions } from "@/modules/access/ui/StaffAccessActions";
 import "@/modules/access/ui/admin/admin.css";
 

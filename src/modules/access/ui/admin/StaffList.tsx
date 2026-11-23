@@ -2,22 +2,18 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Badge, Input, PageHeader, Select, type Tone } from "@/core/ui";
+import { Badge, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { filterStaff, sortStaff, type StaffFilter, type StaffRow } from "../../admin-model";
+import {
+  filterStaff,
+  sortStaff,
+  statusKey,
+  statusTone,
+  type StaffFilter,
+  type StaffRow,
+} from "../../admin-model";
 import { Field } from "./Field";
 import "./admin.css";
-
-export const statusTone: Record<string, Tone> = {
-  active: "brand",
-  locked: "warn",
-  disabled: "neutral",
-  noSignIn: "info",
-};
-
-export function statusKey(r: Pick<StaffRow, "status" | "hasSignIn">): string {
-  return r.status === "active" && !r.hasSignIn ? "noSignIn" : r.status;
-}
 
 /** Staff list: search and filters by branch, role and status (Phase 1 section 4.1). */
 export function StaffList({

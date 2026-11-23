@@ -185,3 +185,16 @@ export function changedFields(
 
 export const ACTION_PREFIX_RE = /^[a-z_]{2,30}(\.[a-z_]{1,40}){0,2}$/;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Badge colour per staff status, shared by the staff list and the staff page. */
+export const statusTone: Record<string, "brand" | "warn" | "neutral" | "info"> = {
+  active: "brand",
+  locked: "warn",
+  disabled: "neutral",
+  noSignIn: "info",
+};
+
+/** "No sign-in" for an active person who has no sign-in yet; otherwise their status. */
+export function statusKey(r: Pick<StaffRow, "status" | "hasSignIn">): string {
+  return r.status === "active" && !r.hasSignIn ? "noSignIn" : r.status;
+}
