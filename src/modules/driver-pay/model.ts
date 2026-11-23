@@ -16,6 +16,7 @@ export const ERROR_KEYS = [
   "collector_invalid",
   "correct_original",
   "correction_too_large",
+  "driver_changed_confirm",
   "job_ended",
   "mode_inactive",
   "mode_invalid",
@@ -389,8 +390,19 @@ export interface JobDriverPay {
 /** Lines of the chosen ids that can take the given step. */
 export function movable(lines: PayoutLine[], selected: Set<string>, to: "approved" | "settled") {
   const from: PayoutStatus = to === "approved" ? "calculated" : "approved";
-  return lines.filter((l) => selected.has(l.id) && l.can_settle && l.status === from);
+  return lines.filter(
+    (l) =>
+      selected.has(l.id) &&
+      l.can_settle &&
+      l.status === from &&
+      // A line whose driver changed is approved only once its amount is confirmed (DL-767).
+      !(to === "approved" && needsConfirm(l)),
+  );
 }
+
+/** The trip went to another driver after this line was made and nobody has set its amount yet. */
+export const needsConfirm = (l: PayoutLine) =>
+  l.line_kind === "payout" && l.is_driver_changed && l.override_amount === null;
 
 /** Total owed per driver for a list of lines (the settle dialog shows it). */
 export function totalsByDriver(lines: PayoutLine[]): Array<{ name: string; amount: number }> {

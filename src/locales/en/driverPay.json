@@ -143,6 +143,7 @@
     "fullTime": "Full-time driver (not incentive-based)",
     "external": "External driver",
     "driverChanged": "Driver changed after dispatch",
+    "driverChangedHint": "The delivery went to another driver. Set this line's amount (0 if the driver did not go) before it can be approved.",
     "override": "Changed to {amount}: {reason}",
     "settledBy": "Settled by {name}"
   },
@@ -169,13 +170,15 @@
     "meDesk": "Me, at the desk",
     "driver": "{name} (driver)",
     "reference": "Reference (optional)",
-    "saveTip": "Save tip"
+    "saveTip": "Save tip",
+    "addTipField": "Add a tip"
   },
   "errors": {
     "amount_invalid": "Type an amount above zero with at most two decimals.",
     "collector_invalid": "Choose someone on the job, yourself at the desk, or the job's external driver.",
     "correct_original": "Change the original line, not a correction.",
     "correction_too_large": "A correction cannot take back more than the line pays.",
+    "driver_changed_confirm": "A chosen line's delivery went to another driver. Set its amount first (0 if the driver did not go), then approve.",
     "job_ended": "A tip is recorded only on a job that went out (not cancelled, not a pending lead).",
     "mode_inactive": "This payment mode is switched off.",
     "mode_invalid": "Choose how the tip was paid.",
@@ -185,7 +188,7 @@
     "not_allowed": "You are not allowed to do this.",
     "not_found": "Not found. Refresh the page and try again.",
     "not_signed_in": "Your sign-in has ended. Sign in again.",
-    "own_payout": "Someone else approves and settles your own pay.",
+    "own_payout": "Someone else approves, settles or changes your own pay.",
     "payout_not_approved": "Only approved lines can be marked settled.",
     "payout_not_calculated": "This line is already approved. Add a correction instead.",
     "payouts_required": "Choose at least one line.",

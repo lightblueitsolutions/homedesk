@@ -433,6 +433,67 @@ on conflict do nothing;
 select is(pg_temp.dp(:a_field2, 'approve', jsonb_build_object('payout_ids', jsonb_build_array((pg_temp.line('LS-970004', :a_field2)).id))),
   'own_payout', 'a driver with the permission still cannot approve their own line');
 
+-- Review B2: the desk changes only external drivers' pay; nobody changes or corrects their own.
+select is(pg_temp.dp(:a_reception, 'override', jsonb_build_object('payout_id', (pg_temp.line('LS-970004', :a_field2)).id,
+  'amount', '0', 'reason', 'x')), 'not_allowed', 'the desk cannot change a staff driver''s pay (DL-769)');
+select is(pg_temp.dp(:a_field2, 'override', jsonb_build_object('payout_id', (pg_temp.line('LS-970004', :a_field2)).id,
+  'amount', '999', 'reason', 'x')), 'own_payout', 'a driver who may settle still cannot change their own line');
+select is(pg_temp.dp(:a_field2, 'correct', jsonb_build_object('payout_id', (pg_temp.line('LS-970004', :a_field2)).id,
+  'direction', 'plus', 'amount', '5', 'reason', 'x', 'request_key', pg_temp.k())), 'own_payout',
+  'nor correct it');
+select is((select (l ->> 'can_override')::boolean
+           from jsonb_array_elements(pg_temp.read_as(:a_reception, format('select public.driver_pay_job(%L)',
+                                                     pg_temp.job('PD-970001'))) -> 'lines') l limit 1), true,
+  'the job card offers the desk the change on an external driver''s line');
+
+-- Review S1: a line whose driver changed is approved only after someone confirms its amount.
+select is(pg_temp.dp(:a_cashier, 'approve', jsonb_build_object('payout_ids',
+  jsonb_build_array((pg_temp.line('LS-970003', :a_field2)).id))), 'driver_changed_confirm',
+  'the first driver''s line after a driver change is not approved as it stands');
+select is(pg_temp.dp(:a_manager, 'override', jsonb_build_object('payout_id', (pg_temp.line('LS-970003', :a_field2)).id,
+  'amount', '0', 'reason', 'Did not go: handed to the auto')), 'ok', 'the manager sets it to 0 with a reason');
+select is(pg_temp.dp(:a_cashier, 'approve', jsonb_build_object('payout_ids',
+  jsonb_build_array((pg_temp.line('LS-970003', :a_field2)).id))), 'ok', 'then it can be approved');
+
+-- Review B1: a tip is on one line only; a driver change moves it, never copies it.
+select pg_temp.new_job('LS-970005', :ws_ls, null, pg_temp.address_at(4), '100');
+select pg_temp.to_external(pg_temp.job('LS-970005'), :auto);
+select pg_temp.dispatched(pg_temp.job('LS-970005'));
+select is(pg_temp.dp(:a_reception, 'record_tip', jsonb_build_object('job_id', pg_temp.job('LS-970005'), 'amount', '50',
+  'payment_mode_id', pg_temp.mode('upi'), 'request_key', pg_temp.k())), 'ok', 'a 50 tip on the auto''s delivery');
+select is((pg_temp.line('LS-970005', :auto)).payout_amount, 150.00::numeric(14,2), 'the auto''s line pays 100 + 50');
+select pg_temp.set_dispatch(pg_temp.job('LS-970005'), jsonb_build_object('assigned_staff_id', :a_field2,
+  'transport_option_id', (select id from public.transport_options where tenant_id = :tenant_a and name = 'Own bike')));
+select is((pg_temp.line('LS-970005', :a_field2)).tip_amount, 50.00::numeric(14,2), 'the tip moves to the driver now on it');
+select is((pg_temp.line('LS-970005', :auto)).tip_amount, 0.00::numeric(14,2), 'and leaves the first driver''s line');
+select is((select sum(d.tip_amount) from public.driver_payouts d where coalesce(d.trip_id, d.job_id) = pg_temp.job('LS-970005')),
+  50.00::numeric, 'a 50 tip is owed once, not twice');
+select is(pg_temp.dp(:a_reception, 'override', jsonb_build_object('payout_id', (pg_temp.line('LS-970005', :auto)).id,
+  'amount', '0', 'reason', 'Did not go')), 'ok', 'the desk sets the auto''s line to 0');
+select is((pg_temp.line('LS-970005', :auto)).payout_amount, 0.00::numeric(14,2), 'which then pays nothing at all');
+
+-- The same after approval: the first line gets a minus "tip moved" correction.
+insert into public.trips (id, tenant_id, branch_id) values ('d1970000-0000-4000-8000-000000000002', :tenant_a, :a_branch_parent);
+select pg_temp.new_job('LS-970006', :ws_ls, 'd1970000-0000-4000-8000-000000000002', pg_temp.address_at(4), '100');
+select pg_temp.new_job('LS-970007', :ws_ls, 'd1970000-0000-4000-8000-000000000002', pg_temp.address_at(4), '100');
+select pg_temp.to_external(pg_temp.job('LS-970006'), :auto);
+select pg_temp.dispatched(pg_temp.job('LS-970006'));
+select is(pg_temp.dp(:a_reception, 'record_tip', jsonb_build_object('job_id', pg_temp.job('LS-970006'), 'amount', '40',
+  'payment_mode_id', pg_temp.mode('cash'), 'request_key', pg_temp.k())), 'ok', 'a 40 tip on the first stop of a trip');
+select is(pg_temp.dp(:a_cashier, 'approve', jsonb_build_object('payout_ids',
+  jsonb_build_array((pg_temp.line('LS-970006', :auto)).id))), 'ok', 'the auto''s line is approved with the tip');
+select pg_temp.set_dispatch(pg_temp.job('LS-970006'), jsonb_build_object('assigned_staff_id', :a_field2,
+  'transport_option_id', (select id from public.transport_options where tenant_id = :tenant_a and name = 'Own bike')));
+select is((pg_temp.line('LS-970006', :a_field2)).tip_amount, 40.00::numeric(14,2), 'the new driver''s line takes the tip');
+select is((select sum(c.calculated_amount) from public.driver_payouts c
+           where c.corrects_payout_id = (pg_temp.line('LS-970006', :auto)).id and c.calculation ->> 'kind' = 'tip'),
+  -40.00::numeric, 'the approved line gets a minus tip correction');
+select is((select sum(d.tip_amount) + coalesce(sum(c.calculated_amount) filter (where c.id is not null), 0)
+           from public.driver_payouts d
+           left join public.driver_payouts c on c.corrects_payout_id = d.id and c.calculation ->> 'kind' = 'tip'
+           where d.line_kind = 'payout' and d.trip_id = 'd1970000-0000-4000-8000-000000000002'),
+  40.00::numeric, 'the trip''s drivers are owed the 40 tip once');
+
 -- ======================================================================== reads
 select is(pg_temp.read_as(:a_manager, 'select public.driver_pay_payouts()') -> 'can_assign', 'true'::jsonb,
   'a branch manager is offered the link to give drivers a profile');

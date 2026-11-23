@@ -15,6 +15,11 @@ import {
 } from "@/modules/access/server/admin-data";
 import { saveBranch } from "@/modules/access/server/admin-actions";
 import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
+import { userClient } from "@/core/auth/supabase";
+import { companyDay, HOLIDAY_DAYS_AHEAD } from "@/modules/branch-hours/model";
+import { loadBranchHours } from "@/modules/branch-hours/server/data";
+import { addHoliday, removeHoliday, saveWeek } from "@/modules/branch-hours/server/actions";
+import { BranchHoursPanel } from "@/modules/branch-hours/ui/BranchHoursPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +47,8 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
     !me.isOwner && branch.parentBranchId
       ? await managesBranch(branch.parentBranchId, me.staffId)
       : false;
+  const today = companyDay(basics.timeZone);
+  const hours = manages ? await loadBranchHours(await userClient(), id, today) : null;
   const bmRoles = new Set(roles.filter((r) => r.isBranchManager).map((r) => r.id));
   const live = staff.filter((s) => s.status !== "disabled");
   return (
@@ -67,6 +74,18 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
       ) : (
         <p className="adm-muted">{t("access.admin.branches.notYours")}</p>
       )}
+      {hours ? (
+        <BranchHoursPanel
+          branchId={id}
+          initialWeek={hours.week}
+          holidays={hours.holidays}
+          today={today}
+          lastHolidayDay={companyDay(basics.timeZone, HOLIDAY_DAYS_AHEAD)}
+          saveWeek={saveWeek}
+          addHoliday={addHoliday}
+          removeHoliday={removeHoliday}
+        />
+      ) : null}
     </div>
   );
 }

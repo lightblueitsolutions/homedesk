@@ -285,37 +285,48 @@ language plpgsql security definer
 set search_path = ''
 as $$
 declare
+  v_holder  uuid;
   v_line    public.driver_payouts;
+  v_net     numeric := greatest(app.driver_pay_bill_tips(p_tenant_id, p_bill_id), 0);
   v_target  numeric;
   v_now     numeric;
 begin
-  select * into v_line from public.driver_payouts d
+  -- The bill's tips sit on ONE line only (review B1): the current driver's line when its profile
+  -- passes tips through. Every other payout line of the bill is brought back to no tip, so a tip
+  -- moves with a driver change and is never paid twice. Lines are locked in id order.
+  select d.id into v_holder from public.driver_payouts d
   where d.tenant_id = p_tenant_id and d.line_kind = 'payout' and coalesce(d.trip_id, d.job_id) = p_bill_id
   order by coalesce(d.staff_id, d.external_driver_id) = app.driver_pay_current_driver(p_tenant_id, p_bill_id) desc nulls last,
            d.created_at desc, d.id desc
-  limit 1
-  for update;
-  if v_line.id is null or not coalesce((v_line.calculation ->> 'tips_pass_through')::boolean, false) then
-    return;
-  end if;
-  v_target := greatest(app.driver_pay_bill_tips(p_tenant_id, p_bill_id), 0);
-  v_now := v_line.tip_amount + coalesce((select sum(c.calculated_amount) from public.driver_payouts c
-                                         where c.tenant_id = p_tenant_id and c.corrects_payout_id = v_line.id
-                                           and c.calculation ->> 'kind' = 'tip'), 0);
-  if v_target = v_now then
-    return;
-  end if;
-  if v_line.status = 'calculated' then
-    update public.driver_payouts set tip_amount = tip_amount + (v_target - v_now) where id = v_line.id;
-  else
-    insert into public.driver_payouts (tenant_id, branch_id, line_kind, profile_id, staff_id, external_driver_id, trip_id,
-                                       job_id, calculated_amount, calculation, corrects_payout_id, reason, business_date,
-                                       request_key, created_by)
-    values (v_line.tenant_id, v_line.branch_id, 'correction', v_line.profile_id, v_line.staff_id, v_line.external_driver_id,
-            v_line.trip_id, v_line.job_id, v_target - v_now, jsonb_build_object('kind', 'tip'), v_line.id,
-            'Tip changed after the line was approved', app.money_open_date(v_line.tenant_id, v_line.branch_id),
-            gen_random_uuid(), app.driver_pay_actor(v_line.tenant_id, v_line.created_by));
-  end if;
+  limit 1;
+  for v_line in
+    select * from public.driver_payouts d
+    where d.tenant_id = p_tenant_id and d.line_kind = 'payout' and coalesce(d.trip_id, d.job_id) = p_bill_id
+    order by d.id
+    for update
+  loop
+    v_target := case when v_line.id = v_holder
+                       and coalesce((v_line.calculation ->> 'tips_pass_through')::boolean, false)
+                     then v_net else 0 end;
+    v_now := v_line.tip_amount + coalesce((select sum(c.calculated_amount) from public.driver_payouts c
+                                           where c.tenant_id = p_tenant_id and c.corrects_payout_id = v_line.id
+                                             and c.calculation ->> 'kind' = 'tip'), 0);
+    continue when v_target = v_now;
+    if v_line.status = 'calculated' then
+      -- A Calculated line has no corrections yet (corrections come after approval).
+      update public.driver_payouts set tip_amount = v_target where id = v_line.id;
+    else
+      insert into public.driver_payouts (tenant_id, branch_id, line_kind, profile_id, staff_id, external_driver_id, trip_id,
+                                         job_id, calculated_amount, calculation, corrects_payout_id, reason, business_date,
+                                         request_key, created_by)
+      values (v_line.tenant_id, v_line.branch_id, 'correction', v_line.profile_id, v_line.staff_id, v_line.external_driver_id,
+              v_line.trip_id, v_line.job_id, v_target - v_now, jsonb_build_object('kind', 'tip'), v_line.id,
+              case when v_line.id = v_holder then 'Tip changed after the line was approved'
+                   else 'Tip moved to the driver now on the delivery' end,
+              app.money_open_date(v_line.tenant_id, v_line.branch_id),
+              gen_random_uuid(), app.driver_pay_actor(v_line.tenant_id, v_line.created_by));
+    end if;
+  end loop;
 end;
 $$;
 
@@ -343,9 +354,14 @@ language plpgsql security definer
 set search_path = ''
 as $$
 begin
-  if new.kind = 'tip' and exists (select 1 from public.payment_modes m
-                                  where m.tenant_id = new.tenant_id and m.id = new.payment_mode_id
-                                    and m.base_key in ('pay_later', 'loyalty_points')) then
+  -- A tip, or a correction of a tip (review N4), is never in the Pay Later or points mode.
+  if (new.kind = 'tip'
+      or (new.corrects_payment_id is not null
+          and exists (select 1 from public.payments o
+                      where o.tenant_id = new.tenant_id and o.id = new.corrects_payment_id and o.kind = 'tip')))
+     and exists (select 1 from public.payment_modes m
+                 where m.tenant_id = new.tenant_id and m.id = new.payment_mode_id
+                   and m.base_key in ('pay_later', 'loyalty_points')) then
     raise exception 'A tip is paid now, not on Pay Later or with points.' using errcode = '23514', hint = 'tip_mode_invalid';
   end if;
   return new;
@@ -353,7 +369,7 @@ end;
 $$;
 
 create trigger payments_tip_mode before insert on public.payments
-  for each row when (new.kind = 'tip') execute function app.tg_payments_tip_mode();
+  for each row when (new.kind = 'tip' or new.corrects_payment_id is not null) execute function app.tg_payments_tip_mode();
 
 -- ===========================================================================
 -- 6. The payout line at dispatch (section 8.3, DL-760)

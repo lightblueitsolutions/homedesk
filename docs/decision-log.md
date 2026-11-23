@@ -1281,21 +1281,21 @@ Tier: C · Affects: driver pay · Supersedes: none
 ## DL-767 · 23 Nov 2026
 
 Question: What if the driver changes after dispatch?
-Decision: The new driver gets their own line, worked out the same way. The old line stays (money is never deleted) and, while it is still Calculated, is marked "Driver changed after dispatch" so the desk sets it to 0 with a reason if that driver did not go. One line per trip per driver.
+Decision: The new driver gets their own line, worked out the same way. The old line stays (money is never deleted) and, while it is still Calculated, is marked "Driver changed after dispatch". It cannot be approved until someone sets its amount with a reason: 0 if that driver did not go, or the full or part amount if they drove part of the way (review S1). So the company never pays two drivers for one trip without someone deciding it. One line per trip per driver.
 Decided by: Builder
 Tier: C · Affects: driver pay · Supersedes: none
 
 ## DL-768 · 23 Nov 2026
 
 Question: How do tips work?
-Decision: A tip is a payment of kind "Tip" with a mode, recorded on the job page by anyone who may record payments on that job. It is not part of the bill: bill totals, balance and "paid" leave tips (and their corrections) out. It is never Pay Later or loyalty points. A cash tip counts in cash in hand and goes through handover like any cash. With the profile's tips pass-through on, the bill's tips are added to the current driver's line while it is Calculated; a tip that comes after the line is approved or settled becomes a "Tip change" correction line, so an approved line never changes.
+Decision: A tip is a payment of kind "Tip" with a mode, recorded on the job page by anyone who may record payments on that job. It is not part of the bill: bill totals, balance and "paid" leave tips (and their corrections) out. It is never Pay Later or loyalty points. A cash tip counts in cash in hand and goes through handover like any cash. With the profile's tips pass-through on, the bill's tips sit on ONE line: the current driver's. When the driver changes, the tips move to the new driver's line and leave the old one (to 0 while Calculated, or by a minus "Tip moved" correction once approved), so a tip is never paid twice (review B1). A tip that comes after the line is approved or settled becomes a "Tip change" correction line, so an approved line never changes. Tips are added on the job sheet; the field phone's job screen has an "Add a tip" button that opens it there, so the driver records a tip handed to them at the door (review S3). A correction of a tip is also never Pay Later or points.
 Decided by: Builder (section 8.3; cash tips enter handover is ASSUMED in the specification)
 Tier: C · Affects: money, driver pay · Supersedes: none
 
 ## DL-769 · 23 Nov 2026
 
 Question: Who may change ("override") a payout amount?
-Decision: People who approve and settle driver pay in the line's branch, and the desk (people who dispatch) for external drivers' lines, as section 8.3 describes. Only while the line is Calculated, always with a reason, logged. 0 is allowed (the driver did not go). After approval, only a correction.
+Decision: People who approve and settle driver pay in the line's branch, and the desk (people who dispatch) for external drivers' lines only, as section 8.3 describes; the desk never changes a staff driver's pay. Nobody changes or corrects their own line (review B2, N2). Only while the line is Calculated, always with a reason, logged. 0 is allowed (the driver did not go). After approval, only a correction.
 Decided by: Builder
 Tier: C · Affects: driver pay · Supersedes: none
 
@@ -1316,7 +1316,7 @@ Tier: C · Affects: driver pay · Supersedes: none
 ## DL-772 · 23 Nov 2026
 
 Question: What do pausing and editing a profile do?
-Decision: A paused profile makes no new lines and takes no new drivers; lines already made stay. Editing a profile applies to deliveries dispatched from then on. The rules a profile had before each edit are kept in the activity log.
+Decision: A paused profile makes no new lines and takes no new drivers; lines already made stay. Editing a profile applies to deliveries dispatched from then on. Saving replaces the profile's rule rows (the old rows are deleted, the only delete in driver pay): the rules a profile had before each edit are kept in the activity log, and every payout line keeps its own copy of the rules it was worked out with, so no money record is lost (review N1).
 Decided by: Builder
 Tier: C · Affects: driver pay · Supersedes: none
 
@@ -1431,3 +1431,52 @@ Question: Is the order's payment choice saved in the same save as the first entr
 Decision: No: the first entry is saved by the jobs module's reviewed function, then the choice is saved on the new orders. If that second save fails, the order keeps the workspace default and can be changed on the job sheet. Kept separate so the jobs function, which several open branches change, is not touched.
 Decided by: Builder
 Tier: C · Affects: first entry, money · Supersedes: none
+
+## DL-500 · 23 Nov 2026
+
+Question: Where are branch hours and holidays changed, by whom, and how?
+Decision: On the branch detail page, below the branch form, in two panels: "Opening hours" (one toggle per weekday, opening and closing time for open days) and "Holidays" (date and name; add and remove). Shown to and changeable by the Owner and a manager of the branch or of its parent branch, the same people who edit the branch (section 3.1 "Edits: OW, BM"). Every change goes through one server-only database call (branch_hours_action, actions save_week, add_holiday, remove_holiday) that acts as the person's live session, records the verified visitor address and checks again who may change the branch. Users keep read rights only on both tables. Phase 2 section 3.1 says "on branch detail"; no separate screen or menu entry.
+Decided by: Builder
+Tier: C · Affects: permissions, branches · Supersedes: none
+
+## DL-501 · 23 Nov 2026
+
+Question: How is a week saved, and what goes in the activity log?
+Decision: The whole week is sent at once (all seven days, each once). Only the days that actually change are written, so the activity log shows real changes only ("access.branch_hours.updated", one row per changed day, with old and new values). Switching a closed day on fills in 09:00 and 21:00 (the section 3.1 defaults) so one tap is enough; a closed day keeps no times. Times are any hour and minute, 24-hour; closing must be after opening on the same day (no overnight hours, as the table already requires).
+Decided by: Builder
+Tier: B · Affects: branches · Supersedes: none
+
+## DL-502 · 23 Nov 2026
+
+Question: May a branch be closed every day of the week?
+Decision: No. A week with no open day is refused ("Keep at least one day open."). Recurring orders move to the next open day (section 3.2) and open-hours timers would never run for a branch that is never open; a branch that stops working is switched off on the branch form instead.
+Decided by: Builder
+Tier: B · Affects: branches, recurring orders · Supersedes: none
+
+## DL-503 · 23 Nov 2026
+
+Question: Which holidays can be added and removed?
+Decision: A holiday is one date and a name (1 to 80 letters), one per branch per day, from today (company time) up to two years ahead. Upcoming holidays (today or later) can be removed; past holidays stay on record because timers and moved orders already counted them, and the screen lists only today onwards. A removal is written to the activity log first ("access.branch_holiday.removed", with the date and name), then the row is deleted: a holiday is a settings entry, not a business record. Adding is logged by the table's own trigger.
+Decided by: Builder
+Tier: C · Affects: branches, activity log · Supersedes: none
+
+## DL-504 · 23 Nov 2026
+
+Question: How does first entry warn about a closed day (section 3.2)?
+Decision: Under "Requested for", for the branch chosen on the form: "The branch is closed on this day (holiday name). You can still save the request." or "The branch is closed on Sundays. You can still save the request." It never blocks saving and changes nothing in the job. The page reads the closed weekdays and the holidays of the offered 14 days for the person's branches, under row level security. The call-back date of a deferred entry gets no warning (the section names only the requested date).
+Decided by: Builder
+Tier: B · Affects: first entry · Supersedes: none
+
+## DL-505 · 23 Nov 2026
+
+Question: What does this step give the later steps that depend on open days and open hours (section 3.2)?
+Decision: Three database helpers: app.branch_is_open_on(branch, day), app.branch_next_open_day(branch, day) (the first open day on or after, at most a year ahead) and app.branch_open_seconds(branch, from, to) (open time between two moments, in the company's time zone, holidays and closed days counting zero). They run as the caller under row level security, so a person learns nothing about a branch they cannot see; the later steps' server-only doors run as the database owner. Recurring orders (step 4) use the next open day. Switching the delay alerts (step 10) and the Phase 1 "cash overdue" timer to open hours is left to step 10, because the cash timer is money work (Tier C) owned by the money module and this step does not change any money read.
+Decided by: Builder
+Tier: B · Affects: recurring orders, delay alerts, cash overdue timer · Supersedes: none
+
+## DL-506 · 23 Nov 2026
+
+Question: Which review card ids does this step use?
+Decision: TC-P2M1-50 and TC-P2M1-51. The Phase 2 plan puts step 2 in milestone P2-M1 (steps 1 to 3), so the prefix is TC-P2M1 rather than the TC-P2M2 the lead suggested "unless the plan says otherwise"; numbers from 50 keep clear of step 1's cards (01 to 08) and of the leads step running alongside. Decision ids are DL-500 to DL-509 as the lead handed out (the plan's DL-220 block was not used, to avoid clashing with other numbering already on main).
+Decided by: Builder
+Tier: B · Affects: process · Supersedes: none

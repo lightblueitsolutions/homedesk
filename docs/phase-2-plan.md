@@ -56,6 +56,7 @@ Every step thread appends to these; merge the newest main into the branch just b
 - Step 5's migration unlocks the Pay Later payment mode (it stays locked in Phase 1); its brief must also say what happens to a Pay Later balance when two customers are merged (Build Brief 3.6, one wallet per mobile).
 - Write-off and the leaver override are the Owner only (DL-212): steps 5 and 7 check "is the Owner", not a key. Branch comparison (step 11) checks the dashboard work's key `insights.compare_branches` (DL-213).
 - Step 8 writes "Customer declined" on the next-step answer itself (workspace, reason, call-back date, DL-214).
+- Tips (payments of kind `tip`, driver pay DL-768) are not the company's money: step 11 reports and exports must keep tips and their corrections out of collections and revenue (`money_bill_totals` already leaves them out). The Phase 1 desk statement's totals by mode include cash tips on purpose, because the cash is in the drawer; label them there if the statement is reworked (PR 47 review N3).
 - Step 10 needs a dedupe store for "once per job per stage" delay alerts; step 11 must check that every role id in a saved report's sharing list belongs to the same company.
 - Step 4 adds the "Plan confirmed" and "Plan expired" message template events and the approval-photo attachment purpose.
 - Step 7 adds the "disputed" incentive line status and the "recurring" rule kind on the Phase 1 earnings tables.

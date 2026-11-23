@@ -62,3 +62,6 @@ select pg_temp.race_pl_final(pg_temp.race_pl_job('PR-950004', 'd1d00000-0000-400
 -- Live sessions for reception and the Owner (the manager's is made by earnings_setup).
 select pg_temp.login_as(:a_reception);
 select pg_temp.login_as(:a_owner);
+
+-- Driver pay races (Phase 2 section 8) share this run.
+\ir driver_pay_setup.psql

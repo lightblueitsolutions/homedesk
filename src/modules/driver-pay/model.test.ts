@@ -11,6 +11,7 @@ import {
   isPlainNumber,
   isUuid,
   movable,
+  needsConfirm,
   newRule,
   profileArgs,
   ruleText,
@@ -180,6 +181,21 @@ describe("driver pay model", () => {
     const all = new Set(lines.map((l) => l.id));
     expect(movable(lines, all, "approved").map((l) => l.id)).toEqual([id(1)]);
     expect(movable(lines, all, "settled").map((l) => l.id)).toEqual([id(2)]);
+  });
+
+  it("holds back a line whose driver changed until its amount is set (DL-767)", () => {
+    const flagged = line(5, { is_driver_changed: true });
+    const confirmed = line(6, {
+      is_driver_changed: true,
+      override_amount: 0,
+      override_reason: "Did not go",
+    });
+    expect(needsConfirm(flagged)).toBe(true);
+    expect(needsConfirm(confirmed)).toBe(false);
+    const both = [flagged, confirmed];
+    expect(movable(both, new Set(both.map((l) => l.id)), "approved").map((l) => l.id)).toEqual([
+      id(6),
+    ]);
   });
 
   it("totals the pay per driver", () => {

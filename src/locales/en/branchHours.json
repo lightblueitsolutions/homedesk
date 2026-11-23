@@ -1,0 +1,52 @@
+{
+  "title": "Opening hours",
+  "hint": "First entry warns when a request is for a day this branch is closed. Recurring orders and delay alerts follow these hours.",
+  "managerOnly": "Only the Owner or this branch's manager changes its hours.",
+  "open": "Open",
+  "closed": "Closed",
+  "opensAt": "Opens",
+  "closesAt": "Closes",
+  "saveWeek": "Save hours",
+  "saved": "Hours saved.",
+  "weekdays": {
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday",
+    "7": "Sunday"
+  },
+  "holidays": {
+    "title": "Holidays",
+    "hint": "Days the branch is closed on top of its weekly hours. Past holidays stay on record.",
+    "none": "No upcoming holidays.",
+    "date": "Date",
+    "name": "Name",
+    "add": "Add holiday",
+    "remove": "Remove",
+    "removeLabel": "Remove holiday {name} on {date}",
+    "added": "Holiday added.",
+    "removed": "Holiday removed."
+  },
+  "entryWarning": {
+    "holiday": "The branch is closed on this day ({name}). You can still save the request.",
+    "weekday": "The branch is closed on {day}s. You can still save the request."
+  },
+  "errors": {
+    "not_signed_in": "Please sign in again.",
+    "not_allowed": "You cannot change the hours of this branch.",
+    "value_invalid": "Something entered is not valid. Check the form and try again.",
+    "week_invalid": "Give all seven days of the week.",
+    "time_invalid": "Give opening and closing times for each open day.",
+    "closes_before_opens": "Closing time must be after opening time.",
+    "no_open_day": "Keep at least one day open.",
+    "date_invalid": "Give the holiday date.",
+    "date_out_of_range": "A holiday can be from today up to two years ahead.",
+    "holiday_name_invalid": "Give the holiday a name (up to 80 letters).",
+    "holiday_exists": "This day is already a holiday.",
+    "holiday_not_found": "This holiday is no longer on the list. Refresh the page.",
+    "holiday_past": "A past holiday stays on record.",
+    "failed": "Could not save. Try again."
+  }
+}

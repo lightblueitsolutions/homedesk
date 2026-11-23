@@ -46,9 +46,11 @@ export function DriverPayJobCard({
   if (!data.lines.length && !data.tips.length && !data.can_record_tip) return null;
 
   return (
-    <section className="earn-panel" aria-label={t("driverPay.job.title")}>
+    <section className="earn-panel" aria-labelledby="driver-pay-title">
       <div className="earn-item__main">
-        <h2 className="earn-section__title">{t("driverPay.job.title")}</h2>
+        <h2 id="driver-pay-title" className="earn-section__title">
+          {t("driverPay.job.title")}
+        </h2>
         {data.can_record_tip && data.modes.length ? (
           <Button variant="secondary" size="sm" onClick={() => setTipOpen(true)}>
             {t("driverPay.job.addTip")}
