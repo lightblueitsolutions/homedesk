@@ -5,6 +5,8 @@ import { userClient } from "@/core/auth/supabase";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
 import { NotificationBell } from "@/modules/messaging/components/NotificationBell";
+import { AnnouncementBanner } from "@/modules/announcements/components/AnnouncementBanner";
+import { DEFAULT_TIME_ZONE } from "@/core/dates";
 import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +17,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
   const supabase = await userClient();
   const { data } = await supabase
     .from("tenant_settings")
-    .select("customer_label_singular, customer_label_plural")
+    .select("customer_label_singular, customer_label_plural, time_zone")
     .eq("tenant_id", me.tenantId)
     .maybeSingle();
   // The person's own left menu colour (light or dark), read as themselves.
@@ -42,6 +44,10 @@ export default async function StaffLayout({ children }: { children: ReactNode })
         </>
       }
     >
+      <AnnouncementBanner
+        timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
+        listPath="/announcements"
+      />
       {children}
     </AppShell>
   );
