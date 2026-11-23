@@ -219,6 +219,35 @@ select is(pg_temp.o(:a_verifier, 'set_urgent', jsonb_build_object('job_id', pg_t
 select is(pg_temp.o(:b_owner, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-980001'), 'is_urgent', true,
             'request_key', gen_random_uuid())), 'not_found', 'another company cannot even find the job');
 
+-- Review S1: taking a surcharge off needs money rights on the job, not first-entry rights alone.
+-- Reception here has no "Record payment" for two checks.
+select pg_temp.new_job('LS-980013', :ws_ls);
+update public.role_permissions rp set is_granted = false from public.roles r
+where r.id = rp.role_id and r.tenant_id = :tenant_a and r.base_key = 'receptionist' and rp.permission_key = 'money.record_payment';
+select is(pg_temp.o(:a_reception, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-980013'), 'is_urgent', true,
+            'request_key', gen_random_uuid())), 'ok', 'someone who only makes first entries marks a job urgent');
+select is(pg_temp.o(:a_reception, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-980013'), 'is_urgent', false,
+            'reason', 'Changed my mind', 'request_key', gen_random_uuid())), 'not_allowed',
+          'but cannot take the surcharge off a job whose money they do not record');
+update public.role_permissions rp set is_granted = true from public.roles r
+where r.id = rp.role_id and r.tenant_id = :tenant_a and r.base_key = 'receptionist' and rp.permission_key = 'money.record_payment';
+select is(pg_temp.o(:a_reception, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-980013'), 'is_urgent', false,
+            'reason', 'Customer can wait', 'request_key', gen_random_uuid())), 'ok', 'with money rights, and a reason, it is taken off');
+
+-- Review S2: once another job of the trip is Completed, the bill changes only as a correction.
+insert into public.trips (id, tenant_id, branch_id, created_by)
+values ('a7100000-0000-4000-8000-000000000002', :tenant_a, :a_branch_parent, :a_reception);
+select pg_temp.new_job('LS-980014', :ws_ls, 'a7100000-0000-4000-8000-000000000002');
+select pg_temp.new_job('LS-980015', :ws_ls, 'a7100000-0000-4000-8000-000000000002', 'dispatched');
+select pg_temp.finish('LS-980015', 10);
+select is(pg_temp.o(:a_reception, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-980014'), 'is_urgent', true,
+            'request_key', gen_random_uuid())), 'not_allowed',
+          'reception cannot add a surcharge to a trip with a Completed job');
+select is(pg_temp.o(:a_owner, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-980014'), 'is_urgent', true,
+            'request_key', gen_random_uuid())), 'reason_required', 'someone who makes corrections gives a reason');
+select is(pg_temp.o(:a_owner, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-980014'), 'is_urgent', true,
+            'reason', 'Customer asked for it fast', 'request_key', gen_random_uuid())), 'ok', 'and then it is saved');
+
 -- Two jobs of one first entry (a trip): both in one call, both surcharges on the one bill.
 insert into public.trips (id, tenant_id, branch_id, created_by)
 values ('a7100000-0000-4000-8000-000000000001', :tenant_a, :a_branch_parent, :a_reception);
@@ -383,6 +412,9 @@ select is(pg_temp.o(:a_manager, 'decline_compensation', jsonb_build_object('comp
           'ok', 'the manager declines with a reason');
 select is((select status from public.compensations where job_id = pg_temp.job('LS-980007')), 'declined', 'it is declined');
 select is((select count(*) from public.point_entries where job_id = pg_temp.job('LS-980007')), 0::bigint, 'with no points');
+-- Review S4: a compensation still waiting when loyalty points are switched off (approved below).
+select pg_temp.new_job('LS-980012', :ws_ls, null, 'dispatched');
+select pg_temp.finish('LS-980012', 100);
 
 -- Without "Needs approval" it is given at once.
 select is(pg_temp.o(:a_owner, 'save_settings', pg_temp.settings(:ws_ls,
@@ -401,6 +433,10 @@ select pg_temp.new_job('LS-980009', :ws_ls, null, 'dispatched');
 select pg_temp.finish('LS-980009', 200);
 select is((select count(*) from public.compensations where job_id = pg_temp.job('LS-980009')), 0::bigint,
           'no points compensation while loyalty is off');
+select is(pg_temp.o(:a_manager, 'approve_compensation', jsonb_build_object('compensation_id',
+            (select id from public.compensations where job_id = pg_temp.job('LS-980012')))), 'loyalty_off',
+          'a points compensation cannot be approved while loyalty points are off');
+select is((select count(*) from public.point_entries where job_id = pg_temp.job('LS-980012')), 0::bigint, '(no points)');
 select pg_temp.new_job('PD-980010', :ws_pd, null, 'dispatched');
 select pg_temp.finish('PD-980010', 500);
 select is((select count(*) from public.compensations where job_id = pg_temp.job('PD-980010')), 0::bigint,

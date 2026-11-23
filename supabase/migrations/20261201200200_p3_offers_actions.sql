@@ -79,7 +79,9 @@ begin
   end if;
 
   for v_id in
-    select x from jsonb_array_elements_text(case when p ? 'job_ids' then p -> 'job_ids' else jsonb_build_array(p ->> 'job_id') end) x
+    -- Sorted, so two calls with the same jobs lock them in the same order (no deadlock).
+    select distinct x from jsonb_array_elements_text(case when p ? 'job_ids' then p -> 'job_ids' else jsonb_build_array(p ->> 'job_id') end) x
+    order by x
   loop
     v_job := app.money_load_job(v_id::uuid);
     -- One key per job of the entry, so a repeat of the whole call is a repeat for each job.
@@ -104,9 +106,27 @@ begin
       v_out := v_out || jsonb_build_object('job_id', v_job.id, 'is_urgent', v_urgent, 'changed', false);
       continue;
     end if;
-    -- Taking a surcharge off a bill is a money change: it needs a reason (DL-1424).
-    if not v_urgent and coalesce(v_cur.amount, 0) > 0 and v_reason is null then
-      perform app.jobs_fail('reason_required', 'Give the reason for taking off the urgent surcharge.');
+    -- Taking a surcharge off a bill is a money change: it needs money rights on the job and a reason
+    -- (DL-1424, review S1).
+    if not v_urgent and coalesce(v_cur.amount, 0) > 0 then
+      if not app.money_may_record(v_job) then
+        perform app.jobs_fail('not_allowed', 'You cannot take the urgent surcharge off this job.', '42501');
+      end if;
+      if v_reason is null then
+        perform app.jobs_fail('reason_required', 'Give the reason for taking off the urgent surcharge.');
+      end if;
+    end if;
+    -- Once another job of the same bill (a trip) is Completed, changing the bill is a correction,
+    -- as for the delivery fee (review S2, DL-1439).
+    if exists (select 1 from public.jobs j where j.tenant_id = v_job.tenant_id
+               and (j.id = app.money_bill_id(v_job) or j.trip_id = app.money_bill_id(v_job))
+               and j.completed_at is not null) then
+      if not (app.has_permission('money.make_correction') and app.can_see_branch(v_job.branch_id)) then
+        perform app.jobs_fail('not_allowed', 'After Completed, only money corrections can change the bill.', '42501');
+      end if;
+      if v_reason is null then
+        perform app.jobs_fail('reason_required', 'Give the reason.');
+      end if;
     end if;
     select coalesce(s.urgent_surcharge_amount, 0) into v_amount from public.compensation_settings s
     where s.tenant_id = v_job.tenant_id and s.workspace_id = v_job.workspace_id;
@@ -237,6 +257,11 @@ begin
     perform app.jobs_fail('already_decided', 'This compensation was already decided.');
   end if;
   if p_approve then
+    -- Points are given only while loyalty points are on (DL-1428, review S4).
+    if v_comp.kind = 'points' and not coalesce((select s.is_loyalty_on from public.loyalty_settings s
+                                                 where s.tenant_id = v_comp.tenant_id), false) then
+      perform app.jobs_fail('loyalty_off', 'Loyalty points are switched off.');
+    end if;
     v_comp := app.offers_give_compensation(v_comp, v_caller.staff_id);
   else
     if v_reason is null then

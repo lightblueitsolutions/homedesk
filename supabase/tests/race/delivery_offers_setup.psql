@@ -1,6 +1,7 @@
 -- Setup for the free delivery, urgent surcharge and late compensation race checks
 -- (scripts/db-race-test.mjs, Phase 3 section 8). Included at the end of pay_later_setup.psql, so its
--- helpers are loaded. It COMMITS: run it only on a throwaway database.
+-- helpers are loaded. It COMMITS: run it only on a throwaway database. Races 30 to 32 (PR 65 uses 16
+-- and 17; DL-1438).
 
 -- A job of tenant A in a workspace, at a stage, for a customer (with that customer's first address).
 create function pg_temp.race_do_job(p_number text, p_ws uuid, p_customer uuid, p_tag text) returns uuid
@@ -26,7 +27,7 @@ select pg_temp.race_door('offers_action', 'd1c00000-0000-4000-8000-000000000001'
                      'compensation_kind', 'points', 'compensation_points', '20', 'needs_approval', true,
                      'urgent_surcharge_amount', '50'));
 
--- Race 16: a job completed 30 minutes late waits for approval; two approvers press at once.
+-- Race 30: a job completed 30 minutes late waits for approval; two approvers press at once.
 select pg_temp.race_do_job('DO-990001', 'd1a00000-0000-4000-8000-000000000002', 'd1d00000-0000-4000-8000-000000000001', 'dispatched');
 update public.jobs set dispatched_at = now() - interval '90 minutes' where job_number = 'DO-990001';
 update public.jobs set completed_at = now(),
@@ -34,8 +35,8 @@ update public.jobs set completed_at = now(),
                    where workspace_id = 'd1a00000-0000-4000-8000-000000000002' and tag = 'completed')
 where job_number = 'DO-990001';
 
--- Race 17: an open job two people mark urgent at once.
+-- Race 31: an open job two people mark urgent at once.
 select pg_temp.race_do_job('DO-990002', 'd1a00000-0000-4000-8000-000000000002', 'd1d00000-0000-4000-8000-000000000001', 'new');
 
--- Race 18: customer 2's open Pharmacy delivery; free delivery is given while a fee is charged.
+-- Race 32: customer 2's open Pharmacy delivery; free delivery is given while a fee is charged.
 select pg_temp.race_do_job('DO-990003', 'd1a00000-0000-4000-8000-000000000001', 'd1d00000-0000-4000-8000-000000000002', 'new');

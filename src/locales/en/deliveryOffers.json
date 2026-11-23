@@ -103,6 +103,7 @@
     "workspace_invalid": "Choose your own workspaces.",
     "ends_invalid": "The end must be in the future and within five years.",
     "already_decided": "Someone has already decided this. Refresh the page.",
-    "failed": "That did not work. Try again."
+    "failed": "That did not work. Try again.",
+    "loyalty_off": "Loyalty points are switched off, so points cannot be given. Decline it, or switch points on first."
   }
 }

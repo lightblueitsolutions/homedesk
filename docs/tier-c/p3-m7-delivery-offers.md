@@ -1,6 +1,6 @@
 # Tier C review cards: free delivery, urgent surcharge and late-delivery compensation (Phase 3 step 7)
 
-Cards from the Phase 3 step 7 thread (P3-M3; Phase 3 section 8 and Tier C list item 7). Decisions: DL-1420 to DL-1437. Tests: 100 database tests (98_delivery_offers: the door and its refusals, the urgent surcharge on single jobs and trips, free delivery locking the fee, the nightly ending alert, late compensation with points, vouchers, approval and auto-give, reads for two companies, direct changes refused), 3 same-moment race checks (races 16 to 18 in scripts/db-race-test.mjs), the catalogue test extended to the new append-only table, and 12 unit and screen tests.
+Cards from the Phase 3 step 7 thread (P3-M3; Phase 3 section 8 and Tier C list item 7). Decisions: DL-1420 to DL-1439. Independent review (23 Nov 2026): 1 blocker and 6 should-fix items; S1 to S6 are fixed and folded in below as "Review fix"; the blocker (points given back when a surcharge comes off) waits on PR 65 and is recorded in DL-1438. Tests: 108 database tests (98_delivery_offers: the door and its refusals, the urgent surcharge on single jobs and trips, free delivery locking the fee, the nightly ending alert, late compensation with points, vouchers, approval and auto-give, reads for two companies, direct changes refused), 3 same-moment race checks (races 30 to 32 in scripts/db-race-test.mjs), the catalogue test extended to the new append-only table, and 12 unit and screen tests.
 
 ```
 TC-P3M7-01  ·  Urgent orders and free delivery: database changes
@@ -52,6 +52,12 @@ The order can be marked urgent at first entry (a switch under the payment
 choice) or later on the order's page. Urgent orders show a red "Urgent"
 badge and go to the top of their column on the board.
 Taking the surcharge off needs a reason, and only while the order is open.
+Review fix: taking it off needs the right to record money on the order.
+Once another order of the same trip is Completed, any change is a money
+correction with a reason (DL-1439).
+Still to come (DL-1438): if the bill was partly paid with points, taking
+the surcharge off gives those points back automatically; this is added
+when the points step (PR 65) is on main.
 
 What could go wrong
 - Two people mark the same order urgent at once and the surcharge is added
@@ -59,13 +65,13 @@ What could go wrong
 - The surcharge is taken off quietly after the customer was told.
 How we guard against it
 - Marking urgent waits for any other money change in the branch, and a
-  second "Urgent" on an order already urgent changes nothing (race check 17:
+  second "Urgent" on an order already urgent changes nothing (race check 31:
   one surcharge of 50, never two).
 - Taking it off needs a written reason, kept with who did it.
 
 Tested
 Database tests for single orders, trips, cancelled orders and the reason
-rule; race check 17; screen tests for the switch and the reason dialog.
+rule; race check 31; screen tests for the switch and the reason dialog.
 
 Can it be undone?
 Yes. Taking the mark off writes a new record; nothing is lost.
@@ -100,11 +106,11 @@ What could go wrong
 How we guard against it
 - Giving free delivery and charging a fee for the same customer take the
   same lock, so one waits for the other. The fee is then refused (race check
-  18).
+  32).
 
 Tested
 Database tests for active, ended and removed free delivery, workspaces it
-does not cover, and the nightly alert; race check 18; screen tests.
+does not cover, and the nightly alert; race check 32; screen tests.
 
 Can it be undone?
 Yes. Free delivery can be removed with a reason, and the fee charged again.
@@ -125,7 +131,9 @@ is completed later than promised, a compensation is suggested. If approval
 is needed, the branch's approvers are notified and see Approve or Decline on
 the order's page; declining needs a reason. Without approval it is given at
 once. Points are added to the customer's points balance and expire like
-earned points. Points are only given while loyalty points are switched on.
+earned points. Points are only given while loyalty points are switched on;
+review fix: a waiting points compensation cannot be approved after points
+are switched off (it can still be declined).
 A voucher compensation is recorded and shown; issuing the voucher code
 itself comes with the vouchers step. Orders never dispatched, cancelled or
 still waiting for a number get nothing.
@@ -135,13 +143,13 @@ What could go wrong
 - Compensation is given for an order that was not really late.
 How we guard against it
 - The second approval waits, then is refused as already decided; one batch
-  of points (race check 16).
+  of points (race check 30).
 - Late minutes are worked out by the database from the dispatched and
   completed times, never typed.
 
 Tested
 Database tests for points, vouchers, approval, decline, auto-give, loyalty
-off, on-time orders and orders never dispatched; race check 16.
+off, on-time orders and orders never dispatched; race check 30.
 
 Can it be undone?
 A suggested compensation can be declined. Points already given are
@@ -158,11 +166,13 @@ Area: Permissions
 
 What changes
 - Mark urgent: people who can record money on the order, or make first
-  entries in its branch.
+  entries in its branch. Review fix: taking a surcharge off needs the right
+  to record money on the order; after another order of the trip is
+  Completed, only money corrections.
 - Give or remove free delivery: "Manage free delivery" (customers).
 - Approve or decline compensation: "Approve compensation" (loyalty), in a
   branch they can see.
-- Change the settings: "Manage loyalty settings"; others see them read-only.
+- Change the settings: "Manage loyalty settings"; only they open the page.
 Every action is checked by the server and again by the database.
 
 What could go wrong

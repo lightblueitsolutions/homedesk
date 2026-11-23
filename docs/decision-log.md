@@ -2086,14 +2086,14 @@ Tier: C (TC-P3M7-01) · Affects: jobs, money · Supersedes: none
 ## DL-1422 · 23 Nov 2026
 
 Question: How is the surcharge added to a trip bill, and what happens when an order is cancelled?
-Decision: A trip bill adds the latest surcharge of each live order in it. A cancelled order, or one still waiting for a number, drops its surcharge.
+Decision: A trip bill adds the latest surcharge of each live order in it. A cancelled order drops its surcharge. An order still waiting for a number keeps it, like its invoice rows and delivery fee (review S3).
 Decided by: Builder
 Tier: C (TC-P3M7-02) · Affects: money · Supersedes: none
 
 ## DL-1423 · 23 Nov 2026
 
 Question: Who may mark an order urgent?
-Decision: Anyone who can record money on the order or make first entries in its branch (the same rule as choosing how the customer pays). Only while the order is open.
+Decision: Marking: anyone who can record money on the order or make first entries in its branch (the same rule as choosing how the customer pays). Taking a surcharge above zero off: only someone who can record money on the order (review S1). Only while the order is open; once another order of the same trip is Completed, see DL-1439.
 Decided by: Builder
 Tier: C (TC-P3M7-05) · Affects: jobs, permissions · Supersedes: none
 
@@ -2128,7 +2128,7 @@ Tier: C (TC-P3M7-03) · Affects: money · Supersedes: none
 ## DL-1428 · 23 Nov 2026
 
 Question: Are points compensation given while loyalty points are switched off?
-Decision: No. No compensation is suggested while points are off; the settings page says so when Points is chosen.
+Decision: No. No compensation is suggested while points are off, and a points compensation suggested earlier cannot be approved after points are switched off (refused with "loyalty_off"; it can still be declined) (review S4). The settings page says so when Points is chosen.
 Decided by: Builder
 Tier: C (TC-P3M7-04) · Affects: loyalty · Supersedes: none
 
@@ -2156,7 +2156,7 @@ Tier: C (TC-P3M7-04) · Affects: loyalty, vouchers · Supersedes: none
 ## DL-1432 · 23 Nov 2026
 
 Question: Who may change the urgent and late delivery settings?
-Decision: People with Manage loyalty settings. Others with access see them read-only. The page is on Settings under Orders.
+Decision: People with Manage loyalty settings, who are also the only people who open the page (Settings, Orders). The screen has a read-only mode for safety, but nobody without the permission reaches it (review S5).
 Decided by: Builder
 Tier: C (TC-P3M7-05) · Affects: settings · Supersedes: none
 
@@ -2201,3 +2201,17 @@ Question: Why does 88_today fail every evening between 18:30 and 24:00 UTC (test
 Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database's date (`current_date`, UTC), while the product and the test use the company's date (`app.tenant_today`, Asia/Kolkata for Demo Healthcare). From 18:30 UTC the company is already on the next day, so the seed's "today" job looked left over from yesterday. Seeds 05 (demo jobs) and 06 (demo incentive lines and rule start) now use `app.tenant_today` for Demo Healthcare, which is what "today" means everywhere in the product. No assertion changed. Reproduced on main at 20:19 UTC (2 failures) and fixed with this change at the same hour. A full database run inside the window found no other file with the same pattern (the earlier 85_money case was fixed in PR 40). Seed rows already in the hosted sandbox are not touched: the seed only inserts missing rows.
 Decided by: Builder
 Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
+
+## DL-1438 · 23 Nov 2026
+
+Question: Who gives points back when the urgent surcharge is taken off a bill already partly paid with points (review B1 of PR 73)?
+Decision: Whichever of PR 65 (loyalty points) and PR 73 merges second adds an `after insert on public.urgent_surcharges` trigger, `urgent_surcharges_points`, that loads the order and calls `app.points_give_back_over(job, 'Urgent surcharge taken off: points given back', 'urgent:' || new.id)`, plus a database test (a points final payment on an urgent order, then the surcharge taken off: the points come back and a money refund of the same excess is still refused). PR 73 cannot add it while `app.points_give_back_over` is not on main. PR 73's race checks are numbered 30 to 32 so they do not clash with PR 65's 16 and 17.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M7-02) · Affects: money, loyalty · Supersedes: none
+
+## DL-1439 · 23 Nov 2026
+
+Question: Can the urgent surcharge change on a trip once another order of the same bill is Completed (review S2)?
+Decision: Only as a correction, as for the delivery fee: the person needs "Make money corrections" in the branch and must give a reason. Otherwise it is refused.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M7-02, TC-P3M7-05) · Affects: money · Supersedes: none

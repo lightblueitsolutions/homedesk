@@ -85,6 +85,7 @@ export const OFFERS_ERRORS = [
   "workspace_invalid",
   "ends_invalid",
   "already_decided",
+  "loyalty_off",
   "failed",
 ] as const;
 export type OffersErrorKey = (typeof OFFERS_ERRORS)[number];
