@@ -1,5 +1,14 @@
 # Change log
 
+## P2-M1 Leads and Follow-up list
+
+Added
+
+- Leads: My leads (own leads, due today and overdue first), All leads for managers (filters, give chosen leads to someone else), Add a lead, and the call screen with the mobile large and tap-to-call, the call history, and the outcomes from Phase 2 (call later, no answer, switched off, not interested, wrong number, already a customer). Five unanswered calls close a lead as unreachable. Waiting for Tier C approval (TC-P2M1-31 to 34, DL-600 to DL-610).
+- "Interested: convert now" opens First entry with the lead's mobile and name filled in; saving it links the new order to the lead and marks it Converted.
+- Lead import from CSV or Excel (.xlsx), up to 5,000 rows: column mapping, a preview, shared round-robin among chosen people, repeated mobiles merged, existing open leads skipped, and a file of the rows not imported with the reason.
+- Follow-up list: leads due today, win-back and other call items, and (for the desk) deferred first entries whose call-back day has come, with "Only mine".
+
 ## P1-M8 Order uploads
 
 Added
