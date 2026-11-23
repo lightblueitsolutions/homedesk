@@ -11,6 +11,12 @@ Added
 - From the independent review: every way the point moves is in the history; a staff pin stops older links; cancelled orders' links end; a link only goes on the orders its own entry made; the job sheet says when a link never reached the order; a real link always works on a shared mobile network (DL-1214).
 - Waiting for Tier C approval: TC-P2M8-01 to TC-P2M8-06.
 
+## Test fix: demo seed uses the company's date
+
+Fixed
+
+- The demo jobs and demo incentive lines in the seed now use the company's date, not the database's UTC date, so the Today board checks no longer fail every evening after 6:30 PM UTC (DL-1307).
+
 ## P3-M4 Announcements (Phase 3 step 13)
 
 Added
