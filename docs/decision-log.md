@@ -1242,3 +1242,10 @@ Question: How is the HomeDesk green carried beyond the left menu, and how do tab
 Decision: Lightly: a thin green line along the top bar, a short green rule under every page title, a thin green top edge on titled panels and on the Settings page areas, green for the open tab. Tabs are a rounded segmented bar (the open tab a raised white segment in green) that wraps rather than scrolls. On phones (below 600px) every table shows each row as a stacked card of "Column: value" lines, so no column is cut off or pushes the page sideways. All colours are design-system tokens; the logo is unchanged.
 Decided by: Ibrahim (chat, 23 Nov: more green, rounded edges, neat corporate tabs); details from the builder
 Tier: B · Affects: every staff screen · Supersedes: none
+
+## DL-804 · 23 Nov 2026
+
+Question: How does first entry get done with the least scrolling, and what is the "Google share link button"?
+Decision: Same fields, same rules, same order of work; only the layout changes. On a wide screen the panels sit two by two (Who beside Department or service, Address beside Location) with What is needed across the full width and its three small fields on one line; departments show as a compact grid of toggles. "Mobile number pending" moved under the number, since it is rarely used. The Save entry bar stays in view at the bottom while scrolling. On phones the panels stack as before. When the location came as a Google Maps link, two buttons sit under the link box: "Paste link" (puts the copied share link in the box; if the browser does not allow it, it says how to paste by hand) and "Open Google Maps" (new tab, to find the place and copy its share link). The link is still checked as before. Reading "Google share link button" as these two buttons is the builder's reading.
+Decided by: Ibrahim (chat, 23 Nov: first entry simple, minimal scroll, Google share link button); reading and layout from the builder
+Tier: B (screen only) · Affects: first entry · Supersedes: none
