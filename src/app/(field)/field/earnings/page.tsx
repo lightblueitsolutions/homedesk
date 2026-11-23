@@ -18,13 +18,20 @@ export default async function FieldEarningsPage() {
   const db = await userClient();
   const settings = await loadMoneySettings(db, me.tenantId);
   const month = monthOf(todayIn(settings.timeZone));
-  const { data } = await db.rpc("earnings_mine", { p_month: month });
+  const [{ data }, calc] = await Promise.all([
+    db.rpc("earnings_mine", { p_month: month }),
+    db.rpc("incentive_calculator_options"),
+  ]);
+  const calcData = calc.data as { is_on?: boolean; departments?: unknown[] } | null;
+  // The link shows only when the calculator is on and has at least one plan for this person.
+  const calcOn = Boolean(calcData?.is_on && calcData.departments?.length);
   return (
     <MyEarningsScreen
       initial={(data as Mine | null) ?? null}
       month={month}
       currency={settings.currency}
       load={loadMine}
+      calculatorHref={calcOn ? "/field/earnings/calculator" : undefined}
     />
   );
 }

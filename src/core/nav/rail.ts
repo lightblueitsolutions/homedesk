@@ -38,6 +38,7 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
     labelKey: "shell.nav.groups.earnings",
     items: [
       "earnings-mine",
+      "earnings-calculator",
       "earnings-lines",
       "earnings-settle",
       "driver-pay-payouts",
@@ -76,6 +77,7 @@ export const RAIL_ICON: Record<string, string> = {
   "money-overview": "Landmark",
   "money-pay-later": "CreditCard",
   "earnings-mine": "Wallet",
+  "earnings-calculator": "Calculator",
   "earnings-lines": "ListChecks",
   "earnings-settle": "Banknote",
   "driver-pay-payouts": "Coins",
