@@ -7,6 +7,8 @@ import { loadContext } from "@/modules/jobs/server/data";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
 import { loadCalendars } from "@/modules/branch-hours/server/data";
 import { createEntry, listPeople } from "../actions";
+import { setPaymentChoices } from "../../money/actions";
+import "@/modules/money/components/money.css";
 
 export const metadata: Metadata = {
   title: `${t("jobs.entry.title")} · ${t("shell.product.name")}`,
@@ -56,6 +58,7 @@ export default async function NewEntryPage({
       viewer={await customersViewer(me)}
       submit={createEntry}
       listPeople={listPeople}
+      setPaymentChoices={setPaymentChoices}
       calendars={calendars}
     />
   );

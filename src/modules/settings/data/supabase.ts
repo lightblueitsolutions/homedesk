@@ -10,6 +10,7 @@ export interface SupabaseLike {
     insert(row: Record<string, unknown>): { select(): { single(): PromiseLike<Result<Row>> } };
     update(patch: Record<string, unknown>): {
       eq(col: string, value: string): { select(): { single(): PromiseLike<Result<Row>> } };
+      neq(col: string, value: unknown): PromiseLike<{ error: { message: string } | null }>;
     };
   };
   rpc(
@@ -54,6 +55,14 @@ export function createSupabaseSettingsRepository(client: SupabaseLike): Settings
         p_workspace_id: workspaceId,
         p_stage_ids: stageIds,
       });
+      if (error) throw new Error(error.message);
+    },
+    async setPaymentDefaultAll(isAdvance) {
+      // One statement; row security keeps it to the signed-in company.
+      const { error } = await client
+        .from("workspaces")
+        .update({ is_advance_payment_default: isAdvance })
+        .neq("is_advance_payment_default", isAdvance);
       if (error) throw new Error(error.message);
     },
   };

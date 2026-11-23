@@ -15,6 +15,10 @@ import {
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import "@/modules/jobs/components/jobs.css";
+import "@/modules/money/components/money.css";
+import { loadMoneySettings } from "@/modules/money/server/data";
+import type { JobPanel, JobPayment } from "@/modules/money/model";
+import { completeAndCollect } from "@/app/(staff)/money/actions";
 
 export const metadata: Metadata = {
   title: `${t("field.home.title")} · ${t("shell.product.name")}`,
@@ -26,12 +30,22 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [job, settings, uploads] = await Promise.all([
+  const [job, settings, uploads, money, panel, timing] = await Promise.all([
     loadFieldJob(db, id),
     loadFieldSettings(db, me.tenantId),
     db.rpc("order_uploads", { p_job_id: id }),
+    loadMoneySettings(db, me.tenantId),
+    db.rpc("money_job_panel", { p_job_id: id }),
+    db.rpc("money_job_payment", { p_job_id: id }),
   ]);
   if (!job) notFound();
+  // Pay on delivery (DL-856): the person completing takes the money in the same save.
+  const bill = (panel.data as JobPanel | null) ?? null;
+  const payment = (timing.data as JobPayment | null) ?? null;
+  const collect =
+    bill && payment && payment.can_collect && bill.job_status === "open"
+      ? { panel: bill, payment, currency: money.currency, action: completeAndCollect }
+      : null;
   const fileUrls = await signFiles(
     db,
     me.tenantId,
@@ -46,6 +60,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       fileUrls={fileUrls}
       prepareProof={prepareJobFile}
       abandonProof={abandonJobFile}
+      collect={collect}
       uploads={
         <OrderUploadsPanel
           jobId={id}

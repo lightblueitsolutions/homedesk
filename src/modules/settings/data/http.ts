@@ -45,5 +45,8 @@ export function createHttpSettingsRepository(): SettingsRepository {
     async reorderStages(workspaceId: string, stageIds: string[]) {
       await call({ op: "reorder", workspaceId, stageIds });
     },
+    async setPaymentDefaultAll(isAdvance: boolean) {
+      await call({ op: "payment_default_all", isAdvance });
+    },
   };
 }

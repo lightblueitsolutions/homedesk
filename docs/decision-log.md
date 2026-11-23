@@ -1355,6 +1355,111 @@ Decision: Each workspace row has an Edit button for people with "Manage settings
 Decided by: Builder (Ibrahim's request in chat, 23 Nov)
 Tier: C · Affects: workspaces, settings screen · Supersedes: none
 
+## DL-850 · 23 Nov 2026
+
+Question: How is an order paid, and what is the default?
+Decision: Two ways: "Pay on delivery" and "Advance payment". Pay on delivery is the default. Each workspace has its own default (Settings, Workspaces, "Advance payment" toggle, off = Pay on delivery), and "Set payment for all workspaces" applies one choice to every workspace at once. Changed by people with "Manage settings" (the Owner by default), like the other workspace switches.
+Decided by: Ibrahim (message of 23 Nov 2026: pay on delivery is the default; default per workspace or "Apply to all workspaces")
+Tier: C · Affects: workspaces, settings screen, money · Supersedes: none
+
+## DL-851 · 23 Nov 2026
+
+Question: Where is the choice for one order kept?
+Decision: In a new append-only table, job_payment_choices: a change adds a row, the latest row wins, nothing is edited or deleted. An order with no row follows its workspace default (also when the default changes later); an order with a row keeps its own choice. No money is stored there.
+Decided by: Builder
+Tier: C · Affects: schema, money · Supersedes: none
+
+## DL-852 · 23 Nov 2026
+
+Question: Who may change how one order is paid, and when?
+Decision: Anyone who records money on the job ("Record payments" in its branch, or "own" on their own job) or records first entries in its branch, while the job is open. Reception sets it on the first entry form (two big buttons under the department, so the form stays short); staff change it on the job sheet's payment panel. Saving the same choice again adds nothing. A closed job cannot change.
+Decided by: Builder
+Tier: C · Affects: money, permissions, first entry · Supersedes: none
+
+## DL-853 · 23 Nov 2026
+
+Question: What did Ibrahim report as a mistake?
+Decision: The job sheet showed "Take final payment" as its main button and listed "Collect the balance due" and "Add the invoice rows" as blockers from the first stages on (for example Ready for pickup), so staff were asked for full payment and the invoice too early. Now nothing about the final payment or the invoice is asked before the last step. The final payment button is gone from the payment panel; the panel shows how the order is paid and, for Advance payment orders, "Take advance" as the main money action. Invoice rows can still be added at any stage.
+Decided by: Ibrahim (message of 23 Nov 2026); fix by the builder
+Tier: C · Affects: money panel, job sheet, phone · Supersedes: the "Take final payment" main button of Phase 1 money (PR 15)
+
+## DL-854 · 23 Nov 2026
+
+Question: What is "the last step"?
+Decision: Moving the job to Completed (the company's own stages before it are unchanged and stay customisable on Settings, Stages). When something is still to collect or the invoice is missing, "Move to Completed" (desk) and "Complete" (phone) become "Collect payment and complete", which opens one window: invoice, payment, delivery note, Complete. When nothing is due and the invoice is there, Completed works as before.
+Decided by: Builder, from Ibrahim's message (amount and invoice collected at the last stage)
+Tier: C · Affects: job sheet, phone, money · Supersedes: none
+
+## DL-855 · 23 Nov 2026
+
+Question: When is the invoice number required?
+Decision: It can be entered at any stage (Add invoice row, unchanged). It is asked for, and required, only at the last step: the collect window asks for the invoice number and amount when the bill has none and the job is not marked "No invoice". The database rule that a job cannot be completed without an invoice row or "No invoice" is unchanged and applies to services and product deliveries alike.
+Decided by: Ibrahim (service invoice numbers: any stage, prompted and mandatory at the last stage); same rule for deliveries by the builder, because the Phase 1 completion rule already requires it
+Tier: C · Affects: money, completion · Supersedes: none
+
+## DL-856 · 23 Nov 2026
+
+Question: How does the delivery person record payment on delivery?
+Decision: In the collect window, the first line is filled with the whole amount in the first cash mode. They tap another mode, or "Split into another mode" for up to six lines (any of the company's active payment modes, including Pay Later within its rules). A running "Still to collect" shows; the button stays off until the lines add up exactly. Non-cash lines take an optional reference. Each line is saved as a final payment, collected by the person (so cash goes to their cash in hand and the handover).
+Decided by: Ibrahim (delivery person chooses one or several configured payment methods); screen by the builder
+Tier: C · Affects: money, phone · Supersedes: the Phase 1 hint "save each part separately"
+
+## DL-857 · 23 Nov 2026
+
+Question: What if part of the last step is refused?
+Decision: The whole save is one database transaction (complete_and_collect): invoice row, payment lines and Completed are saved together or not at all. Each part runs the existing reviewed function with all its rules (active mode, not more than the balance, Pay Later limit and override, "only the assigned person", required job details, proof of delivery, uploads). A repeat of the same save (double tap, retry) returns the same answer and takes no money twice.
+Decided by: Builder
+Tier: C · Affects: money, completion · Supersedes: none
+
+## DL-858 · 23 Nov 2026
+
+Question: What does the new read give, and to whom?
+Decision: money_job_payment gives, to anyone who can see the job: how it is paid, the workspace default, whether this person may change it or collect, whether the invoice is still needed, and the balance and amount paid. Nothing about customers.
+Decided by: Builder
+Tier: C · Affects: money reads · Supersedes: none
+
+## DL-859 · 23 Nov 2026
+
+Question: Does Advance payment block dispatch until paid?
+Decision: No. Ibrahim asked for advance payment "recording", not a block. Advance orders show "Take advance" as the main money action; whatever is left is collected at delivery in the same collect window. A block before dispatch can be added later if he asks.
+Decided by: Builder (assumption, to confirm with Ibrahim)
+Tier: C · Affects: money, dispatch · Supersedes: none
+
+## DL-860 · 23 Nov 2026
+
+Question: Is the order's payment choice saved in the same save as the first entry?
+Decision: No: the first entry is saved by the jobs module's reviewed function, then the choice is saved on the new orders. If that second save fails, the order keeps the workspace default and can be changed on the job sheet. Kept separate so the jobs function, which several open branches change, is not touched.
+Decided by: Builder
+Tier: C · Affects: first entry, money · Supersedes: none
+
+## DL-861 · 23 Nov 2026
+
+Question: What happens when a "Collect payment and complete" window was opened before someone else entered the invoice or took money on the same order (review B1 of PR 51)?
+Decision: The window sends the balance it showed. The database refuses the save with "The amount to collect has changed" when the live balance differs, and refuses the invoice part with "Someone has already entered the invoice" when the order already has one. Nothing is saved in either case; the person opens the window again and sees the right amount. The amount shown may be below zero, when an advance was taken before the invoice (re-review B3).
+Decided by: Builder (from the independent review)
+Tier: C · Affects: money, completion · Supersedes: none
+
+## DL-862 · 23 Nov 2026
+
+Question: Who is the money booked to when the last step is saved by someone other than the person who took it (review B2 of PR 51)?
+Decision: The window has "Who has the money", with the same choices as the final-payment form: me, someone else on the job, or the external driver. It starts on whoever did the job (me when I am on it, else the person on the job, else the external driver, else me at the desk), so a driver's cash goes to the driver's cash in hand and handover, not to the desk's day.
+Decided by: Builder (from the independent review)
+Tier: C · Affects: money, cash handover · Supersedes: none
+
+## DL-863 · 23 Nov 2026
+
+Question: How is the first entry's payment choice kept from being lost, and what does the form show when the chosen workspaces have different defaults (review S1 and S2 of PR 51)?
+Decision: The choice is saved on all the new orders in one call and one transaction, so it is saved on all or on none. If it is refused, the job sheet says so and the person chooses again there. When the chosen workspaces disagree and the person has not chosen, neither button is selected and the form says each order follows its workspace. The first entry itself stays a separate save, as DL-860 decided.
+Decided by: Builder (from the independent review)
+Tier: C · Affects: first entry, money · Supersedes: DL-860 in part (the silent fallback)
+
+## DL-864 · 23 Nov 2026
+
+Question: Smaller fixes from the independent review of PR 51 (S4, N1 to N3, N5).
+Decision: "Set payment for all workspaces" is one database statement (all workspaces change or none; the dialog stays open on a refusal). The collect window is offered to the desk only when "only the assigned person" allows it. Each payment mode can be used on one line only. The new figures use the figures font token. A repeat answer is given only to a true repeat of the same completed save.
+Decided by: Builder (from the independent review)
+Tier: B · Affects: settings, money screens · Supersedes: none
+
 ## DL-500 · 23 Nov 2026
 
 Question: Where are branch hours and holidays changed, by whom, and how?

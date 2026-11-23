@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { CollectDialog } from "@/modules/money/components/CollectDialog";
+import type { SheetCollect } from "@/modules/jobs/components/JobSheetScreen";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
@@ -42,6 +44,7 @@ export function FieldJobView({
   prepareProof,
   abandonProof,
   uploads,
+  collect,
 }: {
   job: FieldJobData;
   serverTime: string;
@@ -53,12 +56,18 @@ export function FieldJobView({
   abandonProof: (attachmentId: string) => Promise<unknown>;
   /** The order photo or file the workspace asks for (P1-M8, DL-400). */
   uploads?: ReactNode;
+  /**
+   * Pay on delivery (DL-856): Complete opens "Collect payment and complete", where the person
+   * enters the bill if it is missing and takes the money in one or more modes, in one save.
+   */
+  collect?: SheetCollect | null;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<FieldErrorKey | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [collecting, setCollecting] = useState(false);
   // A van already out on another job: Start needs a reason, which is logged (re-review B3).
   const [clashOpen, setClashOpen] = useState(false);
   const [clashReason, setClashReason] = useState("");
@@ -170,6 +179,14 @@ export function FieldJobView({
   };
 
   const isProduct = job.workspace.type === "product_delivery";
+  // Something to collect or an invoice to enter: Complete opens the collect window (DL-856).
+  const moneyDue = Boolean(
+    collect && (Number(collect.payment.balance_due) > 0 || collect.payment.needs_invoice),
+  );
+  // With the collect window the invoice and the money are asked there, not listed as blockers.
+  const blockers = collect
+    ? job.completion_blockers.filter((b) => b !== "invoice_missing" && b !== "balance_due")
+    : job.completion_blockers;
   const main = mainAction(job);
   const call = telUrl(countryCode, job.customer?.mobile ?? null);
   const wa = whatsappUrl(
@@ -385,13 +402,32 @@ export function FieldJobView({
 
         {uploads}
 
-        {job.is_open && main === "complete" && job.completion_blockers.length ? (
+        {collect && collecting ? (
+          <CollectDialog
+            open
+            onClose={() => setCollecting(false)}
+            onDone={() => {
+              try {
+                sessionStorage.removeItem(noteKey);
+              } catch {
+                /* storage blocked */
+              }
+            }}
+            panel={collect.panel}
+            payment={collect.payment}
+            currency={collect.currency}
+            action={collect.action}
+            withNote
+          />
+        ) : null}
+
+        {job.is_open && main === "complete" && blockers.length ? (
           <section className="field-section" aria-labelledby="fj-blockers">
             <h2 id="fj-blockers" className="field-section__title">
               {t("field.job.blockers")}
             </h2>
             <ul className="field-plain-list">
-              {job.completion_blockers.map((b) => (
+              {blockers.map((b) => (
                 <li key={b}>{t(`field.errors.${b}`)}</li>
               ))}
             </ul>
@@ -406,7 +442,13 @@ export function FieldJobView({
               type="button"
               className="field-main"
               disabled={busy}
-              onClick={main === "start" ? start : () => setConfirming(true)}
+              onClick={
+                main === "start"
+                  ? start
+                  : moneyDue
+                    ? () => setCollecting(true)
+                    : () => setConfirming(true)
+              }
             >
               {busy
                 ? t("field.job.working")
@@ -414,7 +456,9 @@ export function FieldJobView({
                   ? isProduct
                     ? t("field.job.deliver")
                     : t("field.job.start")
-                  : t("field.job.complete")}
+                  : moneyDue
+                    ? t("money.collect.button")
+                    : t("field.job.complete")}
             </button>
           </div>
         ) : null}

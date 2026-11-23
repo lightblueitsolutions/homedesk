@@ -34,6 +34,8 @@ export interface SettingsRepository {
   ): Promise<R>;
   /** Puts the own stages of a workspace in the given order. */
   reorderStages(workspaceId: string, stageIds: string[]): Promise<void>;
+  /** Advance payment or Pay on delivery as the default of every workspace, in one save. */
+  setPaymentDefaultAll(isAdvance: boolean): Promise<void>;
 }
 
 /** Link tables: the column that points at the owner row. */

@@ -631,6 +631,10 @@ begin
     insert into public.export_jobs (tenant_id, kind, report_key, file_format, request_key, created_by)
     values (v_t, 'report', 'jobs_by_stage', 'csv', gen_random_uuid(), v_owner);
 
+    -- Payment timing (DL-851): the fixture job is marked "Advance payment" in each tenant.
+    insert into public.job_payment_choices (tenant_id, branch_id, job_id, is_advance, created_by)
+    values (v_t, v_job.branch_id, v_job.id, true, v_owner);
+
     -- Earnings (step 7 tables): a decided ("kept") dispute of the fixture incentive line, so no
     -- open dispute blocks other tests from settling it, and a leaver override on the fixture plan.
     insert into public.incentive_disputes (tenant_id, branch_id, line_id, staff_id, reason, old_amount, status, decided_by,
