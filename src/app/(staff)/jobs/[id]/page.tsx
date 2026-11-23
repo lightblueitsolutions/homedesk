@@ -6,6 +6,10 @@ import { userClient } from "@/core/auth/supabase";
 import { isUuid } from "@/modules/jobs/model";
 import { loadSettings, loadSheet } from "@/modules/jobs/server/data";
 import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
+import { PaymentPanel } from "@/modules/money/components/PaymentPanel";
+import { loadMoneySettings } from "@/modules/money/server/data";
+import type { JobPanel } from "@/modules/money/model";
+import "@/modules/money/components/money.css";
 import {
   cancelJob,
   confirmLead,
@@ -17,6 +21,15 @@ import {
   setJobMobile,
   uploadJobFile,
 } from "../actions";
+import {
+  addInvoiceRow,
+  correctInvoiceRow,
+  correctPayment,
+  markNoInvoice,
+  recordPayment,
+  setDeliveryFee,
+  setInvoiceNumber,
+} from "../../money/actions";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -35,8 +48,14 @@ export default async function JobSheetPage({
   const { created } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings] = await Promise.all([loadSheet(db, id), loadSettings(db, me.tenantId)]);
+  const [sheet, settings, money, panel] = await Promise.all([
+    loadSheet(db, id),
+    loadSettings(db, me.tenantId),
+    loadMoneySettings(db, me.tenantId),
+    db.rpc("money_job_panel", { p_job_id: id }),
+  ]);
   if (!sheet) notFound();
+  const bill = (panel.data as JobPanel | null) ?? null;
   return (
     <JobSheetScreen
       sheet={sheet}
@@ -49,6 +68,24 @@ export default async function JobSheetPage({
         approveCancel: can(me, "jobs.approve_cancellation"),
         verify: can(me, "jobs.approve_verification"),
       }}
+      money={
+        bill ? (
+          <PaymentPanel
+            panel={bill}
+            currency={money.currency}
+            timeZone={money.timeZone}
+            actions={{
+              addInvoiceRow,
+              correctInvoiceRow,
+              setInvoiceNumber,
+              markNoInvoice,
+              setDeliveryFee,
+              recordPayment,
+              correctPayment,
+            }}
+          />
+        ) : null
+      }
       actions={{
         confirm: confirmLead,
         move: moveStage,

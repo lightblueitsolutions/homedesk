@@ -1,0 +1,37 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { MoneyBranch } from "../model";
+
+export interface MoneySettings {
+  currency: string;
+  timeZone: string;
+}
+
+/** The company's currency and time zone, read as the signed-in person. */
+export async function loadMoneySettings(
+  db: SupabaseClient,
+  tenantId: string,
+): Promise<MoneySettings> {
+  const { data } = await db
+    .from("tenant_settings")
+    .select("currency_code, time_zone")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  const s = (data ?? {}) as { currency_code?: string; time_zone?: string };
+  return { currency: s.currency_code ?? "INR", timeZone: s.time_zone ?? "Asia/Kolkata" };
+}
+
+/** Branches where the person may receive cash, close the day, or see all cash. */
+export async function loadMoneyBranches(db: SupabaseClient): Promise<MoneyBranch[]> {
+  const { data, error } = await db.rpc("money_my_branches");
+  return error || !Array.isArray(data) ? [] : (data as MoneyBranch[]);
+}
+
+/** Today in the company's time zone, as YYYY-MM-DD. */
+export function todayIn(timeZone: string, now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
