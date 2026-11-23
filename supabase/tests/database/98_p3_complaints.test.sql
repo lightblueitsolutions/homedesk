@@ -271,7 +271,7 @@ select app.run_complaint_escalation(now() + interval '26 hours');
 select is(pg_temp.notices('jobs.complaint_escalated_bm', :a_manager, (select id from cp2)), 1::bigint, 'a second run does not tell the manager again');
 select ok(app.run_complaint_escalation(now() + interval '49 hours') >= 1, 'after 48 hours the Owner is told');
 select is(pg_temp.notices('jobs.complaint_escalated_ow', :a_owner, (select id from cp2)), 1::bigint, 'the Owner has the alert');
-select is((select string_agg(u.note, ',' order by u.created_at, u.id) from public.complaint_updates u
+select is((select string_agg(u.note, ',' order by u.note) from public.complaint_updates u
            where u.complaint_id = (select id from cp2) and u.update_kind = 'escalated'), 'to_branch_manager,to_owner',
   'both steps are in the history');
 select ok((select c.escalated_to_bm_at is not null and c.escalated_to_ow_at is not null from public.complaints c where c.id = (select id from cp2)),
