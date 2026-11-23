@@ -5,6 +5,23 @@
 .today-sheet {
   min-width: 0;
 }
+/* The page header's actions wrap under the title on narrow screens instead of pushing the page
+   sideways (the design system keeps them at their full width). */
+.today .hd-page-head__row,
+.today-sheet .hd-page-head__row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.today .hd-page-head__row > *,
+.today-sheet .hd-page-head__row > * {
+  min-width: 0;
+}
+.today .hd-page-head__actions,
+.today-sheet .hd-page-head__actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
 .today-muted {
   margin: 0;
   color: var(--ink-secondary);

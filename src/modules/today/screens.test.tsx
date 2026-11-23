@@ -261,7 +261,7 @@ describe("Today board", () => {
       vi.fn(async () => next),
     );
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Refresh board" }));
+      fireEvent.click(screen.getByRole("button", { name: "Reload board" }));
     });
     expect(screen.getByRole("alert").textContent).toMatch(/1/);
   });
@@ -274,7 +274,7 @@ describe("Today board", () => {
     const refresh = vi.fn(async () => next);
     show(full, refresh);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Refresh board" }));
+      fireEvent.click(screen.getByRole("button", { name: "Reload board" }));
     });
     expect(refresh).toHaveBeenCalledWith({ branchId: null });
     expect(screen.getByRole("alert").textContent).toMatch(/1/);
