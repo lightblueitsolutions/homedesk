@@ -722,6 +722,12 @@ begin
     values (v_t, 'Fixture promoter', '9700000099', v_owner) returning id into v_promoter;
     insert into public.referrals (tenant_id, branch_id, new_customer_id, referrer_customer_id, first_job_id, created_by)
     values (v_t, v_branch, v_cust, v_cust2, v_job.id, v_owner);
+    -- Promoter pay (step 6): a line waiting for approval (fixture only: tied to the referral above,
+    -- no new customer, so other files' customer counts stay as they were).
+    insert into public.promoter_pay_lines (tenant_id, branch_id, referral_id, job_id, promoter_id, amount, status, earned_on,
+                                           created_by)
+    select v_t, v_branch, r.id, v_job.id, v_promoter, 150, 'pending_approval', current_date, v_owner
+    from public.referrals r where r.tenant_id = v_t and r.new_customer_id = v_cust;
 
     insert into public.free_delivery_entitlements (tenant_id, customer_id, workspace_ids, reason, created_by)
     values (v_t, v_cust, array[v_ws], 'Fixture free delivery', v_owner);

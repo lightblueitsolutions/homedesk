@@ -1,0 +1,202 @@
+import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { PromoterPayScreen, type PromoterPayActions } from "./components/PromoterPayScreen";
+import { ReferralJobCard, type ReferralJobActions } from "./components/ReferralJobCard";
+import {
+  ReferralSettingsScreen,
+  type ReferralSettingsActions,
+} from "./components/ReferralSettingsScreen";
+import {
+  cleanMobile,
+  cleanNumber,
+  errorKeysFrom,
+  shiftMonth,
+  totalsByStatus,
+  type PromoterPayLine,
+} from "./model";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const ok = <T,>(data: T) => ({ ok: true as const, data });
+const banned = ["check", "box"].join("");
+const noCheckbox = (c: HTMLElement) =>
+  expect(c.querySelector(`input[type="${banned}"], [role="${banned}"]`)).toBeNull();
+
+const line = (n: number, over: Partial<PromoterPayLine> = {}): PromoterPayLine => ({
+  id: id(n),
+  amount: "200.00",
+  status: "pending_approval",
+  earned_on: "2026-11-23",
+  promoter: "Ravi",
+  is_staff: false,
+  is_mine: false,
+  job_id: id(100 + n),
+  job_number: `PD-00000${n}`,
+  branch_id: id(90),
+  reject_reason: null,
+  settle_note: null,
+  settled_at: null,
+  can_decide: true,
+  can_settle: false,
+  ...over,
+});
+
+describe("referrals model", () => {
+  it("reads typed numbers and mobiles", () => {
+    expect(cleanNumber("1,000")).toBe("1000");
+    expect(cleanNumber("")).toBe("");
+    expect(cleanNumber("12.345")).toBeNull();
+    expect(cleanMobile("+91 98765-43210")).toBe("919876543210");
+    expect(cleanMobile("123")).toBeNull();
+  });
+  it("turns refusals into known keys only", () => {
+    expect(errorKeysFrom({ hint: "self_referral", code: "23514" })).toEqual(["self_referral"]);
+    expect(errorKeysFrom({ hint: "something else", code: "42501" })).toEqual(["not_allowed"]);
+    expect(errorKeysFrom({ hint: null, code: "P0002" })).toEqual(["not_found"]);
+    expect(errorKeysFrom(null)).toEqual(["failed"]);
+  });
+  it("adds money in paise and moves months", () => {
+    const t = totalsByStatus([
+      line(1, { amount: "0.10" }),
+      line(2, { amount: "0.20" }),
+      line(3, { amount: "5", status: "settled" }),
+    ]);
+    expect(t.pending_approval).toBe(0.3);
+    expect(t.settled).toBe(5);
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+  });
+});
+
+describe("promoter pay screen", () => {
+  const actions = (): PromoterPayActions => ({
+    load: vi.fn(async () => ({ month: "2026-11", lines: [line(1)] })),
+    decide: vi.fn(async () => ok({ count: 1 })),
+    settle: vi.fn(async () => ok({ count: 1 })),
+  });
+
+  it("approves a selected line with a switch, never a tick box", async () => {
+    const a = actions();
+    const { container } = render(
+      <PromoterPayScreen
+        initial={{ month: "2026-11", lines: [line(1), line(2, { can_decide: false })] }}
+        currency="INR"
+        actions={a}
+      />,
+    );
+    noCheckbox(container);
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    const approve = screen.getByRole("button", { name: "Approve" });
+    expect(approve).toHaveProperty("disabled", true);
+    await act(async () => fireEvent.click(screen.getByRole("switch")));
+    expect(approve).toHaveProperty("disabled", false);
+    await act(async () => fireEvent.click(approve));
+    expect(a.decide).toHaveBeenCalledWith({ ids: [id(1)], approve: true });
+  });
+
+  it("says so when the person cannot see promoter pay", () => {
+    render(<PromoterPayScreen initial={null} currency="INR" actions={actions()} />);
+    expect(screen.getByText("You cannot see promoter pay.")).toBeTruthy();
+  });
+});
+
+describe("referral settings", () => {
+  const actions = (): ReferralSettingsActions => ({
+    save: vi.fn(async () =>
+      ok({
+        is_referrals_on: true,
+        referrer_reward_points: "100",
+        new_customer_reward: "none" as const,
+        new_customer_reward_points: null,
+        promoter_pay_amount: "200",
+      }),
+    ),
+    savePromoter: vi.fn(async () =>
+      ok({
+        id: id(5),
+        is_staff: false,
+        staff_id: null,
+        name: "Ravi",
+        mobile: "9811111111",
+        is_active: true,
+        referrals: 0,
+      }),
+    ),
+  });
+
+  it("saves the switch and amounts; the voucher choice is not offered yet", async () => {
+    const a = actions();
+    const { container } = render(
+      <ReferralSettingsScreen
+        settings={{
+          is_referrals_on: false,
+          referrer_reward_points: "100.00",
+          new_customer_reward: "none",
+          new_customer_reward_points: null,
+          promoter_pay_amount: null,
+        }}
+        promoters={{ promoters: [], staff: [{ id: id(7), name: "Asha" }] }}
+        isLoyaltyOn
+        currency="INR"
+        canEdit
+        actions={a}
+      />,
+    );
+    noCheckbox(container);
+    expect(screen.getByRole("button", { name: "Voucher" })).toHaveProperty("disabled", true);
+    await act(async () => fireEvent.click(screen.getByRole("switch", { name: "Referrals" })));
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Save referral settings" })),
+    );
+    expect(a.save).toHaveBeenCalledWith({
+      isOn: true,
+      referrerPoints: "100",
+      newCustomerReward: "none",
+      newCustomerPoints: "",
+      promoterPay: "",
+    });
+  });
+});
+
+describe("referral job card", () => {
+  const actions = (): ReferralJobActions => ({
+    find: vi.fn(async () => [{ kind: "customer" as const, id: id(3), name: "Old Customer" }]),
+    record: vi.fn(async () => ok({ id: id(9), status: "waiting" })),
+    cancel: vi.fn(async () => ok({ id: id(9) })),
+  });
+
+  it("finds the referrer by mobile and records it", async () => {
+    const a = actions();
+    render(
+      <ReferralJobCard
+        jobId={id(1)}
+        data={{ is_referrals_on: true, can_record: true, can_cancel: false, referral: null }}
+        timeZone="Asia/Kolkata"
+        actions={a}
+      />,
+    );
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Add who referred this customer" })),
+    );
+    fireEvent.change(screen.getByLabelText("Referred by: mobile number"), {
+      target: { value: "9822222202" },
+    });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Find" })));
+    expect(screen.getByText("Old Customer")).toBeTruthy();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save referral" })));
+    expect(a.record).toHaveBeenCalledWith({ jobId: id(1), kind: "customer", referrerId: id(3) });
+  });
+
+  it("shows nothing when there is no referral and none can be added", () => {
+    const { container } = render(
+      <ReferralJobCard
+        jobId={id(1)}
+        data={{ is_referrals_on: false, can_record: false, can_cancel: false, referral: null }}
+        timeZone="Asia/Kolkata"
+        actions={actions()}
+      />,
+    );
+    expect(container.textContent).toBe("");
+  });
+});

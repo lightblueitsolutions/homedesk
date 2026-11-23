@@ -1,0 +1,56 @@
+-- Setup for the referral two-connection race checks (scripts/db-race-test.mjs, Phase 3 step 6).
+-- Included at the end of earnings_setup.psql, so the fixtures are already loaded. It COMMITS: run
+-- it only on a throwaway database.
+
+update public.loyalty_settings
+set is_loyalty_on = true, is_referrals_on = true, referrer_reward_points = 100, promoter_pay_amount = 200
+where tenant_id = :tenant_a;
+
+-- Race 16: one new customer with two open jobs, referred by another customer and paid once.
+insert into public.customers (tenant_id, mobile, name, source)
+values (:tenant_a, '9866000016', 'Race referred customer', 'referral'),
+       (:tenant_a, '9866000017', 'Race referring customer', 'phone');
+
+create function pg_temp.referral_job(p_number text, p_mobile text) returns uuid
+language plpgsql as $$
+declare v_id uuid; v_ws uuid := 'd1a00000-0000-4000-8000-000000000001';
+begin
+  insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on,
+                           needs_text, stage_id, stage_changed_at, first_entry_by, created_by)
+  select w.tenant_id, 'd1b00000-0000-4000-8000-000000000001', w.id, p_number,
+         (select c.id from public.customers c where c.tenant_id = w.tenant_id and c.mobile = p_mobile),
+         'phone', current_date, 'Race referral job',
+         (select s.id from public.workspace_stages s where s.workspace_id = w.id and s.tag = 'new'), now(),
+         'd1c00000-0000-4000-8000-000000000003', 'd1c00000-0000-4000-8000-000000000003'
+  from public.workspaces w where w.id = v_ws
+  returning id into v_id;
+  insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date,
+                                   request_key, created_by)
+  select j.tenant_id, j.branch_id, j.id, j.id, 'invoice', 'R-' || p_number, 1000, current_date, gen_random_uuid(), j.created_by
+  from public.jobs j where j.id = v_id;
+  return v_id;
+end;
+$$;
+
+select pg_temp.referral_job('PD-960016', '9866000016');
+select pg_temp.referral_job('PD-960017', '9866000016');
+
+insert into public.referrals (tenant_id, branch_id, new_customer_id, referrer_customer_id, first_job_id, created_by)
+select :tenant_a, :a_branch_parent, n.id, r.id, (select id from public.jobs where job_number = 'PD-960016'), :a_reception
+from public.customers n, public.customers r
+where n.tenant_id = :tenant_a and n.mobile = '9866000016' and r.tenant_id = :tenant_a and r.mobile = '9866000017';
+
+-- Race 17: a promoter pay line approved and rejected at the same moment.
+insert into public.customers (tenant_id, mobile, name, source)
+values (:tenant_a, '9866000018', 'Race promoted customer', 'referral');
+insert into public.promoters (tenant_id, name, mobile, created_by)
+values (:tenant_a, 'Race promoter', '9866000019', :a_owner);
+select pg_temp.referral_job('PD-960018', '9866000018');
+insert into public.referrals (tenant_id, branch_id, new_customer_id, promoter_id, first_job_id, created_by)
+select :tenant_a, :a_branch_parent, n.id, p.id, (select id from public.jobs where job_number = 'PD-960018'), :a_reception
+from public.customers n, public.promoters p
+where n.tenant_id = :tenant_a and n.mobile = '9866000018' and p.tenant_id = :tenant_a and p.mobile = '9866000019';
+update public.jobs set completed_at = now(), completed_by = :a_manager,
+                       stage_id = (select s.id from public.workspace_stages s where s.workspace_id = jobs.workspace_id and s.tag = 'completed')
+where job_number = 'PD-960018';
+select pg_temp.login_as(:a_owner);

@@ -8,6 +8,7 @@ import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
 import { loadCalendars } from "@/modules/branch-hours/server/data";
 import { createEntry, listPeople } from "../actions";
 import { setPaymentChoices } from "../../money/actions";
+import { findReferrer, recordReferral } from "../../referrals/actions";
 import "@/modules/money/components/money.css";
 
 export const metadata: Metadata = {
@@ -42,6 +43,15 @@ export default async function NewEntryPage({
   const branches = ctx.branches.filter((b) =>
     ctx.workspaces.some((x) => x.branchIds.includes(b.id)),
   );
+  // "Referred by" shows only while the company has referrals on (Phase 3 section 7).
+  const { data: loyalty } = await (
+    await userClient()
+  )
+    .from("loyalty_settings")
+    .select("is_referrals_on")
+    .eq("tenant_id", me.tenantId)
+    .maybeSingle();
+  const referralsOn = Boolean((loyalty as { is_referrals_on?: boolean } | null)?.is_referrals_on);
   const calendars = await loadCalendars(
     await userClient(),
     branches.map((b) => b.id),
@@ -60,6 +70,7 @@ export default async function NewEntryPage({
       listPeople={listPeople}
       setPaymentChoices={setPaymentChoices}
       calendars={calendars}
+      referral={referralsOn ? { find: findReferrer, record: recordReferral } : undefined}
     />
   );
 }

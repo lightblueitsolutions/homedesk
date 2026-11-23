@@ -2019,3 +2019,94 @@ Question: Who may switch the incentive calculator on or off? (Review S3: the che
 Decision: The Owner only, like the other company switches (Pay Later, location history). Anyone with "Manage incentive rules" still sees the setting and can preview every plan, but the switch is greyed for them with "Only the Owner can change this."
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
+
+## DL-1400 · 23 Nov 2026
+
+Question: Where is promoter pay recorded (Phase 3 section 7)?
+Decision: In a new ledger, promoter pay lines, one line per referral, for staff and outside promoters alike. It works like incentive lines (Waiting for approval, Approved or Rejected, Settled). A staff promoter sees their own lines under My earnings. HomeDesk records what is owed; the company pays outside HomeDesk.
+Decided by: Builder
+Tier: C (TC-P3M6-03) · Affects: earnings, referrals · Supersedes: none
+
+## DL-1401 · 23 Nov 2026
+
+Question: When is a referral rewarded?
+Decision: Once, when the new customer's FIRST job (any department, not only the job the referral was recorded on) is Completed. The referral keeps the job it was recorded on and gains the job it was paid on.
+Decided by: Builder
+Tier: C (TC-P3M6-02) · Affects: referrals, loyalty · Supersedes: none
+
+## DL-1402 · 23 Nov 2026
+
+Question: Who counts as a new customer, and when can the referral be added?
+Decision: A customer (with their family of linked records) with no completed job and no referral yet. The referral is added at first entry, or on the job sheet until that job is Completed.
+Decided by: Builder
+Tier: C (TC-P3M6-01) · Affects: referrals, first entry · Supersedes: none
+
+## DL-1403 · 23 Nov 2026
+
+Question: What happens to referral points when loyalty is off?
+Decision: Points are written only while loyalty is on; promoter pay still works. Referral points expire like earned points and are added under the same per-customer lock the points step uses.
+Decided by: Builder
+Tier: C (TC-P3M6-02) · Affects: loyalty · Supersedes: none
+
+## DL-1404 · 23 Nov 2026
+
+Question: How is double pay avoided when the staff promoter also made the first entry (assumption 03-6)?
+Decision: Only promoter pay is made. The incentive calculation is wrapped (not copied): for that job and that person, "who earns: first entry" rules do not apply. The first-entry line is taken back with "Promoter pay made instead". If the promoter pay is rejected, the first-entry incentive comes back automatically. No promoter pay amount set: nothing changes.
+Decided by: Builder
+Tier: C (TC-P3M6-05) · Affects: incentives · Supersedes: none
+
+## DL-1405 · 23 Nov 2026
+
+Question: Who approves, rejects and settles promoter pay?
+Decision: The same rules as incentive lines: approve or reject with "Approve incentives" for the branch (or the staff promoter's chosen approver), settle with "Mark incentives settled", the Owner always. Only the Owner decides or settles their own line. Outside promoters' lines always wait for approval; a staff promoter's line follows their own "incentive needs approval".
+Decided by: Builder
+Tier: C (TC-P3M6-04) · Affects: earnings · Supersedes: none
+
+## DL-1406 · 23 Nov 2026
+
+Question: Which promoter pay amount is used?
+Decision: The company's amount at the moment the reward is made. A later change of the setting never changes an existing line. One line per referral (unique).
+Decided by: Builder
+Tier: C (TC-P3M6-03) · Affects: earnings · Supersedes: none
+
+## DL-1407 · 23 Nov 2026
+
+Question: Can the new customer be rewarded with a voucher?
+Decision: Not yet. "Voucher" is shown but greyed, and the database refuses it, until the vouchers step (Phase 3 step 4) lands. "None" and "Points" work now.
+Decided by: Builder
+Tier: B (settings) · Affects: referrals, vouchers · Supersedes: none
+
+## DL-1408 · 23 Nov 2026
+
+Question: Can a referral be undone?
+Decision: A waiting referral can be cancelled, with a reason, by people who manage loyalty settings (the Owner by default). A rewarded or cancelled referral never changes; points are corrected with the points correction.
+Decided by: Builder
+Tier: C (TC-P3M6-01) · Affects: referrals · Supersedes: none
+
+## DL-1409 · 23 Nov 2026
+
+Question: How does the desk find the referrer without exposing the customer list?
+Decision: By exact mobile number only; the answer is a name and whether it is a customer or a promoter, for people who make first entries or read loyalty. No browsing. Promoters are never deleted, only switched off.
+Decided by: Builder
+Tier: C (TC-P3M6-01, TC-P3M6-06) · Affects: referrals, privacy · Supersedes: none
+
+## DL-1410 · 23 Nov 2026
+
+Question: Can a customer refer themself?
+Decision: No: neither as a customer (including linked records of the same family) nor through a promoter with the customer's own mobile number.
+Decided by: Builder
+Tier: C (TC-P3M6-01) · Affects: referrals · Supersedes: none
+
+## DL-1411 · 23 Nov 2026
+
+Question: What if referrals are switched off, or the promoter is switched off, before the new customer's job is Completed?
+Decision: A referral recorded while referrals were on is still rewarded, and an inactive promoter is still paid for a referral already waiting. Switching off only stops new referrals.
+Decided by: Builder
+Tier: C (TC-P3M6-02) · Affects: referrals · Supersedes: none
+
+## DL-1412 · 23 Nov 2026
+
+Question: Which card ids does this work use?
+Decision: TC-P3M6-01 to TC-P3M6-06 (Phase 3, milestone 6).
+Decided by: Builder
+Tier: C (process) · Affects: Tier C check · Supersedes: none

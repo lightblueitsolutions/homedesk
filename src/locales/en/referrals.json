@@ -1,0 +1,135 @@
+{
+  "nav": {
+    "pay": "Promoter pay",
+    "settings": "Referrals and promoters"
+  },
+  "common": {
+    "back": "Back"
+  },
+  "settings": {
+    "title": "Referrals and promoters",
+    "subtitle": "Reward customers who bring a new customer, and pay promoters per new customer.",
+    "description": "Points for referrals, promoter pay and the promoters list.",
+    "rewardsTitle": "Referral rewards",
+    "ownerOnly": "Only people who manage loyalty settings can change these.",
+    "isOn": "Referrals",
+    "isOnHint": "When on, first entry asks \"Referred by\". Rewards are given once, when the new customer's first job is Completed.",
+    "loyaltyOff": "Loyalty points are switched off, so referral points are not given until you switch loyalty on. Promoter pay still works.",
+    "referrerPoints": "Points to the referring customer",
+    "referrerPointsHint": "Given once per new customer they bring.",
+    "promoterPay": "Promoter pay per new customer ({currency})",
+    "promoterPayHint": "Leave empty for no promoter pay. The amount is fixed when the reward is made.",
+    "newReward": "Reward to the new customer",
+    "reward": {
+      "none": "None",
+      "points": "Points",
+      "voucher": "Voucher"
+    },
+    "voucherLater": "A voucher reward becomes available when vouchers are switched on for HomeDesk.",
+    "newPoints": "Points to the new customer",
+    "noDoublePay": "A staff member who is both the promoter and the person who made the first entry gets only the promoter pay for that job, not the first-entry incentive.",
+    "save": "Save referral settings",
+    "saved": "Saved."
+  },
+  "promoters": {
+    "title": "Promoters",
+    "subtitle": "Staff or outside people who bring new customers. A promoter is never deleted; switch them off instead.",
+    "none": "No promoters yet.",
+    "staff": "Staff",
+    "outside": "Outside person",
+    "count": "{n} referrals",
+    "active": "Active",
+    "inactive": "Off",
+    "activeFor": "Promoter {name} active",
+    "name": "Name",
+    "mobile": "Mobile number",
+    "addOutside": "Add outside promoter",
+    "staffPick": "Or a staff member",
+    "staffChoose": "Choose a staff member",
+    "addStaff": "Add staff promoter"
+  },
+  "picker": {
+    "mobile": "Referred by: mobile number",
+    "hint": "The referring customer's or promoter's number. Optional.",
+    "find": "Find",
+    "noMatch": "No customer or promoter has this number.",
+    "choose": "Choose who referred",
+    "noName": "No name saved",
+    "kind": {
+      "customer": "Customer",
+      "promoter": "Promoter"
+    }
+  },
+  "job": {
+    "title": "Referred by",
+    "add": "Add who referred this customer",
+    "save": "Save referral",
+    "status": {
+      "waiting": "Waiting",
+      "rewarded": "Rewarded",
+      "cancelled": "Cancelled"
+    },
+    "waitingHint": "Rewards are given when this customer's first job is Completed.",
+    "rewardedOn": "Rewarded on {date} for job {job}.",
+    "cancel": "Cancel this referral",
+    "cancelReason": "Why is it cancelled?",
+    "cancelConfirm": "Cancel referral",
+    "notSaved": "The order was saved, but the referral was not. Add it on the job."
+  },
+  "pay": {
+    "title": "Promoter pay",
+    "subtitle": "What each promoter is owed for the new customers they brought. HomeDesk records it; pay it outside HomeDesk.",
+    "notAllowed": "You cannot see promoter pay.",
+    "previous": "Previous month",
+    "next": "Next month",
+    "status": "Status",
+    "all": "All",
+    "empty": "No promoter pay this month.",
+    "select": "{name}, job {job}",
+    "rejectedBecause": "Rejected: {reason}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "settle": "Mark settled",
+    "done": "{n} lines changed.",
+    "rejectTitle": "Reject promoter pay",
+    "settleTitle": "Mark promoter pay settled",
+    "reason": "Reason",
+    "note": "Note (optional)"
+  },
+  "mine": {
+    "title": "My promoter pay",
+    "subtitle": "For new customers you brought this month."
+  },
+  "status": {
+    "pending_approval": "Waiting for approval",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "settled": "Settled"
+  },
+  "errors": {
+    "amount_invalid": "Give a promoter pay amount of 0 or more.",
+    "line_status_changed": "Someone already changed this line. The list has been refreshed.",
+    "lines_required": "Choose at least one line.",
+    "mobile_invalid": "Give a valid mobile number.",
+    "name_required": "Give the promoter's name.",
+    "new_points_invalid": "Give the points for the new customer.",
+    "not_allowed": "You are not allowed to do this.",
+    "not_found": "Not found. It may have been removed or belong to another branch.",
+    "not_new_customer": "Only a new customer (no completed job yet) can be referred.",
+    "not_signed_in": "Sign in again.",
+    "note_invalid": "Keep the note to 200 characters.",
+    "points_invalid": "Give the points for the referring customer (0 or more).",
+    "promoter_exists": "This person is already a promoter.",
+    "promoter_inactive": "This promoter is switched off.",
+    "reason_required": "Give a reason (up to 300 characters).",
+    "referral_exists": "This customer already has a referral.",
+    "referral_job_closed": "A referral is added before the job is Completed.",
+    "referral_not_waiting": "Only a referral that is still waiting can be cancelled.",
+    "referrals_off": "Referrals are switched off.",
+    "referrer_required": "Choose one customer or one promoter.",
+    "self_referral": "A customer cannot refer themself.",
+    "value_invalid": "Something in the form is not valid.",
+    "voucher_reward_not_ready": "A voucher reward is not available yet.",
+    "failed": "That did not work. Try again."
+  }
+}

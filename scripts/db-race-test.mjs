@@ -567,6 +567,57 @@ try {
   check(tries === "5", "eight wrong tries with the door undone each time still count: 5", tries);
   const last = await verify(rightCode);
   check(last === "too_many_tries", "and the right code is refused after that", last);
+
+  // Phase 3 step 6: referrals. The reward locks the referral row, so two jobs of one new customer
+  // completed at the same moment pay the referring customer once.
+  const completeSql = (num) =>
+    `update public.jobs set completed_at = now(), completed_by = 'd1c00000-0000-4000-8000-000000000002',
+       stage_id = (select s.id from public.workspace_stages s where s.workspace_id = jobs.workspace_id and s.tag = 'completed')
+     where job_number = '${num}';`;
+  {
+    const bPid = await b.send("select pg_backend_pid();");
+    await a.send("begin;");
+    await a.send(completeSql("PD-960016"));
+    let bErr = null;
+    const bDone = b.send(completeSql("PD-960017")).catch((e) => (bErr = e));
+    const blocked = await waitsOnLock(bPid);
+    await a.send("commit;");
+    await bDone;
+    check(blocked, "race 16: the second completion waits for the first reward");
+    check(!bErr, "and then completes normally", bErr?.message ?? "");
+    const pts = await one(
+      `select coalesce(sum(points), 0) || ' ' || count(*) from public.point_entries
+       where entry_kind = 'referral' and customer_id = (select id from public.customers where mobile = '9866000017');`,
+    );
+    check(pts === "100.00 1", "the referring customer gets 100 points once, never twice", pts);
+    const st = await one(
+      `select status || ' ' || (select job_number from public.jobs where id = rewarded_job_id) from public.referrals
+       where new_customer_id = (select id from public.customers where mobile = '9866000016');`,
+    );
+    check(st === "rewarded PD-960016", "the referral is paid on the job completed first", st);
+  }
+
+  // Race 17: a promoter pay line approved and rejected at the same moment.
+  {
+    const owner = await session("d1c00000-0000-4000-8000-000000000001");
+    const line = await one(
+      `select l.id from public.promoter_pay_lines l join public.jobs j on j.id = l.job_id where j.job_number = 'PD-960018';`,
+    );
+    const refDoor = (sessionId, action, args) =>
+      `select public.referrals_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+    const r17 = await hold(
+      refDoor(owner, "approve", { line_ids: [line] }),
+      refDoor(manager, "reject", { line_ids: [line], reason: "Race" }),
+    );
+    check(r17.blocked, "race 17: the rejection waits for the approval");
+    check(
+      /line_status_changed/.test(r17.bErr?.message ?? ""),
+      "and is then refused: the line was already decided",
+      r17.bErr?.message ?? "both decisions went through",
+    );
+    const st17 = await one(`select status from public.promoter_pay_lines where id = '${line}';`);
+    check(st17 === "approved", "the line is approved, once", st17);
+  }
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

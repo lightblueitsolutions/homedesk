@@ -49,6 +49,9 @@ import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
+import { ReferralJobCard } from "@/modules/referrals/components/ReferralJobCard";
+import type { JobReferral } from "@/modules/referrals/model";
+import { cancelReferral, findReferrer, recordReferral } from "../../referrals/actions";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -60,30 +63,43 @@ export default async function JobSheetPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; payment?: string }>;
+  searchParams: Promise<{ created?: string; payment?: string; referral?: string }>;
 }) {
   const me = await requireStaff();
   const { id } = await params;
-  const { created, payment: paymentFlag } = await searchParams;
+  const { created, payment: paymentFlag, referral: referralFlag } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages, earned, uploads, categories, driverPay, timing] =
-    await Promise.all([
-      loadSheet(db, id),
-      loadSettings(db, me.tenantId),
-      loadMoneySettings(db, me.tenantId),
-      db.rpc("money_job_panel", { p_job_id: id }),
-      loadPanel(db, id),
-      db.rpc("earnings_job", { p_job_id: id }),
-      db.rpc("order_uploads", { p_job_id: id }),
-      listCancelCategories(),
-      db.rpc("driver_pay_job", { p_job_id: id }),
-      db.rpc("money_job_payment", { p_job_id: id }),
-    ]);
+  const [
+    sheet,
+    settings,
+    money,
+    panel,
+    messages,
+    earned,
+    uploads,
+    categories,
+    driverPay,
+    timing,
+    referral,
+  ] = await Promise.all([
+    loadSheet(db, id),
+    loadSettings(db, me.tenantId),
+    loadMoneySettings(db, me.tenantId),
+    db.rpc("money_job_panel", { p_job_id: id }),
+    loadPanel(db, id),
+    db.rpc("earnings_job", { p_job_id: id }),
+    db.rpc("order_uploads", { p_job_id: id }),
+    listCancelCategories(),
+    db.rpc("driver_pay_job", { p_job_id: id }),
+    db.rpc("money_job_payment", { p_job_id: id }),
+    db.rpc("referral_for_job", { p_job_id: id }),
+  ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
   const earnings = (earned.data as JobEarnings | null) ?? null;
   const pay = (driverPay.data as JobDriverPay | null) ?? null;
+  const referred = (referral.data as JobReferral | null) ?? null;
   // How the order is paid (DL-850): the money is taken at the last step, in one save (DL-854).
   const payment = (timing.data as JobPayment | null) ?? null;
   const collect =
@@ -148,6 +164,15 @@ export default async function JobSheetPage({
                 data={earnings}
                 currency={money.currency}
                 setShares={setJobShares}
+              />
+            ) : null}
+            {referred ? (
+              <ReferralJobCard
+                jobId={id}
+                data={referred}
+                notSaved={referralFlag === "not_saved"}
+                timeZone={settings.timeZone}
+                actions={{ find: findReferrer, record: recordReferral, cancel: cancelReferral }}
               />
             ) : null}
             {pay ? (

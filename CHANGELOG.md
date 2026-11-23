@@ -1,5 +1,16 @@
 # Change log
 
+## P3-M6 Referrals and promoter pay (Phase 3 step 6)
+
+Added
+
+- First entry and the job sheet: an optional "Referred by", found by the referrer's exact mobile number (name only, no browsing). Only a new customer can be referred, never by themself (DL-1402, DL-1409, DL-1410).
+- The reward is paid once, when the new customer's first job is Completed: referral points to the referring customer (and the new customer when the company chose Points) that expire like earned points, and a promoter pay line at the company's amount at that moment (DL-1401, DL-1403, DL-1406).
+- Earnings, Promoter pay: approve, reject with a reason, and mark settled, with the same rules as incentive lines. Staff promoters see their own lines under My earnings (DL-1400, DL-1405).
+- No double pay: a staff promoter who also made the first entry gets promoter pay only; if it is rejected, the first-entry incentive comes back (DL-1404).
+- Settings, Referrals and promoters: the switch (off by default), reward amounts, and the promoters list (staff or outside people; never deleted). A waiting referral can be cancelled with a reason (DL-1408).
+- Waiting for Tier C approval: TC-P3M6-01 to TC-P3M6-06.
+
 ## P3-M1 Phase 3 schema and SMS credits (Phase 3 steps 1 and 2)
 
 Added
