@@ -918,3 +918,59 @@ Question: Which smaller database rules were added after the PR 27 review?
 Decision: (1) A job with the source Recurring always names its plan, and a plan link needs that source. (2) Linking a job to a plan reads the plan with a share lock, so a pause or cancel saved at the same moment is never missed. (3) A driver payout line always starts Calculated and a staff member on one is a driver; approving and settling are later changes. (4) Steps 5 and 6 both change the same Phase 1 money read functions (leaving Pay Later settlement and Tip payments out of bill totals), so they run one after the other: step 5 first, step 6 after it merges.
 Decided by: PR 27 review (N1 to N3) and coordinator; mechanics from the builder
 Tier: C · Affects: jobs, recurring orders, driver pay, Phase 2 plan · Supersedes: none
+
+## DL-180 · 23 Nov 2026
+
+Question: Which roles may a person give when adding or editing staff ("nobody escalates above their own role")?
+Decision: The Owner may give any active role of the company. Anyone else with "Manage staff" (a branch manager) may give a role only if it is not the Owner or Branch Manager role (or a copy of them), and every permission in it is either one they hold themselves at the same or wider scope, or one the built-in Receptionist, Cashier, Verifier or Field Staff role carries by default. This keeps the Phase 1 rule that a branch manager may add a Cashier or Field Staff, while stopping them from giving a custom role with, for example, "Anonymise customer" or "Manage staff". The database checks the same rule when a branch manager unblocks, disables or resets someone (they may act only on people whose role they could give), and the direct-write guard on staff rows uses it too.
+Decided by: Coordinator brief ("nobody escalates above own role") and Phase 1 section 4.2; mechanics from the builder
+Tier: C · Affects: staff screens, account actions · Supersedes: none
+
+## DL-181 · 23 Nov 2026
+
+Question: What stops a company losing its last Owner?
+Decision: A database rule refuses any change that would leave a company with no active (not disabled) person in the built-in Owner role, whether by disabling them or changing their role, from any path including support (super admin). The screen shows "A company must keep at least one Owner". Locked counts as still present (the Owner can be unblocked).
+Decided by: Coordinator brief; mechanics from the builder
+Tier: C · Affects: staff, account actions · Supersedes: none
+
+## DL-182 · 23 Nov 2026
+
+Question: How do the admin screens save?
+Decision: Through one server-only door (admin_action), like the account actions: the signed-in session and the visitor's address are checked, then the request goes to one function per screen (save staff, copy role, save role, save branch, save company settings). Each function repeats every permission and company check itself, writes the change, and the activity log records it with old and new values. Nobody can call these functions directly. A role change sends the person a bell message linking to their own page.
+Decided by: Builder (existing one-door pattern)
+Tier: C · Affects: staff, roles, branches, company settings · Supersedes: none
+
+## DL-183 · 23 Nov 2026
+
+Question: May the Owner change currency, time zone and phone country code on the company settings screen?
+Decision: No. The brief listed them, but Phase 1 section 3.2 says they are set by HomeDesk support (the super admin), because money totals and day boundaries depend on them. The screen shows them read-only with that explanation. The Owner changes display name, customer and front-desk labels, sign-in method, own-password-change, idle sign-out (5 to 480 minutes), hub and contact-sharing toggles, cancellation rule, cash overdue hours (1 to 72) and the external driver cash limit. Ibrahim can overrule this.
+Decided by: Phase 1 section 3.2 (doc wins over the brief); open for Ibrahim
+Tier: C · Affects: company settings · Supersedes: none
+
+## DL-184 · 23 Nov 2026
+
+Question: What may a branch manager change on a branch?
+Decision: Only the address, map link, pin code, phone and Google review link of a branch they manage, and the in-charge of a child branch of theirs. Everything else (name, trade name, type, parent, workspaces, managers, active, what the in-charge may do) is Owner only. The map position is read from a pasted Google Maps link when it holds coordinates. A branch needs at least one workspace; a branch with active child branches, or the company's last active branch, cannot be switched off.
+Decided by: Phase 1 section 4.5; mechanics from the builder
+Tier: C · Affects: branches · Supersedes: none
+
+## DL-185 · 23 Nov 2026
+
+Question: How does the activity log screen work?
+Decision: Newest first, 50 a page with "Show older", filtered by person, record type, record, action and date range (whole days in the company time zone). It reads as the signed-in person, so row level security decides what shows: the Owner everything, a branch manager their branches, everyone else nothing. Each entry shows what changed (old and new value). Nobody can change or delete entries.
+Decided by: Phase 1 section 13; mechanics from the builder
+Tier: B · Affects: activity log · Supersedes: none
+
+## DL-186 · 23 Nov 2026
+
+Question: Where do "account locked" messages lead, and how is the staff list ordered?
+Decision: The bell message for a locked account now opens that person's staff page, where Unblock is one tap. The staff list shows locked people first (with a count note above the list), then by name; a person without a sign-in yet shows as "No sign-in". The staff list's Roles button is Owner only.
+Decided by: Coordinator brief; mechanics from the builder
+Tier: B · Affects: staff screens, bell · Supersedes: none
+
+## DL-187 · 23 Nov 2026
+
+Question: What changed after the independent review of the admin screens (PR 30)?
+Decision: (1) An Owner stepping down themselves (disabling themselves or moving to another role) now needs another Owner who is active and has a sign-in; a newly added Owner without a sign-in, or a locked one, is not enough. Support and other people keep the DL-181 rule. (2) Sign-in by email code ("Password and email code" or "Email code") cannot be chosen while the email service is not set up; the screen says so and the server refuses it, so nobody is locked out by codes that never arrive. (3) Leaving the joining date empty when editing a person keeps the saved date instead of erasing it.
+Decided by: Builder, after the independent review of PR 30
+Tier: C · Affects: staff, company settings · Supersedes: none

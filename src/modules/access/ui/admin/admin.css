@@ -1,0 +1,253 @@
+/* Company admin screens (staff, roles, branches, company settings, activity log). Every block may
+   shrink (min-width: 0) and wraps instead of scrolling sideways, from a 320px phone to a 2560px
+   desktop (Ibrahim's requirement 1). Lists are stacked cards on phones and a row grid on wide
+   screens, never a sideways-scrolling table. */
+
+.adm-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.adm-panel__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.adm-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.adm-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  min-width: 0;
+}
+.adm-grid > * {
+  min-width: 0;
+}
+.adm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.adm-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  overflow-wrap: anywhere;
+}
+.adm-errors {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+}
+.adm-errors p {
+  margin: 0;
+}
+
+/* Filters above a list */
+.adm-filters {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  align-items: end;
+  min-width: 0;
+}
+.adm-filters > * {
+  min-width: 0;
+}
+
+/* Lists: cards on phones, a grid row on wide screens */
+.adm-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.adm-row {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.adm-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  .adm-row--staff {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .adm-row--branch {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .adm-row--role {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .adm-label {
+    display: none;
+  }
+}
+.adm-label {
+  margin-right: var(--space-1);
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+.adm-row__title {
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+a.adm-row__title:hover,
+a.adm-row__title:focus-visible {
+  text-decoration: underline;
+}
+.adm-row__sub {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+
+/* Facts on a detail page */
+.adm-facts {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  margin: 0;
+}
+.adm-facts > div {
+  min-width: 0;
+}
+.adm-facts dt {
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+.adm-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Role editor: one toggle row per permission, scope buttons beside it */
+.adm-perm {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm-perm:last-child {
+  border-bottom: 0;
+}
+@media (min-width: 720px) {
+  .adm-perm {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+.adm-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.adm-seg button {
+  min-height: var(--control-sm, 32px);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.adm-seg button[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  font-weight: 600;
+}
+.adm-seg button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* Activity log */
+.adm-log {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.adm-log__row {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.adm-log__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.adm-log__head > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adm-log__changes {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
+}
+.adm-log__changes li {
+  overflow-wrap: anywhere;
+}
+.adm-log__changes code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+.adm-link {
+  color: var(--brand-strong);
+  overflow-wrap: anywhere;
+}
+.adm-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-md, 40px);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+.adm-link-button--secondary {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}

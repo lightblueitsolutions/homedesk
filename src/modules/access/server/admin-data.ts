@@ -1,0 +1,425 @@
+import "server-only";
+import { userClient } from "@/core/auth/supabase";
+import type { StaffRow, StaffStatus } from "../admin-model";
+
+// Reads for the company admin screens. All run as the signed-in person: row level security
+// decides which staff, branches and log rows they see (a branch manager: their branches only;
+// another company: nothing).
+
+type Db = Awaited<ReturnType<typeof userClient>>;
+
+export interface RoleInfo {
+  id: string;
+  name: string;
+  isBuiltIn: boolean;
+  baseKey: string | null;
+  isDriver: boolean;
+  isActive: boolean;
+  copiedFromRoleId: string | null;
+  isAssignable: boolean;
+  isBranchManager: boolean;
+  staffCount: number;
+}
+
+export interface BranchInfo {
+  id: string;
+  name: string;
+  parentBranchId: string | null;
+  typeLabel: string;
+  isActive: boolean;
+}
+
+export async function loadRoles(db?: Db): Promise<RoleInfo[]> {
+  const client = db ?? (await userClient());
+  const { data } = await client.rpc("admin_roles_overview");
+  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    id: r.id as string,
+    name: r.name as string,
+    isBuiltIn: Boolean(r.is_built_in),
+    baseKey: (r.base_key as string | null) ?? null,
+    isDriver: Boolean(r.is_driver),
+    isActive: Boolean(r.is_active),
+    copiedFromRoleId: (r.copied_from_role_id as string | null) ?? null,
+    isAssignable: Boolean(r.is_assignable),
+    isBranchManager: Boolean(r.is_branch_manager),
+    staffCount: Number(r.staff_count ?? 0),
+  }));
+}
+
+export async function loadBranches(db?: Db): Promise<BranchInfo[]> {
+  const client = db ?? (await userClient());
+  const { data } = await client
+    .from("branches")
+    .select("id, name, parent_branch_id, type_label, is_active")
+    .order("name");
+  return ((data ?? []) as Array<Record<string, unknown>>).map((b) => ({
+    id: b.id as string,
+    name: b.name as string,
+    parentBranchId: (b.parent_branch_id as string | null) ?? null,
+    typeLabel: b.type_label as string,
+    isActive: Boolean(b.is_active),
+  }));
+}
+
+interface Overview {
+  staff_id: string;
+  has_sign_in: boolean;
+  live_sessions: number;
+  last_signed_in_at: string | null;
+  link_expires_at: string | null;
+}
+
+/** Everyone the person may manage, with role, branches and sign-in facts (no secrets). */
+export async function loadStaffList(tenantId: string): Promise<StaffRow[]> {
+  const db = await userClient();
+  const [staff, links, roles, overview] = await Promise.all([
+    db
+      .from("staff_profiles")
+      .select("id, full_name, username, mobile, role_id, status")
+      .eq("tenant_id", tenantId)
+      .order("full_name")
+      .limit(2000),
+    db.from("staff_branches").select("staff_id, branch_id").eq("is_active", true).limit(10000),
+    loadRoles(db),
+    db.rpc("access_sign_in_overview"),
+  ]);
+  const roleName = new Map(roles.map((r) => [r.id, r.name]));
+  const facts = new Map(((overview.data ?? []) as Overview[]).map((o) => [o.staff_id, o]));
+  const branchesOf = new Map<string, string[]>();
+  for (const l of (links.data ?? []) as Array<{ staff_id: string; branch_id: string }>) {
+    branchesOf.set(l.staff_id, [...(branchesOf.get(l.staff_id) ?? []), l.branch_id]);
+  }
+  return ((staff.data ?? []) as Array<Record<string, unknown>>).map((s) => {
+    const f = facts.get(s.id as string);
+    return {
+      id: s.id as string,
+      fullName: s.full_name as string,
+      username: s.username as string,
+      mobile: s.mobile as string,
+      roleId: s.role_id as string,
+      roleName: roleName.get(s.role_id as string) ?? "-",
+      status: s.status as StaffStatus,
+      hasSignIn: Boolean(f?.has_sign_in),
+      branchIds: branchesOf.get(s.id as string) ?? [],
+      liveSessions: f?.live_sessions ?? 0,
+      lastSignedInAt: f?.last_signed_in_at ?? null,
+    };
+  });
+}
+
+export interface StaffDetail extends StaffRow {
+  email: string | null;
+  joinedOn: string | null;
+  isIncentiveApprovalNeeded: boolean;
+  incentiveApproverStaffId: string | null;
+  disabledReason: string | null;
+  linkExpiresAt: string | null;
+}
+
+export async function loadStaffDetail(staffId: string): Promise<StaffDetail | null> {
+  const db = await userClient();
+  const [s, links, roles, overview] = await Promise.all([
+    db
+      .from("staff_profiles")
+      .select(
+        "id, full_name, username, mobile, email, role_id, status, joined_on, is_incentive_approval_needed, incentive_approver_staff_id, disabled_reason",
+      )
+      .eq("id", staffId)
+      .maybeSingle(),
+    db.from("staff_branches").select("branch_id").eq("staff_id", staffId).eq("is_active", true),
+    loadRoles(db),
+    db.rpc("access_sign_in_overview"),
+  ]);
+  if (!s.data) return null;
+  const r = s.data as Record<string, unknown>;
+  const f = ((overview.data ?? []) as Overview[]).find((o) => o.staff_id === staffId);
+  return {
+    id: r.id as string,
+    fullName: r.full_name as string,
+    username: r.username as string,
+    mobile: r.mobile as string,
+    email: (r.email as string | null) ?? null,
+    roleId: r.role_id as string,
+    roleName: roles.find((x) => x.id === r.role_id)?.name ?? "-",
+    status: r.status as StaffStatus,
+    hasSignIn: Boolean(f?.has_sign_in),
+    branchIds: ((links.data ?? []) as Array<{ branch_id: string }>).map((l) => l.branch_id),
+    liveSessions: f?.live_sessions ?? 0,
+    lastSignedInAt: f?.last_signed_in_at ?? null,
+    joinedOn: (r.joined_on as string | null) ?? null,
+    isIncentiveApprovalNeeded: Boolean(r.is_incentive_approval_needed),
+    incentiveApproverStaffId: (r.incentive_approver_staff_id as string | null) ?? null,
+    disabledReason: (r.disabled_reason as string | null) ?? null,
+    linkExpiresAt: f?.link_expires_at ?? null,
+  };
+}
+
+/** Names of the company's staff (no phone, email or status) for pickers and the log. */
+export async function loadStaffNames(db?: Db): Promise<Array<{ id: string; name: string }>> {
+  const client = db ?? (await userClient());
+  const { data } = await client.rpc("staff_directory");
+  return ((data ?? []) as Array<{ id: string; full_name: string }>).map((s) => ({
+    id: s.id,
+    name: s.full_name,
+  }));
+}
+
+export interface CompanySettings {
+  legalName: string;
+  displayName: string;
+  organisationId: string | null;
+  currencyCode: string;
+  timeZone: string;
+  phoneCountryCode: string;
+  customerLabelSingular: string;
+  customerLabelPlural: string;
+  frontDeskLabel: string;
+  signInMethod: "password" | "password_email_otp" | "email_otp";
+  isOwnPasswordChangeAllowed: boolean;
+  idleSignOutMinutes: number;
+  isFrontDeskHubTenantWide: boolean;
+  isContactSharingOn: boolean;
+  cashOverdueAfterHours: number;
+  externalDriverCashLimitAmount: string;
+  cancellationControl: "any_staff_with_reason" | "needs_approval";
+}
+
+export async function loadCompanySettings(tenantId: string): Promise<CompanySettings | null> {
+  const db = await userClient();
+  const [tenant, settings, orgIds] = await Promise.all([
+    db.from("tenants").select("legal_name, display_name").eq("id", tenantId).maybeSingle(),
+    db
+      .from("tenant_settings")
+      .select(
+        "currency_code, time_zone, phone_country_code, customer_label_singular, customer_label_plural, front_desk_label, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control",
+      )
+      .eq("tenant_id", tenantId)
+      .maybeSingle(),
+    db.rpc("organisation_ids"),
+  ]);
+  if (!tenant.data || !settings.data) return null;
+  const s = settings.data as Record<string, unknown>;
+  return {
+    legalName: tenant.data.legal_name as string,
+    displayName: tenant.data.display_name as string,
+    organisationId:
+      ((orgIds.data ?? []) as Array<{ tenant_id: string; organisation_id: string }>).find(
+        (o) => o.tenant_id === tenantId,
+      )?.organisation_id ?? null,
+    currencyCode: s.currency_code as string,
+    timeZone: s.time_zone as string,
+    phoneCountryCode: s.phone_country_code as string,
+    customerLabelSingular: s.customer_label_singular as string,
+    customerLabelPlural: s.customer_label_plural as string,
+    frontDeskLabel: s.front_desk_label as string,
+    signInMethod: s.sign_in_method as CompanySettings["signInMethod"],
+    isOwnPasswordChangeAllowed: Boolean(s.is_own_password_change_allowed),
+    idleSignOutMinutes: Number(s.idle_sign_out_minutes),
+    isFrontDeskHubTenantWide: Boolean(s.is_front_desk_hub_tenant_wide),
+    isContactSharingOn: Boolean(s.is_contact_sharing_on),
+    cashOverdueAfterHours: Number(s.cash_overdue_after_hours),
+    externalDriverCashLimitAmount: String(s.external_driver_cash_limit_amount),
+    cancellationControl: s.cancellation_control as CompanySettings["cancellationControl"],
+  };
+}
+
+export async function loadTenantBasics(tenantId: string): Promise<{
+  timeZone: string;
+  phoneCountryCode: string;
+  signInMethod: string;
+  displayName: string;
+}> {
+  const db = await userClient();
+  const [s, tnt] = await Promise.all([
+    db
+      .from("tenant_settings")
+      .select("time_zone, phone_country_code, sign_in_method")
+      .eq("tenant_id", tenantId)
+      .maybeSingle(),
+    db.from("tenants").select("display_name").eq("id", tenantId).maybeSingle(),
+  ]);
+  return {
+    timeZone: (s.data?.time_zone as string) ?? "Asia/Kolkata",
+    phoneCountryCode: (s.data?.phone_country_code as string) ?? "+91",
+    signInMethod: (s.data?.sign_in_method as string) ?? "password",
+    displayName: (tnt.data?.display_name as string) ?? "",
+  };
+}
+
+export interface PermissionKey {
+  key: string;
+  module: string;
+  sort_order: number;
+}
+
+export async function loadPermissionKeys(): Promise<PermissionKey[]> {
+  const db = await userClient();
+  const { data } = await db
+    .from("permission_keys")
+    .select("key, module, sort_order")
+    .order("sort_order");
+  return (data ?? []) as PermissionKey[];
+}
+
+export async function loadRoleGrants(roleId: string): Promise<Record<string, string>> {
+  const db = await userClient();
+  const { data } = await db
+    .from("role_permissions")
+    .select("permission_key, scope")
+    .eq("role_id", roleId)
+    .eq("is_granted", true);
+  return Object.fromEntries(
+    ((data ?? []) as Array<{ permission_key: string; scope: string }>).map((p) => [
+      p.permission_key,
+      p.scope,
+    ]),
+  );
+}
+
+export interface BranchDetail {
+  id: string;
+  name: string;
+  tradeName: string;
+  typeLabel: string;
+  parentBranchId: string | null;
+  address: string;
+  mapLink: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  pinCode: string;
+  phone: string;
+  googleReviewLink: string | null;
+  isActive: boolean;
+  inChargeStaffId: string | null;
+  inChargeCan: string[];
+  workspaceIds: string[];
+  managers: Array<{ staffId: string; maySeeComparisons: boolean }>;
+}
+
+export async function loadBranchDetail(branchId: string): Promise<BranchDetail | null> {
+  const db = await userClient();
+  const [b, ws, mgrs] = await Promise.all([
+    db
+      .from("branches")
+      .select(
+        "id, name, trade_name, type_label, parent_branch_id, address, map_link, latitude, longitude, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer",
+      )
+      .eq("id", branchId)
+      .maybeSingle(),
+    db
+      .from("branch_workspaces")
+      .select("workspace_id")
+      .eq("branch_id", branchId)
+      .eq("is_enabled", true),
+    db
+      .from("branch_managers")
+      .select("staff_id, may_see_comparisons")
+      .eq("branch_id", branchId)
+      .eq("is_active", true),
+  ]);
+  if (!b.data) return null;
+  const r = b.data as Record<string, unknown>;
+  return {
+    id: r.id as string,
+    name: r.name as string,
+    tradeName: r.trade_name as string,
+    typeLabel: r.type_label as string,
+    parentBranchId: (r.parent_branch_id as string | null) ?? null,
+    address: r.address as string,
+    mapLink: (r.map_link as string | null) ?? null,
+    latitude: r.latitude === null ? null : Number(r.latitude),
+    longitude: r.longitude === null ? null : Number(r.longitude),
+    pinCode: r.pin_code as string,
+    phone: r.phone as string,
+    googleReviewLink: (r.google_review_link as string | null) ?? null,
+    isActive: Boolean(r.is_active),
+    inChargeStaffId: (r.in_charge_staff_id as string | null) ?? null,
+    inChargeCan: [
+      r.is_in_charge_cancel_approver ? "cancel_approver" : null,
+      r.is_in_charge_completed_editor ? "completed_editor" : null,
+      r.is_in_charge_cash_receiver ? "cash_receiver" : null,
+      r.is_in_charge_day_closer ? "day_closer" : null,
+    ].filter((x): x is string => x !== null),
+    workspaceIds: ((ws.data ?? []) as Array<{ workspace_id: string }>).map((w) => w.workspace_id),
+    managers: ((mgrs.data ?? []) as Array<{ staff_id: string; may_see_comparisons: boolean }>).map(
+      (m) => ({ staffId: m.staff_id, maySeeComparisons: m.may_see_comparisons }),
+    ),
+  };
+}
+
+export async function loadWorkspaces(): Promise<
+  Array<{ id: string; name: string; isActive: boolean }>
+> {
+  const db = await userClient();
+  const { data } = await db
+    .from("workspaces")
+    .select("id, display_name, is_active")
+    .order("sort_order");
+  return ((data ?? []) as Array<{ id: string; display_name: string; is_active: boolean }>).map(
+    (w) => ({
+      id: w.id,
+      name: w.display_name,
+      isActive: w.is_active,
+    }),
+  );
+}
+
+/** Does the signed-in person manage this branch (or its parent)? Read through the database rule. */
+export async function managesBranch(branchId: string, staffId: string): Promise<boolean> {
+  const db = await userClient();
+  const { data } = await db
+    .from("branch_managers")
+    .select("branch_id")
+    .eq("staff_id", staffId)
+    .eq("is_active", true)
+    .limit(500);
+  const mine = new Set(((data ?? []) as Array<{ branch_id: string }>).map((m) => m.branch_id));
+  if (mine.has(branchId)) return true;
+  const { data: b } = await db
+    .from("branches")
+    .select("parent_branch_id")
+    .eq("id", branchId)
+    .maybeSingle();
+  return Boolean(b?.parent_branch_id && mine.has(b.parent_branch_id as string));
+}
+
+export interface LogRow {
+  id: string;
+  created_at: string;
+  created_by: string | null;
+  actor_kind: "staff" | "super_admin" | "system";
+  action: string;
+  record_type: string;
+  record_id: string | null;
+  branch_id: string | null;
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown> | null;
+  ip_address: string | null;
+}
+
+export interface LogQuery {
+  staffId: string | null;
+  recordType: string | null;
+  recordId: string | null;
+  action: string | null;
+  from: string | null;
+  to: string | null;
+  before: string | null;
+  beforeId: string | null;
+}
+
+export async function loadActivityPage(q: LogQuery, limit = 50): Promise<LogRow[]> {
+  const db = await userClient();
+  const { data } = await db.rpc("activity_log_page", {
+    p_staff_id: q.staffId,
+    p_record_type: q.recordType,
+    p_record_id: q.recordId,
+    p_action: q.action,
+    p_from: q.from,
+    p_to: q.to,
+    p_before: q.before,
+    p_before_id: q.beforeId,
+    p_limit: limit,
+  });
+  return (data ?? []) as LogRow[];
+}
