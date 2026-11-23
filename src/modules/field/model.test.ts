@@ -175,6 +175,11 @@ describe("what the server accepts from a screen", () => {
   it("job actions need a job id", () => {
     expect(fieldPayload("start", { jobId: "nope" })).toBeNull();
     expect(fieldPayload("start", { jobId: id })).toEqual({ job_id: id });
+    expect(fieldPayload("start", { jobId: id, clashReason: "Van back soon" })).toEqual({
+      job_id: id,
+      clash_reason: "Van back soon",
+    });
+    expect(fieldPayload("start", { jobId: id, clashReason: "x".repeat(301) })).toBeNull();
     expect(fieldPayload("complete", { jobId: id, proofNote: "x".repeat(1001) })).toBeNull();
   });
   it("dispatch: ids only, team of at most 20", () => {

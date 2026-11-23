@@ -474,7 +474,7 @@ Tier: C · Affects: location points, database schedule · Supersedes: none (its 
 ## DL-084 · 22 Nov 2026
 
 Question: How does the desk dispatch, and what happens when a vehicle is already out?
-Decision: A Dispatch panel on the job sheet (anyone with Dispatch) chooses the assigned staff, the accompanying team with toggles, the lead worker, the transport, and the vehicle and driver or the external driver, through the jobs module's set_job_dispatch. A vehicle already out on another open job shows a warning; sending it anyway needs a reason (up to 300 characters), which is logged and sent to the branch managers as a notification. The panel moves the job to the workspace's Dispatched stage when it has one and the job is not already past it. It shows the straight-line distance from the branch, the tracking link and, once the job is started, a live map.
+Decision: A Dispatch panel on the job sheet (anyone with Dispatch) chooses the assigned staff, the accompanying team with toggles, the lead worker, the transport, and the vehicle and driver or the external driver, through the jobs module's set_job_dispatch. A vehicle already out on another open job shows a warning; sending it anyway needs a reason (up to 300 characters), which is logged and sent to the branch managers as a notification. The same check runs again when a job that already has the vehicle goes out (re-review B3, see DL-088). The panel moves the job to the workspace's Dispatched stage when it has one and the job is not already past it. It shows the straight-line distance from the branch, the tracking link and, once the job is started, a live map.
 Decided by: Builder, from Phase 1 sections 7.6 and 8.1
 Tier: B · Affects: dispatch, notifications · Supersedes: none
 
@@ -502,6 +502,6 @@ Tier: C · Affects: tracking page, location points, tracking links · Supersedes
 ## DL-088 · 23 Nov 2026
 
 Question: Who may tap Start on a field job, and may a job be started without being dispatched?
-Decision: The assigned staff, the accompanying team and the driver may all tap Start, because any of them may be the one standing at the door. A job may be started straight from its first stage without dispatch, for walk-in or same-street visits; the vehicle clash check still runs whenever a vehicle is set on the job, on every path. Drivers offered in the Dispatch panel are only active staff of the job's branch, and the database refuses any other driver on every dispatch path.
+Decision: The assigned staff, the accompanying team and the driver may all tap Start, because any of them may be the one standing at the door. A job may be started straight from its first stage without dispatch, for walk-in or same-street visits; the vehicle clash check runs whenever a vehicle is set on the job and again when a job with a vehicle goes out (Dispatched or Started), on every path; Start on the phone asks for the reason when the van is already out. Drivers offered in the Dispatch panel are only active staff of the job's branch, and the database refuses any other driver on every dispatch path.
 Decided by: Builder, after the independent review of PR 11 (N6, N7), from Phase 1 sections 7.6 and 8.1 (to confirm with Ibrahim)
 Tier: B · Affects: field screens, dispatch · Supersedes: none

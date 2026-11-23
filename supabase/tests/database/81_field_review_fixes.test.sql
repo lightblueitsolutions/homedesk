@@ -192,6 +192,10 @@ select is(pg_temp.page((select v from t where k = 'link_a')) -> 'point', 'null':
 select is(pg_temp.page((select v from t where k = 'link_b')) ->> 'state', 'live', 'customer B sees the live map');
 select is(pg_temp.page((select v from t where k = 'link_b')) -> 'point' ->> 'latitude', '9.999900', 'with the driver''s point');
 select is(pg_temp.page((select v from t where k = 'link_b')) -> 'point' ->> 'is_stale', 'false', 'a fresh point is live');
+update public.jobs set cancel_requested_at = now(), cancel_reason = 'customer_cancelled' where id = (select v from t where k = 'b')::uuid;
+select is(pg_temp.page((select v from t where k = 'link_b')) ->> 'state', 'waiting',
+  'no live point while a cancellation waits for approval (N13)');
+update public.jobs set cancel_requested_at = null, cancel_reason = null where id = (select v from t where k = 'b')::uuid;
 update public.location_points set recorded_at = now() - interval '11 minutes' where job_id = (select v from t where k = 'b')::uuid and is_latest;
 select is(pg_temp.page((select v from t where k = 'link_b')) -> 'point' ->> 'is_stale', 'true',
   'a point older than 10 minutes shows as "last seen", not live');
@@ -256,6 +260,54 @@ select is(pg_temp.door(:a_reception, 'set_job_dispatch', jsonb_build_object('job
                                  'vehicle_id', :van, 'driver_staff_id', :a_field2))),
   'vehicle_clash', 'the jobs door refuses a busy van without a reason too');
 select is((select vehicle_id from public.jobs where id = (select v from t where k = 'c')::uuid), null, 'nothing was saved');
+
+-- ---------------------------------------------------------------- B3 the clash also runs when an order goes out
+-- A van planned on an order still in its first stage is "out" only once that order is dispatched
+-- or started, so the check runs again at that moment, on every path.
+insert into public.vehicles (id, tenant_id, name, vehicle_number)
+values ('d1f00000-0000-4000-8000-000000000002', :tenant_a, 'Second van', 'KL07 B 2222');
+insert into public.vehicle_branches (tenant_id, vehicle_id, branch_id)
+values (:tenant_a, 'd1f00000-0000-4000-8000-000000000002', :a_branch_parent);
+insert into t values ('e', pg_temp.new_ls_job('9811100211'));
+insert into t values ('f', pg_temp.new_ls_job('9811100212'));
+insert into t values ('g', pg_temp.new_ls_job('9811100213'));
+create function pg_temp.van2(p_job text, p_move boolean, p_reason text default null) returns text
+language sql as $$
+  select pg_temp.act('d1c00000-0000-4000-8000-000000000003'::uuid, 'dispatch', jsonb_strip_nulls(jsonb_build_object(
+    'job_id', (select v from t where k = p_job), 'move', p_move, 'clash_reason', p_reason,
+    'dispatch', jsonb_build_object('assigned_staff_id', 'd1c00000-0000-4000-8000-000000000006'::uuid,
+                                   'transport_option_id', pg_temp.transport('vehicle'),
+                                   'vehicle_id', 'd1f00000-0000-4000-8000-000000000002'::uuid,
+                                   'driver_staff_id', 'd1c00000-0000-4000-8000-000000000007'::uuid))))
+$$;
+select alike(pg_temp.van2('e', false), 'ok %', 'order E: the van is saved while E stays in its first stage');
+select alike(pg_temp.van2('g', false), 'ok %', 'order G: the same van is saved too');
+select alike(pg_temp.van2('f', true), 'ok %', 'order F goes out with the van (nothing else is out yet)');
+select is(pg_temp.van2('e', true), 'vehicle_clash', 'dispatching E later with the van that is out on F needs a reason');
+select is(pg_temp.tag_of((select job_number from public.jobs where id = (select v from t where k = 'e')::uuid)), 'new',
+  'E did not go out');
+select is(pg_temp.act(:a_field1, 'start', jsonb_build_object('job_id', (select v from t where k = 'e'))), 'vehicle_clash',
+  'starting E from the phone with the van that is out on F needs a reason too');
+select is(pg_temp.door(:a_reception, 'move_job_stage', jsonb_build_object('job_id', (select v from t where k = 'e'),
+  'stage_id', (select s.id from public.workspace_stages s where s.workspace_id = :ws_ls and s.tag = 'dispatched'))),
+  'vehicle_clash', 'moving E to Dispatched on the jobs screens with that van is refused as well');
+select is((select count(*)::int from public.activity_log where action = 'field.dispatch.vehicle_clash_overridden'
+           and record_id in ((select v from t where k = 'e')::uuid, (select v from t where k = 'g')::uuid)), 0,
+  'nothing was logged for the refused attempts');
+select alike(pg_temp.van2('e', true, 'Two small drops on one round'), 'ok %', 'with a reason E goes out');
+select is(pg_temp.tag_of((select job_number from public.jobs where id = (select v from t where k = 'e')::uuid)), 'dispatched',
+  'E is dispatched');
+select is((select count(*)::int from public.activity_log where action = 'field.dispatch.vehicle_clash_overridden'
+           and record_id = (select v from t where k = 'e')::uuid), 1, 'the override is logged once');
+select ok(exists (select 1 from public.notifications where tenant_id = :tenant_a and event_key = 'field.vehicle_clash_overridden'
+                   and params ->> 'job_number' = (select job_number from public.jobs where id = (select v from t where k = 'e')::uuid)),
+  'and the branch managers get a bell');
+select alike(pg_temp.act(:a_field1, 'start', jsonb_build_object('job_id', (select v from t where k = 'g'),
+  'clash_reason', 'Van back in ten minutes')), 'ok %', 'a phone Start with a reason goes through');
+select is(pg_temp.tag_of((select job_number from public.jobs where id = (select v from t where k = 'g')::uuid)), 'in_progress',
+  'G is in progress');
+select is((select (new_values ->> 'reason') from public.activity_log where action = 'field.dispatch.vehicle_clash_overridden'
+           and record_id = (select v from t where k = 'g')::uuid), 'Van back in ten minutes', 'and its reason is logged');
 
 -- ---------------------------------------------------------------- N7 drivers of the job's branch
 select ok(not exists (

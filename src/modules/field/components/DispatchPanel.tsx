@@ -48,7 +48,10 @@ export function DispatchPanel({
   const needsDriver = Boolean(tOpt?.needs_driver);
   const clash =
     needsDriver && vehicle ? (o.vehicles.find((v) => v.id === vehicle)?.out_on_job ?? null) : null;
-  const clashIsNew = clash && vehicle !== o.job.vehicle_id;
+  // The van needs a reason when it is newly chosen, or when this job goes out with it while the
+  // van is out on another job (the database checks both, re-review B3).
+  const isOut = o.job.stage_tag === "dispatched" || o.job.stage_tag === "in_progress";
+  const clashIsNew = clash && (vehicle !== o.job.vehicle_id || !isOut);
   const teamChoices = useMemo(() => o.staff.filter((s) => s.id !== assigned), [o.staff, assigned]);
   const choose = { value: "", label: t("field.dispatch.choose") };
 

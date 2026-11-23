@@ -1,9 +1,9 @@
 # P1-M3 Tier C review cards: field and tracking
 
 Draft cards from the field thread, for the lead's P1-M3 review pack. Pull request: draft, built on the jobs pull request (#9). Not merged.
-Decisions: DL-080 to DL-088. Tests: 2,701 database tests (134 of them for field and tracking, 48 added after the independent review) and 184 unit and screen tests, all passing locally; browser width checks run in CI.
+Decisions: DL-080 to DL-088. Tests: 2,717 database tests (150 of them for field and tracking, 64 added after the independent reviews) and 196 unit and screen tests, all passing locally; browser width checks run in CI.
 
-After the independent review (reviews/p1-m3-pr11-field-review.md): B1 one live order per driver, 12-hour links and "last seen" (TC-P1M3-09, 11); B2 fast location reads with a 600,000-row speed test (TC-P1M3-08); S1 the vehicle clash checked on every dispatch path (TC-P1M3-12); S2 the desk sees only the latest point (TC-P1M3-08); S3 the consent and company switches, deleting history at once (TC-P1M3-09, DL-086).
+After the independent review (reviews/p1-m3-pr11-field-review.md): B1 one live order per driver, 12-hour links and "last seen" (TC-P1M3-09, 11); B2 fast location reads with a 600,000-row speed test (TC-P1M3-08); S1 and B3 the vehicle clash checked on every dispatch path and whenever an order goes out (TC-P1M3-12); S2 the desk sees only the latest point (TC-P1M3-08); S3 the consent and company switches, deleting history at once (TC-P1M3-09, DL-086).
 
 ```
 TC-P1M3-08  ·  Location, tracking links and map counts: tables and who can see them
@@ -32,7 +32,7 @@ How we guard against it
   readable by signed-in users.
 
 Tested
-134 database tests, plus the shared separation and catalogue tests for
+150 database tests, plus the shared separation and catalogue tests for
 every new table, and the 600,000-row speed test.
 
 Can it be undone?
@@ -176,16 +176,20 @@ What could go wrong
 - Someone completes a job they were not on.
 - A job is marked done without the proof the company asks for.
 How we guard against it
-- The clash is checked by the database on every way a vehicle is set (the
-  panel and the jobs actions alike), with the vehicle locked so two desks
-  cannot send it at the same moment; the reason is required and logged.
+- The clash is checked by the database whenever a vehicle is set and again
+  whenever an order with a vehicle goes out (Dispatched or Started), on
+  every path: the panel, the jobs screens and Start on the phone. A van
+  planned in the morning and sent out later is checked when it goes out.
+  The vehicle is locked so two desks cannot send it at the same moment; the
+  reason is required (the phone asks for it on Start) and logged once.
 - Only active drivers of the job's branch can be chosen, also checked by
   the database (DL-088).
 - Completion goes through the jobs module's stage rules (DL-012).
 - Completion is refused until the proof is there.
 
 Tested
-Database tests for the clash (on the jobs actions too), the reason, the
+Database tests for the clash (on the jobs actions too, and for a van
+saved first and dispatched or started later), the reason, the
 notification, drivers of the branch only, Start by the team only, the completion rule and the proof note saved on completion;
 the proof check itself is in the jobs tests.
 

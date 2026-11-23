@@ -49,6 +49,9 @@ export function FieldJobView({
   const [error, setError] = useState<FieldErrorKey | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // A van already out on another job: Start needs a reason, which is logged (re-review B3).
+  const [clashOpen, setClashOpen] = useState(false);
+  const [clashReason, setClashReason] = useState("");
   const noteKey = `hd.field.proofNote.${job.id}`;
   const [note, setNote] = useState(() => {
     // Never lose what was typed (Playbook 12.4 item 5): the proof note survives a reload.
@@ -95,7 +98,22 @@ export function FieldJobView({
   };
 
   const start = async () => {
-    if (await run("start")) router.refresh();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const r = await postField("start", { jobId: job.id });
+    setBusy(false);
+    if (r.ok) return router.refresh();
+    // A busy van opens the reason dialog instead of a plain error.
+    if (r.error === "vehicle_clash") setClashOpen(true);
+    else setError(r.error);
+  };
+  const startAnyway = async () => {
+    if (await run("start", { clashReason: clashReason.trim() })) {
+      setClashOpen(false);
+      setClashReason("");
+      router.refresh();
+    }
   };
   const complete = async () => {
     const done = await run("complete", { proofNote: note.trim() || null });
@@ -403,6 +421,52 @@ export function FieldJobView({
               maxLength={1000}
               value={note}
               onChange={(e) => keepNote(e.target.value)}
+            />
+          </Field>
+          {error ? (
+            <p className="field-note field-note--error" role="alert">
+              {t(`field.errors.${error}`)}
+            </p>
+          ) : null}
+        </Dialog>
+
+        <Dialog
+          open={clashOpen}
+          title={t("field.job.clashTitle")}
+          description={t("field.job.clashHint")}
+          onClose={() => {
+            setClashOpen(false);
+            setError(null);
+          }}
+          footer={
+            <div className="field-dialog-actions">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setClashOpen(false);
+                  setError(null);
+                }}
+              >
+                {t("field.job.cancel")}
+              </Button>
+              <Button
+                variant="primary"
+                onClick={startAnyway}
+                disabled={busy || !clashReason.trim()}
+              >
+                {busy ? t("field.job.working") : t("field.job.startAnyway")}
+              </Button>
+            </div>
+          }
+        >
+          <Field label={t("field.job.clashReason")} required id="fj-clash-reason">
+            <textarea
+              id="fj-clash-reason"
+              className="field-textarea"
+              rows={2}
+              maxLength={300}
+              value={clashReason}
+              onChange={(e) => setClashReason(e.target.value)}
             />
           </Field>
           {error ? (

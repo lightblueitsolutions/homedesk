@@ -159,7 +159,9 @@ begin
   select ts.is_contact_sharing_on into v_sharing from public.tenant_settings ts where ts.tenant_id = v_job.tenant_id;
   select * into v_addr from public.customer_addresses a where a.tenant_id = v_job.tenant_id and a.id = v_job.address_id and a.erased_at is null;
 
-  v_live := v_tag = 'in_progress' and app.field_current_job(v_job.tenant_id, v_person) = v_job.id;
+  -- N13: no live point while a cancellation waits for approval.
+  v_live := v_tag = 'in_progress' and v_job.cancel_requested_at is null
+            and app.field_current_job(v_job.tenant_id, v_person) = v_job.id;
   if v_live then
     select * into v_point from public.location_points p
     where p.tenant_id = v_job.tenant_id and p.job_id = v_job.id and p.is_latest and p.staff_id = v_person;
@@ -200,11 +202,13 @@ $$;
 -- S1: the vehicle clash on every dispatch path
 -- ---------------------------------------------------------------------------
 
--- Runs whenever a job gets a (different) vehicle. The van row is locked first, so a second
--- dispatcher waits and then sees the first one's dispatch. A busy van needs a reason, passed by
--- the dispatch action for this transaction only (homedesk.clash_reason); the override is logged
--- and the branch managers get a bell. Work done by the database itself (no signed-in staff) is not
--- checked.
+-- Runs whenever a job gets a (different) vehicle, and again when a job that has a vehicle goes out
+-- (enters Dispatched or In progress), because a van saved on an order in its first stage is only
+-- "out" from that moment (re-review B3). The van row is locked first, so a second dispatcher waits
+-- and then sees the first one's dispatch. A busy van needs a reason, passed by the dispatch or
+-- Start action for this transaction only (homedesk.clash_reason); the override is logged once per
+-- job and van and the branch managers get a bell. Work done by the database itself (no signed-in
+-- staff) is not checked.
 create or replace function app.tg_field_vehicle_clash() returns trigger
 language plpgsql security definer
 set search_path = ''
@@ -212,8 +216,23 @@ as $$
 declare
   v_clash  text;
   v_reason text := nullif(btrim(coalesce(current_setting('homedesk.clash_reason', true), '')), '');
+  v_mark   text := new.id::text || ':' || new.vehicle_id::text;
+  v_old    text;
+  v_new    text;
 begin
   if app.current_staff_id() is null then
+    return new;
+  end if;
+  if new.vehicle_id is not distinct from old.vehicle_id then
+    -- Same van: check only when the job goes out now.
+    select s.tag into v_old from public.workspace_stages s where s.tenant_id = old.tenant_id and s.id = old.stage_id;
+    select s.tag into v_new from public.workspace_stages s where s.tenant_id = new.tenant_id and s.id = new.stage_id;
+    if v_new is null or v_new not in ('dispatched', 'in_progress') or v_old in ('dispatched', 'in_progress') then
+      return new;
+    end if;
+  end if;
+  -- Already checked (and, if busy, overridden with a reason) for this job and van in this transaction.
+  if coalesce(current_setting('homedesk.clash_checked', true), '') = v_mark then
     return new;
   end if;
   perform 1 from public.vehicles v where v.tenant_id = new.tenant_id and v.id = new.vehicle_id for update;
@@ -225,6 +244,7 @@ begin
   order by o.dispatched_at
   limit 1;
   if v_clash is null then
+    perform set_config('homedesk.clash_checked', v_mark, true);
     return new;
   end if;
   if v_reason is null then
@@ -243,12 +263,14 @@ begin
         where m.tenant_id = new.tenant_id and m.is_active
           and (m.branch_id = b.id or m.branch_id = b.parent_branch_id)) bm
   where bm.staff_id is distinct from app.current_staff_id();
+  perform set_config('homedesk.clash_checked', v_mark, true);
   return new;
 end;
 $$;
 
-create trigger jobs_field_vehicle_clash before update of vehicle_id on public.jobs
-  for each row when (new.vehicle_id is not null and new.vehicle_id is distinct from old.vehicle_id)
+create trigger jobs_field_vehicle_clash before update of vehicle_id, stage_id on public.jobs
+  for each row when (new.vehicle_id is not null
+                     and (new.vehicle_id is distinct from old.vehicle_id or new.stage_id is distinct from old.stage_id))
   execute function app.tg_field_vehicle_clash();
 
 -- N7: a driver must be active staff of the job's branch, on every dispatch path. The trigger name
@@ -290,7 +312,6 @@ begin
   end if;
   perform set_config('homedesk.clash_reason', coalesce(btrim(p_clash_reason), ''), true);
   perform public.set_job_dispatch(v_job.id, p_dispatch);
-  perform set_config('homedesk.clash_reason', '', true);
 
   if p_move then
     select * into v_stage from public.workspace_stages s
@@ -300,6 +321,8 @@ begin
       perform public.move_job_stage(v_job.id, v_stage.id, null);
     end if;
   end if;
+  -- The reason stays set until the job has gone out, so the move is covered by the same reason.
+  perform set_config('homedesk.clash_reason', '', true);
   select * into v_job from public.jobs j where j.tenant_id = v_job.tenant_id and j.id = v_job.id;
   return jsonb_build_object('stage_tag', app.field_stage_tag(v_job), 'link_allowed', app.field_link_allowed(v_job));
 end;
@@ -545,6 +568,7 @@ set search_path = ''
 as $$
 declare
   v_job uuid;
+  v_out jsonb;
 begin
   perform app.auth_act_as_session(p_session_id);
   perform app.auth_note_visitor_ip(p_ip);
@@ -566,7 +590,11 @@ begin
       return app.field_dispatch(v_job, coalesce(p_payload -> 'dispatch', '{}'::jsonb),
                                 p_payload ->> 'clash_reason', coalesce((p_payload ->> 'move')::boolean, true));
     when 'start' then
-      return app.field_start(v_job);
+      -- A van already out on another order needs a reason here too (re-review B3).
+      perform set_config('homedesk.clash_reason', coalesce(btrim(p_payload ->> 'clash_reason'), ''), true);
+      v_out := app.field_start(v_job);
+      perform set_config('homedesk.clash_reason', '', true);
+      return v_out;
     when 'complete' then
       return app.field_complete(v_job, p_payload ->> 'proof_note');
     when 'tracking_link' then

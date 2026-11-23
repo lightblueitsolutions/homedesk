@@ -48,7 +48,13 @@ export function fieldPayload(action: FieldActionName, b: Body): Record<string, u
   if (action === "consent") return typeof b.on === "boolean" ? { consent: b.on } : null;
   if (action === "history_setting") return typeof b.on === "boolean" ? { keep: b.on } : null;
   if (!isUuid(b.jobId)) return null;
-  if (action === "start" || action === "tracking_link") return { job_id: b.jobId };
+  if (action === "tracking_link") return { job_id: b.jobId };
+  if (action === "start") {
+    // A van already out on another job needs a reason (re-review B3).
+    const reason = text(b.clashReason, 300);
+    if (reason === undefined) return null;
+    return reason ? { job_id: b.jobId, clash_reason: reason } : { job_id: b.jobId };
+  }
   if (action === "complete") {
     const note = text(b.proofNote, 1000);
     if (note === undefined) return null;

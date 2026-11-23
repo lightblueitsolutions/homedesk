@@ -64,7 +64,11 @@
     "nothingToDo": "Nothing to do on this job right now.",
     "payment": "Payments are recorded on the desk until the money module is switched on.",
     "working": "Saving…",
-    "retry": "Try again"
+    "retry": "Try again",
+    "clashTitle": "The vehicle is out on another job",
+    "clashHint": "This vehicle is already out on another job. Say why it is going out on this one too. Your branch manager is told.",
+    "clashReason": "Reason",
+    "startAnyway": "Start anyway"
   },
   "dispatch": {
     "title": "Dispatch {number}",
