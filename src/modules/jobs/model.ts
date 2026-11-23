@@ -35,8 +35,35 @@ export interface BoardJob {
   order_source: string;
   entered_at: string;
   stage_changed_at: string;
+  /** The person the job is for: someone under the number, else the number holder. */
   customer_name: string | null;
+  /** The number holder's name when the job is for someone else on the number. */
+  holder_name: string | null;
+  /** Digits without the country code, for the dial button. */
+  customer_mobile: string | null;
+  location_kind: LocationKind;
+  has_location_link: boolean;
   assigned_name: string | null;
+}
+
+/** How the delivery location came at first entry (DL-321). Fixed once the first entry is done. */
+export const LOCATION_KINDS = ["map_link", "whatsapp", "typed", "none"] as const;
+export type LocationKind = (typeof LOCATION_KINDS)[number];
+
+/** One of the company's cancel reasons (DL-322). */
+export interface CancelCategory {
+  id: string;
+  name: string;
+  is_text_required: boolean;
+  is_active: boolean;
+  sort_order: number;
+}
+
+/** A person under a customer's number (DL-320). */
+export interface Person {
+  id: string;
+  name: string;
+  relation: string | null;
 }
 
 export interface Board {
@@ -129,7 +156,16 @@ export interface Sheet {
     cancelled_at: string | null;
     completed_at: string | null;
     verification_decision: "approved" | "rejected" | null;
+    person_id: string | null;
+    location_kind: LocationKind;
+    location_link: string | null;
+    driver_staff_id: string | null;
+    external_driver_id: string | null;
   };
+  person: Person | null;
+  people: Person[];
+  cancel_category: string | null;
+  external_driver: { name: string } | null;
   workspace: {
     id: string;
     name: string;
@@ -241,6 +277,15 @@ export const ERROR_KEYS = [
   "verification_required",
   "workspace_invalid",
   "workspace_required",
+  "person_invalid",
+  "location_required",
+  "location_link_invalid",
+  "location_invalid",
+  "location_locked",
+  "reason_text_required",
+  "category_name_invalid",
+  "category_name_taken",
+  "category_last_active",
   "failed",
 ] as const;
 export type JobsErrorKey = (typeof ERROR_KEYS)[number];
@@ -403,3 +448,39 @@ export function stageMoves(
 
 /** True when a pending lead has been waiting longer than this many minutes (shown as urgent). */
 export const PENDING_URGENT_MINUTES = 10;
+
+/**
+ * What the delivery slip says about money (Ibrahim: "already paid, or to collect with the
+ * amount"). From the bill's totals: nothing entered yet, fully paid, or a balance to collect.
+ */
+export type SlipPayment =
+  | { kind: "not_entered" }
+  | { kind: "paid"; total: number }
+  | { kind: "collect"; total: number; paid: number; balance: number };
+
+export function slipPayment(
+  totals: {
+    grand_total: number | string;
+    paid: number | string;
+    balance_due: number | string;
+  } | null,
+): SlipPayment {
+  const total = Number(totals?.grand_total ?? 0);
+  const paid = Number(totals?.paid ?? 0);
+  const balance = Number(totals?.balance_due ?? 0);
+  if (!totals || !(total > 0)) return { kind: "not_entered" };
+  if (balance > 0) return { kind: "collect", total, paid, balance };
+  return { kind: "paid", total };
+}
+
+/** A mobile number written for reading aloud and dialling by hand: "98470 12345". */
+export function formatDialNumber(mobile: string): string {
+  const d = mobile.replace(/\D/g, "");
+  return d.length === 10 ? `${d.slice(0, 5)} ${d.slice(5)}` : d;
+}
+
+/** The tel: link for a customer's mobile (digits without the country code). */
+export function telHref(mobile: string, countryCode: string): string {
+  const cc = countryCode.replace(/[^\d]/g, "");
+  return `tel:+${cc}${mobile.replace(/\D/g, "")}`;
+}

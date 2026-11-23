@@ -26,6 +26,10 @@ const job = (n: number, over: Partial<BoardJob>): BoardJob => ({
   entered_at: "2026-11-22T10:00:00Z",
   stage_changed_at: "2026-11-22T10:30:00Z",
   customer_name: `Customer ${n}`,
+  holder_name: null,
+  customer_mobile: "9847012345",
+  location_kind: "typed",
+  has_location_link: false,
   assigned_name: null,
   ...over,
 });
@@ -63,10 +67,31 @@ function home(actions = {}) {
       timeZone="Asia/Kolkata"
       canCreate
       canConfirm
+      canCancel
+      countryCode="+91"
+      categories={[
+        {
+          id: id(80),
+          name: "Customer cancelled",
+          is_text_required: false,
+          is_active: true,
+          sort_order: 10,
+        },
+        { id: id(81), name: "Other", is_text_required: true, is_active: true, sort_order: 900 },
+        {
+          id: id(82),
+          name: "Old reason",
+          is_text_required: false,
+          is_active: false,
+          sort_order: 20,
+        },
+      ]}
       actions={{
         refresh: vi.fn(async () => board),
         confirm: vi.fn(async () => ({ ok: true as const, data: undefined })),
         quickEntry: vi.fn(),
+        cancel: vi.fn(async () => ({ ok: true as const, data: "cancelled" as const })),
+        setLocation: vi.fn(async () => ({ ok: true as const, data: undefined })),
         ...actions,
       }}
     />,
@@ -97,9 +122,57 @@ describe("workspace home", () => {
     const confirm = vi.fn(async () => ({ ok: true as const, data: undefined }));
     home({ confirm });
     await act(async () => {
-      fireEvent.click(screen.getAllByRole("button", { name: /Confirm order/ })[0]!);
+      fireEvent.click(screen.getAllByRole("button", { name: /Accept order/ })[0]!);
     });
     expect(confirm).toHaveBeenCalledWith(id(2));
+  });
+
+  it("shows the number to dial on each pending lead, as a tap-to-call link", () => {
+    home();
+    const lead = screen.getByText("PD-000002").closest("li")!;
+    const dial = lead.querySelector("a.jobs-dial")!;
+    expect(dial.getAttribute("href")).toBe("tel:+919847012345");
+    expect(dial.textContent).toContain("98470 12345");
+    expect(lead.textContent).toContain("Customer 2");
+  });
+
+  it("cancels a lead with a company reason and an explanation", async () => {
+    const cancel = vi.fn(async () => ({ ok: true as const, data: "cancelled" as const }));
+    home({ cancel });
+    fireEvent.click(screen.getAllByRole("button", { name: "Cancel" })[0]!);
+    const dialog = screen.getByRole("dialog");
+    // Switched-off reasons are not offered.
+    expect(dialog.textContent).not.toContain("Old reason");
+    fireEvent.change(dialog.querySelector("select")!, { target: { value: id(81) } });
+    const save = screen.getByRole("button", { name: "Cancel order" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true); // "Other" needs an explanation
+    fireEvent.change(dialog.querySelector("textarea")!, { target: { value: "Bought elsewhere" } });
+    await act(async () => {
+      fireEvent.click(save);
+    });
+    expect(cancel).toHaveBeenCalledWith({
+      jobId: id(2),
+      categoryId: id(81),
+      text: "Bought elsewhere",
+    });
+  });
+
+  it("adds the Google Maps link to a lead during the call, before it is accepted", async () => {
+    const setLocation = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    home({ setLocation });
+    fireEvent.click(screen.getAllByRole("button", { name: "Add map link" })[0]!);
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(dialog.querySelector("input")!, {
+      target: { value: "https://maps.app.goo.gl/abc123" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save link" }));
+    });
+    expect(setLocation).toHaveBeenCalledWith({
+      jobId: id(2),
+      kind: "map_link",
+      link: "https://maps.app.goo.gl/abc123",
+    });
   });
 
   it("alerts when a new pending lead arrives", async () => {

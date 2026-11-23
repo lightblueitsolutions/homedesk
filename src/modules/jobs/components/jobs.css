@@ -31,6 +31,16 @@
   align-items: center;
   min-width: 0;
 }
+/* The sheet's header holds two buttons (Print slip, Back); let them wrap on a phone. */
+.jobs-sheet .hd-page-head__row {
+  flex-wrap: wrap;
+}
+.jobs-sheet .hd-page-head__actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
 .jobs-actions--end {
   justify-content: flex-end;
 }
@@ -468,4 +478,201 @@
   margin: 0;
   padding-left: var(--space-4);
   overflow-wrap: anywhere;
+}
+
+/* Long links wrap instead of pushing the page sideways. */
+.jobs-break {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* The number to dial on a pending lead: large enough to read across the desk and dial by hand. */
+.jobs-dial {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
+  padding: var(--space-1) var(--space-3);
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  background: var(--surface-raised, var(--surface));
+  text-decoration: none;
+  max-width: 100%;
+}
+.jobs-dial:hover {
+  border-color: var(--brand);
+}
+.jobs-dial__number {
+  font-family: var(--font-mono, monospace);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+.jobs-lead__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+/* Delivery slip: 80 mm wide, black on white, large type; prints without the menu. */
+.jobs-slip-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+.jobs-slip {
+  width: 80mm;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4mm;
+  background: #fff;
+  color: #000;
+  border: 1px dashed var(--line-strong);
+  font-size: 13px;
+  line-height: 1.35;
+  display: flex;
+  flex-direction: column;
+  gap: 3mm;
+}
+.jobs-slip__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2mm;
+  border-bottom: 2px solid #000;
+  padding-bottom: 2mm;
+}
+.jobs-slip__number {
+  font-size: 22px;
+  font-weight: 800;
+  font-family: var(--font-mono, monospace);
+}
+.jobs-slip__branch {
+  overflow-wrap: anywhere;
+}
+.jobs-slip__pay {
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  border: 2px solid #000;
+  padding: 2mm;
+  text-align: center;
+}
+.jobs-slip__pay strong {
+  font-size: 20px;
+  letter-spacing: 0.02em;
+}
+.jobs-slip__pay[data-kind="collect"] {
+  background: #000;
+  color: #fff;
+}
+.jobs-slip__facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5mm;
+}
+.jobs-slip__facts dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+.jobs-slip__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.jobs-slip__big {
+  font-size: 18px;
+  font-weight: 700;
+}
+.jobs-slip__mono {
+  font-family: var(--font-mono, monospace);
+}
+.jobs-slip__driver {
+  margin: 0;
+  border-top: 1px solid #000;
+  padding-top: 2mm;
+  overflow-wrap: anywhere;
+}
+.jobs-slip__qrs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 2mm;
+}
+.jobs-slip__qrs figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1mm;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.jobs-slip__foot {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  border-top: 1px solid #000;
+  padding-top: 1mm;
+}
+@media print {
+  body:has(.jobs-slip) .app-rail,
+  body:has(.jobs-slip) .app-topbar,
+  body:has(.jobs-slip) .app-skip,
+  body:has(.jobs-slip) .app-scrim,
+  body:has(.jobs-slip) .hd-banner,
+  .jobs-slip-noprint {
+    display: none !important;
+  }
+  body:has(.jobs-slip) .app-main,
+  body:has(.jobs-slip) .app-content {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .jobs-slip {
+    border: none;
+    padding: 0;
+  }
+}
+
+/* Cancel reasons (settings): one row each, wrapping on narrow screens. */
+.jobs-reasons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.jobs-reason {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.jobs-reason > .jobs-errors,
+.jobs-reason > [role="alert"] {
+  grid-column: 1 / -1;
+}
+.jobs-reason__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+@media (max-width: 720px) {
+  .jobs-reason {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
 }

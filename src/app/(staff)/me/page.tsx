@@ -7,6 +7,8 @@ import { ProfilePasswordForm } from "@/modules/access/ui/ProfilePasswordForm";
 import { loadHistorySwitches } from "@/modules/field/server/data";
 import { HistorySwitch } from "@/modules/field/components/HistorySwitch";
 import { PushToggle } from "@/modules/messaging/components/PushToggle";
+import { RailToneSwitch } from "@/core/shell/RailToneSwitch";
+import { setRailTone } from "./actions";
 import "@/modules/access/ui/auth.css";
 
 export const metadata: Metadata = {
@@ -19,7 +21,13 @@ export const metadata: Metadata = {
  */
 export default async function MyProfilePage() {
   const me = await requireStaff();
-  const location = await loadHistorySwitches(await userClient(), me.tenantId, me.staffId);
+  const db = await userClient();
+  const [location, profile] = await Promise.all([
+    loadHistorySwitches(db, me.tenantId, me.staffId),
+    db.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
+  ]);
+  const railTone =
+    (profile.data as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
   const facts: [string, string][] = [
     [t("access.profile.name"), me.fullName],
     [t("access.profile.username"), me.username],
@@ -52,6 +60,9 @@ export default async function MyProfilePage() {
           label={t("field.history.consentLabel")}
           hint={t("field.history.consentHint")}
         />
+      </Card>
+      <Card title={t("shell.railTone.title")}>
+        <RailToneSwitch initial={railTone} save={setRailTone} />
       </Card>
       <Card title={t("messaging.push.title")}>
         <PushToggle />

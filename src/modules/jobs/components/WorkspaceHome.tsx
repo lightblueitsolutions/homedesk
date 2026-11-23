@@ -6,24 +6,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Dialog, Icon, Input, PageHeader, Select, Tabs } from "@/core/ui";
 import { Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
 import {
-  PENDING_URGENT_MINUTES,
   groupBoard,
   type Board,
   type BoardJob,
   type BranchOption,
+  type CancelCategory,
   type DuplicateJob,
   type JobsErrorKey,
   type QuickButton,
   type WorkspaceOption,
 } from "../model";
-import { LiveTimer, ServerClock, useServerNow } from "./LiveTimer";
+import { LiveTimer, ServerClock } from "./LiveTimer";
 import { DuplicateWarning } from "./DuplicateWarning";
+import { PendingLeadCard, type PendingLeadActions } from "./PendingLeadCard";
 import { ErrorList } from "./ErrorList";
 
-export interface WorkspaceHomeActions {
+export interface WorkspaceHomeActions extends PendingLeadActions {
   refresh: (input: { workspaceId: string; branchId: string | null }) => Promise<Board | null>;
   confirm: (
     jobId: string,
@@ -58,6 +58,9 @@ export function WorkspaceHome({
   timeZone,
   canCreate,
   canConfirm,
+  canCancel = false,
+  countryCode = "+91",
+  categories = [],
   actions,
 }: {
   workspaces: WorkspaceOption[];
@@ -69,6 +72,9 @@ export function WorkspaceHome({
   timeZone: string;
   canCreate: boolean;
   canConfirm: boolean;
+  canCancel?: boolean;
+  countryCode?: string;
+  categories?: CancelCategory[];
   actions: WorkspaceHomeActions;
 }) {
   const router = useRouter();
@@ -230,13 +236,22 @@ export function WorkspaceHome({
             ) : (
               <ol className="jobs-pending__list">
                 {pending.map((j, i) => (
-                  <PendingCard
+                  <PendingLeadCard
                     key={j.id}
                     job={j}
                     rank={i + 1}
                     timeZone={timeZone}
+                    countryCode={countryCode}
                     canConfirm={canConfirm}
+                    canCancel={canCancel}
+                    categories={categories}
                     onConfirm={() => void confirm(j)}
+                    onChanged={(message) => {
+                      setErrors([]);
+                      setNotice(message);
+                      void refresh();
+                    }}
+                    actions={actions}
                   />
                 ))}
               </ol>
@@ -284,56 +299,6 @@ export function WorkspaceHome({
         ) : null}
       </div>
     </ServerClock>
-  );
-}
-
-function PendingCard({
-  job,
-  rank,
-  timeZone,
-  canConfirm,
-  onConfirm,
-}: {
-  job: BoardJob;
-  rank: number;
-  timeZone: string;
-  canConfirm: boolean;
-  onConfirm: () => void;
-}) {
-  const now = useServerNow();
-  const urgent = now - new Date(job.entered_at).getTime() > PENDING_URGENT_MINUTES * 60_000;
-  return (
-    <li className="jobs-lead" data-urgent={urgent ? "true" : undefined}>
-      <div className="jobs-lead__rank" aria-label={t("jobs.home.priority", { rank })}>
-        {rank}
-      </div>
-      <div className="jobs-lead__body">
-        <div className="jobs-lead__head">
-          <Link href={`/jobs/${job.id}`} className="jobs-number">
-            {job.job_number}
-          </Link>
-          <span className="jobs-lead__name">
-            {job.is_number_pending ? t("jobs.card.numberPending") : (job.customer_name ?? "")}
-          </span>
-        </div>
-        <p className="jobs-lead__needs">{job.needs_text}</p>
-        <p className="jobs-muted" suppressHydrationWarning>
-          {t("jobs.card.enteredAt", { time: formatClockTime(new Date(job.entered_at), timeZone) })}
-        </p>
-      </div>
-      <div className="jobs-lead__side">
-        <LiveTimer
-          since={job.entered_at}
-          label={t("jobs.card.waiting")}
-          className="jobs-timer jobs-timer--big"
-        />
-        {canConfirm ? (
-          <Button variant="primary" icon={<Icon name="check" size={16} />} onClick={onConfirm}>
-            {t("jobs.home.confirm")}
-          </Button>
-        ) : null}
-      </div>
-    </li>
   );
 }
 

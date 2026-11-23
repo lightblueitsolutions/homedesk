@@ -17,11 +17,12 @@ import { EarningsJobPanel } from "@/modules/earnings/components/EarningsJobPanel
 import type { JobEarnings } from "@/modules/earnings/model";
 import "@/modules/earnings/components/earnings.css";
 import {
-  cancelJob,
+  cancelWithCategory,
   confirmLead,
   decideCancellation,
   decideVerification,
   fileLink,
+  listCancelCategories,
   moveStage,
   setCustomValue,
   setJobMobile,
@@ -56,13 +57,14 @@ export default async function JobSheetPage({
   const { created } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages, earned] = await Promise.all([
+  const [sheet, settings, money, panel, messages, earned, categories] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     loadPanel(db, id),
     db.rpc("earnings_job", { p_job_id: id }),
+    listCancelCategories(),
   ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
@@ -74,6 +76,7 @@ export default async function JobSheetPage({
         serverTime={new Date().toISOString()}
         timeZone={settings.timeZone}
         created={Math.min(10, Math.max(0, Number(created) || 0))}
+        categories={categories}
         can={{
           move: can(me, "jobs.move_stage"),
           cancel: can(me, "jobs.cancel"),
@@ -115,7 +118,7 @@ export default async function JobSheetPage({
         actions={{
           confirm: confirmLead,
           move: moveStage,
-          cancel: cancelJob,
+          cancel: cancelWithCategory,
           decideCancel: decideCancellation,
           decideVerification,
           setMobile: setJobMobile,

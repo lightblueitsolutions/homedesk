@@ -27,10 +27,13 @@ export function AppShell({
   children,
   labelVars,
   account,
+  railTone = "dark",
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
   account?: ReactNode;
+  /** The person's own left menu colour (Ibrahim, 23 Nov; set on My profile). */
+  railTone?: "dark" | "light";
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -86,7 +89,7 @@ export function AppShell({
       <a className="app-skip" href="#main">
         {t("shell.nav.skipToContent")}
       </a>
-      <div className="app-rail" data-open={open ? "true" : "false"}>
+      <div className="app-rail" data-open={open ? "true" : "false"} data-tone={railTone}>
         <Sidebar
           product={{
             name: t("shell.product.name"),

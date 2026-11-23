@@ -24,10 +24,16 @@
     "pendingTitle": "Pending leads",
     "pendingEmpty": "No pending leads. Every first entry has been confirmed.",
     "priority": "Priority {rank}",
-    "confirm": "Confirm order",
-    "confirmed": "{number} confirmed and moved to the first stage.",
+    "confirm": "Accept order",
+    "confirmed": "{number} accepted and moved to the first stage.",
     "stageEmpty": "Nothing here.",
-    "noWorkspaces": "No workspace is switched on for your branches yet. Ask the Owner to set one up in Settings."
+    "noWorkspaces": "No workspace is switched on for your branches yet. Ask the Owner to set one up in Settings.",
+    "dial": "Call {name} on {number}",
+    "cancelLead": "Cancel",
+    "addLocation": "Add map link",
+    "cancelled": "{number} cancelled.",
+    "cancelRequested": "Cancellation of {number} sent for approval.",
+    "locationSaved": "Map link saved on {number}."
   },
   "card": {
     "numberPending": "Mobile number pending",
@@ -37,7 +43,8 @@
     "inStage": "In this stage",
     "cancelRequested": "Cancel requested",
     "deferred": "Call back {date}",
-    "trip": "Same trip"
+    "trip": "Same trip",
+    "forPerson": "On {name}'s number"
   },
   "quick": {
     "title": "Quick Entry",
@@ -80,7 +87,23 @@
     "tripBody": "You switched on {count} workspaces. One trip will be made with one job in each workspace. Check this is right.",
     "tripBack": "Go back",
     "tripWait": "Continue ({seconds})",
-    "tripContinue": "Continue"
+    "tripContinue": "Continue",
+    "whoFor": "Who is it for?",
+    "whoForHint": "Several people can order on one number, for example a mother and her child.",
+    "holder": "{name} (number holder)",
+    "someoneElse": "Someone else on this number",
+    "personName": "Their name",
+    "personRelation": "Relation",
+    "personRelationHint": "Optional, for example Mother or Son.",
+    "serviceTitle": "Department or service",
+    "locationTitle": "Location",
+    "locationKind": "How did the location come?",
+    "locationLink": "Google Maps link",
+    "locationLinkHint": "Paste the link the customer shared. It can only be added during this entry.",
+    "locationLinkLead": "Paste the link the customer shared. It can still be added until the lead is accepted.",
+    "locationSaved": "Using the Google Maps link saved with this address.",
+    "locationLocked": "Once this entry is saved, the location cannot be added or changed.",
+    "locationLockedLead": "Once the lead is accepted, the location cannot be added or changed."
   },
   "source": {
     "phone": "Phone call",
@@ -104,7 +127,8 @@
     "duplicate": "Duplicate entry",
     "out_of_service_area": "Outside the service area",
     "pending_not_confirmed": "Not confirmed in time",
-    "other": "Other"
+    "other": "Other",
+    "category": "Reason"
   },
   "purpose": {
     "job_photo": "Job photo",
@@ -210,7 +234,15 @@
     "assignedOnlyHint": "On: only the person assigned to the job may complete it, mark it delivered or take payment. Off: anyone whose role allows it.",
     "driversNote": "Whether drivers may record payments is set per role, in Roles.",
     "saved": "Saved.",
-    "ownerOnly": "Only the Owner can change these rules."
+    "ownerOnly": "Only the Owner can change these rules.",
+    "cancelTitle": "Cancel reasons",
+    "cancelHelp": "Staff pick one of these when they cancel an order or a pending lead, and can add an explanation. Reasons in use are switched off, never deleted.",
+    "cancelAdd": "Add reason",
+    "cancelName": "Reason",
+    "cancelTextRequired": "Explanation required",
+    "cancelActive": "In use",
+    "cancelSave": "Save reason",
+    "cancelNew": "New reason"
   },
   "errors": {
     "address_invalid": "That address does not belong to this customer.",
@@ -270,7 +302,16 @@
     "vehicle_clash": "This order's vehicle is already out on another job. Use Dispatch on the job sheet and give a reason to send it anyway.",
     "invoice_missing": "Add the invoice rows, or mark the job as having no invoice.",
     "balance_due": "Collect the balance due before completing.",
-    "driver_cash_limit": "This external driver holds more cash than the company limit. A branch manager can allow it with a reason."
+    "driver_cash_limit": "This external driver holds more cash than the company limit. A branch manager can allow it with a reason.",
+    "person_invalid": "Choose one of the people listed under this number.",
+    "location_required": "Say how the location came: Google Maps link, WhatsApp or typed address.",
+    "location_link_invalid": "Paste a Google Maps link (google.com/maps, maps.google.com or maps.app.goo.gl).",
+    "location_invalid": "Paste a Google Maps link (google.com/maps, maps.google.com or maps.app.goo.gl).",
+    "location_locked": "The location can only be added during the first entry, before the order is accepted.",
+    "reason_text_required": "Write the explanation for this reason.",
+    "category_name_invalid": "Give the reason a name, up to 60 letters.",
+    "category_name_taken": "There is already a reason with this name.",
+    "category_last_active": "Keep at least one reason switched on."
   },
   "duplicate": {
     "title": "Possible duplicate",
@@ -281,5 +322,67 @@
     "back": "Go back",
     "continue": "Continue anyway",
     "hidden": "It belongs to a job you cannot open."
+  },
+  "locationKind": {
+    "map_link": "Google Maps link",
+    "whatsapp": "Will send on WhatsApp",
+    "typed": "Typed address only",
+    "none": "Not given"
+  },
+  "cancel": {
+    "title": "Cancel {number}",
+    "category": "Reason",
+    "explanation": "Explanation",
+    "explanationRequired": "Required for this reason.",
+    "explanationOptional": "Optional. Say what happened in a few words.",
+    "save": "Cancel order",
+    "keep": "Keep the order",
+    "categoryReason": "Reason"
+  },
+  "leadLocation": {
+    "title": "Google Maps link for {number}",
+    "hint": "Paste the link the customer shared on the call. After the lead is accepted it cannot be added.",
+    "save": "Save link",
+    "close": "Close"
+  },
+  "slip": {
+    "title": "Delivery slip",
+    "print": "Print slip",
+    "printHint": "Prints on a receipt printer or plain paper. Fold it with the order.",
+    "back": "Back to the job",
+    "job": "Job",
+    "for": "For",
+    "holder": "Number holder",
+    "mobile": "Mobile",
+    "office": "Call the office",
+    "address": "Address",
+    "landmark": "Landmark",
+    "needs": "Order",
+    "paid": "PAID",
+    "paidNote": "Nothing to collect.",
+    "collect": "COLLECT {amount}",
+    "collectNote": "Total {total}, already paid {paid}.",
+    "notEntered": "AMOUNT NOT ENTERED",
+    "notEnteredNote": "Check the amount with the office before leaving.",
+    "paidBy": "Paid by {modes}.",
+    "locationTitle": "Location",
+    "loc_map_link_app": "Google Maps link: open the job in the HomeDesk app for the route.",
+    "loc_map_link_paper": "Google Maps link: scan the code for directions.",
+    "loc_whatsapp": "Customer shares the location on WhatsApp. Call before leaving.",
+    "loc_typed": "Address typed by the office. Call the customer if unsure.",
+    "loc_none": "No location given. Call the customer.",
+    "loc_whatsapp_office": "Customer shares the location on WhatsApp. Call the office before leaving.",
+    "loc_typed_office": "Address typed by the office. Call the office if unsure.",
+    "loc_none_office": "No location given. Call the office.",
+    "driverApp": "Driver: {name}, uses the HomeDesk app.",
+    "driverExternal": "Driver: {name}, external (no app). Everything needed is on this slip.",
+    "driverNone": "Driver not chosen yet.",
+    "qrDirections": "Scan for directions",
+    "qrCall": "Scan to call",
+    "qrApp": "Scan to open in HomeDesk",
+    "branch": "From {branch}",
+    "madeWith": "HomeDesk",
+    "printedAt": "Printed {time}",
+    "onlyDelivery": "Delivery slips are for product delivery workspaces."
   }
 }
