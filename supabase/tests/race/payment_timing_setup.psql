@@ -1,0 +1,8 @@
+-- Setup for the "Collect payment and complete" race checks (scripts/db-race-test.mjs, review S3 of
+-- PR 51). Included at the end of pay_later_setup.psql, so its helpers are loaded. It COMMITS: run
+-- it only on a throwaway database.
+
+-- Race 11: two people save the last step of the same job at once.
+select pg_temp.race_pl_job('PT-970001', 'd1d00000-0000-4000-8000-000000000001', '500');
+-- Race 12: the same save sent twice (a double tap with one key).
+select pg_temp.race_pl_job('PT-970002', 'd1d00000-0000-4000-8000-000000000001', '500');

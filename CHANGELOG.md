@@ -9,6 +9,20 @@ Added
 - The activity log marks every change made by an assistant as "via AI connector" (DL-1006).
 - Waiting for Tier C approval: TC-P3M20-01 to TC-P3M20-05.
 
+## P2-M6 Delivery payment modes (Ibrahim's request of 23 Nov 2026)
+
+Fixed
+
+- Full payment and the invoice are no longer asked at early stages such as Ready for pickup: the job sheet's "Take final payment" button and the money blockers are gone before the last step (DL-853).
+
+Added
+
+- Pay on delivery (default) or Advance payment, per workspace on Settings, Workspaces, with "Set payment for all workspaces" (DL-850).
+- The choice per order on the first entry form and the job sheet; Advance payment orders show "Take advance" as the main money action (DL-851, DL-852, DL-859).
+- "Collect payment and complete": at the last step, one window takes the invoice number and amount if missing and the payment in one or more payment modes, then completes the job, in one save, on the desk and on the phone (DL-854 to DL-857).
+- From the independent review: a window opened earlier cannot save money or an invoice someone else already entered; "Who has the money" in the collect window; the first entry choice is saved on all orders at once or a warning shows; "Set payment for all workspaces" saves in one go (DL-861 to DL-864).
+- Waiting for Tier C approval: TC-P2M6-01 to TC-P2M6-05.
+
 ## P2-M5 Driver pay (Phase 2 step 4)
 
 Added

@@ -57,6 +57,18 @@ export const ERROR_KEYS = [
   "staff_invalid",
   "start_again",
   "value_invalid",
+  "invoice_missing",
+  "balance_due",
+  "fields_missing",
+  "mobile_pending",
+  "proof_needed",
+  "upload_needed",
+  "verification_required",
+  "verification_not_approved",
+  "cancel_pending",
+  "stage_invalid",
+  "due_changed",
+  "invoice_exists",
   "failed",
 ] as const;
 export type MoneyErrorKey = (typeof ERROR_KEYS)[number];
@@ -499,4 +511,64 @@ export function daysSince(iso: string | null, nowMs: number): number | null {
   if (!iso) return null;
   const ms = nowMs - Date.parse(iso);
   return Number.isFinite(ms) ? Math.max(0, Math.floor(ms / 86_400_000)) : null;
+}
+
+// ---------------------------------------------------------------- how an order is paid (DL-850 to DL-858)
+
+/** money_job_payment: how one order is paid and what its last step still needs. */
+export interface JobPayment {
+  job_id: string;
+  workspace_type: "product_delivery" | "service";
+  /** True: Advance payment. False: Pay on delivery (the default). */
+  is_advance: boolean;
+  is_advance_default: boolean;
+  can_choose: boolean;
+  can_collect: boolean;
+  /** The bill has no invoice row and the job is not marked "No invoice". */
+  needs_invoice: boolean;
+  balance_due: number | string;
+  paid: number | string;
+}
+
+/** One payment line at the last step: a mode and an amount typed by the person. */
+export interface CollectLine {
+  key: string;
+  modeId: string;
+  amount: string;
+  reference: string;
+}
+
+/** Amounts in paise, so adding lines never drifts (0.1 + 0.2). */
+const toPaise = (v: string | number): number => Math.round(Number(v) * 100);
+
+/**
+ * Where the last step stands: what is due (the invoice typed now when there was none), what the
+ * lines add up to, and what is left. `ok` only when every line is a valid amount with a mode and
+ * together they settle the balance exactly.
+ */
+export function collectCheck(
+  balanceDue: number | string,
+  newInvoiceAmount: string | null,
+  lines: CollectLine[],
+): { due: number; entered: number; left: number; ok: boolean; badLine: boolean } {
+  const invoice = newInvoiceAmount ? parseAmount(newInvoiceAmount) : null;
+  const duePaise = toPaise(balanceDue) + (invoice ? toPaise(invoice) : 0);
+  let entered = 0;
+  let badLine = false;
+  for (const l of lines) {
+    const a = parseAmount(l.amount);
+    if (!a || !l.modeId) {
+      badLine = true;
+      continue;
+    }
+    entered += toPaise(a);
+  }
+  const left = duePaise - entered;
+  return {
+    due: duePaise / 100,
+    entered: entered / 100,
+    left: left / 100,
+    ok: !badLine && left === 0,
+    badLine,
+  };
 }

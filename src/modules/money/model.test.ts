@@ -26,7 +26,7 @@ describe("money helpers", () => {
 
   it("turns database refusals into known keys only", () => {
     expect(errorKeysFrom({ hint: "more_than_due" })).toEqual(["more_than_due"]);
-    expect(errorKeysFrom({ hint: "invoice_missing,more_than_due" })).toEqual(["more_than_due"]);
+    expect(errorKeysFrom({ hint: "not_a_money_key,more_than_due" })).toEqual(["more_than_due"]);
     expect(errorKeysFrom({ hint: "something new", code: "42501" })).toEqual(["not_allowed"]);
     expect(errorKeysFrom({ hint: null, code: "XX000" })).toEqual(["failed"]);
     expect(errorKeysFrom(null)).toEqual(["failed"]);

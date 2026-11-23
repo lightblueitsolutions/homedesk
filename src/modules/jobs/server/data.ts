@@ -54,7 +54,9 @@ export async function loadContext(
     db.from("branches").select("id, name, is_active").eq("is_active", true).order("name"),
     db
       .from("workspaces")
-      .select("id, display_name, workspace_type, is_pending_leads_on, is_active, sort_order")
+      .select(
+        "id, display_name, workspace_type, is_pending_leads_on, is_advance_payment_default, is_active, sort_order",
+      )
       .eq("is_active", true)
       .order("sort_order"),
     db
@@ -82,6 +84,7 @@ export async function loadContext(
       name: r.display_name as string,
       type: r.workspace_type as WorkspaceOption["type"],
       isPendingLeadsOn: Boolean(r.is_pending_leads_on),
+      isAdvanceDefault: Boolean(r.is_advance_payment_default),
       branchIds: links
         .filter((l) => l.workspace_id === r.id && mine.has(l.branch_id as string))
         .map((l) => l.branch_id as string),

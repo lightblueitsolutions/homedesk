@@ -18,6 +18,7 @@ import {
   type DeskStatement,
   type HolderDetail,
   type JobPanel,
+  type JobPayment,
   type MoneyResult,
   type MyCash,
   type PayLaterCustomer,
@@ -492,4 +493,88 @@ export async function savePayLaterSettings(input: unknown): Promise<MoneyResult<
   const limit = /^0*(\.0{1,2})?$/.test(raw) ? "0" : parseAmount(raw);
   if (limit === null) return badAmount();
   return call(c, "save_settings", { is_on: a.isOn, default_limit: limit }, "pay_later_action");
+}
+
+// ---------------------------------------------------------------- how an order is paid (DL-850 to DL-858)
+
+/** How an order is paid and what its last step still needs; null when the person may not see it. */
+export async function loadJobPayment(jobId: unknown): Promise<JobPayment | null> {
+  return isUuid(jobId) ? read<JobPayment>("money_job_payment", { p_job_id: jobId }) : null;
+}
+
+/** Advance payment or Pay on delivery for one open order (DL-852). */
+export async function setPaymentChoice(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.jobId) || typeof a.isAdvance !== "boolean") return invalid();
+  return call(c, "set_payment_choice", { job_id: a.jobId, is_advance: a.isAdvance });
+}
+
+/** The same choice for several orders just saved together (one first entry, several workspaces). */
+export async function setPaymentChoices(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !Array.isArray(a.jobIds) || a.jobIds.length < 1 || a.jobIds.length > 10)
+    return invalid();
+  if (!a.jobIds.every(isUuid) || typeof a.isAdvance !== "boolean") return invalid();
+  // One call, one transaction: saved on every order or on none (review S1).
+  return call(c, "set_payment_choice", { job_ids: a.jobIds, is_advance: a.isAdvance });
+}
+
+/**
+ * The last step in one save (DL-854 to DL-857): the invoice when it is still missing, the balance
+ * in one or more payment modes, then Completed. If any part is refused, nothing is saved.
+ */
+export async function completeAndCollect(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.jobId) || !isUuid(a.requestKey)) return invalid();
+  // The balance the window showed; the database refuses the save if it has changed (review B1).
+  // It is below zero when an advance was taken before the invoice (re-review B3).
+  const expected =
+    typeof a.expectedBalance === "number" ? String(a.expectedBalance) : a.expectedBalance;
+  if (typeof expected !== "string" || !/^-?\d{1,12}(\.\d{1,2})?$/.test(expected)) return invalid();
+  const invoiceNumber = optText(a.invoiceNumber, 60);
+  const proofNote = optText(a.proofNote, 1000);
+  if (invoiceNumber === undefined || proofNote === undefined) return invalid();
+  let invoiceAmount: string | null = null;
+  if (a.invoiceAmount !== null && a.invoiceAmount !== undefined && a.invoiceAmount !== "") {
+    invoiceAmount = amountOf(a.invoiceAmount);
+    if (!invoiceAmount) return badAmount();
+  }
+  if (invoiceAmount && !invoiceNumber) return { ok: false, errors: ["invoice_number_required"] };
+  if (!Array.isArray(a.payments) || a.payments.length > 6) return invalid();
+  const payments: Array<Record<string, unknown>> = [];
+  for (const raw of a.payments) {
+    const p = asRecord(raw);
+    if (!p || !isUuid(p.modeId)) return invalid();
+    const amount = amountOf(p.amount);
+    if (!amount) return badAmount();
+    const reference = optText(p.reference, 80);
+    const override = optText(p.payLaterOverrideReason, 300);
+    if (reference === undefined || override === undefined) return invalid();
+    payments.push({
+      payment_mode_id: p.modeId,
+      amount,
+      reference,
+      pay_later_override_reason: override,
+    });
+  }
+  const staff = a.collectedByStaffId ?? null;
+  const driver = a.collectedByDriverId ?? null;
+  if ((staff !== null && !isUuid(staff)) || (driver !== null && !isUuid(driver))) return invalid();
+  return call(c, "complete_and_collect", {
+    job_id: a.jobId,
+    invoice_number: invoiceNumber,
+    invoice_amount: invoiceAmount,
+    payments,
+    proof_note: proofNote,
+    expected_balance: expected,
+    ...(staff ? { collected_by_staff_id: staff } : {}),
+    ...(driver ? { collected_by_external_driver_id: driver } : {}),
+    request_key: a.requestKey,
+  });
 }

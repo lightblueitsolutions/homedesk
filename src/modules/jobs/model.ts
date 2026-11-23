@@ -78,6 +78,8 @@ export interface WorkspaceOption {
   name: string;
   type: "service" | "product_delivery";
   isPendingLeadsOn: boolean;
+  /** How new orders are paid by default: advance (true) or on delivery (false, DL-850). */
+  isAdvanceDefault?: boolean;
   branchIds: string[];
 }
 

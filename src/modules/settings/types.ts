@@ -86,6 +86,8 @@ export interface Workspace {
   pending_reminder_minutes: number;
   /** Pending lead sound (DL-175): on/off, which built-in sound, and its volume (10 to 100). */
   is_pending_sound_on: boolean;
+  /** Off: orders are paid on delivery (the default). On: paid in advance (DL-850). */
+  is_advance_payment_default: boolean;
   pending_sound: string;
   pending_sound_volume: number;
   is_active: boolean;

@@ -65,3 +65,6 @@ select pg_temp.login_as(:a_owner);
 
 -- Driver pay races (Phase 2 section 8) share this run.
 \ir driver_pay_setup.psql
+
+-- "Collect payment and complete" races (delivery payment modes) share this run.
+\ir payment_timing_setup.psql
