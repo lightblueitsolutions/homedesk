@@ -1,6 +1,6 @@
 # Tier C review cards: complaints, redo visits and escalation (Phase 3 step 10)
 
-Cards from the Phase 3 step 10 thread (Phase 3 section 10, milestone P3-M4). Decisions: DL-946 to DL-955. Tests: 131 database tests (98_p3_complaints: the doors, two-company separation, permissions, status flow, history, escalation, redo visits, money rules), 11 screen and rule tests. Ibrahim's order of 23 Nov 2026 (merge everything, do not wait) approves these cards; the merge thread records that in docs/approvals.
+Cards TC-P3M10-01 to 06 from the Phase 3 step 10 thread (Phase 3 section 10, milestone P3-M4). Decisions: DL-946 to DL-955. Tests: 145 database tests (98_p3_complaints: the doors, two-company separation, permissions, status flow, history, escalation, redo visits, money rules), 11 screen and rule tests. Ibrahim's order of 23 Nov 2026 (merge everything, do not wait) approves these cards; the merge thread records that in docs/approvals.
 
 ```
 TC-P3M10-01  ·  Complaint doors and permissions
@@ -68,29 +68,30 @@ Phase list item: Phase 3, item 10 (redo visits, incentive rule)
 Area: Money (earnings)
 
 What changes
-A redo visit is a job linked to a completed one. The incentive
-calculation now says "does not apply" for a redo visit unless the
-company switch "Pay the incentive on redo visits" is On. Everything
-else in the calculation is unchanged (the Phase 1 function is
-renamed and wrapped, not copied). Driver pay is NOT changed.
+A redo visit is a job linked to a completed one. While the company
+switch "Redo jobs earn incentives" is Off (the default), no new
+incentive line is made for it, and it does not count towards anyone's
+"jobs this month" or "sales this month" tier, in the real run or in
+the incentive calculator's preview. Everything else in the calculation
+is unchanged (the Phase 1 function is renamed and wrapped).
 
 What could go wrong
 - A normal job stops earning its incentive.
-- A redo visit earns an incentive when the company did not choose it.
-- Switching the setting rewrites lines that were already paid.
+- A redo visit earns, or lifts a tier, when the company did not choose it.
+- Switching the setting takes back incentive already earned or paid.
 How we guard against it
 - The wrapper only stops jobs that have a redo link; a normal job
   still earns its line. Tested.
-- The default is Off; the next calculation of an open redo line takes
-  it back, approved lines are not touched. Tested.
-- The switch changes nothing already made. Tested.
+- With the switch Off a redo visit makes no line and does not raise
+  the tier count. Tested.
+- A line made while the switch was On stays, even settled, and no
+  correction is written when the switch goes Off. Tested.
 
 Can it be undone?
 Yes. Switch it back; the next change to a job recalculates it.
 
 Recommendation
-Approve. Question for Ibrahim: should a redo trip also pay no driver
-pay? Today driver pay is unchanged (DL-950).
+Approve.
 ```
 
 ```
@@ -124,7 +125,7 @@ Phase list item: Phase 3, item 10 (redo settings)
 Area: Permissions, money settings
 
 What changes
-The two redo switches live in the company's escalation settings.
+The three redo switches (incentive, invoice, driver pay) live in the company's escalation settings.
 Only the Owner may change them; the screen shows them read-only to
 others and the server and database refuse anyone else.
 
@@ -137,6 +138,35 @@ How we guard against it
 
 Can it be undone?
 Yes. The Owner changes it back.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P3M10-06  ·  Driver pay for redo trips: the company chooses
+Phase list item: Phase 3, item 10 (redo visits, driver pay; Ibrahim, 23 Nov)
+Area: Money (driver pay)
+
+What changes
+A new Owner-only switch "Pay drivers for redo trips", On by default.
+Off: the Phase 2 function that makes a driver's payout line at
+dispatch makes none for a redo visit. The Phase 2 function is renamed
+and wrapped, not copied. On: nothing changes.
+
+What could go wrong
+- A normal trip loses its driver pay line.
+- Switching it Off takes back a line already made.
+- Someone other than the Owner changes it.
+How we guard against it
+- Only jobs with a redo link are affected; a normal job still goes
+  straight to the original. Tested.
+- The switch only decides whether a new line is made. Tested.
+- The database refuses anyone but the Owner (owner_only). Tested.
+
+Can it be undone?
+Yes. The Owner switches it back On; the next dispatch change makes
+the line.
 
 Recommendation
 Approve.

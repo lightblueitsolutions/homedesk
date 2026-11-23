@@ -6,7 +6,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(131);
+select plan(145);
 
 create function pg_temp.session_of(p_user uuid) returns uuid
 language plpgsql as $$
@@ -286,9 +286,10 @@ select is(pg_temp.notices('jobs.complaint_escalated_bm', :a_manager, (select id 
 
 -- ---------------------------------------------------------------- settings and categories (18)
 select is((select to_bm_hours || '/' || to_ow_hours || '/' || is_redo_incentive || '/' || is_redo_invoice_needed
-           from public.escalation_settings where tenant_id = :tenant_a), '24/48/false/false', 'the company starts with 24 / 48 hours and both redo switches Off');
-create function pg_temp.settings(p_bm int, p_ow int, p_inc boolean, p_inv boolean) returns jsonb language sql as $$
-  select jsonb_build_object('to_bm_hours', p_bm, 'to_ow_hours', p_ow, 'is_redo_incentive', p_inc, 'is_redo_invoice_needed', p_inv) $$;
+           from public.escalation_settings where tenant_id = :tenant_a), '24/48/false/false', 'the company starts with 24 / 48 hours and both redo money switches Off');
+create function pg_temp.settings(p_bm int, p_ow int, p_inc boolean, p_inv boolean, p_drv boolean default true) returns jsonb language sql as $$
+  select jsonb_build_object('to_bm_hours', p_bm, 'to_ow_hours', p_ow, 'is_redo_incentive', p_inc, 'is_redo_invoice_needed', p_inv,
+                            'is_redo_driver_pay', p_drv) $$;
 select is(pg_temp.try(:a_reception, 'save_settings', pg_temp.settings(2, 5, false, false)), 'not_allowed', 'a receptionist cannot change the times');
 select is(pg_temp.try(:a_manager, 'save_settings', pg_temp.settings(2, 5, false, false)), 'not_allowed', 'nor a branch manager');
 select is(pg_temp.try(:b_owner, 'save_settings', pg_temp.settings(2, 5, false, false)), 'ok', 'another company''s Owner changes only their own');
@@ -302,6 +303,8 @@ insert into public.role_permissions (tenant_id, role_id, permission_key, scope)
 select :tenant_a, r.id, 'access.manage_settings', 'full' from public.roles r where r.tenant_id = :tenant_a and r.base_key = 'receptionist';
 select is(pg_temp.try(:a_reception, 'save_settings', pg_temp.settings(12, 30, false, false)), 'ok', 'with "Manage settings" the times can be changed');
 select is(pg_temp.try(:a_reception, 'save_settings', pg_temp.settings(12, 30, true, false)), 'owner_only', 'but not the redo switches');
+select is(pg_temp.try(:a_reception, 'save_settings', pg_temp.settings(12, 30, false, false, false)), 'owner_only', 'nor the driver pay switch');
+select is((select is_redo_driver_pay from public.escalation_settings where tenant_id = :tenant_a), true, 'which starts On: drivers are paid for redo trips as normal');
 select is(pg_temp.try(:a_owner, 'save_settings', pg_temp.settings(2, 5, false, false)), 'ok', 'the Owner saves 2 and 5 hours');
 select is((select count(*) from public.activity_log where action = 'jobs.escalation_settings.updated' and actor_user_id = :a_owner and new_values ->> 'to_bm_hours' = '2'),
   1::bigint, 'the change is in the activity log');
@@ -377,20 +380,73 @@ select :tenant_a, :a_branch_parent, :ws_pd, (select n from plain), :cust_a, 'd1d
 select pg_temp.done((select id from public.jobs where job_number = (select n from plain)));
 select is((select count(*) from public.incentive_lines l join public.jobs j on j.id = l.job_id where j.job_number = (select n from plain) and l.status <> 'rejected'),
   1::bigint, 'a normal completed job earns its incentive line');
+create temp table tier_rule as select jsonb_build_object('workspace_ids', jsonb_build_array(:ws_pd), 'who_earns', 'first_entry',
+  'tier_measure', 'jobs_this_month', 'is_all_branches', true) as r;
+create temp table measure as select 0::numeric as before_done, 0::numeric as off_after, 0::numeric as on_after;
+update measure set before_done = app.incentive_measure((select r from tier_rule), :tenant_a, :a_manager, now() + interval '1 minute');
 select pg_temp.done((select id from rj));
 select is((select count(*) from public.incentive_lines l where l.job_id = (select id from rj) and l.status <> 'rejected'), 0::bigint,
   'a completed redo visit earns no incentive by default');
+update measure set off_after = app.incentive_measure((select r from tier_rule), :tenant_a, :a_manager, now() + interval '1 minute');
+select is((select off_after from measure), (select before_done from measure),
+  'and with the switch Off it does not raise the tier count of the person who made it (review B2)');
 update public.escalation_settings set is_redo_incentive = true where tenant_id = :tenant_a;
+update measure set on_after = app.incentive_measure((select r from tier_rule), :tenant_a, :a_manager, now() + interval '1 minute');
+select is((select on_after from measure), (select off_after from measure) + 1, 'with the switch On it counts like any job');
 select app.incentive_recalc_job((select id from rj), 'Redo switch on');
 select is((select count(*) from public.incentive_lines l where l.job_id = (select id from rj) and l.status <> 'rejected'), 1::bigint,
   'with the switch On the next calculation pays it like any job');
 update public.escalation_settings set is_redo_incentive = false where tenant_id = :tenant_a;
 select app.incentive_recalc_job((select id from rj), 'Redo switch off');
-select is((select count(*) from public.incentive_lines l where l.job_id = (select id from rj) and l.status in ('approved', 'pending_approval')), 0::bigint,
-  'and with it Off again the open line is taken back');
-select is(app.incentive_job_calc(app.incentive_rule_json((select r from public.incentive_rules r where r.rule_name = 'Redo test flat')),
-  (select id from rj)) ->> 'reason', 'redo_visit', 'the calculation says why');
+select is((select count(*) from public.incentive_lines l where l.job_id = (select id from rj) and l.status in ('approved', 'settled')), 1::bigint,
+  'with it Off again a line already made stays: the switch never takes back what was earned (review B1)');
+select is((select count(*) from public.incentive_lines l where l.job_id = (select id from rj)), 1::bigint,
+  'and no correction line is written');
+update public.incentive_lines set status = 'settled', settled_at = now(), settled_by = :a_owner where job_id = (select id from rj);
+select app.incentive_recalc_job((select id from rj), 'Recalculated after settling');
+select is((select coalesce(sum(l.amount), 0) from public.incentive_lines l where l.job_id = (select id from rj) and l.status <> 'rejected'), 10::numeric,
+  'a settled (paid) line is untouched by a later recalculation');
+select is(app.complaints_redo_without_incentive((select id from rj)), true, 'the company switch is Off again');
 select is(pg_temp.redo(:a_manager, (select id from rj), 'Second redo of the redo.'), 'ok', 'a redo visit completed can itself be repeated, linking to it');
+select is(app.incentive_job_calc(app.incentive_rule_json((select r from public.incentive_rules r where r.rule_name = 'Redo test flat')),
+  (select id from public.jobs where redo_of_job_id = (select id from rj))) ->> 'reason', 'redo_visit', 'a redo visit with no line yet says why it earns none');
+
+-- The incentive calculator's history counts redo visits as the real run does (review B2).
+create temp table hist as select 0 as off_n, 0 as on_n;
+update hist set off_n = (select h.jobs from app.incentive_calc_history((select r from public.incentive_rules r where r.rule_name = 'Redo test flat'), :a_manager, :ws_pd) h);
+update public.escalation_settings set is_redo_incentive = true where tenant_id = :tenant_a;
+update hist set on_n = (select h.jobs from app.incentive_calc_history((select r from public.incentive_rules r where r.rule_name = 'Redo test flat'), :a_manager, :ws_pd) h);
+update public.escalation_settings set is_redo_incentive = false where tenant_id = :tenant_a;
+select ok((select on_n from hist) > (select off_n from hist), 'the calculator''s recent jobs count a redo visit only when the company pays incentives on them');
+
+-- ---------------------------------------------------------------- driver pay on redo trips (Ibrahim: the company chooses)
+create or replace function app.driver_pay_make_line_core(p_job public.jobs) returns uuid
+language sql as $f$ select 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid $f$;
+select is(app.driver_pay_make_line((select j from public.jobs j where j.redo_of_job_id = (select id from rj))), 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, 'by default a redo trip makes its driver pay line as normal');
+update public.escalation_settings set is_redo_driver_pay = false where tenant_id = :tenant_a;
+select is(app.driver_pay_make_line((select j from public.jobs j where j.redo_of_job_id = (select id from rj))), null::uuid, 'with "Pay drivers for redo trips" Off a redo visit makes none');
+select is(app.driver_pay_make_line((select j from public.jobs j where j.id = :job_new::uuid)), 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+  'a normal job still makes its line with the switch Off');
+update public.escalation_settings set is_redo_driver_pay = true where tenant_id = :tenant_a;
+
+-- ---------------------------------------------------------------- review fixes
+-- S1: a redo visit is a new job, so the person also needs the right to create jobs.
+delete from public.role_permissions where tenant_id = :tenant_a and permission_key = 'jobs.create_first_entry'
+  and role_id = (select r.id from public.roles r where r.tenant_id = :tenant_a and r.base_key = 'receptionist');
+select is(pg_temp.redo(:a_reception, (select id from public.jobs where job_number = (select n from plain)), 'No right to create jobs.'), 'not_allowed',
+  'a person with "Manage complaints" but not the right to create jobs cannot make a redo visit');
+-- S3: a merged-away customer is followed to the one they were merged into.
+update public.customers set status = 'merged', merged_into_customer_id = :cust_a where tenant_id = :tenant_a and id = :cust_a2;
+create temp table cp8 as select (pg_temp.do(:a_manager, 'create_complaint', pg_temp.args(jsonb_build_object(
+  'customer_id', :cust_a2, 'branch_id', :a_branch_parent, 'category_id', (select l.id from public.choice_lists l where l.tenant_id = :tenant_a and l.list_key = 'complaint_category' and l.is_active limit 1), 'description', 'For a merged customer.'))) ->> 'id')::uuid as id;
+select is((select c.customer_id from public.complaints c where c.id = (select id from cp8)), :cust_a::uuid, 'a complaint for a merged-away customer goes to the customer they were merged into');
+-- S5: a branch with no active manager tells the Owner at the manager step.
+update public.branch_managers set is_active = false where tenant_id = :tenant_a;
+create temp table cp9 as select (pg_temp.do(:a_owner, 'create_complaint', pg_temp.args(jsonb_build_object('customer_id', :cust_a, 'branch_id', :a_branch_parent,
+  'category_id', (select l.id from public.choice_lists l where l.tenant_id = :tenant_a and l.list_key = 'complaint_category' and l.is_active limit 1), 'description', 'No manager at this branch.'))) ->> 'id')::uuid as id;
+select app.run_complaint_escalation(now() + interval '25 hours');
+select is(pg_temp.notices('jobs.complaint_escalated_bm', :a_owner, (select id from cp9)), 1::bigint,
+  'a branch with no manager tells the Owner at the manager step');
 
 select * from finish();
 rollback;

@@ -104,19 +104,21 @@ export async function searchCustomers(
 ): Promise<Array<{ id: string; name: string | null; mobile: string | null }>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff" || typeof q !== "string") return [];
-  const term = q
-    .trim()
-    .replace(/[%,()*\\]/g, " ")
-    .slice(0, 40);
+  const term = q.trim().slice(0, 40);
   if (term.length < 3) return [];
-  const { data } = await (
-    await userClient()
+  // The customers module's own search: it leaves out merged-away and removed customers and applies
+  // the person's customer rights.
+  const { data } = await (await userClient()).rpc("find_customers", { p_query: term, p_limit: 8 });
+  return (
+    (data ?? []) as Array<{
+      id: string;
+      name: string | null;
+      mobile: string | null;
+      status: string;
+    }>
   )
-    .from("customers")
-    .select("id, name, mobile")
-    .or(`name.ilike.%${term}%,mobile.ilike.%${term}%`)
-    .limit(8);
-  return (data ?? []) as Array<{ id: string; name: string | null; mobile: string | null }>;
+    .filter((r) => r.status === "active")
+    .map((r) => ({ id: r.id, name: r.name, mobile: r.mobile }));
 }
 
 // ---------------------------------------------------------------- changes
@@ -229,13 +231,15 @@ export async function saveEscalationSettings(input: {
   toOwHours: number;
   isRedoIncentive: boolean;
   isRedoInvoiceNeeded: boolean;
+  isRedoDriverPay: boolean;
 }): Promise<ComplaintsResult<{ id: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (
     !input ||
     typeof input.isRedoIncentive !== "boolean" ||
-    typeof input.isRedoInvoiceNeeded !== "boolean"
+    typeof input.isRedoInvoiceNeeded !== "boolean" ||
+    typeof input.isRedoDriverPay !== "boolean"
   ) {
     return invalid();
   }
@@ -246,6 +250,7 @@ export async function saveEscalationSettings(input: {
     to_ow_hours: input.toOwHours,
     is_redo_incentive: input.isRedoIncentive,
     is_redo_invoice_needed: input.isRedoInvoiceNeeded,
+    is_redo_driver_pay: input.isRedoDriverPay,
   });
 }
 

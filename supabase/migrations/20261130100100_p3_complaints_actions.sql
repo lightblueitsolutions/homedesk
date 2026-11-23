@@ -222,7 +222,9 @@ begin
   if v_job_id is null and coalesce(app.permission_scope('customers.view'), 'none') <> 'full' then
     perform app.jobs_fail('not_allowed', 'You cannot choose a customer here.', '42501');
   end if;
-  if not exists (select 1 from public.customers c where c.tenant_id = v_caller.tenant_id and c.id = v_customer) then
+  -- A merged-away customer is followed to the one they were merged into; a removed one is refused.
+  v_customer := coalesce(app.resolve_merged_customer(v_caller.tenant_id, v_customer), v_customer);
+  if app.customer_status(v_caller.tenant_id, v_customer) is distinct from 'active' then
     perform app.jobs_fail('customer_required', 'Choose the customer.');
   end if;
   if v_category is null or not exists (select 1 from public.choice_lists l
@@ -385,8 +387,8 @@ end;
 $$;
 
 -- save_settings: to_bm_hours (1-720), to_ow_hours (to_bm_hours-720), is_redo_incentive,
--- is_redo_invoice_needed. The Owner or "Manage settings" change the times; only the Owner changes the
--- two redo switches (they decide money rules).
+-- is_redo_invoice_needed, is_redo_driver_pay. The Owner or "Manage settings" change the times; only the Owner changes the
+-- three redo switches (they decide money rules).
 create or replace function app.complaints_save_settings(p jsonb) returns jsonb
 language plpgsql
 set search_path = ''
@@ -398,6 +400,7 @@ declare
   v_ow     smallint;
   v_inc    boolean;
   v_inv    boolean;
+  v_drv    boolean;
 begin
   select * into v_caller from app.jobs_caller();
   if not (app.is_owner() or app.has_permission('access.manage_settings')) then
@@ -420,17 +423,21 @@ begin
     perform app.jobs_fail('hours_order', 'The Owner is told at or after the branch manager.');
   end if;
   if jsonb_typeof(p -> 'is_redo_incentive') is distinct from 'boolean'
-     or jsonb_typeof(p -> 'is_redo_invoice_needed') is distinct from 'boolean' then
+     or jsonb_typeof(p -> 'is_redo_invoice_needed') is distinct from 'boolean'
+     or jsonb_typeof(p -> 'is_redo_driver_pay') is distinct from 'boolean' then
     perform app.jobs_fail('value_invalid', 'Not valid.', '22023');
   end if;
   v_inc := (p ->> 'is_redo_incentive')::boolean;
   v_inv := (p ->> 'is_redo_invoice_needed')::boolean;
-  if (v_inc is distinct from v_s.is_redo_incentive or v_inv is distinct from v_s.is_redo_invoice_needed)
+  v_drv := (p ->> 'is_redo_driver_pay')::boolean;
+  if (v_inc is distinct from v_s.is_redo_incentive or v_inv is distinct from v_s.is_redo_invoice_needed
+      or v_drv is distinct from v_s.is_redo_driver_pay)
      and not app.is_owner() then
     perform app.jobs_fail('owner_only', 'Only the Owner changes the redo visit rules.', '42501');
   end if;
   update public.escalation_settings s
-     set to_bm_hours = v_bm, to_ow_hours = v_ow, is_redo_incentive = v_inc, is_redo_invoice_needed = v_inv
+     set to_bm_hours = v_bm, to_ow_hours = v_ow, is_redo_incentive = v_inc, is_redo_invoice_needed = v_inv,
+         is_redo_driver_pay = v_drv
    where s.id = v_s.id;
   return jsonb_build_object('id', v_s.id);
 end;
@@ -509,7 +516,8 @@ declare
 begin
   select * into v_caller from app.jobs_caller();
   v_src := app.jobs_load(nullif(p ->> 'job_id', '')::uuid);
-  if not app.complaints_can_manage(v_src.branch_id) then
+  -- A redo visit is a new job: the person needs to be allowed to create jobs as well (review S1).
+  if not app.complaints_can_manage(v_src.branch_id) or not app.has_permission('jobs.create_first_entry') then
     perform app.jobs_fail('not_allowed', 'You cannot make redo visits here.', '42501');
   end if;
   if v_src.completed_at is null or v_src.cancelled_at is not null then
@@ -772,7 +780,11 @@ begin
       update public.complaints c set escalated_to_bm_at = p_now where c.id = v_c.id;
       insert into public.complaint_updates (tenant_id, complaint_id, update_kind, note, request_key)
       values (v_c.tenant_id, v_c.id, 'escalated', 'to_branch_manager', gen_random_uuid());
-      for v_rcpt in select m from app.money_branch_managers(v_c.tenant_id, v_c.branch_id) m loop
+      -- A branch with no active manager: the Owner is told at this step instead (review S5).
+      for v_rcpt in select m from app.money_branch_managers(v_c.tenant_id, v_c.branch_id) m
+                    union
+                    select o from app.complaints_owners(v_c.tenant_id) o
+                    where not exists (select 1 from app.money_branch_managers(v_c.tenant_id, v_c.branch_id)) loop
         perform app.notify(v_c.tenant_id, v_rcpt, 'jobs.complaint_escalated_bm',
                            jsonb_build_object('complaint_number', v_c.complaint_number, 'hours', v_row.to_bm_hours),
                            'complaints', v_c.id, '/complaints/' || v_c.id);

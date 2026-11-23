@@ -128,6 +128,7 @@ export interface EscalationSettings {
   toOwHours: number;
   isRedoIncentive: boolean;
   isRedoInvoiceNeeded: boolean;
+  isRedoDriverPay: boolean;
 }
 
 export const HOURS_RANGE = [1, 720] as const;

@@ -106,6 +106,7 @@ export function ComplaintSettingsScreen({
   const [ow, setOw] = useState(String(settings.toOwHours));
   const [incentive, setIncentive] = useState(settings.isRedoIncentive);
   const [invoice, setInvoice] = useState(settings.isRedoInvoiceNeeded);
+  const [driver, setDriver] = useState(settings.isRedoDriverPay);
   const [errors, setErrors] = useState<ComplaintErrorKey[]>([]);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -117,6 +118,7 @@ export function ComplaintSettingsScreen({
       toOwHours: hoursOf(ow),
       isRedoIncentive: incentive,
       isRedoInvoiceNeeded: invoice,
+      isRedoDriverPay: driver,
     };
     const problems = hoursProblems(next.toBmHours, next.toOwHours);
     if (problems.length) return setErrors(problems);
@@ -180,6 +182,14 @@ export function ComplaintSettingsScreen({
             hint={t("complaints.settings.redoInvoiceHint")}
             stateWords={[t("complaints.list.yes"), t("complaints.list.no")]}
             onChange={setInvoice}
+          />
+          <Toggle
+            checked={driver}
+            disabled={!isOwner}
+            label={t("complaints.settings.redoDriver")}
+            hint={t("complaints.settings.redoDriverHint")}
+            stateWords={[t("complaints.list.yes"), t("complaints.list.no")]}
+            onChange={setDriver}
           />
           <ComplaintsErrors errors={errors} />
           {saved ? (

@@ -72,7 +72,9 @@ export async function loadCategories(db: SupabaseClient): Promise<CategoryRow[]>
 export async function loadEscalationSettings(db: SupabaseClient): Promise<EscalationSettings> {
   const { data } = await db
     .from("escalation_settings")
-    .select("to_bm_hours, to_ow_hours, is_redo_incentive, is_redo_invoice_needed")
+    .select(
+      "to_bm_hours, to_ow_hours, is_redo_incentive, is_redo_invoice_needed, is_redo_driver_pay",
+    )
     .maybeSingle();
   const r = (data ?? {}) as Record<string, unknown>;
   return {
@@ -80,6 +82,7 @@ export async function loadEscalationSettings(db: SupabaseClient): Promise<Escala
     toOwHours: Number(r.to_ow_hours ?? 48),
     isRedoIncentive: Boolean(r.is_redo_incentive),
     isRedoInvoiceNeeded: Boolean(r.is_redo_invoice_needed),
+    isRedoDriverPay: r.is_redo_driver_pay !== false,
   };
 }
 

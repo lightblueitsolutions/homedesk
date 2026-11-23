@@ -137,6 +137,8 @@
     "redoIncentiveHint": "Off: a redo visit earns no incentive.",
     "redoInvoice": "Redo visits need an invoice",
     "redoInvoiceHint": "Off: a redo visit can be closed without an invoice.",
+    "redoDriver": "Pay drivers for redo trips",
+    "redoDriverHint": "On: the driver is paid as for any trip. Off: a redo visit makes no driver pay line.",
     "redoOwnerOnly": "Only the Owner can change the redo switches."
   },
   "errors": {

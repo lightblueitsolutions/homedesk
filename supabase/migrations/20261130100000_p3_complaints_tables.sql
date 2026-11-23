@@ -2,7 +2,7 @@
 -- Decisions DL-946 to DL-955. Step 1 (PR 57) made the complaint tables; this step adds the logic.
 -- Migration 1/3: the few columns step 1 could not foresee, in this step's own tables and on jobs.
 --
---   * escalation_settings gets the two redo switches of section 10.2 (company level, Off by default):
+--   * escalation_settings gets the redo switches of section 10.2 (company level; incentive and invoice Off by default, driver pay On by default):
 --     "Redo jobs earn incentives" and "Redo jobs need an invoice".
 --   * jobs get the link to the job a redo visit repeats, and the reason. A job made as a redo visit
 --     has the source "Redo". The two columns never change once the job exists.
@@ -10,10 +10,13 @@
 
 alter table public.escalation_settings
   add column is_redo_incentive boolean not null default false,
-  add column is_redo_invoice_needed boolean not null default false;
+  add column is_redo_invoice_needed boolean not null default false,
+  add column is_redo_driver_pay boolean not null default true;
 
 comment on column public.escalation_settings.is_redo_incentive is
   'When on, a redo visit earns incentives like any job. Off by default (Phase 3 section 10.2).';
+comment on column public.escalation_settings.is_redo_driver_pay is
+  'When on (the default), the driver of a redo trip is paid as for any trip; when off, no driver payout line is made for a redo visit (DL-990).';
 comment on column public.escalation_settings.is_redo_invoice_needed is
   'When on, a redo visit needs an invoice before it can be Completed. Off by default (Phase 3 section 10.2).';
 

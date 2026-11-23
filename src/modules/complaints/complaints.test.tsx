@@ -58,6 +58,7 @@ describe("complaint settings screen", () => {
     toOwHours: 72,
     isRedoIncentive: false,
     isRedoInvoiceNeeded: false,
+    isRedoDriverPay: true,
   };
   const cats = [{ id: "c1", label: "Late", is_active: true, sort_order: 1 }];
   const setup = (isOwner: boolean) => {
