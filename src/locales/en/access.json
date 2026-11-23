@@ -163,6 +163,7 @@
     "money.receive_handover": "Receive cash handover",
     "money.view_all_cash": "View all cash and overdue",
     "money.close_day": "Close the day",
+    "money.set_pay_later_limits": "Set Pay Later limits",
     "customers.view": "View customers",
     "customers.edit": "Edit customers",
     "customers.remove_flag": "Remove customer flags",

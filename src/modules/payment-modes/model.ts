@@ -56,6 +56,8 @@ export function fromRow(row: PaymentModeRow): PaymentMode {
 }
 
 export const canSwitchOn = (m: PaymentMode) => !m.isLocked;
+/** Pay Later follows the company's Pay Later switch (Phase 2 DL-700), never this screen. */
+export const isPayLaterMode = (m: PaymentMode) => m.baseKey === "pay_later";
 export const canRename = (m: PaymentMode) => !m.isBuiltIn;
 export const canChangeCashLike = (m: PaymentMode) => !m.isBuiltIn && !m.isUsed;
 export const canDelete = (m: PaymentMode) => !m.isBuiltIn && !m.isUsed;

@@ -20,6 +20,9 @@ import {
   type JobPanel,
   type MoneyResult,
   type MyCash,
+  type PayLaterCustomer,
+  type PayLaterList,
+  type PayLaterReminder,
   type ReceiveList,
   type StartedHandover,
 } from "@/modules/money/model";
@@ -50,8 +53,9 @@ async function call<T>(
   c: Ctx,
   action: string,
   args: Record<string, unknown>,
+  door: "money_action" | "pay_later_action" = "money_action",
 ): Promise<MoneyResult<T>> {
-  const { data, error } = await serverKeyClient().rpc("money_action", {
+  const { data, error } = await serverKeyClient().rpc(door, {
     p_session_id: c.sessionId,
     p_ip: c.ip,
     p_action: action,
@@ -236,6 +240,8 @@ export async function recordPayment(input: unknown): Promise<MoneyResult<unknown
   const staff = a.collectedByStaffId ?? null;
   const driver = a.collectedByDriverId ?? null;
   if ((staff !== null && !isUuid(staff)) || (driver !== null && !isUuid(driver))) return invalid();
+  const override = optText(a.payLaterOverrideReason, 300);
+  if (override === undefined) return invalid();
   return call(c, "record_payment", {
     job_id: a.jobId,
     kind: a.kind,
@@ -245,6 +251,7 @@ export async function recordPayment(input: unknown): Promise<MoneyResult<unknown
     reason,
     collected_by_staff_id: staff,
     collected_by_external_driver_id: driver,
+    pay_later_override_reason: override,
     request_key: a.requestKey,
   });
 }
@@ -372,4 +379,117 @@ export async function overrideDriverLimit(input: unknown): Promise<MoneyResult<u
     external_driver_id: a.driverId,
     reason,
   });
+}
+
+// ---------------------------------------------------------------- Pay Later (Phase 2 section 7)
+// Every change goes through the server-only Pay Later door (pay_later_action), which checks the
+// person's permission, the company switch, the limit and the balance again under a lock.
+
+export async function loadPayLaterCustomer(customerId: unknown): Promise<PayLaterCustomer | null> {
+  return isUuid(customerId)
+    ? read<PayLaterCustomer>("pay_later_customer", { p_customer_id: customerId })
+    : null;
+}
+
+export async function loadPayLaterList(input: unknown): Promise<PayLaterList | null> {
+  const a = asRecord(input) ?? {};
+  const search = optText(a.search, 80);
+  if (search === undefined || (a.owingOnly !== undefined && typeof a.owingOnly !== "boolean"))
+    return null;
+  return read<PayLaterList>("pay_later_list", {
+    p_search: search,
+    p_owing_only: a.owingOnly ?? true,
+  });
+}
+
+/** A customer's own limit; an empty limit means "use the company default". */
+export async function setPayLaterLimit(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.customerId) || typeof a.limit !== "string") return invalid();
+  const raw = a.limit.trim();
+  const limit = raw === "" ? "" : /^0+(\.0{1,2})?$/.test(raw) ? "0" : parseAmount(raw);
+  if (limit === null) return badAmount();
+  return call(c, "set_limit", { customer_id: a.customerId, limit }, "pay_later_action");
+}
+
+export async function recordSettlement(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (
+    !a ||
+    !isUuid(a.customerId) ||
+    !isUuid(a.branchId) ||
+    !isUuid(a.modeId) ||
+    !isUuid(a.requestKey)
+  )
+    return invalid();
+  const staff = a.collectedByStaffId ?? null;
+  if (staff !== null && !isUuid(staff)) return invalid();
+  const reference = optText(a.reference, 80);
+  if (reference === undefined) return invalid();
+  const amount = amountOf(a.amount);
+  if (!amount) return badAmount();
+  return call(
+    c,
+    "record_settlement",
+    {
+      customer_id: a.customerId,
+      branch_id: a.branchId,
+      payment_mode_id: a.modeId,
+      amount,
+      reference,
+      collected_by_staff_id: staff,
+      request_key: a.requestKey,
+    },
+    "pay_later_action",
+  );
+}
+
+/** Owner only (Phase 2 DL-212); the database checks it again. */
+export async function writeOffPayLater(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.customerId) || !isUuid(a.requestKey)) return invalid();
+  const reason = optText(a.reason, 300);
+  if (reason === undefined) return invalid();
+  if (!reason) return { ok: false, errors: ["reason_required"] };
+  const amount = amountOf(a.amount);
+  if (!amount) return badAmount();
+  return call(
+    c,
+    "write_off",
+    { customer_id: a.customerId, amount, reason, request_key: a.requestKey },
+    "pay_later_action",
+  );
+}
+
+/** The reminder text for a WhatsApp chat the person opens themselves (nothing is sent). */
+export async function openPayLaterReminder(
+  customerId: unknown,
+): Promise<MoneyResult<PayLaterReminder>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (!isUuid(customerId)) return invalid();
+  return call<PayLaterReminder>(
+    c,
+    "open_reminder",
+    { customer_id: customerId },
+    "pay_later_action",
+  );
+}
+
+/** Owner only: the company switch and the default limit. */
+export async function savePayLaterSettings(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || typeof a.isOn !== "boolean" || typeof a.defaultLimit !== "string") return invalid();
+  const raw = a.defaultLimit.trim();
+  const limit = /^0*(\.0{1,2})?$/.test(raw) ? "0" : parseAmount(raw);
+  if (limit === null) return badAmount();
+  return call(c, "save_settings", { is_on: a.isOn, default_limit: limit }, "pay_later_action");
 }

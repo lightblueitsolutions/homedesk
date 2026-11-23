@@ -568,9 +568,9 @@ begin
     insert into public.wallets (tenant_id, customer_id, pay_later_limit_amount, created_by)
     values (v_t, v_cust, 1000, v_owner) returning id into v_wallet;
     -- The charge is the final payment of 100, taken in the Pay Later mode, of a job of its own (so
-    -- no Phase 1 money test sees it). The mode stays locked until step 5's migration, and no money
-    -- test expects it used, so the fixture writes this one payment as the test runner with the
-    -- "mode used" and activity triggers off; the payments table's own rules still apply.
+    -- no Phase 1 money test sees it). No money test expects the Pay Later mode used, so the fixture
+    -- writes this one payment as the test runner with the "mode used" and activity triggers off;
+    -- the payments table's own rules still apply (since step 5 the switch also turns the mode on).
     -- The job was completed a year ago, so no board, sheet or day total of the Phase 1 tests lists it.
     insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on,
                              needs_text, stage_id, stage_changed_at, completed_at, completed_by, first_entry_by, created_by,
@@ -580,6 +580,10 @@ begin
            now() - interval '365 days', now() - interval '365 days', v_owner, v_owner, v_owner, now() - interval '366 days'
     from public.workspaces w where w.id = v_ws
     returning id into v_pl_job;
+    -- Run the step 5 Pay Later line check for the payments written so far (it passes), so the
+    -- table has no check waiting and its triggers can be switched off for a moment.
+    set constraints public.payments_pay_later_entry immediate;
+    set constraints public.payments_pay_later_entry deferred;
     alter table public.payments disable trigger payments_mode_used;
     alter table public.payments disable trigger payments_activity;
     insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
@@ -588,11 +592,15 @@ begin
            current_date, gen_random_uuid(), v_owner
     from public.payment_modes m where m.tenant_id = v_t and m.base_key = 'pay_later'
     returning id into v_pay;
-    alter table public.payments enable trigger payments_mode_used;
-    alter table public.payments enable trigger payments_activity;
     insert into public.wallet_entries (tenant_id, branch_id, wallet_id, customer_id, entry_kind, amount, job_id, payment_id,
                                        business_date, request_key, created_by)
     values (v_t, v_branch, v_wallet, v_cust, 'charge', 100, v_pl_job, v_pay, current_date, gen_random_uuid(), v_owner);
+    -- Since step 5 a Pay Later payment line is checked against its wallet entry when the change is
+    -- saved; run that check now (it passes), so the triggers can be switched back on.
+    set constraints public.payments_pay_later_entry immediate;
+    set constraints public.payments_pay_later_entry deferred;
+    alter table public.payments enable trigger payments_mode_used;
+    alter table public.payments enable trigger payments_activity;
     update public.tenant_settings set is_pay_later_on = false where tenant_id = v_t;
     alter table public.tenant_settings enable trigger tenant_settings_activity;
 

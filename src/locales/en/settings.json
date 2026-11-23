@@ -207,6 +207,7 @@
     "completed_rating": "Completed with rating link",
     "verification_needed": "Verification needed (ask for photo)",
     "cancelled": "Cancelled",
+    "pay_later_reminder": "Pay Later reminder (amount due)",
     "custom": "Custom (manual)"
   },
   "uploads": {
