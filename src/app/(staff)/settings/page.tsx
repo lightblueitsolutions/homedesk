@@ -23,6 +23,7 @@ const ORDER = [
   "company-branches",
   "company-staff",
   "company-roles",
+  "settings-staff-document-types",
   "settings-dashboard",
   "settings-workspaces",
   "settings-stages",
