@@ -2,6 +2,7 @@
 import access from "./access.json";
 import core from "./core.json";
 import customers from "./customers.json";
+import earnings from "./earnings.json";
 import field from "./field.json";
 import jobs from "./jobs.json";
 import messaging from "./messaging.json";
@@ -12,4 +13,4 @@ import settings from "./settings.json";
 import shell from "./shell.json";
 import today from "./today.json";
 
-export const en = { "access": access, "core": core, "customers": customers, "field": field, "jobs": jobs, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "today": today } as const;
+export const en = { "access": access, "core": core, "customers": customers, "earnings": earnings, "field": field, "jobs": jobs, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "today": today } as const;

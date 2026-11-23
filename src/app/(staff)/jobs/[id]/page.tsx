@@ -13,6 +13,9 @@ import { PaymentPanel } from "@/modules/money/components/PaymentPanel";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import type { JobPanel } from "@/modules/money/model";
 import "@/modules/money/components/money.css";
+import { EarningsJobPanel } from "@/modules/earnings/components/EarningsJobPanel";
+import type { JobEarnings } from "@/modules/earnings/model";
+import "@/modules/earnings/components/earnings.css";
 import {
   cancelJob,
   confirmLead,
@@ -34,6 +37,7 @@ import {
   setDeliveryFee,
   setInvoiceNumber,
 } from "../../money/actions";
+import { setJobShares } from "../../earnings/actions";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -52,15 +56,17 @@ export default async function JobSheetPage({
   const { created } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages] = await Promise.all([
+  const [sheet, settings, money, panel, messages, earned] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     loadPanel(db, id),
+    db.rpc("earnings_job", { p_job_id: id }),
   ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
+  const earnings = (earned.data as JobEarnings | null) ?? null;
   return (
     <div className="app-stack">
       <JobSheetScreen
@@ -76,23 +82,35 @@ export default async function JobSheetPage({
           dispatch: can(me, "jobs.dispatch"),
         }}
         money={
-          bill ? (
-            <PaymentPanel
-              panel={bill}
-              currency={money.currency}
-              timeZone={money.timeZone}
-              actions={{
-                addInvoiceRow,
-                correctInvoiceRow,
-                setInvoiceNumber,
-                markNoInvoice,
-                setDeliveryFee,
-                recordPayment,
-                correctPayment,
-                overrideDriverLimit,
-              }}
-            />
-          ) : null
+          <>
+            {bill ? (
+              <PaymentPanel
+                panel={bill}
+                currency={money.currency}
+                timeZone={money.timeZone}
+                actions={{
+                  addInvoiceRow,
+                  correctInvoiceRow,
+                  setInvoiceNumber,
+                  markNoInvoice,
+                  setDeliveryFee,
+                  recordPayment,
+                  correctPayment,
+                  overrideDriverLimit,
+                }}
+              />
+            ) : null}
+            {earnings ? (
+              <EarningsJobPanel
+                // A fresh key after each save resets the share boxes to what the database now holds.
+                key={JSON.stringify(earnings.shares?.team ?? [])}
+                jobId={id}
+                data={earnings}
+                currency={money.currency}
+                setShares={setJobShares}
+              />
+            ) : null}
+          </>
         }
         actions={{
           confirm: confirmLead,
