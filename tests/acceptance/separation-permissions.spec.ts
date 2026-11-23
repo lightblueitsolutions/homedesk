@@ -62,9 +62,12 @@ test.describe("two-tenant separation", () => {
         if (rows.some((r) => r.tenant_id !== own)) leaks.push(`${table} (unknown tenant)`);
       }
       // The other company does have rows in these tables, so an empty answer is a real test.
-      expect(
-        Number(sql(`select count(*) from public.jobs where tenant_id = '${other}'`)),
-      ).toBeGreaterThan(0);
+      for (const table of ["customers", "staff_profiles", "workspaces"]) {
+        expect(
+          Number(sql(`select count(*) from public.${table} where tenant_id = '${other}'`)),
+          `${table} rows for the other company`,
+        ).toBeGreaterThan(0);
+      }
       expect(leaks).toEqual([]);
       await jar.dispose();
     });
