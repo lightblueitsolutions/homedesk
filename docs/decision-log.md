@@ -1354,3 +1354,80 @@ Question: Can a workspace be renamed, and what stays fixed? (Ibrahim could not e
 Decision: Each workspace row has an Edit button for people with "Manage settings" (the Owner by default). The name can change at any time: 2 to 60 characters, unique within the company in any letter case, spaces at either end removed, and every rename is in the activity log with the old and new name. Job numbers are stored on each job, so a rename never changes an existing job number; screens, lists and new messages show the new name, messages already sent keep the old one. Type and job number prefix can still be corrected until the workspace has its first job; after that both are fixed, and the edit form says so in one line. The type was already fixed (Phase 1 section 5.1). The prefix is now fixed too, in the database: otherwise old jobs would keep the old prefix, and another workspace could take the freed prefix, restart at 000001 and clash with an existing job number. No new permission: the name was already writable with "Manage settings" through row level security.
 Decided by: Builder (Ibrahim's request in chat, 23 Nov)
 Tier: C · Affects: workspaces, settings screen · Supersedes: none
+
+## DL-850 · 23 Nov 2026
+
+Question: How is an order paid, and what is the default?
+Decision: Two ways: "Pay on delivery" and "Advance payment". Pay on delivery is the default. Each workspace has its own default (Settings, Workspaces, "Advance payment" toggle, off = Pay on delivery), and "Set payment for all workspaces" applies one choice to every workspace at once. Changed by people with "Manage settings" (the Owner by default), like the other workspace switches.
+Decided by: Ibrahim (message of 23 Nov 2026: pay on delivery is the default; default per workspace or "Apply to all workspaces")
+Tier: C · Affects: workspaces, settings screen, money · Supersedes: none
+
+## DL-851 · 23 Nov 2026
+
+Question: Where is the choice for one order kept?
+Decision: In a new append-only table, job_payment_choices: a change adds a row, the latest row wins, nothing is edited or deleted. An order with no row follows its workspace default (also when the default changes later); an order with a row keeps its own choice. No money is stored there.
+Decided by: Builder
+Tier: C · Affects: schema, money · Supersedes: none
+
+## DL-852 · 23 Nov 2026
+
+Question: Who may change how one order is paid, and when?
+Decision: Anyone who records money on the job ("Record payments" in its branch, or "own" on their own job) or records first entries in its branch, while the job is open. Reception sets it on the first entry form (two big buttons under the department, so the form stays short); staff change it on the job sheet's payment panel. Saving the same choice again adds nothing. A closed job cannot change.
+Decided by: Builder
+Tier: C · Affects: money, permissions, first entry · Supersedes: none
+
+## DL-853 · 23 Nov 2026
+
+Question: What did Ibrahim report as a mistake?
+Decision: The job sheet showed "Take final payment" as its main button and listed "Collect the balance due" and "Add the invoice rows" as blockers from the first stages on (for example Ready for pickup), so staff were asked for full payment and the invoice too early. Now nothing about the final payment or the invoice is asked before the last step. The final payment button is gone from the payment panel; the panel shows how the order is paid and, for Advance payment orders, "Take advance" as the main money action. Invoice rows can still be added at any stage.
+Decided by: Ibrahim (message of 23 Nov 2026); fix by the builder
+Tier: C · Affects: money panel, job sheet, phone · Supersedes: the "Take final payment" main button of Phase 1 money (PR 15)
+
+## DL-854 · 23 Nov 2026
+
+Question: What is "the last step"?
+Decision: Moving the job to Completed (the company's own stages before it are unchanged and stay customisable on Settings, Stages). When something is still to collect or the invoice is missing, "Move to Completed" (desk) and "Complete" (phone) become "Collect payment and complete", which opens one window: invoice, payment, delivery note, Complete. When nothing is due and the invoice is there, Completed works as before.
+Decided by: Builder, from Ibrahim's message (amount and invoice collected at the last stage)
+Tier: C · Affects: job sheet, phone, money · Supersedes: none
+
+## DL-855 · 23 Nov 2026
+
+Question: When is the invoice number required?
+Decision: It can be entered at any stage (Add invoice row, unchanged). It is asked for, and required, only at the last step: the collect window asks for the invoice number and amount when the bill has none and the job is not marked "No invoice". The database rule that a job cannot be completed without an invoice row or "No invoice" is unchanged and applies to services and product deliveries alike.
+Decided by: Ibrahim (service invoice numbers: any stage, prompted and mandatory at the last stage); same rule for deliveries by the builder, because the Phase 1 completion rule already requires it
+Tier: C · Affects: money, completion · Supersedes: none
+
+## DL-856 · 23 Nov 2026
+
+Question: How does the delivery person record payment on delivery?
+Decision: In the collect window, the first line is filled with the whole amount in the first cash mode. They tap another mode, or "Split into another mode" for up to six lines (any of the company's active payment modes, including Pay Later within its rules). A running "Still to collect" shows; the button stays off until the lines add up exactly. Non-cash lines take an optional reference. Each line is saved as a final payment, collected by the person (so cash goes to their cash in hand and the handover).
+Decided by: Ibrahim (delivery person chooses one or several configured payment methods); screen by the builder
+Tier: C · Affects: money, phone · Supersedes: the Phase 1 hint "save each part separately"
+
+## DL-857 · 23 Nov 2026
+
+Question: What if part of the last step is refused?
+Decision: The whole save is one database transaction (complete_and_collect): invoice row, payment lines and Completed are saved together or not at all. Each part runs the existing reviewed function with all its rules (active mode, not more than the balance, Pay Later limit and override, "only the assigned person", required job details, proof of delivery, uploads). A repeat of the same save (double tap, retry) returns the same answer and takes no money twice.
+Decided by: Builder
+Tier: C · Affects: money, completion · Supersedes: none
+
+## DL-858 · 23 Nov 2026
+
+Question: What does the new read give, and to whom?
+Decision: money_job_payment gives, to anyone who can see the job: how it is paid, the workspace default, whether this person may change it or collect, whether the invoice is still needed, and the balance and amount paid. Nothing about customers.
+Decided by: Builder
+Tier: C · Affects: money reads · Supersedes: none
+
+## DL-859 · 23 Nov 2026
+
+Question: Does Advance payment block dispatch until paid?
+Decision: No. Ibrahim asked for advance payment "recording", not a block. Advance orders show "Take advance" as the main money action; whatever is left is collected at delivery in the same collect window. A block before dispatch can be added later if he asks.
+Decided by: Builder (assumption, to confirm with Ibrahim)
+Tier: C · Affects: money, dispatch · Supersedes: none
+
+## DL-860 · 23 Nov 2026
+
+Question: Is the order's payment choice saved in the same save as the first entry?
+Decision: No: the first entry is saved by the jobs module's reviewed function, then the choice is saved on the new orders. If that second save fails, the order keeps the workspace default and can be changed on the job sheet. Kept separate so the jobs function, which several open branches change, is not touched.
+Decided by: Builder
+Tier: C · Affects: first entry, money · Supersedes: none

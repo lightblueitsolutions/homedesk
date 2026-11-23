@@ -200,31 +200,29 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
     for (const w of [320, 360, 390]) await expectNoSidewaysScroll(fp, w, "field job");
   });
 
-  await test.step("R7: completion is blocked until the balance is paid, with a readable reason", async () => {
+  await test.step("Pay on delivery: nothing is asked before the last step (DL-854)", async () => {
     await fp.setViewportSize({ width: 390, height: 844 });
     await fp.goto(`/field/jobs/${jobId}`);
-    const blockers = fp.getByRole("region", { name: "Before completing" });
-    await expect(blockers).toContainText("Collect the balance due");
-    await expect(blockers).not.toContainText("field.errors.");
+    // The balance is not listed as a blocker: it is collected in the last step itself.
+    await expect(fp.getByRole("region", { name: "Before completing" })).toHaveCount(0);
+    await expect(fp.getByRole("button", { name: "Take final payment" })).toHaveCount(0);
   });
 
-  await test.step("R7: the assigned field person records the payment from the phone", async () => {
-    await fp.getByRole("link", { name: "Bill and payment" }).click();
-    await fp.waitForURL(new RegExp(`/jobs/${jobId}`));
-    await fp.getByRole("button", { name: "Take final payment" }).click();
+  await test.step("R7: at delivery the field person collects the balance and completes in one save", async () => {
+    await fp.getByRole("button", { name: "Collect payment and complete" }).click();
     const d = fp.getByRole("dialog");
-    await d.getByRole("combobox", { name: "Payment mode" }).selectOption({ label: "Cash" });
-    await d.getByRole("button", { name: "Save payment" }).click();
-    await expect(fp.locator("section.money-panel")).toContainText(/Balance due\s*₹0\.00/);
-    for (const w of [320, 360]) await expectNoSidewaysScroll(fp, w, "job sheet on the phone");
-  });
-
-  await test.step("R2/R7: the field person completes the job", async () => {
+    await expect(d).toContainText("₹250.00");
+    await d.getByRole("radio", { name: "Cash" }).click();
+    await expect(d).toContainText("Full amount covered.");
+    for (const w of [320, 360]) await expectNoSidewaysScroll(fp, w, "collect payment on the phone");
     await fp.setViewportSize({ width: 390, height: 844 });
-    await fp.goto(`/field/jobs/${jobId}`);
-    await fp.getByRole("button", { name: "Complete", exact: true }).click();
-    await fp.getByRole("button", { name: "Yes, complete" }).click();
+    await d.getByRole("button", { name: /Collect ₹250\.00 and complete/ }).click();
     await expect(fp.getByText("This job is completed.")).toBeVisible();
+    expect(
+      sql(
+        `select count(*) from public.payments where job_id = '${jobId}' and kind = 'final' and amount = 250`,
+      ),
+    ).toBe("1");
     await fp.goto("/field");
     await fp.getByRole("tab", { name: /Completed/ }).click();
     await expect(fp.getByText(jobNumber)).toBeVisible();

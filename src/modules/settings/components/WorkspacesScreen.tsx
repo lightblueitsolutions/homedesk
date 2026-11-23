@@ -20,6 +20,7 @@ import { MAX_WORKSPACES } from "../validation";
 import { REPEAT_MINUTES } from "@/modules/messaging/sound/sounds";
 import { saveError, useRows } from "./useRows";
 import { useSettingsRepository } from "./SettingsProvider";
+import { PaymentChoice } from "@/modules/money/components/CollectDialog";
 import "./settings.css";
 
 const types = ["product_delivery", "service"] as const;
@@ -45,6 +46,10 @@ export function WorkspacesScreen() {
   const [form, setForm] = useState(emptyForm);
   const [problem, setProblem] = useState<string | null>(null);
   const [formProblem, setFormProblem] = useState<string | null>(null);
+  /** "Apply to all workspaces" for the payment default (DL-850): open, and the chosen value. */
+  const [allOpen, setAllOpen] = useState(false);
+  const [allAdvance, setAllAdvance] = useState(false);
+  const [allBusy, setAllBusy] = useState(false);
   /** Type and prefix are fixed once the workspace has a job (DL-430). */
   const locked = Boolean(editing?.has_jobs);
 
@@ -72,6 +77,23 @@ export function WorkspacesScreen() {
       await reload();
     } catch (e) {
       setProblem(saveError(e));
+    }
+  };
+
+  const applyToAll = async () => {
+    setAllBusy(true);
+    try {
+      for (const w of rows) {
+        if (w.is_advance_payment_default !== allAdvance)
+          await repo.update("workspaces", w.id, { is_advance_payment_default: allAdvance });
+      }
+      setProblem(null);
+      setAllOpen(false);
+    } catch (e) {
+      setProblem(saveError(e));
+    } finally {
+      setAllBusy(false);
+      await reload();
     }
   };
 
@@ -184,6 +206,17 @@ export function WorkspacesScreen() {
       ),
     },
     {
+      key: "is_advance_payment_default",
+      header: t("settings.workspaces.advancePayment"),
+      render: (w) => (
+        <RowToggle
+          checked={w.is_advance_payment_default}
+          rowLabel={`${w.display_name}: ${t("settings.workspaces.advancePayment")}`}
+          onChange={(n) => void patch(w, { is_advance_payment_default: n })}
+        />
+      ),
+    },
+    {
       key: "is_active",
       header: t("settings.common.active"),
       render: (w) => (
@@ -202,18 +235,31 @@ export function WorkspacesScreen() {
         title={t("settings.workspaces.title")}
         breadcrumbs={[t("settings.breadcrumb")]}
         actions={
-          <Button
-            variant="primary"
-            icon={<Icon name="plus" />}
-            disabled={rows.length >= MAX_WORKSPACES}
-            onClick={openAdd}
-          >
-            {t("settings.workspaces.add")}
-          </Button>
+          <>
+            <Button
+              variant="secondary"
+              disabled={!rows.length}
+              onClick={() => {
+                setAllAdvance(rows.length > 0 && rows.every((w) => w.is_advance_payment_default));
+                setAllOpen(true);
+              }}
+            >
+              {t("settings.workspaces.applyAll")}
+            </Button>
+            <Button
+              variant="primary"
+              icon={<Icon name="plus" />}
+              disabled={rows.length >= MAX_WORKSPACES}
+              onClick={openAdd}
+            >
+              {t("settings.workspaces.add")}
+            </Button>
+          </>
         }
       />
       <p className="settings-note">{t("settings.workspaces.pendingHint")}</p>
       <p className="settings-note">{t("settings.workspaces.reminderHint")}</p>
+      <p className="settings-note">{t("settings.workspaces.advanceHint")}</p>
       {rows.length >= MAX_WORKSPACES ? (
         <p className="settings-note">{t("settings.workspaces.limit")}</p>
       ) : null}
@@ -232,6 +278,26 @@ export function WorkspacesScreen() {
           />
         </div>
       </Card>
+      <Dialog
+        open={allOpen}
+        title={t("settings.workspaces.applyAllTitle")}
+        onClose={() => setAllOpen(false)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setAllOpen(false)} disabled={allBusy}>
+              {t("settings.common.cancel")}
+            </Button>
+            <Button variant="primary" onClick={() => void applyToAll()} disabled={allBusy}>
+              {t("settings.workspaces.applyAllSave")}
+            </Button>
+          </>
+        }
+      >
+        <div className="settings-form">
+          <PaymentChoice value={allAdvance} onChange={setAllAdvance} />
+          <p className="settings-note">{t("settings.workspaces.applyAllHint")}</p>
+        </div>
+      </Dialog>
       <Dialog
         open={open}
         title={

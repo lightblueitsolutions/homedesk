@@ -52,6 +52,7 @@ export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonl
     "is_pending_reminder_on",
     "pending_reminder_minutes",
     "is_pending_sound_on",
+    "is_advance_payment_default",
     "pending_sound",
     "pending_sound_volume",
     "is_active",

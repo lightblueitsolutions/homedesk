@@ -74,7 +74,13 @@
     "editOne": "Edit {name}",
     "editTitle": "Edit {name}",
     "lockedNote": "Type and job number prefix are fixed because this workspace already has jobs. Changing them would break the numbers of existing jobs.",
-    "renameNote": "Renaming changes the name on every screen, list and message from now on. Existing job numbers stay the same."
+    "renameNote": "Renaming changes the name on every screen, list and message from now on. Existing job numbers stay the same.",
+    "advancePayment": "Advance payment",
+    "advanceHint": "Advance payment: when on, new orders of this workspace are paid in advance. When off (the default), they are paid on delivery: the full amount is collected when the job is completed, in one or more payment modes. Each order can still be changed.",
+    "applyAll": "Set payment for all workspaces",
+    "applyAllTitle": "How customers pay, for every workspace",
+    "applyAllHint": "This sets the default for all workspaces at once. Orders already taken keep their own choice.",
+    "applyAllSave": "Apply to all workspaces"
   },
   "stageTags": {
     "new": "First stage (New)",
