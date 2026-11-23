@@ -1,5 +1,18 @@
 # Change log
 
+## P1-M5 Today board
+
+Added
+
+- The workspace home is now the Today board: pending leads first and largest, with a big live timer of the oldest wait and a link to confirm them; open jobs by stage and what was completed or cancelled today, in total and per branch; who is out now on a map, each with both live timers and "last seen" after 10 minutes; recorded sales today per workspace; cash in hand and overdue per staff member; and what waits for verification. Each tile shows only to the people Phase 1 section 12 names (DL-150). It refreshes itself every 30 seconds.
+- Daily job sheet per branch and day (job number, customer, address, workspace, staff, stage), with open jobs left from earlier days marked; "Download PDF" saves it through the print window as a clean A4 sheet (DL-151).
+- Ratings today tile: how many ratings came in today, the average stars and how many were low, only for people allowed to see ratings (DL-152).
+- Database checks: 73 Today board tests and a speed test at 20,000 jobs (slowest read 64 ms).
+
+Fixed
+
+- After review (DL-154): a carried-over job shows the day it was due; a day over 2,000 jobs says so instead of dropping jobs silently; the Out now area is named for screen readers; the new-lead alert no longer misses a lead when another is confirmed at the same time; the workspace home shows the assigned person's name to receptionists too.
+
 ## P1-M5 Messaging and notifications (in progress)
 
 Added

@@ -8,6 +8,7 @@ import moneyRegistry from "./money/registry";
 import paymentModesRegistry from "./payment-modes/registry";
 import settingsRegistry from "./settings/registry";
 import shellRegistry from "./shell/registry";
+import todayRegistry from "./today/registry";
 import type { ModuleRegistry } from "@/core/nav/types";
 
-export const moduleRegistries: ModuleRegistry[] = [customersRegistry, earningsRegistry, fieldRegistry, jobsRegistry, messagingRegistry, moneyRegistry, paymentModesRegistry, settingsRegistry, shellRegistry];
+export const moduleRegistries: ModuleRegistry[] = [customersRegistry, earningsRegistry, fieldRegistry, jobsRegistry, messagingRegistry, moneyRegistry, paymentModesRegistry, settingsRegistry, shellRegistry, todayRegistry];
