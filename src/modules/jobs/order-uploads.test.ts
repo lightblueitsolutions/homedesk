@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { acceptFor, canAddMore, isAcceptedFile, type OrderUploads } from "./order-uploads";
+import {
+  acceptFor,
+  canAddMore,
+  isAcceptedFile,
+  maxBytesFor,
+  type OrderUploads,
+} from "./order-uploads";
 
 describe("order uploads", () => {
   it("offers PDF only where the rule allows it", () => {
@@ -14,6 +20,15 @@ describe("order uploads", () => {
     expect(isAcceptedFile("photo", "image/png", 0)).toBe(false);
     expect(isAcceptedFile("photo", "image/png", 6 * 1024 * 1024)).toBe(false);
   });
+  it("keeps to the company's largest file, never above the 5 MB ceiling", () => {
+    const mb = 1024 * 1024;
+    expect(isAcceptedFile("photo", "image/jpeg", 2 * mb, 2)).toBe(true);
+    expect(isAcceptedFile("photo", "image/jpeg", 2 * mb + 1, 2)).toBe(false);
+    expect(isAcceptedFile("photo", "image/jpeg", 3 * mb, 1)).toBe(false);
+    expect(maxBytesFor(9)).toBe(5 * mb);
+    expect(maxBytesFor(0)).toBe(1 * mb);
+    expect(maxBytesFor(undefined)).toBe(5 * mb);
+  });
   it("stops at the rule's most files", () => {
     const u = {
       is_on: true,
@@ -21,6 +36,7 @@ describe("order uploads", () => {
       file_kind: "photo",
       instruction: null,
       max_files: 1,
+      max_file_mb: 5,
       required_stage_name: "Completed",
       is_missing: false,
       is_locked: true,

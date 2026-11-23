@@ -1152,12 +1152,68 @@ Decision: (1) B1: files no longer pass through the server, where Next.js caps a 
 Decided by: Independent review of PR 36; fixes from the builder
 Tier: C · Affects: files, storage, jobs · Supersedes: DL-404 (in part)
 
+## DL-409 · 23 Nov 2026
+
+Question: How are order uploads limited in size and number, and who sets the limits?
+Decision: Each upload rule (per workspace, orders and recurring orders separately) has a "Largest file" the company sets, 1 to 5 MB, 5 MB by default, next to "Most files on one order" (1 to 10, 3 by default). 5 MB is the platform ceiling because it is the private file store's own limit, which storage enforces on every upload whatever the company picks; raising it would loosen the limit for every HomeDesk file and is a separate decision for Ibrahim. Both limits are checked three times: on the screen before anything is sent (a too-large photo says its size and the largest allowed), on the server before a ticket is asked for, and in the database when the file is recorded (files still uploading count towards the most files). A file only counts, and only shows as added, when storage holds it at exactly the size recorded, so a larger file sent with the ticket can never satisfy a rule. Lowering a limit does not remove files already added. "Files per upload" is read as files per order: the screens add one file at a time.
+Decided by: Ibrahim (message of 23 Nov 2026: limit by MB per upload, set by the tenant, and limit the number of files); ceiling and checks from the builder
+Tier: C · Affects: settings, files, storage · Supersedes: the fixed 5 MB of DL-401
+
 ## DL-430 · 23 Nov 2026
 
 Question: Can a workspace be renamed, and what stays fixed? (Ibrahim could not edit a workspace name on Settings, Workspaces.)
 Decision: Each workspace row has an Edit button for people with "Manage settings" (the Owner by default). The name can change at any time: 2 to 60 characters, unique within the company in any letter case, spaces at either end removed, and every rename is in the activity log with the old and new name. Job numbers are stored on each job, so a rename never changes an existing job number; screens, lists and new messages show the new name, messages already sent keep the old one. Type and job number prefix can still be corrected until the workspace has its first job; after that both are fixed, and the edit form says so in one line. The type was already fixed (Phase 1 section 5.1). The prefix is now fixed too, in the database: otherwise old jobs would keep the old prefix, and another workspace could take the freed prefix, restart at 000001 and clash with an existing job number. No new permission: the name was already writable with "Manage settings" through row level security.
 Decided by: Builder (Ibrahim's request in chat, 23 Nov)
 Tier: C · Affects: workspaces, settings screen · Supersedes: none
+
+## DL-500 · 23 Nov 2026
+
+Question: Where are branch hours and holidays changed, by whom, and how?
+Decision: On the branch detail page, below the branch form, in two panels: "Opening hours" (one toggle per weekday, opening and closing time for open days) and "Holidays" (date and name; add and remove). Shown to and changeable by the Owner and a manager of the branch or of its parent branch, the same people who edit the branch (section 3.1 "Edits: OW, BM"). Every change goes through one server-only database call (branch_hours_action, actions save_week, add_holiday, remove_holiday) that acts as the person's live session, records the verified visitor address and checks again who may change the branch. Users keep read rights only on both tables. Phase 2 section 3.1 says "on branch detail"; no separate screen or menu entry.
+Decided by: Builder
+Tier: C · Affects: permissions, branches · Supersedes: none
+
+## DL-501 · 23 Nov 2026
+
+Question: How is a week saved, and what goes in the activity log?
+Decision: The whole week is sent at once (all seven days, each once). Only the days that actually change are written, so the activity log shows real changes only ("access.branch_hours.updated", one row per changed day, with old and new values). Switching a closed day on fills in 09:00 and 21:00 (the section 3.1 defaults) so one tap is enough; a closed day keeps no times. Times are any hour and minute, 24-hour; closing must be after opening on the same day (no overnight hours, as the table already requires).
+Decided by: Builder
+Tier: B · Affects: branches · Supersedes: none
+
+## DL-502 · 23 Nov 2026
+
+Question: May a branch be closed every day of the week?
+Decision: No. A week with no open day is refused ("Keep at least one day open."). Recurring orders move to the next open day (section 3.2) and open-hours timers would never run for a branch that is never open; a branch that stops working is switched off on the branch form instead.
+Decided by: Builder
+Tier: B · Affects: branches, recurring orders · Supersedes: none
+
+## DL-503 · 23 Nov 2026
+
+Question: Which holidays can be added and removed?
+Decision: A holiday is one date and a name (1 to 80 letters), one per branch per day, from today (company time) up to two years ahead. Upcoming holidays (today or later) can be removed; past holidays stay on record because timers and moved orders already counted them, and the screen lists only today onwards. A removal is written to the activity log first ("access.branch_holiday.removed", with the date and name), then the row is deleted: a holiday is a settings entry, not a business record. Adding is logged by the table's own trigger.
+Decided by: Builder
+Tier: C · Affects: branches, activity log · Supersedes: none
+
+## DL-504 · 23 Nov 2026
+
+Question: How does first entry warn about a closed day (section 3.2)?
+Decision: Under "Requested for", for the branch chosen on the form: "The branch is closed on this day (holiday name). You can still save the request." or "The branch is closed on Sundays. You can still save the request." It never blocks saving and changes nothing in the job. The page reads the closed weekdays and the holidays of the offered 14 days for the person's branches, under row level security. The call-back date of a deferred entry gets no warning (the section names only the requested date).
+Decided by: Builder
+Tier: B · Affects: first entry · Supersedes: none
+
+## DL-505 · 23 Nov 2026
+
+Question: What does this step give the later steps that depend on open days and open hours (section 3.2)?
+Decision: Three database helpers: app.branch_is_open_on(branch, day), app.branch_next_open_day(branch, day) (the first open day on or after, at most a year ahead) and app.branch_open_seconds(branch, from, to) (open time between two moments, in the company's time zone, holidays and closed days counting zero). They run as the caller under row level security, so a person learns nothing about a branch they cannot see; the later steps' server-only doors run as the database owner. Recurring orders (step 4) use the next open day. Switching the delay alerts (step 10) and the Phase 1 "cash overdue" timer to open hours is left to step 10, because the cash timer is money work (Tier C) owned by the money module and this step does not change any money read.
+Decided by: Builder
+Tier: B · Affects: recurring orders, delay alerts, cash overdue timer · Supersedes: none
+
+## DL-506 · 23 Nov 2026
+
+Question: Which review card ids does this step use?
+Decision: TC-P2M1-50 and TC-P2M1-51. The Phase 2 plan puts step 2 in milestone P2-M1 (steps 1 to 3), so the prefix is TC-P2M1 rather than the TC-P2M2 the lead suggested "unless the plan says otherwise"; numbers from 50 keep clear of step 1's cards (01 to 08) and of the leads step running alongside. Decision ids are DL-500 to DL-509 as the lead handed out (the plan's DL-220 block was not used, to avoid clashing with other numbering already on main).
+Decided by: Builder
+Tier: B · Affects: process · Supersedes: none
 
 ## DL-600 · 23 Nov 2026
 

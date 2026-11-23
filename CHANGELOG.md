@@ -9,6 +9,20 @@ Added
 - Lead import from CSV or Excel (.xlsx), up to 5,000 rows and 10 MB, sent in parts so large files with notes go through: column mapping, a preview, shared round-robin among chosen people, repeated mobiles merged, existing open leads skipped, and a file of the rows not imported with the reason.
 - Follow-up list: leads due today, win-back and other call items, and (for the desk) deferred first entries whose call-back day has come, with "Only mine".
 
+## P2 step 2 Branch hours and holidays
+
+Added
+
+- Branch page: "Opening hours" with a toggle per weekday and opening and closing times (Monday to Saturday 9 AM to 9 PM, Sunday closed by default), and "Holidays" to add and remove closed days. The Owner and the branch's manager change them; everything is in the activity log. Waiting for Tier C approval (TC-P2M1-50, DL-500 to DL-503).
+- First entry warns, without blocking, when the requested day is a closed day or a holiday (DL-504).
+- Open-day and open-time reads for recurring orders and delay alerts (TC-P2M1-51, DL-505).
+
+## P1-M8 Order uploads: largest file
+
+Added
+
+- Each upload rule has a "Largest file" the company sets (1 to 5 MB, 5 MB by default) beside "Most files on one order" (1 to 10). A photo that is too large is stopped on the screen with its size and the limit; the server and the database check both limits again (DL-409, TC-P1M8-06). Waiting for Tier C approval.
+
 ## P1-M8 Order uploads
 
 Added

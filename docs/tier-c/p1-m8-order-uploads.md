@@ -1,6 +1,6 @@
 # P1-M8 Tier C review cards: Order uploads
 
-Ibrahim's request of 23 Nov 2026: per workspace, the company can ask for a photo or file on orders and on recurring orders, optional or mandatory. Decisions: DL-400 to DL-408. Tests: 59 database tests (92_order_uploads), the shared catalogue and two-company separation gates (the new table is covered automatically), 4 unit and screen tests, real browser upload tests with 2.5 MB and 3.5 MB photos (tests/e2e/order-uploads.spec.ts) and the width, checkbox and accessibility gates on the new settings screen and the job sheets.
+Ibrahim's request of 23 Nov 2026: per workspace, the company can ask for a photo or file on orders and on recurring orders, optional or mandatory. Decisions: DL-400 to DL-409. Tests: 65 database tests (92_order_uploads), the shared catalogue and two-company separation gates (the new table is covered automatically), 4 unit and screen tests, real browser upload tests with 2.5 MB and 3.5 MB photos (tests/e2e/order-uploads.spec.ts) and the width, checkbox and accessibility gates on the new settings screen and the job sheets.
 
 ```
 TC-P1M8-01  ·  Upload rules per workspace (new table, settings screen)
@@ -59,9 +59,9 @@ What could go wrong
 How we guard against it
 - The database checks the company, the order and the person; tested with
   another company and a field person not on the order.
-- Photos (JPEG, PNG, WebP, HEIC) and, where allowed, PDF only; 5 MB at
-  most; the rule's most files; checked in the database, not only the
-  screen.
+- Photos (JPEG, PNG, WebP, HEIC) and, where allowed, PDF only; the
+  company's largest file (5 MB at most); the rule's most files; checked
+  in the database, not only the screen.
 - The last file of a needed rule cannot be removed once the order is past
   the stage (add the replacement first). A person's own database
   statement can never change an order upload.
@@ -147,6 +147,39 @@ What could go wrong
 
 Can it be undone?
 Yes. Switch the rule off in Settings, Order uploads.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P1M8-06  ·  Largest file and most files, set by the company
+Phase list item: Phase 1, item 2 (row level security and separation tests)
+Area: Compliance data (customer photos and files), settings
+
+What changes
+Ibrahim's request: each upload rule gets "Largest file", 1 to 5 MB,
+5 MB by default, which the company sets in Settings, Order uploads,
+beside "Most files on one order" (1 to 10). 5 MB is the platform
+ceiling: the private file store refuses anything larger for every
+company.
+
+What could go wrong
+- Someone sends a larger file than the company allows, or more files.
+- A company sets a limit above the platform ceiling.
+How we guard against it
+- Checked three times: on the screen before sending (the person sees
+  the file's size and the limit), on the server before a ticket is
+  asked for, and in the database when the file is recorded.
+- A file counts, and shows as added, only when storage holds it at
+  exactly the size recorded; a larger file sent with the ticket never
+  satisfies a rule. Tested.
+- The database refuses a limit above 5 MB or below 1 MB. Tested. Only
+  "Manage settings" can change it, and the change is in the activity log.
+
+Can it be undone?
+Yes. Set the limit back to 5 MB; files already added are never removed
+by a lower limit.
 
 Recommendation
 Approve.

@@ -231,6 +231,9 @@
       "photo_or_pdf": "Photos or PDF files"
     },
     "maxFiles": "Most files on one order",
+    "maxFileMb": "Largest file",
+    "maxFileMbHint": "Each photo or file can be up to this size. 5 MB is the most HomeDesk allows.",
+    "mb": "{n} MB",
     "instruction": "What to add (shown to staff)",
     "instructionHint": "For example: Photo of the signed delivery note. 2 to 120 characters.",
     "saveInstruction": "Save text"

@@ -28,6 +28,8 @@ import {
   type Person,
   type WorkspaceOption,
 } from "../model";
+import { closedReason, type BranchCalendar } from "@/modules/branch-hours/model";
+import { ClosedDayNote } from "@/modules/branch-hours/ui/BranchHoursPanel";
 import { DuplicateWarning } from "./DuplicateWarning";
 import { ErrorList } from "./ErrorList";
 
@@ -91,6 +93,8 @@ export function FirstEntryForm(props: {
   viewer: Viewer;
   submit: (input: EntryPayload) => Promise<JobsResult<Created>>;
   listPeople: (customerId: string) => Promise<Person[]>;
+  /** Closed weekdays and holidays per branch: a closed requested day warns, never blocks. */
+  calendars?: BranchCalendar[];
 }) {
   return (
     <CustomersProvider viewer={props.viewer}>
@@ -109,6 +113,7 @@ function EntryForm({
   lastDay,
   submit,
   listPeople,
+  calendars,
 }: Parameters<typeof FirstEntryForm>[0]) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
@@ -488,6 +493,13 @@ function EntryForm({
               />
             </Field>
           </div>
+          <ClosedDayNote
+            reason={closedReason(
+              calendars?.find((c) => c.branchId === branchId),
+              requestedOn,
+            )}
+            isoDate={requestedOn}
+          />
           <Toggle
             checked={deferred}
             onChange={setDeferred}
