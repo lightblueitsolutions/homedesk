@@ -8,6 +8,11 @@ import { Button, Card, Field, Input, Select, ToggleList } from "@/core/ui";
 import { trackingMessage, whatsappUrl, type DispatchOptions, type FieldErrorKey } from "../model";
 import { postField } from "./client";
 import { LiveMap } from "./LiveMap";
+import {
+  DriverLimitDialog,
+  type PaymentPanelActions,
+} from "@/modules/money/components/PaymentPanel";
+import { formatMoney, type DriverLimitInfo } from "@/modules/money/model";
 import "./field.css";
 
 /**
@@ -20,10 +25,17 @@ export function DispatchPanel({
   options,
   timeZone,
   countMap,
+  driverLimit,
 }: {
   options: DispatchOptions;
   timeZone: string;
   countMap: () => Promise<void>;
+  /** Only for the Owner and the branch's managers: the money module's "allow above the cash limit" step. */
+  driverLimit?: {
+    info: DriverLimitInfo;
+    currency: string;
+    action: PaymentPanelActions["overrideDriverLimit"];
+  } | null;
 }) {
   const router = useRouter();
   const o = options;
@@ -42,6 +54,7 @@ export function DispatchPanel({
   const [error, setError] = useState<FieldErrorKey | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  const [allowOpen, setAllowOpen] = useState(false);
 
   const tOpt = o.transport.find((x) => x.id === transport);
   const isExternal = Boolean(tOpt?.is_external);
@@ -110,6 +123,17 @@ export function DispatchPanel({
     }
   };
 
+  // A manager allows the driver here (same step as on the job sheet), then saves again.
+  const allowDriver: PaymentPanelActions["overrideDriverLimit"] = async (input) => {
+    const r = await driverLimit!.action(input);
+    if (r.ok) {
+      setError(null);
+      setNotice(t("field.dispatch.driverAllowed"));
+      router.refresh();
+    }
+    return r;
+  };
+
   const showMap = Boolean(o.location || o.destination);
 
   return (
@@ -125,7 +149,27 @@ export function DispatchPanel({
       {error ? (
         <p className="field-note field-note--error" role="alert">
           {t(`field.errors.${error}`)}
+          {error === "driver_cash_limit" && driverLimit ? (
+            <>
+              {" "}
+              <Button size="sm" variant="secondary" onClick={() => setAllowOpen(true)}>
+                {t("money.panel.allowDriver")}
+              </Button>
+            </>
+          ) : null}
         </p>
+      ) : null}
+      {allowOpen && driverLimit ? (
+        <DriverLimitDialog
+          jobId={o.job.id}
+          info={driverLimit.info}
+          money={(n) => formatMoney(n, driverLimit.currency)}
+          initialDriverId={
+            driverLimit.info.drivers.some((d) => d.id === external) ? external : undefined
+          }
+          onClose={() => setAllowOpen(false)}
+          action={allowDriver}
+        />
       ) : null}
       {notice ? (
         <p className="field-note field-note--ok" role="status">
