@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(59);
+select plan(65);
 
 \set ws_lab '''d1a00000-0000-4000-8000-000000000002'''
 \set ws_inj '''d1a00000-0000-4000-8000-000000000003'''
@@ -170,6 +170,19 @@ select is(pg_temp.up((select reception from s), 'add', jsonb_build_object('job_i
                                                                           'file_name', 'big.jpg', 'mime_type', 'image/jpeg', 'size_bytes', 6000000)),
   'file_too_big', 'a file over 5 MB is refused');
 
+-- The company's largest file (DL-409): 1 to 5 MB, checked when the file is recorded.
+select is(pg_temp.try_as(:a_owner, format($$update public.workspace_upload_rules set max_file_mb = 6
+                                           where workspace_id = %L and order_kind = 'one_off'$$, :ws_lab)),
+          '23514', 'the largest file cannot go above the 5 MB ceiling');
+select is(pg_temp.try_as(:a_owner, format($$update public.workspace_upload_rules set max_file_mb = 1
+                                           where workspace_id = %L and order_kind = 'one_off'$$, :ws_lab)),
+          'ok', 'the Owner sets the largest file to 1 MB');
+select is(pg_temp.up((select reception from s), 'add', jsonb_build_object('job_id', (select id from j), 'storage_path', pg_temp.path('jpg'),
+                                                                          'file_name', 'two.jpg', 'mime_type', 'image/jpeg', 'size_bytes', 1048577)),
+  'file_too_big', 'a file over the company''s 1 MB is refused');
+select is(pg_temp.value_as(:a_reception, format($$select (public.order_uploads(%L) ->> 'max_file_mb')$$, (select id from j))),
+  '1', 'the screens are told the largest file');
+
 create temp table p as select pg_temp.path('jpg') as one, pg_temp.path('jpg') as two, pg_temp.path('png') as three;
 select is(pg_temp.add((select reception from s), (select one from p), 'image/jpeg'), 'ok', 'the desk records a photo');
 select is((select host(l.ip_address) from public.activity_log l join public.attachments a on a.id = l.record_id
@@ -179,7 +192,14 @@ select is(pg_temp.jobs((select reception from s), 'move_job_stage',
   jsonb_build_object('job_id', (select id from j), 'stage_id', (select id from public.workspace_stages where workspace_id = :ws_lab and tag = 'ready'))),
   'upload_needed', 'a recorded file that storage does not hold does not count');
 
-insert into storage.objects (bucket_id, name) values ('attachments', (select one from p));
+-- A larger file sent with the ticket than the one recorded never counts.
+insert into storage.objects (bucket_id, name, metadata) values ('attachments', (select one from p), '{"size": 3000000}');
+select is(pg_temp.value_as(:a_reception, format($$select (public.order_uploads(%L) -> 'files' -> 0 ->> 'is_stored')$$, (select id from j))),
+  'false', 'a stored file of another size than recorded shows as not finished');
+select is(pg_temp.jobs((select reception from s), 'move_job_stage',
+  jsonb_build_object('job_id', (select id from j), 'stage_id', (select id from public.workspace_stages where workspace_id = :ws_lab and tag = 'ready'))),
+  'upload_needed', 'and does not count for the needed upload');
+update storage.objects set metadata = '{"size": 2000}' where bucket_id = 'attachments' and name = (select one from p);
 select is(pg_temp.jobs((select reception from s), 'move_job_stage',
   jsonb_build_object('job_id', (select id from j), 'stage_id', (select id from public.workspace_stages where workspace_id = :ws_lab and tag = 'ready'))),
   'ok', 'with the photo in storage the order moves to Ready');
@@ -196,7 +216,7 @@ select is(pg_temp.try_as(:a_reception, format($$update public.attachments set de
 select is(pg_temp.add((select field from s), (select two from p), 'image/jpeg'),
   'not_found', 'a field person not on the order cannot add to it');
 select is(pg_temp.add((select manager from s), (select two from p), 'image/jpeg'), 'ok', 'the branch manager adds a replacement');
-insert into storage.objects (bucket_id, name) values ('attachments', (select two from p));
+insert into storage.objects (bucket_id, name, metadata) values ('attachments', (select two from p), '{"size": 2000}');
 select is(pg_temp.add((select reception from s), (select three from p), 'image/png'),
   'upload_limit', 'no more than the rule''s most files');
 select is(pg_temp.up((select reception from s), 'remove', jsonb_build_object('attachment_id',

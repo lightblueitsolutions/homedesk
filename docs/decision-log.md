@@ -1152,6 +1152,13 @@ Decision: (1) B1: files no longer pass through the server, where Next.js caps a 
 Decided by: Independent review of PR 36; fixes from the builder
 Tier: C · Affects: files, storage, jobs · Supersedes: DL-404 (in part)
 
+## DL-409 · 23 Nov 2026
+
+Question: How are order uploads limited in size and number, and who sets the limits?
+Decision: Each upload rule (per workspace, orders and recurring orders separately) has a "Largest file" the company sets, 1 to 5 MB, 5 MB by default, next to "Most files on one order" (1 to 10, 3 by default). 5 MB is the platform ceiling because it is the private file store's own limit, which storage enforces on every upload whatever the company picks; raising it would loosen the limit for every HomeDesk file and is a separate decision for Ibrahim. Both limits are checked three times: on the screen before anything is sent (a too-large photo says its size and the largest allowed), on the server before a ticket is asked for, and in the database when the file is recorded (files still uploading count towards the most files). A file only counts, and only shows as added, when storage holds it at exactly the size recorded, so a larger file sent with the ticket can never satisfy a rule. Lowering a limit does not remove files already added. "Files per upload" is read as files per order: the screens add one file at a time.
+Decided by: Ibrahim (message of 23 Nov 2026: limit by MB per upload, set by the tenant, and limit the number of files); ceiling and checks from the builder
+Tier: C · Affects: settings, files, storage · Supersedes: the fixed 5 MB of DL-401
+
 ## DL-430 · 23 Nov 2026
 
 Question: Can a workspace be renamed, and what stays fixed? (Ibrahim could not edit a workspace name on Settings, Workspaces.)
