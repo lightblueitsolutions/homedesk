@@ -30,3 +30,23 @@ th,
 li {
   overflow-wrap: anywhere;
 }
+
+/* Map credits: underlined so the link stands out from the text around it (accessibility rule). */
+.leaflet-container .leaflet-control-attribution a {
+  text-decoration: underline;
+}
+
+/* Page headers on narrow phones (320 to 479px): the title and its buttons stack and wrap instead
+   of pushing the page sideways (Ibrahim's requirement 1; found by the Phase 1 acceptance run). */
+@media (max-width: 479px) {
+  .hd-page-head__row {
+    flex-wrap: wrap;
+  }
+  .hd-page-head__row > * {
+    min-width: 0;
+  }
+  .hd-page-head__actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+}

@@ -765,6 +765,41 @@ Decision: (1) A carried-over job's "From" date is the day it was due, not the da
 Decided by: Builder, after the independent review of PR 24
 Tier: C · Affects: Today board, daily job sheet, workspace home · Supersedes: none
 
+## DL-170 · 23 Nov 2026
+
+Question: Whose names does the job sheet show, and to whom?
+Decision: The assigned team and the person behind each stage change are named for everyone who may open the job, read through the staff directory (name and role only), like the workspace home and Today board (DL-154). Before, receptionists and field staff saw a blank "Assigned" and "System" for other people's changes. Found by the Phase 1 acceptance run (A4).
+Decided by: Builder, Phase 1 acceptance run; follows DL-154
+Tier: C · Affects: job sheet · Supersedes: none
+
+## DL-171 · 23 Nov 2026
+
+Question: How does a field person record a payment from the phone (section 8.1 "Record payment")?
+Decision: The field job screen has a "Bill and payment" button that opens the job's bill and payment panel; the database decides what that person may record (Record payments at "own" scope, DL-013, and the assigned-only rule, DL-092). A phone-first payment panel inside the field screen is a follow-up. Found by the acceptance run (A2).
+Decided by: Builder, Phase 1 acceptance run; Phase 1 section 8.1 and Ibrahim's requirement 7
+Tier: B · Affects: field job screen · Supersedes: none
+
+## DL-172 · 23 Nov 2026
+
+Question: Where does HomeDesk's server code run?
+Decision: In Vercel's Mumbai region (bom1), next to the Supabase database in Mumbai, instead of Vercel's default (Washington). Every screen makes several database calls, so this removes a round trip across the world from each, and keeps personal data in India. Free on the current plan. Found by the acceptance run (A8).
+Decided by: Builder, Phase 1 acceptance run; Build Brief stack (Supabase India, Mumbai)
+Tier: B · Affects: hosting · Supersedes: none
+
+## DL-173 · 23 Nov 2026
+
+Question: How is the Phase 1 acceptance checklist run and kept?
+Decision: As a Playwright test group "acceptance" (tests/acceptance) that runs after every gate on each pull request, plus the database gates for the lines they already prove; results in docs/acceptance/phase-1.md. Requirements found not built are kept as expected-failure tests so they turn red once built. Staff screens are also checked at 320 px there (the width gate starts at 360, DL-008 widths unchanged).
+Decided by: Builder, Playbook sections 6 and 9.2
+Tier: C · Affects: test gates · Supersedes: none
+
+## DL-174 · 23 Nov 2026
+
+Question: Does "No invoice for this job" need a reason?
+Decision: Yes, as the database already required (money is never marked "no invoice" silently); the screen now says "Reason" and marks it required instead of "Note (optional)". Found by the acceptance run (A5).
+Decided by: Builder, Phase 1 acceptance run; DL-091
+Tier: C · Affects: money screen wording · Supersedes: none
+
 ## DL-320 · 23 Nov 2026
 
 Question: Ibrahim asked that more than one person can be under the same mobile number at first entry. The Build Brief (3.6) decided "one customer per mobile number per tenant; one wallet per mobile per tenant". How do both hold?

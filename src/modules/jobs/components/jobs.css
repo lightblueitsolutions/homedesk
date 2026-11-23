@@ -383,8 +383,23 @@
 .jobs-upload,
 .jobs-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   min-width: 0;
+}
+.jobs-upload > * {
+  min-width: 0;
+}
+.jobs-upload .cust-file {
+  width: 100%;
+  min-width: 0;
+}
+.jobs-upload .hd-field__hint {
+  overflow-wrap: anywhere;
+}
+.jobs-upload .hd-btn {
+  max-width: 100%;
+  white-space: normal;
 }
 .jobs-fields {
   display: grid;
