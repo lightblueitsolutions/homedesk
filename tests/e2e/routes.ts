@@ -53,6 +53,10 @@ export const routes: RouteEntry[] = [
   { path: "/money/cash", kind: "staff", as: "staff" },
   { path: "/money/close", kind: "staff", as: "staff" },
   { path: "/field/cash", kind: "field", as: "field" },
+  { path: "/earnings/rules", kind: "staff", as: "owner" },
+  { path: "/earnings/lines", kind: "staff", as: "owner" },
+  { path: "/earnings/mine", kind: "staff", as: "staff" },
+  { path: "/field/earnings", kind: "field", as: "field" },
 ];
 
 const range = (from: number, to: number, step: number) =>

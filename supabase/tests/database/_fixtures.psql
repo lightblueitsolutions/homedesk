@@ -441,3 +441,26 @@ begin
                                                                      'reason', 'Fixture: only driver free'));
 end;
 $$;
+
+-- Earnings module: a paused tiered rule with one tier, one approved incentive line and one team
+-- share in each tenant, so every earnings table has rows in both tenants. Loaded directly (the rules
+-- are paused, so no other test's completed job makes lines from them); 88_earnings tests the real
+-- door and the calculation.
+insert into public.incentive_rules (id, tenant_id, rule_name, workspace_ids, basis, tier_measure, active_from, is_active, created_by)
+values ('d1e80000-0000-4000-8000-000000000001', :tenant_a, 'Fixture tier rule A', array['d1a00000-0000-4000-8000-000000000001']::uuid[],
+        'tiered', 'jobs_this_month', current_date - 30, false, :a_owner),
+       ('e2e80000-0000-4000-8000-000000000001', :tenant_b, 'Fixture tier rule B', array['e2a00000-0000-4000-8000-000000000001']::uuid[],
+        'tiered', 'jobs_this_month', current_date - 30, false, :b_owner);
+insert into public.incentive_rule_tiers (tenant_id, rule_id, from_value, to_value, tier_amount, sort_order, created_by) values
+  (:tenant_a, 'd1e80000-0000-4000-8000-000000000001', 1, null, 25, 1, :a_owner),
+  (:tenant_b, 'e2e80000-0000-4000-8000-000000000001', 1, null, 25, 1, :b_owner);
+insert into public.incentive_lines (tenant_id, branch_id, workspace_id, job_id, rule_id, staff_id, line_kind, amount, status,
+                                    earned_on, decided_at)
+select j.tenant_id, j.branch_id, j.workspace_id, j.id, r.id, x.staff_id, 'earning', 25, 'approved', current_date, now()
+from (values ('PD-900001', :a_field2::uuid), ('TD-000001', :b_field::uuid)) x(job_number, staff_id)
+join public.jobs j on j.job_number = x.job_number
+join public.incentive_rules r on r.tenant_id = j.tenant_id and r.rule_name like 'Fixture tier rule %';
+insert into public.incentive_job_shares (tenant_id, job_id, staff_id, share_percent, created_by)
+select j.tenant_id, j.id, x.staff_id, 100, x.by_id
+from (values ('LS-000001', :a_field2::uuid, :a_manager::uuid), ('TD-000001', :b_field::uuid, :b_owner::uuid)) x(job_number, staff_id, by_id)
+join public.jobs j on j.job_number = x.job_number;
