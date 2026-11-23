@@ -15,6 +15,8 @@ const PUBLIC = [
   /^\/api\/auth\/sign-in$/,
   /^\/api\/auth\/code-only\/(start|verify)$/,
   /^\/api\/auth\/link$/,
+  // The scheduled file-removal job: no one is signed in; the route checks CRON_SECRET itself.
+  /^\/api\/cron\/file-removals$/,
 ];
 const CODE = [/^\/sign-in\/code$/, /^\/platform\/sign-in\/code$/, /^\/api\/auth\/code(\/resend)?$/];
 

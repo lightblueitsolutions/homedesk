@@ -1,0 +1,228 @@
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { CustomersProvider, sampleViewer } from "./components/CustomersProvider";
+import { CustomerDirectory } from "./components/CustomerDirectory";
+import { Customer360 } from "./components/Customer360";
+import { createMemoryCustomersRepository, sampleCustomersStore } from "./data/memory";
+import type { Viewer } from "./types";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => "/customers",
+}));
+
+const kind = ["check", "box"].join("");
+const C1 = "c0000000-0000-4000-8000-000000000001";
+
+const receptionist: Viewer = {
+  ...sampleViewer,
+  staffId: "s0000000-0000-4000-8000-000000000003",
+  isOwner: false,
+  permissions: {
+    ...sampleViewer.permissions,
+    removeFlag: false,
+    changeMobile: false,
+    merge: false,
+    anonymise: false,
+    import: false,
+    manageSettings: false,
+  },
+  label: { singular: "Patient", plural: "Patients" },
+};
+
+function wrap(ui: React.ReactNode, viewer: Viewer = sampleViewer) {
+  const store = sampleCustomersStore();
+  const repo = createMemoryCustomersRepository(store);
+  return {
+    store,
+    ...render(
+      <CustomersProvider repository={repo} viewer={viewer}>
+        {ui}
+      </CustomersProvider>,
+    ),
+  };
+}
+
+describe("customer screens", () => {
+  it("use the signed-in person's own session through /api/customers, never sample data", async () => {
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ rows: [] }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      render(
+        <CustomersProvider viewer={sampleViewer}>
+          <CustomerDirectory />
+        </CustomersProvider>,
+      );
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(3));
+      const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>;
+      expect(calls.every(([url]) => url === "/api/customers")).toBe(true);
+      expect(calls.map(([, init]) => JSON.parse(String(init.body)).op)).toContain("find");
+      expect(screen.queryByText("Anita")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("after removing details, files still waiting in storage stay visible with Try again (B1)", async () => {
+    const store = sampleCustomersStore();
+    store.storageDown = true;
+    const repo = createMemoryCustomersRepository(store);
+    const photo = new File(["x"], "Anita prescription.jpg", { type: "image/jpeg" });
+    await repo.addPhoto(C1, photo);
+    await repo.anonymise(C1, "Asked to be forgotten", "REMOVE");
+    render(
+      <CustomersProvider repository={repo} viewer={sampleViewer}>
+        <Customer360 id={C1} />
+      </CustomersProvider>,
+    );
+    expect(
+      await screen.findByText(
+        /Personal details removed\. 1 stored file\(s\) are still being deleted/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Storage did not answer/)).toBeTruthy();
+    store.storageDown = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again now" }));
+    await waitFor(() => expect(screen.queryByText(/still being deleted/)).toBeNull());
+  });
+
+  it("directory: uses the tenant's label, searches by mobile, and has no tick-boxes", async () => {
+    const { container } = wrap(<CustomerDirectory />, receptionist);
+    expect(screen.getAllByText("Patients").length).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(screen.getAllByText("Sample Customer One").length).toBeGreaterThan(0),
+    );
+    fireEvent.change(screen.getAllByLabelText("Search")[0]!, { target: { value: "98111 00002" } });
+    await waitFor(() => expect(screen.queryAllByText("Sample Customer One").length).toBe(0));
+    expect(screen.getAllByText("Sample Customer Two").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll(`input[type=${kind}], [role=${kind}]`).length).toBe(0);
+    // A receptionist has no Import button.
+    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
+  });
+
+  it("quick create: a known mobile shows the existing customer instead of a duplicate form", async () => {
+    wrap(<CustomerDirectory />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add customer" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/^Mobile/), {
+      target: { value: "+91 98111 00001" },
+    });
+    await waitFor(() =>
+      expect(within(dialog).getByText("This customer already exists")).toBeTruthy(),
+    );
+    expect(within(dialog).getByText("VIP")).toBeTruthy();
+    expect(within(dialog).queryByLabelText(/^Name/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Open customer" }));
+    expect(push).toHaveBeenCalledWith(`/customers/${C1}`);
+  });
+
+  it("quick create: a new mobile adds the customer with its address", async () => {
+    const { store } = wrap(<CustomerDirectory />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add customer" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/^Mobile/), { target: { value: "9000011111" } });
+    await waitFor(() => expect(within(dialog).getByLabelText(/^Name/)).toBeTruthy());
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: "New Person" } });
+    fireEvent.change(within(dialog).getByLabelText(/^Address\*?$/), {
+      target: { value: "3 New Road" },
+    });
+    fireEvent.change(within(dialog).getByLabelText(/^Pin code/), { target: { value: "682016" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add customer" }));
+    await waitFor(() => expect(store.customers.some((c) => c.name === "New Person")).toBe(true));
+    const added = store.customers.find((c) => c.name === "New Person")!;
+    expect(added.mobile).toBe("9000011111");
+    expect(store.addresses.find((a) => a.customer_id === added.id)?.location_source).toBe(
+      "pincode_centre",
+    );
+  });
+
+  it("customer 360: a receptionist can add a flag but sees no remove, merge or remove-details actions", async () => {
+    wrap(<Customer360 id={C1} />, receptionist);
+    await screen.findByRole("heading", { name: "Sample Customer One" });
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Merge" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove personal details" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change mobile" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add flag" })).toBeTruthy();
+  });
+
+  it("customer 360: the Owner removes a flag only with a reason", async () => {
+    const { store } = wrap(<Customer360 id={C1} />);
+    await screen.findByRole("heading", { name: "Sample Customer One" });
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    const dialog = screen.getByRole("dialog");
+    const confirm = within(dialog).getByRole("button", { name: "Remove flag" });
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), {
+      target: { value: "No longer true" },
+    });
+    fireEvent.click(confirm);
+    await waitFor(() =>
+      expect(store.flags.find((f) => f.customer_id === C1)?.removed_at).toBeTruthy(),
+    );
+  });
+
+  it("customer 360: removing personal details needs the word REMOVE", async () => {
+    const { store } = wrap(<Customer360 id={C1} />);
+    await screen.findByRole("heading", { name: "Sample Customer One" });
+    fireEvent.click(screen.getByRole("button", { name: "Remove personal details" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), {
+      target: { value: "Asked to be forgotten" },
+    });
+    const go = within(dialog).getByRole("button", { name: "Remove for good" }) as HTMLButtonElement;
+    fireEvent.change(within(dialog).getByLabelText(/^Type REMOVE/), {
+      target: { value: "remove" },
+    });
+    expect(go.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/^Type REMOVE/), {
+      target: { value: "REMOVE" },
+    });
+    fireEvent.click(go);
+    await waitFor(() =>
+      expect(store.customers.find((c) => c.id === C1)?.status).toBe("anonymised"),
+    );
+    expect(store.customers.find((c) => c.id === C1)?.name).toBe("Removed Customer");
+    expect(store.addresses.find((a) => a.customer_id === C1)?.address_text).toBe("Removed");
+  });
+});
+
+describe("memory sample follows the database rules", () => {
+  it("merge moves everything and the old number finds the kept record", async () => {
+    const store = sampleCustomersStore();
+    const repo = createMemoryCustomersRepository(store);
+    const C2 = "c0000000-0000-4000-8000-000000000002";
+    await repo.merge(C1, C2, "Same person");
+    expect(store.customers.find((c) => c.id === C2)?.status).toBe("merged");
+    expect(store.addresses.filter((a) => a.customer_id === C1 && a.is_default)).toHaveLength(1);
+    expect((await repo.byMobile("9811100002"))?.id).toBe(C1);
+    await expect(repo.update(C2, { name: "x" })).rejects.toThrow();
+  });
+  it("import: preview saves nothing; existing mobiles are never overwritten", async () => {
+    const store = sampleCustomersStore();
+    const repo = createMemoryCustomersRepository(store);
+    const rows = [
+      { line: 2, mobile: "9811100001", name: "Other Name", alternate_phone: "9811155555" },
+      {
+        line: 3,
+        mobile: "9700000001",
+        name: "Fresh",
+        address: "1 Road",
+        pin_code: "682016",
+        flags: "vip",
+      },
+      { line: 4, mobile: "12", name: "Bad" },
+    ];
+    const preview = await repo.importRows(rows, true);
+    expect([preview.new, preview.updated, preview.errors.length]).toEqual([1, 1, 1]);
+    expect(store.customers).toHaveLength(3);
+    await repo.importRows(rows, false);
+    expect(store.customers).toHaveLength(4);
+    expect(store.customers.find((c) => c.id === C1)?.name).toBe("Sample Customer One");
+    expect(store.customers.find((c) => c.id === C1)?.alternate_phone).toBe("9811155555");
+  });
+});

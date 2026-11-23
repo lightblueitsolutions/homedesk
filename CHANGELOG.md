@@ -7,6 +7,23 @@ Added
 - Settings screens: workspaces (with the Pending leads and Verification switches), stages (any number between New and Completed), custom fields, Quick Entry buttons, transport options, vehicles, external drivers and message templates. No tick-boxes, no sideways scroll at any checked width. Waiting for Tier C approval (TC-P1M2-11 to 13). The screens now work on the real database as the signed-in person.
 - Database: default stages and messages for new workspaces, default transport options for new companies, 56 more database tests, including fixes from the independent review.
 
+## P1-M2 Customers (in progress)
+
+Added
+
+- Customer records for every company: customers, addresses, notes, flags, photos, and India pin code centres for map positions. One customer per mobile number per company; numbers are cleaned the same way everywhere. Waiting for Tier C approval (TC-P1M2-05 to 11).
+- Screens: customer directory with search and filters, customer page (profile, addresses, notes, photos), quick create with live mobile lookup, flag list, CSV import with a dry run, and a global search page.
+- Merge, change mobile and remove personal details, each with a reason, a permission and a log entry. Personal details never enter the activity log.
+- Database checks: 162 customer tests, including two-company separation of every table and of stored files.
+
+Fixed (independent review)
+
+- Removing a customer's details now really deletes their stored files: the deletions are queued in the same step, confirmed only when storage no longer has the file, shown with "Try again" if not, and retried every night. Stored files never carry the original file name.
+- Phone numbers follow the company's country rule in the database; map links only from Google Maps, with coordinates read from the link; pin code kept out of the activity log; uploads only for the uploader's own file record of an active customer; no hint about another company's customers in any error; spreadsheet formulas neutralised in CSV files.
+- Merge leaves money rows untouched and counts them for the kept customer through the "merged into" link.
+- The customer screens now run on the real database as the signed-in person, and the menu shows the company's own word for customers.
+- Re-review follow-ups: the database tells the server from a signed-in person by its database role, not the token; a file that arrives after removal through an older upload link is found and deleted by the nightly job; map links only from listed Google domains; removing details no longer shows an error when file deletion fails afterwards; CRON_SECRET and the exposed-schemas setting are on the before-the-pilot settings list.
+
 ## P1-M1 Foundation (in progress)
 
 Added

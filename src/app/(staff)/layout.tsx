@@ -1,15 +1,28 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/core/shell/AppShell";
 import { requireStaff } from "@/core/auth/access";
+import { userClient } from "@/core/auth/supabase";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
+import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
 
 export const dynamic = "force-dynamic";
 
 export default async function StaffLayout({ children }: { children: ReactNode }) {
   const me = await requireStaff();
+  // The menu uses the company's own customer word ("Patients" for a clinic).
+  const supabase = await userClient();
+  const { data } = await supabase
+    .from("tenant_settings")
+    .select("customer_label_singular, customer_label_plural")
+    .eq("tenant_id", me.tenantId)
+    .maybeSingle();
+  const label = data
+    ? { singular: data.customer_label_singular, plural: data.customer_label_plural }
+    : sampleCustomerLabel;
   return (
     <AppShell
+      labelVars={customerLabelVars(label)}
       account={
         <>
           <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />

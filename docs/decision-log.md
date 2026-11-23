@@ -254,6 +254,121 @@ Decision: (1) The name Verification is reserved for the Verification stage; an o
 Decided by: Builder convention, from the PR 6 review
 Tier: C · Affects: workspace_stages, workspace_custom_fields, quick_entry_buttons, vehicles, external_drivers · Supersedes: parts of DL-040, DL-042
 
+## DL-050 · 22 Nov 2026
+
+Question: Do customers belong to a branch or to the whole company?
+Decision: To the whole company. There is one customer per mobile number per company (Build Brief 3.6), so a receptionist at any branch finds the existing customer instead of making a duplicate. The same mobile may exist in two companies; they never see each other. A preferred branch is kept as a field, not as a wall. Who sees customers follows "View customers": full sees all; own sees only the customers of their own jobs.
+Decided by: Builder convention (Build Brief 3.6; Phase 1 section 4.6)
+Tier: C · Affects: customers, search, first entry · Supersedes: none
+
+## DL-051 · 22 Nov 2026
+
+Question: What does "merge customers" do?
+Decision: The person picks the record to keep and the duplicate, sees a preview of what moves, and gives a reason. Every record that points at the duplicate (addresses, notes, flags, photos, and any later table that links to a customer, found automatically) moves to the kept record. The duplicate is never deleted: it is marked "merged" with a pointer to the kept record, so an old link or a search by its mobile still lands on the right customer. Repeated flags are closed, the duplicate's default address stops being default, an earlier chain of merges is flattened, and the action is logged. Needs "Merge customers". It cannot be undone from the screen.
+Decided by: Builder convention (Phase 1 section 5.2; Playbook 7 Tier C)
+Tier: C · Affects: customers and every table that links to a customer · Supersedes: none
+
+## DL-052 · 22 Nov 2026
+
+Question: What customer details may the activity log hold?
+Decision: None of the personal ones. Name, mobile, other phone, date of birth, address text, map link, landmark, pin code, coordinates, note text, file names and stored file paths are written as [hidden]: the log shows that a field changed, not what it said. A mobile change logs both numbers masked (last four digits only). This keeps the log useful for "who changed what" while anonymising a customer really removes their details. Free-text reasons (delete, remove, merge, removal of details) are logged as written, so the screens ask for a reason without personal details. Updated 22 Nov 2026 after the independent review: pin code added (S5).
+Decided by: Builder convention (Playbook 10.1; compliance data)
+Tier: C · Affects: activity log, customers · Supersedes: none
+
+## DL-053 · 22 Nov 2026
+
+Question: What does "anonymise customer" remove?
+Decision: The person types REMOVE and gives a reason; it needs "Anonymise customer". The customer row stays (so jobs and money keep their history) but the name becomes "Removed" plus the company's customer label, and mobile, other phone and date of birth are emptied. Addresses, notes and photo records of that customer and of every record merged into it are erased in place (text emptied, marked erased). Stored files are named by a random id only, never by the original file name. In the same database change, every stored file (recycled ones too) is queued for removal. HomeDesk's server then deletes the files at once, and the database marks each one removed only when storage no longer holds it. Anything not yet gone stays on the customer page with its last error and a "Try again" button, and a nightly job tries again; after 5 tries it shows as failed. Jobs and money rows are not touched. It cannot be undone. Updated 22 Nov 2026 after the independent review (B1).
+Re-review (R2, R5): an upload link handed out before the removal can still deliver a file later; the nightly job first reopens any removed entry whose file is back in storage (public.reopen_late_file_removals, last 7 days) and deletes it again. Removing the details is never reported as an error because file deletion failed afterwards; the customer page says "Personal details removed. N stored file(s) are still being deleted".
+Decided by: Builder convention (Phase 1 section 5.2; Playbook 7 Tier C)
+Tier: C · Affects: customers, addresses, notes, photos, storage · Supersedes: none
+
+## DL-054 · 22 Nov 2026
+
+Question: Who can edit and delete customer notes and photos?
+Decision: Anyone who can see the customer adds notes, flags and photos. The author edits a note within 24 hours. The author within 24 hours, or the Owner at any time, deletes a note or photo, with a reason. Deleting is a soft delete (kept for the recycle bin, assumption 01-10). Removing a flag needs "Remove customer flags" and a reason.
+Decided by: Builder convention (Phase 1 section 5.2)
+Tier: B · Affects: notes, photos, flags · Supersedes: none
+
+## DL-055 · 22 Nov 2026
+
+Question: How does "own customers only" work before jobs exist?
+Decision: A database helper lists the customers of the user's own jobs. Until the jobs module replaces it, it returns an empty list, so a user with "View customers: own" sees no customers. That is the safe side; the jobs module fills it in.
+Decided by: Builder convention (module order, Playbook 3.1)
+Tier: C · Affects: customers, jobs · Supersedes: none
+
+## DL-056 · 22 Nov 2026
+
+Question: How does the customer CSV import work?
+Decision: Needs "Import customers". At most 5,000 rows per file. The person maps columns, sees a dry run (new, updated, errors per row) and then imports. Mobiles are cleaned the same way as on screen. A row whose mobile already exists only fills empty fields and adds missing flags; it never overwrites. Bad rows are skipped and can be downloaded as a CSV with the reason. One log entry records the counts.
+Decided by: Builder convention (Phase 1 section 5.2)
+Tier: C · Affects: customers · Supersedes: none
+
+## DL-057 · 22 Nov 2026
+
+Question: Who maintains the list of customer flags?
+Decision: People with "Manage settings", on Customers > Flags. Each flag has a name and a colour tone. Flags are switched off, never deleted.
+Decided by: Builder convention
+Tier: A · Affects: customer flags · Supersedes: none
+
+## DL-058 · 22 Nov 2026
+
+Question: Where does an address get its map position when no map link is given?
+Decision: From a shared table of pin code centres (India), readable by every signed-in user and written only by the server. A map link always wins over the pin code centre; the address records which one was used. The full pin code list is loaded by a script, not by the seed.
+Decided by: Builder convention
+Tier: B · Affects: addresses, routes · Supersedes: none
+
+## DL-059 · 22 Nov 2026
+
+Question: When does the first-entry form look up a mobile?
+Decision: As soon as the number is complete (10 digits after removing spaces, +91 and a leading 0). If the number exists, the form shows that customer with flags and addresses and offers "Use this customer"; it never makes a second record. A number that was merged away finds the kept record.
+Decided by: Builder convention (Ibrahim's UX requirement 2)
+Tier: B · Affects: first entry, quick create · Supersedes: none
+
+## DL-060 · 22 Nov 2026
+
+Question: How are short Google Maps links (maps.app.goo.gl) read?
+Decision: On HomeDesk's server only, when an address is saved: the server follows the redirect between Google Maps hosts only, without reading any page, and saves the full link. The database reads the coordinates from the link itself and never takes coordinates sent by anyone. A short link the server cannot read is refused with a clear message ("open it in Google Maps and paste the full link"). Map links on any other host are refused, on screen and in the database. Updated 22 Nov 2026 after the independent review (S4).
+Re-review (R3): hosts are listed one by one, not any google.<letters>: google.com, google.co.in, the Gulf and nearby country domains (ae, com.sa, com.qa, com.om, com.kw, com.bh, co.uk, com.au, ca, com.sg, com.my, lk, com.pk, com.bd, com.np), maps.google on the same domains, maps.app.goo.gl and goo.gl/maps. The same list is in app.is_map_link and lib/mapLink.ts. Adding a country is a one-line change in both.
+Decided by: Builder convention (Playbook 10)
+Tier: B · Affects: addresses · Supersedes: none
+
+## DL-061 · 22 Nov 2026
+
+Question: Is the full India pin code list loaded now?
+Decision: No, deferred. The seed carries a few demo pin codes; an address whose pin code has no centre simply gets no map position until it has a map link. The loader script (Tier B) is written when routes and maps need it. Short map links: first handed to the field and tracking module (T7); after the independent review (S4) the customers route expands them itself when an address is saved (DL-060), so T7 only reuses that.
+Decided by: The lead (22 Nov 2026)
+Tier: B · Affects: addresses, routes · Supersedes: none
+
+## DL-062 · 22 Nov 2026
+
+Question: How does the menu use the tenant's customer word, and where does the top bar search go?
+Decision: The app shell takes label values from the staff layout and fills them into menu labels, so the customers group reads "Patients" for a clinic. Until sign-in supplies tenant settings, the neutral sample word is used. The top bar search box opens /search?q= (at most 100 characters).
+Decided by: The lead (22 Nov 2026)
+Tier: A · Affects: app shell, search · Supersedes: none
+
+## DL-063 · 22 Nov 2026
+
+Question: What happens to payments and other money rows when two customers are merged?
+Decision: They stay exactly as written. Money rows are append-only (Playbook 11.2 item 5), so a merge never changes them: they keep naming the record they were written for. Every other linked record (addresses, notes, flags, photos, jobs) moves to the kept record. Screens and totals for a customer follow the "merged into" link with app.customer_family_ids (the customer plus every record merged into it), so the kept customer's money history and totals are complete. The merge preview lists the money rows that stay linked. Any table carrying the core append-only guard is treated this way automatically.
+Re-review (R1): "this is the server" in the customer functions is decided by the database role in force (app.invoker_is_untrusted: the session's role setting, else session_user), never by the sign-in token's role claim.
+Decided by: The lead (22 Nov 2026), from the independent review (S2)
+Tier: C · Affects: merge, money module (T8), Customer 360 history · Supersedes: the "payments move" line of Phase 1 section 6.4
+
+## DL-064 · 22 Nov 2026
+
+Question: Which phone numbers does the database accept?
+Decision: The rule follows the company's phone country code (tenant setting). India (+91, the default): exactly 10 digits starting with 6, 7, 8 or 9. Other countries, until their own rule is added: 6 to 15 digits. Checked by the database for the mobile and the other phone on every way in (screens, import, direct calls), by the import, and on screen. A duplicate mobile gets a plain message without the number.
+Decided by: The lead (22 Nov 2026), from the independent review (S3, N3)
+Tier: C · Affects: customers, import · Supersedes: none
+
+## DL-065 · 22 Nov 2026
+
+Question: How do the customer screens reach the database, and how are photos uploaded?
+Decision: Through /api/customers, which checks the person's permission for the screen and then acts as the signed-in person, so row level security and the database rules check everything again (as the settings screens do). Photos: the server adds the file record first (random stored name), then gives the browser a one-time link to upload that one file straight to storage; the storage rule accepts an upload only for the uploader's own file record of an active customer. If the upload fails the record goes to the recycle bin. Spreadsheet cells that would run as formulas are prefixed with an apostrophe in every CSV HomeDesk writes.
+Decided by: The lead (22 Nov 2026), from the independent review (S6, S7, wiring)
+Tier: C · Affects: customer screens, storage, CSV files · Supersedes: none
+
 ## DL-030 · 22 Nov 2026
 
 Question: How do we stop passwords being guessed straight against Supabase Auth, around HomeDesk's 5-try lock and address limit (review of PR 5, B2)?
