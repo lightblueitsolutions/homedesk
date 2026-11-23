@@ -55,7 +55,11 @@ insert into expected_matrix values
   ('insights.view_reports',            'Y----'),
   ('insights.view_money_reports',      'Y-Y--'),
   ('insights.export_data',             '-----'),
-  ('insights.reconciliation_upload',   'Y-Y--');
+  ('insights.reconciliation_upload',   'Y-Y--'),
+  -- Dashboard (DL-350): no built-in role gets these keys; the Owner has them and gives them to a
+  -- custom role. Branch managers see their own branches' dashboard by being managers, not by key.
+  ('insights.view_dashboard',   '-----'),
+  ('insights.compare_branches', '-----');
 
 create temp table role_users (role_label text, col int, user_id uuid);
 insert into role_users values

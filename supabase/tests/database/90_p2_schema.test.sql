@@ -119,7 +119,8 @@ select is((select row(driver_delivery_weight_percent, driver_review_weight_perce
   '(50,50,f)', 'a new company gets driver weights 50/50 and the public leaderboard off');
 select ok((select count(*) from public.role_permissions rp join public.roles r on r.id = rp.role_id
            where r.tenant_id = 'f3000000-0000-4000-8000-000000000000' and r.base_key = 'owner'
-             and rp.permission_key like 'insights.%') = 4,
+             and rp.permission_key in ('insights.view_reports', 'insights.view_money_reports',
+                                       'insights.export_data', 'insights.reconciliation_upload')) = 4,
   'a new company''s Owner role shows the Phase 2 keys');
 
 select is((select row(is_pay_later_on, pay_later_default_limit_amount, recurring_max_months, win_back_lapse_days,
