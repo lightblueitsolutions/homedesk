@@ -8,6 +8,7 @@ import fieldRegistry from "./field/registry";
 import insightsRegistry from "./insights/registry";
 import jobsRegistry from "./jobs/registry";
 import leadsRegistry from "./leads/registry";
+import locateRegistry from "./locate/registry";
 import messagingRegistry from "./messaging/registry";
 import moneyRegistry from "./money/registry";
 import paymentModesRegistry from "./payment-modes/registry";
@@ -16,4 +17,4 @@ import shellRegistry from "./shell/registry";
 import todayRegistry from "./today/registry";
 import type { ModuleRegistry } from "@/core/nav/types";
 
-export const moduleRegistries: ModuleRegistry[] = [accessRegistry, customersRegistry, delayAlertsRegistry, driverPayRegistry, earningsRegistry, fieldRegistry, insightsRegistry, jobsRegistry, leadsRegistry, messagingRegistry, moneyRegistry, paymentModesRegistry, settingsRegistry, shellRegistry, todayRegistry];
+export const moduleRegistries: ModuleRegistry[] = [accessRegistry, customersRegistry, delayAlertsRegistry, driverPayRegistry, earningsRegistry, fieldRegistry, insightsRegistry, jobsRegistry, leadsRegistry, locateRegistry, messagingRegistry, moneyRegistry, paymentModesRegistry, settingsRegistry, shellRegistry, todayRegistry];

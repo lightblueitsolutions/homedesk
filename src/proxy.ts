@@ -25,6 +25,9 @@ const PUBLIC = [
   /^\/r\/[A-Za-z0-9_-]{20,64}$/,
   /^\/api\/rate\/[A-Za-z0-9_-]{20,64}$/,
   /^\/api\/cron\/push$/,
+  // Customer location by link (DL-1201): the customer's page and its save (a random code, no sign-in).
+  /^\/l\/[A-Za-z0-9_-]{40,64}$/,
+  /^\/api\/l\/[A-Za-z0-9_-]{40,64}$/,
   /^\/sw\.js$/,
 ];
 const CODE = [/^\/sign-in\/code$/, /^\/platform\/sign-in\/code$/, /^\/api\/auth\/code(\/resend)?$/];
