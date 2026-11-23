@@ -181,4 +181,6 @@ export interface UploadRule {
   required_before_stage_id: string | null;
   instruction: string | null;
   max_files: number;
+  /** Largest file in MB (1 to 5, the platform ceiling). */
+  max_file_mb: number;
 }

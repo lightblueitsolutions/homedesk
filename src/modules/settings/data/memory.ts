@@ -93,6 +93,13 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
         )
           fail("Choose a stage after New.");
       }
+      if (table === "workspace_upload_rules") {
+        // Like the database's checks (DL-409): 1 to 10 files, 1 to 5 MB a file.
+        const n = (v: unknown, lo: number, hi: number) =>
+          v === undefined || (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi);
+        if (!n(patch.max_files, 1, 10)) fail("Choose 1 to 10 files.");
+        if (!n(patch.max_file_mb, 1, 5)) fail("Choose 1 to 5 MB.");
+      }
       Object.assign(row, patch);
       return { ...row } as R;
     },
@@ -117,6 +124,7 @@ function uploadRulesFor(workspaceId: string): Row[] {
     required_before_stage_id: null,
     instruction: null,
     max_files: 3,
+    max_file_mb: 5,
   }));
 }
 

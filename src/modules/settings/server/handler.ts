@@ -92,6 +92,7 @@ export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonl
     "required_before_stage_id",
     "instruction",
     "max_files",
+    "max_file_mb",
   ],
 };
 
