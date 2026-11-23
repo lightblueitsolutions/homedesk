@@ -127,14 +127,12 @@ export function JobSheetScreen({
             </span>
           }
           actions={
-            <span className="jobs-actions">
-              <Link
-                className="jobs-link-button jobs-link-button--quiet"
-                href={`/jobs?w=${job.workspace_id}`}
-              >
-                {t("jobs.sheet.backToBoard")}
-              </Link>
-            </span>
+            <Link
+              className="jobs-link-button jobs-link-button--quiet"
+              href={`/jobs?w=${job.workspace_id}`}
+            >
+              {t("jobs.sheet.backToBoard")}
+            </Link>
           }
         />
 
