@@ -437,3 +437,17 @@ Question: Where the workspace home differs from the Phase 1 text, which wins?
 Decision: Ibrahim's one-screen home (requirement 3) wins, and these differences are recorded: (1) a deferred entry shows in the New column at once with a "Deferred" badge and its call-back date, instead of appearing only on its call-back date (section 7.2); (2) a pending lead card shows one large "waiting" timer, because for a lead the time since first entry and the time since the last change are the same moment (requirement 4); both timers show once it is confirmed; (3) on a trip where one workspace uses pending leads and the other does not, each job is confirmed or auto-cancelled on its own; the trip only links them. Also: a job holds no copied customer details, but its free text (what is needed, time window, offer made, reasons) may hold whatever staff type; customer anonymise does not clear job text (a later anonymise rule may).
 Decided by: Ibrahim (requirement 3, 4); recorded by the builder from the PR 9 review (N4, N5, N6, N9)
 Tier: B · Affects: workspace home, jobs · Supersedes: none
+
+## DL-101 · 23 Nov 2026
+
+Question: What goes into the hosted sandbox database, and how was the DEMO sign-in made?
+Decision: Only Demo Healthcare rows, run by hand from the seed files after each module's migrations applied (docs/hosted-sandbox.md). The separation test company is never seeded there. The DEMO sign-in was made by the provisioning route of DL-030 (bcrypt hash, Supabase Auth user with a random password and hidden address); its password is in no file, log or commit, and must be changed before any real company.
+Decided by: Merge thread, under Ibrahim's order of 23 Nov 2026 02:39 IST (chat message cmsg_018iPxArNKZrka8CPzWioQG1MLChfDbBy4ZvVmaCf8Pnpu)
+Tier: B · Affects: hosted sandbox database · Supersedes: none
+
+## DL-102 · 23 Nov 2026
+
+Question: What do the Supabase advisors report on the hosted sandbox after jobs, and what is done about it?
+Decision: (1) "RLS on, no policy" on `app.request_secrets` and the `app_auth` tables: intended, only server-side code reads them. (2) Signed-in users can call 16 security definer functions: intended, each checks the person's permission inside (customers, payment modes, session and directory reads). (3) `public.rls_auto_enable()` is callable by anyone: it is Supabase's own event-trigger function for the "RLS on by default" setting; its only action is to switch row level security ON for tables created in the same command, and called directly it does nothing (checked as `anon` on 23 Nov 2026), so it cannot weaken anything; revoking it needs a Tier C migration, left for Ibrahim (docs/pre-pilot-checklist.md). (4) Leaked password protection off: HomeDesk checks passwords itself (DL-030). (5) Performance: only "unused index" notes on an empty database, and the Auth connection setting.
+Decided by: Merge thread (23 Nov 2026)
+Tier: B · Affects: hosted database, pre-pilot checklist · Supersedes: none
