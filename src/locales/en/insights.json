@@ -1,0 +1,102 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "access": "Dashboard access"
+  },
+  "permissions": {
+    "view_dashboard": "View dashboard",
+    "compare_branches": "Compare all locations"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "breadcrumb": "Workspace",
+    "updatedAt": "Updated {time}",
+    "refresh": "Reload",
+    "refreshing": "Reloading",
+    "failed": "The dashboard could not be loaded. Try Reload.",
+    "nothing": "You do not have dashboard access. The Owner can give it on the Dashboard access screen.",
+    "location": "Location",
+    "allLocations": "All locations",
+    "day": "Day",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "previousDay": "Day before",
+    "nextDay": "Day after",
+    "chooseDay": "Choose a day",
+    "showing": "Showing {day}",
+    "comparedWith": "Compared with {day}",
+    "revenue": "Revenue",
+    "revenueHint": "Recorded sales of the orders completed that day, corrections included",
+    "orders": "Orders",
+    "ordersHint": "New orders entered that day",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "cancelledLine": "{count} cancelled",
+    "ordersCount": "Orders: {count}",
+    "completedCount": "Completed: {count}",
+    "vsBefore": "{change} vs day before",
+    "vsBeforeNoPercent": "{change} vs day before (nothing the day before)",
+    "same": "Same as day before",
+    "byWorkspace": "Revenue by workspace",
+    "byWorkspaceAll": "Revenue by workspace, all {type} locations",
+    "byBranch": "Revenue by location",
+    "byBranchType": "{type} locations",
+    "typeTotal": "All {type} locations",
+    "open": "Open",
+    "noFigures": "Nothing recorded on this day.",
+    "services": "Services of the day",
+    "servicesHint": "Due, entered, completed or cancelled on this day. Customer details are not shown here.",
+    "noServices": "No services on this day.",
+    "servicesCut": "Only the first 500 services are listed.",
+    "status": {
+      "open": "Open",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "window": "Time: {window}",
+    "notCompleted": "Not completed"
+  },
+  "access": {
+    "title": "Dashboard access",
+    "breadcrumb": "Settings",
+    "intro": "Choose who may see the dashboard. The dashboard shows figures only: it never lets anyone change an order, money or a customer.",
+    "ownerLine": "The Owner always sees the dashboard for every location, with comparison.",
+    "managerLine": "Branch managers see the dashboard of the branches they manage. They see them side by side only when you switch on \"Managers who may see branch comparisons\" on the branch screen.",
+    "builtInFixed": "Built-in role: fixed",
+    "staffCount": "{count} people",
+    "viewOnly": "View only",
+    "customRoles": "Custom roles",
+    "builtInRoles": "Built-in roles",
+    "noCustom": "No custom role yet. Create a view-only dashboard role below.",
+    "keys": {
+      "view_dashboard": "View dashboard",
+      "view_dashboardHint": "Sees the dashboard of the locations this person works in",
+      "compare_branches": "Compare all locations",
+      "compare_branchesHint": "Sees the all-locations view with every location side by side",
+      "all_branches": "Every location",
+      "all_branchesHint": "Sees every location, not only the ones the person works in. This applies to every screen the role can open."
+    },
+    "create": {
+      "title": "New view-only dashboard role",
+      "hint": "A role that can only look at the dashboard. Then give it to a person on their staff page.",
+      "name": "Role name",
+      "namePlaceholder": "For example: Senior viewer",
+      "compare": "Compare all locations",
+      "allBranches": "Every location",
+      "submit": "Create role",
+      "created": "Role created. Give it to a person on the Staff screen."
+    },
+    "staffLink": "Open the Staff screen",
+    "saved": "Saved",
+    "errors": {
+      "not_allowed": "Only the Owner can change dashboard access.",
+      "not_found": "That role no longer exists. Reload the page.",
+      "built_in_role": "Built-in roles cannot be changed. Copy the role instead.",
+      "name_invalid": "The role name needs 2 to 60 characters.",
+      "name_taken": "A role with this name already exists.",
+      "value_invalid": "Something in the request was not valid. Reload the page and try again.",
+      "not_signed_in": "Your sign-in has ended. Sign in again.",
+      "failed": "That did not work. Try again."
+    }
+  }
+}

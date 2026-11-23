@@ -1032,3 +1032,52 @@ Question: What is the pending lead's main button called?
 Decision: "Accept order" (Ibrahim's word), on the workspace home and the job sheet. It does what "Confirm order" did: the lead moves to the first stage.
 Decided by: Ibrahim (23 Nov message)
 Tier: A · Affects: workspace home, job sheet · Supersedes: none
+
+## DL-350 · 23 Nov 2026
+
+Question: Who sees the dashboard Ibrahim asked for on 23 Nov 2026, and how does a company make it configurable?
+Decision: Two new permission keys, "View dashboard" (insights.view_dashboard) and "Compare all locations" (insights.compare_branches). The Owner always sees every location with comparison. A person whose role has "View dashboard" sees the locations they can see (the branches they work in, or every branch when the role has "See all branches"). Branch managers see the dashboard of the branches they manage, and their child branches, without the key: they already see the day's sales on the Today board. No other built-in role gets the keys (built-in roles are fixed); the Owner gives them to a custom role on the new Owner-only "Dashboard access" screen (Settings), which also creates a view-only dashboard role (the dashboard keys and, if chosen, "See all branches", nothing else) to give to a senior person on the Staff screen. A person whose role has the dashboard and nothing to do on the Today board lands on the dashboard when they sign in. This is an early, read-only part of Phase 2 section 11.1 (the step 11 dashboard), built now because Ibrahim asked for it; step 11 adds its other tiles to the same read. Decision ids DL-350 to DL-359 sit outside the Phase 2 step blocks (DL-200 to DL-339) and the admin screens block (DL-180 to DL-186).
+Decided by: Ibrahim (message of 23 Nov 2026: configurable per tenant, view-only access for a senior person); mechanics from the builder
+Tier: C · Affects: permissions, dashboard, settings · Supersedes: none
+
+## DL-351 · 23 Nov 2026
+
+Question: What is "revenue" on the dashboard?
+Decision: Recorded sales: the invoice rows, corrections included, of the orders completed on that day (company time zone), exactly the Today board's rule (DL-153), so both screens always show the same figure for the same branch and day (a database test checks this, also at 20,000 jobs). Money is only read: nothing on the dashboard writes or changes a payment, invoice row or job. Payments collected (cash, UPI and so on) are not revenue here; they stay in the money screens and the Phase 2 money reports.
+Decided by: Builder, from the money module (Phase 1 section 9) and the Today board (DL-153)
+Tier: C · Affects: dashboard · Supersedes: none
+
+## DL-352 · 23 Nov 2026
+
+Question: How does the all-locations view work with the Phase 2 rule that branch comparison is only for people the Owner allowed and never mixes branch types?
+Decision: The all-locations view (every location side by side, today against the day before) is only for the Owner and people with "Compare all locations", and only when they see more than one location. Everyone else picks one location at a time (their first one by name is shown first). Locations are grouped by their type label (for example "Clinic" and "Collection centre"): each type gets its own totals, its own list of locations and its own revenue by workspace, and locations of different types are never added into one total. A company whose locations share one type label sees one group. Ibrahim's "total revenue per workspace across all branches" is therefore shown per type label.
+Decided by: Phase 2 section 11.1 ("Branch comparison: only for users the Owner allowed; only branches of the same type label") and Ibrahim's message; conflict resolved by the builder
+Tier: C · Affects: dashboard · Supersedes: none
+
+## DL-353 · 23 Nov 2026
+
+Question: What counts as an order, completed or cancelled on a day?
+Decision: Orders: jobs entered that day, leaving out pending leads still waiting and leads auto-cancelled because nobody confirmed them (they never became orders); a lead confirmed later counts on the day it was first entered. Completed and cancelled: by the moment it happened that day (an auto-cancelled lead is not counted as cancelled). Each figure is shown against the day before the chosen day, as a percent, or as the plain difference when the day before was zero. Any past day can be chosen; a future day shows today.
+Decided by: Builder
+Tier: B · Affects: dashboard · Supersedes: none
+
+## DL-354 · 23 Nov 2026
+
+Question: What does "view its services for that day" show to a non-operational viewer?
+Decision: For one location: every job due that day (its requested day, or its call-back day when deferred), entered that day, completed that day or cancelled that day, leads left out, open ones first. Each shows the job number, workspace, stage (open ones), status, time window and its recorded sales when completed that day. No customer name, mobile, address or notes, and no link into the job: the dashboard is figures only, and the view-only person cannot read jobs, customers, invoice rows or payments themselves (tested). At most 500 are listed and the screen says so when there are more. The read runs as the database owner for this reason and hands out only these counts and fields, for the locations app.dashboard_branch_ids() allows.
+Decided by: Builder (Ibrahim: "non-operational view-only access")
+Tier: C · Affects: dashboard, compliance data · Supersedes: none
+
+## DL-355 · 23 Nov 2026
+
+Question: How does the Owner change dashboard access, and what is logged?
+Decision: Only the Owner. On Settings, Dashboard access, each custom role has toggles for "View dashboard", and once that is on, "Compare all locations" and "Every location" (See all branches, which applies to every screen the role opens, said on screen). Built-in roles are shown as fixed. "New view-only dashboard role" creates a custom role with only those keys. Every change goes through one server-only database call (dashboard_action) acting as the Owner's live session; the database checks again that the person is the Owner, refuses built-in roles and any other key, and the activity log records the change with the verified visitor address. The full role editor and giving a role to a person live on the Staff screens of the admin screens work (DL-180 to DL-186), which also list the two new keys by their language labels.
+Decided by: Builder
+Tier: C · Affects: permissions, settings · Supersedes: none
+
+## DL-356 · 23 Nov 2026
+
+Question: What changed after the independent review of the dashboard (PR 33)?
+Decision: (1) The branch screen's "Managers who may see branch comparisons" (Phase 1 section 4.5) now also opens the all-locations view for that branch manager, limited to the branches they manage and their child branches, still grouped by type label. So the Owner can allow comparison either with that switch or with the "Compare all locations" permission; both mean the same thing (review S1). (2) A pending lead that staff cancel while it is still a lead is left out of Orders, Cancelled and the services list, like an auto-cancelled lead: it never became an order (review S2; completes DL-353).
+Decided by: Builder, after the independent review of PR 33
+Tier: C · Affects: dashboard · Supersedes: none
