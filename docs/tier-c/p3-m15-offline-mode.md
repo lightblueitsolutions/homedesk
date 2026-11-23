@@ -124,6 +124,9 @@ How we guard against it
   other refused. Tested with two live connections.
 - A refused payment is kept in the review log with amount, mode and
   reason; the phone tells the person to tell their desk. Tested.
+- This includes a payment on a job taken off the person while the
+  phone was offline: nothing recorded, but a receipt and a review row
+  for the branch manager. Tested.
 
 Can it be undone?
 Payments are corrected the normal way (a correction), never edited.
@@ -156,7 +159,10 @@ How we guard against it
   earlier person's saved jobs first.
 - Changes not yet sent are kept, hidden, tagged with their owner, and
   sent only when that same person signs in again; nobody else sees or
-  sends them.
+  sends them. The next person sees only how many are waiting, so
+  someone can tell the desk.
+- A refused payment the server has no record of stays on the phone
+  for its owner through sign-out.
 - Only the person's own open jobs for today, at most 40, exactly what
   the online field screen already shows.
 

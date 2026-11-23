@@ -73,6 +73,7 @@
   "reasons": {
     "already_done": "Already done.",
     "not_found": "This job is no longer yours or no longer exists.",
+    "not_on_job": "This job is no longer yours. The payment was not recorded; your branch manager can see it.",
     "not_allowed": "You are not allowed to do this.",
     "job_ended": "The job was closed or cancelled meanwhile.",
     "nothing_due": "Nothing is due on this job.",
@@ -103,7 +104,8 @@
     "waiting": "{count} changes waiting to send.",
     "waitingOff": "{count} changes waiting: offline mode is switched off. Ask your manager.",
     "attention": "{count} sent changes need your attention.",
-    "open": "Open offline mode"
+    "open": "Open offline mode",
+    "others": "{count} changes by another person are waiting on this phone. Ask them to sign in here, or tell your desk."
   },
   "settings": {
     "nav": "Offline mode",
@@ -112,6 +114,7 @@
     "label": "Offline mode",
     "hint": "Field staff can see today's jobs, start and complete their own jobs, record payments, and add the proof note and photos without a connection. Never offline: cash handover, new customers, points or vouchers, settings.",
     "rules": "Changes are sent in order when the phone is back online. If someone else changed the job meanwhile, the later change wins and the other is kept for the branch manager to review. A payment is never lost or recorded twice.",
+    "offWarning": "If you switch this off, changes already made on phones (including payments) wait on those phones and are sent only when it is on again.",
     "ownerOnly": "Only the Owner can change this.",
     "saved": "Saved.",
     "failed": "Could not save. Try again.",

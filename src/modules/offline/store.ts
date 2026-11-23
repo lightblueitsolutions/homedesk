@@ -1,6 +1,6 @@
 "use client";
 
-import type { OfflinePack, QueueItem, SyncResult } from "./model";
+import { keepThroughSignOut, type OfflinePack, type QueueItem, type SyncResult } from "./model";
 
 // The phone's offline store (IndexedDB, in this browser only). Three parts:
 //   pack     the jobs saved for offline use (names, numbers, addresses): wiped at every sign-out
@@ -128,13 +128,18 @@ export async function clearResults(ownerStaffId: string): Promise<void> {
 /**
  * Sign-out and a new person: the saved jobs and the outcomes are removed. Changes not yet sent
  * stay (they may be money the person took), hidden and tagged with their owner, and go out only
- * when that same person signs in again (DL-1579). `everything` also removes those.
+ * when that same person signs in again (DL-1579). So does a refused payment the server has no
+ * record of (DL-1585): it is shown again to its owner until they clear it. `everything` also
+ * removes those.
  */
 export async function wipe(everything = false): Promise<void> {
   try {
+    const keep = everything ? [] : (await listResults()).filter(keepThroughSignOut);
     await run(["meta", "results", "queue"], "readwrite", (tx) => {
       tx.objectStore("meta").clear();
       tx.objectStore("results").clear();
+      // Money the server holds no record of stays, tagged with its owner, until they clear it.
+      for (const r of keep) tx.objectStore("results").put(r);
       if (everything) tx.objectStore("queue").clear();
     });
   } catch {

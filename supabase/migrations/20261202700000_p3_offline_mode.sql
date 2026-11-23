@@ -173,6 +173,8 @@ declare
   v_ref      text;
   v_pkind    text;
   v_result   jsonb;
+  v_job_id   uuid;
+  v_not_on_job boolean := false;
 begin
   select * into v_caller from app.jobs_caller();
 
@@ -211,9 +213,40 @@ begin
   v_payload := jsonb_build_object('phone_time', p_change ->> 'changed_offline_at');
   v_at := least(v_at, now());
 
+  if v_kind = 'payment' then
+    -- A payment is checked for shape first, so that even one on a job that is no longer the
+    -- person's is kept as a complete record (below).
+    v_pkind := p_change ->> 'payment_kind';
+    v_amount := p_change ->> 'amount';
+    v_ref := nullif(btrim(p_change ->> 'reference'), '');
+    begin
+      v_mode := nullif(p_change ->> 'payment_mode_id', '')::uuid;
+    exception when others then
+      v_mode := null;
+    end;
+    if v_pkind is null or v_pkind not in ('advance', 'final') or v_mode is null
+       or v_amount is null or v_amount !~ '^[0-9]{1,9}(\.[0-9]{1,2})?$' or (v_ref is not null and char_length(v_ref) > 80) then
+      perform app.jobs_fail('value_invalid', 'The payment is not complete.', '22023');
+    end if;
+    v_payload := v_payload || jsonb_build_object('payment_kind', v_pkind, 'amount', v_amount, 'payment_mode_id', v_mode,
+                                                 'reference', v_ref);
+  end if;
+
   -- The caller's company and a job they may see (else "not found"); only jobs they are on.
-  v_job := app.jobs_load(nullif(p_change ->> 'job_id', '')::uuid);
-  if not (v_job.id = any (app.my_job_ids())) then
+  begin
+    v_job_id := nullif(p_change ->> 'job_id', '')::uuid;
+  exception when others then
+    v_job_id := null;
+  end;
+  select * into v_job from public.jobs j where j.tenant_id = v_caller.tenant_id and j.id = v_job_id;
+  if v_job.id is not null and app.can_see_job(v_job.branch_id, v_job.id) and v_job.id = any (app.my_job_ids()) then
+    v_job := app.jobs_load(v_job.id);
+  elsif v_kind = 'payment' and v_job.id is not null then
+    -- Money taken on a job of this company that is no longer the person's (reassigned, or they
+    -- left the team, while the phone was offline): nothing is recorded, but the receipt and the
+    -- branch manager's review row keep it in view (DL-1585).
+    v_not_on_job := true;
+  else
     perform app.jobs_fail('not_found', 'Job not found.', 'P0002');
   end if;
   v_after := v_job;
@@ -306,24 +339,14 @@ begin
     -- --------------------------------------------------------------- payment
     -- Never "latest wins": each payment is added, with the change id as its one-time key. Only
     -- advance or final, taken by the person themselves in the field (never a refund offline).
-    v_pkind := p_change ->> 'payment_kind';
-    v_amount := p_change ->> 'amount';
-    v_ref := nullif(btrim(p_change ->> 'reference'), '');
-    begin
-      v_mode := nullif(p_change ->> 'payment_mode_id', '')::uuid;
-    exception when others then
-      v_mode := null;
-    end;
-    if v_pkind is null or v_pkind not in ('advance', 'final') or v_mode is null
-       or v_amount is null or v_amount !~ '^[0-9]{1,9}(\.[0-9]{1,2})?$' or (v_ref is not null and char_length(v_ref) > 80) then
-      perform app.jobs_fail('value_invalid', 'The payment is not complete.', '22023');
-    end if;
-    v_payload := v_payload || jsonb_build_object('payment_kind', v_pkind, 'amount', v_amount, 'payment_mode_id', v_mode,
-                                                 'reference', v_ref);
+    if v_not_on_job then
+      v_outcome := 'refused';
+      v_reason := 'not_on_job';
+    else
     begin
       -- Offline, Pay Later (it needs the customer's live limit) and points (never redeemed offline,
       -- section 15) are never taken.
-      if exists (select 1 from public.payment_modes m where m.tenant_id = v_job.tenant_id and m.id = v_mode
+      if exists (select 1 from public.payment_modes m where m.tenant_id = v_caller.tenant_id and m.id = v_mode
                                                          and m.base_key in ('pay_later', 'loyalty_points')) then
         perform app.jobs_fail('online_only_mode', 'This payment mode is recorded only when online.');
       end if;
@@ -340,6 +363,7 @@ begin
       if v_reason is null then raise; end if;
       v_outcome := 'refused';
     end;
+    end if;
     if v_outcome = 'refused' then
       -- Money the person says they took, that could not be recorded: the manager must see it.
       v_conflict := app.offline_conflict(v_job, v_key, 'payment',

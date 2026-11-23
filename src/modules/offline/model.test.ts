@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cleanAmount,
   isStale,
+  keepThroughSignOut,
   offlineCan,
   paymentCheck,
   paymentKind,
@@ -171,6 +172,27 @@ describe("stale saved jobs", () => {
     expect(isStale("2026-11-23T21:00:00Z", now, "Asia/Kolkata")).toBe(true);
     expect(isStale("2026-11-23T17:00:00Z", now, "Asia/Kolkata")).toBe(true);
     expect(isStale(undefined, now, "Asia/Kolkata")).toBe(true);
+  });
+});
+
+describe("what survives sign-out", () => {
+  const r = (over: Record<string, unknown>) => ({
+    id: "x",
+    ownerStaffId: STAFF,
+    jobNumber: "1001",
+    kind: "payment" as const,
+    outcome: "refused" as const,
+    key: "not_found",
+    conflict: false,
+    at: "2026-11-24T05:00:00Z",
+    sentAt: "2026-11-24T06:00:00Z",
+    ...over,
+  });
+  it("keeps only a refused payment the server holds no record of", () => {
+    expect(keepThroughSignOut(r({}))).toBe(true);
+    expect(keepThroughSignOut(r({ conflict: true }))).toBe(false);
+    expect(keepThroughSignOut(r({ outcome: "applied", key: null }))).toBe(false);
+    expect(keepThroughSignOut(r({ kind: "start" }))).toBe(false);
   });
 });
 

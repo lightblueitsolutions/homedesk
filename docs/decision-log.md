@@ -2107,7 +2107,7 @@ Tier: C (TC-P3M15-01, TC-P3M15-04) · Affects: field, money · Supersedes: none
 ## DL-1574 · 23 Nov 2026
 
 Question: What exactly does "the latest change wins" mean?
-Decision: The phone sends what it last saw (the stage's change time; the proof note). If the job has not changed since, the change is simply applied. If it has: when the other change happened after this phone's change was made, the other change wins and this one is not used; when it happened before, this phone's change wins. Either way the change that lost is written to offline_conflicts with both values for the branch manager. For the proof note, the job's last update time stands in for the note's own change time (the job keeps no separate note time).
+Decision: The phone sends what it last saw (the stage's change time; the proof note). If the job has not changed since, the change is simply applied. If it has: when the other change happened after this phone's change was made, the other change wins and this one is not used; when it happened before, this phone's change wins. Either way the change that lost is written to offline_conflicts with both values for the branch manager. For the proof note, the job's last update time stands in for the note's own change time (the job keeps no separate note time). Review S3 (23 Nov): this is coarser than needed (any later edit of the job makes the phone's note lose), but safe, because the losing note is always kept for review. A separate note time on jobs is deferred to a later step.
 Decided by: Builder (Phase 3 section 15 clash rule)
 Tier: C (TC-P3M15-03) · Affects: field, jobs · Supersedes: none
 
@@ -2142,14 +2142,14 @@ Tier: C (TC-P3M15-05) · Affects: field · Supersedes: none
 ## DL-1579 · 23 Nov 2026
 
 Question: What happens to the phone's data at sign-out?
-Decision: Signing out (the button or the idle timer) first sends what can be sent (up to about 8 seconds), then removes the saved jobs, the outcomes and the kept offline screen. The sign-in screen removes them again in every case (session ended elsewhere, timed out). Changes that could not be sent are NOT removed, because they may be money the person took: they stay hidden, tagged with their owner and company, are never shown to anyone else signed in on that phone, and are sent only when that same person signs in again.
+Decision: Signing out (the button or the idle timer) first sends what can be sent (up to about 8 seconds), then removes the saved jobs, the outcomes and the kept offline screen. The sign-in screen removes them again in every case (session ended elsewhere, timed out). Changes that could not be sent are NOT removed, because they may be money the person took: they stay hidden, tagged with their owner and company, are never shown to anyone else signed in on that phone, and are sent only when that same person signs in again. Review S1 (23 Nov): the next person signed in on that phone sees only a count ("N changes by another person are waiting on this phone: ask them to sign in here, or tell your desk"), never what they are.
 Decided by: Builder (coordinator brief: sign-out clears the cache; section 15: payments never lost)
 Tier: C (TC-P3M15-05) · Affects: field, access · Supersedes: none
 
 ## DL-1580 · 23 Nov 2026
 
 Question: What if the company switches offline mode off while changes are waiting on phones?
-Decision: Nothing on a phone is lost. A change already received is still answered from its receipt; a new one is refused with "offline_off" and stays on the phone, and the field bar says "offline mode is switched off, ask your manager". Switching it on again sends them.
+Decision: Nothing on a phone is lost. A change already received is still answered from its receipt; a new one is refused with "offline_off" and stays on the phone, and the field bar says "offline mode is switched off, ask your manager". Switching it on again sends them. Review S2 (23 Nov): the switch screen tells the Owner plainly that switching off holds changes already made on phones, payments included, until it is on again. Accepting changes made before the switch-off time is deferred.
 Decided by: Builder
 Tier: C (TC-P3M15-02) · Affects: field · Supersedes: none
 
@@ -2184,7 +2184,7 @@ Tier: C (process) · Affects: Tier C check · Supersedes: none
 ## DL-1585 · 23 Nov 2026
 
 Question: Which answers stop the queue, and which mark a change as refused?
-Decision: A lost connection, a server error, a lock or timeout, offline mode switched off, or a sign-in that ended: the change stays queued and the run stops (order is kept). A rule's refusal: the change gets its outcome (the receipt and, for money, the conflict row) and the run goes on. A refusal before the job is known (not this person's job, another company's) leaves no receipt; the phone keeps it in its own list until the person clears it.
+Decision: A lost connection, a server error, a lock or timeout, offline mode switched off, or a sign-in that ended: the change stays queued and the run stops (order is kept). A rule's refusal: the change gets its outcome (the receipt and, for money, the conflict row) and the run goes on. A refusal before the job is known (not this person's job, another company's) leaves no receipt, except for money: review B2 (23 Nov), a payment on a job of the person's own company that is no longer theirs (reassigned or taken off them while the phone was offline) records nothing but writes a receipt "not_on_job" and a review row for that job's branch manager with the amount, mode and reference. A payment with no record on the server at all (the job is not in their company) stays in the phone's own list through sign-out, for its owner only, until they clear it.
 Decided by: Builder
 Tier: C (TC-P3M15-02) · Affects: field · Supersedes: none
 

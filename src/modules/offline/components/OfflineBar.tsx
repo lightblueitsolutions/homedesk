@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/core/i18n";
-import { listResults } from "../store";
+import { listQueue, listResults } from "../store";
 import { flush, queueOf, refreshPack, warmShell, type PhotoSender } from "../sync";
 import { useOnline } from "./useOnline";
 import "./offline.css";
@@ -20,6 +20,7 @@ export function OfflineBar({ photos }: { photos?: PhotoSender }) {
   const [enabled, setEnabled] = useState(false);
   const [waiting, setWaiting] = useState(0);
   const [attention, setAttention] = useState(0);
+  const [others, setOthers] = useState(0);
   const [stoppedBy, setStoppedBy] = useState<string | null>(null);
   const busy = useRef(false);
 
@@ -36,6 +37,13 @@ export function OfflineBar({ photos }: { photos?: PhotoSender }) {
       const sum = before ? await flush(owner, photos) : null;
       setStoppedBy(sum?.stoppedBy ?? null);
       setWaiting((await queueOf(owner.staffId, owner.tenantId)).length);
+      // Changes another person left on this phone (shared phone, DL-1589): a count only, never
+      // what they are, so someone can tell that person or the desk.
+      setOthers(
+        (await listQueue()).filter(
+          (q) => q.ownerStaffId !== owner.staffId || q.tenantId !== owner.tenantId,
+        ).length,
+      );
       setAttention(
         (await listResults()).filter(
           (r) => r.ownerStaffId === owner.staffId && (r.outcome !== "applied" || r.conflict),
@@ -65,7 +73,13 @@ export function OfflineBar({ photos }: { photos?: PhotoSender }) {
     };
   }, [cycle]);
 
-  if (online && !waiting && !attention) return null;
+  if (online && !waiting && !attention) {
+    return others ? (
+      <p className="offline-bar offline-bar--info" role="status">
+        <span>{t("offline.bar.others", { count: others })}</span>
+      </p>
+    ) : null;
+  }
   if (!online && !enabled) {
     return (
       <p className="offline-bar" role="status">

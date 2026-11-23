@@ -305,6 +305,49 @@ select is(pg_temp.sync(:a_field2, pg_temp.change('payment', pg_temp.v('j1'), :a_
                                                                     'payment_mode_id', pg_temp.v('cash')))),
           'refused job_ended conflict', 'money for a completed job is refused and kept for review');
 
+-- A payment taken on a job that was taken off the person while the phone was offline (review B2):
+-- nothing is recorded, but the receipt and the manager's review row keep the money in view.
+insert into t values ('j5', pg_temp.offline_job('OF-000005'));
+select ok(pg_temp.read_as(:a_field2, 'select public.field_offline_pack()::text') like '%OF-000005%',
+          'the job was on the phone when it went offline');
+update public.job_assignments set removed_at = now(), removed_by = 'd1c00000-0000-4000-8000-000000000001'
+where job_id = pg_temp.v('j5') and staff_id = :a_field2;
+insert into t values ('p5', gen_random_uuid());
+create function pg_temp.pay5() returns jsonb language sql as $$
+  select jsonb_build_object('client_change_id', (select v from t where k = 'p5'),
+    'owner_staff_id', 'd1c00000-0000-4000-8000-000000000007', 'kind', 'payment', 'job_id', (select v from t where k = 'j5'),
+    'changed_offline_at', now() - interval '20 minutes', 'payment_kind', 'final', 'amount', '450',
+    'payment_mode_id', (select v from t where k = 'cash'), 'reference', 'UPI-55')
+$$;
+select is(pg_temp.sync(:a_field2, pg_temp.change('start', pg_temp.v('j5'), :a_field2, now())), 'not_found',
+          'a start on a job taken off the person is refused, with no record');
+select is(pg_temp.sync(:a_field2, pg_temp.pay5()), 'refused not_on_job conflict',
+          'a payment on a job taken off the person is refused but kept');
+select is((select count(*) from public.payments where job_id = pg_temp.v('j5')), 0::bigint, 'no payment is recorded');
+select is((select outcome || ' ' || outcome_key || ' ' || (payload ->> 'amount') || ' ' || (conflict_id is not null)::text
+           from public.offline_changes where client_change_id = pg_temp.v('p5')), 'refused not_on_job 450 true',
+          'one receipt, pointing at the review row');
+select is((select count(*) || ' ' || max(overwritten_value ->> 'amount') || ' ' || max(overwritten_value ->> 'reference')
+                  || ' ' || max(winning_value ->> 'refused')
+           from public.offline_conflicts where job_id = pg_temp.v('j5') and change_kind = 'payment'),
+          '1 450 UPI-55 not_on_job', 'one review row with the amount, the reference and the reason');
+select is(pg_temp.sync(:a_field2, pg_temp.pay5()), 'refused not_on_job repeated conflict',
+          'sent again, it is answered from the receipt');
+select is((select count(*) from public.offline_conflicts where job_id = pg_temp.v('j5')), 1::bigint,
+          'and nothing is written twice');
+select ok(pg_temp.read_as(:a_manager, 'select public.offline_conflict_list()::text') like '%OF-000005%',
+          'the branch manager sees the money to follow up');
+select ok(pg_temp.read_as(:b_owner, 'select public.offline_conflict_list(true)::text') not like '%OF-000005%',
+          'another company does not');
+update public.tenant_settings set is_offline_mode_on = true where tenant_id = :tenant_b;
+select is(pg_temp.sync(:b_field, pg_temp.change('payment', pg_temp.v('j5'), :b_field, now(),
+                                                jsonb_build_object('payment_kind', 'final', 'amount', '10',
+                                                                   'payment_mode_id', pg_temp.v('cash')))), 'not_found',
+          'a payment on another company''s job is refused with no record there');
+update public.tenant_settings set is_offline_mode_on = false where tenant_id = :tenant_b;
+select is((select count(*) from public.offline_changes where job_id = pg_temp.v('j5')), 1::bigint,
+          'still one receipt on that job');
+
 -- ---------------------------------------------------------------------------------------------
 -- 7. The conflict log: who sees it, who reviews it.
 -- ---------------------------------------------------------------------------------------------

@@ -30,6 +30,7 @@ export default async function OfflineModeSettingsPage() {
       <Card subtitle={me.isOwner ? undefined : t("offline.settings.ownerOnly")}>
         <OfflineSwitch initial={on} disabled={!me.isOwner} save={saveOfflineSwitch} />
         <p>{t("offline.settings.rules")}</p>
+        <p>{t("offline.settings.offWarning")}</p>
         <p>
           <Link href="/offline-changes">{t("offline.settings.conflictsLink")}</Link>
         </p>
