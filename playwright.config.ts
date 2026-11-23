@@ -23,6 +23,14 @@ export default defineConfig({
   projects: [
     { name: "sign-in", testMatch: /e2e\/auth\.setup\.ts/ },
     { name: "gates", testMatch: /(e2e|widths)\/.*\.spec\.ts/, dependencies: ["sign-in"] },
+    // Phase 1 acceptance run (T12): walks Ibrahim's flow end to end and changes data (including
+    // the separation tenant's settings), so it starts only after every gate has finished.
+    {
+      name: "acceptance",
+      testMatch: /acceptance\/.*\.spec\.ts/,
+      dependencies: ["gates"],
+      fullyParallel: false,
+    },
   ],
   webServer: {
     command: `npx next start -p ${port}`,

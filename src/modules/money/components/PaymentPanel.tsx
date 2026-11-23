@@ -641,7 +641,8 @@ function NoInvoiceDialog({
         }}
       >
         <MoneyErrors errors={errors} />
-        <Field label={t("money.common.noteOptional")}>
+        {/* The database requires a reason (money is never marked "no invoice" silently). */}
+        <Field label={t("money.common.reason")} required>
           <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
         </Field>
       </form>

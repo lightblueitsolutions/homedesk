@@ -14,9 +14,11 @@ test.describe("Dashboard as the Owner", () => {
     await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
     await expect(page.getByRole("option", { name: "All locations" })).toBeAttached();
     // The demo company has a clinic and a collection centre: two types, never added up together.
-    await expect(page.getByRole("heading", { name: "All Clinic locations" })).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "All Collection centre locations" }),
+      page.getByRole("heading", { name: "All Clinic locations", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "All Collection centre locations", exact: true }),
     ).toBeVisible();
     await expect(page.getByText("Revenue", { exact: true }).first()).toBeVisible();
 

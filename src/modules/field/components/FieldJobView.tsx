@@ -328,8 +328,12 @@ export function FieldJobView({
           </section>
         ) : null}
 
-        {job.is_open && (job.can.add_proof || job.can.send_link) ? (
+        {job.is_open ? (
           <div className="field-buttons field-buttons--stack">
+            {/* Bill and payments live on the job sheet; the database decides what this person may record. */}
+            <Link href={`/jobs/${job.id}#money-panel-title`} className="field-button">
+              {t("field.job.payment")}
+            </Link>
             {job.can.send_link ? (
               <button type="button" className="field-button" onClick={sendLink} disabled={busy}>
                 {t("field.job.sendLink")}

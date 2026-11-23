@@ -178,7 +178,7 @@ export function DashboardAccessScreen({
             >
               {t("insights.access.create.submit")}
             </Button>
-            <Link className="insights-link" href="/staff">
+            <Link className="insights-link" href="/staff" prefetch={false}>
               {t("insights.access.staffLink")}
             </Link>
           </div>
