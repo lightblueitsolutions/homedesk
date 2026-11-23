@@ -144,6 +144,7 @@ export const FIELD_ERROR_KEYS = [
   "assigned_only",
   "cancel_pending",
   "dispatch_incomplete",
+  "driver_cash_limit",
   "driver_required",
   "external_driver",
   "external_driver_required",

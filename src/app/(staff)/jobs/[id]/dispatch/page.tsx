@@ -6,6 +6,10 @@ import { userClient } from "@/core/auth/supabase";
 import { isUuid } from "@/modules/field/model";
 import { DispatchPanel } from "@/modules/field/components/DispatchPanel";
 import { loadDispatchOptions, loadFieldSettings } from "@/modules/field/server/data";
+import { loadMoneySettings } from "@/modules/money/server/data";
+import type { JobPanel } from "@/modules/money/model";
+import { overrideDriverLimit } from "../../../money/actions";
+import "@/modules/money/components/money.css";
 
 export const metadata: Metadata = {
   title: `${t("field.dispatch.open")} · ${t("shell.product.name")}`,
@@ -24,10 +28,26 @@ export default async function DispatchPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [options, settings] = await Promise.all([
+  const [options, settings, money, panel] = await Promise.all([
     loadDispatchOptions(db, id),
     loadFieldSettings(db, me.tenantId),
+    loadMoneySettings(db, me.tenantId),
+    db.rpc("money_job_panel", { p_job_id: id }),
   ]);
   if (!options) notFound();
-  return <DispatchPanel options={options} timeZone={settings.timeZone} countMap={countJobMap} />;
+  // The money module fills driver_limit only for the Owner and the branch's managers; the
+  // database checks the right again when the override is saved.
+  const bill = (panel.data as JobPanel | null) ?? null;
+  const driverLimit =
+    bill?.can.override_driver_limit && bill.driver_limit
+      ? { info: bill.driver_limit, currency: money.currency, action: overrideDriverLimit }
+      : null;
+  return (
+    <DispatchPanel
+      options={options}
+      timeZone={settings.timeZone}
+      countMap={countJobMap}
+      driverLimit={driverLimit}
+    />
+  );
 }
