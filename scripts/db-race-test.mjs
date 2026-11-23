@@ -573,8 +573,8 @@ try {
   const manager2 = await session("d1c00000-0000-4000-8000-000000000002");
 
   // Race 16: two approvers press Approve on the same late-delivery compensation at once.
-  const dj1 = await jobId("DO-990001");
-  const comp16 = await one(`select id from public.compensations where job_id = '${dj1}';`);
+  const oj16 = await jobId("DO-990001");
+  const comp16 = await one(`select id from public.compensations where job_id = '${oj16}';`);
   check(/^[0-9a-f-]{36}$/.test(comp16), "race 16 starts with a compensation waiting", comp16);
   const r16 = await hold(
     offersDoor(manager2, "approve_compensation", { compensation_id: comp16 }),
@@ -593,23 +593,23 @@ try {
   check(p16 === "1 20.00", "the customer gets one batch of 20 points, never two", p16);
 
   // Race 17: two people mark the same job urgent at once, each with their own request key.
-  const dj2 = await jobId("DO-990002");
+  const oj17 = await jobId("DO-990002");
   const urgent = (sessionId) =>
-    offersDoor(sessionId, "set_urgent", { job_id: dj2, is_urgent: true, request_key: key() });
+    offersDoor(sessionId, "set_urgent", { job_id: oj17, is_urgent: true, request_key: key() });
   const r17 = await hold(urgent(reception), urgent(owner));
   check(r17.blocked, "a second Urgent on the same job waits for the first");
   check(!r17.bErr, "and is then answered as no change", r17.bErr?.message ?? "");
   const s17 = await one(
-    `select count(*) || ' ' || sum(amount) from public.urgent_surcharges where job_id = '${dj2}';`,
+    `select count(*) || ' ' || sum(amount) from public.urgent_surcharges where job_id = '${oj17}';`,
   );
   check(s17 === "1 50.00", "one surcharge of 50 on the job, never two", s17);
   const t17 = await one(
-    `select t.grand_total_amount from app.money_bill_totals('${tenantA}', '${dj2}') t;`,
+    `select t.grand_total_amount from app.money_bill_totals('${tenantA}', '${oj17}') t;`,
   );
   check(t17 === "50.00", "the bill adds 50 once", t17);
 
   // Race 18: free delivery is given to customer 2 while reception charges a fee on their delivery.
-  const dj3 = await jobId("DO-990003");
+  const oj18 = await jobId("DO-990003");
   const r18 = await hold(
     offersDoor(owner, "add_free_delivery", {
       customer_id: cust2,
@@ -619,7 +619,7 @@ try {
       request_key: key(),
     }),
     moneyDoor(reception, "set_delivery_fee", {
-      job_id: dj3,
+      job_id: oj18,
       is_customer_paying: true,
       amount: "40",
       request_key: key(),
@@ -632,7 +632,7 @@ try {
     r18.bErr?.message ?? "the fee was charged",
   );
   const f18 = await one(
-    `select count(*) from public.delivery_fees where job_id = '${dj3}' and is_customer_paying;`,
+    `select count(*) from public.delivery_fees where job_id = '${oj18}' and is_customer_paying;`,
   );
   check(f18 === "0", "no fee is charged on a job with free delivery", f18);
 } catch (e) {
