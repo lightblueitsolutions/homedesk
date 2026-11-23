@@ -8,6 +8,7 @@ import driverPay from "./driverPay.json";
 import earnings from "./earnings.json";
 import field from "./field.json";
 import fieldExtras from "./fieldExtras.json";
+import incentiveCalculator from "./incentiveCalculator.json";
 import insights from "./insights.json";
 import jobs from "./jobs.json";
 import leads from "./leads.json";
@@ -20,4 +21,4 @@ import shell from "./shell.json";
 import sms from "./sms.json";
 import today from "./today.json";
 
-export const en = { "access": access, "branchHours": branchHours, "core": core, "customers": customers, "delayAlerts": delayAlerts, "driverPay": driverPay, "earnings": earnings, "field": field, "fieldExtras": fieldExtras, "insights": insights, "jobs": jobs, "leads": leads, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "sms": sms, "today": today } as const;
+export const en = { "access": access, "branchHours": branchHours, "core": core, "customers": customers, "delayAlerts": delayAlerts, "driverPay": driverPay, "earnings": earnings, "field": field, "fieldExtras": fieldExtras, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "sms": sms, "today": today } as const;

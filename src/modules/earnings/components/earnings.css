@@ -353,3 +353,22 @@
   cursor: not-allowed;
   opacity: 0.7;
 }
+
+/* Link to the incentive calculator (DL-1108). */
+.earn-calc-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, #0d3a2c 0%, #0e1a17 100%);
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.earn-calc-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
