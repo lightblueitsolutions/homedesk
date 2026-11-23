@@ -78,3 +78,25 @@ describe("table toggles", () => {
     expect(screen.getByRole("switch", { name: "Select row: Asha" })).toBeTruthy();
   });
 });
+
+describe("disabled toggle row", () => {
+  it("never fades the row's text (axe colour contrast)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("src/core/ui/toggle.css", "utf8");
+    const rule = /\.hd-toggle-row\[data-disabled="true"\]\s*\{([^}]*)\}/.exec(css);
+    expect(rule).toBeTruthy();
+    expect(rule![1]).not.toMatch(/opacity/);
+    expect(css).toMatch(
+      /\[data-disabled="true"\] \.hd-toggle-row__hint\s*\{\s*color:\s*var\(--ink-muted\)/,
+    );
+  });
+  it("marks the row disabled and blocks changes", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Toggle label="Locked" hint="Why" checked disabled onChange={onChange} />,
+    );
+    expect(container.querySelector('[data-disabled="true"]')).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch"));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

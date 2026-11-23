@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { Button, Icon, Sidebar, type IconName } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { mergeNavGroups } from "@/core/nav/merge";
 import { moduleRegistries } from "@/modules/registry.generated";
 import { Clock } from "./Clock";
 import { RefreshButton } from "./RefreshButton";
@@ -20,16 +21,14 @@ export function AppShell({ children, account }: { children: ReactNode; account?:
 
   const { groups, hrefById } = useMemo(() => {
     const hrefs = new Map<string, string>();
-    const gs = moduleRegistries
-      .flatMap((r) => r.nav)
-      .map((g) => ({
-        id: g.id,
-        label: t(g.labelKey),
-        items: g.items.map((i) => {
-          hrefs.set(i.id, i.href);
-          return { id: i.id, label: t(i.labelKey), icon: <Icon name={i.icon as IconName} /> };
-        }),
-      }));
+    const gs = mergeNavGroups(moduleRegistries.flatMap((r) => r.nav)).map((g) => ({
+      id: g.id,
+      label: t(g.labelKey),
+      items: g.items.map((i) => {
+        hrefs.set(i.id, i.href);
+        return { id: i.id, label: t(i.labelKey), icon: <Icon name={i.icon as IconName} /> };
+      }),
+    }));
     return { groups: gs, hrefById: hrefs };
   }, []);
 
