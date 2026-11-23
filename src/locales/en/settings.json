@@ -70,7 +70,11 @@
     "reminderHint": "Lead reminders: while a pending lead waits, everyone who handles the job queue is reminded again at this interval, on the bell and as a push, until the lead is confirmed or cancelled.",
     "pendingHint": "Pending leads: when on, a new first entry waits as a Pending lead until the department calls the customer and confirms it. Unconfirmed ones are cancelled each day at the auto-cancel time.",
     "limit": "A company can have at most 10 workspaces.",
-    "invalid": "Enter a name and a prefix of 2 to 4 capital letters."
+    "invalid": "Enter a name and a prefix of 2 to 4 capital letters.",
+    "editOne": "Edit {name}",
+    "editTitle": "Edit {name}",
+    "lockedNote": "Type and job number prefix are fixed because this workspace already has jobs. Changing them would break the numbers of existing jobs.",
+    "renameNote": "Renaming changes the name on every screen, list and message from now on. Existing job numbers stay the same."
   },
   "stageTags": {
     "new": "First stage (New)",

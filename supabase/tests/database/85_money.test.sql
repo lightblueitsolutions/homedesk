@@ -529,8 +529,12 @@ create temp table morning as
 select ((app.tenant_today(:tenant_a))::timestamp + interval '8 hours') at time zone ts.time_zone as at8,
        ((app.tenant_today(:tenant_a))::timestamp + interval '6 hours') at time zone ts.time_zone as at6
 from public.tenant_settings ts where ts.tenant_id = :tenant_a;
+-- Counted as a difference: the cash overdue run above uses the real clock plus 13 hours, and when the
+-- test runs after 6 PM in the tenant's time zone that lands after 7 AM tomorrow and already sends
+-- "day not closed" reminders for today's desk payments.
+create temp table n0 as select count(*) as n from public.notifications where event_key = 'money.day_not_closed';
 select app.run_money_reminders((select at6 from morning));
-select is((select count(*) from public.notifications where event_key = 'money.day_not_closed'), 0::bigint,
+select is((select count(*) from public.notifications where event_key = 'money.day_not_closed'), (select n from n0),
   'no "day not closed" reminder before 7 AM');
 select app.run_money_reminders((select at8 from morning));
 select ok(exists (select 1 from public.notifications where event_key = 'money.day_not_closed' and recipient_staff_id = :a_manager),
@@ -544,8 +548,11 @@ select app.run_money_reminders((select at8 from morning) + interval '2 hours');
 select is((select count(*) from public.notifications where event_key = 'money.day_not_closed'), (select n from n2),
   'the reminder is sent once');
 select is((select count(*) from public.notifications n join public.staff_profiles s on s.id = n.recipient_staff_id
-           where n.event_key = 'money.day_not_closed' and s.tenant_id <> :tenant_a), 0::bigint,
+           where n.event_key = 'money.day_not_closed' and s.tenant_id <> n.tenant_id), 0::bigint,
   'and never to another company');
+select is((select count(*) from public.notifications n join public.staff_profiles s on s.id = n.recipient_staff_id
+           where n.event_key = 'money.day_not_closed' and n.tenant_id = :tenant_a and s.tenant_id <> :tenant_a), 0::bigint,
+  'no company''s reminder reaches the other company''s staff');
 
 -- A handover whose cash changed between the count and the code asks for a new count.
 insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,

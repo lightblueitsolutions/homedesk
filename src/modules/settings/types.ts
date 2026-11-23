@@ -90,6 +90,8 @@ export interface Workspace {
   pending_sound_volume: number;
   is_active: boolean;
   sort_order: number;
+  /** Read only, from the server: true once the workspace has a job (type and prefix are then fixed, DL-430). */
+  has_jobs?: boolean;
 }
 
 export interface Stage {

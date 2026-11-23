@@ -23,21 +23,47 @@ import { useSettingsRepository } from "./SettingsProvider";
 import "./settings.css";
 
 const types = ["product_delivery", "service"] as const;
+const emptyForm = {
+  display_name: "",
+  workspace_type: "product_delivery" as string,
+  job_number_prefix: "",
+};
 /** Minutes offered between pending lead reminders (the database allows 2 to 120). */
 /** The same choices as Settings, Pending lead sound (DL-175: 1 to 120 minutes). */
 export const REMINDER_MINUTES = REPEAT_MINUTES;
 
-/** Workspaces (5.1) with the per-workspace switches: Pending leads and Verification. */
+/**
+ * Workspaces (5.1) with the per-workspace switches: Pending leads and Verification. Each row can be
+ * edited: the name always (DL-430); type and job number prefix only until the workspace has a job.
+ */
 export function WorkspacesScreen() {
   const repo = useSettingsRepository();
   const { rows, loading, error, reload } = useRows<Workspace>("workspaces");
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({
-    display_name: "",
-    workspace_type: "product_delivery",
-    job_number_prefix: "",
-  });
+  /** The workspace being edited, or null when adding a new one. */
+  const [editing, setEditing] = useState<Workspace | null>(null);
+  const [form, setForm] = useState(emptyForm);
   const [problem, setProblem] = useState<string | null>(null);
+  const [formProblem, setFormProblem] = useState<string | null>(null);
+  /** Type and prefix are fixed once the workspace has a job (DL-430). */
+  const locked = Boolean(editing?.has_jobs);
+
+  const openAdd = () => {
+    setEditing(null);
+    setForm(emptyForm);
+    setFormProblem(null);
+    setOpen(true);
+  };
+  const openEdit = (w: Workspace) => {
+    setEditing(w);
+    setForm({
+      display_name: w.display_name,
+      workspace_type: w.workspace_type,
+      job_number_prefix: w.job_number_prefix,
+    });
+    setFormProblem(null);
+    setOpen(true);
+  };
 
   const patch = async (w: Workspace, change: Partial<Workspace>) => {
     try {
@@ -49,28 +75,57 @@ export function WorkspacesScreen() {
     }
   };
 
-  const create = async () => {
-    if (form.display_name.trim().length < 2 || !/^[A-Z]{2,4}$/.test(form.job_number_prefix)) {
-      setProblem(t("settings.workspaces.invalid"));
+  const save = async () => {
+    const name = form.display_name.trim();
+    if (name.length < 2 || !/^[A-Z]{2,4}$/.test(form.job_number_prefix)) {
+      setFormProblem(t("settings.workspaces.invalid"));
       return;
     }
     try {
-      await repo.insert("workspaces", {
-        ...form,
-        display_name: form.display_name.trim(),
-        sort_order: rows.length + 1,
-      });
+      if (editing) {
+        // Only what changed is sent, so a fixed type or prefix is never touched by a rename.
+        const change: Partial<Workspace> = {};
+        if (name !== editing.display_name) change.display_name = name;
+        if (!locked && form.workspace_type !== editing.workspace_type)
+          change.workspace_type = form.workspace_type as Workspace["workspace_type"];
+        if (!locked && form.job_number_prefix !== editing.job_number_prefix)
+          change.job_number_prefix = form.job_number_prefix;
+        if (Object.keys(change).length > 0) await repo.update("workspaces", editing.id, change);
+      } else {
+        await repo.insert("workspaces", {
+          ...form,
+          display_name: name,
+          sort_order: rows.length + 1,
+        });
+      }
       setOpen(false);
+      setEditing(null);
+      setFormProblem(null);
       setProblem(null);
-      setForm({ display_name: "", workspace_type: "product_delivery", job_number_prefix: "" });
+      setForm(emptyForm);
       await reload();
     } catch (e) {
-      setProblem(saveError(e));
+      setFormProblem(saveError(e));
     }
   };
 
   const columns: Column<Workspace>[] = [
-    { key: "display_name", header: t("settings.common.name") },
+    {
+      key: "display_name",
+      header: t("settings.common.name"),
+      render: (w) => (
+        <div className="settings-inline">
+          <span>{w.display_name}</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            title={t("settings.workspaces.editOne", { name: w.display_name })}
+            icon={<Icon name="settings" />}
+            onClick={() => openEdit(w)}
+          />
+        </div>
+      ),
+    },
     { key: "job_number_prefix", header: t("settings.workspaces.prefix"), code: true },
     {
       key: "workspace_type",
@@ -151,10 +206,7 @@ export function WorkspacesScreen() {
             variant="primary"
             icon={<Icon name="plus" />}
             disabled={rows.length >= MAX_WORKSPACES}
-            onClick={() => {
-              setProblem(null);
-              setOpen(true);
-            }}
+            onClick={openAdd}
           >
             {t("settings.workspaces.add")}
           </Button>
@@ -182,14 +234,18 @@ export function WorkspacesScreen() {
       </Card>
       <Dialog
         open={open}
-        title={t("settings.workspaces.add")}
+        title={
+          editing
+            ? t("settings.workspaces.editTitle", { name: editing.display_name })
+            : t("settings.workspaces.add")
+        }
         onClose={() => setOpen(false)}
         footer={
           <>
             <Button variant="secondary" onClick={() => setOpen(false)}>
               {t("settings.common.cancel")}
             </Button>
-            <Button variant="primary" onClick={() => void create()}>
+            <Button variant="primary" onClick={() => void save()}>
               {t("settings.common.save")}
             </Button>
           </>
@@ -207,6 +263,7 @@ export function WorkspacesScreen() {
           <Field id="ws-2" label={t("settings.workspaces.type")} required>
             <Select
               id="ws-2"
+              disabled={locked}
               value={form.workspace_type}
               onChange={(e) => setForm({ ...form, workspace_type: e.target.value })}
               options={types.map((x) => ({ value: x, label: t(`settings.workspaceTypes.${x}`) }))}
@@ -220,6 +277,7 @@ export function WorkspacesScreen() {
           >
             <Input
               id="ws-3"
+              disabled={locked}
               value={form.job_number_prefix}
               maxLength={4}
               mono
@@ -228,9 +286,11 @@ export function WorkspacesScreen() {
               }
             />
           </Field>
-          {problem ? (
+          {locked ? <p className="settings-note">{t("settings.workspaces.lockedNote")}</p> : null}
+          {editing ? <p className="settings-note">{t("settings.workspaces.renameNote")}</p> : null}
+          {formProblem ? (
             <p role="alert" className="settings-error">
-              {problem}
+              {formProblem}
             </p>
           ) : null}
         </div>
