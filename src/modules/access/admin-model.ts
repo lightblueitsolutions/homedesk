@@ -1,0 +1,201 @@
+// Shapes and pure helpers for the company admin screens (staff, roles, branches, company
+// settings, activity log). Framework-free so they can be tested without a browser.
+
+export type Scope = "full" | "own" | "verification_only";
+export type StaffStatus = "active" | "locked" | "disabled";
+
+export const ADMIN_ERRORS = [
+  "not_signed_in",
+  "not_allowed",
+  "value_invalid",
+  "name_invalid",
+  "username_invalid",
+  "username_taken",
+  "mobile_invalid",
+  "email_invalid",
+  "email_required",
+  "role_invalid",
+  "role_not_assignable",
+  "own_role",
+  "own_profile",
+  "branch_invalid",
+  "branches_required",
+  "approver_invalid",
+  "staff_invalid",
+  "last_owner",
+  "email_not_ready",
+  "role_built_in",
+  "name_taken",
+  "permission_invalid",
+  "role_in_use",
+  "address_invalid",
+  "pin_invalid",
+  "phone_invalid",
+  "link_invalid",
+  "trade_name_invalid",
+  "type_invalid",
+  "parent_invalid",
+  "workspaces_required",
+  "managers_invalid",
+  "in_charge_invalid",
+  "branch_has_children",
+  "last_branch",
+  "display_name_invalid",
+  "label_invalid",
+  "desk_label_invalid",
+  "idle_invalid",
+  "overdue_invalid",
+  "limit_invalid",
+  "failed",
+] as const;
+export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];
+const KNOWN = new Set<string>(ADMIN_ERRORS);
+
+export type AdminResult<T> = { ok: true; data: T } | { ok: false; errors: AdminErrorKey[] };
+
+/** The database's refusal (its hint carries the rule key) as language keys. */
+export function adminErrorKeys(
+  e: { hint?: string | null; code?: string | null } | null,
+): AdminErrorKey[] {
+  if (!e) return ["failed"];
+  const parts = (e.hint ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => KNOWN.has(p)) as AdminErrorKey[];
+  if (parts.length) return parts;
+  if (e.code === "42501") return ["not_allowed"];
+  if (e.code === "22023") return ["value_invalid"];
+  return ["failed"];
+}
+
+/** Scopes a role may give a permission (same list as app.permission_scopes in the database). */
+export function permissionScopes(key: string): Scope[] {
+  switch (key) {
+    case "jobs.move_stage":
+      return ["full", "own", "verification_only"];
+    case "jobs.cancel":
+    case "money.record_payment":
+    case "customers.view":
+      return ["full", "own"];
+    default:
+      return ["full"];
+  }
+}
+
+/** Permission keys grouped by module, in catalogue order. */
+export function groupPermissions(
+  keys: Array<{ key: string; module: string; sort_order: number }>,
+): Array<{ module: string; keys: string[] }> {
+  const groups = new Map<string, string[]>();
+  for (const k of [...keys].sort((a, b) => a.sort_order - b.sort_order)) {
+    groups.set(k.module, [...(groups.get(k.module) ?? []), k.key]);
+  }
+  return [...groups].map(([module, ks]) => ({ module, keys: ks }));
+}
+
+/** A username suggestion from a full name: lowercase letters and numbers joined by dots, 4-30. */
+export function suggestUsername(fullName: string): string {
+  const parts = fullName
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s.-]/g, "")
+    .split(/[\s.-]+/)
+    .filter(Boolean);
+  let u = parts.join(".").slice(0, 30).replace(/\.+$/, "");
+  while (u.length > 0 && u.length < 4) u += "1";
+  return u;
+}
+
+export const USERNAME_RE = /^[a-z0-9.-]{4,30}$/;
+
+export interface StaffRow {
+  id: string;
+  fullName: string;
+  username: string;
+  mobile: string;
+  roleId: string;
+  roleName: string;
+  status: StaffStatus;
+  hasSignIn: boolean;
+  branchIds: string[];
+  liveSessions: number;
+  lastSignedInAt: string | null;
+}
+
+export interface StaffFilter {
+  q: string;
+  branchId: string;
+  roleId: string;
+  status: "" | StaffStatus | "no_sign_in";
+}
+
+/** The staff list's search and filters (all on the page; a company has hundreds of staff at most). */
+export function filterStaff(rows: StaffRow[], f: StaffFilter): StaffRow[] {
+  const q = f.q.trim().toLowerCase();
+  const digits = q.replace(/\D/g, "");
+  return rows.filter(
+    (r) =>
+      (!q ||
+        r.fullName.toLowerCase().includes(q) ||
+        r.username.includes(q) ||
+        (digits.length >= 3 && r.mobile.includes(digits))) &&
+      (!f.branchId || r.branchIds.includes(f.branchId)) &&
+      (!f.roleId || r.roleId === f.roleId) &&
+      (!f.status ||
+        (f.status === "no_sign_in"
+          ? !r.hasSignIn && r.status !== "disabled"
+          : r.status === f.status)),
+  );
+}
+
+/** Locked people first (they are waiting for someone), then by name. */
+export function sortStaff(rows: StaffRow[]): StaffRow[] {
+  const rank = (s: StaffStatus) => (s === "locked" ? 0 : s === "active" ? 1 : 2);
+  return [...rows].sort(
+    (a, b) => rank(a.status) - rank(b.status) || a.fullName.localeCompare(b.fullName),
+  );
+}
+
+/** "access.staff.updated" -> parts for the activity log's labels. */
+export function splitAction(action: string): { module: string; record: string; verb: string } {
+  const [module = "", record = "", verb = ""] = action.split(".");
+  return { module, record, verb };
+}
+
+/** One changed field of a log row, as text. Long values are cut. */
+export function describeValue(v: unknown): string {
+  if (v === null || v === undefined) return "-";
+  const s = typeof v === "string" ? v : JSON.stringify(v);
+  return s.length > 120 ? `${s.slice(0, 117)}...` : s;
+}
+
+/** The fields a log row changed, with old and new value. */
+export function changedFields(
+  oldValues: Record<string, unknown> | null,
+  newValues: Record<string, unknown> | null,
+): Array<{ field: string; from: string | null; to: string }> {
+  const keys = [...new Set([...Object.keys(oldValues ?? {}), ...Object.keys(newValues ?? {})])];
+  return keys
+    .filter((k) => !["tenant_id", "id", "created_by"].includes(k))
+    .map((k) => ({
+      field: k,
+      from: oldValues ? describeValue(oldValues[k]) : null,
+      to: describeValue(newValues?.[k]),
+    }));
+}
+
+export const ACTION_PREFIX_RE = /^[a-z_]{2,30}(\.[a-z_]{1,40}){0,2}$/;
+export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Badge colour per staff status, shared by the staff list and the staff page. */
+export const statusTone: Record<string, "brand" | "warn" | "neutral" | "info"> = {
+  active: "brand",
+  locked: "warn",
+  disabled: "neutral",
+  noSignIn: "info",
+};
+
+/** "No sign-in" for an active person who has no sign-in yet; otherwise their status. */
+export function statusKey(r: Pick<StaffRow, "status" | "hasSignIn">): string {
+  return r.status === "active" && !r.hasSignIn ? "noSignIn" : r.status;
+}
