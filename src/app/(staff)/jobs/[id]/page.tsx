@@ -68,6 +68,7 @@ export default async function JobSheetPage({
         cancel: can(me, "jobs.cancel"),
         approveCancel: can(me, "jobs.approve_cancellation"),
         verify: can(me, "jobs.approve_verification"),
+        dispatch: can(me, "jobs.dispatch"),
       }}
       money={
         bill ? (

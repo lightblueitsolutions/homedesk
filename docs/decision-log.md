@@ -450,6 +450,69 @@ Decision: (1) With "Only the assigned field person" on, a job at or after its Di
 Decided by: The lead (review follow-up, 23 Nov 2026); refines DL-075 and DL-076
 Tier: C · Affects: jobs, dispatch, first entry · Supersedes: none
 
+## DL-080 · 22 Nov 2026
+
+Question: Which jobs does a field person see on the phone, when the Phase 1 document says "dispatched to me" but Ibrahim wants current and upcoming services?
+Decision: The field home lists every open job the person is on (assigned, accompanying or driver), in progress first, then by requested day, including jobs not yet dispatched, which carry a "Not dispatched yet" label. Completed jobs of today sit on a second tab. A third tab, Cash in hand, is a placeholder the money module fills. The route button opens Google Maps directions from where the phone is through up to 10 open jobs in the order shown. The field area has no ticking clock.
+Decided by: Ibrahim (requirement 8) over Phase 1 section 8.1; mechanics from the builder
+Tier: B · Affects: field screens · Supersedes: none
+
+## DL-081 · 22 Nov 2026
+
+Question: How are customer tracking links made safe, and when may one be sent?
+Decision: A link is 24 random bytes (32 characters). The database keeps only its SHA-256 fingerprint, so nobody (staff, backups or the database itself) can read a live link back. Each "Send tracking link" makes a new link and switches off the earlier one. A link may be sent only while the order is open, has no cancellation waiting, has a tracked person (no external driver), and is in progress, or dispatched on its own (not part of a trip). It stops working for the map once the order is completed or cancelled: the page then shows only that state and the branch trade name. The page shows the branch trade name as plain text and "Tracking by HomeDesk", the delivery address, the latest point, and the driver's name, phone and vehicle number only when the company's contact sharing switch is on. While dispatched but not yet started it shows how many other jobs the driver is doing first, not where they are. Pages are not indexed and send no referrer. 30 unknown links from one address in 15 minutes block that address for the rest of the window.
+Decided by: Builder, from Phase 1 section 8.3 and the security rules
+Tier: C · Affects: tracking links, public page · Supersedes: none
+
+## DL-082 · 22 Nov 2026
+
+Question: Whose location is recorded, how often, and what is kept?
+Decision: Only the tracked person's phone sends its location (the driver when there is one, else the assigned staff), and only while that job is in progress and started; nothing before Start and nothing after Complete. The phone sends every 20 seconds when it has moved 25 m or more, else every 60 seconds (assumption 12). The database skips a point less than 8 seconds after the last one and accepts a phone time only from 2 minutes behind to 1 minute ahead of its own clock. It always keeps only the latest point per job; a history of points is kept only when the company keeps location history AND that staff member has given consent. Coordinates are never written to the activity log. Field staff see their own points; the desk sees points of its branches only with Dispatch or as branch manager.
+Decided by: Builder, from Phase 1 section 8.2, assumption 12 and doc 04 (minimise location data)
+Tier: C · Affects: location points · Supersedes: none
+
+## DL-083 · 22 Nov 2026
+
+Question: How long is location kept?
+Decision: Every location row, the latest point included, is deleted 30 days after it was recorded, by a database schedule at 02:15 UTC each night (07:45 in India). The clean-up logs one line per company with how many rows were removed (no coordinates). This is location data, not a business record, so deleting it is allowed. What happens to kept history when consent is withdrawn is now DL-086.
+Decided by: Builder, from Phase 1 section 8.2 (30-day history) and the minimisation rule
+Tier: C · Affects: location points, database schedule · Supersedes: none (its withdrawal part is superseded by DL-086)
+
+## DL-084 · 22 Nov 2026
+
+Question: How does the desk dispatch, and what happens when a vehicle is already out?
+Decision: A Dispatch panel on the job sheet (anyone with Dispatch) chooses the assigned staff, the accompanying team with toggles, the lead worker, the transport, and the vehicle and driver or the external driver, through the jobs module's set_job_dispatch. A vehicle already out on another open job shows a warning; sending it anyway needs a reason (up to 300 characters), which is logged and sent to the branch managers as a notification. The same check runs again when a job that already has the vehicle goes out (re-review B3, see DL-088). The panel moves the job to the workspace's Dispatched stage when it has one and the job is not already past it. It shows the straight-line distance from the branch, the tracking link and, once the job is started, a live map.
+Decided by: Builder, from Phase 1 sections 7.6 and 8.1
+Tier: B · Affects: dispatch, notifications · Supersedes: none
+
+## DL-085 · 22 Nov 2026
+
+Question: Which map is used and how is its use counted (assumption 11)?
+Decision: Leaflet (an open map library) with OpenStreetMap tiles by default; the tile address is a server setting so a paid or self-hosted provider can be swapped in without a code change. Map loads are counted per company per day in map_usage, by kind: the customer tracking page and the desk's dispatch map. Before real customers, the lead should confirm OpenStreetMap's tile usage policy suits production traffic or set a provider.
+Decided by: Assumption 11; mechanics from the builder
+Tier: B · Affects: maps, usage counts · Supersedes: none
+
+## DL-086 · 23 Nov 2026
+
+Question: What happens to kept location history when a person withdraws consent, or the company stops keeping history?
+Decision: It is deleted at once. Turning off "Keep my location history" on My profile deletes that person's saved route (every point except the latest one of each job); turning off "Keep staff location history" on Settings, Location history (Owner only) deletes the saved routes of everyone in the company. Each deletion logs one line with the reason and how many rows went (no coordinates). The latest point of a job is kept, because the desk and the customer need it while the order is open, and it goes with the 30-day clean-up. This is the safer reading of consent; the earlier "keep until the 30-day clean-up" is withdrawn (to confirm with Ibrahim).
+Decided by: Builder, after the independent review of PR 11 (S3), the safer option under the minimisation rule
+Tier: C · Affects: location points, My profile, settings · Supersedes: DL-083 (withdrawal part)
+
+## DL-087 · 23 Nov 2026
+
+Question: What does the customer see when the driver has several orders at once, or the phone stops sending?
+Decision: A driver or field person is tracked on one order at a time: the open order they started most recently. Only that order's customer sees the live point; the customers of the driver's other started orders see "on the way soon" with the number of stops before theirs. A point older than 10 minutes is shown as "Last seen" with its time and no live pin. An order in progress for more than 12 hours stops sharing location and its page says tracking is not available. Each tracking link works for 12 hours from when it was sent; after that the page says the link was not found, and the desk can send a new one.
+Decided by: Builder, after the independent review of PR 11 (B1), from Phase 1 section 8.3 and the minimisation rule
+Tier: C · Affects: tracking page, location points, tracking links · Supersedes: none
+
+## DL-088 · 23 Nov 2026
+
+Question: Who may tap Start on a field job, and may a job be started without being dispatched?
+Decision: The assigned staff, the accompanying team and the driver may all tap Start, because any of them may be the one standing at the door. A job may be started straight from its first stage without dispatch, for walk-in or same-street visits; the vehicle clash check runs whenever a vehicle is set on the job and again when a job with a vehicle goes out (Dispatched or Started), on every path; Start on the phone asks for the reason when the van is already out. Drivers offered in the Dispatch panel are only active staff of the job's branch, and the database refuses any other driver on every dispatch path.
+Decided by: Builder, after the independent review of PR 11 (N6, N7), from Phase 1 sections 7.6 and 8.1 (to confirm with Ibrahim)
+Tier: B · Affects: field screens, dispatch · Supersedes: none
+
 ## DL-090 · 23 Nov 2026
 
 Question: What is one bill, and how does the delivery fee work (Phase 1 sections 9.2, assumption 7)?
