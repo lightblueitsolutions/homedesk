@@ -51,7 +51,7 @@ export function freshMobile(): string {
   return `9${String(Date.now()).slice(-6)}${Math.floor(100 + Math.random() * 900)}`;
 }
 
-/** Fills the one-screen first entry (workspace, customer, address, need) and saves it. */
+/** Fills the one-screen first entry (workspace, customer, address, how the location came, need) and saves it. */
 export async function firstEntry(
   page: Page,
   workspaceId: string,
@@ -64,6 +64,9 @@ export async function firstEntry(
   await page.getByRole("textbox", { name: "Name", exact: true }).fill(input.name);
   await page.getByRole("textbox", { name: "Address", exact: true }).fill("12 Acceptance Street");
   await page.getByRole("textbox", { name: "Pin code" }).fill("682001");
+  // How the location came (DL-321): asked for deliveries and home visits only.
+  const typed = page.getByRole("button", { name: "Typed address only" });
+  if (await typed.isVisible()) await typed.click();
   await page.getByRole("textbox", { name: "What is needed" }).fill(input.needs);
   await page.getByRole("button", { name: "Save entry" }).click();
   await page.waitForURL(/\/jobs\/[0-9a-f-]{36}/);
