@@ -1,4 +1,4 @@
--- P2 schema 3/4: rules the database itself keeps, whoever writes (Phase 2 Tier C items 1 to 6).
+-- P2 schema 3/5: rules the database itself keeps, whoever writes (Phase 2 Tier C items 1 to 6).
 -- Card TC-P2M1-01 (schema), TC-P2M1-03 (wallet), TC-P2M1-04 (driver pay); decisions DL-200 to DL-209.
 --
 -- Only the rules that must hold no matter which action writes are here: default rows, the plan
@@ -203,8 +203,11 @@ begin
   if new.recurring_plan_id is null then
     return new;
   end if;
+  -- Share lock: a pause or cancel saved at the same moment waits for this job, or this job waits
+  -- for it and then sees the plan no longer active.
   select * into v_plan from public.recurring_plans p
-  where p.tenant_id = new.tenant_id and p.id = new.recurring_plan_id;
+  where p.tenant_id = new.tenant_id and p.id = new.recurring_plan_id
+  for share;
   if v_plan.status is distinct from 'active' or v_plan.confirmed_at is null then
     raise exception 'A job is made for a recurring plan only after its confirm call says Confirmed.' using errcode = '23514';
   end if;
@@ -242,6 +245,7 @@ declare
   v_limit   numeric(14, 2);
   v_on      boolean;
   v_after   numeric(14, 2);
+  v_pay     public.payments%rowtype;
 begin
   select * into v_wallet from public.wallets w
   where w.tenant_id = new.tenant_id and w.id = new.wallet_id
@@ -250,12 +254,42 @@ begin
     raise exception 'A wallet entry must be for the wallet''s own customer.' using errcode = '23514';
   end if;
 
-  if new.payment_id is not null and not exists (
-       select 1 from public.payments p
-       where p.tenant_id = new.tenant_id and p.id = new.payment_id
-         and (new.job_id is null or p.job_id = new.job_id or p.bill_id = (select coalesce(j.trip_id, j.id) from public.jobs j
-                                                                          where j.tenant_id = new.tenant_id and j.id = new.job_id))) then
-    raise exception 'A wallet entry can only point at a payment of the same company and job.' using errcode = '23503';
+  -- The job, when named, is the wallet customer's own job.
+  if new.job_id is not null and not exists (
+       select 1 from public.jobs j
+       where j.tenant_id = new.tenant_id and j.id = new.job_id and j.customer_id = new.customer_id) then
+    raise exception 'A wallet entry can only name a job of the wallet''s own customer.' using errcode = '23514';
+  end if;
+
+  -- The payment, when named, is of the same company, for the wallet customer's job (the same job or
+  -- bill when a job is named), read with a share lock so it cannot change under the entry. A charge
+  -- is the final payment taken in the Pay Later mode; a settlement is a Pay Later settlement
+  -- payment; both for exactly the entry's amount.
+  if new.payment_id is not null then
+    select p.* into v_pay from public.payments p
+    where p.tenant_id = new.tenant_id and p.id = new.payment_id
+    for share;
+    if not found then
+      raise exception 'A wallet entry can only point at a payment of the same company.' using errcode = '23503';
+    end if;
+    if not exists (select 1 from public.jobs j
+                   where j.tenant_id = new.tenant_id and j.id = v_pay.job_id and j.customer_id = new.customer_id)
+       or (new.job_id is not null and v_pay.job_id <> new.job_id
+           and v_pay.bill_id <> (select coalesce(j.trip_id, j.id) from public.jobs j
+                                 where j.tenant_id = new.tenant_id and j.id = new.job_id)) then
+      raise exception 'A wallet entry can only point at a payment for the wallet customer''s same job.' using errcode = '23514';
+    end if;
+    if new.entry_kind = 'charge' and not (
+         v_pay.kind = 'final' and v_pay.amount = new.amount
+         and exists (select 1 from public.payment_modes m
+                     where m.tenant_id = new.tenant_id and m.id = v_pay.payment_mode_id and m.base_key = 'pay_later')) then
+      raise exception 'A Pay Later charge must be the final payment taken in the Pay Later mode, for the same amount.'
+        using errcode = '23514';
+    end if;
+    if new.entry_kind = 'settlement' and not (v_pay.kind = 'pay_later_settlement' and v_pay.amount = new.amount) then
+      raise exception 'A Pay Later settlement must be a Pay Later settlement payment for the same amount.'
+        using errcode = '23514';
+    end if;
   end if;
 
   v_after := v_wallet.pay_later_balance_amount + new.signed_amount;
@@ -372,6 +406,20 @@ begin
   if tg_op = 'DELETE' then
     raise exception 'Driver payout lines are never deleted.' using errcode = '42501';
   end if;
+  -- A new line starts Calculated (it is approved and settled by the payout actions, never made so),
+  -- and a staff member on it is a driver.
+  if tg_op = 'INSERT' then
+    if new.status <> 'calculated' or new.approved_at is not null or new.settled_at is not null then
+      raise exception 'A payout line starts as Calculated.' using errcode = '23514';
+    end if;
+    if new.staff_id is not null and not exists (
+         select 1 from public.staff_profiles sp
+         join public.roles r on r.tenant_id = sp.tenant_id and r.id = sp.role_id
+         where sp.tenant_id = new.tenant_id and sp.id = new.staff_id and r.is_driver) then
+      raise exception 'Only drivers have payout lines.' using errcode = '23514';
+    end if;
+    return new;
+  end if;
   if (new.branch_id, new.line_kind, new.profile_id, new.staff_id, new.external_driver_id, new.trip_id, new.job_id,
       new.calculated_amount, new.calculation, new.corrects_payout_id, new.reason, new.business_date, new.request_key)
      is distinct from
@@ -397,7 +445,7 @@ begin
 end;
 $$;
 
-create trigger driver_payouts_guard before update or delete on public.driver_payouts
+create trigger driver_payouts_guard before insert or update or delete on public.driver_payouts
   for each row execute function app.tg_driver_payouts_guard();
 
 -- ===========================================================================

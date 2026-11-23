@@ -1,6 +1,6 @@
 -- P2 schema 5/5: the two Phase 2 earnings tables, which point at the Phase 1 earnings tables
 -- (Phase 2 sections 9.1 and 9.2; Phase 2 Tier C item 7). Card TC-P2M1-08; decision DL-210.
--- Same rules as migrations 2/4 to 4/4: tenant on every row, composite keys, no direct writes, read
+-- Same rules as migrations 2/5 to 4/5: tenant on every row, composite keys, no direct writes, read
 -- rules worked out once per query. Step 7 adds the actions, the "disputed" line status and the
 -- "recurring" rule kind.
 
@@ -106,7 +106,10 @@ begin
     end if;
     return new;
   end if;
-  select * into v_line from public.incentive_lines l where l.tenant_id = new.tenant_id and l.id = new.line_id;
+  -- Share lock: a dispute filed while the same line is being settled waits for the settle and then
+  -- sees it Settled (and is refused); a settle waits for a dispute being filed and then sees it.
+  select * into v_line from public.incentive_lines l where l.tenant_id = new.tenant_id and l.id = new.line_id
+  for share;
   if (new.staff_id, new.branch_id, new.old_amount) is distinct from (v_line.staff_id, v_line.branch_id, v_line.amount) then
     raise exception 'A dispute is for the line''s own person, branch and amount.' using errcode = '23514';
   end if;
@@ -184,8 +187,8 @@ grant execute on function app.tg_incentive_disputes_guard(), app.tg_incentive_li
 
 -- ---------------------------------------------------------------------------
 -- Row level security: read only. Disputes: the person who raised it, and approvers and settlers of
--- the branch or of that person (as their incentive lines). Overrides: the person paid, people who
--- may give the override, and approvers and settlers of the branch.
+-- the branch or of that person (as their incentive lines). Overrides: the person paid, the Owner
+-- (the only one who may give it, DL-212), and approvers and settlers of the branch.
 -- ---------------------------------------------------------------------------
 
 alter table public.incentive_disputes enable row level security;
@@ -203,6 +206,6 @@ create policy incentive_disputes_select on public.incentive_disputes for select 
 create policy recurring_incentive_overrides_select on public.recurring_incentive_overrides for select to authenticated
   using ((tenant_id = (select app.current_tenant_id())
           and (pay_to_staff_id = (select app.current_staff_id())
-               or (select app.has_permission('earnings.leaver_override'))
+               or (select app.is_owner())
                or branch_id = any ((select app.earnings_branch_ids())::uuid[])))
          or (select app.is_super_admin()));

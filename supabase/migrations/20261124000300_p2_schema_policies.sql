@@ -1,4 +1,4 @@
--- P2 schema 4/4: row level security and rights for the Phase 2 tables. Tier C (tenant separation,
+-- P2 schema 4/5: row level security and rights for the Phase 2 tables. Tier C (tenant separation,
 -- permissions). Card TC-P2M1-02; decisions DL-201 to DL-204.
 --
 -- Writing: signed-in users and the server key have NO direct insert, update or delete right on
@@ -168,8 +168,9 @@ create policy wallet_entries_select on public.wallet_entries for select to authe
 
 -- ---------------------------------------------------------------------------
 -- Payment profiles and driver pay. A driver reads their own assignment and their own payout lines;
--- the desk that dispatches reads the payout lines of its branches (it sees the external driver's
--- calculated pay at dispatch, section 8.3).
+-- payout settlers (OW, BM, CA, section 8.1) read the lines of their branches; the desk that
+-- dispatches reads only EXTERNAL drivers' lines of its branches (it sees the external driver's
+-- calculated pay at dispatch, section 8.3), never a staff driver's pay.
 -- ---------------------------------------------------------------------------
 
 create policy payment_profiles_select on public.payment_profiles for select to authenticated
@@ -189,7 +190,8 @@ create policy driver_payouts_select on public.driver_payouts for select to authe
   using ((tenant_id = (select app.current_tenant_id())
           and (staff_id = (select app.current_staff_id())
                or branch_id = any ((select app.branch_ids_with('earnings.settle_driver_payouts'))::uuid[])
-               or branch_id = any ((select app.branch_ids_with('jobs.dispatch'))::uuid[])))
+               or (external_driver_id is not null
+                   and branch_id = any ((select app.branch_ids_with('jobs.dispatch'))::uuid[]))))
          or (select app.is_super_admin()));
 
 -- ---------------------------------------------------------------------------

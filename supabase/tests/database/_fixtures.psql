@@ -516,7 +516,7 @@ $$;
 do $$
 declare
   v_t uuid; v_branch uuid; v_owner uuid; v_cust uuid; v_addr uuid; v_ws uuid; v_job public.jobs;
-  v_lead uuid; v_item uuid; v_plan uuid; v_rule uuid; v_wallet uuid; v_pay uuid; v_profile uuid; v_up uuid;
+  v_lead uuid; v_item uuid; v_plan uuid; v_rule uuid; v_wallet uuid; v_pay uuid; v_pl_job uuid; v_profile uuid; v_up uuid;
 begin
   foreach v_t in array array['d1000000-0000-4000-8000-000000000000', 'e2000000-0000-4000-8000-000000000000']::uuid[] loop
     select j.* into v_job from public.jobs j where j.tenant_id = v_t and j.job_number in ('LS-000001', 'TD-000001');
@@ -524,7 +524,6 @@ begin
     select a.id into v_addr from public.customer_addresses a where a.tenant_id = v_t and a.customer_id = v_cust order by a.created_at limit 1;
     select sp.id into v_owner from public.staff_profiles sp
     join public.roles r on r.id = sp.role_id and r.base_key = 'owner' where sp.tenant_id = v_t limit 1;
-    select p.id into v_pay from public.payments p where p.tenant_id = v_t order by p.created_at limit 1;
 
     insert into public.branch_holidays (tenant_id, branch_id, holiday_on, name, created_by)
     values (v_t, v_branch, current_date + 30, 'Fixture holiday', v_owner);
@@ -563,9 +562,32 @@ begin
     update public.tenant_settings set is_pay_later_on = true where tenant_id = v_t;
     insert into public.wallets (tenant_id, customer_id, pay_later_limit_amount, created_by)
     values (v_t, v_cust, 1000, v_owner) returning id into v_wallet;
+    -- The charge is the final payment of 100, taken in the Pay Later mode, of a job of its own (so
+    -- no Phase 1 money test sees it). The mode stays locked until step 5's migration, and no money
+    -- test expects it used, so the fixture writes this one payment as the test runner with the
+    -- "mode used" and activity triggers off; the payments table's own rules still apply.
+    -- The job was completed a year ago, so no board, sheet or day total of the Phase 1 tests lists it.
+    insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on,
+                             needs_text, stage_id, stage_changed_at, completed_at, completed_by, first_entry_by, created_by,
+                             created_at)
+    select v_t, v_branch, v_ws, w.job_number_prefix || '-970001', v_cust, 'phone', current_date - 365, 'Fixture Pay Later job',
+           (select st.id from public.workspace_stages st where st.workspace_id = v_ws and st.tag = 'completed'),
+           now() - interval '365 days', now() - interval '365 days', v_owner, v_owner, v_owner, now() - interval '366 days'
+    from public.workspaces w where w.id = v_ws
+    returning id into v_pl_job;
+    alter table public.payments disable trigger payments_mode_used;
+    alter table public.payments disable trigger payments_activity;
+    insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
+                                 collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+    select v_t, v_branch, v_pl_job, v_pl_job, 'final', m.id, m.is_cash_like, 100, v_owner, true,
+           current_date, gen_random_uuid(), v_owner
+    from public.payment_modes m where m.tenant_id = v_t and m.base_key = 'pay_later'
+    returning id into v_pay;
+    alter table public.payments enable trigger payments_mode_used;
+    alter table public.payments enable trigger payments_activity;
     insert into public.wallet_entries (tenant_id, branch_id, wallet_id, customer_id, entry_kind, amount, job_id, payment_id,
                                        business_date, request_key, created_by)
-    values (v_t, v_branch, v_wallet, v_cust, 'charge', 100, v_job.id, v_pay, current_date, gen_random_uuid(), v_owner);
+    values (v_t, v_branch, v_wallet, v_cust, 'charge', 100, v_pl_job, v_pay, current_date, gen_random_uuid(), v_owner);
     update public.tenant_settings set is_pay_later_on = false where tenant_id = v_t;
     alter table public.tenant_settings enable trigger tenant_settings_activity;
 

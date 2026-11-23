@@ -11,7 +11,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(158);
+select plan(179);
 
 -- ---------------------------------------------------------------------------- helpers
 -- The error code a statement raises as the test runner, or 'ok'.
@@ -237,17 +237,46 @@ select is(pg_temp.err($$insert into public.recurring_plan_changes (tenant_id, br
   '23514', 'skipping a date needs a reason');
 
 -- ============================================================================ C. wallets and Pay Later
+-- The Pay Later payment mode stays locked until step 5's migration; this file, running as the
+-- database owner like a migration, opens it for section C and locks it again at the end.
+update public.payment_modes set is_locked = false where tenant_id = :tenant_a and base_key = 'pay_later';
+update public.payment_modes set is_active = true where tenant_id = :tenant_a and base_key = 'pay_later';
 create temp table w as select id, customer_id from public.wallets where tenant_id = :tenant_a;
+-- A payment on job LS-000001 (customer 1) of tenant A: in the Pay Later mode for a final payment,
+-- in cash otherwise. Returns its id.
+create function pg_temp.pay(p_kind text, p_amount numeric, p_mode text default null, p_job text default 'LS-000001') returns uuid
+language sql as $$
+  insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
+                               collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+  select j.tenant_id, j.branch_id, j.id, coalesce(j.trip_id, j.id), p_kind, m.id, m.is_cash_like, p_amount,
+         'd1c00000-0000-4000-8000-000000000003', true, current_date, gen_random_uuid(), 'd1c00000-0000-4000-8000-000000000003'
+  from public.jobs j join public.payment_modes m on m.tenant_id = j.tenant_id
+   and m.base_key = coalesce(p_mode, case when p_kind = 'final' then 'pay_later' else 'cash' end)
+  where j.job_number = p_job
+  returning id
+$$;
+-- An entry on tenant A's fixture wallet (customer 1). A charge brings its own Pay Later final
+-- payment and a settlement its own Pay Later settlement payment, each for the entry's amount.
 create function pg_temp.entry_sql(p_kind text, p_amount numeric, p_extra_cols text default '', p_extra_vals text default '') returns text
 language sql as $$
   select format($f$insert into public.wallet_entries (tenant_id, branch_id, wallet_id, customer_id, entry_kind, amount, job_id,
                     payment_id, business_date, request_key, created_by %s)
                   select 'd1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', w.id, w.customer_id, %L, %s,
                          case when %L in ('charge', 'cancel_reversal') then (select id from public.jobs where job_number = 'LS-000001') end,
-                         case when %L in ('charge', 'settlement') then (select p.id from public.payments p
-                              where p.tenant_id = 'd1000000-0000-4000-8000-000000000000' order by p.created_at limit 1) end,
+                         case %L when 'charge' then pg_temp.pay('final', %s)
+                                 when 'settlement' then pg_temp.pay('pay_later_settlement', %s) end,
                          current_date, gen_random_uuid(), 'd1c00000-0000-4000-8000-000000000002' %s
-                  from w$f$, p_extra_cols, p_kind, p_amount, p_kind, p_kind, p_extra_vals)
+                  from w$f$, p_extra_cols, p_kind, p_amount, p_kind, p_kind, p_amount, p_amount, p_extra_vals)
+$$;
+-- An entry naming its own job and payment, for the refusals below.
+create function pg_temp.entry_with(p_kind text, p_amount numeric, p_customer uuid, p_job text, p_payment uuid) returns text
+language sql as $$
+  select format($f$insert into public.wallet_entries (tenant_id, branch_id, wallet_id, customer_id, entry_kind, amount, job_id,
+                    payment_id, business_date, request_key, created_by)
+                  select w.tenant_id, 'd1b00000-0000-4000-8000-000000000001', w.id, w.customer_id, %L, %s,
+                         (select id from public.jobs where job_number = %L), %L::uuid, current_date, gen_random_uuid(),
+                         'd1c00000-0000-4000-8000-000000000002'
+                  from public.wallets w where w.customer_id = %L$f$, p_kind, p_amount, p_job, p_payment, p_customer)
 $$;
 
 select is((select pay_later_balance_amount from public.wallets where id = (select id from w)), 100.00::numeric(14,2),
@@ -283,16 +312,45 @@ select is(pg_temp.err($$delete from public.wallets where id = (select id from w)
 select is(pg_temp.err($$update public.wallet_entries set amount = 1 where wallet_id = (select id from w)$$), '42501',
   'wallet entries never change');
 -- The company default limit (0) applies to a wallet without its own limit.
-select is(pg_temp.err(replace(pg_temp.entry_sql('charge', 10), 'from w', 'from public.wallets w where w.customer_id = ''d1d00000-0000-4000-8000-000000000002''')),
+-- A job of customer 2, for customer 2's own Pay Later charges.
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
+                         stage_id, stage_changed_at, first_entry_by, created_by)
+select :tenant_a, :a_branch_parent, :ws_pd, 'PD-990002', :cust2, 'phone', current_date, 'Customer 2 job',
+       (select s.id from public.workspace_stages s where s.workspace_id = :ws_pd and s.tag = 'new'), now(), :a_reception, :a_reception;
+select is(pg_temp.err(pg_temp.entry_with('charge', 10, :cust2, 'PD-990002', pg_temp.pay('final', 10, null, 'PD-990002'))),
   '23514', 'with the default limit 0, a customer without a limit cannot use Pay Later');
 update public.tenant_settings set pay_later_default_limit_amount = 200 where tenant_id = :tenant_a;
-select is(pg_temp.err(replace(pg_temp.entry_sql('charge', 150), 'from w', 'from public.wallets w where w.customer_id = ''d1d00000-0000-4000-8000-000000000002''')),
+select is(pg_temp.err(pg_temp.entry_with('charge', 150, :cust2, 'PD-990002', pg_temp.pay('final', 150, null, 'PD-990002'))),
   'ok', 'a company default limit of 200 allows 150');
 select is(pg_temp.err(replace(pg_temp.entry_sql('charge', 10), 'w.id, w.customer_id', 'w.id, ''d1d00000-0000-4000-8000-000000000002''')),
   '23514', 'an entry must be for the wallet''s own customer');
-select is(pg_temp.err(replace(pg_temp.entry_sql('charge', 10), 'job_number = ''LS-000001''', 'job_number = ''PD-900001''')),
-  '23503', 'an entry cannot point at a payment of another job');
+select is(pg_temp.err(pg_temp.entry_with('charge', 10, :cust1, 'LS-000001', pg_temp.pay('final', 10, null, 'PD-900001'))),
+  '23514', 'an entry cannot point at a payment of another job');
+-- The reviewer's probe: customer 2's wallet, customer 1's job, an advance payment of 200 (a charge
+-- of 10, inside customer 2's limit, so only the job and payment rule can refuse it).
+select is(pg_temp.err(pg_temp.entry_with('charge', 10, :cust2, 'LS-000001', pg_temp.pay('advance', 200))),
+  '23514', 'a charge cannot name another customer''s job');
+select is(pg_temp.err(pg_temp.entry_with('settlement', 10, :cust2, null, pg_temp.pay('pay_later_settlement', 10))),
+  '23514', 'a settlement cannot use a payment for another customer''s job');
+select is(pg_temp.err(pg_temp.entry_with('charge', 10, :cust1, 'LS-000001', pg_temp.pay('advance', 10))),
+  '23514', 'a charge cannot point at an advance payment');
+select is(pg_temp.err(pg_temp.entry_with('charge', 10, :cust1, 'LS-000001', pg_temp.pay('final', 10, 'cash'))),
+  '23514', 'a charge must be a payment in the Pay Later mode');
+select is(pg_temp.err(pg_temp.entry_with('charge', 15, :cust1, 'LS-000001', pg_temp.pay('final', 10))),
+  '23514', 'a charge must be for the payment''s own amount');
+select is(pg_temp.err(pg_temp.entry_with('settlement', 10, :cust1, null, pg_temp.pay('final', 10))),
+  '23514', 'a settlement must be a Pay Later settlement payment');
+select is(pg_temp.err(pg_temp.entry_with('settlement', 10, :cust1, null, (select payment_id from public.wallet_entries
+                                                                           where customer_id = :cust1 and entry_kind = 'charge'
+                                                                           order by created_at limit 1))),
+  '23505', 'a settlement cannot reuse a charge''s payment');
+create temp table twice as select pg_temp.pay('final', 5) as id;
+select is(pg_temp.err(pg_temp.entry_with('charge', 5, :cust1, 'LS-000001', (select id from twice))), 'ok',
+  'a Pay Later final payment of the customer''s own job is charged');
+select is(pg_temp.err(pg_temp.entry_with('charge', 5, :cust1, 'LS-000001', (select id from twice))), '23505',
+  'the same payment is never charged twice');
 update public.tenant_settings set is_pay_later_on = false, pay_later_default_limit_amount = 0 where tenant_id = :tenant_a;
+update public.payment_modes set is_active = false, is_locked = true where tenant_id = :tenant_a and base_key = 'pay_later';
 
 -- ============================================================================ D. driver pay
 create temp table prof as select id from public.payment_profiles where tenant_id = :tenant_a;
@@ -326,6 +384,18 @@ select is(pg_temp.err($$insert into public.driver_payouts (tenant_id, branch_id,
                         business_date, request_key)
                         select tenant_id, branch_id, external_driver_id, trip_id, 50, current_date, gen_random_uuid() from pay$$),
   '23505', 'a trip with two jobs makes one payout line');
+select is(pg_temp.err($$insert into public.driver_payouts (tenant_id, branch_id, staff_id, job_id, calculated_amount, status,
+                          approved_at, approved_by, business_date, request_key)
+                        select 'd1000000-0000-4000-8000-000000000000', branch_id, 'd1c00000-0000-4000-8000-000000000007', id, 50,
+                               'approved', now(), 'd1c00000-0000-4000-8000-000000000002', current_date, gen_random_uuid()
+                        from public.jobs where job_number = 'PD-900001'$$),
+  '23514', 'a payout line cannot be made already approved');
+select is(pg_temp.err($$insert into public.driver_payouts (tenant_id, branch_id, staff_id, job_id, calculated_amount, business_date,
+                          request_key)
+                        select 'd1000000-0000-4000-8000-000000000000', branch_id, 'd1c00000-0000-4000-8000-000000000003', id, 50,
+                               current_date, gen_random_uuid()
+                        from public.jobs where job_number = 'PD-900001'$$),
+  '23514', 'only drivers have payout lines');
 select is(pg_temp.err($$update public.driver_payouts set override_amount = 150 where id = (select id from pay)$$), '23514',
   'an override needs a reason');
 update public.driver_payouts set override_amount = 150, override_reason = 'Driver stated a different rate', tip_amount = 20
@@ -434,8 +504,19 @@ select is(pg_temp.count_as(:a_cashier, 'select 1 from public.wallet_entries wher
 
 select is(pg_temp.count_as(:a_cashier, 'select 1 from public.payment_profiles'), 2::bigint, 'the cashier (settles driver pay) reads profiles');
 select is(pg_temp.count_as(:a_reception, 'select 1 from public.payment_profiles'), 0::bigint, 'a receptionist does not read profiles');
+-- A staff driver's payout line (field staff 2 drives) next to the external driver's lines.
+insert into public.driver_payouts (tenant_id, branch_id, staff_id, job_id, calculated_amount, business_date, request_key)
+select :tenant_a, j.branch_id, :a_field2, j.id, 80, current_date, gen_random_uuid()
+from public.jobs j where j.tenant_id = :tenant_a and j.trip_id is null
+  and not exists (select 1 from public.driver_payouts d where d.job_id = j.id)
+order by j.created_at limit 1;
 select is(pg_temp.count_as(:a_reception, 'select 1 from public.driver_payouts'), 2::bigint,
-  'the desk that dispatches sees the payout lines of its branch');
+  'the desk that dispatches sees the external drivers'' payout lines of its branch');
+select is(pg_temp.count_as(:a_reception, 'select 1 from public.driver_payouts where staff_id is not null'), 0::bigint,
+  'the desk never sees a staff driver''s pay (section 8.1: OW, BM, CA only)');
+select is(pg_temp.count_as(:a_cashier, 'select 1 from public.driver_payouts where staff_id is not null'), 1::bigint,
+  'the cashier (settles driver pay) sees staff drivers'' lines');
+select is(pg_temp.count_as(:a_field2, 'select 1 from public.driver_payouts'), 1::bigint, 'a staff driver sees only their own line');
 select is(pg_temp.count_as(:a_verifier, 'select 1 from public.driver_payouts'), 0::bigint, 'a verifier does not see payout lines');
 select is(pg_temp.count_as(:a_field2, 'select 1 from public.driver_profile_assignments'), 1::bigint,
   'a driver sees their own profile assignment');
@@ -464,6 +545,32 @@ select is(pg_temp.err_as(:a_owner, $$update public.scorecard_settings set is_pub
   'the Owner cannot change a setting directly');
 select is(pg_temp.err_as(:a_owner, $$update public.wallets set pay_later_limit_amount = 5$$), '42501',
   'the Owner cannot change a limit directly');
+
+-- Review fixes: a recurring job always has its plan; declined next-step offers; Owner-only actions.
+select is((select count(*)::int from pg_constraint where conname = 'jobs_recurring_link_check'
+           and pg_get_constraintdef(oid) like '%(order_source = ''recurring''::text) = (recurring_plan_id IS NOT NULL)%'), 1,
+  'a job with the source Recurring always names its plan');
+create temp table nsr as select id, workspace_id from public.next_step_rules where tenant_id = :tenant_a;
+create function pg_temp.answer_sql(p_answer text, p_extra_cols text, p_extra_vals text) returns text
+language sql as $$
+  select format($f$insert into public.next_step_answers (tenant_id, branch_id, rule_id, customer_id, answer, request_key, created_by %s)
+                  select 'd1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', id,
+                         'd1d00000-0000-4000-8000-000000000001', %L, gen_random_uuid(), 'd1c00000-0000-4000-8000-000000000003' %s
+                  from nsr$f$, p_extra_cols, p_answer, p_extra_vals)
+$$;
+select is(pg_temp.err(pg_temp.answer_sql('customer_declined', ', workspace_id', ', workspace_id')), '23514',
+  '"Customer declined" needs a reason');
+select is(pg_temp.err(pg_temp.answer_sql('customer_declined', ', declined_reason', ', ''price''')), '23514',
+  '"Customer declined" names the workspace offered');
+select is(pg_temp.err(pg_temp.answer_sql('customer_declined', ', workspace_id, declined_reason', ', workspace_id, ''other''')), '23514',
+  'the reason Other needs its text');
+select is(pg_temp.err(pg_temp.answer_sql('done', ', call_back_on', ', current_date + 30')), '23514',
+  'a call-back date belongs only to a declined offer');
+select is(pg_temp.err(pg_temp.answer_sql('customer_declined', ', workspace_id, declined_reason, call_back_on',
+                                         ', workspace_id, ''prefers_to_call'', current_date + 30')), 'ok',
+  'a declined offer keeps the workspace, reason and call-back date (Declined recurring list)');
+select is((select count(*)::int from public.permission_keys where key in ('money.write_off_pay_later', 'earnings.leaver_override')), 0,
+  'write-off and the leaver override are Owner-only, never keys a role could be given');
 
 -- ============================================================================ G. earnings
 -- The fixture line of tenant A (field staff 2, approved, 25) already has a decided dispute.

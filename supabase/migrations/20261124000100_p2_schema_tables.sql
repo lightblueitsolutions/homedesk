@@ -1,4 +1,4 @@
--- P2 schema 2/4: the Phase 2 tables (Phase 2 section 13). Tier C (schema, money, compliance).
+-- P2 schema 2/5: the Phase 2 tables (Phase 2 section 13). Tier C (schema, money, compliance).
 -- Card TC-P2M1-01; decisions DL-200 to DL-209.
 --
 -- Every table: tenant_id required and pointing at tenants, unique (tenant_id, id), composite
@@ -430,6 +430,12 @@ create table public.next_step_answers (
   job_id             uuid,
   recurring_plan_id  uuid,
   answer             text not null check (answer in ('done', 'not_now', 'customer_declined')),
+  -- "Customer declined" is a Declined recurring entry (sections 5.6 and 6.2): the workspace offered,
+  -- the reason (Other needs its text) and an optional call-back date. Offered by = created_by.
+  workspace_id          uuid,
+  declined_reason       text check (declined_reason in ('price', 'not_needed_regularly', 'prefers_to_call', 'other')),
+  declined_reason_text  text check (char_length(btrim(declined_reason_text)) between 1 and 300),
+  call_back_on          date,
   request_key        uuid not null,
   created_at         timestamptz not null default now(),
   created_by         uuid not null,
@@ -440,9 +446,17 @@ create table public.next_step_answers (
   foreign key (tenant_id, customer_id) references public.customers (tenant_id, id) on delete restrict,
   foreign key (tenant_id, job_id) references public.jobs (tenant_id, id) on delete restrict,
   foreign key (tenant_id, recurring_plan_id) references public.recurring_plans (tenant_id, id) on delete restrict,
-  foreign key (tenant_id, created_by) references public.staff_profiles (tenant_id, id) on delete restrict
+  foreign key (tenant_id, workspace_id) references public.workspaces (tenant_id, id) on delete restrict,
+  foreign key (tenant_id, created_by) references public.staff_profiles (tenant_id, id) on delete restrict,
+  check ((answer = 'customer_declined') = (declined_reason is not null)),
+  check (answer <> 'customer_declined' or workspace_id is not null),
+  check (declined_reason is distinct from 'other' or declined_reason_text is not null),
+  check (call_back_on is null or answer = 'customer_declined')
 );
 
+create index next_step_answers_workspace_idx on public.next_step_answers (tenant_id, workspace_id);
+create index next_step_answers_declined_idx on public.next_step_answers (tenant_id, branch_id, created_at)
+  where answer = 'customer_declined';
 create index next_step_answers_rule_idx on public.next_step_answers (tenant_id, rule_id, created_at);
 create index next_step_answers_branch_idx on public.next_step_answers (tenant_id, branch_id, created_at);
 create index next_step_answers_customer_idx on public.next_step_answers (tenant_id, customer_id);
@@ -533,6 +547,9 @@ create index wallet_entries_wallet_idx on public.wallet_entries (tenant_id, wall
 create index wallet_entries_customer_idx on public.wallet_entries (tenant_id, customer_id);
 create index wallet_entries_job_idx on public.wallet_entries (tenant_id, job_id);
 create index wallet_entries_payment_idx on public.wallet_entries (tenant_id, payment_id);
+-- A payment is charged to, or settles, a wallet once at most.
+create unique index wallet_entries_payment_once_uq on public.wallet_entries (tenant_id, payment_id)
+  where entry_kind in ('charge', 'settlement');
 create index wallet_entries_corrects_idx on public.wallet_entries (tenant_id, corrects_entry_id);
 create index wallet_entries_branch_day_idx on public.wallet_entries (tenant_id, branch_id, business_date);
 create index wallet_entries_created_by_idx on public.wallet_entries (tenant_id, created_by);
@@ -540,8 +557,9 @@ create index wallet_entries_created_by_idx on public.wallet_entries (tenant_id, 
 comment on table public.wallet_entries is 'Every change to a wallet balance. Never changed or deleted: corrections instead.';
 -- wallet_entries.payment_id has no foreign key on purpose (as cash_handover_attempts.handover_id):
 -- a key pointing at payments would stop the payments truncate guard from answering first. The
--- wallet rule in migration 3/4 checks instead that the payment exists in the same company, for
--- the same job, before the entry is accepted.
+-- wallet rule in the rules migration checks instead that the payment exists in the same company,
+-- is for the wallet customer's job (the same job or bill when a job is named), and for a charge or
+-- settlement is the right kind of payment for the same amount, before the entry is accepted.
 
 -- ===========================================================================
 -- Payment profiles and driver payouts (section 8; Phase 2 Tier C items 5 and 6)

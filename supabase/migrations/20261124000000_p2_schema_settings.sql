@@ -1,4 +1,4 @@
--- P2 schema 1/4: settings, permission keys and the few changes to Phase 1 tables that Phase 2
+-- P2 schema 1/5: settings, permission keys and the few changes to Phase 1 tables that Phase 2
 -- needs. Tier C (schema, permissions, money). Phase 2 document sections 3 to 12; card TC-P2M1-01
 -- and TC-P2M1-02; decisions DL-200 to DL-209.
 --
@@ -51,7 +51,7 @@ alter table public.jobs
   add column recurring_for_on  date,
   add constraint jobs_recurring_link_check
     check ((recurring_plan_id is null) = (recurring_for_on is null)
-           and (recurring_plan_id is null or order_source = 'recurring'));
+           and (order_source = 'recurring') = (recurring_plan_id is not null));
 
 comment on column public.jobs.recurring_for_on is
   'The plan date this job was made for (before any move to the next open day). One job per plan date.';
@@ -79,9 +79,7 @@ insert into public.permission_keys (key, module, sort_order) values
   ('leads.work_own',                   'leads',    400),
   ('leads.import_assign',              'leads',    410),
   ('jobs.manage_recurring',            'jobs',     420),
-  ('earnings.leaver_override',         'earnings', 430),
   ('money.set_pay_later_limits',       'money',    440),
-  ('money.write_off_pay_later',        'money',    450),
   ('earnings.manage_payment_profiles', 'earnings', 460),
   ('earnings.settle_driver_payouts',   'earnings', 470),
   ('insights.view_reports',            'insights', 480),
@@ -165,8 +163,9 @@ as $$
     ('field_staff', 'customers.view', 'own'),
     ('field_staff', 'earnings.view_own', 'full'),
     -- Phase 2 section 12. "Branch" cells are 'full' (branch scope is enforced for everyone without
-    -- "See all branches"). Owner-only rows (leaver override, write off, payment profiles, export)
-    -- are granted to no built-in role: the Owner has them and can give them to a custom role.
+    -- "See all branches"). Rows the Owner may give away (payment profiles, export data) are granted to no built-in role: the Owner has them and can give them to a
+    -- custom role. "Write off Pay Later" and "Leaver incentive override" are not keys at all
+    -- (DL-212): only the Owner, checked as "is the Owner", never given to any role.
     ('branch_manager', 'leads.work_own', 'full'),
     ('branch_manager', 'leads.import_assign', 'full'),
     ('branch_manager', 'jobs.manage_recurring', 'full'),
