@@ -2,7 +2,7 @@
 
 Cards from the money thread (Phase 1 step 8, section 9). Pull request: draft, built on the jobs branch (#9). Decisions: DL-090 to DL-097. Tests: 158 money database tests (file 85), 37 tests for the review fixes (file 87) and a speed test at 20,000 jobs (file 86), inside a full suite of 2,942 database tests, all passing locally; 18 money unit and screen tests; browser width checks run in CI.
 
-Changed after the independent review (reviews/p1-m4-pr15-money-review.md): B1 a day still to come can no longer be closed (card 07); S1 and S2 advances follow the assigned-person rule and cannot be more than a known bill (card 03, DL-098); S3 the person cash is booked to is told (card 03); S4 the override has a screen and covers a whole trip (card 06); S5 the handover confirm takes its locks in the same order as a new start (card 04); N1 to N3, N6, N7 fixed.
+Changed after the independent review (reviews/p1-m4-pr15-money-review.md): B1 a day still to come can no longer be closed (card 07); S1 and S2 advances follow the assigned-person rule and cannot be more than a known bill (card 03, DL-098); S3 the person cash is booked to is told (card 03); S4 the override has a screen and covers a whole trip (card 06); S5 the handover confirm takes its locks in the same order as a new start (card 04); N1 to N3, N6, N7 fixed. After the re-review (reviews/p1-m4-pr15-money-rereview.md): N8 a day long before the branch had money can no longer be closed (card 07, test file 88); N9 DL-098's wording now says "on the job" starts at assignment.
 
 ```
 TC-P1M4-01  ·  Money tables: bills, invoice rows, delivery fee, payments
@@ -92,7 +92,8 @@ payment says who holds the money: someone on the job (field cash), the person
 at the desk, or the external driver. When the desk books cash to someone else,
 that person is told and their cash screen shows who recorded it. With "Only the
 assigned field person" on, only the assigned person takes an advance or the
-final payment while someone is on the job (DL-098). Completion now needs invoice
+final payment while someone is on the job, which starts as soon as someone is
+assigned (DL-098). Completion now needs invoice
 rows (or "No invoice") and the balance paid.
 
 What could go wrong
@@ -250,6 +251,8 @@ How we guard against it
 - The close takes the branch's money lock alone; writers wait.
 - Only today or an earlier day can be closed. After today is closed, money
   counts for tomorrow, but tomorrow can be closed only once it has started.
+- A missed day can be closed up to 31 days back, or further back only to the
+  branch's first money, so mistyped old dates do not clutter recent closes.
 - Day closes are append-only and unique per branch and day.
 - A difference needs a reason, kept with the close and shown in recent
   closes.

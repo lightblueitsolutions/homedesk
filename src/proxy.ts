@@ -20,6 +20,12 @@ const PUBLIC = [
   // The customer's tracking page and its refresh (field module): a random code, no sign-in.
   /^\/t\/[A-Za-z0-9_-]{22,64}$/,
   /^\/api\/track\/[A-Za-z0-9_-]{22,64}$/,
+  // Messaging (T10): the customer's rating page and its submit (a random code, no sign-in), the
+  // scheduled push run (checks CRON_SECRET itself), and the page script that shows pushes.
+  /^\/r\/[A-Za-z0-9_-]{20,64}$/,
+  /^\/api\/rate\/[A-Za-z0-9_-]{20,64}$/,
+  /^\/api\/cron\/push$/,
+  /^\/sw\.js$/,
 ];
 const CODE = [/^\/sign-in\/code$/, /^\/platform\/sign-in\/code$/, /^\/api\/auth\/code(\/resend)?$/];
 
