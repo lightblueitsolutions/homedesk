@@ -4,7 +4,7 @@
 
 Added
 
-- Settings, Pending lead sound: per workspace, switch the sound on or off, pick one of 12 built-in sounds (each with a Play button), set the volume, and choose whether it repeats while the lead waits and how often (1 to 120 minutes). Waiting for Tier C approval (TC-P1M5-06, DL-170).
+- Settings, Pending lead sound: per workspace, switch the sound on or off, pick one of 12 built-in sounds (each with a Play button), set the volume, and choose whether it repeats while the lead waits and how often (1 to 120 minutes). Waiting for Tier C approval (TC-P1M5-06, DL-175).
 - The bell rings the chosen sound for each new pending lead and each reminder, on devices where sound is switched on. The workspace home offers "Turn on sound" once per device; Settings, Pending lead sound has the device switch and a test sound.
 - Lead reminders can now repeat every minute (was every 2 minutes at least).
 

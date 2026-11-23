@@ -22,7 +22,7 @@ export const BELL_POLL_MS = 20_000;
  * The bell in the top bar (Phase 1 section 11.4): unread count, the last 50 notifications, tap
  * opens the record. A new pending lead also shows a prominent alert at the top of every screen
  * until opened or dismissed (Ibrahim's requirement 5), and rings the workspace's chosen sound on
- * devices where sound is switched on (DL-170). Repeats ring through the reminder notices (DL-136).
+ * devices where sound is switched on (DL-175). Repeats ring through the reminder notices (DL-136).
  */
 export function NotificationBell() {
   const router = useRouter();

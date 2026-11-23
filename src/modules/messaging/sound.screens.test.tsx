@@ -32,7 +32,7 @@ const notice = (n: number, event = "jobs.pending_lead_waiting") => ({
   sound: { key: "siren", volume: 60 },
 });
 
-describe("Bell sound (DL-170)", () => {
+describe("Bell sound (DL-175)", () => {
   let pages: unknown[][];
   beforeEach(() => {
     pathname = "/";
@@ -92,7 +92,7 @@ describe("Bell sound (DL-170)", () => {
   });
 });
 
-describe("Pending lead sound settings (DL-170)", () => {
+describe("Pending lead sound settings (DL-175)", () => {
   const spaces = [
     {
       id: id(1),

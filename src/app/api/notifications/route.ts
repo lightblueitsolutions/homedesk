@@ -27,7 +27,7 @@ export async function GET() {
   after(async () => {
     await deliverDuePushes(tenantId);
   });
-  // Pending lead notices carry their workspace's sound (DL-170); record ids stay on the server.
+  // Pending lead notices carry their workspace's sound (DL-175); record ids stay on the server.
   const items = (await withLeadSounds(db, list.data ?? [], ALERT_EVENTS)).map((i) => {
     const out: Record<string, unknown> = { ...i };
     delete out.record_id;

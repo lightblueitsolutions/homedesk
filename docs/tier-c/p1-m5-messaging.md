@@ -211,7 +211,8 @@ Adds three workspace settings: sound on/off, which of 12 built-in
 sounds, and its volume. The repeat uses the reminder setting
 (TC-P1M5-05), now allowed from 1 minute. A new Settings screen sets
 them; the bell rings the sound for new pending leads and reminders on
-devices where sound is switched on.
+devices where sound is switched on. The reminder function (server-only)
+now allows 20 seconds of grace, so every 1 minute rings every minute.
 
 What could go wrong
 - Another company, or field staff, changes a workspace's sound.
@@ -229,7 +230,7 @@ How we guard against it
   (TC-P1M5-05), so one unread notice per lead.
 
 Tested
-12 database tests (file 88); 8 sound tests; 9 screen tests (bell,
+16 database tests (file 88, incl. a run 59.9 s after the last); 8 sound tests; 9 screen tests (bell,
 device offer, settings screen); the reminder test now refuses 0.
 
 Can it be undone?

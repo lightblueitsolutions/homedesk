@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: `${t("messaging.sound.title")} · ${t("shell.product.name")}`,
 };
 
-/** Each workspace's pending lead sound, volume and repeat, and this device's sound switch (DL-170). */
+/** Each workspace's pending lead sound, volume and repeat, and this device's sound switch (DL-175). */
 export default async function LeadSoundPage() {
   await requireStaff("access.manage_settings");
   const workspaces = await loadLeadSoundSettings(await userClient());

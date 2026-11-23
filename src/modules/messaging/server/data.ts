@@ -138,7 +138,7 @@ export async function loadRatingSettings(
   };
 }
 
-/** A workspace's pending lead sound settings (DL-170). */
+/** A workspace's pending lead sound settings (DL-175). */
 export interface LeadSoundWorkspace {
   id: string;
   name: string;
@@ -172,7 +172,7 @@ export async function loadLeadSoundSettings(db: SupabaseClient): Promise<LeadSou
 
 /**
  * Adds each pending lead notice's sound: the sound of the lead's workspace, or null when that
- * workspace has its sound off (DL-170). Read as the person, so only jobs they may see count.
+ * workspace has its sound off (DL-175). Read as the person, so only jobs they may see count.
  */
 export async function withLeadSounds<
   T extends { event_key: string; record_id?: string | null; read_at: string | null },

@@ -120,12 +120,12 @@ export interface BellItem {
   link_path: string | null;
   created_at: string;
   read_at: string | null;
-  /** For a pending lead notice: the workspace's sound, or null when its sound is off (DL-170). */
+  /** For a pending lead notice: the workspace's sound, or null when its sound is off (DL-175). */
   sound?: { key: string; volume: number } | null;
 }
 
 /**
- * The sound the bell plays after a check (DL-170): the workspace sound of the first unread
+ * The sound the bell plays after a check (DL-175): the workspace sound of the first unread
  * pending lead notice (new lead or reminder) that was not there at the last check. Nothing on
  * the first check after a page opens, so opening HomeDesk does not ring for old notices; one
  * sound per check, however many leads arrived.

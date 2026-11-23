@@ -1,5 +1,5 @@
 "use client";
-// Plays the built-in sounds, and remembers per device whether this person wants them (DL-170).
+// Plays the built-in sounds, and remembers per device whether this person wants them (DL-175).
 //
 // Browsers only let a page make sound after the person has tapped or clicked on it once since it
 // loaded. So: the person switches "Sound on this device" on once (remembered in this browser);

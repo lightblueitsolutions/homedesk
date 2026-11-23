@@ -1,4 +1,4 @@
-// The built-in pending lead sounds (DL-170). Each one is made in the browser with the Web Audio
+// The built-in pending lead sounds (DL-175). Each one is made in the browser with the Web Audio
 // API from the notes below: no audio files, nothing fetched from outside, nothing to license.
 // The keys must match the database check on workspaces.pending_sound.
 

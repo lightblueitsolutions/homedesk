@@ -24,7 +24,7 @@ import "./settings.css";
 
 const types = ["product_delivery", "service"] as const;
 /** Minutes offered between pending lead reminders (the database allows 2 to 120). */
-/** The same choices as Settings, Pending lead sound (DL-170: 1 to 120 minutes). */
+/** The same choices as Settings, Pending lead sound (DL-175: 1 to 120 minutes). */
 export const REMINDER_MINUTES = REPEAT_MINUTES;
 
 /** Workspaces (5.1) with the per-workspace switches: Pending leads and Verification. */

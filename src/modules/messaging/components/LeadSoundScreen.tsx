@@ -21,7 +21,7 @@ import {
 import type { LeadSoundWorkspace } from "../server/data";
 import "./messaging.css";
 
-/** The columns this screen saves on a workspace (DL-170; the repeat reuses DL-136's reminder). */
+/** The columns this screen saves on a workspace (DL-175; the repeat reuses DL-136's reminder). */
 export interface LeadSoundPatch {
   is_pending_sound_on: boolean;
   pending_sound: SoundKey;

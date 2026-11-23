@@ -381,7 +381,7 @@
   }
 }
 
-/* Pending lead sound (DL-170): controls wrap on narrow screens, never scroll sideways. */
+/* Pending lead sound (DL-175): controls wrap on narrow screens, never scroll sideways. */
 .msg-sound-row {
   display: flex;
   flex-wrap: wrap;

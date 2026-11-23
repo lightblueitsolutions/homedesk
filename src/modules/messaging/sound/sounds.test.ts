@@ -11,7 +11,7 @@ import {
 } from "./sounds";
 import { soundToPlay } from "../model";
 
-describe("built-in pending lead sounds (DL-170)", () => {
+describe("built-in pending lead sounds (DL-175)", () => {
   it("offers at least 10 different sounds", () => {
     expect(SOUND_KEYS.length).toBeGreaterThanOrEqual(10);
     const shapes = new Set(SOUND_KEYS.map((k) => JSON.stringify(SOUNDS[k])));
@@ -20,7 +20,7 @@ describe("built-in pending lead sounds (DL-170)", () => {
 
   it("uses exactly the sounds the database allows", () => {
     const sql = readFileSync(
-      "supabase/migrations/20261123230000_p1_messaging_lead_sound.sql",
+      "supabase/migrations/20261123231000_p1_messaging_lead_sound.sql",
       "utf8",
     );
     const listed = [...sql.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).filter(isSoundKey);
