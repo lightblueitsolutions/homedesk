@@ -1089,6 +1089,83 @@ Decision: Inter (variable, latin, SIL Open Font License, self-hosted in public/f
 Decided by: Ibrahim, after viewing the font preview (23 Nov 2026)
 Tier: B · Affects: every screen's text, print slip, design system · Supersedes: the design system's Manrope and IBM Plex Mono choice
 
+## DL-700 · 23 Nov 2026
+
+Question: How do the company's Pay Later switch and the "Pay Later" payment mode stay in step?
+Decision: The Owner's switch (Pay Later settings, tenant_settings.is_pay_later_on) is the only control. Step 5's migration unlocks the built-in Pay Later mode for every company (it stays off) and new companies get it unlocked. Turning the switch on or off turns the mode on or off in the same save; the payment modes screen shows the mode's toggle fixed, with "Switched on and off with Pay Later", and the database refuses a direct change of that mode's on/off (hint pay_later_switch). Switching off stops new Pay Later charges only: what is owed stays owed and can still be settled, written off, corrected or reversed.
+Decided by: Builder (Phase 2 section 7.1; plan note "step 5 unlocks the mode")
+Tier: C · Affects: money, payment modes, settings · Supersedes: Phase 1 assumption 17 for Pay Later (Loyalty Points stays locked)
+
+## DL-701 · 23 Nov 2026
+
+Question: When is a customer charged on Pay Later, and who may go above the limit?
+Decision: Only a final payment can be taken in the Pay Later mode (not an advance, refund or tip), only on a job with a customer, only while the switch is on. The charge goes on the customer's wallet in the same save as the payment line. The limit is the customer's own limit, else the company default (default 0: only customers given a limit can use it, Phase 2 assumption 7). Above the limit the database refuses unless the person has "Set Pay Later limits" and can see the job's branch and gives a reason; the reason is kept on the wallet entry and the entry is marked above limit. The wallet row is locked first, so two charges for one customer at once run one after the other (race check).
+Decided by: Builder (Phase 2 section 7.2)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-702 · 23 Nov 2026
+
+Question: How is money owed on Pay Later paid back, and whose cash is it?
+Decision: "Record settlement" on the customer's Pay Later card: branch that received it (branches the person sees, with Record payments in full), mode (any active mode except Pay Later), amount (not more than owed), reference, and who has the money (me at the desk, or an active staff member of that branch). The settlement is a payment line of kind "Pay Later settlement" on the customer's oldest unpaid Pay Later job (first in, first out over the customer and anyone merged into them), so a cash settlement enters that person's cash in hand and goes through handover and the day close like any cash. It reduces the wallet in the same save.
+Decided by: Builder (Phase 2 section 7.3)
+Tier: C · Affects: money, cash handover · Supersedes: none
+
+## DL-703 · 23 Nov 2026
+
+Question: Does a settlement count towards the bill of the job it is anchored to?
+Decision: No. Settlements and their corrections pay the wallet, not a bill: bill totals (paid, balance due, refunds) leave them out, and the job's payment panel does not list them; they show on the customer's Pay Later card. The Pay Later final itself does count as paid on its bill, as it did in Phase 1 for any mode.
+Decided by: Builder (plan note: "step 5 must make the money reads ignore settlement lines in bill totals")
+Tier: C · Affects: money reads · Supersedes: none
+
+## DL-704 · 23 Nov 2026
+
+Question: What happens to Pay Later when the job is cancelled?
+Decision: When a job with a Pay Later final is cancelled, the database writes a "less" correction of that payment (reason "Job cancelled: Pay Later reversed") and a cancel reversal on the wallet, for the smallest of: what is left of that payment, what the bill now shows paid above its total, and what the customer still owes. So a customer who already settled is never pushed below zero; what they paid in real money for a cancelled job is refunded in another mode by the usual refund step. It works with the switch off too.
+Decided by: Builder (Phase 2 section 7.4)
+Tier: C · Affects: money, jobs · Supersedes: none
+
+## DL-705 · 23 Nov 2026
+
+Question: How do corrections of Pay Later and settlement lines work?
+Decision: Like every money line: never edited, a correction line with a reason. A "less" correction of a Pay Later final reduces the wallet in the same save (refused when the customer has already paid it off: pay_later_already_paid); it is allowed even when Pay Later is switched off (the only switched-off mode where a "less" correction is allowed, DL-710). A "more" correction can never be taken in the Pay Later mode (more on Pay Later is a new final payment). A "less" correction of a settlement puts the amount back on the wallet; a "more" one takes it off (not below zero). The database checks at the end of every save that each Pay Later and settlement line has its matching wallet entry (pay_later_entry_missing), whoever writes it.
+Decided by: Builder (Phase 2 section 7; Phase 1 money rules)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-706 · 23 Nov 2026
+
+Question: Who may write off Pay Later money?
+Decision: Only the Owner (DL-212: checked as "is the Owner", not a permission key), with a reason, up to what is owed. It is a wallet entry, never a payment line, so it changes no bill and no cash. A write-off cannot be undone; a mistake is fixed by charging again.
+Decided by: Builder (DL-212)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-707 · 23 Nov 2026
+
+Question: What happens to a Pay Later balance when two customers are merged?
+Decision: The balance moves to the kept customer as two wallet entries in the merge's own save ("moved out" on the merged customer, "moved in" on the kept one), so both wallets still equal their entries and nothing is edited. The kept customer keeps their own limit; if they have none and the merged customer had one, the kept customer takes it. The history of both shows on the kept customer's card, and the oldest unpaid job is found over both.
+Decided by: Builder (Build Brief 3.6, plan note on merge)
+Tier: C · Affects: customers, money · Supersedes: none
+
+## DL-708 · 23 Nov 2026
+
+Question: What does the Pay-later list show, and how are reminders sent?
+Decision: Money, Pay Later lists customers who owe, oldest unpaid first (a switch shows everyone with a Pay Later account), with mobile, balance, limit (own or company default), oldest unpaid and last reminder, plus the total owed; it is open to whoever may see Pay Later balances (customers in full, all cash, or Pay Later limits) and the database decides. "Send reminder on WhatsApp" fills the workspace's "Pay Later reminder" message template (new template event; {amount due} is the formatted balance) or, when there is none, a plain sentence; the person sees it first and opens WhatsApp themselves (nothing is sent by HomeDesk). Opening it notes the time and the person on the wallet.
+Decided by: Builder (Phase 2 section 7.3)
+Tier: B · Affects: money, messaging templates · Supersedes: none
+
+## DL-709 · 23 Nov 2026
+
+Question: How are Pay Later changes kept safe when two people act at once?
+Decision: Every Pay Later change locks the customer's wallet row before it reads the balance (charge, settlement, write-off, corrections, cancel reversal, merge transfer). Two-connection checks prove it: two finals over the limit (the second waits, then is refused), a settlement and a write-off of the same balance (the second waits, then is refused), and a settlement while the job is cancelled (the cancel waits and then reverses nothing already paid). No wallet ever goes below zero.
+Decided by: Builder
+Tier: C · Affects: money · Supersedes: none
+
+## DL-710 · 23 Nov 2026
+
+Question: What happens to Pay Later when a job's customer changes (independent review of PR 46, B1, S1, S2)?
+Decision: (1) Pay Later needs a known customer: a walk-in whose mobile number is still pending cannot pay on Pay Later (pay_later_number_pending), refused by the server and by the database whoever writes the line, because adding the number later can move the job to the customer who owns it. (2) While a Pay Later final of a job (or of its trip's bill) still has an amount left, the job's customer cannot change by any route (pay_later_job_customer); a "less" correction first takes it off. Customer merge is the one exception and moves the balance with transfer entries (DL-707). (3) The minus-correction exemption for a switched-off mode (DL-705) is for the Pay Later mode only; every other mode keeps the Phase 1 rule (review P7-S1). (4) The Pay-later list works out every customer's oldest unpaid date in one pass, with a timed test at 5,000 owing customers.
+Decided by: Builder, after the independent review of PR 46
+Tier: C · Affects: money, jobs, customers · Supersedes: none
+
 ## DL-400 · 23 Nov 2026
 
 Question: How does a company ask for a photo or file on the orders of a workspace (Ibrahim, 23 Nov 2026: "for recurring and for all orders ... optional or mandatory ... for individual workspaces")?
@@ -1151,6 +1228,118 @@ Question: Which changes came from the independent review of PR 36?
 Decision: (1) B1: files no longer pass through the server, where Next.js caps a request at 1 MB (Vercel at about 4.5 MB), so ordinary 2 to 6 MB phone photos never arrived. The server records the file, asks storage as the signed-in person for a one-time upload ticket for that record's own path, and the browser sends the file straight to private storage. No service key is used; storage still checks its rules, the 5 MB limit and the file types. This applies to order uploads, job photos, verification photos and proof of delivery. Tested with 2.5 MB and 3.5 MB photos in the browser. (2) S1: a job file is opened through the record made for that job, not the job's current customer, so files stay openable after a walk-in order gets an existing customer's number. (3) S2: a move out of On hold always counts as forward, so On hold cannot be used to step past a needed upload (supersedes the "moves back are never blocked" wording of DL-404 for moves that start in On hold). (4) N3: the completion reasons of an order are given only within the person's own company. Not changed: restoring a file from the recycle bin may take an order over its most files (N1, harmless); file types are taken from what the browser states, as for every HomeDesk file (N2).
 Decided by: Independent review of PR 36; fixes from the builder
 Tier: C · Affects: files, storage, jobs · Supersedes: DL-404 (in part)
+
+## DL-760 · 23 Nov 2026
+
+Question: When is a driver's payout line made, and what does it use?
+Decision: At the first dispatch of the job (or of its trip), as part of the same save. The profile's rules, the distance, the order value and the delivery fee at that moment are copied into the line ("calculation"), so later edits to the profile or the bill never change a line already made. The rules that made the line are kept with it for audit.
+Decided by: Builder (Phase 2 section 8.3 does not say when)
+Tier: C · Affects: driver pay, jobs · Supersedes: none
+
+## DL-761 · 23 Nov 2026
+
+Question: Who is "the driver" of a job?
+Decision: The staff driver chosen at dispatch; else the external driver; else a person on the job team whose role is a driver (for workspaces that assign the driver as a team member). Anyone else gets no line.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-762 · 23 Nov 2026
+
+Question: What happens when a driver has no payment profile?
+Decision: No payout line is made. Dispatch is never blocked by driver pay. The profiles screen says so.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-763 · 23 Nov 2026
+
+Question: How is the distance measured?
+Decision: Straight line (as the specification says) from the branch to the farthest live job of the trip. The branch position is its own map position, else its pin code centre; the customer position is the address's map position, else its pin code centre. When either is unknown the distance is unknown: distance rules then pay their minimum (or nothing for a band) and the line says "Distance unknown" so the desk can change the amount.
+Decided by: Builder (specification: "map link coordinates, or pin code centre")
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-764 · 23 Nov 2026
+
+Question: How are kilometres counted for the per-km rate?
+Decision: The distance is rounded to one decimal, and the km beyond the included km are paid pro rata (not rounded up to whole km). This gives the acceptance figures exactly: 100 for 4 km and 144 for 7 km on "minimum 100 up to 5 km, then 22 per km". Each rule's part is rounded to two decimals and never goes below 0.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-765 · 23 Nov 2026
+
+Question: Which order value and delivery fee do the rules use?
+Decision: The bill's invoice amount and delivery fee at dispatch (the trip's bill on a trip). A bill with no invoice yet counts as 0. The driver is paid whether or not the customer paid a fee (section 8.3).
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-766 · 23 Nov 2026
+
+Question: How do bands work, and what if rules overlap?
+Decision: A band covers from its start up to, but not including, its end; a band with no end has no top. Every rule of a profile is added together (section 8.2 "all optional, added together"), so two overlapping bands both pay; the preview shows each part so the Owner sees it.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-767 · 23 Nov 2026
+
+Question: What if the driver changes after dispatch?
+Decision: The new driver gets their own line, worked out the same way. The old line stays (money is never deleted) and, while it is still Calculated, is marked "Driver changed after dispatch". It cannot be approved until someone sets its amount with a reason: 0 if that driver did not go, or the full or part amount if they drove part of the way (review S1). So the company never pays two drivers for one trip without someone deciding it. One line per trip per driver.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-768 · 23 Nov 2026
+
+Question: How do tips work?
+Decision: A tip is a payment of kind "Tip" with a mode, recorded on the job page by anyone who may record payments on that job. It is not part of the bill: bill totals, balance and "paid" leave tips (and their corrections) out. It is never Pay Later or loyalty points. A cash tip counts in cash in hand and goes through handover like any cash. With the profile's tips pass-through on, the bill's tips sit on ONE line: the current driver's. When the driver changes, the tips move to the new driver's line and leave the old one (to 0 while Calculated, or by a minus "Tip moved" correction once approved), so a tip is never paid twice (review B1). A tip that comes after the line is approved or settled becomes a "Tip change" correction line, so an approved line never changes. Tips are added on the job sheet; the field phone's job screen has an "Add a tip" button that opens it there, so the driver records a tip handed to them at the door (review S3). A correction of a tip is also never Pay Later or points.
+Decided by: Builder (section 8.3; cash tips enter handover is ASSUMED in the specification)
+Tier: C · Affects: money, driver pay · Supersedes: none
+
+## DL-769 · 23 Nov 2026
+
+Question: Who may change ("override") a payout amount?
+Decision: People who approve and settle driver pay in the line's branch, and the desk (people who dispatch) for external drivers' lines only, as section 8.3 describes; the desk never changes a staff driver's pay. Nobody changes or corrects their own line (review B2, N2). Only while the line is Calculated, always with a reason, logged. 0 is allowed (the driver did not go). After approval, only a correction.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-770 · 23 Nov 2026
+
+Question: Who approves and settles?
+Decision: People with "Settle driver payouts" (Owner, branch managers and cashiers by default) in the line's branch. Nobody approves or settles their own pay. One person may both approve and settle (small branches have one cashier). Settled is marked by hand after the driver is paid outside HomeDesk.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-771 · 23 Nov 2026
+
+Question: What status does a correction line start in?
+Decision: Calculated, like any new line, so it is approved and settled the same way. A correction can take back at most what the line and its corrections pay.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-772 · 23 Nov 2026
+
+Question: What do pausing and editing a profile do?
+Decision: A paused profile makes no new lines and takes no new drivers; lines already made stay. Editing a profile applies to deliveries dispatched from then on. Saving replaces the profile's rule rows (the old rows are deleted, the only delete in driver pay): the rules a profile had before each edit are kept in the activity log, and every payout line keeps its own copy of the rules it was worked out with, so no money record is lost (review N1).
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-773 · 23 Nov 2026
+
+Question: Which branch managers may give drivers a profile?
+Decision: Section 8.1 lists Owner and BM for "Assign drivers". A branch manager may give a profile to drivers who belong to a branch they see; only the Owner (or someone with "Manage payment profiles") creates, edits and pauses profiles. Branch managers reach it from the payouts screen's link.
+Decided by: Builder
+Tier: C · Affects: driver pay, permissions · Supersedes: none
+
+## DL-774 · 23 Nov 2026
+
+Question: Can a staff driver see their own pay?
+Decision: Yes, read only, on the phone at "My driver pay" (linked from the field home's cash tab): what is owed now, how much is approved, unsettled lines and settled lines of the last 60 days. The link shows for every field person; people who are not drivers see "no driver pay yet".
+Decided by: Builder (not in section 8.1; follows "My earnings")
+Tier: B · Affects: field, driver pay · Supersedes: none
+
+## DL-775 · 23 Nov 2026
+
+Question: Where do driver pay screens sit?
+Decision: In the Earnings menu: "Payment profiles" (Manage payment profiles) and "Driver payouts" (Settle driver payouts). The desk opens the payouts list by its address to see external drivers' lines of branches where it dispatches; the job page shows the job's tips and pay.
+Decided by: Builder
+Tier: B · Affects: navigation · Supersedes: none
 
 ## DL-409 · 23 Nov 2026
 

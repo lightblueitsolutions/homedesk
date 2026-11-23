@@ -391,6 +391,57 @@ try {
   check(rev8 === "0", "no reversal entry is written for money already settled", rev8);
   const neg = await one("select count(*) from public.wallets where pay_later_balance_amount < 0;");
   check(neg === "0", "no wallet is below zero", neg);
+
+  // Phase 2 section 8, driver pay (review S2 of PR 47). The payout line of a bill is made under a
+  // per-bill lock, and every tip sync locks the bill's payout lines, so two saves on one bill run
+  // one after the other.
+  const dpLines = (num) =>
+    one(
+      `select count(*) from public.driver_payouts d join public.jobs j on coalesce(j.trip_id, j.id) = coalesce(d.trip_id, d.job_id)
+       where j.job_number = '${num}' and d.line_kind = 'payout';`,
+    );
+  const dispatchSql = (num) =>
+    `update public.jobs set dispatched_at = now(), dispatched_by = '${"d1c00000-0000-4000-8000-000000000002"}' where job_number = '${num}';`;
+
+  // Race 9: two jobs of one trip dispatched at the same moment make one line.
+  const r9 = await hold(dispatchSql("RD-960001"), dispatchSql("RD-960002"));
+  check(r9.blocked, "dispatching the second job of a trip waits for the first job's line");
+  check(!r9.bErr, "and then goes through", r9.bErr?.message ?? "");
+  const n9 = await dpLines("RD-960001");
+  check(n9 === "1", "the trip has one payout line, not two", n9);
+
+  // Race 10: a tip recorded while the line is being approved lands as a correction, never lost.
+  const dj3 = await jobId("RD-960003");
+  const dl3 = await one(
+    `select id from public.driver_payouts where job_id = '${dj3}' and line_kind = 'payout';`,
+  );
+  const upiMode = await one(
+    `select id from public.payment_modes where tenant_id = '${tenantA}' and base_key = 'upi';`,
+  );
+  const dpDoor = (sessionId, action, args) =>
+    `select public.driver_pay_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const r10 = await hold(
+    dpDoor(cashier, "approve", { payout_ids: [dl3] }),
+    dpDoor(reception, "record_tip", {
+      job_id: dj3,
+      payment_mode_id: upiMode,
+      amount: "25",
+      request_key: key(),
+    }),
+  );
+  check(r10.blocked, "a tip recorded while the line is being approved waits for the approval");
+  check(!r10.bErr, "and is then saved", r10.bErr?.message ?? "");
+  const t10 = await one(
+    `select (select status from public.driver_payouts where id = '${dl3}') || ' ' ||
+            (select tip_amount from public.driver_payouts where id = '${dl3}') || ' ' ||
+            coalesce((select sum(calculated_amount) from public.driver_payouts
+                      where corrects_payout_id = '${dl3}' and calculation ->> 'kind' = 'tip'), 0);`,
+  );
+  check(
+    t10 === "approved 0.00 25.00",
+    "the approved line keeps its amount and the tip reaches the driver as a correction",
+    t10,
+  );
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

@@ -1,0 +1,34 @@
+/* Driver pay screens: built on the earnings styles (earn-*). Every block may shrink and wraps instead
+   of scrolling sideways, from a 320px phone to a wide desktop. The driver's own screen is phone first. */
+
+.earn-rule--stack {
+  display: grid;
+  align-items: stretch;
+}
+.earn-rule__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dp-owed {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--brand-soft, var(--surface-sunken));
+  min-width: 0;
+}
+.dp-owed__amount {
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dp-tip-form {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  min-width: 0;
+}
