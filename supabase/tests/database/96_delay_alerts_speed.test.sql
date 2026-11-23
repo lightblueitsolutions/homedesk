@@ -28,6 +28,8 @@ end;
 $$;
 
 -- ======================================================================== the load
+-- Delay alerts went live before all of this load (in CI the migration ran moments ago).
+update app.delay_alerts_live set live_from = now() - interval '30 days';
 -- 2,000 New and not dispatched over the last 5 days, 1,000 dispatched and not completed, 17,000
 -- completed over the last 200 days. Two branches with their default hours.
 insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, address_id, order_source,

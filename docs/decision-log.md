@@ -1246,7 +1246,7 @@ Tier: B · Affects: delay alerts · Supersedes: none
 ## DL-514 · 23 Nov 2026
 
 Question: How often is a job alerted, and what is kept?
-Decision: Once per job, per kind (not sent out, not finished) and per start time; a job sent out again gets a fresh "not finished" clock. Each alert sent is kept in app.delay_alerts_sent with the branch, stage, limit, the start time, the moment counted up to and the open seconds counted, so anyone can see exactly what the open-time count covered (the reviewer's note on step 2). The check runs every minute and only looks at jobs created in the last 37 days and clocks started in the last 7 days, so very old forgotten jobs do not flood the bell when this goes live.
+Decision: Once per job, per kind (not sent out, not finished) and per start time; a job sent out again gets a fresh "not finished" clock. Each alert sent is kept in app.delay_alerts_sent with the branch, stage, limit, the start time, the moment counted up to and the open seconds counted, so anyone can see exactly what the open-time count covered (the reviewer's note on step 2). The check runs every minute. It looks at clocks started in the last 60 days, which is longer than the largest limit (2,880 open minutes) takes even at 48 open minutes a day, and bounds the scan by the requested day or the dispatch time, never by when the job was entered, so a job booked months ahead still alerts on its day (independent review B1 and B2). Only clocks started after this step went live count (app.delay_alerts_live), so jobs forgotten before go-live do not flood the bell. Switched-off workspaces and branches do not alert.
 Decided by: Builder
 Tier: B · Affects: delay alerts · Supersedes: none
 
@@ -1277,3 +1277,10 @@ Question: Which review cards and numbers does this step use?
 Decision: Cards TC-P2M3-50 to TC-P2M3-52 (the plan puts step 10 in milestone P2-M3; the plan says no Tier C for delay alerts, but the settings write right, the alert run and the cash timer change touch permissions and money, so they get cards). Migration 20261124900000, decisions DL-510 to DL-519.
 Decided by: Builder
 Tier: B · Affects: process · Supersedes: none
+
+## DL-519 · 23 Nov 2026
+
+Question: Two readings of section 10 to confirm with Ibrahim (independent review S1).
+Decision: Built as follows until he says otherwise. (1) The plan says "once per job per stage"; the build alerts once per job per kind (not sent out, not finished) and per start time, so a job moving New to Verification to Ready gets one "not sent out" alert, not one per stage. (2) A job in an "on hold" stage counts as not sent out, so a job parked on hold on purpose still alerts once its limit passes. Changing either is a small edit to app.delay_alert_due.
+Decided by: Builder (waiting for Ibrahim)
+Tier: B · Affects: delay alerts · Supersedes: none

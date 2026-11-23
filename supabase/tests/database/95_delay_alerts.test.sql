@@ -6,7 +6,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(45);
+select plan(52);
 
 create function pg_temp.door(p_session uuid, p_action text, p_args jsonb) returns text
 language plpgsql as $$
@@ -127,10 +127,10 @@ select is(app.branch_open_cutoff(:a_branch_child, '2030-01-07 10:00+05:30', 4 * 
 select is(app.branch_open_seconds(:a_branch_child, app.branch_open_cutoff(:a_branch_child, '2030-01-09 15:30+05:30', 30 * 3600),
                                   '2030-01-09 15:30+05:30'), (30 * 3600)::bigint,
   'the cut-off and the open-time count agree');
-select is(pg_temp.val_as(:b_owner, format('select app.branch_open_cutoff(%L, %L::timestamptz, 3600)', :a_branch_child, '2030-01-07 12:00+05:30')),
-  null, 'another company learns nothing from the cut-off');
+select ok(not has_function_privilege('authenticated', 'app.branch_open_cutoff(uuid, timestamptz, bigint)', 'execute'),
+  'signed-in people cannot use the cut-off (only the owner-run alert run and cash read do)');
 
--- ---------------------------------------------------------------- settings (8)
+-- ---------------------------------------------------------------- settings (9)
 create temp table ls_setting as select id from public.delay_alert_settings where workspace_id = :ws_ls;
 select is(pg_temp.door(pg_temp.session_of(:a_owner), 'save_settings', pg_temp.setting(45)), 'ok',
   'the Owner changes a workspace''s delay limit through the door');
@@ -142,6 +142,8 @@ select is(pg_temp.door(pg_temp.session_of(:a_owner), 'save_settings', pg_temp.se
   'a limit under 5 minutes is refused');
 select is(pg_temp.door(pg_temp.session_of(:a_owner), 'save_settings', pg_temp.setting(30) || '{"is_receptionist_alerted": "yes"}'),
   'value_invalid', 'a switch must be on or off');
+select is(pg_temp.door(pg_temp.session_of(:a_owner), 'save_settings', pg_temp.setting(30) - 'dispatch_within_minutes'),
+  'dispatch_invalid', 'a missing limit is refused as a rule, not a server error');
 select is(pg_temp.err_as(:a_owner, format('update public.delay_alert_settings set dispatch_within_minutes = 30 where workspace_id = %L', :ws_ls)),
   '42501', 'nobody writes the settings table directly, not even the Owner');
 select is((select dispatch_within_minutes from public.delay_alert_settings where workspace_id = :ws_ls), 45::smallint,
@@ -227,6 +229,45 @@ update public.delay_alert_settings set is_assigned_alerted = false, is_branch_ma
                                        is_receptionist_alerted = false where workspace_id = :ws_ls;
 select is((select count(*) from app.delay_alert_recipients(pg_temp.job('LS-000001'))), 0::bigint,
   'with every switch off nobody is alerted');
+
+-- ---------------------------------------------------------------- long bookings, long limits, go-live, switched off (6)
+-- LS-000001 back to New, not dispatched, requested today, entered 40 days ago (booked far ahead).
+-- Its branch open all day; nothing sent for it yet.
+delete from app.delay_alerts_sent where job_id = pg_temp.job('LS-000001');
+update public.jobs set dispatched_at = null, completed_at = null, created_at = now() - interval '40 days',
+       requested_on = app.tenant_today(:tenant_a),
+       stage_id = (select s.id from public.workspace_stages s where s.workspace_id = :ws_ls and s.tag = 'new')
+where job_number = 'LS-000001';
+select pg_temp.hours((select branch_id from public.jobs where job_number = 'LS-000001'), '00:00', '23:59');
+select is((select count(*) from app.delay_alert_due(now() + interval '6 hours') d
+           where d.job_id = pg_temp.job('LS-000001') and d.kind = 'not_dispatched'),
+  1::bigint, 'a job entered 40 days ago for today alerts on its day (review B1)');
+update app.delay_alerts_live set live_from = now() + interval '1 day';
+select is((select count(*) from app.delay_alert_due(now() + interval '6 hours') d where d.job_id = pg_temp.job('LS-000001')),
+  0::bigint, 'a clock started before delay alerts went live never alerts (no flood at go-live)');
+update app.delay_alerts_live set live_from = now() - interval '1 day';
+update public.workspaces set is_active = false where id = :ws_ls;
+select is((select count(*) from app.delay_alert_due(now() + interval '6 hours') d where d.job_id = pg_temp.job('LS-000001')),
+  0::bigint, 'a switched-off workspace does not alert');
+update public.workspaces set is_active = true where id = :ws_ls;
+-- Dispatched now; branch open 09:00 to 13:00 every day (4 open hours); finish within 2,880 open
+-- minutes (48 open hours) is reached on the 12th or 13th day (review B2).
+update public.jobs set dispatched_at = now(),
+       stage_id = (select s.id from public.workspace_stages s where s.workspace_id = :ws_ls and s.tag = 'dispatched')
+where job_number = 'LS-000001';
+update public.delay_alert_settings set complete_within_minutes = 2880 where workspace_id = :ws_ls;
+select pg_temp.hours((select branch_id from public.jobs where job_number = 'LS-000001'), '09:00', '13:00');
+select is((select count(*) from app.delay_alert_due(now() + interval '10 days') d
+           where d.job_id = pg_temp.job('LS-000001') and d.kind = 'not_completed'),
+  0::bigint, 'short hours: 40 open hours after 10 days are not yet 48');
+select is((select count(*) from app.delay_alert_due(now() + interval '16 days') d
+           where d.job_id = pg_temp.job('LS-000001') and d.kind = 'not_completed'),
+  1::bigint, 'short hours: past 48 open hours on day 16 the job alerts (no 7-day cut)');
+select is((select count(*) from app.delay_alert_due(now() + interval '70 days') d
+           where d.job_id = pg_temp.job('LS-000001') and d.kind = 'not_completed'),
+  0::bigint, 'after 60 days a forgotten job stops being checked');
+update public.delay_alert_settings set complete_within_minutes = 120 where workspace_id = :ws_ls;
+select pg_temp.hours(:a_branch_parent, '00:00', '23:59');
 
 -- ---------------------------------------------------------------- cash overdue in open hours (4)
 insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,

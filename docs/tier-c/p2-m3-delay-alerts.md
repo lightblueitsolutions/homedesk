@@ -1,6 +1,6 @@
 # Tier C review cards: Delay alerts and open-hours timers
 
-Cards from Phase 2 step 10 (Phase 2 document section 10, and section 3.2 for open hours). The settings table and its read rule came with step 1; the branch calendar came with step 2 (TC-P2M1-51). Decisions: DL-510 to DL-518. Tests: 45 database tests (95_delay_alerts: who may change the settings through the door, the activity log, the open-time cut-off maths, not sent out and not finished across closed hours, the requested day, deferred orders and pending leads, who is alerted and each switch, once only, what is stored, two companies, cash overdue in open hours), a speed test at 20,000 jobs (96_delay_alerts_speed), unit and screen tests for the settings screen, and the settings page in the width, accessibility and tick-box checks.
+Cards from Phase 2 step 10 (Phase 2 document section 10, and section 3.2 for open hours). The settings table and its read rule came with step 1; the branch calendar came with step 2 (TC-P2M1-51). Decisions: DL-510 to DL-519. Tests: 52 database tests (95_delay_alerts: who may change the settings through the door, the activity log, the open-time cut-off maths, not sent out and not finished across closed hours, the requested day, deferred orders and pending leads, who is alerted and each switch, once only, what is stored, two companies, cash overdue in open hours), a speed test at 20,000 jobs (96_delay_alerts_speed), unit and screen tests for the settings screen, and the settings page in the width, accessibility and tick-box checks.
 
 ```
 TC-P2M3-50  ·  Delay alert settings: people with "Manage settings" change limits and who is alerted
@@ -52,15 +52,22 @@ What could go wrong
 - People are flooded (repeat alerts, or every old job alerts at go-live).
 - The wrong people, or another company's people, are alerted.
 - Alerts fire at night or on holidays, or for orders booked for later.
+- An alert that is due never goes out (a job booked long ahead, a long
+  limit at a branch with short hours), or a switched-off workspace alerts.
 - The run is slow on a busy company and holds the database.
 How we guard against it
-- Once per job, kind and start time; only clocks started in the last 7
-  days count (tested: a second run sends nothing).
+- Once per job, kind and start time (tested: a second run sends
+  nothing). Only clocks started after go-live count, so old forgotten
+  jobs do not alert at once (tested); clocks older than 60 days stop
+  being checked (tested).
 - Recipients come from the job's own company, branch and assignments,
   active staff only, each by its switch (tested, including two
   companies and every switch off).
 - Only open time counts; requested-later orders, deferred orders and
   pending leads are left out (tested).
+- A job entered 40 days ahead alerts on its day; a 2,880-minute limit
+  at a branch open 4 hours a day alerts on day 12 or 13; switched-off
+  workspaces and branches never alert (tested).
 - Speed test at 20,000 jobs: finding late jobs about 150 ms.
 
 Can it be undone?

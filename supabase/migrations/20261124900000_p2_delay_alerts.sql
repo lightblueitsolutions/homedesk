@@ -5,8 +5,9 @@
 --      `seconds` of the branch's opening time up to `at`. One call per branch turns "more than N open
 --      hours ago" into a plain time comparison, so long lists never count open time row by row.
 --   2. Delay alert settings: the Owner and anyone with "Manage settings" change them on Settings, Delay
---      alerts, through the settings door (row level security checks the permission again).
---   3. The alert run, every minute by pg_cron. Once per job per alert kind and start time:
+--      alerts, through a server-only door that checks the permission again (Owner or "Manage settings").
+--   3. The alert run, every minute by pg_cron. Once per job per alert kind and start time, for clocks
+--      started since this step went live and in the last 60 days:
 --        not_dispatched  a confirmed job not dispatched within N open minutes after it entered New
 --        not_completed   a dispatched job not Completed within M open minutes after dispatch
 --      Bell and push to the people the workspace setting names (assigned staff, branch managers,
@@ -21,7 +22,7 @@
 -- The latest moment c <= p_at such that the branch was open for p_seconds between c and p_at.
 -- Null when the branch was not open that long in the 400 days before p_at (or is not visible):
 -- callers then treat everything as still inside the window. Company time zone; holidays and
--- closed days count zero. Runs as the caller (row level security), like the step 2 helpers.
+-- closed days count zero. Runs as the caller; only the owner-run alert run and cash read call it.
 create or replace function app.branch_open_cutoff(p_branch_id uuid, p_at timestamptz, p_seconds bigint)
 returns timestamptz
 language plpgsql stable
@@ -87,7 +88,7 @@ as $$
 declare
   v text := p_args ->> p_key;
 begin
-  if jsonb_typeof(p_args -> p_key) <> 'number' or v !~ '^[0-9]{1,5}$' or v::int < p_lo or v::int > p_hi then
+  if jsonb_typeof(p_args -> p_key) is distinct from 'number' or v !~ '^[0-9]{1,5}$' or v::int < p_lo or v::int > p_hi then
     perform app.admin_fail(p_fail, 'Minutes are out of range.');
   end if;
   return v::smallint;
@@ -195,6 +196,16 @@ create table app.delay_alerts_sent (
 revoke all on app.delay_alerts_sent from public, anon, authenticated;
 grant select on app.delay_alerts_sent to service_role;
 
+-- When delay alerts went live in this database. Only clocks started from then on alert, so jobs
+-- forgotten before this step do not flood the bell on its first run (DL-514). One row.
+create table app.delay_alerts_live (
+  is_single boolean primary key default true check (is_single),
+  live_from timestamptz not null default now()
+);
+insert into app.delay_alerts_live default values;
+revoke all on app.delay_alerts_live from public, anon, authenticated;
+grant select on app.delay_alerts_live to service_role;
+
 comment on table app.delay_alerts_sent is
   'Delay alerts sent: once per job, kind and start. Stores what the open-time count covered.';
 
@@ -226,9 +237,15 @@ as $$
     join public.workspace_stages s on s.tenant_id = j.tenant_id and s.id = j.stage_id
     join public.tenant_settings ts on ts.tenant_id = j.tenant_id
     join public.delay_alert_settings d on d.tenant_id = j.tenant_id and d.workspace_id = j.workspace_id
+    join public.workspaces w on w.tenant_id = j.tenant_id and w.id = j.workspace_id and w.is_active
+    join public.branches b on b.tenant_id = j.tenant_id and b.id = j.branch_id and b.is_active
     where j.completed_at is null and j.cancelled_at is null and not j.is_pending_lead
       and s.tag not in ('completed', 'cancelled')
-      and j.created_at > p_now - interval '37 days'
+      -- Bounded by when the clock can have started, never by when the job was entered (a job booked
+      -- months ahead alerts on its day): 60 days is longer than the largest limit (2,880 open
+      -- minutes) takes at even 48 open minutes a day (DL-514).
+      and (   (j.dispatched_at is null and j.requested_on >= (p_now at time zone ts.time_zone)::date - 60)
+           or j.dispatched_at > p_now - interval '60 days')
   ),
   late as (
     -- Not dispatched: confirmed, at the customer's home, not deferred, due today or earlier; the clock
@@ -249,7 +266,8 @@ as $$
   ),
   candidates as (
     select l.* from late l
-    where l.started_at > p_now - interval '7 days'
+    where l.started_at > p_now - interval '60 days'
+      and l.started_at >= (select v.live_from from app.delay_alerts_live v)
       -- Open time is never more than wall time: only these can be late.
       and l.started_at <= p_now - make_interval(mins => l.limit_minutes)
       and not exists (select 1 from app.delay_alerts_sent a
@@ -413,8 +431,8 @@ from public, anon, authenticated;
 -- The door is for the server only (it checks the live session itself).
 revoke execute on function public.delay_alerts_action(uuid, inet, text, jsonb) from public, anon, authenticated;
 grant execute on function public.delay_alerts_action(uuid, inet, text, jsonb) to service_role;
-revoke execute on function app.branch_open_cutoff(uuid, timestamptz, bigint) from public, anon;
-grant execute on function app.branch_open_cutoff(uuid, timestamptz, bigint) to authenticated;
+-- Only the alert run and the cash read (both owner-run) use the cut-off; signed-in people do not need it.
+revoke execute on function app.branch_open_cutoff(uuid, timestamptz, bigint) from public, anon, authenticated;
 grant execute on all functions in schema app to service_role;
 
 select cron.schedule('homedesk-delay-alerts', '* * * * *', $$select app.run_delay_alerts()$$);
