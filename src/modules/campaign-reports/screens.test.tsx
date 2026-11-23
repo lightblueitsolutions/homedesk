@@ -31,6 +31,7 @@ const base = {
     { id: "b2", name: "Centre", type_label: "Collection centre" },
   ],
   can_export: true,
+  can_compare: true,
   server_time: "2026-11-24T01:00:00Z",
 };
 const filters = { from: null, to: null, branchId: null };
@@ -83,7 +84,6 @@ describe("points report", () => {
     expect(screen.getByText("60 points")).toBeTruthy();
     expect(screen.getAllByText("Clinic").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Centre").length).toBeGreaterThan(0);
-    expect(screen.getByText("Total")).toBeTruthy();
   });
 
   it("every table cell names itself, so the phone card layout reads on its own", () => {
@@ -119,6 +119,13 @@ describe("points report", () => {
     expect(within(tabs).getByRole("link", { name: "Offer usage" }).getAttribute("href")).toBe(
       "/reports/vouchers",
     );
+  });
+
+  it("leaves out the per-location tables for a person who may not compare locations", () => {
+    const { container } = render(
+      <PointsScreen report={points({ can_compare: false })} filters={filters} />,
+    );
+    expect(container.textContent).not.toContain("By location");
   });
 
   it("shows the location picker only when there is more than one location", () => {

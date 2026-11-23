@@ -1,6 +1,6 @@
 # Tier C review card: Campaign results and reports 17, 18, 28 (Phase 3 step 8)
 
-Phase 3 step 8 (P3-M3; reports 17, 18 and 28 of Phase 2 section 11.2). The plan marks this step "not Tier C": reports only read, and there is no new permission key and no money write. The pull request still changes the database folder, which the merge gate always treats as Tier C, so this one card carries it. Decisions: DL-1490 to DL-1497. Tests: 120 database tests (99_campaign_reports) plus a speed file at 20,000 jobs (99_campaign_reports_speed, every report under 60 ms), 27 unit and screen tests.
+Phase 3 step 8 (P3-M3; reports 17, 18 and 28 of Phase 2 section 11.2). The plan marks this step "not Tier C": reports only read, and there is no new permission key and no money write. The pull request still changes the database folder, which the merge gate always treats as Tier C, so this one card carries it. Decisions: DL-1490 to DL-1499. Tests: 120 database tests (99_campaign_reports) plus a speed file at 20,000 jobs (99_campaign_reports_speed, every report under 60 ms), 27 unit and screen tests.
 
 ```
 TC-P3M3-141  ·  Points, offer and campaign reports

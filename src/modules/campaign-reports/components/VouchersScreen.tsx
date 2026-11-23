@@ -3,6 +3,7 @@ import { t } from "@/core/i18n";
 import { formatMoney } from "@/modules/money/model";
 import {
   formatCount,
+  groupByType,
   kindLabel,
   type ReportFilters,
   type VoucherBranchRow,
@@ -157,14 +158,21 @@ export function VouchersScreen({
             empty={t(`${k}.emptyPeriod`)}
             wide
           />
-          {report.by_branch.length > 1 ? (
-            <ReportTable
-              title={t(`${k}.byBranch.title`)}
-              columns={branchCols}
-              rows={report.by_branch}
-              rowKey={(r) => r.id}
-            />
-          ) : null}
+          {report.can_compare
+            ? groupByType(report.by_branch).map((g, _i, all) => (
+                <ReportTable
+                  key={g.label}
+                  title={
+                    all.length > 1
+                      ? `${t(`${k}.byBranch.title`)} · ${g.label}`
+                      : t(`${k}.byBranch.title`)
+                  }
+                  columns={branchCols}
+                  rows={g.rows}
+                  rowKey={(r) => r.id}
+                />
+              ))
+            : null}
           <p className="cr-muted">{t(`${k}.note`)}</p>
         </>
       )}

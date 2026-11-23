@@ -3,6 +3,7 @@ import { t } from "@/core/i18n";
 import {
   formatMonth,
   formatPoints,
+  groupByType,
   type PointsBranchRow,
   type PointsMonthRow,
   type PointsReport,
@@ -191,24 +192,21 @@ export function PointsScreen({
             <EmptyState>{t(`${k}.emptyPeriod`)}</EmptyState>
           )}
 
-          <ReportTable
-            title={t(`${k}.byBranch.title`)}
-            columns={branchCols}
-            rows={report.rows}
-            rowKey={(r) => r.id}
-            total={
-              report.rows.length > 1
-                ? [
-                    t("campaignReports.common.totalRow"),
-                    formatPoints(tot.issued),
-                    formatPoints(tot.redeemed),
-                    formatPoints(tot.expired),
-                    formatPoints(tot.reversed),
-                    formatPoints(tot.balance),
-                  ]
-                : undefined
-            }
-          />
+          {report.can_compare
+            ? groupByType(report.rows).map((g, _i, all) => (
+                <ReportTable
+                  key={g.label}
+                  title={
+                    all.length > 1
+                      ? `${t(`${k}.byBranch.title`)} · ${g.label}`
+                      : t(`${k}.byBranch.title`)
+                  }
+                  columns={branchCols}
+                  rows={g.rows}
+                  rowKey={(r) => r.id}
+                />
+              ))
+            : null}
           {report.months.length > 0 ? (
             <ReportTable
               title={t(`${k}.byMonth.title`)}

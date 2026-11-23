@@ -39,19 +39,6 @@ export async function GET(request: Request) {
   const sessionId = me && me.kind === "staff" ? await currentSessionId() : null;
   if (!sessionId) return NextResponse.json({ error: "not_signed_in" }, { status: 401 });
 
-  const { error } = await serverKeyClient().rpc("report_export_log", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_report_key: key,
-    p_filters: { from: filters.from, to: filters.to, branch_id: filters.branchId },
-  });
-  if (error) {
-    return NextResponse.json(
-      { error: error.code === "42501" ? "not_allowed" : "failed" },
-      { status: error.code === "42501" ? 403 : 500 },
-    );
-  }
-
   const db = await userClient();
   const built =
     key === "points"
@@ -60,6 +47,21 @@ export async function GET(request: Request) {
         ? await loadVouchersReport(db, filters).then((r) => r && { r, body: vouchersCsv(r) })
         : await loadCampaignsReport(db, filters).then((r) => r && { r, body: campaignsCsv(r) });
   if (!built) return NextResponse.json({ error: "not_allowed" }, { status: 403 });
+
+  // Log just before sending, only for a file that exists (review of PR 70, S2). The database
+  // refuses a person without "Export data" or a location they may not see.
+  const { error } = await serverKeyClient().rpc("report_export_log", {
+    p_session_id: sessionId,
+    p_ip: visitorIp(await headers()),
+    p_report_key: key,
+    p_filters: { from: built.r.from, to: built.r.to, branch_id: filters.branchId },
+  });
+  if (error) {
+    return NextResponse.json(
+      { error: error.code === "42501" ? "not_allowed" : "failed" },
+      { status: error.code === "42501" ? 403 : 500 },
+    );
+  }
 
   return new NextResponse(`﻿${built.body}`, {
     headers: {

@@ -262,7 +262,7 @@ select is((pg_temp.vrow('Fixture coupon') ->> 'net_uses')::int, 1, 'the coupon: 
 select is((pg_temp.vrow('Fixture coupon') ->> 'discount')::numeric, 50::numeric, 'its discount in the period');
 select is((pg_temp.vrow('Fixture coupon') ->> 'discount_to_date')::numeric, 110::numeric, 'and to date, with the older use');
 select is((pg_temp.vrow('Fixture coupon') ->> 'codes_made')::int, 1, 'coupons show the codes made');
-select is((pg_temp.vrow('Fixture coupon') ->> 'codes_used')::int, 0, 'and used');
+select is((pg_temp.vrow('Fixture coupon') ->> 'codes_used')::int, 1, 'and used, counted from the uses of the person''s branches');
 select is((pg_temp.vrow('Idle offer') ->> 'net_uses')::int, 0, 'an offer still running but unused is listed with zeros');
 select is((select (d -> 'totals' ->> 'net_uses')::int from v), 3, 'total net uses');
 select is((select (d -> 'totals' ->> 'discount')::numeric from v), 100::numeric, 'total discount');
@@ -306,6 +306,29 @@ select is((select (d -> 'referrals' ->> 'sales')::numeric from c), pg_temp.job_s
 select ok(not (select d::text ~* '(Anita|Rahul|Fathima|9811100|9700010|customer_id|mobile)' from c), 'the campaign report holds no customer details or lead numbers');
 select is((pg_temp.cmp(:a_owner, null, null, (select b1 from fx)) -> 'lead_campaigns' -> 'totals' ->> 'leads')::int, 0, 'filtering by the other branch leaves the clinic leads out');
 select is((pg_temp.cmp(:a_viewer_br) -> 'offers' -> 'totals' ->> 'net_uses')::int, 0, 'the centre person sees none of the clinic''s offers');
+
+-- Review of PR 70: a branch-limited person sees only offers of their own branches, no company-wide codes,
+-- no budget, and no per-location lists unless they may compare locations.
+select is((select count(*)::int from jsonb_array_elements(pg_temp.vch(:a_viewer_br) -> 'rows') r where r ->> 'name' = 'Idle offer'), 0,
+  'the centre person does not see the clinic-only Idle offer');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.vch(:a_viewer_br) -> 'rows') r where r ->> 'name' = 'Fixture coupon'), 0,
+  'nor the clinic-only coupon');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.vch(:a_owner) -> 'rows') r where r ->> 'name' = 'Idle offer'), 1, 'the Owner does');
+select is((select r -> 'codes_made' from jsonb_array_elements(pg_temp.vch(:a_manager) -> 'rows') r where r ->> 'name' = 'Fixture coupon'), 'null'::jsonb,
+  'a person who does not see every branch gets no company-wide code count');
+select is((select (r ->> 'codes_made')::int from jsonb_array_elements(pg_temp.vch(:a_viewer) -> 'rows') r where r ->> 'name' = 'Fixture coupon'), 1,
+  'an all-branches person sees codes made');
+select is((select r ->> 'budget_amount' from jsonb_array_elements(pg_temp.vch(:a_viewer_br) -> 'rows') r where r ->> 'name' = 'Spring 10 percent'), null,
+  'a branch person sees no company-wide budget');
+select is((select (r ->> 'budget_amount')::numeric from jsonb_array_elements(pg_temp.vch(:a_viewer) -> 'rows') r where r ->> 'name' = 'Spring 10 percent'), 5000::numeric,
+  'an all-branches person does');
+select is(pg_temp.pts(:a_owner) ->> 'can_compare', 'true', 'the Owner may compare locations');
+select is(pg_temp.pts(:a_viewer) ->> 'can_compare', 'false', 'a reports person without the comparison key may not');
+select is(jsonb_array_length(pg_temp.pts(:a_viewer) -> 'rows'), 0, 'so gets no per-location points rows');
+select is(jsonb_array_length(pg_temp.vch(:a_viewer) -> 'by_branch'), 0, 'and no per-location offer rows');
+select is((pg_temp.pts(:a_viewer) -> 'totals' ->> 'issued')::numeric, (select (d -> 'totals' ->> 'issued')::numeric from p), 'but still the company totals');
+select is((select count(*)::int from jsonb_array_elements(pg_temp.cmp(:a_viewer_br) -> 'offers' -> 'rows')), 0, 'campaigns: no clinic offers for the centre person');
+select is(pg_temp.cmp(:a_viewer_br) -> 'offers' ->> 'has_data', 'true', 'campaigns: offers exist for the centre (Spring covers both)');
 
 -- ======================================================================== two companies
 create temp table b as select pg_temp.pts(:b_owner) as p, pg_temp.vch(:b_owner) as v, pg_temp.cmp(:b_owner) as c;
@@ -351,6 +374,11 @@ select is(pg_temp.door(:a_reception, 'points', '{}'), 'not_allowed', 'a receptio
 select is(pg_temp.door(:a_exporter, 'invoices', '{}'), 'value_invalid', 'an unknown report is refused');
 select is((select count(*)::int from public.activity_log where action = 'insights.report.exported' and tenant_id = :tenant_a), 2,
   'refused downloads write nothing');
+select is(pg_temp.door(:a_exporter, 'points', jsonb_build_object('branch_id', (select b1 from fx))), 'not_allowed',
+  'a download for a location the person cannot see is refused');
+select is(pg_temp.door(:a_owner, 'points', jsonb_build_object('branch_id', (select b0 from fx))), 'ok', 'and one for their own location is logged');
+select is((select branch_id from public.activity_log where action = 'insights.report.exported' and tenant_id = :tenant_a
+           and new_values ->> 'branch_id' = (select b0::text from fx)), (select b0 from fx), 'with the location on the log entry');
 select is(pg_temp.door(:b_owner, 'campaigns', '{}'), 'ok', 'company B''s Owner may download their own');
 select is((select count(*)::int from public.activity_log where action = 'insights.report.exported' and tenant_id = :tenant_b), 1, 'logged in company B');
 

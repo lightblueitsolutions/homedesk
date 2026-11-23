@@ -77,14 +77,17 @@ grant execute on function app.report_branch_list(uuid, uuid[]) to service_role;
 -- Trusted helper: callers pass only branches the person may see.
 -- ---------------------------------------------------------------------------
 
-create or replace function app.report_voucher_uses(p_tenant_id uuid, p_scope uuid[], p_start timestamptz, p_end timestamptz)
-returns table (voucher_id uuid, branch_id uuid, customer_id uuid, job_id uuid, discount numeric, is_released boolean, job_sales numeric)
+drop function if exists app.report_voucher_uses(uuid, uuid[], timestamptz, timestamptz);
+create function app.report_voucher_uses(p_tenant_id uuid, p_scope uuid[], p_start timestamptz, p_end timestamptz)
+returns table (voucher_id uuid, branch_id uuid, customer_id uuid, job_id uuid, discount numeric, is_released boolean, job_sales numeric, code_id uuid)
 language sql stable security definer
 set search_path = ''
 as $$
   select u.voucher_id, u.branch_id, u.customer_id, u.job_id, u.discount_amount,
          exists (select 1 from public.voucher_uses r where r.tenant_id = u.tenant_id and r.releases_use_id = u.id),
-         coalesce((select sum(i.amount) from public.invoice_rows i where i.tenant_id = u.tenant_id and i.job_id = u.job_id), 0)
+         coalesce((select sum(i.amount) from public.invoice_rows i where i.tenant_id = u.tenant_id and i.job_id = u.job_id
+                   and i.branch_id = any (p_scope)), 0),
+         u.voucher_code_id
   from public.voucher_uses u
   where u.tenant_id = p_tenant_id and u.branch_id = any (p_scope) and u.entry_kind = 'use'
     and u.created_at >= p_start and u.created_at < p_end
@@ -224,7 +227,8 @@ begin
     'branch_id', case when p_branch_id is not null and cardinality(v_scope) = 1 then p_branch_id end,
     'branches', app.report_branch_list(v_tenant, app.report_scope(null)),
     'can_export', app.is_owner() or app.has_permission('insights.export_data'),
-    'has_data', v_has, 'totals', v_totals, 'rows', v_rows, 'months', v_months, 'expiring', v_expiry,
+    'can_compare', app.can_compare_branches(),
+    'has_data', v_has, 'totals', v_totals, 'rows', case when app.can_compare_branches() then v_rows else '[]'::jsonb end, 'months', v_months, 'expiring', v_expiry,
     'server_time', now());
 end;
 $$;
@@ -263,6 +267,7 @@ declare
   v_totals  jsonb;
   v_by_br   jsonb;
   v_more    boolean;
+  v_all     boolean := app.is_owner() or app.has_permission('access.all_branches');
 begin
   if v_scope is null or cardinality(v_scope) = 0 then
     return null;
@@ -276,7 +281,7 @@ begin
   v_start := v_from::timestamp at time zone v_tz;
   v_end := (v_to + 1)::timestamp at time zone v_tz;
 
-  v_has := exists (select 1 from public.vouchers v where v.tenant_id = v_tenant);
+  v_has := exists (select 1 from public.vouchers v where v.tenant_id = v_tenant and v.branch_ids && v_scope);
 
   with u as materialized (
     select * from app.report_voucher_uses(v_tenant, v_scope, v_start, v_end)
@@ -295,23 +300,31 @@ begin
     from app.report_voucher_uses(v_tenant, v_scope, '-infinity'::timestamptz, 'infinity'::timestamptz) x
     where not x.is_released group by 1
   ),
+  -- Codes used are counted from the uses in the person's branches; codes made (a company-wide
+  -- count) only for people who see every branch (review of PR 70, B1).
   codes as (
-    select c.voucher_id, count(*) as made, count(*) filter (where c.used_at is not null) as used
-    from public.voucher_codes c where c.tenant_id = v_tenant group by 1
+    select x.voucher_id, count(distinct x.code_id) filter (where not x.is_released) as used
+    from app.report_voucher_uses(v_tenant, v_scope, '-infinity'::timestamptz, 'infinity'::timestamptz) x
+    where x.code_id is not null group by 1
+  ),
+  made as (
+    select c.voucher_id, count(*) as made from public.voucher_codes c where c.tenant_id = v_tenant group by 1
   ),
   listed as (
     select v.id, v.name, v.kind, v.value_amount, v.how_applied, v.is_coupon, v.is_active, v.valid_from, v.valid_to,
-           v.budget_amount, v.uses_limit,
+           case when v_all then v.budget_amount end as budget_amount, v.uses_limit,
            coalesce(per.uses, 0) as uses, coalesce(per.released, 0) as released, coalesce(per.discount, 0) as discount,
            coalesce(per.customers, 0) as customers, coalesce(per.sales, 0) as sales,
            coalesce(todate.discount, 0) as discount_to_date,
-           codes.made as codes_made, codes.used as codes_used
+           case when v_all then made.made end as codes_made, coalesce(codes.used, 0) as codes_used
     from public.vouchers v
     left join per on per.voucher_id = v.id
     left join todate on todate.voucher_id = v.id
     left join codes on codes.voucher_id = v.id
+    left join made on made.voucher_id = v.id
     where v.tenant_id = v_tenant
-      and (per.voucher_id is not null or (v.is_active and v.valid_to >= v_start))
+      and (per.voucher_id is not null
+           or (v.branch_ids && v_scope and v.is_active and v.valid_to >= v_start))
   ),
   capped as (select l.* from listed l order by l.discount desc, l.name, l.id limit 500)
   select
@@ -350,7 +363,9 @@ begin
     'branch_id', case when p_branch_id is not null and cardinality(v_scope) = 1 then p_branch_id end,
     'branches', app.report_branch_list(v_tenant, app.report_scope(null)),
     'can_export', app.is_owner() or app.has_permission('insights.export_data'),
-    'has_data', v_has, 'totals', v_totals, 'rows', v_rows, 'truncated', v_more, 'by_branch', v_by_br,
+    'can_compare', app.can_compare_branches(),
+    'has_data', v_has, 'totals', v_totals, 'rows', v_rows, 'truncated', v_more,
+    'by_branch', case when app.can_compare_branches() then v_by_br else '[]'::jsonb end,
     'server_time', now());
 end;
 $$;
@@ -411,7 +426,7 @@ begin
   v_start := v_from::timestamp at time zone v_tz;
   v_end := (v_to + 1)::timestamp at time zone v_tz;
 
-  v_has_v := exists (select 1 from public.vouchers v where v.tenant_id = v_tenant);
+  v_has_v := exists (select 1 from public.vouchers v where v.tenant_id = v_tenant and v.branch_ids && v_scope);
   v_has_l := exists (select 1 from public.leads l where l.tenant_id = v_tenant and l.branch_id = any (v_scope) and l.campaign_name is not null);
   v_has_r := exists (select 1 from public.referrals r where r.tenant_id = v_tenant and r.branch_id = any (v_scope));
 
@@ -446,7 +461,7 @@ begin
            count(*) filter (where l.status in ('new', 'follow_up')) as open,
            count(*) filter (where l.status like 'closed%') as closed,
            coalesce(sum((select sum(i.amount) from public.invoice_rows i
-                         where i.tenant_id = l.tenant_id and i.job_id = l.converted_job_id)) filter (where l.status = 'converted'), 0) as sales
+                         where i.tenant_id = l.tenant_id and i.job_id = l.converted_job_id and i.branch_id = any (v_scope))) filter (where l.status = 'converted'), 0) as sales
     from public.leads l
     where l.tenant_id = v_tenant and l.branch_id = any (v_scope) and l.campaign_name is not null
       and l.created_at >= v_start and l.created_at < v_end
@@ -471,7 +486,7 @@ begin
     'from_customers', count(*) filter (where r.referrer_customer_id is not null),
     'from_promoters', count(*) filter (where r.promoter_id is not null),
     'sales', coalesce(sum((select sum(i.amount) from public.invoice_rows i
-                           where i.tenant_id = r.tenant_id and i.job_id = r.first_job_id)) filter (where r.status <> 'cancelled'), 0),
+                           where i.tenant_id = r.tenant_id and i.job_id = r.first_job_id and i.branch_id = any (v_scope))) filter (where r.status <> 'cancelled'), 0),
     'reward_points', coalesce((select sum(p.points) from public.point_entries p
                                where p.tenant_id = v_tenant and p.branch_id = any (v_scope) and p.entry_kind = 'referral'
                                  and p.business_date between v_from and v_to), 0))
@@ -484,6 +499,7 @@ begin
     'branch_id', case when p_branch_id is not null and cardinality(v_scope) = 1 then p_branch_id end,
     'branches', app.report_branch_list(v_tenant, app.report_scope(null)),
     'can_export', app.is_owner() or app.has_permission('insights.export_data'),
+    'can_compare', app.can_compare_branches(),
     'offers', jsonb_build_object('has_data', v_has_v, 'rows', v_offers, 'totals', v_offer_t),
     'lead_campaigns', jsonb_build_object('has_data', v_has_l, 'rows', v_leads, 'totals', v_lead_t),
     'referrals', jsonb_build_object('has_data', v_has_r) || v_refs,
@@ -513,6 +529,7 @@ as $$
 declare
   v_tenant uuid;
   v_f      jsonb := coalesce(p_filters, '{}'::jsonb);
+  v_branch uuid;
 begin
   perform app.auth_act_as_session(p_session_id);
   perform app.auth_note_visitor_ip(p_ip);
@@ -524,7 +541,11 @@ begin
   if p_report_key not in ('points', 'vouchers', 'campaigns') then
     perform app.admin_fail('value_invalid', 'Unknown report.', '22023');
   end if;
-  perform app.log_activity(v_tenant, 'insights.report.exported', 'report', null, null, null,
+  v_branch := nullif(v_f ->> 'branch_id', '')::uuid;
+  if v_branch is not null and not (v_branch = any (app.report_scope(null))) then
+    perform app.admin_fail('not_allowed', 'You may not download this location.', '42501');
+  end if;
+  perform app.log_activity(v_tenant, 'insights.report.exported', 'report', null, v_branch, null,
                            jsonb_build_object('report', p_report_key, 'format', 'csv', 'from', v_f ->> 'from',
                                               'to', v_f ->> 'to', 'branch_id', v_f ->> 'branch_id'));
   return jsonb_build_object('ok', true);

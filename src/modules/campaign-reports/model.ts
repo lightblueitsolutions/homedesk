@@ -26,6 +26,8 @@ export interface ReportBase {
   branch_id: string | null;
   branches: ReportBranch[];
   can_export: boolean;
+  /** Per-location lists only when the person may compare locations (review of PR 70, S1). */
+  can_compare: boolean;
   server_time: string;
 }
 
@@ -188,6 +190,7 @@ function base(r: Record<string, unknown>): ReportBase | null {
       type_label: str(b.type_label),
     })),
     can_export: r.can_export === true,
+    can_compare: r.can_compare === true,
     server_time: str(r.server_time),
   };
 }
@@ -640,3 +643,16 @@ export function campaignsCsv(r: CampaignsReport): string {
 }
 
 export { kindLabel };
+
+/** Rows of one type label together, in the order first seen: locations of different types are never added up. */
+export function groupByType<R extends { type_label: string }>(
+  rows: R[],
+): { label: string; rows: R[] }[] {
+  const out: { label: string; rows: R[] }[] = [];
+  for (const r of rows) {
+    const g = out.find((x) => x.label === r.type_label);
+    if (g) g.rows.push(r);
+    else out.push({ label: r.type_label, rows: [r] });
+  }
+  return out;
+}

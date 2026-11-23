@@ -71,7 +71,7 @@
       "redeemed": "Redeemed",
       "expired": "Expired",
       "reversed": "Given back",
-      "balance": "Balance"
+      "balance": "Net to date"
     },
     "byMonth": {
       "title": "By month",
@@ -81,7 +81,7 @@
       "expired": "Expired",
       "reversed": "Given back"
     },
-    "note": "One point is worth one unit of your currency. No customer names are shown here: open a customer to see their points."
+    "note": "One point is worth one unit of your currency. Net to date per location is what the location issued less what it took back; points earned at one location and used at another can show it below zero, so use the total for the balance. No customer names are shown here: open a customer to see their points."
   },
   "vouchers": {
     "title": "Voucher and offer usage",

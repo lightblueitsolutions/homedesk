@@ -2124,3 +2124,17 @@ Question: Where are the reports in the menu and what do tables do on a phone?
 Decision: Three rows in Reports and history (Points report, Offer usage, Campaign results) plus tabs between them. Tables become cards under 760px (1280px for the 12-column offers table), so nothing scrolls sideways (checked at 320 to 2560px).
 Decided by: Builder
 Tier: B · Affects: navigation · Supersedes: none
+
+## DL-1498 · 23 Nov 2026
+
+Question: Do the per-location lists follow the compare-locations rule? (Review of PR 70, S1)
+Decision: Yes. Per-location points and offer lists, and their download, only for people who may compare locations (Owner, "Compare all locations", managers the Owner allowed); everyone else gets the totals of their own locations. Lists are split by type label and never totalled across types. The company totals in the tiles stay (points are one currency, not a branch comparison).
+Decided by: Builder (independent review)
+Tier: B · Affects: insights · Supersedes: part of DL-1490
+
+## DL-1499 · 23 Nov 2026
+
+Question: What does a branch-limited person see of offers, codes and budgets? (Review of PR 70, B1, S2, S3)
+Decision: Only offers set up for their branches (or used there); codes used counted from uses in their branches; codes made and budget only for Owner or "See all branches". A download is logged after the file is built, with the location, and refused for a location the person cannot see. Per-location points "balance" is renamed "Net to date" with a note, since points earned at one location and used at another can show below zero there.
+Decided by: Builder (independent review)
+Tier: B · Affects: insights · Supersedes: part of DL-1493, DL-1495
