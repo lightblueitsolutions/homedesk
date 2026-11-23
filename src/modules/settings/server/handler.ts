@@ -16,6 +16,7 @@ export const settingsTables = [
   "external_drivers",
   "external_driver_branches",
   "message_templates",
+  "workspace_upload_rules",
   "branches",
 ] as const satisfies readonly SettingsTable[];
 
@@ -31,6 +32,7 @@ export const tablePermission: Record<SettingsTable, string> = {
   quick_entry_button_branches: MANAGE_SETTINGS,
   transport_options: MANAGE_SETTINGS,
   message_templates: MANAGE_SETTINGS,
+  workspace_upload_rules: MANAGE_SETTINGS,
   vehicles: MANAGE_VEHICLES,
   vehicle_branches: MANAGE_VEHICLES,
   external_drivers: MANAGE_VEHICLES,
@@ -82,6 +84,15 @@ export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonl
   external_drivers: ["name", "phone", "vehicle_number", "vehicle_type", "notes", "is_active"],
   external_driver_branches: ["driver_id", "branch_id", "is_enabled"],
   message_templates: ["workspace_id", "name", "when_used", "message_text", "is_active"],
+  // The database makes the two rows of each workspace; the screen only switches them (DL-400).
+  workspace_upload_rules: [
+    "is_on",
+    "is_mandatory",
+    "file_kind",
+    "required_before_stage_id",
+    "instruction",
+    "max_files",
+  ],
 };
 
 const filterColumns = ["workspace_id", "button_id", "vehicle_id", "driver_id"];
