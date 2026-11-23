@@ -327,6 +327,11 @@ insert into public.trips (tenant_id, branch_id) values (:tenant_b, :b_branch);
 -- the customers separation insert probe.
 insert into public.customers (tenant_id, mobile, name, source) values (:tenant_b, '9922200009', 'Test Customer B2', 'phone');
 
+-- People under one number (DL-320): one in each tenant, for the separation checks.
+insert into public.customer_people (tenant_id, customer_id, name, relation) values
+  (:tenant_a, 'd1d00000-0000-4000-8000-000000000001', 'Fixture Person A', 'Mother'),
+  (:tenant_b, 'e2d00000-0000-4000-8000-000000000001', 'Fixture Person B', 'Son');
+
 -- Money module: one money action as the signed-in person, through the server-only door exactly as
 -- the HomeDesk server calls it (the server role, the person's live session, a visitor address).
 -- Returns the door's data. Must be called as the test runner after pg_temp.login_as().

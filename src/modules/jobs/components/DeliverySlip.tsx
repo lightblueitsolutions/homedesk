@@ -1,0 +1,167 @@
+import { t } from "@/core/i18n";
+import { formatClockTime } from "@/core/dates";
+import { formatMoney } from "@/modules/money/model";
+import { formatDialNumber, telHref, type LocationKind, type SlipPayment } from "../model";
+import { QrCode } from "./QrCode";
+
+export interface SlipData {
+  jobNumber: string;
+  branchName: string;
+  customerLabel: string;
+  personName: string;
+  holderName: string | null;
+  mobile: string | null;
+  countryCode: string;
+  address: { text: string; landmark: string | null; pinCode: string | null } | null;
+  needs: string;
+  locationKind: LocationKind;
+  locationLink: string | null;
+  payment: SlipPayment;
+  paidModes: string[];
+  currency: string;
+  driver: { kind: "app" | "external"; name: string } | null;
+  /** The field app's page for this job, for a HomeDesk driver to scan. */
+  appUrl: string | null;
+  printedAt: Date;
+  timeZone: string;
+}
+
+/**
+ * The paper slip that goes with a delivery (Ibrahim, 23 Nov). Big, black on white, 80 mm wide so
+ * it suits a receipt printer and still prints cleanly on A4. It carries everything an external
+ * driver without the app needs: who, the number, the address, whether to collect money and how
+ * much, and how the location came. QR codes: directions (when a Google Maps link was given at
+ * first entry) or a call to the customer, and the job in the HomeDesk app for staff drivers.
+ */
+export function DeliverySlip({ s }: { s: SlipData }) {
+  const external = s.driver?.kind === "external";
+  const locKey =
+    s.locationKind === "map_link"
+      ? external || !s.driver
+        ? "loc_map_link_paper"
+        : "loc_map_link_app"
+      : `loc_${s.locationKind}`;
+  const leftQr =
+    s.locationKind === "map_link" && s.locationLink
+      ? { value: s.locationLink, label: t("jobs.slip.qrDirections") }
+      : s.mobile
+        ? { value: telHref(s.mobile, s.countryCode), label: t("jobs.slip.qrCall") }
+        : null;
+  const rightQr = !external && s.appUrl ? { value: s.appUrl, label: t("jobs.slip.qrApp") } : null;
+  const money = (n: number) => formatMoney(n, s.currency);
+  return (
+    <article className="jobs-slip" aria-label={t("jobs.slip.title")}>
+      <header className="jobs-slip__head">
+        <span className="jobs-slip__number">{s.jobNumber}</span>
+        <span className="jobs-slip__branch">{t("jobs.slip.branch", { branch: s.branchName })}</span>
+      </header>
+
+      <section className="jobs-slip__pay" data-kind={s.payment.kind}>
+        {s.payment.kind === "paid" ? (
+          <>
+            <strong>{t("jobs.slip.paid")}</strong>
+            <span>{t("jobs.slip.paidNote")}</span>
+          </>
+        ) : s.payment.kind === "collect" ? (
+          <>
+            <strong>{t("jobs.slip.collect", { amount: money(s.payment.balance) })}</strong>
+            {s.payment.paid > 0 ? (
+              <span>
+                {t("jobs.slip.collectNote", {
+                  total: money(s.payment.total),
+                  paid: money(s.payment.paid),
+                })}
+              </span>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <strong>{t("jobs.slip.notEntered")}</strong>
+            <span>{t("jobs.slip.notEnteredNote")}</span>
+          </>
+        )}
+        {s.paidModes.length ? (
+          <span>{t("jobs.slip.paidBy", { modes: s.paidModes.join(", ") })}</span>
+        ) : null}
+      </section>
+
+      <dl className="jobs-slip__facts">
+        <div>
+          <dt>{s.customerLabel}</dt>
+          <dd className="jobs-slip__big">{s.personName}</dd>
+        </div>
+        {s.holderName ? (
+          <div>
+            <dt>{t("jobs.slip.holder")}</dt>
+            <dd>{s.holderName}</dd>
+          </div>
+        ) : null}
+        {s.mobile ? (
+          <div>
+            <dt>{t("jobs.slip.mobile")}</dt>
+            <dd className="jobs-slip__big jobs-slip__mono">{formatDialNumber(s.mobile)}</dd>
+          </div>
+        ) : null}
+        {s.address ? (
+          <div>
+            <dt>{t("jobs.slip.address")}</dt>
+            <dd>
+              {s.address.text}
+              {s.address.pinCode ? ` · ${s.address.pinCode}` : ""}
+            </dd>
+          </div>
+        ) : null}
+        {s.address?.landmark ? (
+          <div>
+            <dt>{t("jobs.slip.landmark")}</dt>
+            <dd>{s.address.landmark}</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>{t("jobs.slip.locationTitle")}</dt>
+          <dd>
+            <strong>{t(`jobs.locationKind.${s.locationKind}`)}</strong>
+            {". "}
+            {t(`jobs.slip.${locKey}`)}
+          </dd>
+        </div>
+        <div>
+          <dt>{t("jobs.slip.needs")}</dt>
+          <dd>{s.needs}</dd>
+        </div>
+      </dl>
+
+      <p className="jobs-slip__driver">
+        {s.driver
+          ? t(external ? "jobs.slip.driverExternal" : "jobs.slip.driverApp", {
+              name: s.driver.name,
+            })
+          : t("jobs.slip.driverNone")}
+      </p>
+
+      {leftQr || rightQr ? (
+        <div className="jobs-slip__qrs">
+          {leftQr ? (
+            <figure>
+              <QrCode value={leftQr.value} label={leftQr.label} />
+              <figcaption>{leftQr.label}</figcaption>
+            </figure>
+          ) : null}
+          {rightQr ? (
+            <figure>
+              <QrCode value={rightQr.value} label={rightQr.label} />
+              <figcaption>{rightQr.label}</figcaption>
+            </figure>
+          ) : null}
+        </div>
+      ) : null}
+
+      <footer className="jobs-slip__foot">
+        <span>{t("jobs.slip.madeWith")}</span>
+        <span suppressHydrationWarning>
+          {t("jobs.slip.printedAt", { time: formatClockTime(s.printedAt, s.timeZone) })}
+        </span>
+      </footer>
+    </article>
+  );
+}

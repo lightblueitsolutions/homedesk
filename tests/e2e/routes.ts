@@ -55,6 +55,7 @@ export const routes: RouteEntry[] = [
   { path: "/field/cash", kind: "field", as: "field" },
   { path: "/settings/location", kind: "staff", as: "owner" },
   { path: "/jobs/d1e00000-0000-4000-8000-000000000002/dispatch", kind: "staff", as: "staff" },
+  { path: "/jobs/d1e00000-0000-4000-8000-000000000002/slip", kind: "staff", as: "staff" },
   { path: "/t/an-unknown-tracking-link-0123456789", kind: "both", as: "nobody" },
   { path: "/", kind: "staff", as: "owner" },
   { path: "/today/sheet", kind: "staff", as: "staff" },

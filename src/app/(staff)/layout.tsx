@@ -18,12 +18,21 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     .select("customer_label_singular, customer_label_plural")
     .eq("tenant_id", me.tenantId)
     .maybeSingle();
+  // The person's own left menu colour (light or dark), read as themselves.
+  const { data: profile } = await supabase
+    .from("staff_profiles")
+    .select("rail_tone")
+    .eq("id", me.staffId)
+    .maybeSingle();
+  const railTone =
+    (profile as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
   const label = data
     ? { singular: data.customer_label_singular, plural: data.customer_label_plural }
     : sampleCustomerLabel;
   return (
     <AppShell
       labelVars={customerLabelVars(label)}
+      railTone={railTone}
       account={
         <>
           <NotificationBell />

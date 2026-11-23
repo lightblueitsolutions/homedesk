@@ -4,7 +4,8 @@ import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { loadSettings } from "@/modules/jobs/server/data";
 import { JobSettingsScreen } from "@/modules/jobs/components/JobSettingsScreen";
-import { saveJobSettings } from "../../jobs/actions";
+import { CancelReasonsPanel } from "@/modules/jobs/components/CancelReasonsPanel";
+import { listCancelCategories, saveCancelCategory, saveJobSettings } from "../../jobs/actions";
 import "@/modules/jobs/components/jobs.css";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +17,19 @@ export const metadata: Metadata = {
 /** Company job rules. Everyone with "Manage settings" sees them; only the Owner changes them. */
 export default async function JobSettingsPage() {
   const me = await requireStaff("access.manage_settings");
-  const s = await loadSettings(await userClient(), me.tenantId);
+  const [s, categories] = await Promise.all([
+    loadSettings(await userClient(), me.tenantId),
+    listCancelCategories(),
+  ]);
   return (
-    <JobSettingsScreen
-      autoCancelAt={s.autoCancelAt}
-      isCompletionAssignedOnly={s.isCompletionAssignedOnly}
-      canEdit={me.isOwner}
-      save={saveJobSettings}
-    />
+    <div className="app-stack">
+      <JobSettingsScreen
+        autoCancelAt={s.autoCancelAt}
+        isCompletionAssignedOnly={s.isCompletionAssignedOnly}
+        canEdit={me.isOwner}
+        save={saveJobSettings}
+      />
+      <CancelReasonsPanel categories={categories} canEdit={me.isOwner} save={saveCancelCategory} />
+    </div>
   );
 }

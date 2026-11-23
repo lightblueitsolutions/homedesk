@@ -5,7 +5,7 @@ import { userClient } from "@/core/auth/supabase";
 import { customersViewer } from "@/modules/customers/server/viewer";
 import { loadContext } from "@/modules/jobs/server/data";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
-import { createEntry } from "../actions";
+import { createEntry, listPeople } from "../actions";
 
 export const metadata: Metadata = {
   title: `${t("jobs.entry.title")} · ${t("shell.product.name")}`,
@@ -45,6 +45,7 @@ export default async function NewEntryPage({
       lastDay={lastDay}
       viewer={await customersViewer(me)}
       submit={createEntry}
+      listPeople={listPeople}
     />
   );
 }

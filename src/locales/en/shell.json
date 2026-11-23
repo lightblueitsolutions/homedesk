@@ -50,5 +50,12 @@
     "roleField": "Field",
     "disabledLabel": "Locked by a rule",
     "disabledHint": "A disabled row keeps readable text; only the switch fades."
+  },
+  "railTone": {
+    "title": "Left menu",
+    "label": "Light left menu",
+    "hint": "Switch on for a light-coloured left menu. This changes it only for you, on every device.",
+    "saved": "Saved.",
+    "failed": "Could not save. Try again."
   }
 }

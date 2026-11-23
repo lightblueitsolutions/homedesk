@@ -140,6 +140,10 @@ const job = (id: string, over: Partial<Board["jobs"][number]> = {}): Board["jobs
   entered_at: "2026-11-22T10:00:00Z",
   stage_changed_at: "2026-11-22T10:00:00Z",
   customer_name: "A",
+  holder_name: null,
+  customer_mobile: "9847012345",
+  location_kind: "typed",
+  has_location_link: false,
   assigned_name: null,
   ...over,
 });

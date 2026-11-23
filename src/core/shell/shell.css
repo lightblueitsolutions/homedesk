@@ -259,3 +259,19 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* Light left menu, chosen per person on My profile (DL-325). The design system's rail is dark;
+   this swaps only the rail's own colour tokens, in both themes, so every rail rule still applies. */
+.app-rail[data-tone="light"] {
+  --rail: #f7faf8;
+  --rail-raised: #e3f6ee;
+  --rail-line: #dfe5e3;
+  --rail-ink: #0c1512;
+  --rail-ink-muted: #44544e;
+  --focus-rail: #0b6e4f;
+  border-right: 1px solid var(--rail-line);
+}
+.app-rail-tone-error {
+  margin: 0;
+  color: var(--danger);
+}

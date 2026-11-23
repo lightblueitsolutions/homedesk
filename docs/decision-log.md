@@ -764,3 +764,59 @@ Question: What changed after the independent review of the Today board (PR 24)?
 Decision: (1) A carried-over job's "From" date is the day it was due, not the day it was first requested. (2) The sheet's 2,000-job limit keeps the jobs due first, in a fixed order, and the sheet says when jobs were left out. (3) The Out now area has a name screen readers announce. (4) The new-lead alert fires when a newer lead arrived, even if another lead was confirmed in the same 30 seconds and the total did not grow. (5) The workspace home's "assigned to" name now shows for receptionists too: it is read through the staff directory (names only), like the Today board, instead of the staff table they may not read.
 Decided by: Builder, after the independent review of PR 24
 Tier: C · Affects: Today board, daily job sheet, workspace home · Supersedes: none
+
+## DL-320 · 23 Nov 2026
+
+Question: Ibrahim asked that more than one person can be under the same mobile number at first entry. The Build Brief (3.6) decided "one customer per mobile number per tenant; one wallet per mobile per tenant". How do both hold?
+Decision: The customer stays one per mobile number (and keeps the one wallet, history and merge rules). Under that customer, the first entry can list other people who order on the same number, for example a mother and her child: a name and an optional relation. After the mobile is typed, "Who is it for?" offers the number holder, every person already listed, or "Someone else on this number" (type the name; typing a listed name again picks that person, typing the holder's own name is the holder). A job then names that person; a job that names nobody is for the number holder. The board, the job sheet, the field app and the delivery slip show the person's name, with "On <holder>'s number". People are added only by the first entry, are seen by whoever sees the customer, move with the customer on merge, and anonymise clears their names. Editing or removing a listed person from the customer screen is not built yet (follow-up if Ibrahim wants it).
+Decided by: Ibrahim (23 Nov message); mechanics from the builder, keeping Build Brief 3.6 unchanged (conflict resolved, logged here)
+Tier: C · Affects: first entry, customers, jobs · Supersedes: none
+
+## DL-321 · 23 Nov 2026
+
+Question: How is the delivery location recorded at first entry, and what does "the Google location link can only be added during the first entry" mean in practice?
+Decision: Every first entry that needs an address says how the location came, as one of three buttons: "Google Maps link" (paste it; a saved address's link is used when it has one; short maps.app.goo.gl links are expanded on the server to the full link), "Will send on WhatsApp", or "Typed address only". A service at the branch needs none. The job keeps its own copy of the kind and the link, so a later edit of the customer's address never changes an existing job. The first entry is "finished" when it is saved, or, for a pending lead, when the lead is accepted: until then the lead card has "Add map link" for a link the customer shares during the call. After that the database refuses any change to the job's location, even from trusted code; only anonymise may clear the link. When the link is given and the address had none, the address keeps it for next time. Quick Entry saves "Not given". Jobs saved before this change took their address's link (or "typed"). The activity log records that the link changed, never the link. The field app now opens the job's own link.
+Decided by: Ibrahim (23 Nov message); "until the lead is accepted" and the mechanics from the builder (his flow puts the department's call inside the first entry)
+Tier: C · Affects: first entry, pending leads, field app, delivery slip · Supersedes: none
+
+## DL-322 · 23 Nov 2026
+
+Question: Ibrahim wants to cancel an order (or a pending lead) from the workspace screen with proper reason categories and an explanation. Phase 1 section 7.7 lists a fixed reason dropdown.
+Decision: Each company keeps its own list of cancel reasons (Settings, Job rules, Owner only, like every company setting). Every company starts with eight: Customer cancelled, Not reachable, Ordered somewhere else, Price too high, Item or service not available, Out of service area, Duplicate entry, Other (explanation required). Each reason can require an explanation; reasons are switched off, never deleted, and at least one stays on. Cancelling from the pending lead card or the job sheet asks for a reason from this list and an explanation (required only where the reason says so). The job keeps the reason, the explanation, and the history line "<reason>: <explanation>". Approval, refunds and every other cancel rule of section 7.7 are unchanged. The fixed reasons stay in the database for automatic cancels ("Not confirmed in time", "Verification rejected") and older callers. The section 7.7 dropdown is replaced on screens by the company list (conflict with the phase document resolved in Ibrahim's favour, logged here).
+Decided by: Ibrahim (23 Nov message); list and defaults from the builder
+Tier: C · Affects: cancellation, job sheet, workspace home, settings · Supersedes: Phase 1 section 7.7 reason list (on screens only)
+
+## DL-323 · 23 Nov 2026
+
+Question: Should the pending lead card show the customer's mobile number?
+Decision: Yes, in large print, grouped for reading ("98470 12345"), and tapping it on a phone dials it. Ibrahim's words: "the time since is shown, but the patient's mobile number is not shown there. It should be easily dialable ... I immediately take the phone and dial the number on the same screen while looking at the same screen." He dials from his own phone while reading the screen, so the number must be visible; a dial link alone would not help on a desktop. The card also shows the person's name, the live waiting timer, how the location came, and Accept, Add map link and Cancel. Anyone who sees the queue could already open the job sheet with the number, so no one sees more than before.
+Decided by: Ibrahim (23 Nov message); the builder's reading of it (the coordinator's note had read it as "do not show the number"; logged here so Ibrahim can correct it in one line)
+Tier: B · Affects: workspace home · Supersedes: none
+
+## DL-324 · 23 Nov 2026
+
+Question: What does the delivery slip print, and for which jobs?
+Decision: Product delivery workspaces get "Print slip" on the job sheet. The slip is 80 mm wide, black on white, for a receipt printer or plain paper (browser print, no new service). It prints: job number and branch; the money box: "PAID" (with the payment modes), "COLLECT <balance>" (with total and already paid when part-paid), or "AMOUNT NOT ENTERED" (check with the office); the person's name (and the number holder), the mobile in large print, the address, landmark and pin code; how the location came, in words for each case; what was ordered; and the driver: a HomeDesk driver ("uses the HomeDesk app") or an external driver ("no app, everything needed is on this slip"). QR codes, made inside HomeDesk: "Scan for directions" (the Google Maps link) when the location came as a link, otherwise "Scan to call" the customer; plus "Scan to open in HomeDesk" for staff drivers only. HomeDesk is printed on the slip. For a trip, the money box covers the trip's one bill. Whoever can open the job sheet can print it.
+Decided by: Ibrahim (23 Nov message); layout and QR choices from the builder
+Tier: B · Affects: job sheet, delivery slip · Supersedes: none
+
+## DL-325 · 23 Nov 2026
+
+Question: Ibrahim asked for a light-coloured left menu as an option each person can switch. The design system says the rail is dark in both themes.
+Decision: My profile has a "Light left menu" toggle. It is saved on the person's own profile, so it follows them to every device, and changes nothing for anyone else. The light menu uses the same rail rules with light colours (white-green ground, dark text, the brand green for the active item). Dark stays the default. Conflict with the design system's "dark in both themes" resolved in Ibrahim's favour, logged here.
+Decided by: Ibrahim (23 Nov message)
+Tier: C · Affects: app shell, staff profiles · Supersedes: none
+
+## DL-326 · 23 Nov 2026
+
+Question: In which order does the first entry form ask?
+Decision: Ibrahim's order: mobile number first (an existing customer appears at once), the name if the number is new, who on that number it is for, then department or service (branch and workspaces), then the address, how the location came, and what is needed.
+Decided by: Ibrahim (23 Nov message)
+Tier: B · Affects: first entry · Supersedes: none
+
+## DL-327 · 23 Nov 2026
+
+Question: What is the pending lead's main button called?
+Decision: "Accept order" (Ibrahim's word), on the workspace home and the job sheet. It does what "Confirm order" did: the lead moves to the first stage.
+Decided by: Ibrahim (23 Nov message)
+Tier: A · Affects: workspace home, job sheet · Supersedes: none
