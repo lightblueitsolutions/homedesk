@@ -73,8 +73,8 @@ create temp table all_watchers as select w as staff_id from app.job_queue_watche
 -- Settings
 select is((select is_pending_reminder_on::text || ',' || pending_reminder_minutes from public.workspaces where id = :ws_pd),
   'true,10', 'reminders are on by default, every 10 minutes');
-select throws_ok(format('update public.workspaces set pending_reminder_minutes = 1 where id = %L', :ws_pd),
-  '23514', null, 'fewer than 2 minutes is refused');
+select throws_ok(format('update public.workspaces set pending_reminder_minutes = 0 where id = %L', :ws_pd),
+  '23514', null, 'less than 1 minute is refused');
 select throws_ok(format('update public.workspaces set pending_reminder_minutes = 121 where id = %L', :ws_pd),
   '23514', null, 'more than 120 minutes is refused');
 select is(pg_temp.try_as(:a_owner, format('update public.workspaces set pending_reminder_minutes = 15 where id = %L', :ws_pd)),
