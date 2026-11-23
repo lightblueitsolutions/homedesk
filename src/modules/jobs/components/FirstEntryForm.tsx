@@ -65,7 +65,11 @@ export interface EntryPayload {
 const HOLDER = "holder";
 const NEW_PERSON = "new";
 
-type Created = { jobs: Array<{ id: string; job_number: string }> };
+type Created = {
+  jobs: Array<{ id: string; job_number: string }>;
+  /** Where to go after saving, when the caller (for example a lead's convert) says so. */
+  next?: string;
+};
 
 /** Seconds the "this makes a trip" warning keeps Continue switched off, so it is read. */
 const TRIP_WARNING_SECONDS = 5;
@@ -82,6 +86,9 @@ export function FirstEntryForm(props: {
   branches: BranchOption[];
   workspaces: WorkspaceOption[];
   initialWorkspaceId: string | null;
+  /** Filled in when a lead or a follow-up call is converted (Phase 2 section 4.3). */
+  initialMobile?: string;
+  initialName?: string;
   today: string;
   lastDay: string;
   viewer: Viewer;
@@ -103,6 +110,8 @@ function EntryForm({
   branches,
   workspaces,
   initialWorkspaceId,
+  initialMobile,
+  initialName,
   today,
   lastDay,
   submit,
@@ -116,10 +125,10 @@ function EntryForm({
   const [chosen, setChosen] = useState<string[]>(
     initialWorkspaceId ? [initialWorkspaceId] : offered.length === 1 ? [offered[0]!.id] : [],
   );
-  const [mobile, setMobile] = useState("");
+  const [mobile, setMobile] = useState(initialMobile ?? "");
   const [numberPending, setNumberPending] = useState(false);
   const [card, setCard] = useState<CustomerCard | null>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName ?? "");
   const [addressId, setAddressId] = useState<string>("");
   const [address, setAddress] = useState<AddressInput>(emptyAddress());
   const [atHome, setAtHome] = useState(true);
@@ -256,10 +265,12 @@ function EntryForm({
       choiceSaved = Boolean(saved?.ok);
     }
     const first = r.data.jobs[0];
-    if (first)
-      router.push(
-        `/jobs/${first.id}?created=${r.data.jobs.length}${choiceSaved ? "" : "&payment=not_saved"}`,
-      );
+    // A refused payment choice goes to the job sheet, which says so (DL-863); otherwise a lead
+    // conversion returns to where it came from.
+    if (!choiceSaved && first)
+      router.push(`/jobs/${first.id}?created=${r.data.jobs.length}&payment=not_saved`);
+    else if (r.data.next) router.push(r.data.next);
+    else if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
   };
 
   const save = () => {
