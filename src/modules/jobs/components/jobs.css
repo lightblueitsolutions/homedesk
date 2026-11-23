@@ -12,7 +12,8 @@
 }
 .jobs-mono,
 .jobs-number {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
 }
 .jobs-number {
   font-weight: 600;
@@ -222,7 +223,7 @@
   color: var(--ink-secondary);
 }
 .jobs-timer__value {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
@@ -440,7 +441,8 @@
   }
 }
 .jobs-history__when {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
   color: var(--ink-secondary);
 }

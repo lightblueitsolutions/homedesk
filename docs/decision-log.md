@@ -1023,3 +1023,10 @@ Question: What changed after the independent review of the dashboard (PR 33)?
 Decision: (1) The branch screen's "Managers who may see branch comparisons" (Phase 1 section 4.5) now also opens the all-locations view for that branch manager, limited to the branches they manage and their child branches, still grouped by type label. So the Owner can allow comparison either with that switch or with the "Compare all locations" permission; both mean the same thing (review S1). (2) A pending lead that staff cancel while it is still a lead is left out of Orders, Cancelled and the services list, like an auto-cancelled lead: it never became an order (review S2; completes DL-353).
 Decided by: Builder, after the independent review of PR 33
 Tier: C · Affects: dashboard · Supersedes: none
+
+## DL-190 · 23 Nov 2026
+
+Question: Which typeface does the product use?
+Decision: Inter (variable, latin, SIL Open Font License, self-hosted in public/fonts) is the one interface face, replacing Manrope. Money, counts, IDs and timers use Inter with tabular figures through the `--font-figures` token, replacing IBM Plex Mono. DM Sans stays for the logo wordmark only. The monospace token stays, as a system monospace, only for real code (typed codes, change logs). Manrope and IBM Plex Mono files are removed. All future work sets type only through the font tokens and never writes a font family by name.
+Decided by: Ibrahim, after viewing the font preview (23 Nov 2026)
+Tier: B · Affects: every screen's text, print slip, design system · Supersedes: the design system's Manrope and IBM Plex Mono choice

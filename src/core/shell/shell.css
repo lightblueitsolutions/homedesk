@@ -42,7 +42,12 @@
   display: none;
 }
 .app-topbar__start {
-  flex: 1 1 auto;
+  /* Basis 0: the search box's natural width (it depends on the font) must never decide how much
+     room the buttons on the right get. */
+  flex: 1 1 0;
+}
+.app-topbar__end {
+  flex: none;
 }
 .app-search {
   position: relative;
@@ -85,7 +90,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

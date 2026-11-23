@@ -43,7 +43,21 @@ test.describe("staff shell", () => {
       const sideways = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
       );
-      expect(sideways).toBe(false);
+      // Name the elements that stick out, so a failure says where, not only that (same assertion).
+      const offenders = sideways
+        ? await page.evaluate(() => {
+            const limit = document.documentElement.clientWidth;
+            return Array.from(document.body.querySelectorAll("*"))
+              .map((el) => ({ el, r: el.getBoundingClientRect() }))
+              .filter(({ r }) => r.width > 0 && r.right > limit + 0.5)
+              .slice(0, 8)
+              .map(
+                ({ el, r }) =>
+                  `${el.tagName}.${String(el.className).slice(0, 60)} right=${Math.round(r.right)} w=${Math.round(r.width)}`,
+              );
+          })
+        : [];
+      expect(sideways, `width ${width}: ${offenders.join(" | ")}`).toBe(false);
     }
   });
 

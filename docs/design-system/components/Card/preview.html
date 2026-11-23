@@ -27,11 +27,11 @@
         title: "Payment history",
         subtitle: "Order HD-20481",
         actions: h(HD.Button, { variant: "secondary", size: "sm", icon: I("plus") }, "Record"),
-        footer: [h("span", { key: "t", style: { marginRight: "auto", fontFamily: "var(--font-mono)", fontSize: "13px", color: "var(--ink-muted)" } }, "Balance ₹ 0.00"), h(HD.Button, { key: "b", variant: "secondary", size: "sm" }, "Print receipt")]
+        footer: [h("span", { key: "t", style: { marginRight: "auto", fontFamily: "var(--font-figures)", fontSize: "13px", color: "var(--ink-muted)" } }, "Balance ₹ 0.00"), h(HD.Button, { key: "b", variant: "secondary", size: "sm" }, "Print receipt")]
       },
         h("div", { className: "col", style: { gap: "var(--space-2)" } },
-          h("div", { className: "row", style: { justifyContent: "space-between" } }, h("span", null, "Advance · UPI"), h("span", { style: { fontFamily: "var(--font-mono)", fontWeight: 500 } }, "₹ 2,000.00")),
-          h("div", { className: "row", style: { justifyContent: "space-between" } }, h("span", null, "Final · Cash"), h("span", { style: { fontFamily: "var(--font-mono)", fontWeight: 500 } }, "₹ 2,250.00"))
+          h("div", { className: "row", style: { justifyContent: "space-between" } }, h("span", null, "Advance · UPI"), h("span", { style: { fontFamily: "var(--font-figures)", fontWeight: 500 } }, "₹ 2,000.00")),
+          h("div", { className: "row", style: { justifyContent: "space-between" } }, h("span", null, "Final · Cash"), h("span", { style: { fontFamily: "var(--font-figures)", fontWeight: 500 } }, "₹ 2,250.00"))
         )
       ),
       h(HD.Card, { title: "Shift handover", subtitle: "Evening · 20 Nov" },
