@@ -70,6 +70,7 @@ export function JobSheetScreen({
   created,
   can,
   actions,
+  money,
 }: {
   sheet: Sheet;
   serverTime: string;
@@ -77,6 +78,8 @@ export function JobSheetScreen({
   created: number;
   can: SheetPermissions;
   actions: JobSheetActions;
+  /** The money module's payment panel (Phase 1 section 9.1), when the person may see it. */
+  money?: ReactNode;
 }) {
   const router = useRouter();
   const { job } = sheet;
@@ -292,6 +295,8 @@ export function JobSheetScreen({
             ) : null}
           </Panel>
         ) : null}
+
+        {money}
 
         <div className="jobs-sheet__grid">
           <Panel title={t("jobs.sheet.customerTitle")}>

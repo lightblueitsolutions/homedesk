@@ -12,7 +12,8 @@ insert into allow_list values ('platform_admins'), ('permission_keys'), ('pincod
 
 -- Append-only tables. Money tables are added here by their modules.
 create temp table append_only (table_name text primary key);
-insert into append_only values ('activity_log'), ('job_stage_history');
+insert into append_only values ('activity_log'), ('job_stage_history'),
+  ('invoice_rows'), ('delivery_fees'), ('payments'), ('cash_handovers'), ('day_closes'), ('cash_limit_overrides');
 
 create temp table app_tables as
   select c.oid, c.relname::text as table_name, c.relrowsecurity as rls
