@@ -16,6 +16,12 @@ insert into append_only values ('activity_log'), ('job_stage_history'),
   ('invoice_rows'), ('delivery_fees'), ('payments'), ('cash_handovers'), ('day_closes'), ('cash_limit_overrides');
 -- Messaging (T10).
 insert into append_only values ('message_log'), ('ratings');
+-- Phase 2 schema (P2 step 1). reconciliation_uploads is append-only too, but rows point at it, so
+-- Postgres refuses its truncate before the guard answers: 90_p2_schema checks it on its own.
+insert into append_only values ('lead_calls'), ('recurring_plan_changes'), ('recurring_plan_calls'), ('next_step_answers'),
+  ('wallet_entries'), ('reconciliation_rows');
+-- Phase 2 earnings (P2 step 1 for step 7): the leaver override is given once and never changes.
+insert into append_only values ('recurring_incentive_overrides');
 
 create temp table app_tables as
   select c.oid, c.relname::text as table_name, c.relrowsecurity as rls
