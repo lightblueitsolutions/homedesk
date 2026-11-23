@@ -10,6 +10,12 @@ Added
 - From the independent review: the Owner's assistant is held to the short list everywhere, including company settings, branches, vehicles and job rules. Allow approves only the sign-in request shown on screen. The Allow screen leads with where the assistant returns. A batch counts every call, and at most 10 changes a minute are accepted. An assistant never completes or cancels an order. A reused sign-in code ends its connection. Limits are per assistant rather than per internet address (DL-1003, DL-1005, DL-1007 to DL-1009, DL-1013, DL-1014).
 - Waiting for Tier C approval: TC-P3M20-01 to TC-P3M20-05.
 
+## Test fix: demo seed uses the company's date
+
+Fixed
+
+- The demo jobs and demo incentive lines in the seed now use the company's date, not the database's UTC date, so the Today board checks no longer fail every evening after 6:30 PM UTC (DL-1307).
+
 ## P3-M4 Announcements (Phase 3 step 13)
 
 Added
