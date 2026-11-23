@@ -646,6 +646,13 @@ Decision: (1) The low-rating alert to branch managers no longer carries the star
 Decided by: Builder, after the independent review of PR 20 (B1, S1 to S6, N5, N6)
 Tier: C · Affects: ratings, notifications, push, message placeholders · Supersedes: none (updates DL-131)
 
+## DL-138 · 23 Nov 2026
+
+Question: Does the dispatch screen's "Send tracking link" appear in the job's message log?
+Decision: Yes (the follow-up named in DL-137 point 4). Each tracking link sent from the dispatch screen adds one "Tracking link sent from Dispatch" row to the job's message log, by the person who sent it, and only after the link was actually made (a refused send logs nothing). The message log accepts a fourth kind, tracking_link, with no template. A message template that contains {tracking link} keeps logging as a template message, so one send is never logged twice. The log stays append-only and follows its job, as in TC-P1M5-01; the link rules stay as in TC-P1M3-11.
+Decided by: Builder, following DL-137 point 4
+Tier: C · Affects: message log, field tracking link · Supersedes: none (completes DL-137 point 4)
+
 ## DL-150 · 23 Nov 2026
 
 Question: Who sees which Today board tile (Phase 1 section 12), with no new permission key?

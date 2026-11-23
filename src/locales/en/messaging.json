@@ -30,6 +30,7 @@
     "logTemplate": "Message opened: {name}",
     "logRating": "Rating link opened",
     "logGoogle": "Google review link opened",
+    "logTracking": "Tracking link sent from Dispatch",
     "logBy": "{by}, {at}",
     "previewTitle": "Message ready",
     "previewHint": "Check the message, then open WhatsApp and press send there.",

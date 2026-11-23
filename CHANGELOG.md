@@ -25,6 +25,8 @@ Added
 - Repeated pending lead reminders: per workspace, on by default, every 10 minutes unless the Owner picks another interval (Settings, Workspaces). One unread notice per waiting lead. Waiting for Tier C approval (TC-P1M5-05).
 - Database checks: 87 messaging tests, 23 reminder tests and 25 review-fix tests, including two-company separation of every new table.
 
+- The dispatch screen's "Send tracking link" is now listed in the job's message log ("Tracking link sent from Dispatch", DL-138).
+
 Changed after the independent review
 
 - The low-rating alert names the job but not the stars, so people not allowed to see ratings never see them.
