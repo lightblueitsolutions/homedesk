@@ -59,7 +59,9 @@ insert into expected_matrix values
   -- Dashboard (DL-350): no built-in role gets these keys; the Owner has them and gives them to a
   -- custom role. Branch managers see their own branches' dashboard by being managers, not by key.
   ('insights.view_dashboard',   '-----'),
-  ('insights.compare_branches', '-----');
+  ('insights.compare_branches', '-----'),
+  -- AI connector (DL-1001): no built-in role has it; the Owner always does and gives it to roles.
+  ('access.use_ai_connector',   '-----');
 
 create temp table role_users (role_label text, col int, user_id uuid);
 insert into role_users values

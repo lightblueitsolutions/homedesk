@@ -92,8 +92,9 @@ async function adoptSession(
  * exchanges it at once. Supabase Auth's own password for every person is random and never used, so
  * guessing passwords against Supabase Auth directly gets nowhere (review of PR 5, B2).
  * If the hidden address was changed outside HomeDesk, it is put back once.
+ * Also used by the AI connector (DL-1003): each connected assistant gets its own such session.
  */
-async function startAuthSession(
+export async function startAuthSession(
   userId: string,
   loginEmail: string,
 ): Promise<{ access_token: string; refresh_token: string } | null> {

@@ -1676,3 +1676,95 @@ Question: How does first entry get done with the least scrolling, and what is th
 Decision: Same fields, same rules, same order of work; only the layout changes. On a wide screen the panels sit two by two (Who beside Department or service, Address beside Location) with What is needed across the full width and its three small fields on one line; departments show as a compact grid of toggles. "Mobile number pending" moved under the number, since it is rarely used. The Save entry bar stays in view at the bottom while scrolling. On phones the panels stack as before. When the location came as a Google Maps link, two buttons sit under the link box: "Paste link" (puts the copied share link in the box; if the browser does not allow it, it says how to paste by hand) and "Open Google Maps" (new tab, to find the place and copy its share link). The link is still checked as before. Reading "Google share link button" as these two buttons is the builder's reading.
 Decided by: Ibrahim (chat, 23 Nov: first entry simple, minimal scroll, Google share link button); reading and layout from the builder
 Tier: B (screen only) · Affects: first entry · Supersedes: none
+
+## DL-1000 · 23 Nov 2026
+
+Question: How does "a link that can be pasted into any AI, signed in with HomeDesk, using only that signed-in account's access" work? (Ibrahim, 23 Nov: "the link will be visible to copy … they can paste onto any ai … access based on the logged in user only".)
+Options: Hand the AI the Supabase database tool / A HomeDesk MCP connector link with HomeDesk's own sign-in.
+Decision: A HomeDesk MCP connector link (`<site>/api/mcp`), following the MCP standard's sign-in (OAuth 2.1 with PKCE and dynamic client registration), so Claude, ChatGPT and any other assistant that supports MCP connectors can use it. The person signs in on HomeDesk's own sign-in page and taps Allow. Each connected assistant gets its OWN HomeDesk session (marked as an AI session), separate from the person's browser, so row level security, every permission check and every server door apply exactly as on the screens. The assistant never receives a Supabase key or a Supabase sign-in token. The Supabase database tool was ruled out: it is the project owner's key and skips tenant separation and permissions.
+Decided by: Ibrahim (thread messages, 23 Nov); design from the builder
+Tier: C · Affects: login, permissions, new module ai-connector · Supersedes: none
+
+## DL-1001 · 23 Nov 2026
+
+Question: Who may connect an AI assistant? ("my tenants can turn this on for their users")
+Decision: Two locks, both off at first. (1) A company switch, "AI connector", that only the Owner turns on or off (Settings, AI connector). (2) A new role permission, "Connect an AI assistant" (`access.use_ai_connector`), that no built-in role has; the Owner always has it and gives it to roles in Settings, Roles, like every other permission. A person may connect only while both allow it; taking the permission away stops their assistants at the next call. Per-role rather than per-person, to match how every other HomeDesk permission works (told to Ibrahim in the thread; he can ask for a per-person switch instead).
+Decided by: Builder reading of Ibrahim's message
+Tier: C · Affects: tenant settings, roles, permission keys · Supersedes: none
+
+## DL-1002 · 23 Nov 2026
+
+Question: What happens when the Owner turns the company switch off?
+Decision: Every assistant of the company is disconnected at once and for good (its session ends; its tokens stop working). Turning the switch on again does not bring them back: each person connects again. An AI session can never change the switch.
+Decided by: Builder (safest reading of "turn off")
+Tier: C · Affects: tenant settings, AI connections · Supersedes: none
+
+## DL-1003 · 23 Nov 2026
+
+Question: What does the assistant hold, and what does HomeDesk store?
+Decision: The assistant holds HomeDesk's own random tokens (32 bytes): an access token that lives at most one hour (and ends a minute before the Supabase sign-in behind it) and a refresh token that lives 30 days and is single use (each refresh gives a new pair; a refresh token used twice ends the connection, except a repeat within 30 seconds, which is only refused). HomeDesk stores only the hashes of these tokens. The Supabase sign-in behind each token is stored sealed (AES-256-GCM) with a key made from that token alone, so the database on its own cannot open it and no new secret is needed in Vercel. Codes from the Allow screen live 5 minutes, are single use, are bound to the assistant, its return address and its PKCE proof (S256 only); any wrong detail uses the code up.
+Decided by: Builder (MCP authorization standard, OAuth 2.1 best practice)
+Tier: C · Affects: login · Supersedes: none
+
+## DL-1004 · 23 Nov 2026
+
+Question: Does the idle sign-out apply to an AI session?
+Decision: No, while the assistant keeps using it: each call marks the AI session as seen. It still ends on Disconnect, the company switch, "Sign out everywhere", a password change, a lock or a disable (those end every session of the person, AI sessions included), and when the permission is taken away.
+Decided by: Builder
+Tier: C · Affects: sessions · Supersedes: none
+
+## DL-1005 · 23 Nov 2026
+
+Question: How is "no money, no deletes" guaranteed, not just promised by the tool list?
+Decision: In the database. The one function that decides every permission (`app.permission_scope`) now answers "not granted" for an AI session for every key outside a short allow-list: see orders (`jobs.view_queue`), first entry (`jobs.create_first_entry`), move stage (`jobs.move_stage`), see customers (`customers.view`), work own leads (`leads.work_own`) and see all branches (`access.all_branches`, only when the person already has it). This holds even for the Owner. As a second lock, an AI session cannot write roles, role permissions or staff profiles, cannot change the AI connector switch, and cannot use the AI connector settings door. The person's own role still limits everything inside the allow-list.
+Decided by: Builder (coordinator's brief: read tools plus a small set of safe write tools, no money, no deletes)
+Tier: C · Affects: permissions (all modules) · Supersedes: none
+
+## DL-1006 · 23 Nov 2026
+
+Question: How does the activity log show what an assistant did?
+Decision: A new column on the activity log, "via", set to `ai_connector` by the database itself (never by the caller) for every row written while an AI session acts. The actor is still the person. Connecting and disconnecting are logged too.
+Decided by: Builder (coordinator's brief)
+Tier: C · Affects: activity log · Supersedes: none
+
+## DL-1007 · 23 Nov 2026
+
+Question: Which addresses does the connector publish, and how does the Allow screen stay safe?
+Decision: `/api/mcp` (the link), `/.well-known/oauth-protected-resource` (and `/api/mcp` under it), `/.well-known/oauth-authorization-server`, `/api/oauth/register`, `/oauth/authorize`, `/api/oauth/token`, `/api/oauth/revoke`. Registration accepts only https return addresses, or plain http to this computer (desktop assistants), at most 5, no fragments; 20 registrations an hour per internet address. The sign-in request is checked against the registration and kept in a short-lived server-only cookie while the person signs in, so the Allow form cannot be pointed somewhere else; nothing is ever sent to an address the assistant did not register. The Allow screen shows the name the assistant gave itself (marked as such), the address it returns to, what it can and can never do, and Allow or Cancel. The answer is plain JSON (no server-held MCP sessions, no streaming).
+Decided by: Builder (MCP authorization standard)
+Tier: C · Affects: login, new public routes · Supersedes: none
+
+## DL-1008 · 23 Nov 2026
+
+Question: Limits?
+Decision: 60 tool calls a minute per connection (counted in the database), the sign-in routes' 30 requests a minute per address on the token address, 64 KB per MCP request, lists capped at 100 rows (the tool says when there are more).
+Decided by: Builder
+Tier: B · Affects: AI connector · Supersedes: none
+
+## DL-1009 · 23 Nov 2026
+
+Question: Which tools are in the first version?
+Decision: Read: whoami, list_workspaces (with stages and branches), list_orders (one workspace's open orders), get_order (the job sheet), find_customers (mobile or name), list_leads (mine or all), today_board. Change: create_first_entry, move_order_stage, add_customer_note. HomeDesk has no notes on orders, so "add note" adds a note to the customer, which anyone who can see the customer may already do on the screens. Each tool calls the same database functions and server door (`jobs_action`) the screens use. No money, cancelling, verification, dispatch, deletes or settings.
+Decided by: Builder (coordinator's brief)
+Tier: C · Affects: AI connector · Supersedes: none
+
+## DL-1010 · 23 Nov 2026
+
+Question: Where do people find the link and their connections?
+Decision: Settings, Company and team, "AI connector" (one page): the Owner's company switch; the connector link with a Copy button and steps for Claude, ChatGPT and other assistants; what an assistant can and cannot do; the connected assistants with Disconnect (each person sees their own; the Owner sees every connection in the company). The row shows for the Owner and for roles with "Connect an AI assistant". Every change goes through one server-only door as the person's live session.
+Decided by: Builder (coordinator's brief: "in the new Settings page")
+Tier: B · Affects: settings · Supersedes: none
+
+## DL-1011 · 23 Nov 2026
+
+Question: What is known not to work yet?
+Decision: (1) A person whose sign-in needs an email code lands on their home page after the code, not back on the Allow screen; they start again from the assistant (it remembers nothing yet, so this is harmless). (2) The connector needs the site's public address (NEXT_PUBLIC_SITE_URL) to be set in Vercel for the link and the sign-in addresses to show the final domain; without it they use the address the request came to. (3) Only staff can connect, not super admins. (4) No streaming or server-to-assistant messages. These are listed for Ibrahim; none blocks the feature.
+Decided by: Builder
+Tier: B · Affects: AI connector · Supersedes: none
+
+## DL-1012 · 23 Nov 2026
+
+Question: How is this new feature reviewed, since no phase document lists it?
+Decision: As Tier C cards TC-P3M20-01 to TC-P3M20-05 (docs/tier-c/p3-ai-connector.md), with an independent Opus review before merge, under Ibrahim's standing order of 23 Nov 2026. Migrations 20261129000000 to 20261129000200.
+Decided by: Coordinator brief; Ibrahim's standing order (23 Nov)
+Tier: C · Affects: process · Supersedes: none

@@ -1,5 +1,14 @@
 # Change log
 
+## AI connector (connect Claude, ChatGPT or any MCP assistant)
+
+Added
+
+- Settings, AI connector: the Owner turns the connector on for the company (off by default; off disconnects every assistant). People whose role has the new permission "Connect an AI assistant" (the Owner always does) copy the connector link and add it to their AI assistant. The page lists connected assistants with Disconnect; the Owner sees the whole company's (DL-1000 to DL-1002, DL-1010).
+- The connector link (`/api/mcp`) with HomeDesk's own sign-in and Allow screen. The assistant acts only as the person who allowed it: it can read orders, customers, leads and today's board, create a first entry, move an order's stage and add a customer note. It can never record money, cancel, delete or change settings, even for the Owner (DL-1003 to DL-1009).
+- The activity log marks every change made by an assistant as "via AI connector" (DL-1006).
+- Waiting for Tier C approval: TC-P3M20-01 to TC-P3M20-05.
+
 ## P2-M5 Driver pay (Phase 2 step 4)
 
 Added
