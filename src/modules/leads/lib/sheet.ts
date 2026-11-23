@@ -140,17 +140,22 @@ export function mergeLeadRows(
   return { rows: out, merged };
 }
 
-/** Parts small enough for one request: at most `maxRows` rows and about `maxBytes` of JSON. */
+/**
+ * Parts small enough for one request: at most `maxRows` rows and `maxBytes` of JSON, counted in
+ * UTF-8 bytes (a Malayalam letter is 3 bytes), half the server's 1 MB limit to leave room for the
+ * request's own wrapping.
+ */
 export function chunkLeadRows(
   rows: LeadImportRow[],
   maxRows = 1000,
   maxBytes = 512 * 1024,
 ): LeadImportRow[][] {
   const parts: LeadImportRow[][] = [];
+  const encoder = new TextEncoder();
   let part: LeadImportRow[] = [];
   let size = 0;
   for (const r of rows) {
-    const n = JSON.stringify(r).length + 1;
+    const n = encoder.encode(JSON.stringify(r)).length + 1;
     if (part.length && (part.length >= maxRows || size + n > maxBytes)) {
       parts.push(part);
       part = [];

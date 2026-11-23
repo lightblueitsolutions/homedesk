@@ -138,37 +138,41 @@ test.describe("a manager imports a full-size lead file", () => {
   test.use({ storageState: storageStateFor("staff") });
 
   // Review B1: 5,000 rows with a notes column are well over 1 MB, more than one server request
-  // takes. The screen sends them in parts and the whole file lands as one import.
-  test("5,000 rows with a notes column import in full, as one batch", async ({ page }) => {
-    test.setTimeout(180_000);
-    const fileName = `full-size-${Date.now()}.csv`;
-    const start = 6_000_000_000 + Math.floor(Math.random() * 3_000_000_000);
-    const lines = ["Mobile,Name,Area,Pin code,Notes"];
-    for (let i = 0; i < 5000; i += 1) {
-      lines.push(
-        `${start + i},Lead ${i},Kakkanad,682030,${"Asked about a home visit. ".repeat(8)}`,
+  // takes. The screen sends them in parts and the whole file lands as one import. Malayalam notes
+  // (3 bytes a letter) check that the parts are measured in bytes, not letters.
+  const files = [
+    { label: "English", note: "Asked about a home visit. ".repeat(8) },
+    { label: "Malayalam", note: "വീട്ടിൽ വന്ന് പരിശോധന വേണം. ".repeat(14).slice(0, 400) },
+  ];
+  for (const f of files) {
+    test(`5,000 rows with ${f.label} notes import in full, as one batch`, async ({ page }) => {
+      test.setTimeout(180_000);
+      const fileName = `full-size-${f.label}-${Date.now()}.csv`;
+      const start = 6_000_000_000 + Math.floor(Math.random() * 3_000_000_000);
+      const lines = ["Mobile,Name,Area,Pin code,Notes"];
+      for (let i = 0; i < 5000; i += 1)
+        lines.push(`${start + i},Lead ${i},Kakkanad,682030,${f.note}`);
+      const body = Buffer.from(`${lines.join("\n")}\n`);
+      expect(body.length).toBeGreaterThan(1024 * 1024);
+
+      await page.goto("/leads/import");
+      await page
+        .getByLabel("File")
+        .setInputFiles({ name: fileName, mimeType: "text/csv", buffer: body });
+      await expect(page.getByText(`Match the columns of ${fileName} (5000 rows)`)).toBeVisible();
+      // The importer is chosen to call the leads by default (review N2).
+      await expect(page.getByRole("switch", { name: /Demo Manager/ })).toHaveAttribute(
+        "aria-checked",
+        "true",
       );
-    }
-    const body = Buffer.from(`${lines.join("\n")}\n`);
-    expect(body.length).toBeGreaterThan(1024 * 1024);
+      await page.getByRole("button", { name: "Import 5000 leads" }).click();
+      await expect(page.getByText("Import finished")).toBeVisible({ timeout: 150_000 });
 
-    await page.goto("/leads/import");
-    await page
-      .getByLabel("File")
-      .setInputFiles({ name: fileName, mimeType: "text/csv", buffer: body });
-    await expect(page.getByText(`Match the columns of ${fileName} (5000 rows)`)).toBeVisible();
-    // The importer is chosen to call the leads by default (review N2).
-    await expect(page.getByRole("switch", { name: /Demo Manager/ })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-    await page.getByRole("button", { name: "Import 5000 leads" }).click();
-    await expect(page.getByText("Import finished")).toBeVisible({ timeout: 150_000 });
-
-    const made = sql(
-      `select count(*) || ',' || count(distinct import_batch_id) || ',' || count(notes) from public.leads
-       where campaign_name = '${fileName}'`,
-    );
-    expect(made).toBe("5000,1,5000");
-  });
+      const made = sql(
+        `select count(*) || ',' || count(distinct import_batch_id) || ',' || count(notes) from public.leads
+         where campaign_name = '${fileName}'`,
+      );
+      expect(made).toBe("5000,1,5000");
+    });
+  }
 });

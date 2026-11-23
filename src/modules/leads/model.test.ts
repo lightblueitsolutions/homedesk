@@ -154,6 +154,17 @@ describe("lead import in parts (DL-611)", () => {
       notes: "x".repeat(4000),
     }));
     for (const p of chunkLeadRows(wide)) expect(JSON.stringify(p).length).toBeLessThan(600 * 1024);
+    // Malayalam is 3 bytes a letter: parts are measured in bytes, not letters (re-review).
+    const bytes = (p: unknown[]) => new TextEncoder().encode(JSON.stringify(p)).length;
+    const malayalam = Array.from({ length: 5000 }, (_, i) => ({
+      row: i + 2,
+      mobile: `98${47000000 + i}`,
+      name: "ആശ",
+      notes: "വീട്ടിൽ വന്ന് പരിശോധന വേണം. ".repeat(14).slice(0, 400),
+    }));
+    const mlParts = chunkLeadRows(malayalam);
+    expect(mlParts.flat()).toHaveLength(5000);
+    for (const p of mlParts) expect(bytes(p)).toBeLessThanOrEqual(512 * 1024 + 2);
   });
 
   it("adds up the parts, passing the batch and the leads made so far, and stops at a failed part", async () => {
