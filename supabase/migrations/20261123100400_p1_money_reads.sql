@@ -184,6 +184,8 @@ set search_path = ''
 as $$
 declare
   v_tenant uuid := app.current_tenant_id();
+  -- Worked out once: inside the query the planner would call it once per payment row.
+  v_me     uuid := app.current_staff_id();
 begin
   if v_tenant is null or p_branch_id is null or not app.money_can_receive(p_branch_id) then
     return null;
@@ -201,7 +203,7 @@ begin
             where sb.tenant_id = v_tenant and sb.branch_id = p_branch_id and sb.is_active) x
       join public.staff_profiles sp on sp.tenant_id = v_tenant and sp.id = x.staff_id
       cross join lateral app.money_staff_cash(v_tenant, x.staff_id) c
-      where c.cash_in_hand_amount > 0 and x.staff_id <> app.current_staff_id()), '[]'),
+      where c.cash_in_hand_amount > 0 and x.staff_id <> v_me), '[]'),
     'drivers', coalesce((
       select jsonb_agg(jsonb_build_object('driver_id', d.id, 'name', d.name, 'pending', app.money_driver_cash(v_tenant, d.id))
                        order by d.name)
