@@ -1,0 +1,501 @@
+/* Incentive calculator. Phone first; two columns from 960px. Tokens only, Inter via --font-sans. */
+
+.ic-screen {
+  font-family: var(--font-sans);
+  min-width: 0;
+}
+.ic-muted {
+  color: var(--ink-muted);
+}
+.ic-small {
+  font-size: 13px;
+}
+.ic-banner {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.ic-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-4);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-lg);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.ic-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 960px) {
+  .ic-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas:
+      "pick pick"
+      "hero inputs"
+      "next inputs"
+      "chart chart";
+    align-items: start;
+  }
+  .ic-pick {
+    grid-area: pick;
+  }
+  .ic-hero {
+    grid-area: hero;
+  }
+  .ic-next {
+    grid-area: next;
+  }
+  .ic-inputs {
+    grid-area: inputs;
+  }
+  .ic-chart {
+    grid-area: chart;
+  }
+}
+
+/* Choices */
+.ic-pick {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ic-chips {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ic-chips__label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+.ic-chips__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ic-chip {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.ic-chip:hover {
+  background: var(--surface-hover);
+}
+.ic-chip[aria-pressed="true"] {
+  background: var(--brand-soft);
+  border-color: var(--brand-strong);
+  color: var(--brand-strong);
+}
+.ic-chip:focus-visible,
+.ic-step:focus-visible,
+.ic-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The big number */
+.ic-hero {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  border-radius: var(--radius-xl);
+  color: #f3fbf7;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(158, 232, 112, 0.28), transparent 60%),
+    radial-gradient(90% 80% at 0% 100%, rgba(52, 200, 150, 0.35), transparent 65%),
+    linear-gradient(160deg, #0d3a2c 0%, #0e1a17 100%);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+}
+.ic-hero__label {
+  margin: 0;
+  font-size: 15px;
+  color: #b9d8cb;
+}
+.ic-hero__amount {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: clamp(40px, 12vw, 76px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 24px rgba(52, 200, 150, 0.35);
+}
+.ic-hero__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: #d5ebe1;
+  font-variant-numeric: tabular-nums;
+}
+.ic-level {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-brand);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ic-hero__sofar {
+  margin: var(--space-3) 0 0;
+  font-size: 13px;
+  color: #b9d8cb;
+}
+
+/* Slider */
+.ic-slider {
+  margin-top: var(--space-6);
+}
+.ic-slider__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 14px;
+  color: #d5ebe1;
+}
+.ic-slider__value {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+.ic-slider__row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.ic-step {
+  width: 48px;
+  height: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ic-step:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+.ic-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ic-track {
+  position: relative;
+  min-width: 0;
+  padding-bottom: 22px;
+}
+.ic-track input[type="range"] {
+  --ic-fill: 0%;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.ic-track input[type="range"]:focus-visible {
+  outline: 2px solid var(--focus-rail);
+  outline-offset: 4px;
+  border-radius: var(--radius-pill);
+}
+.ic-track input[type="range"]::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--brand) var(--ic-fill),
+    rgba(255, 255, 255, 0.18) var(--ic-fill)
+  );
+}
+.ic-track input[type="range"]::-moz-range-track {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.18);
+}
+.ic-track input[type="range"]::-moz-range-progress {
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(to right, var(--accent), var(--brand));
+}
+.ic-track input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -10px;
+  border: 4px solid var(--brand);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 6px rgba(52, 200, 150, 0.25);
+}
+.ic-track input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 4px solid var(--brand);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 6px rgba(52, 200, 150, 0.25);
+}
+.ic-ticks {
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  bottom: 0;
+  height: 22px;
+  pointer-events: none;
+}
+.ic-tick {
+  position: absolute;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 700;
+  color: #b9d8cb;
+  font-variant-numeric: tabular-nums;
+}
+.ic-tick__mark {
+  width: 2px;
+  height: 6px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.ic-tick[data-reached="true"] {
+  color: var(--accent);
+}
+
+/* Next level */
+.ic-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--ink);
+}
+.ic-next > svg {
+  color: var(--brand-strong);
+  margin-top: 2px;
+}
+.ic-next p {
+  margin: 0;
+}
+.ic-next__head {
+  font-weight: 700;
+  font-size: 17px;
+  margin-bottom: var(--space-1) !important;
+}
+.ic-next--top {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+.ic-link {
+  margin-top: var(--space-2);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-strong);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Inputs and total */
+.ic-inputs {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--brand);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.ic-field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ic-field label {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+.ic-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ic-field input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.ic-field input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.ic-total {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+}
+.ic-total__label {
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+.ic-total__amount {
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: clamp(32px, 9vw, 48px);
+  line-height: 1.1;
+  color: var(--brand-strong);
+  overflow-wrap: anywhere;
+}
+.ic-total__parts {
+  font-size: 13px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chart */
+.ic-chart {
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.ic-chart__title {
+  margin: 0 0 var(--space-1);
+  font-size: 16px;
+  font-weight: 700;
+}
+.ic-chart__readout {
+  margin: 0 0 var(--space-3);
+  font-size: 14px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.ic-chart__svg {
+  display: block;
+  width: 100%;
+  height: 180px;
+  cursor: pointer;
+}
+.ic-band {
+  fill: var(--brand-soft);
+  opacity: 0.6;
+}
+.ic-band--alt {
+  fill: var(--accent-soft);
+  opacity: 1;
+}
+.ic-bar {
+  fill: var(--line);
+}
+.ic-bar--done {
+  fill: var(--brand);
+}
+.ic-bar--on {
+  fill: var(--brand-strong);
+}
+.ic-chart__axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ic-errors {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.ic-errors p {
+  margin: 0;
+}
+.ic-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-chip {
+    transition: none;
+  }
+}
+
+/* Narrow phones: the slider takes the whole width, the minus and plus buttons sit under it. */
+@media (max-width: 420px) {
+  .ic-slider__row {
+    grid-template-columns: 1fr 1fr;
+    row-gap: var(--space-2);
+  }
+  .ic-track {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .ic-step:last-child {
+    justify-self: end;
+  }
+}

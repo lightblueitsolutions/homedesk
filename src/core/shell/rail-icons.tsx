@@ -1,6 +1,7 @@
 import {
   Banknote,
   BookUser,
+  Calculator,
   CalendarCheck,
   CalendarClock,
   ChartColumn,
@@ -32,6 +33,7 @@ import { RAIL_ICON } from "@/core/nav/rail";
 const ICONS: Record<string, LucideIcon> = {
   Banknote,
   BookUser,
+  Calculator,
   CalendarCheck,
   CalendarClock,
   ChartColumn,
