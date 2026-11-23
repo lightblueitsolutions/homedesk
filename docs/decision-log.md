@@ -1281,21 +1281,21 @@ Tier: C · Affects: driver pay · Supersedes: none
 ## DL-767 · 23 Nov 2026
 
 Question: What if the driver changes after dispatch?
-Decision: The new driver gets their own line, worked out the same way. The old line stays (money is never deleted) and, while it is still Calculated, is marked "Driver changed after dispatch" so the desk sets it to 0 with a reason if that driver did not go. One line per trip per driver.
+Decision: The new driver gets their own line, worked out the same way. The old line stays (money is never deleted) and, while it is still Calculated, is marked "Driver changed after dispatch". It cannot be approved until someone sets its amount with a reason: 0 if that driver did not go, or the full or part amount if they drove part of the way (review S1). So the company never pays two drivers for one trip without someone deciding it. One line per trip per driver.
 Decided by: Builder
 Tier: C · Affects: driver pay · Supersedes: none
 
 ## DL-768 · 23 Nov 2026
 
 Question: How do tips work?
-Decision: A tip is a payment of kind "Tip" with a mode, recorded on the job page by anyone who may record payments on that job. It is not part of the bill: bill totals, balance and "paid" leave tips (and their corrections) out. It is never Pay Later or loyalty points. A cash tip counts in cash in hand and goes through handover like any cash. With the profile's tips pass-through on, the bill's tips are added to the current driver's line while it is Calculated; a tip that comes after the line is approved or settled becomes a "Tip change" correction line, so an approved line never changes.
+Decision: A tip is a payment of kind "Tip" with a mode, recorded on the job page by anyone who may record payments on that job. It is not part of the bill: bill totals, balance and "paid" leave tips (and their corrections) out. It is never Pay Later or loyalty points. A cash tip counts in cash in hand and goes through handover like any cash. With the profile's tips pass-through on, the bill's tips sit on ONE line: the current driver's. When the driver changes, the tips move to the new driver's line and leave the old one (to 0 while Calculated, or by a minus "Tip moved" correction once approved), so a tip is never paid twice (review B1). A tip that comes after the line is approved or settled becomes a "Tip change" correction line, so an approved line never changes. Tips are added on the job sheet; the field phone's job screen has an "Add a tip" button that opens it there, so the driver records a tip handed to them at the door (review S3). A correction of a tip is also never Pay Later or points.
 Decided by: Builder (section 8.3; cash tips enter handover is ASSUMED in the specification)
 Tier: C · Affects: money, driver pay · Supersedes: none
 
 ## DL-769 · 23 Nov 2026
 
 Question: Who may change ("override") a payout amount?
-Decision: People who approve and settle driver pay in the line's branch, and the desk (people who dispatch) for external drivers' lines, as section 8.3 describes. Only while the line is Calculated, always with a reason, logged. 0 is allowed (the driver did not go). After approval, only a correction.
+Decision: People who approve and settle driver pay in the line's branch, and the desk (people who dispatch) for external drivers' lines only, as section 8.3 describes; the desk never changes a staff driver's pay. Nobody changes or corrects their own line (review B2, N2). Only while the line is Calculated, always with a reason, logged. 0 is allowed (the driver did not go). After approval, only a correction.
 Decided by: Builder
 Tier: C · Affects: driver pay · Supersedes: none
 
@@ -1316,7 +1316,7 @@ Tier: C · Affects: driver pay · Supersedes: none
 ## DL-772 · 23 Nov 2026
 
 Question: What do pausing and editing a profile do?
-Decision: A paused profile makes no new lines and takes no new drivers; lines already made stay. Editing a profile applies to deliveries dispatched from then on. The rules a profile had before each edit are kept in the activity log.
+Decision: A paused profile makes no new lines and takes no new drivers; lines already made stay. Editing a profile applies to deliveries dispatched from then on. Saving replaces the profile's rule rows (the old rows are deleted, the only delete in driver pay): the rules a profile had before each edit are kept in the activity log, and every payout line keeps its own copy of the rules it was worked out with, so no money record is lost (review N1).
 Decided by: Builder
 Tier: C · Affects: driver pay · Supersedes: none
 

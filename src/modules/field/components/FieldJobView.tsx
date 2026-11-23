@@ -351,6 +351,9 @@ export function FieldJobView({
             <Link href={`/jobs/${job.id}#money-panel-title`} className="field-button">
               {t("field.job.payment")}
             </Link>
+            <Link href={`/jobs/${job.id}#driver-pay-title`} className="field-button">
+              {t("driverPay.job.addTipField")}
+            </Link>
             {job.can.send_link ? (
               <button type="button" className="field-button" onClick={sendLink} disabled={busy}>
                 {t("field.job.sendLink")}

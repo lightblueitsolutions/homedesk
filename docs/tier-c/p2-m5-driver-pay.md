@@ -1,6 +1,6 @@
 # Tier C review cards: Driver pay (Phase 2 step 4)
 
-Cards from the Phase 2 driver pay thread (Phase 2 section 8, milestone P2-M5). Decisions: DL-760 to DL-775. Tests: 109 database tests (97_driver_pay: the door and direct-write refusals, the rule math including the acceptance figures, profile checks and editing with the activity log, preview equals the real line, only drivers assigned, one line per trip, cancelling one job of a trip, the real stage-move dispatch path, paused profiles, driver change, tips outside the bill and in cash in hand, tips after approval, override, approve, settle, corrections, own pay, reads for every role and two companies), 8 speed checks at 20,000 jobs (98_driver_pay_speed), and 23 unit and screen tests. The whole database suite passes except two clock-dependent checks in 85_money that fail before 7 AM India time on main too (fixed by DL-517 in another thread).
+Cards from the Phase 2 driver pay thread (Phase 2 section 8, milestone P2-M5). Decisions: DL-760 to DL-775. Tests: 128 database tests (97_driver_pay: the door and direct-write refusals, the rule math including the acceptance figures, profile checks and editing with the activity log, preview equals the real line, only drivers assigned, one line per trip, cancelling one job of a trip, the real stage-move dispatch path, paused profiles, driver change, tips outside the bill and in cash in hand, tips after approval, override, approve, settle, corrections, own pay, reads for every role and two companies), 8 speed checks at 20,000 jobs (98_driver_pay_speed), 4 two-connection race checks (two jobs of a trip dispatched at once make one line; a tip recorded while its line is being approved lands as a correction) and 24 unit and screen tests. Updated after the independent review (B1, B2, S1 to S3, N1 to N4). The whole database suite passes except two clock-dependent checks in 85_money that fail before 7 AM India time on main too (fixed by DL-517 in another thread).
 
 ```
 TC-P2M5-01  ·  Payout line made at dispatch
@@ -28,6 +28,13 @@ How we guard against it
   takes under 0.2 s at 20,000 jobs. Tested.
 - Every lookup is by the job's own company; the actor is recorded
   only when they belong to that company. Tested.
+
+- A driver change leaves the first driver's line paying in full and
+  the company pays two drivers for one trip.
+  Guard: that line is flagged and cannot be approved until someone
+  sets its amount with a reason (0, or part for a part trip). Tested.
+- Two jobs of a trip dispatched at the same moment make two lines.
+  Guard: lock per bill and unique index; two-connection race check.
 
 Can it be undone?
 A line is never deleted. A wrong line is set to 0 with a reason
@@ -115,13 +122,20 @@ What could go wrong
 - A tip on Pay Later or loyalty points (no real money).
 - A tip lost from cash handover, or counted twice.
 - A tip changes an approved or settled line.
+- A tip stays on the first driver's line after a driver change, so
+  one tip is paid twice.
 How we guard against it
 - The bill totals function is redefined with the tip kinds left out;
   existing money and Pay Later tests pass unchanged. Tested.
 - A trigger refuses Pay Later and points modes for tips. Tested.
 - Cash in hand sums all cash-like payments; tested with a tip.
 - After approval a correction line is added; approved and settled
-  lines never change (existing guard). Tested.
+  lines never change (existing guard). Tested, also when a tip comes
+  in while the line is being approved (race check).
+- The bill's tips sit on the current driver's line only; a driver
+  change moves them (0 on the old line, or a minus correction once
+  approved). Tested: a 50 tip is owed once, not twice.
+- Corrections of a tip are also refused in Pay Later or points.
 
 Can it be undone?
 A tip is corrected like any payment (append-only).
@@ -143,11 +157,13 @@ with a reason. Logged.
 What could go wrong
 - An override without a reason, after approval, or on a correction.
 - The desk changes a staff driver's pay.
+- Someone changes their own pay.
 How we guard against it
 - Refused: reason_required, payout_not_calculated, correct_original.
   Tested.
 - The desk may change only external drivers' lines in branches where
-  it dispatches. Tested.
+  it dispatches; a staff driver's line is refused. Tested.
+- own_payout refused, also for a driver given Settle. Tested.
 
 Can it be undone?
 Yes, while Calculated: override again. After that, a correction.
@@ -167,7 +183,7 @@ screen. Approved or settled pay changes only by a correction line
 (more or less, with a reason, once per request key).
 
 What could go wrong
-- Someone approves or settles their own pay.
+- Someone approves, settles or corrects their own pay.
 - A line skips a step or goes back.
 - A correction takes back more than was paid, or is saved twice.
 How we guard against it

@@ -362,9 +362,15 @@ declare
 begin
   select * into v_caller from app.jobs_caller();
   v_line := app.driver_pay_load_line(v_caller.tenant_id, p_args ->> 'payout_id');
+  -- Settlers in the line's branch, or the desk (Dispatch) for EXTERNAL drivers' lines only
+  -- (DL-769, review B2). Nobody changes their own pay.
   if not (app.driver_pay_can_settle(v_line.branch_id)
-          or coalesce(app.has_permission('jobs.dispatch') and app.can_see_branch(v_line.branch_id), false)) then
+          or (v_line.external_driver_id is not null
+              and coalesce(app.has_permission('jobs.dispatch') and app.can_see_branch(v_line.branch_id), false))) then
     perform app.jobs_fail('not_allowed', 'You cannot change driver pay.', '42501');
+  end if;
+  if v_line.staff_id = v_caller.staff_id then
+    perform app.jobs_fail('own_payout', 'Someone else changes your own pay.', '42501');
   end if;
   if v_line.line_kind <> 'payout' then
     perform app.jobs_fail('correct_original', 'Change the original line.');
@@ -412,6 +418,13 @@ begin
       perform app.jobs_fail(case when p_to = 'approved' then 'payout_not_calculated' else 'payout_not_approved' end,
                             'A chosen line has already moved on. Refresh the list.');
     end if;
+    -- The trip went to another driver after this line was made (DL-767, review S1): it is approved
+    -- only after someone has confirmed its amount (an override, 0 when the driver did not go).
+    if p_to = 'approved' and v_line.line_kind = 'payout' and v_line.override_amount is null
+       and app.driver_pay_current_driver(v_line.tenant_id, coalesce(v_line.trip_id, v_line.job_id))
+           is distinct from coalesce(v_line.staff_id, v_line.external_driver_id) then
+      perform app.jobs_fail('driver_changed_confirm', 'Confirm the amount of a line whose driver changed first.');
+    end if;
     if p_to = 'approved' then
       update public.driver_payouts set status = 'approved', approved_at = now(), approved_by = v_caller.staff_id
       where id = v_line.id;
@@ -450,6 +463,9 @@ begin
   v_line := app.driver_pay_load_line(v_caller.tenant_id, p_args ->> 'payout_id');
   if not app.driver_pay_can_settle(v_line.branch_id) then
     perform app.jobs_fail('not_allowed', 'You cannot correct driver pay.', '42501');
+  end if;
+  if v_line.staff_id = v_caller.staff_id then
+    perform app.jobs_fail('own_payout', 'Someone else corrects your own pay.', '42501');
   end if;
   if v_line.line_kind <> 'payout' then
     perform app.jobs_fail('correct_original', 'Correct the original line.');

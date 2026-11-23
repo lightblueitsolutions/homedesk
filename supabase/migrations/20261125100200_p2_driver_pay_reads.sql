@@ -162,8 +162,10 @@ begin
     'lines', coalesce((select jsonb_agg(app.driver_pay_line_json(d)
                                         || jsonb_build_object('can_settle', d.branch_id = any (v_settle)
                                                                             and d.staff_id is distinct from v_me,
-                                                              'can_override', d.branch_id = any (v_settle)
-                                                                              or d.branch_id = any (v_dispatch))
+                                                              'can_override', d.staff_id is distinct from v_me
+                                                                              and (d.branch_id = any (v_settle)
+                                                                                   or (d.external_driver_id is not null
+                                                                                       and d.branch_id = any (v_dispatch))))
                                         order by d.created_at desc, d.id)
                        from (select * from public.driver_payouts d
                              where d.tenant_id = v_tenant
@@ -259,7 +261,8 @@ begin
     'external_driver', (select jsonb_build_object('id', d.id, 'name', d.name) from public.external_drivers d
                         where d.tenant_id = v_job.tenant_id and d.id = v_job.external_driver_id),
     'lines', coalesce((select jsonb_agg(app.driver_pay_line_json(d)
-                                        || jsonb_build_object('can_override', v_settle or v_dispatch)
+                                        || jsonb_build_object('can_override', d.staff_id is distinct from v_me
+                                                                              and (v_settle or (v_dispatch and d.external_driver_id is not null)))
                                         order by d.created_at, d.id)
                        from public.driver_payouts d
                        where d.tenant_id = v_job.tenant_id

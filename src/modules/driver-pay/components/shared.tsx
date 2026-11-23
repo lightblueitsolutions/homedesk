@@ -7,6 +7,7 @@ import { t } from "@/core/i18n";
 import { formatDate } from "@/modules/customers/components/format";
 import { formatMoney } from "@/modules/money/model";
 import {
+  needsConfirm,
   statusTone,
   type DriverPayErrorKey,
   type DriverPayResult,
@@ -140,6 +141,9 @@ export function PayoutRow({
           </span>
         </div>
         {facts.length ? <p className="earn-muted">{facts.join(" · ")}</p> : null}
+        {needsConfirm(line) ? (
+          <p className="earn-muted">{t("driverPay.line.driverChangedHint")}</p>
+        ) : null}
         {line.override_amount !== null ? (
           <p className="earn-muted">
             {t("driverPay.line.override", {
