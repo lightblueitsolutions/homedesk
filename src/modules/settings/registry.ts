@@ -29,6 +29,13 @@ const registry: ModuleRegistry = {
           permission: "access.manage_settings",
         },
         {
+          id: "settings-uploads",
+          labelKey: "settings.nav.uploads",
+          href: "/settings/uploads",
+          icon: "package",
+          permission: "access.manage_settings",
+        },
+        {
           id: "settings-quick-entry",
           labelKey: "settings.nav.quickEntry",
           href: "/settings/quick-entry",

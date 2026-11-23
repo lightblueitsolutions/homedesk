@@ -9,7 +9,8 @@
     "transport": "Transport",
     "vehicles": "Vehicles",
     "drivers": "External drivers",
-    "templates": "Message templates"
+    "templates": "Message templates",
+    "uploads": "Order uploads"
   },
   "common": {
     "name": "Name",
@@ -204,5 +205,31 @@
     "cancelled": "Cancelled",
     "pay_later_reminder": "Pay Later reminder (amount due)",
     "custom": "Custom (manual)"
+  },
+  "uploads": {
+    "title": "Order uploads",
+    "intro": "Ask for a photo or a file on the orders of a workspace. Set it separately for one-off orders and for recurring orders. When it is needed, the order cannot move on to the chosen stage until the photo or file is added.",
+    "kind": {
+      "one_off": "Orders",
+      "recurring": "Recurring orders"
+    },
+    "isOn": "Ask for a photo or file",
+    "isOnHint": {
+      "one_off": "On every order of this workspace that is not from a recurring order.",
+      "recurring": "On every order this workspace makes from a recurring order."
+    },
+    "mandatory": "Needed",
+    "mandatoryHint": "On: the order cannot move on without it. Off: staff may add it if they wish.",
+    "before": "Needed before",
+    "beforeCompleted": "Completed",
+    "fileKind": "What can be added",
+    "fileKinds": {
+      "photo": "Photos only",
+      "photo_or_pdf": "Photos or PDF files"
+    },
+    "maxFiles": "Most files on one order",
+    "instruction": "What to add (shown to staff)",
+    "instructionHint": "For example: Photo of the signed delivery note. 2 to 120 characters.",
+    "saveInstruction": "Save text"
   }
 }

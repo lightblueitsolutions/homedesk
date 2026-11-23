@@ -167,3 +167,19 @@ export interface BranchLink {
   branch_id: string;
   is_enabled: boolean;
 }
+
+/** Order uploads of one workspace, for one-off or recurring orders (DL-400). Two rows per workspace. */
+export const uploadFileKinds = ["photo", "photo_or_pdf"] as const;
+export type UploadFileKind = (typeof uploadFileKinds)[number];
+export interface UploadRule {
+  id: string;
+  workspace_id: string;
+  order_kind: "one_off" | "recurring";
+  is_on: boolean;
+  is_mandatory: boolean;
+  file_kind: UploadFileKind;
+  /** Null = before Completed. */
+  required_before_stage_id: string | null;
+  instruction: string | null;
+  max_files: number;
+}

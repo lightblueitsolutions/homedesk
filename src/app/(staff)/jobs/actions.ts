@@ -22,6 +22,7 @@ import {
   type Person,
 } from "@/modules/jobs/model";
 import { loadBoard } from "@/modules/jobs/server/data";
+import type { UploadTicket } from "@/modules/jobs/direct-upload";
 import { expandShortMapLink, isMapLink } from "@/modules/customers/lib/mapLink";
 
 // Server actions for the jobs screens. Each one checks who is signed in and the shape of what the
@@ -402,45 +403,63 @@ const EXTENSIONS: Record<string, string> = {
 
 /**
  * Adds a photo to a job, the same way customer photos work (DL-065): the database records the file
- * first (checking the purpose, the person and the 5-photo limit), and only then does storage accept
- * the upload, for that record's own random path in the job's folder. If the upload fails, the record
- * goes to the recycle bin.
+ * first (checking the purpose, the person and the 5-photo limit). The server then asks storage, as
+ * the signed-in person, for a one-time upload ticket for that record's own random path, and the
+ * browser sends the file straight to storage (review of PR 36, B1: a file sent through the server
+ * was capped at 1 MB). If the upload fails, the browser calls abandonJobFile.
  */
-export async function uploadJobFile(form: FormData): Promise<JobsResult> {
+export async function prepareJobFile(input: unknown): Promise<JobsResult<UploadTicket>> {
   const c = await ctx();
   if (!c) return notSignedIn();
-  const jobId = form.get("jobId");
-  const purpose = form.get("purpose");
-  const file = form.get("file");
-  if (!isUuid(jobId) || !FILE_PURPOSES.includes(purpose as (typeof FILE_PURPOSES)[number]))
+  const a = asRecord(input);
+  if (
+    !a ||
+    !isUuid(a.jobId) ||
+    !FILE_PURPOSES.includes(a.purpose as (typeof FILE_PURPOSES)[number])
+  )
     return invalid();
-  if (!(file instanceof File) || file.size === 0 || file.size > MAX_FILE_BYTES) return invalid();
-  const ext = EXTENSIONS[file.type];
+  const size = a.size;
+  if (typeof size !== "number" || !Number.isInteger(size) || size <= 0 || size > MAX_FILE_BYTES)
+    return invalid();
+  const ext = typeof a.mimeType === "string" ? EXTENSIONS[a.mimeType] : undefined;
   if (!ext) return invalid();
+  const name = typeof a.fileName === "string" ? a.fileName.trim().slice(0, 200) : "";
 
-  const { data: job } = await c.db.from("jobs").select("customer_id").eq("id", jobId).maybeSingle();
+  const { data: job } = await c.db
+    .from("jobs")
+    .select("customer_id")
+    .eq("id", a.jobId)
+    .maybeSingle();
   if (!job) return { ok: false, errors: ["not_found"] };
   // A random name only: the original file name never reaches the stored path.
-  const path = `${c.me.tenantId}/customers/${job.customer_id}/jobs/${jobId}/${crypto.randomUUID()}.${ext}`;
+  const path = `${c.me.tenantId}/customers/${job.customer_id}/jobs/${a.jobId}/${crypto.randomUUID()}.${ext}`;
   const recorded = await call<string>(c, "add_job_attachment", {
-    p_job_id: jobId,
-    p_purpose: purpose,
+    p_job_id: a.jobId,
+    p_purpose: a.purpose,
     p_storage_path: path,
-    p_file_name: file.name.trim().slice(0, 200) || "file",
-    p_mime_type: file.type,
-    p_size_bytes: file.size,
+    p_file_name: name || "file",
+    p_mime_type: a.mimeType,
+    p_size_bytes: size,
   });
   if (!recorded.ok) return recorded;
-  const up = await c.db.storage
-    .from("attachments")
-    .upload(path, file, { contentType: file.type, upsert: false });
-  if (up.error) {
-    await c.db
-      .from("attachments")
-      .update({ deleted_at: new Date().toISOString(), delete_reason: "Upload did not finish" })
-      .eq("id", recorded.data);
+  // Signed as the person: storage grants the ticket only if its rules let them add this file.
+  const signed = await c.db.storage.from("attachments").createSignedUploadUrl(path);
+  if (signed.error || !signed.data) {
+    await abandonJobFile(recorded.data);
     return { ok: false, errors: ["failed"] };
   }
+  return { ok: true, data: { attachmentId: recorded.data, path, token: signed.data.token } };
+}
+
+/** Clears away the record of a job file whose upload did not finish (the uploader's own, 24 h). */
+export async function abandonJobFile(attachmentId: unknown): Promise<JobsResult> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (!isUuid(attachmentId)) return invalid();
+  await c.db
+    .from("attachments")
+    .update({ deleted_at: new Date().toISOString(), delete_reason: "Upload did not finish" })
+    .eq("id", attachmentId);
   return { ok: true, data: undefined };
 }
 

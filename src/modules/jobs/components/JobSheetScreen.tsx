@@ -28,6 +28,7 @@ import {
 } from "../model";
 import { LiveTimer, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
+import { uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
 import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
 
 type Done = JobsResult<unknown>;
@@ -51,7 +52,9 @@ export interface JobSheetActions {
     value: string | number | boolean | null;
     reason: string | null;
   }) => Promise<Done>;
-  upload: (form: FormData) => Promise<Done>;
+  /** Records a job file and returns a one-time upload ticket (the browser then sends the file). */
+  prepareUpload: (meta: FileMeta) => Promise<JobsResult<UploadTicket>>;
+  abandonUpload: (attachmentId: string) => Promise<Done>;
   fileLink: (path: string) => Promise<string | null>;
 }
 
@@ -73,6 +76,7 @@ export function JobSheetScreen({
   can,
   actions,
   money,
+  uploads,
   categories = [],
 }: {
   sheet: Sheet;
@@ -83,6 +87,8 @@ export function JobSheetScreen({
   actions: JobSheetActions;
   /** The money module's payment panel (Phase 1 section 9.1), when the person may see it. */
   money?: ReactNode;
+  /** The order photo or file the workspace asks for (P1-M8, DL-400). */
+  uploads?: ReactNode;
   /** The company's cancel reasons. */
   categories?: CancelCategory[];
 }) {
@@ -420,6 +426,8 @@ export function JobSheetScreen({
           </Panel>
         ) : null}
 
+        {uploads}
+
         <Panel title={t("jobs.sheet.filesTitle")}>
           {sheet.files.length ? (
             <ul className="jobs-files">
@@ -448,7 +456,9 @@ export function JobSheetScreen({
             <UploadForm
               jobId={job.id}
               busy={busy}
-              onUpload={(fd) => void run(() => actions.upload(fd))}
+              onUpload={(fd) =>
+                void run(() => uploadForm(actions.prepareUpload, actions.abandonUpload, fd))
+              }
             />
           ) : null}
         </Panel>

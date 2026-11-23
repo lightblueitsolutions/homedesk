@@ -134,7 +134,8 @@
     "job_photo": "Job photo",
     "verification_photo": "Verification photo",
     "proof_of_delivery": "Proof of delivery",
-    "customer_photo": "Customer photo"
+    "customer_photo": "Customer photo",
+    "order_upload": "Order photo or file"
   },
   "event": {
     "entered": "Entered in {to}",
@@ -303,6 +304,13 @@
     "invoice_missing": "Add the invoice rows, or mark the job as having no invoice.",
     "balance_due": "Collect the balance due before completing.",
     "driver_cash_limit": "This external driver holds more cash than the company limit. A branch manager can allow it with a reason.",
+    "upload_needed": "Add the order photo or file first.",
+    "upload_off": "This workspace does not ask for files on this order.",
+    "upload_limit": "This order already has the most files allowed.",
+    "upload_last_needed": "This order needs this file. Add the new one first, then remove this one.",
+    "file_type_invalid": "This type of file is not accepted here.",
+    "file_too_big": "A file can be up to 5 MB.",
+    "already_removed": "This file is already removed.",
     "person_invalid": "Choose one of the people listed under this number.",
     "location_required": "Say how the location came: Google Maps link, WhatsApp or typed address.",
     "location_link_invalid": "Paste a Google Maps link (google.com/maps, maps.google.com or maps.app.goo.gl).",
@@ -322,6 +330,33 @@
     "back": "Go back",
     "continue": "Continue anyway",
     "hidden": "It belongs to a job you cannot open."
+  },
+  "uploads": {
+    "title": {
+      "photo": "Order photo",
+      "photo_or_pdf": "Order photo or file"
+    },
+    "mandatory": "Needed",
+    "optional": "Optional",
+    "neededBefore": "Needed before {stage}.",
+    "file": "File",
+    "notFinished": "upload did not finish",
+    "none": "Nothing added yet.",
+    "locked": "This order needs its file. To change it, add the new one first, then remove the old one.",
+    "add": {
+      "photo": "Add photo",
+      "photo_or_pdf": "Add photo or file"
+    },
+    "uploading": "Adding…",
+    "hint": {
+      "photo": "A photo up to 5 MB. Up to {n} in all.",
+      "photo_or_pdf": "A photo or PDF up to 5 MB. Up to {n} in all."
+    },
+    "full": "This order has the most files allowed ({n}).",
+    "remove": "Remove",
+    "removeTitle": "Remove this file?",
+    "reason": "Why remove it?",
+    "reasonHint": "Kept in the activity log. The branch manager or Owner can restore it from the recycle bin for 90 days."
   },
   "locationKind": {
     "map_link": "Google Maps link",
