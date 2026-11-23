@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { t } from "@/core/i18n";
+import { requireStaff } from "@/core/auth/access";
+import { userClient } from "@/core/auth/supabase";
+import { isUuid } from "@/modules/field/model";
+import { DispatchPanel } from "@/modules/field/components/DispatchPanel";
+import { loadDispatchOptions, loadFieldSettings } from "@/modules/field/server/data";
+
+export const metadata: Metadata = {
+  title: `${t("field.dispatch.open")} · ${t("shell.product.name")}`,
+};
+
+/** Counts one staff map load for the company (Phase 1 section 8.4). */
+async function countJobMap(): Promise<void> {
+  "use server";
+  const db = await userClient();
+  await db.rpc("field_count_job_map");
+}
+
+/** The dispatch panel of one job. Needs "Dispatch" in the job's branch (checked again in the database). */
+export default async function DispatchPage({ params }: { params: Promise<{ id: string }> }) {
+  const me = await requireStaff("jobs.dispatch");
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const db = await userClient();
+  const [options, settings] = await Promise.all([
+    loadDispatchOptions(db, id),
+    loadFieldSettings(db, me.tenantId),
+  ]);
+  if (!options) notFound();
+  return <DispatchPanel options={options} timeZone={settings.timeZone} countMap={countJobMap} />;
+}

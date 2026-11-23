@@ -58,6 +58,8 @@ export interface SheetPermissions {
   cancel: boolean;
   approveCancel: boolean;
   verify: boolean;
+  /** "Dispatch" in this branch: shows the link to the field module's dispatch panel. */
+  dispatch?: boolean;
 }
 
 /** One job, everything about it, and what can be done next (Phase 1 sections 7.3 to 7.9). */
@@ -158,6 +160,14 @@ export function JobSheetScreen({
             />
           )}
         </div>
+
+        {can.dispatch && open && !job.is_pending_lead ? (
+          <div className="jobs-actions">
+            <Link className="jobs-link-button" href={`/jobs/${job.id}/dispatch`}>
+              {t("field.dispatch.open")}
+            </Link>
+          </div>
+        ) : null}
 
         <ErrorList errors={errors} />
 
