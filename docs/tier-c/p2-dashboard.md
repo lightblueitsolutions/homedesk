@@ -1,6 +1,6 @@
 # Tier C review cards: Dashboard
 
-Cards from the dashboard thread (Ibrahim's request of 23 Nov 2026; an early, read-only part of Phase 2 section 11.1). Decisions: DL-350 to DL-356. Tests: 73 database tests (92_dashboard: who sees what, branch comparison rule, same sales as the Today board, no customer details, the Owner's access door, two companies) and a speed test at 20,000 jobs (93_dashboard_speed); 15 unit and screen tests; browser checks added for every width.
+Cards from the dashboard thread (Ibrahim's request of 23 Nov 2026; an early, read-only part of Phase 2 section 11.1). Decisions: DL-350 to DL-356. Tests: 74 database tests (92_dashboard: who sees what, branch comparison rule, same sales as the Today board, no customer details, the Owner's access door, two companies) and a speed test at 20,000 jobs (93_dashboard_speed); 15 unit and screen tests; browser checks added for every width.
 
 ```
 TC-P2M4-51  ·  Dashboard: two new permissions and one read-only database read

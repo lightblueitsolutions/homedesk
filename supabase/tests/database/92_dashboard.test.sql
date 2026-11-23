@@ -217,6 +217,10 @@ reset role;
 -- ======================================================================== the Owner's access screen
 select ok(pg_temp.read_as(:a_owner, 'select public.dashboard_access()') is not null, 'the Owner reads dashboard access');
 select is(pg_temp.read_as(:a_manager, 'select public.dashboard_access()'), null, 'a branch manager does not');
+select ok(not exists (select 1 from jsonb_array_elements(pg_temp.read_as(:a_owner, 'select public.dashboard_access()') -> 'roles') r,
+                      unnest(array['view_dashboard', 'compare_branches', 'all_branches', 'is_view_only']) k
+                 where jsonb_typeof(r -> k) <> 'boolean'),
+          'every role''s dashboard switches are true or false, never empty (a switch needs an on or off state)');
 select ok(not has_function_privilege('authenticated', 'public.dashboard_action(uuid, inet, text, jsonb)', 'execute'),
   'signed-in users cannot call the dashboard door themselves');
 select ok(has_function_privilege('service_role', 'public.dashboard_action(uuid, inet, text, jsonb)', 'execute'), 'the server can');

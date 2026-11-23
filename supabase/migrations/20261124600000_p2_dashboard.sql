@@ -372,9 +372,9 @@ begin
     select jsonb_agg(jsonb_build_object(
              'id', r.id, 'name', r.name, 'base_key', r.base_key, 'is_built_in', r.is_built_in,
              'is_driver', r.is_driver,
-             'view_dashboard', r.base_key = 'owner' or g.view_dashboard,
-             'compare_branches', r.base_key = 'owner' or g.compare_branches,
-             'all_branches', r.base_key = 'owner' or g.all_branches,
+             'view_dashboard', r.base_key is not distinct from 'owner' or g.view_dashboard,
+             'compare_branches', r.base_key is not distinct from 'owner' or g.compare_branches,
+             'all_branches', r.base_key is not distinct from 'owner' or g.all_branches,
              'is_view_only', not r.is_built_in and g.view_dashboard and g.other_keys = 0,
              'staff_count', (select count(*) from public.staff_profiles sp
                              where sp.tenant_id = r.tenant_id and sp.role_id = r.id and sp.status <> 'disabled'))
