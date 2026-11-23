@@ -156,6 +156,8 @@ export const PUSH_EVENTS = [
   "jobs.job_dispatched",
   "jobs.cancel_requested",
   "jobs.job_cancelled",
+  "jobs.delay_not_dispatched",
+  "jobs.delay_not_completed",
   "money.cash_overdue",
   "money.driver_cash_over_limit",
   "messaging.low_rating",

@@ -71,6 +71,7 @@ export const routes: RouteEntry[] = [
   { path: "/field/driver-pay", kind: "field", as: "field" },
   { path: "/settings/messages", kind: "staff", as: "owner" },
   { path: "/settings/lead-sound", kind: "staff", as: "owner" },
+  { path: "/settings/delay-alerts", kind: "staff", as: "owner" },
   { path: "/settings/uploads", kind: "staff", as: "owner" },
   { path: "/ratings", kind: "staff", as: "owner" },
   { path: "/r/an-unknown-rating-link-0123456789", kind: "both", as: "nobody" },

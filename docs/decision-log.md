@@ -1509,6 +1509,76 @@ Decision: TC-P2M1-50 and TC-P2M1-51. The Phase 2 plan puts step 2 in milestone P
 Decided by: Builder
 Tier: B · Affects: process · Supersedes: none
 
+## DL-510 · 23 Nov 2026
+
+Question: How does a timer find "late" without counting open time row by row (the reviewer's speed note on step 2)?
+Decision: A new read, app.branch_open_cutoff(branch, at, seconds), gives the moment before which a branch has been open for the given seconds (walking back day by day, at most 400 days; empty when it was never open that long). Each check then works out one cut-off per branch and limit and compares start times with it, instead of counting open time for every job or payment. Speed test at 20,000 jobs, 3,000 open and 5,000 cash payments: finding late jobs about 150 ms, the cash read about 5 ms.
+Decided by: Builder
+Tier: B · Affects: delay alerts, cash overdue timer · Supersedes: none
+
+## DL-511 · 23 Nov 2026
+
+Question: Who may change the delay alert settings, and how?
+Decision: People with "Manage settings" (and the Owner), on a new Settings screen "Delay alerts", one card per workspace. Changes go through one server-only database door, public.delay_alerts_action (action save_settings), the same design as branch hours: it acts as the person's live session, records the verified visitor address, checks the permission and every rule again, and only then updates the two limits and three switches. Users keep read rights only on the table, as step 1 set for every Phase 2 table. The step 1 activity trigger records each change. Limits: send out within 5 to 1,440 minutes, finish within 5 to 2,880 minutes.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-512 · 23 Nov 2026
+
+Question: When does a job count as "not sent out in time"?
+Decision: Home services only (at the customer's home), not pending leads, not deferred, not yet dispatched, in a stage tagged new, verification, ready or on hold, and requested for today or earlier. The clock starts at the later of the moment the order was confirmed (or first entered) and the start of the requested day in the company's time zone, so an order booked for next week does not alert today. It is late when the branch's open time since then reaches the workspace's limit.
+Decided by: Builder
+Tier: B · Affects: delay alerts · Supersedes: none
+
+## DL-513 · 23 Nov 2026
+
+Question: When does a job count as "not finished in time"?
+Decision: Dispatched, not yet completed or cancelled, and the branch's open time since dispatch reaches the workspace's "finish within" limit.
+Decided by: Builder
+Tier: B · Affects: delay alerts · Supersedes: none
+
+## DL-514 · 23 Nov 2026
+
+Question: How often is a job alerted, and what is kept?
+Decision: Once per job, per kind (not sent out, not finished) and per start time; a job sent out again gets a fresh "not finished" clock. Each alert sent is kept in app.delay_alerts_sent with the branch, stage, limit, the start time, the moment counted up to and the open seconds counted, so anyone can see exactly what the open-time count covered (the reviewer's note on step 2). The check runs every minute. It looks at clocks started in the last 60 days, which is longer than the largest limit (2,880 open minutes) takes even at 48 open minutes a day, and bounds the scan by the requested day or the dispatch time, never by when the job was entered, so a job booked months ahead still alerts on its day (independent review B1 and B2). Only clocks started after this step went live count (app.delay_alerts_live), so jobs forgotten before go-live do not flood the bell. Switched-off workspaces and branches do not alert.
+Decided by: Builder
+Tier: B · Affects: delay alerts · Supersedes: none
+
+## DL-515 · 23 Nov 2026
+
+Question: Who receives a delay alert?
+Decision: By the workspace's three switches: the staff assigned to the job and its driver; the branch's managers (and the parent branch's, as for cash); and the branch's receptionists. Active staff only, each person once. The alert goes to the bell and as a push (section 10 "bell + push"), with the job number, workspace and the limit in open minutes, and opens the job.
+Decided by: Builder
+Tier: B · Affects: delay alerts, notifications · Supersedes: none
+
+## DL-516 · 23 Nov 2026
+
+Question: How does the Phase 1 "cash overdue" timer count open hours?
+Decision: Cash in hand is overdue when it was taken before the branch's open-time cut-off for the company's overdue hours (default 12). Before, it was 12 hours on the clock. Same reads and same screens; only "recent" changes. A branch that has not been open that long in the last 400 days counts as not overdue. The money texts now say "hours of branch opening time". Money is Tier C (TC-P2M3-52).
+Decided by: Builder
+Tier: C · Affects: cash overdue, money · Supersedes: DL-094 timer (hours on the clock)
+
+## DL-517 · 23 Nov 2026
+
+Question: Why does a Phase 1 money test change?
+Decision: 85_money checked that a cash reminder fires 13 hours later. With open hours, 13 hours on the clock is no longer always 12 open hours (for example overnight). The test now looks three days ahead, which passes 12 open hours whatever the time of day. Nothing else in that test changes and nothing is skipped.
+Decided by: Builder
+Tier: B · Affects: tests · Supersedes: none
+
+## DL-518 · 23 Nov 2026
+
+Question: Which review cards and numbers does this step use?
+Decision: Cards TC-P2M3-50 to TC-P2M3-52 (the plan puts step 10 in milestone P2-M3; the plan says no Tier C for delay alerts, but the settings write right, the alert run and the cash timer change touch permissions and money, so they get cards). Migration 20261124900000, decisions DL-510 to DL-519.
+Decided by: Builder
+Tier: B · Affects: process · Supersedes: none
+
+## DL-519 · 23 Nov 2026
+
+Question: Two readings of section 10 to confirm with Ibrahim (independent review S1).
+Decision: Built as follows until he says otherwise. (1) The plan says "once per job per stage"; the build alerts once per job per kind (not sent out, not finished) and per start time, so a job moving New to Verification to Ready gets one "not sent out" alert, not one per stage. (2) A job in an "on hold" stage counts as not sent out, so a job parked on hold on purpose still alerts once its limit passes. Changing either is a small edit to app.delay_alert_due.
+Decided by: Builder (waiting for Ibrahim)
+Tier: B · Affects: delay alerts · Supersedes: none
+
 ## DL-600 · 23 Nov 2026
 
 Question: Which card numbers and migration does the leads step (Phase 2 step 3) use?
@@ -1599,3 +1669,80 @@ Question: Does a converted lead whose order is later cancelled count as a conver
 Decision: No. The lead keeps its history as Converted, but scorecards ("Leads converted", Phase 2 step 9), the dashboard conversion rate and any report count a conversion only while its order is not cancelled (auto-cancelled pending leads, declined requests and orders cancelled by staff do not count). This stops entering-then-cancelling from inflating a scorecard.
 Decided by: Builder, after the independent review of PR 44 (S2); for step 9 and the dashboard to apply
 Tier: B · Affects: scorecards, dashboard, reports · Supersedes: none
+
+## DL-700 · 23 Nov 2026
+
+Question: How do the company's Pay Later switch and the "Pay Later" payment mode stay in step?
+Decision: The Owner's switch (Pay Later settings, tenant_settings.is_pay_later_on) is the only control. Step 5's migration unlocks the built-in Pay Later mode for every company (it stays off) and new companies get it unlocked. Turning the switch on or off turns the mode on or off in the same save; the payment modes screen shows the mode's toggle fixed, with "Switched on and off with Pay Later", and the database refuses a direct change of that mode's on/off (hint pay_later_switch). Switching off stops new Pay Later charges only: what is owed stays owed and can still be settled, written off, corrected or reversed.
+Decided by: Builder (Phase 2 section 7.1; plan note "step 5 unlocks the mode")
+Tier: C · Affects: money, payment modes, settings · Supersedes: Phase 1 assumption 17 for Pay Later (Loyalty Points stays locked)
+
+## DL-701 · 23 Nov 2026
+
+Question: When is a customer charged on Pay Later, and who may go above the limit?
+Decision: Only a final payment can be taken in the Pay Later mode (not an advance, refund or tip), only on a job with a customer, only while the switch is on. The charge goes on the customer's wallet in the same save as the payment line. The limit is the customer's own limit, else the company default (default 0: only customers given a limit can use it, Phase 2 assumption 7). Above the limit the database refuses unless the person has "Set Pay Later limits" and can see the job's branch and gives a reason; the reason is kept on the wallet entry and the entry is marked above limit. The wallet row is locked first, so two charges for one customer at once run one after the other (race check).
+Decided by: Builder (Phase 2 section 7.2)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-702 · 23 Nov 2026
+
+Question: How is money owed on Pay Later paid back, and whose cash is it?
+Decision: "Record settlement" on the customer's Pay Later card: branch that received it (branches the person sees, with Record payments in full), mode (any active mode except Pay Later), amount (not more than owed), reference, and who has the money (me at the desk, or an active staff member of that branch). The settlement is a payment line of kind "Pay Later settlement" on the customer's oldest unpaid Pay Later job (first in, first out over the customer and anyone merged into them), so a cash settlement enters that person's cash in hand and goes through handover and the day close like any cash. It reduces the wallet in the same save.
+Decided by: Builder (Phase 2 section 7.3)
+Tier: C · Affects: money, cash handover · Supersedes: none
+
+## DL-703 · 23 Nov 2026
+
+Question: Does a settlement count towards the bill of the job it is anchored to?
+Decision: No. Settlements and their corrections pay the wallet, not a bill: bill totals (paid, balance due, refunds) leave them out, and the job's payment panel does not list them; they show on the customer's Pay Later card. The Pay Later final itself does count as paid on its bill, as it did in Phase 1 for any mode.
+Decided by: Builder (plan note: "step 5 must make the money reads ignore settlement lines in bill totals")
+Tier: C · Affects: money reads · Supersedes: none
+
+## DL-704 · 23 Nov 2026
+
+Question: What happens to Pay Later when the job is cancelled?
+Decision: When a job with a Pay Later final is cancelled, the database writes a "less" correction of that payment (reason "Job cancelled: Pay Later reversed") and a cancel reversal on the wallet, for the smallest of: what is left of that payment, what the bill now shows paid above its total, and what the customer still owes. So a customer who already settled is never pushed below zero; what they paid in real money for a cancelled job is refunded in another mode by the usual refund step. It works with the switch off too.
+Decided by: Builder (Phase 2 section 7.4)
+Tier: C · Affects: money, jobs · Supersedes: none
+
+## DL-705 · 23 Nov 2026
+
+Question: How do corrections of Pay Later and settlement lines work?
+Decision: Like every money line: never edited, a correction line with a reason. A "less" correction of a Pay Later final reduces the wallet in the same save (refused when the customer has already paid it off: pay_later_already_paid); it is allowed even when Pay Later is switched off (the only switched-off mode where a "less" correction is allowed, DL-710). A "more" correction can never be taken in the Pay Later mode (more on Pay Later is a new final payment). A "less" correction of a settlement puts the amount back on the wallet; a "more" one takes it off (not below zero). The database checks at the end of every save that each Pay Later and settlement line has its matching wallet entry (pay_later_entry_missing), whoever writes it.
+Decided by: Builder (Phase 2 section 7; Phase 1 money rules)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-706 · 23 Nov 2026
+
+Question: Who may write off Pay Later money?
+Decision: Only the Owner (DL-212: checked as "is the Owner", not a permission key), with a reason, up to what is owed. It is a wallet entry, never a payment line, so it changes no bill and no cash. A write-off cannot be undone; a mistake is fixed by charging again.
+Decided by: Builder (DL-212)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-707 · 23 Nov 2026
+
+Question: What happens to a Pay Later balance when two customers are merged?
+Decision: The balance moves to the kept customer as two wallet entries in the merge's own save ("moved out" on the merged customer, "moved in" on the kept one), so both wallets still equal their entries and nothing is edited. The kept customer keeps their own limit; if they have none and the merged customer had one, the kept customer takes it. The history of both shows on the kept customer's card, and the oldest unpaid job is found over both.
+Decided by: Builder (Build Brief 3.6, plan note on merge)
+Tier: C · Affects: customers, money · Supersedes: none
+
+## DL-708 · 23 Nov 2026
+
+Question: What does the Pay-later list show, and how are reminders sent?
+Decision: Money, Pay Later lists customers who owe, oldest unpaid first (a switch shows everyone with a Pay Later account), with mobile, balance, limit (own or company default), oldest unpaid and last reminder, plus the total owed; it is open to whoever may see Pay Later balances (customers in full, all cash, or Pay Later limits) and the database decides. "Send reminder on WhatsApp" fills the workspace's "Pay Later reminder" message template (new template event; {amount due} is the formatted balance) or, when there is none, a plain sentence; the person sees it first and opens WhatsApp themselves (nothing is sent by HomeDesk). Opening it notes the time and the person on the wallet.
+Decided by: Builder (Phase 2 section 7.3)
+Tier: B · Affects: money, messaging templates · Supersedes: none
+
+## DL-709 · 23 Nov 2026
+
+Question: How are Pay Later changes kept safe when two people act at once?
+Decision: Every Pay Later change locks the customer's wallet row before it reads the balance (charge, settlement, write-off, corrections, cancel reversal, merge transfer). Two-connection checks prove it: two finals over the limit (the second waits, then is refused), a settlement and a write-off of the same balance (the second waits, then is refused), and a settlement while the job is cancelled (the cancel waits and then reverses nothing already paid). No wallet ever goes below zero.
+Decided by: Builder
+Tier: C · Affects: money · Supersedes: none
+
+## DL-710 · 23 Nov 2026
+
+Question: What happens to Pay Later when a job's customer changes (independent review of PR 46, B1, S1, S2)?
+Decision: (1) Pay Later needs a known customer: a walk-in whose mobile number is still pending cannot pay on Pay Later (pay_later_number_pending), refused by the server and by the database whoever writes the line, because adding the number later can move the job to the customer who owns it. (2) While a Pay Later final of a job (or of its trip's bill) still has an amount left, the job's customer cannot change by any route (pay_later_job_customer); a "less" correction first takes it off. Customer merge is the one exception and moves the balance with transfer entries (DL-707). (3) The minus-correction exemption for a switched-off mode (DL-705) is for the Pay Later mode only; every other mode keeps the Phase 1 rule (review P7-S1). (4) The Pay-later list works out every customer's oldest unpaid date in one pass, with a timed test at 5,000 owing customers.
+Decided by: Builder, after the independent review of PR 46
+Tier: C · Affects: money, jobs, customers · Supersedes: none
