@@ -1088,3 +1088,52 @@ Question: Which typeface does the product use?
 Decision: Inter (variable, latin, SIL Open Font License, self-hosted in public/fonts) is the one interface face, replacing Manrope. Money, counts, IDs and timers use Inter with tabular figures through the `--font-figures` token, replacing IBM Plex Mono. DM Sans stays for the logo wordmark only. The monospace token stays, as a system monospace, only for real code (typed codes, change logs). Manrope and IBM Plex Mono files are removed. All future work sets type only through the font tokens and never writes a font family by name.
 Decided by: Ibrahim, after viewing the font preview (23 Nov 2026)
 Tier: B · Affects: every screen's text, print slip, design system · Supersedes: the design system's Manrope and IBM Plex Mono choice
+
+## DL-500 · 23 Nov 2026
+
+Question: Where are branch hours and holidays changed, by whom, and how?
+Decision: On the branch detail page, below the branch form, in two panels: "Opening hours" (one toggle per weekday, opening and closing time for open days) and "Holidays" (date and name; add and remove). Shown to and changeable by the Owner and a manager of the branch or of its parent branch, the same people who edit the branch (section 3.1 "Edits: OW, BM"). Every change goes through one server-only database call (branch_hours_action, actions save_week, add_holiday, remove_holiday) that acts as the person's live session, records the verified visitor address and checks again who may change the branch. Users keep read rights only on both tables. Phase 2 section 3.1 says "on branch detail"; no separate screen or menu entry.
+Decided by: Builder
+Tier: C · Affects: permissions, branches · Supersedes: none
+
+## DL-501 · 23 Nov 2026
+
+Question: How is a week saved, and what goes in the activity log?
+Decision: The whole week is sent at once (all seven days, each once). Only the days that actually change are written, so the activity log shows real changes only ("access.branch_hours.updated", one row per changed day, with old and new values). Switching a closed day on fills in 09:00 and 21:00 (the section 3.1 defaults) so one tap is enough; a closed day keeps no times. Times are any hour and minute, 24-hour; closing must be after opening on the same day (no overnight hours, as the table already requires).
+Decided by: Builder
+Tier: B · Affects: branches · Supersedes: none
+
+## DL-502 · 23 Nov 2026
+
+Question: May a branch be closed every day of the week?
+Decision: No. A week with no open day is refused ("Keep at least one day open."). Recurring orders move to the next open day (section 3.2) and open-hours timers would never run for a branch that is never open; a branch that stops working is switched off on the branch form instead.
+Decided by: Builder
+Tier: B · Affects: branches, recurring orders · Supersedes: none
+
+## DL-503 · 23 Nov 2026
+
+Question: Which holidays can be added and removed?
+Decision: A holiday is one date and a name (1 to 80 letters), one per branch per day, from today (company time) up to two years ahead. Upcoming holidays (today or later) can be removed; past holidays stay on record because timers and moved orders already counted them, and the screen lists only today onwards. A removal is written to the activity log first ("access.branch_holiday.removed", with the date and name), then the row is deleted: a holiday is a settings entry, not a business record. Adding is logged by the table's own trigger.
+Decided by: Builder
+Tier: C · Affects: branches, activity log · Supersedes: none
+
+## DL-504 · 23 Nov 2026
+
+Question: How does first entry warn about a closed day (section 3.2)?
+Decision: Under "Requested for", for the branch chosen on the form: "The branch is closed on this day (holiday name). You can still save the request." or "The branch is closed on Sundays. You can still save the request." It never blocks saving and changes nothing in the job. The page reads the closed weekdays and the holidays of the offered 14 days for the person's branches, under row level security. The call-back date of a deferred entry gets no warning (the section names only the requested date).
+Decided by: Builder
+Tier: B · Affects: first entry · Supersedes: none
+
+## DL-505 · 23 Nov 2026
+
+Question: What does this step give the later steps that depend on open days and open hours (section 3.2)?
+Decision: Three database helpers: app.branch_is_open_on(branch, day), app.branch_next_open_day(branch, day) (the first open day on or after, at most a year ahead) and app.branch_open_seconds(branch, from, to) (open time between two moments, in the company's time zone, holidays and closed days counting zero). They run as the caller under row level security, so a person learns nothing about a branch they cannot see; the later steps' server-only doors run as the database owner. Recurring orders (step 4) use the next open day. Switching the delay alerts (step 10) and the Phase 1 "cash overdue" timer to open hours is left to step 10, because the cash timer is money work (Tier C) owned by the money module and this step does not change any money read.
+Decided by: Builder
+Tier: B · Affects: recurring orders, delay alerts, cash overdue timer · Supersedes: none
+
+## DL-506 · 23 Nov 2026
+
+Question: Which review card ids does this step use?
+Decision: TC-P2M1-50 and TC-P2M1-51. The Phase 2 plan puts step 2 in milestone P2-M1 (steps 1 to 3), so the prefix is TC-P2M1 rather than the TC-P2M2 the lead suggested "unless the plan says otherwise"; numbers from 50 keep clear of step 1's cards (01 to 08) and of the leads step running alongside. Decision ids are DL-500 to DL-509 as the lead handed out (the plan's DL-220 block was not used, to avoid clashing with other numbering already on main).
+Decided by: Builder
+Tier: B · Affects: process · Supersedes: none

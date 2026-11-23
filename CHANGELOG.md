@@ -1,5 +1,13 @@
 # Change log
 
+## P2 step 2 Branch hours and holidays
+
+Added
+
+- Branch page: "Opening hours" with a toggle per weekday and opening and closing times (Monday to Saturday 9 AM to 9 PM, Sunday closed by default), and "Holidays" to add and remove closed days. The Owner and the branch's manager change them; everything is in the activity log. Waiting for Tier C approval (TC-P2M1-50, DL-500 to DL-503).
+- First entry warns, without blocking, when the requested day is a closed day or a holiday (DL-504).
+- Open-day and open-time reads for recurring orders and delay alerts (TC-P2M1-51, DL-505).
+
 ## P1-M5 Pending lead sound
 
 Added

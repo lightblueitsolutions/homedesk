@@ -5,6 +5,7 @@ import { userClient } from "@/core/auth/supabase";
 import { customersViewer } from "@/modules/customers/server/viewer";
 import { loadContext } from "@/modules/jobs/server/data";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
+import { loadCalendars } from "@/modules/branch-hours/server/data";
 import { createEntry, listPeople } from "../actions";
 
 export const metadata: Metadata = {
@@ -36,9 +37,18 @@ export default async function NewEntryPage({
   if (!ctx.workspaces.length || !ctx.branches.length)
     return <p className="app-empty">{t("jobs.home.noWorkspaces")}</p>;
   const { today, lastDay } = companyDays(ctx.settings.timeZone);
+  const branches = ctx.branches.filter((b) =>
+    ctx.workspaces.some((x) => x.branchIds.includes(b.id)),
+  );
+  const calendars = await loadCalendars(
+    await userClient(),
+    branches.map((b) => b.id),
+    today,
+    lastDay,
+  );
   return (
     <FirstEntryForm
-      branches={ctx.branches.filter((b) => ctx.workspaces.some((x) => x.branchIds.includes(b.id)))}
+      branches={branches}
       workspaces={ctx.workspaces}
       initialWorkspaceId={ctx.workspaces.some((x) => x.id === w) ? (w ?? null) : null}
       today={today}
@@ -46,6 +56,7 @@ export default async function NewEntryPage({
       viewer={await customersViewer(me)}
       submit={createEntry}
       listPeople={listPeople}
+      calendars={calendars}
     />
   );
 }
