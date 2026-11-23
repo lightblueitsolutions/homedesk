@@ -36,6 +36,7 @@ const ORDER = [
   "settings-drivers",
   "field-location-settings",
   "settings-payment-modes",
+  "settings-pay-later",
   "earnings-rules",
   "customers-flags",
   "messaging-settings",

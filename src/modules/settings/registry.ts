@@ -99,6 +99,16 @@ const registry: ModuleRegistry = {
           ownerOnly: true,
         },
         {
+          id: "settings-pay-later",
+          labelKey: "settings.nav.payLater",
+          section: "money",
+          descriptionKey: "settings.home.items.payLaterDesc",
+          href: "/money/pay-later/settings",
+          icon: "receipt",
+          // Owner only: the Pay Later settings page shows nothing to anyone else.
+          ownerOnly: true,
+        },
+        {
           id: "settings-payment-modes",
           labelKey: "settings.nav.paymentModes",
           section: "money",

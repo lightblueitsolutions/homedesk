@@ -45,3 +45,6 @@ select pg_temp.race_job('IV-790003', :a_field1);
 -- their ids from app_auth.sessions.
 select pg_temp.login_as(:a_cashier);
 select pg_temp.login_as(:a_manager);
+
+-- Pay Later races (Phase 2 step 5) share this run.
+\ir pay_later_setup.psql

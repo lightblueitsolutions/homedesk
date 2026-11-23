@@ -12,7 +12,8 @@
     "templates": "Message templates",
     "uploads": "Order uploads",
     "paymentModes": "Payment modes",
-    "roles": "Roles and permissions"
+    "roles": "Roles and permissions",
+    "payLater": "Pay Later"
   },
   "common": {
     "name": "Name",
@@ -209,6 +210,7 @@
     "completed_rating": "Completed with rating link",
     "verification_needed": "Verification needed (ask for photo)",
     "cancelled": "Cancelled",
+    "pay_later_reminder": "Pay Later reminder (amount due)",
     "custom": "Custom (manual)"
   },
   "uploads": {
@@ -287,7 +289,8 @@
       "earningsRulesDesc": "How staff earn incentives on their work.",
       "flagsDesc": "Labels that warn staff about a customer.",
       "messagesDesc": "Customer messages, ratings and your review link.",
-      "templatesDesc": "Ready-made messages staff can send."
+      "templatesDesc": "Ready-made messages staff can send.",
+      "payLaterDesc": "Whether customers may pay later, and their limits."
     }
   }
 }

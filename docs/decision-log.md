@@ -1306,6 +1306,83 @@ Decision: No. The lead keeps its history as Converted, but scorecards ("Leads co
 Decided by: Builder, after the independent review of PR 44 (S2); for step 9 and the dashboard to apply
 Tier: B · Affects: scorecards, dashboard, reports · Supersedes: none
 
+## DL-700 · 23 Nov 2026
+
+Question: How do the company's Pay Later switch and the "Pay Later" payment mode stay in step?
+Decision: The Owner's switch (Pay Later settings, tenant_settings.is_pay_later_on) is the only control. Step 5's migration unlocks the built-in Pay Later mode for every company (it stays off) and new companies get it unlocked. Turning the switch on or off turns the mode on or off in the same save; the payment modes screen shows the mode's toggle fixed, with "Switched on and off with Pay Later", and the database refuses a direct change of that mode's on/off (hint pay_later_switch). Switching off stops new Pay Later charges only: what is owed stays owed and can still be settled, written off, corrected or reversed.
+Decided by: Builder (Phase 2 section 7.1; plan note "step 5 unlocks the mode")
+Tier: C · Affects: money, payment modes, settings · Supersedes: Phase 1 assumption 17 for Pay Later (Loyalty Points stays locked)
+
+## DL-701 · 23 Nov 2026
+
+Question: When is a customer charged on Pay Later, and who may go above the limit?
+Decision: Only a final payment can be taken in the Pay Later mode (not an advance, refund or tip), only on a job with a customer, only while the switch is on. The charge goes on the customer's wallet in the same save as the payment line. The limit is the customer's own limit, else the company default (default 0: only customers given a limit can use it, Phase 2 assumption 7). Above the limit the database refuses unless the person has "Set Pay Later limits" and can see the job's branch and gives a reason; the reason is kept on the wallet entry and the entry is marked above limit. The wallet row is locked first, so two charges for one customer at once run one after the other (race check).
+Decided by: Builder (Phase 2 section 7.2)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-702 · 23 Nov 2026
+
+Question: How is money owed on Pay Later paid back, and whose cash is it?
+Decision: "Record settlement" on the customer's Pay Later card: branch that received it (branches the person sees, with Record payments in full), mode (any active mode except Pay Later), amount (not more than owed), reference, and who has the money (me at the desk, or an active staff member of that branch). The settlement is a payment line of kind "Pay Later settlement" on the customer's oldest unpaid Pay Later job (first in, first out over the customer and anyone merged into them), so a cash settlement enters that person's cash in hand and goes through handover and the day close like any cash. It reduces the wallet in the same save.
+Decided by: Builder (Phase 2 section 7.3)
+Tier: C · Affects: money, cash handover · Supersedes: none
+
+## DL-703 · 23 Nov 2026
+
+Question: Does a settlement count towards the bill of the job it is anchored to?
+Decision: No. Settlements and their corrections pay the wallet, not a bill: bill totals (paid, balance due, refunds) leave them out, and the job's payment panel does not list them; they show on the customer's Pay Later card. The Pay Later final itself does count as paid on its bill, as it did in Phase 1 for any mode.
+Decided by: Builder (plan note: "step 5 must make the money reads ignore settlement lines in bill totals")
+Tier: C · Affects: money reads · Supersedes: none
+
+## DL-704 · 23 Nov 2026
+
+Question: What happens to Pay Later when the job is cancelled?
+Decision: When a job with a Pay Later final is cancelled, the database writes a "less" correction of that payment (reason "Job cancelled: Pay Later reversed") and a cancel reversal on the wallet, for the smallest of: what is left of that payment, what the bill now shows paid above its total, and what the customer still owes. So a customer who already settled is never pushed below zero; what they paid in real money for a cancelled job is refunded in another mode by the usual refund step. It works with the switch off too.
+Decided by: Builder (Phase 2 section 7.4)
+Tier: C · Affects: money, jobs · Supersedes: none
+
+## DL-705 · 23 Nov 2026
+
+Question: How do corrections of Pay Later and settlement lines work?
+Decision: Like every money line: never edited, a correction line with a reason. A "less" correction of a Pay Later final reduces the wallet in the same save (refused when the customer has already paid it off: pay_later_already_paid); it is allowed even when Pay Later is switched off (the only switched-off mode where a "less" correction is allowed, DL-710). A "more" correction can never be taken in the Pay Later mode (more on Pay Later is a new final payment). A "less" correction of a settlement puts the amount back on the wallet; a "more" one takes it off (not below zero). The database checks at the end of every save that each Pay Later and settlement line has its matching wallet entry (pay_later_entry_missing), whoever writes it.
+Decided by: Builder (Phase 2 section 7; Phase 1 money rules)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-706 · 23 Nov 2026
+
+Question: Who may write off Pay Later money?
+Decision: Only the Owner (DL-212: checked as "is the Owner", not a permission key), with a reason, up to what is owed. It is a wallet entry, never a payment line, so it changes no bill and no cash. A write-off cannot be undone; a mistake is fixed by charging again.
+Decided by: Builder (DL-212)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-707 · 23 Nov 2026
+
+Question: What happens to a Pay Later balance when two customers are merged?
+Decision: The balance moves to the kept customer as two wallet entries in the merge's own save ("moved out" on the merged customer, "moved in" on the kept one), so both wallets still equal their entries and nothing is edited. The kept customer keeps their own limit; if they have none and the merged customer had one, the kept customer takes it. The history of both shows on the kept customer's card, and the oldest unpaid job is found over both.
+Decided by: Builder (Build Brief 3.6, plan note on merge)
+Tier: C · Affects: customers, money · Supersedes: none
+
+## DL-708 · 23 Nov 2026
+
+Question: What does the Pay-later list show, and how are reminders sent?
+Decision: Money, Pay Later lists customers who owe, oldest unpaid first (a switch shows everyone with a Pay Later account), with mobile, balance, limit (own or company default), oldest unpaid and last reminder, plus the total owed; it is open to whoever may see Pay Later balances (customers in full, all cash, or Pay Later limits) and the database decides. "Send reminder on WhatsApp" fills the workspace's "Pay Later reminder" message template (new template event; {amount due} is the formatted balance) or, when there is none, a plain sentence; the person sees it first and opens WhatsApp themselves (nothing is sent by HomeDesk). Opening it notes the time and the person on the wallet.
+Decided by: Builder (Phase 2 section 7.3)
+Tier: B · Affects: money, messaging templates · Supersedes: none
+
+## DL-709 · 23 Nov 2026
+
+Question: How are Pay Later changes kept safe when two people act at once?
+Decision: Every Pay Later change locks the customer's wallet row before it reads the balance (charge, settlement, write-off, corrections, cancel reversal, merge transfer). Two-connection checks prove it: two finals over the limit (the second waits, then is refused), a settlement and a write-off of the same balance (the second waits, then is refused), and a settlement while the job is cancelled (the cancel waits and then reverses nothing already paid). No wallet ever goes below zero.
+Decided by: Builder
+Tier: C · Affects: money · Supersedes: none
+
+## DL-710 · 23 Nov 2026
+
+Question: What happens to Pay Later when a job's customer changes (independent review of PR 46, B1, S1, S2)?
+Decision: (1) Pay Later needs a known customer: a walk-in whose mobile number is still pending cannot pay on Pay Later (pay_later_number_pending), refused by the server and by the database whoever writes the line, because adding the number later can move the job to the customer who owns it. (2) While a Pay Later final of a job (or of its trip's bill) still has an amount left, the job's customer cannot change by any route (pay_later_job_customer); a "less" correction first takes it off. Customer merge is the one exception and moves the balance with transfer entries (DL-707). (3) The minus-correction exemption for a switched-off mode (DL-705) is for the Pay Later mode only; every other mode keeps the Phase 1 rule (review P7-S1). (4) The Pay-later list works out every customer's oldest unpaid date in one pass, with a timed test at 5,000 owing customers.
+Decided by: Builder, after the independent review of PR 46
+Tier: C · Affects: money, jobs, customers · Supersedes: none
+
 ## DL-800 · 23 Nov 2026
 
 Question: Where do settings live? (Ibrahim: "Settings is not a dropdown on the left. It's a button that opens a separate settings page which has everything.")

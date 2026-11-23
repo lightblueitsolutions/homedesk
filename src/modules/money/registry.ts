@@ -38,6 +38,15 @@ const registry: ModuleRegistry = {
           icon: "check",
           permission: "money.close_day",
         },
+        {
+          id: "money-pay-later",
+          labelKey: "money.nav.payLater",
+          href: "/money/pay-later",
+          icon: "receipt",
+          // Whoever may see Pay Later balances: customers in full, all cash, or Pay Later limits
+          // (Phase 2 section 12). The database decides again on every read.
+          permission: "customers.view",
+        },
       ],
     },
   ],
@@ -47,6 +56,7 @@ const registry: ModuleRegistry = {
     "money.receive_handover",
     "money.view_all_cash",
     "money.close_day",
+    "money.set_pay_later_limits",
   ],
 };
 
