@@ -131,6 +131,20 @@ describe("Incentive rules screen", () => {
   });
 });
 
+describe("Rule preview", () => {
+  it("says a typed amount shows an equal split when a workspace uses set percentages", () => {
+    const opts: Options = {
+      ...options,
+      workspaces: [{ ...options.workspaces[0]!, team_split: "set_percentages" }],
+    };
+    render(<RulesScreen rules={[]} options={opts} currency="INR" actions={rulesActions()} />);
+    fireEvent.click(screen.getByRole("button", { name: /new/i }));
+    fireEvent.click(screen.getByRole("switch", { name: "Lab" }));
+    fireEvent.click(screen.getByRole("button", { name: "A typed amount" }));
+    expect(screen.getByText(en.preview.equalShown)).toBeTruthy();
+  });
+});
+
 const page = (over: Partial<LinesPage> = {}): LinesPage => ({
   lines: [
     line(1, { can_decide: true, can_settle: false }),

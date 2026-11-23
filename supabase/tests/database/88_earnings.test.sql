@@ -581,6 +581,45 @@ update public.staff_profiles set is_incentive_approval_needed = false where id =
 update public.staff_branches set is_active = true where staff_id = :a_manager;
 update public.branch_managers set is_active = true where staff_id = :a_manager;
 
+-- ======================================================================== review B2: a rule keeps paying what it paid
+-- Shortening a used rule's end date, or the earner changing role, must never take back pay already
+-- settled: the rule keeps applying to a job it has lines on (DL-120).
+update public.staff_profiles set is_incentive_approval_needed = false where id = :a_field1;
+create temp table b2 as
+select pg_temp.rule(jsonb_build_object('rule_name', 'End date rule', 'workspace_ids', jsonb_build_array(:ws_iv),
+         'basis', 'percent_of_sales', 'percent', '10', 'is_all_roles', false,
+         'role_ids', jsonb_build_array((select role_id from public.staff_profiles where id = :a_field1)))) as rule_id,
+       pg_temp.mkjob(:ws_iv, 'IV-700030', array[:a_field1]::uuid[], null, :a_owner) as job_id;
+select pg_temp.inv((select job_id from b2), 1000);
+select pg_temp.done((select job_id from b2));
+create function pg_temp.b2_lines() returns text
+language sql as $$
+  select coalesce(string_agg(l.line_kind || ' ' || l.amount || ' ' || l.status, '; ' order by l.created_at, l.line_kind desc), '')
+  from public.incentive_lines l, b2 where l.job_id = b2.job_id and l.rule_id = b2.rule_id and l.status <> 'rejected'
+$$;
+select is(pg_temp.b2_lines(), 'earning 100.00 approved', 'B2: the job earns 10% of 1,000');
+select is(pg_temp.etry(:a_cashier, 'settle_lines', jsonb_build_object('line_ids',
+            (select jsonb_agg(l.id) from public.incentive_lines l, b2 where l.job_id = b2.job_id and l.rule_id = b2.rule_id))),
+  'ok', 'and it is settled');
+select is(pg_temp.etry(:a_owner, 'save_rule', jsonb_build_object('rule_id', (select rule_id from b2), 'rule_name', 'End date rule',
+            'workspace_ids', jsonb_build_array(:ws_iv), 'basis', 'percent_of_sales', 'percent', '10', 'is_all_roles', false,
+            'role_ids', jsonb_build_array((select role_id from public.staff_profiles where id = :a_field1)),
+            'active_from', (current_date - 40)::text, 'active_to', (current_date - 1)::text)),
+  'end_before_lines', 'B2: a used rule''s end date cannot move before a day it already paid for');
+-- Even if the date were moved (here by the database owner), the rule keeps applying to this job.
+update public.incentive_rules set active_to = current_date - 1 where id = (select rule_id from b2);
+select pg_temp.inv((select job_id from b2), 50);
+select is(pg_temp.b2_lines(), 'earning 100.00 settled; correction 5.00 approved',
+  'B2: an invoice edit after the end date moved adds +5, never takes back the settled 100');
+-- The earner moves to a role the rule does not cover: what they earned on this job stays theirs.
+alter table b2 add column old_role uuid;
+update b2 set old_role = (select role_id from public.staff_profiles where id = :a_field1);
+update public.staff_profiles set role_id = (select role_id from public.staff_profiles where id = :a_cashier) where id = :a_field1;
+select pg_temp.inv((select job_id from b2), 50);
+select is(pg_temp.b2_lines(), 'earning 100.00 settled; correction 10.00 approved',
+  'B2: after a role change the person still earns on a job the rule already paid them for');
+update public.staff_profiles set role_id = (select old_role from b2) where id = :a_field1;
+
 -- ======================================================================== two tenants (G6 through the door)
 select is(pg_temp.etry(:b_owner, 'approve_lines', jsonb_build_object('line_ids', pg_temp.line_ids((select team3 from j), :a_field1, 'approved'))),
   'not_found', 'another company''s Owner cannot touch these lines');

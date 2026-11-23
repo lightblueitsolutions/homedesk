@@ -343,7 +343,15 @@ export function RuleEditor({
           </div>
         </div>
 
-        <PreviewBox draft={d} currency={currency} preview={actions.preview} />
+        <PreviewBox
+          draft={d}
+          currency={currency}
+          preview={actions.preview}
+          // A typed amount cannot know a job's set percentages; the box says it shows an equal split.
+          percentShares={options.workspaces.some(
+            (w) => d.workspace_ids.includes(w.id) && w.team_split === "set_percentages",
+          )}
+        />
       </div>
     </div>
   );
@@ -354,10 +362,12 @@ function PreviewBox({
   draft,
   currency,
   preview,
+  percentShares,
 }: {
   draft: RuleDraft;
   currency: string;
   preview: RulesActions["preview"];
+  percentShares: boolean;
 }) {
   const [mode, setMode] = useState<"job" | "amount">("job");
   const [jobNumber, setJobNumber] = useState("");
@@ -425,6 +435,9 @@ function PreviewBox({
                   onChange={(e) => setTeam(e.target.value)}
                 />
               </Field>
+              {percentShares ? (
+                <p className="earn-muted">{t("earnings.preview.equalShown")}</p>
+              ) : null}
               <Toggle
                 label={t("earnings.preview.withLead")}
                 checked={withLead}

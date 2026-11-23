@@ -15,6 +15,7 @@ export const ERROR_KEYS = [
   "amount_invalid",
   "branches_required",
   "dates_invalid",
+  "end_before_lines",
   "job_not_found",
   "line_status_changed",
   "lines_required",

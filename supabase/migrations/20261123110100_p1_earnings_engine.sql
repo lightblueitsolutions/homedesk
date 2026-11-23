@@ -246,6 +246,8 @@ declare
   v_roles     uuid[] := array(select jsonb_array_elements_text(coalesce(p_rule -> 'role_ids', '[]'))::uuid);
   v_all_roles boolean := coalesce((p_rule ->> 'is_all_roles')::boolean, true);
   v_tiered    boolean := p_rule ->> 'basis' = 'tiered';
+  v_rule_id   uuid := nullif(p_rule ->> 'id', '')::uuid;
+  v_paid      boolean;
 begin
   select * into v_job from public.jobs j where j.id = p_job_id;
   if v_job.id is null or v_job.tenant_id is distinct from (p_rule ->> 'tenant_id')::uuid then
@@ -263,8 +265,14 @@ begin
      and not (p_rule -> 'branch_ids') ? v_job.branch_id::text then
     return jsonb_build_object('applies', false, 'reason', 'other_branch', 'lines', '[]'::jsonb);
   end if;
-  if v_day < (p_rule ->> 'active_from')::date
-     or (p_rule ->> 'active_to' is not null and v_day > (p_rule ->> 'active_to')::date) then
+  -- A rule that already has lines on this job keeps applying to it, whatever its dates now: moving
+  -- a used rule's end date must never take back what it paid (DL-120). (A preview has no rule id.)
+  v_paid := v_rule_id is not null and exists (
+    select 1 from public.incentive_lines l
+    where l.tenant_id = v_job.tenant_id and l.job_id = v_job.id and l.rule_id = v_rule_id and l.status <> 'rejected');
+  if not v_paid
+     and (v_day < (p_rule ->> 'active_from')::date
+          or (p_rule ->> 'active_to' is not null and v_day > (p_rule ->> 'active_to')::date)) then
     return jsonb_build_object('applies', false, 'reason', 'outside_dates', 'lines', '[]'::jsonb);
   end if;
 
@@ -280,7 +288,10 @@ begin
     into v_earners
     from public.staff_profiles sp
     where sp.tenant_id = v_job.tenant_id and sp.id = v_job.first_entry_by
-      and (v_all_roles or sp.role_id = any (v_roles));
+      -- Someone the rule already paid on this job stays an earner after a role change (DL-120).
+      and (v_all_roles or sp.role_id = any (v_roles) or exists (select 1 from public.incentive_lines l
+                                              where l.tenant_id = v_job.tenant_id and l.job_id = v_job.id
+                                                and l.rule_id = v_rule_id and l.staff_id = sp.id and l.status <> 'rejected'));
   else
     v_split := case when v_ws.is_lead_worker_used then 'lead'
                     when v_ws.team_split = 'set_percentages' then 'percent'
@@ -298,7 +309,9 @@ begin
       join public.staff_profiles sp on sp.tenant_id = a.tenant_id and sp.id = a.staff_id
       left join public.incentive_job_shares s on s.tenant_id = a.tenant_id and s.job_id = a.job_id and s.staff_id = a.staff_id
       where a.tenant_id = v_job.tenant_id and a.job_id = v_job.id and a.removed_at is null
-        and (v_all_roles or sp.role_id = any (v_roles))
+        and (v_all_roles or sp.role_id = any (v_roles) or exists (select 1 from public.incentive_lines l
+                                              where l.tenant_id = v_job.tenant_id and l.job_id = v_job.id
+                                                and l.rule_id = v_rule_id and l.staff_id = a.staff_id and l.status <> 'rejected'))
     ) x;
   end if;
 
@@ -328,6 +341,7 @@ declare
   v_due      numeric;
   v_new      numeric;
   v_status   text;
+  v_was_settled boolean;
   v_made     integer := 0;
   v_due_all  jsonb := '[]'::jsonb;
   v_d        jsonb;
@@ -400,18 +414,18 @@ begin
 
     v_new := v_due - v_settled;
     if v_new <> 0 then
+      v_was_settled := exists (select 1 from public.incentive_lines l
+                               where l.tenant_id = v_job.tenant_id and l.job_id = v_job.id
+                                 and l.rule_id = v_key.rule_id and l.staff_id = v_key.staff_id and l.status = 'settled');
       select case when sp.is_incentive_approval_needed then 'pending_approval' else 'approved' end
       into v_status from public.staff_profiles sp where sp.tenant_id = v_job.tenant_id and sp.id = v_key.staff_id;
       insert into public.incentive_lines (tenant_id, branch_id, workspace_id, job_id, rule_id, staff_id, line_kind, amount,
                                           status, earned_on, calc, decided_at, created_by)
       select v_job.tenant_id, v_job.branch_id, v_job.workspace_id, v_job.id, v_key.rule_id, v_key.staff_id,
-             case when v_settled <> 0 or exists (select 1 from public.incentive_lines l
-                                                 where l.tenant_id = v_job.tenant_id and l.job_id = v_job.id
-                                                   and l.rule_id = v_key.rule_id and l.staff_id = v_key.staff_id
-                                                   and l.status = 'settled')
-                  then 'correction' else 'earning' end,
+             case when v_was_settled then 'correction' else 'earning' end,
              v_new, v_status,
-             case when v_settled <> 0 then v_today else coalesce((v_d ->> 'earned_on')::date, v_today) end,
+             -- A correction after a payout belongs to today; a first earning to the job's day (review N1).
+             case when v_was_settled then v_today else coalesce((v_d ->> 'earned_on')::date, v_today) end,
              coalesce(v_d -> 'calc', '{}'::jsonb) || jsonb_build_object('reason', p_reason, 'due', v_due, 'settled_before', v_settled),
              case when v_status = 'approved' then now() end,
              -- Whoever's action made the line, when they are of this company (a background run: nobody).

@@ -197,6 +197,12 @@ begin
          is distinct from v_rule - array['rule_name', 'is_active', 'active_to'] then
         perform app.jobs_fail('rule_used', 'This rule has made incentive lines, so its terms are fixed. Pause it and make a new rule.');
       end if;
+      -- The end date may not move before a day the rule already paid for (DL-120).
+      if (v_rule ->> 'active_to')::date < (select max(l.earned_on) from public.incentive_lines l
+                                           where l.tenant_id = v_caller.tenant_id and l.rule_id = v_id
+                                             and l.line_kind = 'earning' and l.status <> 'rejected') then
+        perform app.jobs_fail('end_before_lines', 'This rule has already paid for jobs completed after that day. Pick a later end date.');
+      end if;
       update public.incentive_rules r
       set rule_name = v_rule ->> 'rule_name', is_active = (v_rule ->> 'is_active')::boolean,
           active_to = (v_rule ->> 'active_to')::date
@@ -307,6 +313,14 @@ begin
   if v_n <> cardinality(v_ids) then
     perform app.jobs_fail('not_found', 'Line not found.', 'P0002');
   end if;
+  -- Lock the lines' jobs first, in id order, then the lines: the same order a recalculation takes
+  -- (job row, then its lines), so approving or settling a line and recalculating its job run one
+  -- after the other and never on a stale total (review B1; DL-115).
+  perform 1 from public.jobs j
+  where j.tenant_id = p_tenant_id
+    and j.id in (select l.job_id from public.incentive_lines l where l.tenant_id = p_tenant_id and l.id = any (v_ids))
+  order by j.id
+  for update;
   return query select * from public.incentive_lines l
                where l.tenant_id = p_tenant_id and l.id = any (v_ids) order by l.id for update;
 end;

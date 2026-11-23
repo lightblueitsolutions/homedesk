@@ -607,7 +607,7 @@ Tier: C · Affects: earnings · Supersedes: none
 ## DL-112 · 23 Nov 2026
 
 Question: Where do the percentages come from when a workspace splits team incentives by "Set percentages"?
-Decision: Per job. The job sheet shows each team member's share; the dispatcher (Dispatch jobs in the branch) sets them before the job is Completed, and afterwards whoever may edit a completed job (branch manager 7 days, Owner any time). They must add up to exactly 100. Until they are set, the job splits equally and its lines say "shares not set"; setting them later corrects the lines. If someone on the job cannot earn from a rule (role), the shares of the others are scaled up to 100.
+Decision: Per job. The job sheet shows each team member's share; the dispatcher (Dispatch jobs in the branch) sets them before the job is Completed, and afterwards whoever may edit a completed job (branch manager 7 days, Owner any time). They must add up to exactly 100. Until they are set, the job splits equally and its lines say "shares not set"; setting them later corrects the lines (so each person may need a second approval; completing is not blocked). The other reading Ibrahim may prefer: percentages per position on the workspace (for example assigned 60%, accompanying people share 40%), closer to the document's wording and no work for dispatchers. If someone on the job cannot earn from a rule (role), the shares of the others are scaled up to 100.
 Decided by: Builder; the Phase 1 document names the option but not where the numbers are kept. To confirm with Ibrahim; this does not hold the merge. Kept in its own table and action so another place for the numbers can replace it later
 Tier: C · Affects: earnings, job sheet, dispatch · Supersedes: none
 
@@ -621,28 +621,28 @@ Tier: C · Affects: earnings · Supersedes: none
 ## DL-114 · 23 Nov 2026
 
 Question: How is the amount worked out?
-Decision: Flat per job: the amount. Percent of sales: the percent of the job's recorded sales, which are its invoice rows net of corrections; the delivery fee is not sales. Tiered: the tier the person has reached this calendar month (company time zone), counting this job, measured by number of jobs or by recorded sales, from their own completed jobs that the same rule covers; each tier pays an amount or a percent of the job's sales. A team job is split: one person gets it all; with lead worker on, the lead gets the workspace's lead share and the rest share the remainder equally; with Set percentages, the job's shares (DL-112); otherwise equally. Pennies are shared out so the lines add up to the rule amount exactly. The rule editor's preview runs the same calculation.
+Decision: Flat per job: the amount. Percent of sales: the percent of the job's recorded sales, which are its invoice rows net of corrections; the delivery fee is not sales. Tiered: the tier the person has reached this calendar month (company time zone), counting this job, measured by number of jobs or by recorded sales, from their own completed jobs that the same rule covers; each tier pays an amount or a percent of the job's sales. A team job is split: one person gets it all; with lead worker on, the lead gets the workspace's lead share and the rest share the remainder equally; with Set percentages, the job's shares (DL-112); otherwise equally. Pennies are shared out so the lines add up to the rule amount exactly. The rule editor's preview runs the same calculation; with a typed amount it shows an equal split for Set percentages workspaces and says so. A tier is the one reached when the job was completed: cancelling a later job of the month does not lower the tier of earlier jobs.
 Decided by: Phase 1 sections 10.2 to 10.4; mechanics from the builder
 Tier: C · Affects: earnings · Supersedes: none
 
 ## DL-115 · 23 Nov 2026
 
 Question: What happens to lines when a job changes after it was Completed?
-Decision: Lines are worked out when a job is Completed, and again when it is cancelled or reopened, or when its invoice rows, team or shares change. For each rule and person: settled lines are history; if what is due now differs from what is settled plus what is still open, the open lines are set to Rejected with the reason (for example "Recalculated: team changed") and one new line is added for the difference: an earning when nothing was settled yet, otherwise a correction (+ or −). A cancelled job is due nothing, so a settled line gets a minus correction. Each job is recalculated one at a time.
+Decision: Lines are worked out when a job is Completed, and again when it is cancelled or reopened, or when its invoice rows, team or shares change. For each rule and person: settled lines are history; if what is due now differs from what is settled plus what is still open, the open lines are set to Rejected with the reason (for example "Recalculated: team changed") and one new line is added for the difference: an earning when nothing was settled yet, otherwise a correction (+ or −). A cancelled job is due nothing, so a settled line gets a minus correction. Each job is recalculated one at a time under a lock on the job's row, and approving, rejecting and settling take the same job lock first, so a payout and a recalculation never work from a stale total (review of PR 22, B1; tested with two connections).
 Decided by: Phase 1 section 10.3 ("corrections, never edits"); mechanics from the builder
 Tier: C · Affects: earnings, money · Supersedes: none
 
 ## DL-116 · 23 Nov 2026
 
 Question: Does a later recalculation bring back a line an approver rejected?
-Decision: No. When an approver rejects a person's line for a rule on a job, that person gets nothing more from that rule for that job, even if the job changes later. System rejections from a recalculation (DL-115) do not count as an approver's rejection.
+Decision: No. When an approver rejects a person's line for a rule on a job, that person gets nothing more from that rule for that job, even if the job changes later. System rejections from a recalculation (DL-115) do not count as an approver's rejection. This holds for a minus correction too: if an approver rejects it, the overpayment stays as paid.
 Decided by: Builder
 Tier: C · Affects: earnings · Supersedes: none
 
 ## DL-117 · 23 Nov 2026
 
 Question: Who approves, rejects and settles lines, and who sees them?
-Decision: A new line is Pending approval when the earner's staff record says incentives need approval, else Approved. The Owner may decide and settle any line. "Approve incentives" decides lines of the branches the person can see, and lines of people who chose them as their incentive approver (the approver still needs the permission). "Mark incentives settled" settles Approved lines in the branches they can see, with an optional note. Nobody but the Owner decides or settles their own lines. Rejecting needs a reason. Everyone with "View own earnings" sees their own lines on My earnings (phone first), with totals by status and "approved, not yet paid". There are no incentive notifications in Phase 1 (the document lists none).
+Decision: A new line is Pending approval when the earner's staff record says incentives need approval, else Approved. The Owner may decide and settle any line. "Approve incentives" decides lines of the branches the person can see, and lines of people who chose them as their incentive approver (the approver still needs the permission). So any branch manager of the branch can approve, not only the named approver: the named approver adds a person outside the branch, it does not limit who approves. Ibrahim may want it limited to the named approver. "Mark incentives settled" settles Approved lines in the branches they can see, with an optional note. Nobody but the Owner decides or settles their own lines. Rejecting needs a reason. Everyone with "View own earnings" sees their own lines on My earnings (phone first), with totals by status and "approved, not yet paid". There are no incentive notifications in Phase 1 (the document lists none).
 Decided by: Phase 1 sections 10.1 and 10.3; mechanics from the builder
 Tier: C · Affects: earnings, permissions · Supersedes: none
 
@@ -659,3 +659,10 @@ Question: How fast must earnings screens be?
 Decision: Tested at 20,000 jobs, over 21,000 lines and 30 rules: every earnings screen, the preview and the calculation must answer in under half a second (the test fails otherwise); locally the slowest is My earnings at about 51 ms and completing a job takes about 8 ms. The lines screen shows the newest 500 lines for the filters and says when there are more.
 Decided by: Playbook speed rule (20,000 jobs)
 Tier: B · Affects: earnings · Supersedes: none
+
+## DL-120 · 23 Nov 2026
+
+Question: What happens to pay already given when a used rule's end date moves earlier, or the earner changes role?
+Decision: Nothing is taken back. A used rule's end date cannot move before the latest day it already paid for (refused with a plain message). And a rule that already has lines on a job keeps applying to that job, and to the people it already paid there, whatever its dates or their role are now; later changes to the job (invoice, team, shares) only add the difference.
+Decided by: Lead, on the independent review of PR 22 (B2)
+Tier: C · Affects: earnings · Supersedes: DL-111 in part (the end date of a used rule can still change, but not before days it paid for)

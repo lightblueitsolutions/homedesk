@@ -1,6 +1,8 @@
 # P1-M4 Tier C review cards: earnings
 
-Cards from the earnings thread (Phase 1 step 9, section 10). Pull request: draft, built on main after money (#15) and field (#11). Decisions: DL-110 to DL-119. Tests: 100 earnings database tests (file 88) and a speed test at 20,000 jobs (file 89), inside a full suite of 3,476 database tests, all passing locally; 27 earnings unit and screen tests; browser width checks run in CI.
+Cards from the earnings thread (Phase 1 step 9, section 10). Pull request: draft, built on main after money (#15) and field (#11). Decisions: DL-110 to DL-119. Changed after the independent review (reviews/p1-m4-pr22-earnings-review.md): B1 approving, rejecting and settling now lock the job first, so a payout made while the job is recalculated can no longer pay twice (card 09, two-connection checks in scripts/db-race-test.mjs); B2 a used rule keeps applying to jobs it paid and its end date cannot move before them (card 10, DL-120); S1 to S3 and N1 to N3 below.
+
+Tests: 105 earnings database tests (file 88) and a speed test at 20,000 jobs (file 89), inside a full suite of 3,476 database tests, all passing locally; 27 earnings unit and screen tests; browser width checks run in CI.
 
 ```
 TC-P1M4-08  ·  Earnings tables: rules, tiers, job shares, incentive lines
@@ -51,7 +53,8 @@ of the job's recorded sales (invoice rows net of corrections; delivery fee
 not included), or a tier reached this calendar month counting this job.
 Team jobs are split equally, with the lead worker's share, or by the job's
 set percentages (card 11). Pennies are shared so lines add up exactly. The
-rule editor's preview uses the same calculation.
+rule editor's preview uses the same calculation (a typed amount shows an
+equal split for Set percentages workspaces, and says so).
 
 What could go wrong
 - A person is paid twice, or paid for a cancelled job.
@@ -62,7 +65,9 @@ How we guard against it
 - When a job is cancelled, reopened, or its invoice, team or shares change,
   open lines are rejected with the reason and one line for the difference
   is added; settled lines get a correction, never an edit (DL-115).
-- One recalculation per job at a time.
+- One recalculation per job at a time, and approving, rejecting or settling
+  a line waits for it (and it for them): tested with two connections, a
+  payout made at the same moment as an invoice change pays 120, not 220.
 
 Tested
 Equal, lead and percent splits, penny rounding, first-entry rules, roles,
@@ -87,7 +92,9 @@ What changes
 Only the Owner manages rules. Once a rule has made any line, its money terms
 (workspaces, branches, roles, who earns, basis, amounts, tiers) are fixed;
 the Owner may still rename it, pause it or set an end date. To pay
-differently, pause it and make a new rule (DL-111).
+differently, pause it and make a new rule (DL-111). The end date cannot move
+before a day the rule already paid for, and a rule keeps applying to jobs it
+already paid, so changing it never takes back settled pay (DL-120).
 
 What could go wrong
 - An edited rule makes old lines impossible to explain.
@@ -120,7 +127,11 @@ job is Completed; afterwards whoever may edit a completed job. They must add
 up to exactly 100. Until set, the job splits equally and its lines say
 "shares not set"; setting them later corrects the lines (DL-112).
 The Phase 1 document names this option but not where the numbers are kept:
-this is the builder's reading. Ibrahim please confirm.
+this is the builder's reading. Ibrahim please choose: (i) per job, as built,
+or (ii) per position on the workspace (for example assigned 60%,
+accompanying share 40%), closer to the document's wording. If shares are
+not set before Completed, the lines are corrected when they are, so a person
+may need a second approval.
 
 What could go wrong
 - Shares that do not add up to 100 overpay or underpay.
@@ -149,10 +160,13 @@ Area: Permissions, row level security
 What changes
 A new line waits for approval when the earner's staff record says so, else
 it is Approved. "Approve incentives" decides lines in the branches the person
-sees and lines of people who chose them as approver. "Mark incentives
+sees and lines of people who chose them as approver. Note: any branch
+manager of the branch can approve, not only the named approver (DL-117).
+Ibrahim may want only the named approver. "Mark incentives
 settled" settles approved lines (optional note). Nobody but the Owner
 decides or settles their own lines. Rejecting needs a reason, and an
-approver's rejection is final for that rule and job (DL-116, DL-117). Everyone
+approver's rejection is final for that rule and job, even of a minus
+correction (DL-116, DL-117). Everyone
 sees their own lines on My earnings. Every change goes through the one
 server-only door, like money.
 

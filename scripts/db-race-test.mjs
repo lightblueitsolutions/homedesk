@@ -1,0 +1,190 @@
+// Two-connection race checks that a one-session pgTAP file cannot make (review of PR 22, B1).
+// Each check holds one change open in connection A, starts a competing change in connection B,
+// makes sure B is really waiting, lets A commit, then checks the money adds up.
+//
+// It COMMITS rows (supabase/tests/race/*_setup.psql): run it only on a throwaway database, after
+// every other database test. CI runs it as the last step of the database job.
+//
+// Usage: DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres node scripts/db-race-test.mjs
+import { spawn, spawnSync } from "node:child_process";
+
+const url = process.env.DATABASE_URL;
+if (!url) {
+  console.error("DATABASE_URL is not set.");
+  process.exit(2);
+}
+
+/** One psql connection fed statement by statement; each step ends at an echoed marker. */
+class Conn {
+  constructor(name) {
+    this.name = name;
+    this.buf = "";
+    this.n = 0;
+    this.p = spawn("psql", [url, "-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=0"], {
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    this.p.stdout.on("data", (d) => (this.buf += d));
+    this.p.stderr.on("data", (d) => (this.buf += d));
+  }
+  /** Sends SQL; resolves with its output once psql has run it. */
+  send(sql) {
+    const marker = `__${this.name}_${++this.n}__`;
+    this.p.stdin.write(`${sql}\n\\echo ${marker}\n`);
+    return new Promise((resolve, reject) => {
+      const started = Date.now();
+      const tick = () => {
+        const at = this.buf.indexOf(marker);
+        if (at >= 0) {
+          const out = this.buf.slice(0, at).trim();
+          this.buf = this.buf.slice(at + marker.length);
+          if (/ERROR:/.test(out)) reject(new Error(`${this.name}: ${out}`));
+          else resolve(out);
+        } else if (Date.now() - started > 30000)
+          reject(new Error(`${this.name}: timed out on ${sql}`));
+        else setTimeout(tick, 20);
+      };
+      tick();
+    });
+  }
+  close() {
+    this.p.stdin.end("\\q\n");
+  }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failed = 0;
+let n = 0;
+const check = (ok, what, detail = "") => {
+  n += 1;
+  console.log(`${ok ? "ok" : "not ok"} ${n} - ${what}${ok ? "" : `\n  # ${detail}`}`);
+  if (!ok) failed += 1;
+};
+
+// Setup (commits).
+const setup = spawnSync(
+  "psql",
+  [
+    url,
+    "-X",
+    "-q",
+    "-A",
+    "-t",
+    "-v",
+    "ON_ERROR_STOP=1",
+    "-f",
+    "supabase/tests/race/earnings_setup.psql",
+  ],
+  { encoding: "utf8" },
+);
+if (setup.status !== 0) {
+  console.error(`Setup failed: ${setup.stderr}`);
+  process.exit(1);
+}
+
+const main = new Conn("main");
+const a = new Conn("a");
+const b = new Conn("b");
+
+const one = async (sql) => (await main.send(sql)).split("\n").pop();
+const session = (staffId) =>
+  one(
+    `select session_id from app_auth.sessions where staff_id = '${staffId}' order by created_at desc limit 1;`,
+  );
+const jobId = (num) => one(`select id from public.jobs where job_number = '${num}';`);
+const lineIds = (job) =>
+  one(
+    `select jsonb_agg(id) from public.incentive_lines where job_id = '${job}' and status <> 'rejected';`,
+  );
+const lines = (job) =>
+  one(`select coalesce(string_agg(line_kind || ' ' || amount || ' ' || status, '; ' order by created_at, line_kind desc), '')
+       from public.incentive_lines where job_id = '${job}' and status <> 'rejected';`);
+const addInvoice = (job, amount) =>
+  `insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date,
+     request_key, created_by)
+   select tenant_id, branch_id, id, id, 'invoice', 'R2-' || left(gen_random_uuid()::text, 8), ${amount}, current_date,
+     gen_random_uuid(), created_by from public.jobs where id = '${job}';`;
+const door = (sessionId, action, args) =>
+  `select public.earnings_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+
+/** Waits until connection `pid` is blocked on a lock (or gives up after 5 s). */
+async function waitsOnLock(pid) {
+  for (let i = 0; i < 100; i += 1) {
+    if (
+      (await one(
+        `select coalesce(wait_event_type, '') from pg_stat_activity where pid = ${pid};`,
+      )) === "Lock"
+    )
+      return true;
+    await sleep(50);
+  }
+  return false;
+}
+
+/** A holds `actionSql` open, B adds an invoice row to the same job meanwhile, then A commits. */
+async function race(job, actionSql) {
+  const bPid = await b.send("select pg_backend_pid();");
+  await a.send("begin;");
+  await a.send("select set_config('role', 'service_role', true);");
+  await a.send(actionSql);
+  const bDone = b.send(addInvoice(job, 200));
+  const blocked = await waitsOnLock(bPid);
+  await a.send("commit;");
+  await bDone;
+  return blocked;
+}
+
+try {
+  const cashier = await session("d1c00000-0000-4000-8000-000000000004");
+  const manager = await session("d1c00000-0000-4000-8000-000000000002");
+
+  // B1: a line marked settled while an invoice change recalculates the job.
+  const j1 = await jobId("IV-790001");
+  check(
+    (await lines(j1)) === "earning 100.00 approved",
+    "race 1 starts with one approved line of 100",
+    await lines(j1),
+  );
+  const blocked1 = await race(
+    j1,
+    door(cashier, "settle_lines", { line_ids: JSON.parse(await lineIds(j1)) }),
+  );
+  check(blocked1, "the recalculation waits for the settle to finish");
+  const after1 = await lines(j1);
+  check(
+    after1 === "earning 100.00 settled; correction 20.00 approved",
+    "settled 100 plus a +20 correction: 120 due for sales of 1,200, never 220",
+    after1,
+  );
+
+  // B1 (DL-116): an approver rejects a line while an invoice change recalculates the job.
+  const j2 = await jobId("IV-790002");
+  check(
+    (await lines(j2)) === "earning 100.00 pending_approval",
+    "race 2 starts with one line waiting",
+    await lines(j2),
+  );
+  const blocked2 = await race(
+    j2,
+    door(manager, "reject_lines", {
+      line_ids: JSON.parse(await lineIds(j2)),
+      reason: "Not on this job",
+    }),
+  );
+  check(blocked2, "the recalculation waits for the rejection to finish");
+  const after2 = await lines(j2);
+  check(
+    after2 === "",
+    "an approver's rejection made at the same moment stays final (no new line)",
+    after2,
+  );
+} catch (e) {
+  failed += 1;
+  console.log(`not ok - ${e.message}`);
+} finally {
+  main.close();
+  a.close();
+  b.close();
+}
+
+console.log(`\n${n} race checks; ${failed} failed.`);
+process.exit(failed ? 1 : 0);
