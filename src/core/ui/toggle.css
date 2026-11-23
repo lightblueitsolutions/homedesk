@@ -6,8 +6,16 @@
   min-height: var(--row-height);
   padding: var(--space-2) 0;
 }
+/* A disabled row keeps its text at a readable contrast (the design system's secondary and
+   muted ink hold 4.5:1). Only the switch itself fades. Never fade the whole row. */
 .hd-toggle-row[data-disabled="true"] {
-  opacity: 0.45;
+  cursor: not-allowed;
+}
+.hd-toggle-row[data-disabled="true"] .hd-toggle-row__label {
+  color: var(--ink-secondary);
+}
+.hd-toggle-row[data-disabled="true"] .hd-toggle-row__hint {
+  color: var(--ink-muted);
 }
 .hd-toggle-row__text {
   display: flex;
