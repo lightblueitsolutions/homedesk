@@ -1,6 +1,6 @@
 # Tier C review cards: Loyalty points (Phase 3 step 3)
 
-Cards from the Phase 3 loyalty thread (P3-M2; Phase 3 section 4 and Tier C list item 3). Decisions: DL-927 to DL-940, DL-1030 to DL-1036 (the fixes after the independent review). Tests: 122 database tests and 2 two-at-once checks for points (97_points: settings and the payment mode, earning at Completed, no earning when off or pending, using points with a checked code, the no-SMS manager route, nearest expiry first, a repeated tap spends once, giving back, cancelling, a cancelled job's advance as points, Pay Later write-off, corrections, nightly expiry, reads for each role and for another company), the payment-mode and Pay Later tests updated, and 18 unit and screen tests.
+Cards from the Phase 3 loyalty thread (P3-M2; Phase 3 section 4 and Tier C list item 3). Decisions: DL-927 to DL-940, DL-1030 to DL-1036 (the fixes after the independent review). Tests: 136 database tests and 2 two-at-once checks for points (97_points: settings and the payment mode, earning at Completed, no earning when off or pending, using points with a checked code, the no-SMS manager route, nearest expiry first, a repeated tap spends once, giving back, cancelling, a cancelled job's advance as points, Pay Later write-off, corrections, nightly expiry, reads for each role and for another company), the payment-mode and Pay Later tests updated, and 18 unit and screen tests.
 
 ```
 TC-P3M2-01  ·  Loyalty settings and the Loyalty Points payment mode
@@ -43,10 +43,16 @@ company's months or never.
 What could go wrong
 - A job earns twice.
 - Points are earned on a pending number or a switched-off workspace.
+- The invoice is cut after Completed and the cut refunded, but the
+  customer keeps the points earned on it.
 How we guard against it
 - One earn batch per job, enforced by the database. Tested.
 - No earning when loyalty is off, the workspace does not earn, the
   number is pending, or Pay Later earning is off. Tested.
+- The batch keeps the sale it was earned on. A cut of the invoice
+  after Completed takes back the same share of the points (DL-1035).
+  Tested: 100,000 earns 1,000; cut by 99,900 and refunded, 1 point
+  stays. An increase earns nothing more.
 
 Can it be undone?
 Yes: a points correction with a reason.
@@ -143,6 +149,9 @@ How we guard against it
   changes the percentage; if already spent the balance shows below
   zero in red, and that debt counts against spending until it is
   repaid, whatever its expiry date (DL-1032). Tested.
+- A bill paid partly in cash loses only the Pay Later part's points:
+  2,000 paid half and half earns 20, writing off the 1,000 takes
+  back 10 (DL-1033). Tested.
 - Batches without an expiry date are skipped; a batch expires once.
   Tested.
 

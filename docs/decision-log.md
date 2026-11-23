@@ -2029,9 +2029,9 @@ Tier: C · Affects: points · Supersedes: none
 
 ## DL-1033 · 23 Nov 2026
 
-Question: How many points does a Pay Later write-off take back (review S2 of PR 65)?
-Decision: At the rate each batch was earned, not today's percentage: a batch that earned E points on a bill charged C to Pay Later loses E × written-off money / C. The written-off money is matched to the customer's Pay Later bills newest first, each up to what of it was not already written off. Supersedes the "times the company's earn percentage" part of DL-933.
-Decided by: Builder (independent review of PR 65)
+Question: How many points does a Pay Later write-off take back (review S2 and S6 of PR 65)?
+Decision: At the rate each batch was earned, not today's percentage, and on the sale the points were earned on, not the Pay Later charge alone: a batch that earned E points on a sale of S loses E × written-off money / S. A bill of 2,000 paid 1,000 in cash and 1,000 on Pay Later earns 20 points; writing off the 1,000 takes back 10, and the 10 earned on the cash half stay. Each earn batch keeps the sale it was earned on. The written-off money is matched to the customer's Pay Later bills newest first, each up to what of its charge is not already covered by earlier reversals. Supersedes the "times the company's earn percentage" part of DL-933.
+Decided by: Builder (independent review of PR 65, two rounds)
 Tier: C · Affects: points, Pay Later · Supersedes: DL-933 (rate only)
 
 ## DL-1034 · 23 Nov 2026
@@ -2043,10 +2043,10 @@ Tier: C · Affects: points, money · Supersedes: DL-940 (narrows it)
 
 ## DL-1035 · 23 Nov 2026
 
-Question: Do earned points follow an invoice correction made after Completed (review S4 of PR 65)?
-Decision: No. Points are earned once, at Completed, on the sale recorded then. A later correction of the invoice does not change them; the Owner corrects points by hand with a reason if needed. Points paid on the bill (spent, not earned) do follow the correction (DL-1031). For Ibrahim to confirm.
-Decided by: Builder (section 4.2 names only cancel and write-off as reversals)
-Tier: C · Affects: points · Supersedes: none
+Question: Do earned points follow an invoice correction made after Completed (review S4 and B4 of PR 65)?
+Decision: A cut does, in proportion. When the invoice of a Completed job is cut, its earned points go down by the same share of the sale they were earned on (a sale of 100,000 that earned 1,000 points and is cut by 99,900 keeps 1 point). So refunding the cut never leaves the customer with points for money they got back. Points already spent leave the balance below zero (DL-1032). An increase earns nothing more; the Owner adds points by hand with a reason if wanted. Points paid on the bill (spent, not earned) follow any correction as before (DL-1031). For Ibrahim to confirm the "increase earns nothing" part.
+Decided by: Builder (independent re-review of PR 65 refused accepting this as a risk)
+Tier: C · Affects: points · Supersedes: the first wording of this entry (no change on a correction)
 
 ## DL-1036 · 23 Nov 2026
 

@@ -46,6 +46,7 @@ Every Tier C step gets an independent Opus review before merge.
 - Mobile numbers take the company's own country code (`tenant_settings.phone_country_code`). The gateway serves India only: a company elsewhere cannot send SMS (`sms_country_unsupported`) and `sms_status` says no (DL-974).
 - A message whose gateway answer never arrives is marked failed (`no_answer`) after 15 minutes and its credits come back (`app.sms_sweep_stuck`, every 10 minutes, DL-975).
 - The prepaid balance (step 5) is a new bucket of the Phase 2 `wallet_entries`, not a new table (DL-905). Step 5 adds the bucket value in its own migration.
+- Points written by a later step (referral points, late compensation, membership extras) are batches or movements with NO payment attached: never put a `payment_id` on your own point entries. A point entry that names a payment must be the Loyalty Points line's own spend or give-back, and the check at commit refuses anything else (`point_entries_line`, DL-1031).
 - The urgent surcharge amount lives on `compensation_settings` per workspace (DL-906).
 - Settings screens: PR 48 (settings redesign) had not landed when this was written. The Owner's SMS page is at Settings, SMS credits (`/settings/sms`) in the current menu; move it when PR 48 lands.
 - PR 51 (payment timing) redefines `public.money_action` and the built-in payment modes. Steps 3 to 7 change the money door too: rebase on it first.

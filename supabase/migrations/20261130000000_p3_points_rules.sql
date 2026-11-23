@@ -27,6 +27,14 @@ alter table public.point_entries add constraint point_entries_batch_check
 alter table public.point_entries add constraint point_entries_refund_payment_check
   check (entry_kind <> 'refund' or payment_id is not null);
 
+-- An earn batch keeps the sale it was earned on (the job's invoice less its points share), so a
+-- later cut of the invoice or a Pay Later write-off takes back points at the batch's own rate
+-- (review B4 and S6, DL-1035 and DL-1033). Null on batches written before this column existed.
+alter table public.point_entries add column earn_base_amount numeric(14, 2)
+  check (earn_base_amount is null or (entry_kind = 'earn' and earn_base_amount > 0));
+comment on column public.point_entries.earn_base_amount is
+  'Earn batches only: the sale the points were earned on (invoice less the share paid with points).';
+
 -- One earn batch per job, whatever runs twice.
 create unique index point_entries_earn_once_uq on public.point_entries (tenant_id, job_id) where entry_kind = 'earn';
 
@@ -390,11 +398,39 @@ $$;
 -- 5. Earning at Completed (section 4.2; DL-928)
 -- ===========================================================================
 
+-- The sale a job earns on: its invoice amount, less the share of its bill paid with points.
+-- p_add is added to both the job's invoice and the bill's (the sale just before a correction row).
+create or replace function app.points_earn_base(p_job public.jobs, p_add numeric default 0) returns numeric
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+  v_bill     uuid := coalesce(p_job.trip_id, p_job.id);
+  v_inv      numeric;
+  v_bill_inv numeric;
+  v_pts_paid numeric;
+begin
+  v_inv := coalesce(app.money_job_invoice_amount(p_job.tenant_id, p_job.id), 0) + p_add;
+  if v_inv <= 0 then
+    return 0;
+  end if;
+  select coalesce(sum(r.amount), 0) + p_add into v_bill_inv
+  from public.invoice_rows r
+  join public.jobs j on j.tenant_id = r.tenant_id and j.id = r.job_id
+  where r.tenant_id = p_job.tenant_id and r.bill_id = v_bill and j.cancelled_at is null;
+  select coalesce(sum(p.signed_amount), 0) into v_pts_paid
+  from public.payments p
+  join public.payment_modes m on m.tenant_id = p.tenant_id and m.id = p.payment_mode_id
+  where p.tenant_id = p_job.tenant_id and p.bill_id = v_bill and m.base_key = 'loyalty_points';
+  return greatest(v_inv - case when v_bill_inv > 0 then least(v_pts_paid, v_bill_inv) * v_inv / v_bill_inv else 0 end, 0);
+end;
+$$;
+
 -- When a job is first Completed, the customer earns the company's percentage of the job's recorded
--- sale (its invoice amount, less the share of the bill paid with points), rounded to 2 decimals,
--- as one batch that expires after the company's months (or never). Nothing when loyalty is off,
--- the job's workspace is switched off for earning, the job's number is still pending, or the bill
--- went on Pay Later and Pay Later jobs do not earn.
+-- sale (app.points_earn_base), rounded to 2 decimals, as one batch that expires after the
+-- company's months (or never). The batch keeps the sale it was earned on. Nothing when loyalty is
+-- off, the job's workspace is switched off for earning, the job's number is still pending, or the
+-- bill went on Pay Later and Pay Later jobs do not earn.
 create or replace function app.points_earn_for_job(p_job public.jobs) returns void
 language plpgsql security definer
 set search_path = ''
@@ -402,9 +438,6 @@ as $$
 declare
   v_set     public.loyalty_settings;
   v_bill    uuid := coalesce(p_job.trip_id, p_job.id);
-  v_inv     numeric;
-  v_bill_inv numeric;
-  v_pts_paid numeric;
   v_base    numeric;
   v_points  numeric;
   v_date    date;
@@ -421,31 +454,19 @@ begin
                    and m.base_key = 'pay_later') then
     return;
   end if;
-  v_inv := coalesce(app.money_job_invoice_amount(p_job.tenant_id, p_job.id), 0);
-  if v_inv <= 0 then
-    return;
-  end if;
-  select coalesce(sum(r.amount), 0) into v_bill_inv
-  from public.invoice_rows r
-  join public.jobs j on j.tenant_id = r.tenant_id and j.id = r.job_id
-  where r.tenant_id = p_job.tenant_id and r.bill_id = v_bill and j.cancelled_at is null;
-  select coalesce(sum(p.signed_amount), 0) into v_pts_paid
-  from public.payments p
-  join public.payment_modes m on m.tenant_id = p.tenant_id and m.id = p.payment_mode_id
-  where p.tenant_id = p_job.tenant_id and p.bill_id = v_bill and m.base_key = 'loyalty_points';
-  v_base := v_inv - case when v_bill_inv > 0 then least(v_pts_paid, v_bill_inv) * v_inv / v_bill_inv else 0 end;
-  v_points := round(greatest(v_base, 0) * v_set.earn_percent / 100, 2);
+  v_base := round(app.points_earn_base(p_job), 2);
+  v_points := round(v_base * v_set.earn_percent / 100, 2);
   if v_points <= 0 then
     return;
   end if;
   perform app.points_lock(p_job.tenant_id, p_job.customer_id);
   v_date := app.money_open_date(p_job.tenant_id, p_job.branch_id);
   insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, expires_on, job_id,
-                                    business_date, request_key, created_by)
+                                    business_date, request_key, created_by, earn_base_amount)
   values (p_job.tenant_id, p_job.branch_id, p_job.customer_id, 'earn', v_points,
           case when v_set.expiry_months is not null
                then (v_date + make_interval(months => v_set.expiry_months))::date end,
-          p_job.id, v_date, md5('earn:' || p_job.id::text)::uuid, app.points_actor(p_job.tenant_id))
+          p_job.id, v_date, md5('earn:' || p_job.id::text)::uuid, app.points_actor(p_job.tenant_id), v_base)
   on conflict do nothing;
 end;
 $$;
@@ -565,6 +586,45 @@ create trigger jobs_points_cancel after update of cancelled_at on public.jobs
   for each row when (old.cancelled_at is null and new.cancelled_at is not null)
   execute function app.tg_jobs_points_cancel();
 
+-- Earned points follow a cut of the invoice made after Completed (review B4, DL-1035): the job's
+-- earn batch loses its points in proportion to the sale cut, at the batch's own rate, so refunding
+-- the cut never leaves the customer with points for money they got back. Points already spent
+-- leave the batch below zero (a debt, DL-1032). A later increase earns nothing more.
+create or replace function app.points_earned_follow_cut(p_job public.jobs, p_row_id uuid, p_cut numeric) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_batch  public.point_entries;
+  v_before numeric;
+  v_after  numeric;
+  v_rate_base numeric;
+  v_pts    numeric;
+begin
+  if p_job.completed_at is null or p_job.cancelled_at is not null or p_cut <= 0 then
+    return;
+  end if;
+  select * into v_batch from public.point_entries e
+  where e.tenant_id = p_job.tenant_id and e.job_id = p_job.id and e.entry_kind = 'earn';
+  if v_batch.id is null then
+    return;
+  end if;
+  perform app.points_lock(p_job.tenant_id, p_job.customer_id);
+  v_before := app.points_earn_base(p_job, p_cut);
+  v_after := app.points_earn_base(p_job);
+  v_rate_base := coalesce(v_batch.earn_base_amount, v_before);
+  if v_before <= v_after or v_rate_base <= 0 then
+    return;
+  end if;
+  v_pts := round(v_batch.points * (v_before - v_after) / v_rate_base, 2);
+  if v_pts <= 0 then
+    return;
+  end if;
+  perform app.points_reverse_batch(p_job.tenant_id, v_batch.id, v_pts, p_job.id, 'Invoice cut: earned points taken back',
+                                   md5('invoice-earn:' || p_row_id::text)::uuid);
+end;
+$$;
+
 create or replace function app.tg_invoice_rows_points() returns trigger
 language plpgsql security definer
 set search_path = ''
@@ -574,6 +634,7 @@ declare
 begin
   select * into v_job from public.jobs j where j.tenant_id = new.tenant_id and j.id = new.job_id;
   perform app.points_give_back_over(v_job, 'Invoice corrected: points given back', 'invoice:' || new.id::text);
+  perform app.points_earned_follow_cut(v_job, new.id, -new.amount);
   return null;
 end;
 $$;
@@ -636,10 +697,11 @@ create trigger payments_points_refund before insert on public.payments
 -- 7. A Pay Later write-off reverses the points earned on Pay Later (DL-933)
 -- ===========================================================================
 
--- Points come back at the rate each batch was earned (review S2, DL-1033): a batch earned E points
--- on a bill whose Pay Later charge was C; writing off money M of it takes back E x M / C. The
--- written-off money is matched to the customer's Pay Later bills newest first, each up to what of
--- its charge was not already written off (earlier reversals of that batch).
+-- Points come back at the rate each batch was earned (review S2 and S6, DL-1033): a batch earned
+-- E points on a sale of S (its earn base); writing off money M of its bill's Pay Later charge takes
+-- back E x M / S. A bill paid half in cash and half on Pay Later loses only the Pay Later half's
+-- points. The written-off money is matched to the customer's Pay Later bills newest first, each up
+-- to what of its charge is not already covered by earlier reversals of that batch.
 create or replace function app.tg_wallet_entries_points_write_off() returns trigger
 language plpgsql security definer
 set search_path = ''
@@ -647,13 +709,16 @@ as $$
 declare
   v_money numeric := new.amount;
   v_batch record;
+  v_job   public.jobs;
+  v_base  numeric;
+  v_open  numeric;
   v_cover numeric;
   v_pts   numeric;
   v_n     integer := 0;
 begin
   perform app.points_lock(new.tenant_id, new.customer_id);
   for v_batch in
-    select b.batch_id, b.points, b.points - b.taken_back as standing, e.job_id,
+    select b.batch_id, b.points, b.points - b.taken_back as standing, e.job_id, e.earn_base_amount,
            coalesce((select sum(r.points) from public.point_entries r
                      where r.tenant_id = new.tenant_id and r.batch_id = b.batch_id and r.entry_kind = 'reverse'), 0) as reversed,
            (select sum(w.amount) from public.wallet_entries w
@@ -673,9 +738,17 @@ begin
   loop
     exit when v_money <= 0;
     continue when v_batch.charged is null or v_batch.charged <= 0 or v_batch.reversed >= v_batch.points;
-    v_cover := least(v_money, v_batch.charged * (v_batch.points - v_batch.reversed) / v_batch.points);
+    v_base := v_batch.earn_base_amount;
+    if v_base is null then
+      select * into v_job from public.jobs j where j.tenant_id = new.tenant_id and j.id = v_batch.job_id;
+      v_base := app.points_earn_base(v_job);
+    end if;
+    continue when v_base is null or v_base <= 0;
+    v_open := greatest(v_batch.charged - v_batch.reversed * v_base / v_batch.points, 0);
+    v_cover := least(v_money, v_open);
+    continue when v_cover <= 0;
     v_money := v_money - v_cover;
-    v_pts := least(round(v_batch.points * v_cover / v_batch.charged, 2), v_batch.standing);
+    v_pts := least(round(v_batch.points * v_cover / v_base, 2), v_batch.standing);
     continue when v_pts <= 0;
     v_n := v_n + 1;
     perform app.points_reverse_batch(new.tenant_id, v_batch.batch_id, v_pts, v_batch.job_id, 'Pay Later written off',
@@ -749,6 +822,7 @@ revoke execute on function
   app.tg_point_entries_line(), app.points_give_back_over(public.jobs, text, text), app.tg_invoice_rows_points(), app.tg_delivery_fees_points(),
   app.tg_payments_points_refund(),
   app.points_give_back(public.payments, numeric, text, uuid), app.points_line_left(public.payments),
+  app.points_earn_base(public.jobs, numeric), app.points_earned_follow_cut(public.jobs, uuid, numeric),
   app.points_earn_for_job(public.jobs), app.tg_jobs_points_earn(),
   app.points_reverse_batch(uuid, uuid, numeric, uuid, text, uuid), app.points_on_cancel(public.jobs),
   app.tg_jobs_points_cancel(), app.tg_wallet_entries_points_write_off(), app.run_points_expiry()

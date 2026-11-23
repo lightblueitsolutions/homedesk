@@ -559,6 +559,46 @@ select is(pg_temp.pt(:a_manager, 'give_back', jsonb_build_object('payment_id',
 select is((select expires_on from public.point_entries where job_id = pg_temp.job('LS-970124') and entry_kind = 'refund'),
   current_date + 1, 'the given-back points keep the expiry of the batch they came from (DL-930)');
 
+-- B4: earned points follow a cut of the invoice made after Completed (DL-1035), probe D of the re-review.
+create temp table rv2 as
+  with a as (insert into public.customers (tenant_id, mobile, name, source)
+             values (:tenant_a, '9811100064', 'Review Customer Four', 'phone') returning id),
+       b as (insert into public.customers (tenant_id, mobile, name, source)
+             values (:tenant_a, '9811100065', 'Review Customer Five', 'phone') returning id)
+  select a.id as c4, b.id as c5 from a, b;
+select pg_temp.new_job('LS-970130', (select c4 from rv2), '100000');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-970130', 'final', 'upi', '100000')), 'ok', '100,000 paid by UPI');
+select pg_temp.done(pg_temp.job('LS-970130'));
+select is((select row(points, earn_base_amount) from public.point_entries where job_id = pg_temp.job('LS-970130') and entry_kind = 'earn'),
+  row(1000.00::numeric(14,2), 100000.00::numeric(14,2)), 'Completed earns 1,000 points and keeps the sale they were earned on');
+select is(pg_temp.m(:a_manager, 'correct_invoice_row', jsonb_build_object(
+  'row_id', (select id from public.invoice_rows where job_id = pg_temp.job('LS-970130') and row_kind = 'invoice'),
+  'direction', 'minus', 'amount', '99900', 'reason', 'Wrong price', 'request_key', pg_temp.k())), 'ok',
+  'after Completed, the manager cuts the invoice by 99,900');
+select is((select sum(points) from public.point_entries where job_id = pg_temp.job('LS-970130') and entry_kind = 'reverse'),
+  999.00::numeric, 'review B4: 999 of the earned points are taken back with the cut');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-970130', 'refund', 'upi', '99900', '{"reason": "Price fixed"}')),
+  'ok', 'the 99,900 is refunded');
+select is(pg_temp.balance((select c4 from rv2)), 1.00::numeric, 'review B4: the customer keeps only 1 point (on the 100 that stood)');
+select is(pg_temp.m(:a_manager, 'correct_invoice_row', jsonb_build_object(
+  'row_id', (select id from public.invoice_rows where job_id = pg_temp.job('LS-970130') and row_kind = 'invoice'),
+  'direction', 'plus', 'amount', '500', 'reason', 'Extra part', 'request_key', pg_temp.k())), 'ok',
+  'a later increase of the invoice');
+select is(pg_temp.balance((select c4 from rv2)), 1.00::numeric, 'earns nothing more (DL-1035)');
+
+-- S6: a write-off on a bill paid half in cash and half on Pay Later takes back only the Pay Later half's points.
+select pg_temp.new_job('LS-970131', (select c5 from rv2), '2000');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-970131', 'final', 'cash', '1000')), 'ok', '1,000 in cash');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-970131', 'final', 'pay_later', '1000')), 'ok', '1,000 on Pay Later');
+select pg_temp.done(pg_temp.job('LS-970131'));
+select is((select points from public.point_entries where job_id = pg_temp.job('LS-970131') and entry_kind = 'earn'),
+  20.00::numeric(14,2), 'the bill of 2,000 earns 20 points');
+select is(pg_temp.pl(:a_owner, 'write_off', jsonb_build_object('customer_id', (select c5 from rv2), 'amount', '1000',
+  'reason', 'Bad debt', 'request_key', pg_temp.k())), 'ok', 'the Owner writes off the 1,000 on Pay Later');
+select is((select sum(points) from public.point_entries where job_id = pg_temp.job('LS-970131') and entry_kind = 'reverse'),
+  10.00::numeric, 'review S6: 10 points are taken back, not all 20');
+select is(pg_temp.balance((select c5 from rv2)), 10.00::numeric, 'review S6: the 10 earned on the cash half stay');
+
 -- ======================================================================== reads (DL-937)
 select is((pg_temp.read_as(:a_reception, format('select public.points_customer(%L)', :cust3)) ->> 'balance')::numeric, 60.00::numeric,
   'the desk reads a customer''s points');
