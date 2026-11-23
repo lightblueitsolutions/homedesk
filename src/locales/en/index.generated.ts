@@ -3,6 +3,7 @@ import access from "./access.json";
 import branchHours from "./branchHours.json";
 import core from "./core.json";
 import customers from "./customers.json";
+import delayAlerts from "./delayAlerts.json";
 import earnings from "./earnings.json";
 import field from "./field.json";
 import insights from "./insights.json";
@@ -16,4 +17,4 @@ import settings from "./settings.json";
 import shell from "./shell.json";
 import today from "./today.json";
 
-export const en = { "access": access, "branchHours": branchHours, "core": core, "customers": customers, "earnings": earnings, "field": field, "insights": insights, "jobs": jobs, "leads": leads, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "today": today } as const;
+export const en = { "access": access, "branchHours": branchHours, "core": core, "customers": customers, "delayAlerts": delayAlerts, "earnings": earnings, "field": field, "insights": insights, "jobs": jobs, "leads": leads, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "today": today } as const;

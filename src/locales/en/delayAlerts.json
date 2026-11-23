@@ -1,0 +1,27 @@
+{
+  "nav": "Delay alerts",
+  "title": "Delay alerts",
+  "hint": "When a home service waits too long, HomeDesk alerts the people you choose, once. Minutes count only the branch's opening hours, so nights, closed days and holidays are not counted.",
+  "none": "No workspaces yet.",
+  "inactive": "switched off",
+  "dispatchWithin": "Send out within (minutes)",
+  "dispatchHint": "{min} to {max}. Counted from the time the order is ready, or the start of the requested day.",
+  "completeWithin": "Finish within (minutes)",
+  "completeHint": "{min} to {max}. Counted from the time it is sent out.",
+  "who": "Who gets the alert",
+  "recipients": {
+    "assigned": "Assigned staff and driver",
+    "managers": "Branch managers",
+    "receptionists": "Receptionists of the branch"
+  },
+  "save": "Save",
+  "saved": "Saved.",
+  "errors": {
+    "not_signed_in": "Please sign in again.",
+    "not_allowed": "You do not have permission to change delay alerts.",
+    "dispatch_invalid": "Send out within must be a whole number from 5 to 1,440 minutes.",
+    "complete_invalid": "Finish within must be a whole number from 5 to 2,880 minutes.",
+    "value_invalid": "Something in the form is not valid. Reload the page and try again.",
+    "failed": "Could not save. Please try again."
+  }
+}
