@@ -10,6 +10,9 @@ import {
   type TenantSettingsValues,
 } from "@/modules/access/ui/TenantSettingsForm";
 import { StaffAccessActions } from "@/modules/access/ui/StaffAccessActions";
+import { loadCredits } from "@/modules/sms/server/data";
+import { correctCredits, topUpCredits } from "@/modules/sms/server/platform-actions";
+import { CreditsPanel } from "@/modules/sms/ui/CreditsPanel";
 
 export const metadata: Metadata = {
   title: `${t("platform.tenants.title")} · ${t("shell.product.name")}`,
@@ -38,7 +41,7 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
   if (!isUuid(tenantId)) notFound();
   const supabase = await userClient();
 
-  const [tenant, settings, orgIds, staff, roles, overview] = await Promise.all([
+  const [tenant, settings, orgIds, staff, roles, overview, smsCredits] = await Promise.all([
     supabase
       .from("tenants")
       .select("id, display_name, legal_name")
@@ -59,6 +62,7 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
       .order("full_name"),
     supabase.from("roles").select("id, name").eq("tenant_id", tenantId),
     supabase.rpc("access_sign_in_overview", { p_tenant_id: tenantId }),
+    loadCredits(supabase, tenantId),
   ]);
   if (!tenant.data || !settings.data) notFound();
 
@@ -103,6 +107,19 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
           {t("platform.tenant.settingsTitle")}
         </h2>
         <TenantSettingsForm tenantId={tenantId} initial={values} />
+      </section>
+
+      <section aria-labelledby="sms-h">
+        <h2 id="sms-h" className="platform-h2">
+          {t("sms.platform.section")}
+        </h2>
+        <CreditsPanel
+          tenantId={tenantId}
+          initial={smsCredits}
+          timeZone={tz}
+          topUp={topUpCredits}
+          correct={correctCredits}
+        />
       </section>
 
       <section aria-labelledby="staff-h">

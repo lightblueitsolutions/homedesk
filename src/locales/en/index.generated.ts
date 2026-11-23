@@ -16,6 +16,7 @@ import paymentModes from "./paymentModes.json";
 import platform from "./platform.json";
 import settings from "./settings.json";
 import shell from "./shell.json";
+import sms from "./sms.json";
 import today from "./today.json";
 
-export const en = { "access": access, "branchHours": branchHours, "core": core, "customers": customers, "delayAlerts": delayAlerts, "driverPay": driverPay, "earnings": earnings, "field": field, "insights": insights, "jobs": jobs, "leads": leads, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "today": today } as const;
+export const en = { "access": access, "branchHours": branchHours, "core": core, "customers": customers, "delayAlerts": delayAlerts, "driverPay": driverPay, "earnings": earnings, "field": field, "insights": insights, "jobs": jobs, "leads": leads, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "sms": sms, "today": today } as const;
