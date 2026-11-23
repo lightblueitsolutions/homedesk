@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { t } from "@/core/i18n";
+import { requireStaff } from "@/core/auth/access";
+import { userClient } from "@/core/auth/supabase";
+import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
+import { isUuid } from "@/modules/leads/model";
+import { loadFollowUpItem } from "@/modules/leads/server/data";
+import { entryFormProps } from "@/modules/leads/server/entry";
+import "@/modules/leads/components/leads.css";
+import { listPeople } from "../../../jobs/actions";
+import { convertItem } from "../../../leads/actions";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: `${t("leads.convert.title")} · ${t("shell.product.name")}`,
+};
+
+/** "Interested — convert now" on a follow-up call: First entry for the same customer. */
+export default async function ConvertItemPage({ params }: { params: Promise<{ id: string }> }) {
+  const me = await requireStaff("jobs.create_first_entry");
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const item = await loadFollowUpItem(await userClient(), id);
+  if (!item) notFound();
+  if (!item.can_call)
+    return (
+      <p className="app-empty">
+        {t("leads.convert.itemClosed")}{" "}
+        <Link href={`/follow-ups/${item.id}`}>{t("leads.convert.back")}</Link>
+      </p>
+    );
+  const props = await entryFormProps(me);
+  if (!props) return <p className="app-empty">{t("leads.convert.noWorkspaces")}</p>;
+  return (
+    <>
+      <p className="leads-notice leads-notice--top" role="status">
+        {t("leads.convert.itemNotice", { name: item.name ?? "" })}
+      </p>
+      <FirstEntryForm
+        {...props}
+        initialWorkspaceId={
+          props.workspaces.some((w) => w.id === item.workspace_id) ? item.workspace_id : null
+        }
+        initialMobile={item.mobile ?? ""}
+        initialName={item.name ?? ""}
+        submit={convertItem.bind(null, item.id)}
+        listPeople={listPeople}
+      />
+    </>
+  );
+}
