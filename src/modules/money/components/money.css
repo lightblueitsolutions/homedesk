@@ -91,7 +91,6 @@
 .money-line__value {
   font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
-  font-variant-numeric: tabular-nums;
 }
 .money-line--strong {
   font-weight: 700;
@@ -129,7 +128,6 @@
 .money-amount {
   margin-left: auto;
   font-family: var(--font-figures);
-  font-variant-numeric: tabular-nums;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   white-space: nowrap;

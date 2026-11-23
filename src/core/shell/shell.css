@@ -87,7 +87,6 @@
   gap: var(--space-3);
   font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .app-clock__date {

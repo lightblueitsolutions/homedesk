@@ -140,7 +140,6 @@
 .hd-stat__value {
   font-family: var(--font-figures); font-variant-numeric: tabular-nums;
   font-size: 28px; line-height: 32px; font-weight: 600;
-  font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 .hd-stat__unit { font-size: 13px; line-height: 18px; color: var(--ink-muted); }

@@ -225,7 +225,6 @@
 .jobs-timer__value {
   font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
-  font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 .jobs-timer--big .jobs-timer__value {
