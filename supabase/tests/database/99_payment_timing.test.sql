@@ -363,5 +363,20 @@ select is((select count(*) from public.job_payment_choices where job_id = pg_tem
 select is(pg_temp.m(:a_reception, 'set_payment_choice', jsonb_build_object('job_ids', '[]'::jsonb, 'is_advance', true)),
   'value_invalid', 'an empty list is refused');
 
+-- ======================================================================== re-review B3
+-- Advance before the invoice: 600 taken, no invoice yet, so the window shows a balance of -600.
+select pg_temp.new_job('LS-990015', :ws_ls);
+select is(pg_temp.m(:a_reception, 'record_payment', jsonb_build_object('job_id', pg_temp.job('LS-990015'), 'kind', 'advance',
+  'payment_mode_id', pg_temp.mode('upi'), 'amount', '600', 'request_key', gen_random_uuid())), 'ok',
+  'an advance of 600 is taken before any invoice');
+select is(pg_temp.info(:a_manager, 'LS-990015') ->> 'balance_due', '-600.00', 'the window opens with a balance of -600');
+select is(pg_temp.m(:a_manager, 'complete_and_collect', pg_temp.collect('LS-990015', gen_random_uuid()::text,
+  '{"invoice_number": "INV-9915", "invoice_amount": "1000"}',
+  jsonb_build_array(jsonb_build_object('payment_mode_id', pg_temp.mode('cash'), 'amount', '400')))),
+  'ok', 'invoice 1,000 and 400 cash with the window''s -600 complete the job');
+select is((select s.tag::text from public.jobs j join public.workspace_stages s on s.id = j.stage_id
+           where j.job_number = 'LS-990015'), 'completed'::text, 'the job is completed');
+select is(pg_temp.due('LS-990015'), 0::numeric, 'nothing is left to collect');
+
 select * from finish();
 rollback;

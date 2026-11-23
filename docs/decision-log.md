@@ -1435,7 +1435,7 @@ Tier: C · Affects: first entry, money · Supersedes: none
 ## DL-861 · 23 Nov 2026
 
 Question: What happens when a "Collect payment and complete" window was opened before someone else entered the invoice or took money on the same order (review B1 of PR 51)?
-Decision: The window sends the balance it showed. The database refuses the save with "The amount to collect has changed" when the live balance differs, and refuses the invoice part with "Someone has already entered the invoice" when the order already has one. Nothing is saved in either case; the person opens the window again and sees the right amount.
+Decision: The window sends the balance it showed. The database refuses the save with "The amount to collect has changed" when the live balance differs, and refuses the invoice part with "Someone has already entered the invoice" when the order already has one. Nothing is saved in either case; the person opens the window again and sees the right amount. The amount shown may be below zero, when an advance was taken before the invoice (re-review B3).
 Decided by: Builder (from the independent review)
 Tier: C · Affects: money, completion · Supersedes: none
 

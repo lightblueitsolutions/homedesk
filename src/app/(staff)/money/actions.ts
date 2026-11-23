@@ -533,9 +533,10 @@ export async function completeAndCollect(input: unknown): Promise<MoneyResult<un
   const a = asRecord(input);
   if (!a || !isUuid(a.jobId) || !isUuid(a.requestKey)) return invalid();
   // The balance the window showed; the database refuses the save if it has changed (review B1).
+  // It is below zero when an advance was taken before the invoice (re-review B3).
   const expected =
     typeof a.expectedBalance === "number" ? String(a.expectedBalance) : a.expectedBalance;
-  if (typeof expected !== "string" || !/^\d{1,12}(\.\d{1,2})?$/.test(expected)) return invalid();
+  if (typeof expected !== "string" || !/^-?\d{1,12}(\.\d{1,2})?$/.test(expected)) return invalid();
   const invoiceNumber = optText(a.invoiceNumber, 60);
   const proofNote = optText(a.proofNote, 1000);
   if (invoiceNumber === undefined || proofNote === undefined) return invalid();
