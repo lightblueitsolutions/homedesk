@@ -15,6 +15,20 @@ import { Errors } from "./Errors";
 import { Field } from "./Field";
 import "./admin.css";
 
+/**
+ * A permission's label: from access.json, or from the owning module's own language file
+ * (`<module>.permissions.<rest of key>`), so a module adding permissions keeps its labels with it.
+ */
+export function permissionLabel(key: string): string {
+  const own = `access.permissions.${key}`;
+  const fromAccess = t(own);
+  if (fromAccess !== own) return fromAccess;
+  const [module, ...rest] = key.split(".");
+  const theirs = `${module}.permissions.${rest.join(".")}`;
+  const fromModule = t(theirs);
+  return fromModule !== theirs ? fromModule : key;
+}
+
 /** "Copy" on a role: asks for the new role's name, then opens the new role's editor. */
 export function CopyRoleButton({
   sourceRoleId,
@@ -173,7 +187,7 @@ export function RoleEditor({
             {g.keys.map((key) => {
               const scopes = permissionScopes(key);
               const current = perms[key] ?? null;
-              const label = t(`access.permissions.${key}`);
+              const label = permissionLabel(key);
               return (
                 <div key={key} className="adm-perm">
                   <Toggle

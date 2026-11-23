@@ -5,7 +5,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(83);
+select plan(91);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 \set ws_ls '''d1a00000-0000-4000-8000-000000000002'''
@@ -371,6 +371,35 @@ reset role;
 select pg_temp.login_as(:a_reception);
 set local role authenticated;
 select is((select count(*)::int from public.activity_log), 0, 'a receptionist sees no activity log');
+reset role;
+
+-- ---------------------------------------------------------------- screen reads (8)
+select pg_temp.login_as(:a_owner);
+set local role authenticated;
+select is((select count(*)::int from public.admin_roles_overview() o
+           join public.roles r on r.id = o.id where r.tenant_id <> :tenant_a), 0,
+  'the role list shows only the caller''s company roles');
+select ok((select o.is_assignable from public.admin_roles_overview() o where o.base_key = 'owner' and o.is_built_in),
+  'the Owner may give the Owner role');
+select ok((select count(*) from public.activity_log_page()) > 0, 'the activity page reads as the Owner');
+select is((select count(*)::int from public.activity_log_page() p where p.tenant_id <> :tenant_a), 0,
+  'the activity page never shows another company''s rows');
+select is((select count(*)::int from public.activity_log_page(p_limit => 1)), 1, 'the page size is respected');
+select is((select count(*)::int
+           from (select created_at, id from public.activity_log_page(p_limit => 1)) x,
+                public.activity_log_page(p_before => x.created_at, p_before_id => x.id) p
+           where p.id = x.id), 0,
+  'the next page starts below the last row shown');
+reset role;
+select pg_temp.login_as(:a_manager);
+set local role authenticated;
+select ok(not (select o.is_assignable from public.admin_roles_overview() o where o.base_key = 'owner' and o.is_built_in),
+  'a branch manager is not offered the Owner role');
+reset role;
+select pg_temp.login_as(:a_reception);
+set local role authenticated;
+select is((select count(*)::int from public.admin_roles_overview()), 0,
+  'a receptionist without Manage staff gets no role list');
 reset role;
 
 select * from finish();
