@@ -17,6 +17,9 @@ const PUBLIC = [
   /^\/api\/auth\/link$/,
   // The scheduled file-removal job: no one is signed in; the route checks CRON_SECRET itself.
   /^\/api\/cron\/file-removals$/,
+  // The customer's tracking page and its refresh (field module): a random code, no sign-in.
+  /^\/t\/[A-Za-z0-9_-]{22,64}$/,
+  /^\/api\/track\/[A-Za-z0-9_-]{22,64}$/,
   // Messaging (T10): the customer's rating page and its submit (a random code, no sign-in), the
   // scheduled push run (checks CRON_SECRET itself), and the page script that shows pushes.
   /^\/r\/[A-Za-z0-9_-]{20,64}$/,

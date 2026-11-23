@@ -327,6 +327,19 @@ insert into public.trips (tenant_id, branch_id) values (:tenant_b, :b_branch);
 -- the customers separation insert probe.
 insert into public.customers (tenant_id, mobile, name, source) values (:tenant_b, '9922200009', 'Test Customer B2', 'phone');
 
+-- Field module (step 7): one latest location point, one tracking link and one map-usage row per
+-- tenant, written as the database owner (users have no write rights on these tables), so the
+-- separation checks have rows to probe in both tenants. The link codes are test-only.
+insert into public.location_points (tenant_id, job_id, branch_id, staff_id, latitude, longitude, accuracy_m, recorded_at)
+select j.tenant_id, j.id, j.branch_id, a.staff_id, 9.950000, 76.270000, 15, now() - interval '1 hour'
+from public.jobs j join public.job_assignments a on a.tenant_id = j.tenant_id and a.job_id = j.id and a.assignment_role = 'assigned'
+where j.job_number in ('LS-000001', 'TD-000001') and a.removed_at is null;
+insert into public.tracking_links (tenant_id, job_id, branch_id, token_hash, revoked_at)
+select j.tenant_id, j.id, j.branch_id, extensions.digest('fixture-link-' || j.job_number, 'sha256'), now()
+from public.jobs j where j.job_number in ('LS-000001', 'TD-000001');
+insert into public.map_usage (tenant_id, used_on, kind, loads) values
+  (:tenant_a, current_date - 1, 'tracking_page', 3),
+  (:tenant_b, current_date - 1, 'tracking_page', 2);
 -- Messaging module (T10): one opened message, one used rating link with its rating, a second open
 -- link, and one named rating viewer in each tenant, written directly by the test runner (normally
 -- only the server-only functions write these).

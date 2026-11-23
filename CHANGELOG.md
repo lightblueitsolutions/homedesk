@@ -11,6 +11,12 @@ Added
 - Settings, Messages and ratings: rating requests on or off, when the Google prompt shows, who sees ratings, and each branch's Google review link. A Ratings list for the people allowed to see them.
 - Database checks: 87 messaging tests, including two-company separation of every new table.
 
+## Release work (23 Nov 2026)
+
+- Merged to main: core, login, settings, payment modes, customers and jobs, each after its independent review, with its Tier C cards recorded as approved by Ibrahim's chat order of 23 Nov 2026.
+- The hosted sandbox has every migration up to jobs and the Demo Healthcare demo rows (docs/hosted-sandbox.md). DEMO signs in there.
+- Still to do by a person or with a paid plan: docs/pre-pilot-checklist.md.
+
 ## P1-M3 Jobs (in progress)
 
 Added
@@ -20,6 +26,10 @@ Added
 - Daily auto-cancel of unconfirmed pending leads at the company's own time (default 3 AM), typed in any format.
 - Every job change records the visitor's real internet address in the activity log (one server-only step, as in sign-in).
 - Database checks: 221 jobs tests, including two-company separation of every jobs table.
+- Field work on the phone: current and upcoming jobs, Start and Complete with proof, the route through open jobs, and location shared only while a job is in progress (one live order per person). Waiting for Tier C approval (TC-P1M3-08, TC-P1M3-09, TC-P1M3-10, TC-P1M3-11, TC-P1M3-12).
+- Dispatch panel on the job sheet: team, transport, vehicle and driver of the job's branch, with the vehicle clash checked by the database on every path.
+- Customer tracking page with a 12-hour link, "last seen" for an old point, and driver details only when the company shares them.
+- Location history switches: "Keep my location history" on My profile and the Owner's company switch under Settings; switching either off deletes the kept route at once. Every location row goes after 30 days.
 
 Fixed
 
