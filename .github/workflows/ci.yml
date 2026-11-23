@@ -35,8 +35,8 @@ jobs:
         run: |
           npm run lint -- --max-warnings 0
           npm run format:check
-      - name: G4 Unit tests
-        run: npm test
+      - name: G4 Unit tests (fails if none are found)
+        run: npm run test:guard
       - name: G10 Tick-box ban (code scan)
         run: npm run check:checkbox
       - name: G14 Language files
@@ -95,6 +95,8 @@ jobs:
       - name: Test sign-ins for every seeded person
         run: node scripts/provision-accounts.mjs --test-users
       - run: npm run build
+      - name: Browser tests are discovered (fails if none are found)
+        run: npm run test:e2e:guard
       - name: G6 G7 G9 G10 G11 G12 Browser and route tests (sign-in, separation, permissions, widths, accessibility, shell)
         run: npx playwright test --trace off
 
