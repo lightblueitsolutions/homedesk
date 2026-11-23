@@ -328,6 +328,8 @@ select is(pg_temp.page((select v from t where k = 'link2'), '198.18.9.9') ->> 's
 select is(pg_temp.page((select v from t where k = 'link2'), '198.18.9.10') ->> 'state', 'live', 'other addresses are not affected');
 
 -- ---------------------------------------------------------------- completion and the end of tracking
+-- Completion needs the money settled (money module, Phase 1 section 7.6).
+select pg_temp.money_settle(:a_field1, (select v from t where k = 'job1')::uuid);
 select alike(pg_temp.act(:a_field1, 'complete', jsonb_build_object('job_id', (select v from t where k = 'job1'), 'proof_note', 'Handed over at the door')),
   'ok %', 'the assigned person completes from the phone');
 select is((select proof_note from public.jobs where id = (select v from t where k = 'job1')::uuid), 'Handed over at the door',

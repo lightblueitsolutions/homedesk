@@ -1,0 +1,375 @@
+"use server";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { headers } from "next/headers";
+import { getAccess, type StaffAccess } from "@/core/auth/access";
+import { visitorIp } from "@/core/auth/request";
+import { currentSessionId } from "@/core/auth/sign-in";
+import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import {
+  errorKeysFrom,
+  isDay,
+  isUuid,
+  parseAmount,
+  type Attempt,
+  type CashOverview,
+  type ConfirmOutcome,
+  type DayClosePreview,
+  type DeskStatement,
+  type HolderDetail,
+  type JobPanel,
+  type MoneyResult,
+  type MyCash,
+  type ReceiveList,
+  type StartedHandover,
+} from "@/modules/money/model";
+
+// Server actions for the money screens. Same design as the jobs actions (PR 5's one-call pattern):
+// each checks who is signed in and the shape of what the screen sent, then every change goes
+// through ONE server-only database call (money_action) that acts as the person's live session and
+// records the visitor address verified from the hosting platform's own headers. The database checks
+// every permission and money rule again; its refusals come back as language keys. Reads run as the
+// signed-in person and the database decides what they may see.
+
+type Ctx = { me: StaffAccess; db: SupabaseClient; sessionId: string; ip: string | null };
+
+async function ctx(): Promise<Ctx | null> {
+  const me = await getAccess();
+  if (!me || me.kind !== "staff") return null;
+  const sessionId = await currentSessionId();
+  if (!sessionId) return null;
+  return { me, db: await userClient(), sessionId, ip: visitorIp(await headers()) };
+}
+
+const invalid = <T>(): MoneyResult<T> => ({ ok: false, errors: ["value_invalid"] });
+const badAmount = <T>(): MoneyResult<T> => ({ ok: false, errors: ["amount_invalid"] });
+const notSignedIn = <T>(): MoneyResult<T> => ({ ok: false, errors: ["not_signed_in"] });
+
+/** One money change through the server-only door, as the person, with their verified address. */
+async function call<T>(
+  c: Ctx,
+  action: string,
+  args: Record<string, unknown>,
+): Promise<MoneyResult<T>> {
+  const { data, error } = await serverKeyClient().rpc("money_action", {
+    p_session_id: c.sessionId,
+    p_ip: c.ip,
+    p_action: action,
+    p_args: args,
+  });
+  if (error) return { ok: false, errors: errorKeysFrom(error) };
+  return { ok: true, data: (data as { data: T }).data };
+}
+
+/** A read as the signed-in person: null when they may not see it. */
+async function read<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
+  const c = await ctx();
+  if (!c) return null;
+  const { data, error } = await c.db.rpc(fn, args);
+  return error ? null : ((data as T | null) ?? null);
+}
+
+const asRecord = (v: unknown): Record<string, unknown> | null =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+/** Optional short text: null when empty, undefined when it is not text or too long. */
+const optText = (v: unknown, max: number): string | null | undefined => {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "string" || v.length > max) return undefined;
+  return v.trim() === "" ? null : v.trim();
+};
+const amountOf = (v: unknown): string | null => (typeof v === "string" ? parseAmount(v) : null);
+
+// ---------------------------------------------------------------- reads
+
+export async function loadJobPanel(jobId: unknown): Promise<JobPanel | null> {
+  return isUuid(jobId) ? read<JobPanel>("money_job_panel", { p_job_id: jobId }) : null;
+}
+
+export async function loadMyCash(): Promise<MyCash | null> {
+  return read<MyCash>("money_my_cash", {});
+}
+
+export async function loadAttempt(attemptId: unknown): Promise<Attempt | null> {
+  return isUuid(attemptId) ? read<Attempt>("money_attempt", { p_attempt_id: attemptId }) : null;
+}
+
+export async function loadReceiveList(branchId: unknown): Promise<ReceiveList | null> {
+  return isUuid(branchId)
+    ? read<ReceiveList>("money_receive_list", { p_branch_id: branchId })
+    : null;
+}
+
+export async function loadHolderDetail(input: unknown): Promise<HolderDetail | null> {
+  const a = asRecord(input);
+  if (!a || !isUuid(a.branchId)) return null;
+  const staff = isUuid(a.staffId) ? a.staffId : null;
+  const driver = isUuid(a.driverId) ? a.driverId : null;
+  if (!staff === !driver) return null;
+  return read<HolderDetail>("money_holder_detail", {
+    p_branch_id: a.branchId,
+    p_staff_id: staff,
+    p_driver_id: driver,
+  });
+}
+
+export async function loadDeskStatement(input: unknown): Promise<DeskStatement | null> {
+  const a = asRecord(input);
+  if (!a || !isDay(a.day)) return null;
+  if (a.staffId !== null && a.staffId !== undefined && !isUuid(a.staffId)) return null;
+  return read<DeskStatement>("money_desk_statement", {
+    p_day: a.day,
+    p_staff_id: a.staffId ?? null,
+  });
+}
+
+export async function loadCashOverview(branchId: unknown): Promise<CashOverview | null> {
+  if (branchId !== null && branchId !== undefined && !isUuid(branchId)) return null;
+  return read<CashOverview>("money_cash_overview", { p_branch_id: branchId ?? null });
+}
+
+export async function loadDayClose(input: unknown): Promise<DayClosePreview | null> {
+  const a = asRecord(input);
+  if (!a || !isUuid(a.branchId)) return null;
+  if (a.day !== null && a.day !== undefined && !isDay(a.day)) return null;
+  return read<DayClosePreview>("money_day_close_preview", {
+    p_branch_id: a.branchId,
+    p_day: a.day ?? null,
+  });
+}
+
+// ---------------------------------------------------------------- the bill
+
+export async function addInvoiceRow(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.jobId) || !isUuid(a.requestKey)) return invalid();
+  const number = optText(a.invoiceNumber, 60);
+  const reason = optText(a.reason, 300);
+  if (number === undefined || reason === undefined) return invalid();
+  if (!number) return { ok: false, errors: ["invoice_number_required"] };
+  const amount = amountOf(a.amount);
+  if (!amount) return badAmount();
+  return call(c, "add_invoice_row", {
+    job_id: a.jobId,
+    invoice_number: number,
+    amount,
+    reason,
+    request_key: a.requestKey,
+  });
+}
+
+export async function correctInvoiceRow(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.rowId) || !isUuid(a.requestKey)) return invalid();
+  if (a.direction !== "plus" && a.direction !== "minus") return invalid();
+  const reason = optText(a.reason, 300);
+  if (reason === undefined) return invalid();
+  if (!reason) return { ok: false, errors: ["reason_required"] };
+  const amount = amountOf(a.amount);
+  if (!amount) return badAmount();
+  return call(c, "correct_invoice_row", {
+    row_id: a.rowId,
+    direction: a.direction,
+    amount,
+    reason,
+    request_key: a.requestKey,
+  });
+}
+
+export async function setInvoiceNumber(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.rowId)) return invalid();
+  const number = optText(a.invoiceNumber, 60);
+  const reason = optText(a.reason, 300);
+  if (number === undefined || reason === undefined) return invalid();
+  if (!number) return { ok: false, errors: ["invoice_number_required"] };
+  return call(c, "set_invoice_number", { row_id: a.rowId, invoice_number: number, reason });
+}
+
+export async function markNoInvoice(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.jobId) || !isUuid(a.requestKey)) return invalid();
+  const reason = optText(a.reason, 300);
+  if (reason === undefined) return invalid();
+  return call(c, "mark_no_invoice", { job_id: a.jobId, reason, request_key: a.requestKey });
+}
+
+export async function setDeliveryFee(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.jobId) || !isUuid(a.requestKey) || typeof a.isCustomerPaying !== "boolean")
+    return invalid();
+  const reason = optText(a.reason, 300);
+  if (reason === undefined) return invalid();
+  const amount = a.isCustomerPaying ? amountOf(a.amount) : null;
+  if (a.isCustomerPaying && !amount) return badAmount();
+  return call(c, "set_delivery_fee", {
+    job_id: a.jobId,
+    is_customer_paying: a.isCustomerPaying,
+    amount,
+    reason,
+    request_key: a.requestKey,
+  });
+}
+
+// ---------------------------------------------------------------- payments
+
+export async function recordPayment(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.jobId) || !isUuid(a.modeId) || !isUuid(a.requestKey)) return invalid();
+  if (a.kind !== "advance" && a.kind !== "final" && a.kind !== "refund") return invalid();
+  const reference = optText(a.reference, 80);
+  const reason = optText(a.reason, 300);
+  if (reference === undefined || reason === undefined) return invalid();
+  const amount = amountOf(a.amount);
+  if (!amount) return badAmount();
+  const staff = a.collectedByStaffId ?? null;
+  const driver = a.collectedByDriverId ?? null;
+  if ((staff !== null && !isUuid(staff)) || (driver !== null && !isUuid(driver))) return invalid();
+  return call(c, "record_payment", {
+    job_id: a.jobId,
+    kind: a.kind,
+    payment_mode_id: a.modeId,
+    amount,
+    reference,
+    reason,
+    collected_by_staff_id: staff,
+    collected_by_external_driver_id: driver,
+    request_key: a.requestKey,
+  });
+}
+
+export async function correctPayment(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.paymentId) || !isUuid(a.requestKey)) return invalid();
+  if (a.direction !== "plus" && a.direction !== "minus") return invalid();
+  if (a.modeId !== null && a.modeId !== undefined && !isUuid(a.modeId)) return invalid();
+  const reason = optText(a.reason, 300);
+  if (reason === undefined) return invalid();
+  if (!reason) return { ok: false, errors: ["reason_required"] };
+  const amount = amountOf(a.amount);
+  if (!amount) return badAmount();
+  return call(c, "correct_payment", {
+    payment_id: a.paymentId,
+    direction: a.direction,
+    payment_mode_id: a.modeId ?? null,
+    amount,
+    reason,
+    request_key: a.requestKey,
+  });
+}
+
+// ---------------------------------------------------------------- cash handover
+
+export async function startHandover(input: unknown): Promise<MoneyResult<StartedHandover>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.branchId) || !isUuid(a.fromStaffId) || !isUuid(a.requestKey))
+    return invalid();
+  const amount = amountOf(a.countedAmount);
+  if (!amount) return badAmount();
+  return call<StartedHandover>(c, "start_handover", {
+    branch_id: a.branchId,
+    from_staff_id: a.fromStaffId,
+    counted_amount: amount,
+    request_key: a.requestKey,
+  });
+}
+
+export async function confirmHandover(input: unknown): Promise<MoneyResult<ConfirmOutcome>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.attemptId) || typeof a.code !== "string" || !/^[0-9]{6}$/.test(a.code))
+    return invalid();
+  return call<ConfirmOutcome>(c, "confirm_handover", { attempt_id: a.attemptId, code: a.code });
+}
+
+export async function cancelHandover(attemptId: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (!isUuid(attemptId)) return invalid();
+  return call(c, "cancel_handover", { attempt_id: attemptId });
+}
+
+export async function recordDriverHandover(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.branchId) || !isUuid(a.driverId) || !isUuid(a.requestKey)) return invalid();
+  const amount = amountOf(a.amount);
+  if (!amount) return badAmount();
+  return call(c, "record_driver_handover", {
+    branch_id: a.branchId,
+    external_driver_id: a.driverId,
+    amount,
+    request_key: a.requestKey,
+  });
+}
+
+export async function reverseHandover(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.handoverId) || !isUuid(a.requestKey)) return invalid();
+  const reason = optText(a.reason, 300);
+  if (reason === undefined) return invalid();
+  if (!reason) return { ok: false, errors: ["reason_required"] };
+  const amount = amountOf(a.amount);
+  if (!amount) return badAmount();
+  return call(c, "reverse_handover", {
+    handover_id: a.handoverId,
+    amount,
+    reason,
+    request_key: a.requestKey,
+  });
+}
+
+// ---------------------------------------------------------------- day-end close and the driver limit
+
+export async function closeDay(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.branchId) || !isDay(a.day) || !isUuid(a.requestKey)) return invalid();
+  const reason = optText(a.differenceReason, 300);
+  if (reason === undefined) return invalid();
+  const raw = typeof a.countedAmount === "string" ? a.countedAmount.trim() : "";
+  const counted = /^0+(\.0{1,2})?$/.test(raw) ? "0" : parseAmount(raw);
+  if (!counted) return badAmount();
+  return call(c, "close_day", {
+    branch_id: a.branchId,
+    business_date: a.day,
+    counted_amount: counted,
+    difference_reason: reason,
+    request_key: a.requestKey,
+  });
+}
+
+export async function overrideDriverLimit(input: unknown): Promise<MoneyResult<unknown>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.jobId) || !isUuid(a.driverId)) return invalid();
+  const reason = optText(a.reason, 300);
+  if (reason === undefined) return invalid();
+  if (!reason) return { ok: false, errors: ["reason_required"] };
+  return call(c, "override_driver_limit", {
+    job_id: a.jobId,
+    external_driver_id: a.driverId,
+    reason,
+  });
+}

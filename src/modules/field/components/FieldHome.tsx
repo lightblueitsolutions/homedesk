@@ -105,7 +105,16 @@ export function FieldHome({ data, timeZone }: { data: FieldHomeData; timeZone: s
             </ol>
           )
         ) : null}
-        {tab === "cash" ? <p className="app-empty">{t("field.home.cashSoon")}</p> : null}
+        {tab === "cash" ? (
+          <>
+            <p className="app-empty">{t("field.home.cashHelp")}</p>
+            <div className="field-actionbar">
+              <Link className="field-main" href="/field/cash">
+                {t("field.home.cashOpen")}
+              </Link>
+            </div>
+          </>
+        ) : null}
         {tab === "upcoming" && route ? (
           <div className="field-actionbar">
             <a className="field-main" href={route} target="_blank" rel="noopener noreferrer">
