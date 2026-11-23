@@ -16,6 +16,10 @@ import "@/modules/money/components/money.css";
 import { EarningsJobPanel } from "@/modules/earnings/components/EarningsJobPanel";
 import type { JobEarnings } from "@/modules/earnings/model";
 import "@/modules/earnings/components/earnings.css";
+import { DriverPayJobCard } from "@/modules/driver-pay/components/DriverPayJobCard";
+import type { JobDriverPay } from "@/modules/driver-pay/model";
+import "@/modules/driver-pay/components/driver-pay.css";
+import { overridePayout, recordTip } from "@/app/(staff)/earnings/driver-pay-actions";
 import {
   cancelWithCategory,
   confirmLead,
@@ -61,19 +65,22 @@ export default async function JobSheetPage({
   const { created } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages, earned, uploads, categories] = await Promise.all([
-    loadSheet(db, id),
-    loadSettings(db, me.tenantId),
-    loadMoneySettings(db, me.tenantId),
-    db.rpc("money_job_panel", { p_job_id: id }),
-    loadPanel(db, id),
-    db.rpc("earnings_job", { p_job_id: id }),
-    db.rpc("order_uploads", { p_job_id: id }),
-    listCancelCategories(),
-  ]);
+  const [sheet, settings, money, panel, messages, earned, uploads, categories, driverPay] =
+    await Promise.all([
+      loadSheet(db, id),
+      loadSettings(db, me.tenantId),
+      loadMoneySettings(db, me.tenantId),
+      db.rpc("money_job_panel", { p_job_id: id }),
+      loadPanel(db, id),
+      db.rpc("earnings_job", { p_job_id: id }),
+      db.rpc("order_uploads", { p_job_id: id }),
+      listCancelCategories(),
+      db.rpc("driver_pay_job", { p_job_id: id }),
+    ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
   const earnings = (earned.data as JobEarnings | null) ?? null;
+  const pay = (driverPay.data as JobDriverPay | null) ?? null;
   return (
     <div className="app-stack">
       <JobSheetScreen
@@ -128,6 +135,13 @@ export default async function JobSheetPage({
                 data={earnings}
                 currency={money.currency}
                 setShares={setJobShares}
+              />
+            ) : null}
+            {pay ? (
+              <DriverPayJobCard
+                data={pay}
+                currency={money.currency}
+                actions={{ recordTip, override: overridePayout }}
               />
             ) : null}
           </>

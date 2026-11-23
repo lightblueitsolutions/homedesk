@@ -1,5 +1,17 @@
 # Change log
 
+## P2-M5 Driver pay (Phase 2 step 4)
+
+Added
+
+- Earnings, Payment profiles (Owner): create, edit and pause profiles made of optional rules that add together: flat per delivery, minimum then per km, distance bands, order-value bands (amount or percent), delivery-fee share, fixed per delivery for full-time drivers, and tips pass-through. A live preview works the payout out exactly as a real line (DL-760 to DL-766, DL-772).
+- Assign drivers: the Owner and branch managers give each driver (staff whose role is a driver, or an external driver) one profile from a toggle list (DL-773).
+- A payout line is made at dispatch, one per trip per driver, from the distance (branch to farthest stop), order value and fee at that moment. A driver change gives the new driver a line and flags the old one (DL-767).
+- Earnings, Driver payouts: lines per driver with Calculated, Approved and Settled; approve and mark settled in bulk with row toggles; change a calculated amount with a reason; correct approved or settled pay with a correction line (DL-769 to DL-771).
+- Tips on the job page: a new payment kind outside the bill, in any mode but Pay Later or points; cash tips count in cash in hand; tips go to the driver when the profile passes them through (DL-768).
+- My driver pay on the field phone (DL-774).
+- Waiting for Tier C approval: TC-P2M5-01 to TC-P2M5-08.
+
 ## P2-M2 Pay Later (Phase 2 step 5)
 
 Added

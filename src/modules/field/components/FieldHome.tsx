@@ -108,6 +108,11 @@ export function FieldHome({ data, timeZone }: { data: FieldHomeData; timeZone: s
         {tab === "cash" ? (
           <>
             <p className="app-empty">{t("field.home.cashHelp")}</p>
+            <p>
+              <Link className="field-button" href="/field/driver-pay">
+                {t("driverPay.mine.open")}
+              </Link>
+            </p>
             <div className="field-actionbar">
               <Link className="field-main" href="/field/cash">
                 {t("field.home.cashOpen")}

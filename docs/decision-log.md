@@ -1228,3 +1228,115 @@ Question: Which changes came from the independent review of PR 36?
 Decision: (1) B1: files no longer pass through the server, where Next.js caps a request at 1 MB (Vercel at about 4.5 MB), so ordinary 2 to 6 MB phone photos never arrived. The server records the file, asks storage as the signed-in person for a one-time upload ticket for that record's own path, and the browser sends the file straight to private storage. No service key is used; storage still checks its rules, the 5 MB limit and the file types. This applies to order uploads, job photos, verification photos and proof of delivery. Tested with 2.5 MB and 3.5 MB photos in the browser. (2) S1: a job file is opened through the record made for that job, not the job's current customer, so files stay openable after a walk-in order gets an existing customer's number. (3) S2: a move out of On hold always counts as forward, so On hold cannot be used to step past a needed upload (supersedes the "moves back are never blocked" wording of DL-404 for moves that start in On hold). (4) N3: the completion reasons of an order are given only within the person's own company. Not changed: restoring a file from the recycle bin may take an order over its most files (N1, harmless); file types are taken from what the browser states, as for every HomeDesk file (N2).
 Decided by: Independent review of PR 36; fixes from the builder
 Tier: C · Affects: files, storage, jobs · Supersedes: DL-404 (in part)
+
+## DL-760 · 23 Nov 2026
+
+Question: When is a driver's payout line made, and what does it use?
+Decision: At the first dispatch of the job (or of its trip), as part of the same save. The profile's rules, the distance, the order value and the delivery fee at that moment are copied into the line ("calculation"), so later edits to the profile or the bill never change a line already made. The rules that made the line are kept with it for audit.
+Decided by: Builder (Phase 2 section 8.3 does not say when)
+Tier: C · Affects: driver pay, jobs · Supersedes: none
+
+## DL-761 · 23 Nov 2026
+
+Question: Who is "the driver" of a job?
+Decision: The staff driver chosen at dispatch; else the external driver; else a person on the job team whose role is a driver (for workspaces that assign the driver as a team member). Anyone else gets no line.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-762 · 23 Nov 2026
+
+Question: What happens when a driver has no payment profile?
+Decision: No payout line is made. Dispatch is never blocked by driver pay. The profiles screen says so.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-763 · 23 Nov 2026
+
+Question: How is the distance measured?
+Decision: Straight line (as the specification says) from the branch to the farthest live job of the trip. The branch position is its own map position, else its pin code centre; the customer position is the address's map position, else its pin code centre. When either is unknown the distance is unknown: distance rules then pay their minimum (or nothing for a band) and the line says "Distance unknown" so the desk can change the amount.
+Decided by: Builder (specification: "map link coordinates, or pin code centre")
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-764 · 23 Nov 2026
+
+Question: How are kilometres counted for the per-km rate?
+Decision: The distance is rounded to one decimal, and the km beyond the included km are paid pro rata (not rounded up to whole km). This gives the acceptance figures exactly: 100 for 4 km and 144 for 7 km on "minimum 100 up to 5 km, then 22 per km". Each rule's part is rounded to two decimals and never goes below 0.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-765 · 23 Nov 2026
+
+Question: Which order value and delivery fee do the rules use?
+Decision: The bill's invoice amount and delivery fee at dispatch (the trip's bill on a trip). A bill with no invoice yet counts as 0. The driver is paid whether or not the customer paid a fee (section 8.3).
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-766 · 23 Nov 2026
+
+Question: How do bands work, and what if rules overlap?
+Decision: A band covers from its start up to, but not including, its end; a band with no end has no top. Every rule of a profile is added together (section 8.2 "all optional, added together"), so two overlapping bands both pay; the preview shows each part so the Owner sees it.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-767 · 23 Nov 2026
+
+Question: What if the driver changes after dispatch?
+Decision: The new driver gets their own line, worked out the same way. The old line stays (money is never deleted) and, while it is still Calculated, is marked "Driver changed after dispatch" so the desk sets it to 0 with a reason if that driver did not go. One line per trip per driver.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-768 · 23 Nov 2026
+
+Question: How do tips work?
+Decision: A tip is a payment of kind "Tip" with a mode, recorded on the job page by anyone who may record payments on that job. It is not part of the bill: bill totals, balance and "paid" leave tips (and their corrections) out. It is never Pay Later or loyalty points. A cash tip counts in cash in hand and goes through handover like any cash. With the profile's tips pass-through on, the bill's tips are added to the current driver's line while it is Calculated; a tip that comes after the line is approved or settled becomes a "Tip change" correction line, so an approved line never changes.
+Decided by: Builder (section 8.3; cash tips enter handover is ASSUMED in the specification)
+Tier: C · Affects: money, driver pay · Supersedes: none
+
+## DL-769 · 23 Nov 2026
+
+Question: Who may change ("override") a payout amount?
+Decision: People who approve and settle driver pay in the line's branch, and the desk (people who dispatch) for external drivers' lines, as section 8.3 describes. Only while the line is Calculated, always with a reason, logged. 0 is allowed (the driver did not go). After approval, only a correction.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-770 · 23 Nov 2026
+
+Question: Who approves and settles?
+Decision: People with "Settle driver payouts" (Owner, branch managers and cashiers by default) in the line's branch. Nobody approves or settles their own pay. One person may both approve and settle (small branches have one cashier). Settled is marked by hand after the driver is paid outside HomeDesk.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-771 · 23 Nov 2026
+
+Question: What status does a correction line start in?
+Decision: Calculated, like any new line, so it is approved and settled the same way. A correction can take back at most what the line and its corrections pay.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-772 · 23 Nov 2026
+
+Question: What do pausing and editing a profile do?
+Decision: A paused profile makes no new lines and takes no new drivers; lines already made stay. Editing a profile applies to deliveries dispatched from then on. The rules a profile had before each edit are kept in the activity log.
+Decided by: Builder
+Tier: C · Affects: driver pay · Supersedes: none
+
+## DL-773 · 23 Nov 2026
+
+Question: Which branch managers may give drivers a profile?
+Decision: Section 8.1 lists Owner and BM for "Assign drivers". A branch manager may give a profile to drivers who belong to a branch they see; only the Owner (or someone with "Manage payment profiles") creates, edits and pauses profiles. Branch managers reach it from the payouts screen's link.
+Decided by: Builder
+Tier: C · Affects: driver pay, permissions · Supersedes: none
+
+## DL-774 · 23 Nov 2026
+
+Question: Can a staff driver see their own pay?
+Decision: Yes, read only, on the phone at "My driver pay" (linked from the field home's cash tab): what is owed now, how much is approved, unsettled lines and settled lines of the last 60 days. The link shows for every field person; people who are not drivers see "no driver pay yet".
+Decided by: Builder (not in section 8.1; follows "My earnings")
+Tier: B · Affects: field, driver pay · Supersedes: none
+
+## DL-775 · 23 Nov 2026
+
+Question: Where do driver pay screens sit?
+Decision: In the Earnings menu: "Payment profiles" (Manage payment profiles) and "Driver payouts" (Settle driver payouts). The desk opens the payouts list by its address to see external drivers' lines of branches where it dispatches; the job page shows the job's tips and pay.
+Decided by: Builder
+Tier: B · Affects: navigation · Supersedes: none
