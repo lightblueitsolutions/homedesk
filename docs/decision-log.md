@@ -1908,13 +1908,6 @@ Decision: Digits only with the country code; a 10-digit Indian mobile gets 91 in
 Decided by: Builder
 Tier: B · Affects: SMS · Supersedes: none
 
-## DL-805 · 23 Nov 2026
-
-Question: How should the left menu be organised so a basic user finds things ("organising the side menu bar ... currently not proper")?
-Decision: The menu now has six plain groups in a fixed order, the day's work first: Daily work (Home, New entry, Workspace home, Daily job sheet, Field work), Leads (My leads, Follow-up list, All leads), the customer word of the tenant, e.g. Patients (Directory, Ratings, Import), Money (Receive cash, Desk statement, Day-end close, Cash overview, Pay Later), Earnings and pay (My earnings, Incentive lines, Settle incentives, Driver payouts, Payment profiles) and Reports and history (Dashboard, Activity log, Recycle bin). The old "Workspace", "Jobs", "Field" and "Company" groups are gone; nothing was removed, only regrouped. Every row has its own icon (no icon repeats). Settings stays one button at the foot (DL-800). A role sees only the rows it may open (DL-801), so a field person sees about six rows. A menu longer than 12 rows gets a "Jump to" filter box at the top. The right row is lit on every page, including Settle incentives (which shares its page with Incentive lines). The layout lives in src/core/nav/rail.ts, so modules keep registering screens as before; a new module's screen keeps its own group, placed before Reports and history. The pending lead alert now sits just under the top bar, so on a phone it no longer covers the menu button.
-Decided by: Ibrahim (chat, 23 Nov: side menu not proper); grouping, names and icons from the builder
-Tier: B (screen only) · Affects: left menu, pending lead alert position · Supersedes: none
-
 ## DL-966 · 23 Nov 2026
 
 Question: Who may send an announcement, and to whom (Phase 3 section 11, "Send announcements: Owner yes, branch manager: branch")?
