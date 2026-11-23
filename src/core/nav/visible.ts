@@ -45,6 +45,10 @@ const SETTINGS_PLACEMENT: Record<string, { section: SettingsSectionId; descripti
   "company-branches": { section: "company", descriptionKey: "settings.home.items.branchesDesc" },
   "company-staff": { section: "company", descriptionKey: "settings.home.items.staffDesc" },
   "earnings-rules": { section: "money", descriptionKey: "settings.home.items.earningsRulesDesc" },
+  "settings-delay-alerts": {
+    section: "orders",
+    descriptionKey: "settings.home.items.delayAlertsDesc",
+  },
 };
 
 /** All menu groups with the settings screens gathered into the one Settings group. */

@@ -290,7 +290,8 @@
       "flagsDesc": "Labels that warn staff about a customer.",
       "messagesDesc": "Customer messages, ratings and your review link.",
       "templatesDesc": "Ready-made messages staff can send.",
-      "payLaterDesc": "Whether customers may pay later, and their limits."
+      "payLaterDesc": "Whether customers may pay later, and their limits.",
+      "delayAlertsDesc": "Who is alerted when a home service waits too long to be sent out or finished."
     }
   }
 }
