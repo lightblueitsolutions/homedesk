@@ -100,12 +100,17 @@ export function CalculatorScreen({
   const avgValid = cleanAmount(avgSale) !== null;
   const baseValid = cleanAmount(basePay) !== null;
 
+  // Only the newest request's answer is shown: a slow earlier answer (another plan, or an
+  // average typed before) is dropped, so one plan's month never shows under another's name.
+  const latest = useRef(0);
   const fetchMonth = useCallback(
     async (p: Plan, workspaceId: string, avg: string) => {
+      const ticket = ++latest.current;
       setBusy(true);
       const r = await loadMonth({ ruleId: p.rule_id, workspaceId, avgSale: avg }).catch(
         () => ({ ok: false, errors: ["failed"] }) as CalcResult<Month>,
       );
+      if (ticket !== latest.current) return;
       setBusy(false);
       if (!r.ok) {
         setErrors(r.errors);
@@ -117,11 +122,11 @@ export function CalculatorScreen({
       if (lastPlan.current !== key) {
         lastPlan.current = key;
         setJobs(startingJobs(p, r.data.max, r.data.levels, dayOfMonth, daysInMonth));
-        if (avg === "" && r.data.needs_sale && r.data.avg_sale > 0)
-          setAvgSale(String(r.data.avg_sale));
       } else {
         setJobs((j) => Math.min(j, r.data.max));
       }
+      if (avg === "" && r.data.needs_sale && r.data.avg_sale > 0)
+        setAvgSale(String(r.data.avg_sale));
     },
     [loadMonth, dayOfMonth, daysInMonth],
   );
@@ -141,8 +146,13 @@ export function CalculatorScreen({
     setAvgSale(value);
     if (avgTimer.current) clearTimeout(avgTimer.current);
     const clean = cleanAmount(value);
-    if (!plan || !dept || clean === null || clean === "" || Number(clean) === month?.avg_sale)
+    if (!plan || !dept || clean === null) return;
+    // Emptied: back to the person's own average (the answer fills the box again).
+    if (clean === "") {
+      avgTimer.current = setTimeout(() => void fetchMonth(plan, dept.id, ""), 450);
       return;
+    }
+    if (Number(clean) === month?.avg_sale) return;
     avgTimer.current = setTimeout(() => void fetchMonth(plan, dept.id, clean), 450);
   };
   useEffect(

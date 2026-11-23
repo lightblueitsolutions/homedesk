@@ -1,5 +1,5 @@
 -- Incentive calculator (Ibrahim's request, 23 Nov 2026). Tier C (money-adjacent read, a tenant
--- setting, permissions). Cards TC-P3M12-01 to TC-P3M12-04; decisions DL-1100 to DL-1112.
+-- setting, permissions). Cards TC-P3M12-01 to TC-P3M12-04; decisions DL-1100 to DL-1110.
 --
 -- A person who earns incentives picks one of THEIR plans (a current incentive rule that covers
 -- their role and branch), drags "jobs this month", and sees what the month would pay. It is a
@@ -61,7 +61,7 @@ as $$
 $$;
 
 -- The person's own recent work under a rule in one workspace: completed (not cancelled) jobs of
--- the last 90 days that they earn from as the rule says (team member or first-entry person), how
+-- the last 90 days, in the plan's branches, that they earn from as the rule says (team member or first-entry person), how
 -- many and their average recorded sale. Only ever called for the signed-in person.
 create or replace function app.incentive_calc_history(p_rule public.incentive_rules, p_staff_id uuid, p_workspace_id uuid,
                                                       out jobs integer, out avg_sale numeric)
@@ -72,6 +72,8 @@ as $$
     select j.id from public.jobs j
     where j.tenant_id = p_rule.tenant_id and j.workspace_id = p_workspace_id
       and j.completed_at >= now() - interval '90 days' and j.cancelled_at is null
+      -- Only jobs in the plan's own branches, as the real run counts them (review S1).
+      and (p_rule.is_all_branches or j.branch_id = any (p_rule.branch_ids))
       and ((p_rule.who_earns = 'first_entry' and j.first_entry_by = p_staff_id)
            or (p_rule.who_earns = 'job_team' and exists (
                  select 1 from public.job_assignments a
@@ -282,7 +284,7 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- The company switch: changed only through the server-only door, by a rule manager (the Owner).
+-- The company switch: changed only through the server-only door, by the Owner (DL-1110).
 -- ---------------------------------------------------------------------------
 
 create or replace function app.incentive_calc_save_settings(p_args jsonb) returns jsonb
@@ -294,7 +296,8 @@ declare
   v_on     boolean;
 begin
   select * into v_caller from app.jobs_caller();
-  if not coalesce(app.has_permission('earnings.manage_rules'), false) then
+  -- The Owner only, like the other company switches (review S3, DL-1110).
+  if not coalesce(app.is_owner(), false) then
     perform app.jobs_fail('not_allowed', 'Only the Owner can switch the incentive calculator.', '42501');
   end if;
   if jsonb_typeof(p_args -> 'is_on') is distinct from 'boolean' then

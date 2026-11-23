@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: `${t("incentiveCalculator.settings.title")} · ${t("shell.product.name")}`,
 };
 
-/** The incentive calculator switch. Rule managers (the Owner) see and change it. */
+/** The incentive calculator switch. Rule managers see it; only the Owner changes it (DL-1110). */
 export default async function IncentiveCalculatorSettingsPage() {
   const me = await requireStaff("earnings.manage_rules");
   const { data } = await (
@@ -31,8 +31,8 @@ export default async function IncentiveCalculatorSettingsPage() {
         title={t("incentiveCalculator.settings.title")}
         breadcrumbs={[t("settings.nav.group")]}
       />
-      <Card>
-        <CalculatorSwitch initial={on} save={saveCalculatorSwitch} />
+      <Card subtitle={me.isOwner ? undefined : t("incentiveCalculator.settings.ownerOnly")}>
+        <CalculatorSwitch initial={on} disabled={!me.isOwner} save={saveCalculatorSwitch} />
         <p>
           <Link href="/earnings/calculator">{t("incentiveCalculator.openCalculator")}</Link>
         </p>

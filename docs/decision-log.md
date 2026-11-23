@@ -1782,10 +1782,17 @@ Decision: Same fields, same rules, same order of work; only the layout changes. 
 Decided by: Ibrahim (chat, 23 Nov: first entry simple, minimal scroll, Google share link button); reading and layout from the builder
 Tier: B (screen only) · Affects: first entry · Supersedes: none
 
+## DL-805 · 23 Nov 2026
+
+Question: How should the left menu be organised so a basic user finds things ("organising the side menu bar ... currently not proper")?
+Decision: The menu now has six plain groups in a fixed order, the day's work first: Daily work (Home, New entry, Workspace home, Daily job sheet, Field work), Leads (My leads, Follow-up list, All leads), the customer word of the tenant, e.g. Patients (Directory, Ratings, Import), Money (Receive cash, Desk statement, Day-end close, Cash overview, Pay Later), Earnings and pay (My earnings, Incentive lines, Settle incentives, Driver payouts, Payment profiles) and Reports and history (Dashboard, Activity log, Recycle bin). The old "Workspace", "Jobs", "Field" and "Company" groups are gone; nothing was removed, only regrouped. Every row has its own icon (no icon repeats). Settings stays one button at the foot (DL-800). A role sees only the rows it may open (DL-801), so a field person sees about six rows. A menu longer than 12 rows gets a "Jump to" filter box at the top. The right row is lit on every page, including Settle incentives (which shares its page with Incentive lines). The layout lives in src/core/nav/rail.ts, so modules keep registering screens as before; a new module's screen keeps its own group, placed before Reports and history. The pending lead alert now sits just under the top bar, so on a phone it no longer covers the menu button.
+Decided by: Ibrahim (chat, 23 Nov: side menu not proper); grouping, names and icons from the builder
+Tier: B (screen only) · Affects: left menu, pending lead alert position · Supersedes: none
+
 ## DL-1100 · 23 Nov 2026
 
 Question: Should a company be able to turn the incentive calculator off, and is it on or off to start with?
-Decision: A company setting "Staff can use the incentive calculator", on by default (Ibrahim asked for the calculator to motivate staff). Only someone with "Manage incentive rules" (the Owner) changes it, on Settings, Money. Off hides the screen and its link from staff; the Owner can still preview.
+Decision: A company setting "Staff can use the incentive calculator", on by default (Ibrahim asked for the calculator to motivate staff). Only the Owner changes it (DL-1110), on Settings, Money. Off hides the screen and its link from staff; the Owner can still preview.
 Decided by: Builder (Ibrahim asked for an on/off setting; the default is the builder's)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: none
 
@@ -1851,3 +1858,10 @@ Question: Which card ids does this work use?
 Decision: TC-P3M12-01 to TC-P3M12-04. The coordinator suggested TC-P3C-01, but the Tier C check only recognises ids shaped TC-P<n>M<n>-<n>, so a Phase 3 milestone number (12) is used instead.
 Decided by: Builder
 Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1110 · 23 Nov 2026
+
+Question: Who may switch the incentive calculator on or off? (Review S3: the check allowed anyone with "Manage incentive rules", the wording said "Only the Owner".)
+Decision: The Owner only, like the other company switches (Pay Later, location history). Anyone with "Manage incentive rules" still sees the setting and can preview every plan, but the switch is greyed for them with "Only the Owner can change this."
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100

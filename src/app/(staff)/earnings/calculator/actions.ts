@@ -13,7 +13,7 @@ import {
   type Month,
 } from "@/modules/incentive-calculator/model";
 
-// Incentive calculator (DL-1100 to DL-1112). The month is read as the signed-in person: the
+// Incentive calculator (DL-1100 to DL-1110). The month is read as the signed-in person: the
 // database checks the plan is theirs (or that they manage the rules), works out every amount from
 // the plan's own rules, and changes nothing. The company switch goes through the server-only door,
 // as the person's live session, with the visitor address verified from the hosting platform.

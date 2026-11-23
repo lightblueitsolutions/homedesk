@@ -169,6 +169,32 @@ describe("CalculatorScreen", () => {
     );
   });
 
+  it("drops a slow earlier answer so one plan's month never shows under another's name", async () => {
+    let releaseSlow: (v: { ok: true; data: Month }) => void = () => {};
+    const slowMonth = {
+      ...month,
+      rule_id: id(2),
+      workspace_id: id(11),
+      curve: curve.map((c) => c * 100),
+    };
+    const loadMonth = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((res) => (releaseSlow = res)))
+      .mockImplementationOnce(async () => ({ ok: true as const, data: month }));
+    renderIt({ loadMonth });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Pharmacy" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Lab" }));
+    });
+    await act(async () => {
+      releaseSlow({ ok: true, data: slowMonth });
+    });
+    fireEvent.change(screen.getByLabelText(/Jobs this month/), { target: { value: "25" } });
+    await waitFor(() => expect(screen.getByTestId("ic-incentive").textContent).toBe("₹900"));
+  });
+
   it("says when there is no plan, or when it is switched off", () => {
     const { unmount } = renderIt({ options: { ...options, departments: [] }, initialMonth: null });
     expect(screen.getByText(/No incentive plan covers you/)).toBeTruthy();

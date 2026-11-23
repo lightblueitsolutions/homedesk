@@ -1,4 +1,4 @@
--- Incentive calculator (cards TC-P3M12-01 to 04, DL-1100 to DL-1112): who sees which plans, the
+-- Incentive calculator (cards TC-P3M12-01 to 04, DL-1100 to DL-1110): who sees which plans, the
 -- month's arithmetic, that the preview equals what the real run pays, the company switch, the
 -- server-only door, two-tenant separation, and that a preview changes nothing.
 begin;
@@ -103,14 +103,15 @@ create function pg_temp.stage(p_ws uuid, p_tag text) returns uuid
 language sql as $$ select id from public.workspace_stages where workspace_id = p_ws and tag = p_tag $$;
 
 -- A job done by one person alone, invoiced at an amount and completed now (as 88 loads them).
-create function pg_temp.solo_job(p_ws uuid, p_number text, p_staff uuid, p_amount numeric) returns uuid
+create function pg_temp.solo_job(p_ws uuid, p_number text, p_staff uuid, p_amount numeric,
+                                 p_branch uuid default 'd1b00000-0000-4000-8000-000000000001') returns uuid
 language plpgsql as $$
 declare v_id uuid; v_tenant uuid;
 begin
   select tenant_id into v_tenant from public.workspaces where id = p_ws;
   insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on,
                            needs_text, stage_id, stage_changed_at, first_entry_by, created_by)
-  values (v_tenant, 'd1b00000-0000-4000-8000-000000000001', p_ws, p_number,
+  values (v_tenant, p_branch, p_ws, p_number,
           (select c.id from public.customers c where c.tenant_id = v_tenant order by c.created_at limit 1),
           'phone', current_date, 'Calculator test job', pg_temp.stage(p_ws, 'new'), now(),
           'd1c00000-0000-4000-8000-000000000003', 'd1c00000-0000-4000-8000-000000000003')
@@ -119,7 +120,7 @@ begin
   values (v_tenant, v_id, p_staff, 'assigned', false, 'd1c00000-0000-4000-8000-000000000003');
   insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date,
                                    request_key, created_by)
-  values (v_tenant, 'd1b00000-0000-4000-8000-000000000001', v_id, v_id, 'invoice', 'C-' || p_number, p_amount, current_date,
+  values (v_tenant, p_branch, v_id, v_id, 'invoice', 'C-' || p_number, p_amount, current_date,
           gen_random_uuid(), 'd1c00000-0000-4000-8000-000000000003');
   update public.jobs set stage_id = pg_temp.stage(p_ws, 'completed'), stage_changed_at = now(),
                          completed_at = now(), completed_by = 'd1c00000-0000-4000-8000-000000000002'
@@ -255,6 +256,15 @@ select is(pg_temp.read_as(:a_field2, format($$select p from jsonb_array_elements
                                                   jsonb_array_elements(d -> 'plans') p where p ->> 'rule_id' = %L$$, :'r_flat')) -> 'recent_jobs',
   '0'::jsonb, 'their own numbers only: field one''s jobs are not counted for them');
 
+-- The recent average counts only jobs in the plan's own branches, as the real run does (review S1):
+-- "Child branch injections" covers only the child branch.
+select count(*) from (select pg_temp.solo_job(:ws_iv, 'IV-990001', :a_field1, 5000)) x;
+select is(pg_temp.read_as(:a_field1, format('select public.incentive_calculator(%L, %L)', :'r_pct', :ws_iv)) -> 'avg_sale',
+  '0'::jsonb, 'a job in a branch the plan does not cover is not in the recent average');
+select count(*) from (select pg_temp.solo_job(:ws_iv, 'IV-990002', :a_field1, 3000, :a_branch_child)) x;
+select is(pg_temp.read_as(:a_field1, format('select public.incentive_calculator(%L, %L)', :'r_pct', :ws_iv)) -> 'avg_sale',
+  '3000.00'::jsonb, 'a job in the plan''s own branch is');
+
 -- ======================================================================== a preview changes nothing
 create temp table before_counts as
   select (select count(*) from public.incentive_lines) as lines, (select count(*) from public.activity_log) as log;
@@ -294,6 +304,12 @@ select is(pg_temp.read_as(:a_field1, 'select public.incentive_calculator_options
   'without "View own incentives" there is no calculator');
 select is(pg_temp.read_try(:a_field1, format('select public.incentive_calculator(%L, %L)', :'r_tier', :ws_ls)),
   'not_allowed', 'and no preview');
+
+-- Only the Owner switches it, even if a copied role is given "Manage incentive rules" (review S3, DL-1110).
+insert into public.role_permissions (tenant_id, role_id, permission_key)
+select :tenant_a, role_id, 'earnings.manage_rules' from public.staff_profiles where id = :a_field2;
+select is(pg_temp.door(:a_field2, 'incentive_calculator_action', 'save_settings', '{"is_on": false}'),
+  'not_allowed', 'a rule manager who is not the Owner cannot switch the calculator');
 
 select * from finish();
 rollback;

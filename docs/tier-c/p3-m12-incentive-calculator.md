@@ -1,6 +1,6 @@
 # Tier C review cards: Incentive calculator (Ibrahim's request, 23 Nov 2026)
 
-Cards from the incentive calculator thread. Decisions: DL-1100 to DL-1110. Tests: 50 database tests (99_incentive_calculator: who sees which plans by role, branch, dates and the paused switch; the Owner's preview without anyone's numbers; refusals; two companies; the month's arithmetic for flat, percent, tiers by jobs and tiers by sales; the preview equals what the real run paid for 12 jobs, for tiers by jobs and by sales; a preview writes nothing; the company switch, its log and who may change it; no calculator without "View own incentives"), and 10 unit and screen tests. Checked in a browser at 320, 390, 1024 and 1440 px wide: no sideways scrolling.
+Cards from the incentive calculator thread. Decisions: DL-1100 to DL-1110. Tests: 53 database tests (99_incentive_calculator: who sees which plans by role, branch, dates and the paused switch; the Owner's preview without anyone's numbers; refusals; two companies; the month's arithmetic for flat, percent, tiers by jobs and tiers by sales; the preview equals what the real run paid for 12 jobs, for tiers by jobs and by sales; a preview writes nothing; the company switch, its log and who may change it; the recent average counts only the plan's own branches; no calculator without "View own incentives"), and 11 unit and screen tests. Updated after the independent review (B1 migration renamed to 20261129100000, S1 to S3, N1, N2). Checked in a browser at 320, 390, 1024 and 1440 px wide: no sideways scrolling.
 
 ```
 TC-P3M12-01  ·  Incentive calculator reads (preview of a month's incentive)
@@ -84,8 +84,9 @@ What could go wrong
 - Someone other than the Owner switches it.
 - Switching it in one company changes another.
 How we guard against it
-- Only "Manage incentive rules" may change it; a branch manager is
-  refused; signed-in users cannot call the door directly. Tested.
+- Only the Owner may change it (DL-1110): a branch manager, and even
+  a copied role given "Manage incentive rules", is refused; signed-in
+  users cannot call the door directly. Tested.
 - The change is for the Owner's own company only; the other company's
   switch is untouched. Tested. The change is in the activity log.
 
@@ -97,7 +98,7 @@ Approve.
 ```
 
 ```
-TC-P3M12-04  ·  Migration 20261129000000_p3_incentive_calculator
+TC-P3M12-04  ·  Migration 20261129100000_p3_incentive_calculator
 Phase list item: Ibrahim's request, 23 Nov 2026
 Area: Database schema
 

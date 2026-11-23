@@ -1,4 +1,4 @@
-// Incentive calculator (DL-1100 to DL-1112). Shapes the two database reads return and the small
+// Incentive calculator (DL-1100 to DL-1110). Shapes the two database reads return and the small
 // pure helpers the screen uses. Every amount comes from the database: the screen only looks up
 // the running total the server worked out for the chosen number of jobs, and adds the base pay
 // the person typed (in whole paise, so no rounding drift).

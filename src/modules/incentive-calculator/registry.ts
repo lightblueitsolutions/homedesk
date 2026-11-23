@@ -1,6 +1,6 @@
 import type { ModuleRegistry } from "@/core/nav/types";
 
-// Incentive calculator (DL-1100 to DL-1112). The screen sits with the earnings screens; the
+// Incentive calculator (DL-1100 to DL-1110). The screen sits with the earnings screens; the
 // company switch sits on the Settings page with the other money settings. The database decides
 // which plans each person sees; the menu only hides what their role cannot open.
 const registry: ModuleRegistry = {
