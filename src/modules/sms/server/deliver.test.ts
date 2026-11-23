@@ -97,3 +97,49 @@ describe("SMS delivery", () => {
     expect(isSmsConfigured()).toBe(false);
   });
 });
+
+describe("SMS from a door's answer", () => {
+  it("sends it and hands back the answer without the number, text or DLT id", async () => {
+    const { deliverAndStrip } = await import("./deliver");
+    const r = await deliverAndStrip({ ...queued, otp_id: "otp-1" });
+    expect(r.sms).toEqual({ sent: false, provider: "none", reason: "provider_not_configured" });
+    expect(r.answer).toEqual({ sms_log_id: "log-1", repeat: false, otp_id: "otp-1" });
+    expect(JSON.stringify(r.answer)).not.toContain("123456");
+  });
+
+  it("tries recording the gateway's answer once more when the first call fails", async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "down" } } as never);
+    await deliverQueuedSms(queued);
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Can SMS be sent", () => {
+  it("says no to every kind while the gateway is not set up", async () => {
+    const { smsAvailable } = await import("./status");
+    const db = {
+      rpc: vi.fn(async () => ({
+        data: { has_credits: true, events: { otp_points_redeem: true } },
+        error: null,
+      })),
+    };
+    expect(await smsAvailable(db as never)).toEqual({ hasCredits: false, events: {} });
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
+
+  it("passes on the database's answer once the gateway is set up", async () => {
+    vi.stubEnv("MSG91_AUTH_KEY", "k");
+    vi.stubEnv("SMS_SENDER_ID", "HMDESK");
+    const { smsAvailable } = await import("./status");
+    const db = {
+      rpc: vi.fn(async () => ({
+        data: { has_credits: true, events: { otp_points_redeem: true, rating_link: false } },
+        error: null,
+      })),
+    };
+    expect(await smsAvailable(db as never)).toEqual({
+      hasCredits: true,
+      events: { otp_points_redeem: true, rating_link: false },
+    });
+  });
+});

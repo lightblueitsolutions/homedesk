@@ -478,6 +478,95 @@ try {
   check(!r12.bErr, "and is then answered as a repeat, not refused", r12.bErr?.message ?? "");
   const p12 = await paid(tj2);
   check(p12 === "1 500.00", "the job has one final payment of 500, never two", p12);
+
+  // Phase 3 SMS (review S5 of PR 57). Every message takes its credits under a lock on the company's
+  // SMS row, and every code request under a lock on the number, so two at once run one after the other.
+  const tenantB = "e2000000-0000-4000-8000-000000000000";
+  const smsBalance = (t) =>
+    one(`select balance_credits from public.sms_settings where tenant_id = '${t}';`);
+  const queueSms = (t, mobile, requestKey) =>
+    `select app.sms_queue('${t}', 'otp_points_redeem', '${mobile}', array['123456'], '${requestKey}', 1) is not null;`;
+  const startCode = (t, mobile, requestKey) =>
+    `select app.sms_otp_start('${t}', 'points_redeem', '${mobile}', '${requestKey}') is not null;`;
+
+  // Race 13: two messages at the same moment when the company has one credit left.
+  const b13 = await smsBalance(tenantB);
+  check(b13 === "1", "race 13 starts with one credit left", b13);
+  const r13 = await hold(
+    queueSms(tenantB, "9800000013", key()),
+    queueSms(tenantB, "9800000014", key()),
+  );
+  check(r13.blocked, "a second message at the last credit waits for the first");
+  check(
+    /sms_no_credits/.test(r13.bErr?.message ?? ""),
+    "and is then refused: no credits",
+    r13.bErr?.message ?? "the second message was accepted",
+  );
+  const after13 = await smsBalance(tenantB);
+  check(after13 === "0", "the balance is 0, never below", after13);
+  const n13 = await one(
+    `select count(*) from public.sms_log where tenant_id = '${tenantB}' and to_mobile in ('919800000013', '919800000014');`,
+  );
+  check(n13 === "1", "one message is queued, nothing is left behind", n13);
+
+  // Race 14: the same message sent twice with one request key (a double click).
+  const k14 = key();
+  const before14 = await smsBalance(tenantA);
+  const r14 = await hold(
+    queueSms(tenantA, "9800000015", k14),
+    queueSms(tenantA, "9800000015", k14),
+  );
+  check(r14.blocked, "a repeated message waits for the first one");
+  check(!r14.bErr, "and is then answered as a repeat, not refused", r14.bErr?.message ?? "");
+  const n14 = await one(`select count(*) from public.sms_log where request_key = '${k14}';`);
+  check(n14 === "1", "one message, not two", n14);
+  const after14 = await smsBalance(tenantA);
+  check(
+    Number(before14) - Number(after14) === 1,
+    "one credit taken, not two",
+    `${before14} -> ${after14}`,
+  );
+
+  // Race 15: two codes asked for the same number at the same moment.
+  const r15 = await hold(
+    startCode(tenantA, "9800000016", key()),
+    startCode(tenantA, "9800000016", key()),
+  );
+  check(r15.blocked, "a second code for the same number waits for the first");
+  check(
+    /otp_wait/.test(r15.bErr?.message ?? ""),
+    "and is then refused: wait 30 seconds",
+    r15.bErr?.message ?? "the second code was accepted",
+  );
+  const n15 = await one(`select count(*) from public.sms_otps where mobile = '919800000016';`);
+  check(n15 === "1", "one code is made, not two", n15);
+
+  // B1 of PR 57: a wrong try is counted for good. The server checks the code in its own call (it
+  // commits), then the step's door runs in another transaction and is undone. Eight rounds: the code
+  // dies after 5 wrong tries and even the right code is then refused.
+  const started = JSON.parse(
+    await one(
+      `select app.sms_otp_start('${tenantA}', 'points_redeem', '9800000017', '${key()}')::text;`,
+    ),
+  );
+  const rightCode = /([0-9]{6})/.exec(started.text)[1];
+  const wrongCode = rightCode === "111111" ? "222222" : "111111";
+  const verify = (code) =>
+    one(
+      `select public.sms_otp_verify('${tenantA}', '${started.otp_id}', 'points_redeem', '${code}');`,
+    );
+  for (let i = 0; i < 8; i += 1) {
+    await verify(wrongCode);
+    await a.send("begin;");
+    await a
+      .send(`select app.sms_otp_consume('${tenantA}', '${started.otp_id}', 'points_redeem');`)
+      .catch(() => null);
+    await a.send("rollback;");
+  }
+  const tries = await one(`select tries from public.sms_otps where id = '${started.otp_id}';`);
+  check(tries === "5", "eight wrong tries with the door undone each time still count: 5", tries);
+  const last = await verify(rightCode);
+  check(last === "too_many_tries", "and the right code is refused after that", last);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);
