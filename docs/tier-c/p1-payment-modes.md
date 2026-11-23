@@ -4,7 +4,7 @@ Draft card from the payment modes thread, for the lead's P1-M2 review pack. Not 
 Card number is provisional; the lead numbers cards across the milestone.
 
 ```
-TC-P1M2-01  ·  Payment modes and the cash-like switch
+TC-P1M2-04  ·  Payment modes and the cash-like switch
 Phase list item: Phase 1, item 9
 Area: Money
 

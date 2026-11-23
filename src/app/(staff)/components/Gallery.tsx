@@ -46,6 +46,13 @@ export function ComponentsGallery() {
           checked={single}
           onChange={setSingle}
         />
+        <Toggle
+          label={t("shell.components.disabledLabel")}
+          hint={t("shell.components.disabledHint")}
+          checked
+          disabled
+          onChange={() => {}}
+        />
       </Card>
       <Card title={t("shell.components.listTitle")}>
         <ToggleList
