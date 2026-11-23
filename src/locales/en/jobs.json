@@ -231,6 +231,7 @@
     "external_driver_required": "Choose the external driver.",
     "failed": "Something went wrong. Try again.",
     "field_invalid": "This detail is not part of this workspace.",
+    "field_person_required": "This job is on its way. Hand it to another field person, not only an external driver.",
     "fields_missing": "Fill the required job details first.",
     "job_ended": "This job is closed.",
     "lead_invalid": "Choose a lead worker from the team.",
@@ -274,6 +275,7 @@
     "reason": "Why is this a new job?",
     "reasonHint": "Kept in the new job's history.",
     "back": "Go back",
-    "continue": "Continue anyway"
+    "continue": "Continue anyway",
+    "hidden": "It belongs to a job you cannot open."
   }
 }

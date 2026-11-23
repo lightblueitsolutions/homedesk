@@ -72,6 +72,9 @@ describe("duplicatesFrom (duplicate guard)", () => {
       job,
     ]);
   });
+  it("keeps warning without links when the person may not open those jobs", () => {
+    expect(duplicatesFrom({ hint: "duplicate_open_job", details: "[]" })).toEqual([]);
+  });
   it("ignores anything else", () => {
     expect(duplicatesFrom({ hint: "not_allowed", details: JSON.stringify([job]) })).toBeUndefined();
     expect(duplicatesFrom({ hint: "duplicate_open_job", details: "not json" })).toBeUndefined();
@@ -83,7 +86,7 @@ describe("duplicatesFrom (duplicate guard)", () => {
         hint: "duplicate_open_job",
         details: JSON.stringify([{ id: "x", job_number: "<b>" }]),
       }),
-    ).toBeUndefined();
+    ).toEqual([]);
     expect(duplicatesFrom(null)).toBeUndefined();
   });
 });
