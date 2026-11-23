@@ -6,7 +6,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(89);
+select plan(91);
 
 \set ws_lab '''d1a00000-0000-4000-8000-000000000002'''
 \set ws_inj '''d1a00000-0000-4000-8000-000000000003'''
@@ -331,6 +331,12 @@ select is(pg_temp.value_as(:a_reception, format($$select (public.staff_photo(%L)
   'a colleague who cannot see the staff record cannot read the picture');
 select is(pg_temp.value_as(:a_owner, format($$select public.staff_photo(%L) ->> 'mime_type'$$, :a_field2)), 'image/jpeg',
   'the Owner reads it');
+
+-- The pin code never enters the activity log (Phase 1 rule): remove the customer and look for it.
+select is(pg_temp.try_as(:a_owner, format($$select public.anonymise_customer(%L, 'Asked to be forgotten', 'REMOVE')$$, (select customer_id from j))),
+  'ok', 'the customer of the outside order is removed');
+select is((select count(*)::int from public.activity_log where old_values::text like '%682999%' or new_values::text like '%682999%'), 0,
+  'the pin code appears nowhere in the activity log, including the outside-area entries');
 
 select * from finish();
 rollback;

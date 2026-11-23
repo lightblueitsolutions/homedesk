@@ -1911,7 +1911,7 @@ Tier: B · Affects: SMS · Supersedes: none
 ## DL-956 · 23 Nov 2026
 
 Question: What happens when an address is outside a branch's pin code list?
-Decision: The first-entry form warns and asks for a reason; the job can still be created and the reason is logged (jobs.service_area.outside). An empty list means no check. The lead and follow-up convert pages get the same check. The database writes the history entry when the order is made (reason "No reason given"), and the reason the person types is added right after, so an outside order is never missing from the history.
+Decision: The first-entry form warns and asks for a reason; the job can still be created and the reason is logged (jobs.service_area.outside). An empty list means no check. The lead and follow-up convert pages get the same check. The database writes the history entry when the order is made (reason "No reason given"), and the reason the person types is added right after, so an outside order is never missing from the history. The history entry says only that the order is outside the area and why; the pin code itself is never written to the activity log (Phase 1 rule), tested by removing the customer and searching the log.
 Decided by: Builder
 Tier: C · Affects: service area · Supersedes: none
 

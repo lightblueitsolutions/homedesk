@@ -539,7 +539,7 @@ begin
   loop
     if public.pincode_check(v_job.branch_id, v_pin) = 'outside' then
       perform app.log_activity(v_job.tenant_id, 'jobs.service_area.outside', 'jobs', v_job.id, v_job.branch_id,
-                               null, jsonb_build_object('pin_code', v_pin, 'reason', v_reason));
+                               null, jsonb_build_object('outside_area', true, 'reason', v_reason));
       v_n := v_n + 1;
     end if;
   end loop;
@@ -563,7 +563,7 @@ begin
      and not exists (select 1 from public.branch_pincodes b
                      where b.tenant_id = new.tenant_id and b.branch_id = new.branch_id and b.pin_code = app.pincode_norm(v_pin)) then
     perform app.log_activity(new.tenant_id, 'jobs.service_area.outside', 'jobs', new.id, new.branch_id,
-                             null, jsonb_build_object('pin_code', app.pincode_norm(v_pin), 'reason', 'No reason given'));
+                             null, jsonb_build_object('outside_area', true, 'reason', 'No reason given'));
   end if;
   return new;
 end;
