@@ -108,7 +108,7 @@ function EntryForm({
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   const [tripWarning, setTripWarning] = useState(false);
-  const [duplicates, setDuplicates] = useState<DuplicateJob[]>([]);
+  const [duplicates, setDuplicates] = useState<DuplicateJob[] | null>(null);
   const [showProblems, setShowProblems] = useState(false);
 
   // Workspaces not offered at the chosen branch are switched off.
@@ -164,11 +164,11 @@ function EntryForm({
     setBusy(false);
     if (!r.ok) {
       // Duplicate guard: show the open job(s) and let staff continue with a reason.
-      if (r.duplicates?.length) setDuplicates(r.duplicates);
+      if (r.duplicates) setDuplicates(r.duplicates);
       else setErrors(r.errors);
       return;
     }
-    setDuplicates([]);
+    setDuplicates(null);
     const first = r.data.jobs[0];
     if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
   };
@@ -364,11 +364,11 @@ function EntryForm({
         </section>
 
         <ErrorList errors={errors} />
-        {duplicates.length ? (
+        {duplicates ? (
           <DuplicateWarning
             duplicates={duplicates}
             busy={busy}
-            onBack={() => setDuplicates([])}
+            onBack={() => setDuplicates(null)}
             onContinue={(reason) => void send(reason)}
           />
         ) : null}

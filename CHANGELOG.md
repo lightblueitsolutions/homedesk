@@ -38,6 +38,9 @@ Fixed
 - Job actions can no longer be called directly, only through the server step, so every change has its address in the activity log.
 - After Completed, proof and photos follow the edit window; the recycle bin list shows only branches the person can see.
 - Smaller fixes: same new mobile saved twice at once, moving back from Dispatched, number pending on a trip, a delivery job losing its address.
+- With "Only the assigned field person" on, a job already on its way can no longer be handed to an external driver alone (DL-078).
+- The duplicate warning no longer shows the number of a job the person cannot open; two identical saves at the same moment can no longer both skip it (DL-078).
+- Setting the mobile on a trip job no longer changes the customer on a cancelled job of the same trip (DL-078).
 
 ## P1-M2 Settings (in progress)
 
