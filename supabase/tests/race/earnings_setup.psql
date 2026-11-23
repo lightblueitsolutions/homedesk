@@ -48,3 +48,6 @@ select pg_temp.login_as(:a_manager);
 
 -- Pay Later races (Phase 2 step 5) share this run.
 \ir pay_later_setup.psql
+
+-- SMS races (Phase 3, review S5 of PR 57).
+\ir sms_setup.psql

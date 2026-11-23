@@ -117,9 +117,14 @@ What could go wrong
 - A code is read by staff or reused.
 How we guard against it
 - 5 tries, then the code is dead; valid 10 minutes; used once. Tested.
+  Each try is checked in its own step and saved for good before the
+  action runs, so a failed action can never undo a wrong try (tested
+  with two connections: 8 wrong tries, each followed by a failed
+  action, still kill the code after 5).
+- A code works only for the customer or job it was sent for. Tested.
 - At most 3 codes per number and purpose in 15 minutes, and 30 seconds
   between two. Tested. A lock per number stops two requests racing
-  past the limit (not yet tested with two connections).
+  past the limit (tested with two connections).
 - Only a one-way hash is stored; the Owner's list shows the code
   hidden. Codes are made from a secure random source.
 

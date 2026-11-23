@@ -54,7 +54,7 @@ $$;
 
 -- One-time codes: the code's hash is never readable by anyone signed in (column right withheld).
 revoke select on public.sms_otps from authenticated;
-grant select (id, tenant_id, purpose, mobile, expires_at, tries, verified_at, job_id, customer_id, sms_log_id, request_key,
+grant select (id, tenant_id, purpose, mobile, expires_at, tries, verified_at, consumed_at, job_id, customer_id, sms_log_id, request_key,
               created_at, created_by, updated_at)
   on public.sms_otps to authenticated;
 
@@ -82,7 +82,8 @@ create policy sms_otps_select on public.sms_otps for select to authenticated
 -- ---------------------------------------------------------------------------
 -- Company-wide settings and lists every staff member of the company reads (screens show or hide
 -- features by them): loyalty, VIP, compensation, appointments, escalation, the two lists, pin codes
--- and photo checklists, membership packages, vouchers (not their coupon codes) and promoters.
+-- and photo checklists, membership packages and vouchers (not their coupon codes).
+-- Promoters (outside people's names and mobiles): the loyalty readers only (review N3 of PR 57).
 -- Retention settings: the Owner.
 -- ---------------------------------------------------------------------------
 
@@ -92,13 +93,17 @@ declare
 begin
   foreach t in array array['loyalty_settings', 'vip_settings', 'compensation_settings', 'appointment_settings',
                            'escalation_settings', 'choice_lists', 'branch_pincodes', 'photo_checklist_items',
-                           'membership_packages', 'vouchers', 'promoters']
+                           'membership_packages', 'vouchers']
   loop
     execute format($p$create policy %I on public.%I for select to authenticated
       using (tenant_id = (select app.current_tenant_id()) or (select app.is_super_admin()))$p$, t || '_select', t);
   end loop;
 end;
 $$;
+
+create policy promoters_select on public.promoters for select to authenticated
+  using ((tenant_id = (select app.current_tenant_id()) and (select app.can_read_loyalty()))
+         or (select app.is_super_admin()));
 
 create policy retention_settings_select on public.retention_settings for select to authenticated
   using ((tenant_id = (select app.current_tenant_id()) and (select app.is_owner())) or (select app.is_super_admin()));
@@ -126,10 +131,12 @@ begin
 end;
 $$;
 
--- Free delivery shows on the customer card and at first entry: anyone who sees customers.
+-- Free delivery shows on the customer card and at first entry: those who see every customer (not field
+-- staff limited to their own customers, review N3 of PR 57) and those who manage it.
 create policy free_delivery_entitlements_select on public.free_delivery_entitlements for select to authenticated
   using ((tenant_id = (select app.current_tenant_id())
-          and (select app.has_permission('customers.view') or app.has_permission('customers.manage_free_delivery')))
+          and ((select app.permission_scope('customers.view')) = 'full'
+               or (select app.has_permission('customers.manage_free_delivery'))))
          or (select app.is_super_admin()));
 
 -- Compensations: the desk of the branch and those who approve them.
