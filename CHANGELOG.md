@@ -13,6 +13,12 @@ Added
 - Two-connection race checks for the limit, write-off and cancel (DL-709).
 - Waiting for Tier C approval: TC-P2M2-51 to TC-P2M2-56.
 
+## P1-M8 Order uploads: largest file
+
+Added
+
+- Each upload rule has a "Largest file" the company sets (1 to 5 MB, 5 MB by default) beside "Most files on one order" (1 to 10). A photo that is too large is stopped on the screen with its size and the limit; the server and the database check both limits again (DL-409, TC-P1M8-06). Waiting for Tier C approval.
+
 ## P1-M8 Order uploads
 
 Added

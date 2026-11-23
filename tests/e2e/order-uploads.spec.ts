@@ -62,6 +62,22 @@ test.describe("order uploads on the job sheet", () => {
     expect(opened.url()).toContain("token=");
     await opened.close();
   });
+
+  test("a photo over the company's largest file is stopped before sending, with both sizes (DL-409)", async ({
+    page,
+  }) => {
+    await page.goto("/jobs/d1e00000-0000-4000-8000-000000000002");
+    const panel = page.getByTestId("order-uploads");
+    await expect(panel.getByText("A photo or PDF up to 5 MB.", { exact: false })).toBeVisible();
+    await panel.locator('input[type="file"]').setInputFiles({
+      name: "too-big.jpg",
+      mimeType: "image/jpeg",
+      buffer: photoOf(5.5),
+    });
+    await expect(panel.getByRole("alert")).toContainText("This file is 5.5 MB");
+    await expect(panel.getByRole("alert")).toContainText("up to 5 MB");
+    await expect(panel.getByText("too-big.jpg")).toHaveCount(0);
+  });
 });
 
 test.describe("job photos on the job sheet", () => {
@@ -103,5 +119,7 @@ test.describe("order uploads settings", () => {
       "aria-checked",
       "false",
     );
+    await expect(orders.getByLabel("Largest file")).toHaveValue("5");
+    await expect(orders.getByLabel("Most files on one order")).toBeVisible();
   });
 });
