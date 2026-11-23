@@ -62,9 +62,9 @@ export default async function DeliverySlipPage({ params }: { params: Promise<{ i
       .maybeSingle(),
     db.from("branches").select("phone").eq("id", sheet.job.branch_id).maybeSingle(),
   ]);
+  // Fail closed: when the setting cannot be read, the number stays off the slip.
   const contactShared =
-    (sharingRow.data as { is_contact_sharing_on?: boolean } | null)?.is_contact_sharing_on !==
-    false;
+    (sharingRow.data as { is_contact_sharing_on?: boolean } | null)?.is_contact_sharing_on === true;
   const officePhone = (branchRow.data as { phone?: string | null } | null)?.phone ?? null;
   const bill = (panel.data as JobPanel | null) ?? null;
   const names = new Map(
