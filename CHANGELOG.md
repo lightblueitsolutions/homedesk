@@ -10,6 +10,12 @@ Added
 - Late deliveries: a compensation is suggested when an order is completed later than promised; approvers approve or decline it on the order page, or it is given at once; points are added to the customer's balance (DL-1428 to DL-1431).
 - Waiting for Tier C approval: TC-P3M7-01 to TC-P3M7-06.
 
+## Test fix: demo seed uses the company's date
+
+Fixed
+
+- The demo jobs and demo incentive lines in the seed now use the company's date, not the database's UTC date, so the Today board checks no longer fail every evening after 6:30 PM UTC (DL-1307).
+
 ## P3-M4 Announcements (Phase 3 step 13)
 
 Added
