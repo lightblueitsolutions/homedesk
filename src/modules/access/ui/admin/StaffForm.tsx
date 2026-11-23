@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Input, Select, Toggle, ToggleList } from "@/core/ui";
@@ -218,7 +219,10 @@ export function StaffForm({
             hint={t("access.admin.staff.approvalNeededHint")}
           />
           {approval ? (
-            <Field label={t("access.admin.staff.approver")} hint={t("access.admin.staff.approverHint")}>
+            <Field
+              label={t("access.admin.staff.approver")}
+              hint={t("access.admin.staff.approverHint")}
+            >
               <Select
                 value={approver}
                 onChange={(e) => setApprover(e.target.value)}
@@ -245,9 +249,9 @@ export function StaffForm({
           {isNew ? t("access.admin.staff.addSubmit") : t("access.admin.save")}
         </Button>
         {isNew ? (
-          <a className="adm-link-button adm-link-button--secondary" href="/staff">
+          <Link className="adm-link-button adm-link-button--secondary" href="/staff">
             {t("access.admin.cancel")}
-          </a>
+          </Link>
         ) : null}
       </div>
     </form>

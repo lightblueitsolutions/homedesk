@@ -223,9 +223,12 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
   };
 }
 
-export async function loadTenantBasics(
-  tenantId: string,
-): Promise<{ timeZone: string; phoneCountryCode: string; signInMethod: string; displayName: string }> {
+export async function loadTenantBasics(tenantId: string): Promise<{
+  timeZone: string;
+  phoneCountryCode: string;
+  signInMethod: string;
+  displayName: string;
+}> {
   const db = await userClient();
   const [s, tnt] = await Promise.all([
     db
@@ -251,7 +254,10 @@ export interface PermissionKey {
 
 export async function loadPermissionKeys(): Promise<PermissionKey[]> {
   const db = await userClient();
-  const { data } = await db.from("permission_keys").select("key, module, sort_order").order("sort_order");
+  const { data } = await db
+    .from("permission_keys")
+    .select("key, module, sort_order")
+    .order("sort_order");
   return (data ?? []) as PermissionKey[];
 }
 
@@ -300,7 +306,11 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
       )
       .eq("id", branchId)
       .maybeSingle(),
-    db.from("branch_workspaces").select("workspace_id").eq("branch_id", branchId).eq("is_enabled", true),
+    db
+      .from("branch_workspaces")
+      .select("workspace_id")
+      .eq("branch_id", branchId)
+      .eq("is_enabled", true),
     db
       .from("branch_managers")
       .select("staff_id, may_see_comparisons")
@@ -337,17 +347,21 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
   };
 }
 
-export async function loadWorkspaces(): Promise<Array<{ id: string; name: string; isActive: boolean }>> {
+export async function loadWorkspaces(): Promise<
+  Array<{ id: string; name: string; isActive: boolean }>
+> {
   const db = await userClient();
   const { data } = await db
     .from("workspaces")
     .select("id, display_name, is_active")
     .order("sort_order");
-  return ((data ?? []) as Array<{ id: string; display_name: string; is_active: boolean }>).map((w) => ({
-    id: w.id,
-    name: w.display_name,
-    isActive: w.is_active,
-  }));
+  return ((data ?? []) as Array<{ id: string; display_name: string; is_active: boolean }>).map(
+    (w) => ({
+      id: w.id,
+      name: w.display_name,
+      isActive: w.is_active,
+    }),
+  );
 }
 
 /** Does the signed-in person manage this branch (or its parent)? Read through the database rule. */
@@ -361,7 +375,11 @@ export async function managesBranch(branchId: string, staffId: string): Promise<
     .limit(500);
   const mine = new Set(((data ?? []) as Array<{ branch_id: string }>).map((m) => m.branch_id));
   if (mine.has(branchId)) return true;
-  const { data: b } = await db.from("branches").select("parent_branch_id").eq("id", branchId).maybeSingle();
+  const { data: b } = await db
+    .from("branches")
+    .select("parent_branch_id")
+    .eq("id", branchId)
+    .maybeSingle();
   return Boolean(b?.parent_branch_id && mine.has(b.parent_branch_id as string));
 }
 

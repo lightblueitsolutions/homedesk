@@ -1,0 +1,163 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Badge, PageHeader } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { can, requireStaff } from "@/core/auth/access";
+import { isUuid } from "@/core/auth/route";
+import { formatClockTime, formatShortDate } from "@/core/dates";
+import {
+  loadBranches,
+  loadRoles,
+  loadStaffDetail,
+  loadStaffNames,
+  loadTenantBasics,
+} from "@/modules/access/server/admin-data";
+import { saveStaff } from "@/modules/access/server/admin-actions";
+import { StaffForm } from "@/modules/access/ui/admin/StaffForm";
+import { statusKey, statusTone } from "@/modules/access/ui/admin/StaffList";
+import { StaffAccessActions } from "@/modules/access/ui/StaffAccessActions";
+import "@/modules/access/ui/admin/admin.css";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: `${t("access.admin.staff.detailTitle")} · ${t("shell.product.name")}`,
+};
+
+type Action = "unblock" | "disable" | "reenable" | "sign-out-everywhere" | "link";
+
+/** Staff detail: profile, branches, role, status, devices and the account actions (section 4.1). */
+export default async function StaffDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ added?: string }>;
+}) {
+  const me = await requireStaff("access.manage_staff");
+  const { id } = await params;
+  const { added } = await searchParams;
+  if (!isUuid(id)) notFound();
+  const [staff, roles, branches, names, basics] = await Promise.all([
+    loadStaffDetail(id),
+    loadRoles(),
+    loadBranches(),
+    loadStaffNames(),
+    loadTenantBasics(me.tenantId),
+  ]);
+  if (!staff) notFound();
+
+  const isSelf = staff.id === me.staffId;
+  const role = roles.find((r) => r.id === staff.roleId);
+  // Showing a button is not permission: the server and the database check each action again.
+  const manageable = me.isOwner || (!isSelf && Boolean(role?.isAssignable));
+  const allowed: Action[] = isSelf
+    ? []
+    : ([
+        (me.isOwner || can(me, "access.unblock_accounts")) && manageable ? "unblock" : null,
+        (me.isOwner || can(me, "access.manage_staff")) && manageable ? "disable" : null,
+        me.isOwner ? "reenable" : null,
+        me.isOwner ? "sign-out-everywhere" : null,
+        (me.isOwner || can(me, "access.issue_reset_links")) && manageable ? "link" : null,
+      ].filter(Boolean) as Action[]);
+  const branchName = new Map(branches.map((b) => [b.id, b.name]));
+  const when = (iso: string | null) =>
+    iso
+      ? `${formatShortDate(new Date(iso), basics.timeZone)}, ${formatClockTime(new Date(iso), basics.timeZone)}`
+      : "-";
+  const sk = statusKey(staff);
+
+  return (
+    <div className="app-stack">
+      <PageHeader
+        title={staff.fullName}
+        breadcrumbs={[t("access.admin.nav.group"), t("access.admin.staff.title")]}
+        meta={<Badge tone={statusTone[sk]}>{t(`access.status.${sk}`)}</Badge>}
+      />
+      {added ? (
+        <p className="adm-note" role="status">
+          {t("access.admin.staff.addedNote")}
+        </p>
+      ) : null}
+      <section className="adm-panel">
+        <dl className="adm-facts">
+          <div>
+            <dt>{t("access.admin.staff.username")}</dt>
+            <dd>{staff.username}</dd>
+          </div>
+          <div>
+            <dt>{t("access.admin.staff.role")}</dt>
+            <dd>{staff.roleName}</dd>
+          </div>
+          <div>
+            <dt>{t("access.admin.staff.branches")}</dt>
+            <dd>{staff.branchIds.map((b) => branchName.get(b) ?? "-").join(", ") || "-"}</dd>
+          </div>
+          <div>
+            <dt>{t("access.admin.staff.devices")}</dt>
+            <dd>{t("platform.tenant.devices", { count: staff.liveSessions })}</dd>
+          </div>
+          <div>
+            <dt>{t("access.admin.staff.lastSignIn")}</dt>
+            <dd>{when(staff.lastSignedInAt)}</dd>
+          </div>
+          {staff.linkExpiresAt ? (
+            <div>
+              <dt>{t("access.admin.staff.linkOpen")}</dt>
+              <dd>{t("access.admin.staff.linkUntil", { time: when(staff.linkExpiresAt) })}</dd>
+            </div>
+          ) : null}
+          {staff.status === "disabled" && staff.disabledReason ? (
+            <div>
+              <dt>{t("access.admin.staff.disabledReason")}</dt>
+              <dd>{staff.disabledReason}</dd>
+            </div>
+          ) : null}
+        </dl>
+        {staff.status === "locked" ? (
+          <p className="adm-note">{t("access.admin.staff.lockedNote")}</p>
+        ) : null}
+        {!staff.hasSignIn && staff.status !== "disabled" ? (
+          <p className="adm-muted">{t("access.admin.staff.noSignInNote")}</p>
+        ) : null}
+        {allowed.length ? (
+          <StaffAccessActions
+            staff={{
+              id: staff.id,
+              fullName: staff.fullName,
+              status: staff.status,
+              hasSignIn: staff.hasSignIn,
+              mobile: staff.mobile,
+            }}
+            allowed={allowed}
+            phoneCountryCode={basics.phoneCountryCode}
+          />
+        ) : null}
+        {me.isOwner || can(me, "access.view_activity_log") ? (
+          <Link className="adm-link" href={`/activity?record=${staff.id}`}>
+            {t("access.admin.staff.history")}
+          </Link>
+        ) : null}
+      </section>
+      {manageable && (!isSelf || me.isOwner) ? (
+        <StaffForm
+          initial={staff}
+          roles={roles}
+          branches={branches
+            .filter((b) => b.isActive || staff.branchIds.includes(b.id))
+            .map((b) => ({ id: b.id, name: b.name }))}
+          approvers={names}
+          isOwner={me.isOwner}
+          emailRequired={basics.signInMethod !== "password"}
+          phoneCountryCode={basics.phoneCountryCode}
+          save={saveStaff}
+        />
+      ) : (
+        <p className="adm-muted">
+          {isSelf ? t("access.admin.staff.selfNote") : t("access.admin.staff.ownerOnlyNote")}
+        </p>
+      )}
+    </div>
+  );
+}

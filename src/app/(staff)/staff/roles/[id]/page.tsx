@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { PageHeader } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { requireStaff } from "@/core/auth/access";
+import { isUuid } from "@/core/auth/route";
+import { groupPermissions } from "@/modules/access/admin-model";
+import { loadPermissionKeys, loadRoleGrants, loadRoles } from "@/modules/access/server/admin-data";
+import { copyRole, saveRole } from "@/modules/access/server/admin-actions";
+import { CopyRoleButton, RoleEditor } from "@/modules/access/ui/admin/RoleEditor";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: `${t("access.admin.roles.editTitle")} · ${t("shell.product.name")}`,
+};
+
+/** Role editor (Owner only). Built-in roles are read-only; copy one to change it. */
+export default async function RolePage({ params }: { params: Promise<{ id: string }> }) {
+  const me = await requireStaff();
+  if (!me.isOwner) redirect("/");
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const [roles, keys, grants] = await Promise.all([
+    loadRoles(),
+    loadPermissionKeys(),
+    loadRoleGrants(id),
+  ]);
+  const role = roles.find((r) => r.id === id);
+  if (!role) notFound();
+  const isOwnerRole = role.baseKey === "owner";
+  return (
+    <div className="app-stack">
+      <PageHeader
+        title={role.name}
+        breadcrumbs={[t("access.admin.nav.group"), t("access.admin.roles.title")]}
+        actions={
+          isOwnerRole ? undefined : (
+            <CopyRoleButton sourceRoleId={role.id} sourceName={role.name} copy={copyRole} />
+          )
+        }
+      />
+      {isOwnerRole ? <p className="adm-note">{t("access.admin.roles.ownerNote")}</p> : null}
+      <RoleEditor
+        role={role}
+        groups={groupPermissions(keys)}
+        grants={grants}
+        readOnly={role.isBuiltIn}
+        save={saveRole}
+      />
+    </div>
+  );
+}

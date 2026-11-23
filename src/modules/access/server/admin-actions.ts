@@ -216,7 +216,10 @@ export async function saveCompanySettings(input: unknown): Promise<AdminResult<{
     sign_in_method: text(a.signInMethod, 30),
     cancellation_control: text(a.cancellationControl, 30),
   };
-  const limit = typeof a.externalDriverCashLimitAmount === "string" ? a.externalDriverCashLimitAmount.replace(/,/g, "").trim() : "";
+  const limit =
+    typeof a.externalDriverCashLimitAmount === "string"
+      ? a.externalDriverCashLimitAmount.replace(/,/g, "").trim()
+      : "";
   if (
     Object.values(strings).some((v) => v === null) ||
     !Number.isInteger(a.idleSignOutMinutes) ||

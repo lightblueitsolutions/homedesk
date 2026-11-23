@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge, Input, PageHeader, Select, type Tone } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -52,14 +53,14 @@ export function StaffList({
         actions={
           <div className="adm-buttons">
             {isOwner ? (
-              <a className="adm-link-button adm-link-button--secondary" href="/staff/roles">
+              <Link className="adm-link-button adm-link-button--secondary" href="/staff/roles">
                 {t("access.admin.staff.roles")}
-              </a>
+              </Link>
             ) : null}
             {canAdd ? (
-              <a className="adm-link-button" href="/staff/new">
+              <Link className="adm-link-button" href="/staff/new">
                 {t("access.admin.staff.add")}
-              </a>
+              </Link>
             ) : null}
           </div>
         }
@@ -123,9 +124,9 @@ export function StaffList({
           {shown.map((r) => (
             <li key={r.id} className="adm-row adm-row--staff">
               <div>
-                <a className="adm-row__title" href={`/staff/${r.id}`}>
+                <Link className="adm-row__title" href={`/staff/${r.id}`}>
                   {r.fullName}
-                </a>
+                </Link>
                 <div className="adm-row__sub">{r.username}</div>
               </div>
               <div>
@@ -134,7 +135,10 @@ export function StaffList({
               </div>
               <div>
                 <span className="adm-label">{t("access.admin.staff.branches")}</span>
-                {r.branchIds.map((b) => branchName.get(b)).filter(Boolean).join(", ") || "-"}
+                {r.branchIds
+                  .map((b) => branchName.get(b))
+                  .filter(Boolean)
+                  .join(", ") || "-"}
               </div>
               <div>
                 <Badge tone={statusTone[statusKey(r)]}>{t(`access.status.${statusKey(r)}`)}</Badge>

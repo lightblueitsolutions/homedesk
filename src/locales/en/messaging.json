@@ -86,8 +86,9 @@
   "events": {
     "fallback": "You have a new notification.",
     "access": {
-      "account_locked": "An account was locked after too many wrong passwords.",
-      "contact_changed": "Your contact details were changed."
+      "account_locked": "{staff_name}'s account was locked after too many wrong passwords. Open to unblock.",
+      "contact_changed": "Your contact details were changed.",
+      "role_changed": "Your role or branches were changed. Your role is now {role}."
     },
     "jobs": {
       "new_job": "New job in the queue: {job_number}",
