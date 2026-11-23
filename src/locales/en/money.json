@@ -193,7 +193,7 @@
     "title": "Day-end close",
     "openDay": "Closing {day}",
     "closedDay": "{day} is closed",
-    "behind": "An earlier day is still open. Close it first; money recorded now counts for it.",
+    "behind": "This is an earlier day. Its expected cash is what was recorded that day; money recorded now counts for today.",
     "checklist": "Before you close",
     "checklistHint": "These do not stop the close. Anything still open shows on the next day.",
     "ok": "Done",
@@ -212,7 +212,8 @@
     "goOpen": "Go to {day}",
     "recent": "Recent closes",
     "matched": "Matched",
-    "notAllowed": "You cannot close the day of this branch."
+    "notAllowed": "You cannot close the day of this branch.",
+    "dayHint": "Today by default. Pick an earlier day to close a day that was missed."
   },
   "errors": {
     "amount_invalid": "Type an amount above zero, with at most 2 decimals.",

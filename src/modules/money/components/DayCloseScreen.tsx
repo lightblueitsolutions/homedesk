@@ -89,8 +89,8 @@ export function DayCloseScreen({
   return (
     <div className="app-stack money-screen">
       <PageHeader title={t("money.close.title")} breadcrumbs={[t("money.nav.group")]} />
-      {closable.length > 1 ? (
-        <div className="money-filters">
+      <div className="money-filters">
+        {closable.length > 1 ? (
           <Field label={t("money.common.branch")}>
             <Select
               value={branchId}
@@ -101,8 +101,21 @@ export function DayCloseScreen({
               options={closable.map((b) => ({ value: b.id, label: b.name }))}
             />
           </Field>
-        </div>
-      ) : null}
+        ) : null}
+        {p ? (
+          <Field label={t("money.common.day")} hint={t("money.close.dayHint")}>
+            <Input
+              type="date"
+              value={p.day}
+              max={p.open_day}
+              onChange={(e) => {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))
+                  void reload(branchId, e.target.value);
+              }}
+            />
+          </Field>
+        ) : null}
+      </div>
 
       {!p ? (
         <p className="money-muted">{t("money.close.notAllowed")}</p>

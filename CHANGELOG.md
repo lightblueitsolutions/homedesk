@@ -1,5 +1,16 @@
 # Change log
 
+## P1-M4 Money (in progress)
+
+Added
+
+- Money is recorded, never moved: invoice rows typed from the company's own billing software, "No invoice", one delivery fee per trip, and payments (advance, final, split across modes, refund) on a payment panel on every job sheet. A trip is one bill. Nothing is edited or deleted; mistakes get a correction line with a reason. Waiting for Tier C approval (TC-P1M4-01 to 07).
+- Completion now needs invoice rows (or "No invoice") and the balance paid.
+- Cash in hand on the field phone, and cash handover at the desk with a 6-digit code (2 minutes, 5 tries) that only the field person can type; part handovers; external driver cash without a code, marked "Driver not verified in app".
+- Desk statement (Level 1 own, Level 2 everyone), cash overview with overdue cash and drivers above the limit, reverse entries with a reason, and the day-end close with checklist, expected and counted cash.
+- Reminders: cash overdue (once a day), day not closed (next morning from 7 AM), handover confirmed, driver above the cash limit. External drivers above the limit cannot take unpaid jobs without a branch manager's override.
+- Database checks: 157 money tests and a speed test at 20,000 jobs (every money screen under 20 ms).
+
 ## P1-M3 Jobs (in progress)
 
 Added

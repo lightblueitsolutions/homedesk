@@ -517,5 +517,56 @@ select app.run_money_reminders(now() + interval '13 hours');
 select is((select count(*) from public.notifications where event_key = 'money.cash_overdue'), (select n from n1),
   'a second run the same day sends nothing again');
 
+-- Day not closed: from 7 AM the next morning, once, to the branch managers and the closers.
+insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
+                             collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+values (:tenant_a, :a_branch_parent, pg_temp.job('LS-000001'), pg_temp.job('LS-000001'), 'advance',
+        pg_temp.mode(:tenant_a, 'upi'), false, 1, :a_reception, true, app.tenant_today(:tenant_a) - 1,
+        gen_random_uuid(), :a_reception);
+create temp table morning as
+select ((app.tenant_today(:tenant_a))::timestamp + interval '8 hours') at time zone ts.time_zone as at8,
+       ((app.tenant_today(:tenant_a))::timestamp + interval '6 hours') at time zone ts.time_zone as at6
+from public.tenant_settings ts where ts.tenant_id = :tenant_a;
+select app.run_money_reminders((select at6 from morning));
+select is((select count(*) from public.notifications where event_key = 'money.day_not_closed'), 0::bigint,
+  'no "day not closed" reminder before 7 AM');
+select app.run_money_reminders((select at8 from morning));
+select ok(exists (select 1 from public.notifications where event_key = 'money.day_not_closed' and recipient_staff_id = :a_manager),
+  'after 7 AM the branch manager is reminded that yesterday is not closed');
+select ok(exists (select 1 from public.notifications where event_key = 'money.day_not_closed' and recipient_staff_id = :a_cashier),
+  'and so is the cashier who may close it');
+select ok(not exists (select 1 from public.notifications where event_key = 'money.day_not_closed' and recipient_staff_id = :a_reception),
+  'but not the receptionist');
+create temp table n2 as select count(*) as n from public.notifications where event_key = 'money.day_not_closed';
+select app.run_money_reminders((select at8 from morning) + interval '2 hours');
+select is((select count(*) from public.notifications where event_key = 'money.day_not_closed'), (select n from n2),
+  'the reminder is sent once');
+select is((select count(*) from public.notifications n join public.staff_profiles s on s.id = n.recipient_staff_id
+           where n.event_key = 'money.day_not_closed' and s.tenant_id <> :tenant_a), 0::bigint,
+  'and never to another company');
+
+-- A handover whose cash changed between the count and the code asks for a new count.
+insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
+                             collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+values (:tenant_a, :a_branch_parent, pg_temp.job('LS-000001'), pg_temp.job('LS-000001'), 'advance',
+        pg_temp.mode(:tenant_a, 'cash'), true, 100, :a_field2, false, app.tenant_today(:tenant_a) + 1,
+        gen_random_uuid(), :a_field2);
+create temp table h9 as select pg_temp.mdo(:a_reception, 'start_handover', jsonb_build_object('branch_id', :a_branch_parent,
+  'from_staff_id', :a_field2, 'counted_amount', pg_temp.in_hand(:a_field2)::text, 'request_key', pg_temp.k())) as v;
+create temp table h9b as select gen_random_uuid() as attempt_id, gen_random_uuid() as handover_id;
+insert into public.cash_handover_attempts (id, tenant_id, branch_id, from_staff_id, received_by_staff_id, expected_amount,
+                                           counted_amount, status, expires_at, ended_at, handover_id, request_key, created_by)
+select attempt_id, :tenant_a, :a_branch_parent, :a_field2, :a_manager, 50, 50, 'confirmed', now(), now(), handover_id,
+       gen_random_uuid(), :a_manager from h9b;
+insert into public.cash_handovers (id, tenant_id, branch_id, kind, from_staff_id, received_by_staff_id, amount, expected_amount,
+                                   attempt_id, business_date, request_key, created_by)
+select handover_id, :tenant_a, :a_branch_parent, 'staff', :a_field2, :a_manager, 50, 50, attempt_id,
+       app.tenant_today(:tenant_a) + 1, gen_random_uuid(), :a_manager from h9b;
+select is(pg_temp.mdo(:a_field2, 'confirm_handover', jsonb_build_object('attempt_id', (select v ->> 'attempt_id' from h9),
+  'code', (select v ->> 'code' from h9))) ->> 'outcome', 'amount_changed',
+  'the field person''s cash changed after the count: no handover, the desk counts again');
+select is((select status from public.cash_handover_attempts where id = (select (v ->> 'attempt_id')::uuid from h9)), 'cancelled',
+  'and the attempt is closed');
+
 select * from finish();
 rollback;
