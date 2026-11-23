@@ -17,13 +17,15 @@ import {
 } from "@/core/ui";
 import type { Workspace } from "../types";
 import { MAX_WORKSPACES } from "../validation";
+import { REPEAT_MINUTES } from "@/modules/messaging/sound/sounds";
 import { saveError, useRows } from "./useRows";
 import { useSettingsRepository } from "./SettingsProvider";
 import "./settings.css";
 
 const types = ["product_delivery", "service"] as const;
 /** Minutes offered between pending lead reminders (the database allows 2 to 120). */
-export const REMINDER_MINUTES = [2, 5, 10, 15, 20, 30, 45, 60, 90, 120] as const;
+/** The same choices as Settings, Pending lead sound (DL-170: 1 to 120 minutes). */
+export const REMINDER_MINUTES = REPEAT_MINUTES;
 
 /** Workspaces (5.1) with the per-workspace switches: Pending leads and Verification. */
 export function WorkspacesScreen() {

@@ -203,3 +203,39 @@ Yes: switch reminders off per workspace, or remove the schedule.
 Recommendation
 Approve.
 ```
+
+```
+TC-P1M5-06  ·  Pending lead sound per workspace
+What it does
+Adds three workspace settings: sound on/off, which of 12 built-in
+sounds, and its volume. The repeat uses the reminder setting
+(TC-P1M5-05), now allowed from 1 minute. A new Settings screen sets
+them; the bell rings the sound for new pending leads and reminders on
+devices where sound is switched on.
+
+What could go wrong
+- Another company, or field staff, changes a workspace's sound.
+- A bad value saved (unknown sound, silent or deafening volume).
+- Every old notice rings at once when a page opens.
+- Reminders every minute flood the bell.
+How we guard against it
+- The same row rules as all workspace settings: only people who manage
+  settings in the same company (tested).
+- Database checks: only the 12 sound names, volume 10 to 100, repeat
+  1 to 120 minutes (tested).
+- Only notices that arrive after the page opened ring, at most one per
+  check (tested).
+- A new reminder marks the earlier one for the lead as read
+  (TC-P1M5-05), so one unread notice per lead.
+
+Tested
+12 database tests (file 88); 8 sound tests; 9 screen tests (bell,
+device offer, settings screen); the reminder test now refuses 0.
+
+Can it be undone?
+Yes: switch the sound off per workspace or on the device; the columns
+can be dropped without touching any record.
+
+Recommendation
+Approve.
+```

@@ -5,7 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
 import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { ALERT_EVENTS, agoKey, bellText, safeLinkPath, type BellItem } from "../model";
+import { ALERT_EVENTS, agoKey, bellText, safeLinkPath, soundToPlay, type BellItem } from "../model";
+import {
+  deviceSoundPref,
+  playSound,
+  setDeviceSoundPref,
+  soundSupported,
+  unlockOnFirstGesture,
+} from "../sound/player";
 import "./messaging.css";
 
 /** How often an open screen asks for new notifications (and lets the server send due pushes). */
@@ -14,7 +21,8 @@ export const BELL_POLL_MS = 20_000;
 /**
  * The bell in the top bar (Phase 1 section 11.4): unread count, the last 50 notifications, tap
  * opens the record. A new pending lead also shows a prominent alert at the top of every screen
- * until opened or dismissed (Ibrahim's requirement 5).
+ * until opened or dismissed (Ibrahim's requirement 5), and rings the workspace's chosen sound on
+ * devices where sound is switched on (DL-170). Repeats ring through the reminder notices (DL-136).
  */
 export function NotificationBell() {
   const router = useRouter();
@@ -29,6 +37,8 @@ export function NotificationBell() {
   const [now, setNow] = useState(() => Date.now());
   const seen = useRef<Set<string> | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // null until read after mounting; the workspace home offers sound when this device never chose.
+  const [soundPref, setSoundPref] = useState<"on" | "off" | null | "unknown">("unknown");
 
   const load = useCallback(async () => {
     try {
@@ -43,6 +53,8 @@ export function NotificationBell() {
         (i) => !i.read_at && ALERT_EVENTS.has(i.event_key) && !seen.current?.has(i.id),
       );
       if (fresh) setAlert(fresh);
+      const ring = soundToPlay(body.items, seen.current);
+      if (ring && deviceSoundPref() === "on") playSound(ring.key, ring.volume);
       seen.current = new Set(body.items.map((i) => i.id));
     } catch {
       // Offline: try again at the next tick.
@@ -60,6 +72,18 @@ export function NotificationBell() {
       window.removeEventListener("focus", onFocus);
     };
   }, [load]);
+
+  useEffect(() => {
+    const remove = unlockOnFirstGesture();
+    const id = window.setTimeout(
+      () => setSoundPref(soundSupported() ? deviceSoundPref() : "off"),
+      0,
+    );
+    return () => {
+      remove();
+      window.clearTimeout(id);
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -178,6 +202,31 @@ export function NotificationBell() {
               })}
             </ul>
           )}
+        </div>
+      ) : null}
+      {onHome && soundPref === null ? (
+        <div className="msg-sound-banner" role="region" aria-label={t("messaging.sound.title")}>
+          <p>{t("messaging.sound.banner")}</p>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              setDeviceSoundPref(true);
+              setSoundPref("on");
+            }}
+          >
+            {t("messaging.sound.bannerOn")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setDeviceSoundPref(false);
+              setSoundPref("off");
+            }}
+          >
+            {t("messaging.sound.bannerLater")}
+          </Button>
         </div>
       ) : null}
       {alert && !onHome ? (

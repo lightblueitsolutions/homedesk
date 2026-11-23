@@ -137,3 +137,83 @@ export async function loadRatingSettings(
     })),
   };
 }
+
+/** A workspace's pending lead sound settings (DL-170). */
+export interface LeadSoundWorkspace {
+  id: string;
+  name: string;
+  isPendingLeadsOn: boolean;
+  isSoundOn: boolean;
+  sound: string;
+  volume: number;
+  isRepeatOn: boolean;
+  repeatMinutes: number;
+}
+
+export async function loadLeadSoundSettings(db: SupabaseClient): Promise<LeadSoundWorkspace[]> {
+  const { data } = await db
+    .from("workspaces")
+    .select(
+      "id, display_name, is_pending_leads_on, is_pending_sound_on, pending_sound, pending_sound_volume, is_pending_reminder_on, pending_reminder_minutes, is_active, sort_order",
+    )
+    .eq("is_active", true)
+    .order("sort_order");
+  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    id: String(r.id),
+    name: String(r.display_name),
+    isPendingLeadsOn: Boolean(r.is_pending_leads_on),
+    isSoundOn: Boolean(r.is_pending_sound_on),
+    sound: String(r.pending_sound),
+    volume: Number(r.pending_sound_volume),
+    isRepeatOn: Boolean(r.is_pending_reminder_on),
+    repeatMinutes: Number(r.pending_reminder_minutes),
+  }));
+}
+
+/**
+ * Adds each pending lead notice's sound: the sound of the lead's workspace, or null when that
+ * workspace has its sound off (DL-170). Read as the person, so only jobs they may see count.
+ */
+export async function withLeadSounds<
+  T extends { event_key: string; record_id?: string | null; read_at: string | null },
+>(
+  db: SupabaseClient,
+  items: T[],
+  alertEvents: Set<string>,
+): Promise<(T & { sound?: { key: string; volume: number } | null })[]> {
+  const jobIds = [
+    ...new Set(
+      items
+        .filter((i) => !i.read_at && alertEvents.has(i.event_key) && i.record_id)
+        .map((i) => i.record_id as string),
+    ),
+  ];
+  if (!jobIds.length) return items;
+  const { data: jobs } = await db.from("jobs").select("id, workspace_id").in("id", jobIds);
+  const wsIds = [
+    ...new Set(((jobs ?? []) as { workspace_id: string }[]).map((j) => j.workspace_id)),
+  ];
+  const { data: spaces } = wsIds.length
+    ? await db
+        .from("workspaces")
+        .select("id, is_pending_sound_on, pending_sound, pending_sound_volume")
+        .in("id", wsIds)
+    : { data: [] };
+  const byWs = new Map(
+    ((spaces ?? []) as Record<string, unknown>[]).map((w) => [
+      String(w.id),
+      w.is_pending_sound_on
+        ? { key: String(w.pending_sound), volume: Number(w.pending_sound_volume) }
+        : null,
+    ]),
+  );
+  const byJob = new Map(
+    ((jobs ?? []) as { id: string; workspace_id: string }[]).map((j) => [
+      j.id,
+      byWs.get(j.workspace_id) ?? null,
+    ]),
+  );
+  return items.map((i) =>
+    i.record_id && byJob.has(i.record_id) ? { ...i, sound: byJob.get(i.record_id) ?? null } : i,
+  );
+}
