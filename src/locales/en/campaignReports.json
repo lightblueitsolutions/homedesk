@@ -1,0 +1,192 @@
+{
+  "nav": {
+    "points": "Points report",
+    "vouchers": "Offer usage",
+    "campaigns": "Campaign results"
+  },
+  "common": {
+    "breadcrumb": "Reports",
+    "tabsLabel": "Reports on points and offers",
+    "from": "From",
+    "to": "To",
+    "branch": "Location",
+    "allBranches": "All locations",
+    "show": "Show",
+    "last30": "Last 30 days",
+    "last90": "Last 90 days",
+    "thisMonth": "This month",
+    "lastYear": "Last 12 months",
+    "quickRanges": "Quick ranges",
+    "showing": "Showing {from} to {to} · {branch}",
+    "download": "Download CSV",
+    "downloadHelp": "Downloading is recorded in the activity log.",
+    "updatedAt": "Updated {time}",
+    "truncated": "Only the first 500 are shown. Narrow the dates or the location.",
+    "noAccess": "You may not view this report. Ask the Owner for the permission \"View reports\".",
+    "totalRow": "Total",
+    "branchRule": "Branches are listed one by one. A figure for all locations adds up your own locations only."
+  },
+  "points": {
+    "title": "Points issued, redeemed and expiring",
+    "empty": "No points have been recorded yet. Points appear here once loyalty points are switched on and customers start earning them.",
+    "emptyPeriod": "No points moved in this period.",
+    "tiles": {
+      "issued": "Issued",
+      "redeemed": "Redeemed",
+      "expired": "Expired",
+      "balance": "Balance at the end"
+    },
+    "tileCaptions": {
+      "issued": "Earned, advance, referral and compensation points, and plus corrections",
+      "redeemed": "Used against bills",
+      "expired": "Gone because they were not used in time",
+      "balance": "All points held by customers on the last day"
+    },
+    "kinds": {
+      "title": "Where the issued points came from",
+      "earned": "Earned on completed jobs",
+      "advance": "Advance turned into points",
+      "referral": "Referral rewards",
+      "compensation": "Late-delivery compensation",
+      "addedByCorrection": "Added by a correction"
+    },
+    "taken": {
+      "title": "Taken away",
+      "reversed": "Given back (cancelled jobs)",
+      "takenBack": "Taken by a correction"
+    },
+    "expiring": {
+      "title": "Expiring soon",
+      "subtitle": "What is left of each batch, as of today",
+      "d30": "In the next 30 days",
+      "d60": "In 31 to 60 days",
+      "d90": "In 61 to 90 days",
+      "points": "{points} points",
+      "customers": "Customers: {count}"
+    },
+    "byBranch": {
+      "title": "By location",
+      "name": "Location",
+      "issued": "Issued",
+      "redeemed": "Redeemed",
+      "expired": "Expired",
+      "reversed": "Given back",
+      "balance": "Balance"
+    },
+    "byMonth": {
+      "title": "By month",
+      "month": "Month",
+      "issued": "Issued",
+      "redeemed": "Redeemed",
+      "expired": "Expired",
+      "reversed": "Given back"
+    },
+    "note": "One point is worth one unit of your currency. No customer names are shown here: open a customer to see their points."
+  },
+  "vouchers": {
+    "title": "Voucher and offer usage",
+    "empty": "No vouchers or offers have been made yet. They appear here once you create them.",
+    "emptyPeriod": "No offer was used in this period.",
+    "tiles": {
+      "netUses": "Times used",
+      "discount": "Discount given",
+      "customers": "Customers",
+      "sales": "Sales with an offer"
+    },
+    "tileCaptions": {
+      "netUses": "Uses that were not given back",
+      "discount": "Given in your billing software and recorded here",
+      "customers": "Different customers",
+      "sales": "Recorded sales of the jobs that used an offer"
+    },
+    "table": {
+      "title": "Offers",
+      "name": "Offer",
+      "kind": "Kind",
+      "uses": "Used",
+      "released": "Given back",
+      "netUses": "Net uses",
+      "discount": "Discount",
+      "customers": "Customers",
+      "sales": "Sales",
+      "budget": "Budget",
+      "toDate": "Discount to date",
+      "codes": "Codes used",
+      "status": "Status",
+      "running": "Running",
+      "ended": "Ended",
+      "off": "Off"
+    },
+    "kinds": {
+      "percent_off": "Percent off",
+      "flat_off": "Amount off",
+      "free_delivery": "Free delivery"
+    },
+    "codesOf": "{used} of {made}",
+    "noCodes": "Not a coupon",
+    "noBudget": "No budget",
+    "byBranch": {
+      "title": "By location",
+      "name": "Location",
+      "netUses": "Net uses",
+      "discount": "Discount",
+      "sales": "Sales"
+    },
+    "note": "Discounts are given in your billing software. HomeDesk records them for limits and reports. A job counted under two offers is counted once in the totals."
+  },
+  "campaigns": {
+    "title": "Campaign results",
+    "intro": "Three kinds of campaign, each on its own: offers, lead campaigns and referrals.",
+    "offers": {
+      "title": "Offers",
+      "empty": "No offers have been made yet.",
+      "emptyPeriod": "No offer was used in this period.",
+      "name": "Offer",
+      "kind": "Kind",
+      "netUses": "Net uses",
+      "customers": "Customers",
+      "sales": "Sales",
+      "discount": "Discount",
+      "discountPercent": "Discount share",
+      "share": "{percent}%",
+      "noShare": "No sales"
+    },
+    "leads": {
+      "title": "Lead campaigns",
+      "empty": "No lead has a campaign name yet. Give a name when you import leads or enter one from a campaign.",
+      "emptyPeriod": "No campaign lead was added in this period.",
+      "name": "Campaign",
+      "leads": "Leads",
+      "converted": "Became orders",
+      "open": "Still open",
+      "closed": "Closed",
+      "rate": "Conversion",
+      "sales": "Sales",
+      "percent": "{percent}%"
+    },
+    "referrals": {
+      "title": "Referrals",
+      "empty": "No referral has been recorded yet. Referrals appear here once referrals are switched on.",
+      "emptyPeriod": "No referral was recorded in this period.",
+      "total": "Referred customers",
+      "waiting": "Waiting for the first job",
+      "rewarded": "Rewarded",
+      "cancelled": "Cancelled",
+      "fromCustomers": "By customers",
+      "fromPromoters": "By promoters",
+      "sales": "Sales of their first jobs",
+      "rewardPoints": "Reward points given"
+    },
+    "note": "A campaign here is an offer, a lead campaign (a campaign name on leads) or a referral. Sales are the recorded sales of the jobs involved."
+  },
+  "csv": {
+    "points": "points",
+    "vouchers": "offer-usage",
+    "campaigns": "campaign-results",
+    "section": "Section"
+  },
+  "errors": {
+    "notAllowed": "You may not download this report.",
+    "failed": "The report could not be downloaded. Try again."
+  }
+}

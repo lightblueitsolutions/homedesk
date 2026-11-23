@@ -1,0 +1,173 @@
+import { Badge, PageHeader, StatTile } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { formatMoney } from "@/modules/money/model";
+import {
+  formatCount,
+  kindLabel,
+  type ReportFilters,
+  type VoucherBranchRow,
+  type VoucherRow,
+  type VouchersReport,
+} from "../model";
+import {
+  DownloadButton,
+  EmptyState,
+  ReportFilterBar,
+  ReportTable,
+  ReportTabs,
+  type ReportColumn,
+} from "./ReportParts";
+
+/**
+ * Report 18: voucher, coupon and flash-sale usage (DL-1490, DL-1493). The discount itself is given
+ * in the company's billing software; HomeDesk shows what it recorded. No customer is named.
+ */
+export function VouchersScreen({
+  report,
+  filters,
+}: {
+  report: VouchersReport;
+  filters: ReportFilters;
+}) {
+  const k = "campaignReports.vouchers";
+  const fmt = (v: number) => formatMoney(v, report.currency);
+  const tot = report.totals;
+  const today = report.today;
+
+  const status = (r: VoucherRow) =>
+    !r.is_active ? (
+      <Badge tone="neutral">{t(`${k}.table.off`)}</Badge>
+    ) : r.valid_to.slice(0, 10) < today ? (
+      <Badge tone="neutral">{t(`${k}.table.ended`)}</Badge>
+    ) : (
+      <Badge tone="brand">{t(`${k}.table.running`)}</Badge>
+    );
+
+  const cols: ReportColumn<VoucherRow>[] = [
+    { key: "name", header: t(`${k}.table.name`), cell: (r) => r.name },
+    { key: "kind", header: t(`${k}.table.kind`), cell: (r) => kindLabel(r.kind) },
+    { key: "status", header: t(`${k}.table.status`), cell: status },
+    { key: "uses", header: t(`${k}.table.uses`), numeric: true, cell: (r) => formatCount(r.uses) },
+    {
+      key: "released",
+      header: t(`${k}.table.released`),
+      numeric: true,
+      cell: (r) => formatCount(r.released),
+    },
+    {
+      key: "net",
+      header: t(`${k}.table.netUses`),
+      numeric: true,
+      cell: (r) => formatCount(r.net_uses),
+    },
+    {
+      key: "discount",
+      header: t(`${k}.table.discount`),
+      numeric: true,
+      cell: (r) => fmt(r.discount),
+    },
+    {
+      key: "customers",
+      header: t(`${k}.table.customers`),
+      numeric: true,
+      cell: (r) => formatCount(r.customers),
+    },
+    { key: "sales", header: t(`${k}.table.sales`), numeric: true, cell: (r) => fmt(r.sales) },
+    {
+      key: "budget",
+      header: t(`${k}.table.budget`),
+      numeric: true,
+      cell: (r) => (r.budget_amount === null ? t(`${k}.noBudget`) : fmt(r.budget_amount)),
+    },
+    {
+      key: "toDate",
+      header: t(`${k}.table.toDate`),
+      numeric: true,
+      cell: (r) => fmt(r.discount_to_date),
+    },
+    {
+      key: "codes",
+      header: t(`${k}.table.codes`),
+      numeric: true,
+      cell: (r) =>
+        r.codes_made === null
+          ? t(`${k}.noCodes`)
+          : t(`${k}.codesOf`, { used: r.codes_used ?? 0, made: r.codes_made }),
+    },
+  ];
+  const branchCols: ReportColumn<VoucherBranchRow>[] = [
+    { key: "name", header: t(`${k}.byBranch.name`), cell: (r) => r.name },
+    {
+      key: "net",
+      header: t(`${k}.byBranch.netUses`),
+      numeric: true,
+      cell: (r) => formatCount(r.net_uses),
+    },
+    {
+      key: "discount",
+      header: t(`${k}.byBranch.discount`),
+      numeric: true,
+      cell: (r) => fmt(r.discount),
+    },
+    { key: "sales", header: t(`${k}.byBranch.sales`), numeric: true, cell: (r) => fmt(r.sales) },
+  ];
+
+  return (
+    <div className="app-stack cr">
+      <PageHeader
+        title={t(`${k}.title`)}
+        breadcrumbs={[t("campaignReports.common.breadcrumb")]}
+        actions={<DownloadButton report={report} filters={filters} reportKey="vouchers" />}
+        tabs={<ReportTabs current="vouchers" filters={filters} />}
+      />
+      <ReportFilterBar report={report} path="/reports/vouchers" filters={filters} />
+
+      {!report.has_data ? (
+        <EmptyState>{t(`${k}.empty`)}</EmptyState>
+      ) : (
+        <>
+          <div className="cr-tiles">
+            <StatTile
+              label={t(`${k}.tiles.netUses`)}
+              value={formatCount(tot.net_uses)}
+              caption={t(`${k}.tileCaptions.netUses`)}
+            />
+            <StatTile
+              label={t(`${k}.tiles.discount`)}
+              value={fmt(tot.discount)}
+              caption={t(`${k}.tileCaptions.discount`)}
+            />
+            <StatTile
+              label={t(`${k}.tiles.customers`)}
+              value={formatCount(tot.customers)}
+              caption={t(`${k}.tileCaptions.customers`)}
+            />
+            <StatTile
+              label={t(`${k}.tiles.sales`)}
+              value={fmt(tot.sales)}
+              caption={t(`${k}.tileCaptions.sales`)}
+            />
+          </div>
+          <ReportTable
+            title={t(`${k}.table.title`)}
+            subtitle={report.truncated ? t("campaignReports.common.truncated") : undefined}
+            columns={cols}
+            rows={report.rows}
+            rowKey={(r) => r.id}
+            empty={t(`${k}.emptyPeriod`)}
+            wide
+          />
+          {report.by_branch.length > 1 ? (
+            <ReportTable
+              title={t(`${k}.byBranch.title`)}
+              columns={branchCols}
+              rows={report.by_branch}
+              rowKey={(r) => r.id}
+            />
+          ) : null}
+          <p className="cr-muted">{t(`${k}.note`)}</p>
+        </>
+      )}
+    </div>
+  );
+}
