@@ -2,7 +2,7 @@
 
 Cards from the Phase 3 step 9 thread (Phase 3 section 9, Tier C list item 8). Not merged.
 Decisions: DL-1440 to DL-1458. Migrations: 20261201300000 and 20261201300100.
-Tests: 91 database tests in 99_booking, 3 two-connection race checks (races 16 to 18), unit and screen tests for the shape checks and the screens.
+Tests: 106 database tests in 99_booking, 3 two-connection race checks (races 16 to 18), unit and screen tests for the shape checks and the screens.
 
 ```
 TC-P3M9-01  ·  Booking tables, the private session store and who can read them
@@ -96,27 +96,37 @@ Area: Abuse protection
 
 What changes
 - Requests per mobile per day: set per branch (1 to 20, default 3).
+- Codes to one number: at most 6 a day, from any address (review fix),
+  besides step 2's 3 every 15 minutes and one every 30 seconds.
 - From one internet address: 20 wrong links an hour (then even a right link
-  shows "not found"), 5 codes an hour, 20 code checks an hour.
+  shows "not found"), 5 codes an hour, 20 code checks an hour. A phone's
+  newer (IPv6) address counts by its whole block (/64), because one
+  connection can hold millions of addresses (review fix). Visitors whose
+  address is unknown share one count.
 - Per link: 200 codes a day, then "Please call".
-- One code per number every 30 seconds (step 2's rule).
 - A hidden field that only robots fill: they get "sent" and nothing is sent.
-- The server also allows at most 30 calls a minute from one address.
-Links are 43 random characters; a wrong or malformed link and a link that is
-off look the same to a guesser.
+- The server also allows at most 30 calls a minute from one address (or
+  IPv6 block).
+Links are 43 random characters, so they cannot be guessed. A wrong or
+malformed link shows "Link not found". A real link that is switched off
+shows "Booking is closed" with the trade name.
 
 What could go wrong
-- A robot burns the company's SMS credits.
+- A robot burns the company's SMS credits or floods someone's phone.
 - Someone tries link after link to find companies.
 - A real customer is blocked by a shared office connection.
 How we guard against it
 - The limits above, all in the database so every server copy shares them.
-- No paid robot check (such as Cloudflare Turnstile) is used: it needs an
-  account. It can be added before go-live if misuse shows up (DL-1443).
+- One phone number gets at most 6 codes a day, whatever address asks.
+- What the limits do NOT stop: a determined attacker with many different
+  connections can still use up to 200 codes a day per link (200 credits).
+  After that the link shows "Please call" for the rest of the day. The
+  Cloudflare Turnstile item on the pre-pilot list closes this. It is free,
+  but it needs an account, which Ibrahim decides on (DL-1443).
 
 Tested
-99_booking: lockout after 20 wrong links, 5 codes, the daily mobile limit,
-the link's daily cap.
+99_booking: lockout after 20 wrong links, 5 codes per address and per IPv6
+block, 6 codes a day per number, the daily mobile limit, the link's daily cap.
 
 Can it be undone?
 Yes. The numbers are in one place in the database.
@@ -186,6 +196,10 @@ How we guard against it
 - Each slot takes a lock, so two requests run one after the other; the second
   hears "That time was just taken" (race check 16).
 - A freed slot can never be taken back or moved (database rule, tested).
+- A customer's slot must be on the day they asked for, inside the booking
+  window, and only slots inside the window are listed (review fix).
+- After the slot length changes, a booking still fills every new slot it
+  overlaps, so nothing is double-booked (review fix).
 
 Tested
 99_booking (slots, full, hidden, rollback, calendar, two companies) and race

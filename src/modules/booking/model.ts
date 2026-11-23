@@ -19,6 +19,26 @@ export const isIsoDay = (v: unknown): v is string =>
   !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) &&
   new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
 
+/**
+ * The bucket an internet address is counted in (review B2 of PR 71): an IPv4 address as it is, an
+ * IPv6 address by its /64 block, since one connection usually holds a whole /64. Matches the
+ * database's app.booking_ip_key.
+ */
+export function ipBucket(ip: string | null): string {
+  if (!ip) return "unknown";
+  if (!ip.includes(":")) return ip;
+  const s = (ip.split("%")[0] ?? "").toLowerCase();
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(s);
+  if (mapped?.[1]) return mapped[1];
+  const [head, tail] = s.split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail ? tail.split(":") : [];
+  const groups =
+    tail === undefined ? h : [...h, ...Array(Math.max(8 - h.length - t.length, 0)).fill("0"), ...t];
+  const first = groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16));
+  return `${first.join(":")}::/64`;
+}
+
 /** The six digits of a one-time code, typed with or without spaces. */
 export function cleanCode(v: unknown): string | null {
   if (typeof v !== "string") return null;

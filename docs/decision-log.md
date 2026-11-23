@@ -2187,3 +2187,38 @@ Question: Why does 88_today fail every evening between 18:30 and 24:00 UTC (test
 Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database's date (`current_date`, UTC), while the product and the test use the company's date (`app.tenant_today`, Asia/Kolkata for Demo Healthcare). From 18:30 UTC the company is already on the next day, so the seed's "today" job looked left over from yesterday. Seeds 05 (demo jobs) and 06 (demo incentive lines and rule start) now use `app.tenant_today` for Demo Healthcare, which is what "today" means everywhere in the product. No assertion changed. Reproduced on main at 20:19 UTC (2 failures) and fixed with this change at the same hour. A full database run inside the window found no other file with the same pattern (the earlier 85_money case was fixed in PR 40). Seed rows already in the hosted sandbox are not touched: the seed only inserts missing rows.
 Decided by: Builder
 Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
+
+## DL-1456 · 23 Nov 2026
+
+Question: Can a customer book a slot outside the booking window, or on another day than the one they asked for? (Review B1 of PR 71.)
+Decision: No. A request's slot must fall on its requested day, in the company's time zone, so it is also inside the window. The free-slot list answers nothing for a day outside the window. Staff booking from the job sheet is unchanged: it moves the job's date to the slot's day.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-05) · Affects: booking link, appointments · Supersedes: none
+
+## DL-1457 · 23 Nov 2026
+
+Question: How do the per-address limits hold against IPv6, and how many codes may one number get? (Review B2, S4 of PR 71.)
+Decision: An IPv6 address counts by its /64 block, in the database counters and in the server's 30-a-minute throttle. An unknown address is one shared bucket instead of matching everyone. Each number gets at most 6 booking codes a day from any address; after that the answer is "Please call". A spread-out flood can still use up to the link's 200 codes a day. The card says so plainly, and Turnstile (pre-pilot list) is what closes it.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-03) · Affects: booking link · Supersedes: the per-address part of DL-1442
+
+## DL-1458 · 23 Nov 2026
+
+Question: "limit_reached" before the code tells a stranger that a number made bookings today. Change it? (Review S1 of PR 71.)
+Decision: Keep it. Hiding it means sending a code (a credit) only to refuse the request after it, or showing a code screen for a code that never comes. What leaks is only "this number booked today" to someone who already has the number. The per-address limits bound how often anyone can ask.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-03) · Affects: booking link · Supersedes: none
+
+## DL-1459 · 23 Nov 2026
+
+Question: A changed slot length leaves bookings off the new grid. (Review S5 of PR 71.)
+Decision: A live booking counts against every slot it overlaps, both in what is free and in the Appointments calendar.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-05) · Affects: appointments · Supersedes: none
+
+## DL-1460 · 23 Nov 2026
+
+Question: Smaller review items S2, S3, S6 and S7 of PR 71.
+Decision: S2: the card now says what is true. A real link that is off shows "Booking is closed"; the links cannot be guessed. S3: the slot-settings helper gives a signed-in user only their own company. S6: the internet-address column of booking requests is withheld from signed-in users. S7: old counters and ended sessions are cleared by an hourly job (homedesk-booking-cleanup), not only when a code is asked for.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-01, 03) · Affects: booking link · Supersedes: none

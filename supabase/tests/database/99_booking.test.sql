@@ -11,7 +11,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(91);
+select plan(106);
 
 create function pg_temp.session_of(p_user uuid) returns uuid
 language plpgsql as $$
@@ -338,6 +338,71 @@ select is((select count(*)::int from public.appointment_slots where job_id = (se
           'cancelling the job frees its slot');
 select is(pg_temp.err_as('postgres', format('update public.appointment_slots set released_at = null where job_id = %L', (select id from j2))),
           '42501', 'a freed slot stays freed');
+
+-- Review fixes of PR 71.
+-- B1: the slot must be on the requested day, and slots are listed only inside the booking window.
+select is(pg_temp.submit((select t from s2), (select r from base) || jsonb_build_object('request_key', gen_random_uuid(),
+          'requested_on', (app.tenant_today(:tenant_a) + 2)::text, 'slot_starts_at', (select d -> 'slots' -> 2 ->> 'starts_at' from sl),
+          'new_address', jsonb_build_object('address_text', '4 Lake Road', 'pin_code', '682001'))) ->> 'state', 'slot_invalid',
+          'a slot on another day than the requested one is refused');
+select is((select count(*)::int from public.jobs where tenant_id = :tenant_a and customer_id =
+           (select id from public.customers where tenant_id = :tenant_a and mobile = '9855555555')), 1,
+          'and leaves no job behind');
+select is(jsonb_array_length(public.booking_slots((select t from s2), (select ws_id from k), app.tenant_today(:tenant_a) + 30) -> 'slots'), 0,
+          'no slots are listed beyond the booking window (7 days)');
+select is(jsonb_array_length(public.booking_slots((select t from s2), (select ws_id from k), app.tenant_today(:tenant_a) + 7) -> 'slots'), 3,
+          'the last day of the window still lists its slots');
+
+-- S5: after the slot length changes, a booking still counts against every slot it overlaps.
+select is(pg_temp.submit((select t from s2), (select r from base) || jsonb_build_object('request_key', gen_random_uuid(),
+          'slot_starts_at', (select d -> 'slots' -> 2 ->> 'starts_at' from sl),
+          'new_address', jsonb_build_object('address_text', '4 Lake Road', 'pin_code', '682001'))) ->> 'state', 'thanks',
+          'the 11:00 slot is booked');
+select is(pg_temp.door(:a_owner, 'save_appointments', jsonb_build_object('branch_id', (select branch_id from k),
+          'workspace_id', (select ws_id from k), 'is_slots_on', true, 'slot_minutes', 30, 'jobs_per_slot', 1, 'booking_ahead_days', 7)),
+          'ok', 'the Owner changes to 30-minute slots');
+select is((select array_agg(substring(x ->> 'label' from 1 for 5) order by x ->> 'starts_at')
+           from jsonb_array_elements(public.booking_slots((select t from s2), (select ws_id from k), app.tenant_today(:tenant_a) + 1) -> 'slots') x),
+          array['09:00', '09:30', '10:00', '10:30'], 'both 30-minute halves of the booked hour are full');
+
+-- S3: the slot-settings helper gives a signed-in user nothing of another company.
+select is(pg_temp.val_as(:b_owner, format('select (app.booking_slot_settings(%L, %L, %L)).id::text',
+          (select tenant_id from k), (select branch_id from k), (select ws_id from k))), null, 'company B reads nothing of company A''s slot settings');
+select isnt(pg_temp.val_as(:a_owner, format('select (app.booking_slot_settings(%L, %L, %L)).id::text',
+          (select tenant_id from k), (select branch_id from k), (select ws_id from k))), null, 'company A reads its own');
+
+-- S6: staff screens do not get customers' internet addresses.
+select ok(not has_column_privilege('authenticated', 'public.booking_requests', 'ip_address', 'select')
+          and has_column_privilege('authenticated', 'public.booking_requests', 'mobile', 'select'),
+          'the address column of booking requests is withheld from signed-in users');
+
+-- B2: IPv6 addresses count by their /64 block.
+select is((select count(*)::int from generate_series(1, 5) g
+           where public.booking_send_code((select code from k), ('2001:db8:5:5::' || g)::inet, '98770000' || (10 + g), gen_random_uuid())
+                 ->> 'state' = 'sent'), 5, 'five codes from five addresses of one IPv6 /64');
+select is(public.booking_send_code((select code from k), '2001:db8:5:5:ffff::9', '9877000099', gen_random_uuid()) ->> 'state', 'busy',
+          'a sixth address of the same /64 is held to the same 5 an hour');
+select is(public.booking_send_code((select code from k), '2001:db8:5:6::1', '9877000098', gen_random_uuid()) ->> 'state', 'sent',
+          'another /64 is counted on its own');
+select is(public.booking_send_code((select code from k), null, '9877000097', gen_random_uuid()) ->> 'state', 'sent',
+          'an unknown address is counted in its own bucket, not with everyone (S4)');
+
+-- B2: at most 6 booking codes a day to one number, from any address.
+-- (The test ages each code by 20 minutes so PR 57's own 15-minute and 30-second limits do not answer first.)
+alter table public.sms_otps disable trigger sms_otps_guard, disable trigger sms_otps_row_defaults;
+create function pg_temp.send_aged(p_code text, p_i integer) returns text
+language plpgsql as $$
+declare v text;
+begin
+  v := public.booking_send_code(p_code, ('198.51.100.' || (100 + p_i))::inet, '9866666666', gen_random_uuid()) ->> 'state';
+  update public.sms_otps set created_at = created_at - interval '20 minutes'
+  where purpose = 'booking' and mobile like '%9866666666';
+  return v;
+end;
+$$;
+select is((select string_agg(pg_temp.send_aged((select code from k), g), ',' order by g) from generate_series(1, 7) g),
+          'sent,sent,sent,sent,sent,sent,call_branch', 'the seventh code of the day to one number is refused, from fresh addresses');
+alter table public.sms_otps enable trigger sms_otps_guard, enable trigger sms_otps_row_defaults;
 
 -- ---------------------------------------------------------------------------
 -- Link code, reads and rights

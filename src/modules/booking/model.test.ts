@@ -5,6 +5,7 @@ import {
   cleanCode,
   cleanMobile,
   cleanRequest,
+  ipBucket,
   isBookingCode,
   isSessionToken,
   todayIn,
@@ -113,5 +114,17 @@ describe("helpers", () => {
     expect(addDays("2030-12-31", 1)).toBe("2031-01-01");
     expect(addDays("2030-03-01", -1)).toBe("2030-02-28");
     expect(todayIn("Asia/Kolkata", new Date("2030-01-01T20:00:00Z"))).toBe("2030-01-02");
+  });
+});
+
+describe("ipBucket (review B2 of PR 71)", () => {
+  it("keeps IPv4 as it is and groups IPv6 by its /64 block", () => {
+    expect(ipBucket("203.0.113.7")).toBe("203.0.113.7");
+    expect(ipBucket("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(ipBucket("2001:db8:5:5::1")).toBe("2001:db8:5:5::/64");
+    expect(ipBucket("2001:DB8:5:5:ffff:1:2:3")).toBe("2001:db8:5:5::/64");
+    expect(ipBucket("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(ipBucket("2001:0db8:0005:0006::1")).toBe("2001:db8:5:6::/64");
+    expect(ipBucket(null)).toBe("unknown");
   });
 });

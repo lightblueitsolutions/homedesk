@@ -32,22 +32,36 @@ begin
 end;
 $$;
 
--- How many events of a kind from an address (or for a link) in the last interval.
+-- The bucket an internet address is counted in (review B2, S4 of PR 71): an IPv4 address as it is, an
+-- IPv6 address by its /64 block (one connection usually holds a whole /64, so counting single
+-- addresses would let one visitor rotate past every limit). An unknown address is one shared bucket
+-- (null), counted like any other.
+create or replace function app.booking_ip_key(p_ip inet) returns inet
+language sql immutable
+set search_path = ''
+as $$
+  select case when p_ip is null then null
+              when family(p_ip) = 6 then network(set_masklen(p_ip, 64))::inet
+              else host(p_ip)::inet end
+$$;
+
+-- How many events of a kind in the last interval: from one address bucket (p_link null), or for a
+-- link from every address (p_ip null and p_link given).
 create or replace function app.booking_count(p_kind text, p_ip inet, p_link uuid, p_since interval) returns integer
 language sql stable security definer
 set search_path = ''
 as $$
   select count(*)::integer from booking_private.events e
   where e.kind = p_kind and e.at > now() - p_since
-    and (p_ip is null or e.ip_address = p_ip)
     and (p_link is null or e.booking_link_id = p_link)
+    and ((p_link is not null and p_ip is null) or e.ip_address is not distinct from app.booking_ip_key(p_ip))
 $$;
 
 create or replace function app.booking_note(p_kind text, p_ip inet, p_link uuid) returns void
 language sql volatile security definer
 set search_path = ''
 as $$
-  insert into booking_private.events (kind, ip_address, booking_link_id) values (p_kind, p_ip, p_link)
+  insert into booking_private.events (kind, ip_address, booking_link_id) values (p_kind, app.booking_ip_key(p_ip), p_link)
 $$;
 
 -- Is this internet address locked out for wrong link codes (20 an hour)?
@@ -55,7 +69,7 @@ create or replace function app.booking_ip_blocked(p_ip inet) returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
-  select p_ip is not null and app.booking_count('miss', p_ip, null, interval '1 hour') >= 20
+  select app.booking_count('miss', p_ip, null, interval '1 hour') >= 20
 $$;
 
 -- The link for a code, if the code has the right shape and exists. Counts a miss otherwise.
@@ -111,6 +125,8 @@ set search_path = ''
 as $$
   select a.* from public.appointment_settings a
   where a.tenant_id = p_tenant_id and a.branch_id = p_branch_id and a.workspace_id = p_workspace_id and a.is_slots_on
+    -- A signed-in user reads only their own company (review S3 of PR 71); the server's own calls pass.
+    and (app.current_tenant_id() is null or a.tenant_id = app.current_tenant_id())
     and coalesce((select ts.is_appointments_on from public.tenant_settings ts where ts.tenant_id = p_tenant_id), false)
 $$;
 
@@ -149,9 +165,10 @@ begin
     starts_at := (p_day + v_t) at time zone v_tz;
     ends_at := starts_at + make_interval(mins => v_set.slot_minutes);
     capacity := v_set.jobs_per_slot;
+    -- Any live booking that overlaps counts, so a changed slot length cannot double-book (review S5).
     select count(*)::integer into booked from public.appointment_slots s
     where s.tenant_id = p_tenant_id and s.branch_id = p_branch_id and s.workspace_id = p_workspace_id
-      and s.slot_starts_at = starts_at and s.released_at is null;
+      and s.slot_starts_at < ends_at and s.slot_ends_at > starts_at and s.released_at is null;
     if starts_at > now() then
       return next;
     end if;
@@ -305,10 +322,6 @@ declare
   v_sms    jsonb;
   v_hint   text;
 begin
-  -- Old counters and sessions go (two days and one day).
-  delete from booking_private.events e where e.at < now() - interval '2 days';
-  delete from booking_private.sessions s where s.expires_at < now() - interval '1 day';
-
   v_link := app.booking_link_for(p_code, p_ip);
   if v_link.id is null then
     return jsonb_build_object('state', 'not_found');
@@ -331,6 +344,12 @@ begin
   end if;
   if app.booking_requests_today(v_link.tenant_id, v_mobile) >= v_link.daily_limit_per_mobile then
     return jsonb_build_object('state', 'limit_reached');
+  end if;
+  -- At most 6 booking codes a day to one number, from any address (review B2 of PR 71).
+  if (select count(*) from public.sms_otps o
+      where o.tenant_id = v_link.tenant_id and o.purpose = 'booking' and o.mobile = app.sms_to_mobile(v_link.tenant_id, v_mobile)
+        and o.created_at > now() - interval '1 day') >= 6 then
+    return jsonb_build_object('state', 'call_branch');
   end if;
   if not app.sms_can_send(v_link.tenant_id, 'otp_booking') then
     return jsonb_build_object('state', 'call_branch');
@@ -493,6 +512,13 @@ begin
   if not exists (select 1 from app.booking_workspaces(v_link) w where w.id = p_workspace_id) then
     return jsonb_build_object('state', 'open', 'slots', '[]'::jsonb);
   end if;
+  -- Only days inside the booking window (review B1 of PR 71).
+  if p_day is null or p_day < app.tenant_today(v_s.tenant_id)
+     or p_day > app.tenant_today(v_s.tenant_id)
+                + coalesce((app.booking_slot_settings(v_s.tenant_id, v_link.branch_id, p_workspace_id)).booking_ahead_days,
+                           v_link.booking_ahead_days) then
+    return jsonb_build_object('state', 'open', 'slots', '[]'::jsonb);
+  end if;
   return jsonb_build_object('state', 'open', 'slots', coalesce((
     select jsonb_agg(jsonb_build_object('starts_at', d.starts_at,
                                         'label', app.booking_slot_label(v_s.tenant_id, d.starts_at, d.ends_at))
@@ -594,6 +620,12 @@ begin
   end if;
   if v_set.id is null then
     v_slot_at := null;
+  end if;
+  -- The slot must be on the requested day (so also inside the window): review B1 of PR 71.
+  if v_slot_at is not null
+     and (select (v_slot_at at time zone ts.time_zone)::date from public.tenant_settings ts where ts.tenant_id = v_s.tenant_id)
+         is distinct from v_day then
+    return jsonb_build_object('state', 'slot_invalid');
   end if;
   if v_notes is not null and char_length(v_notes) > 1000 then
     return jsonb_build_object('state', 'invalid');
@@ -1095,12 +1127,14 @@ begin
           'capacity', v_set.jobs_per_slot,
           'booked', (select count(*) from public.appointment_slots s
                      where s.tenant_id = v_tenant and s.branch_id = p_branch_id and s.workspace_id = p_workspace_id
-                       and s.slot_starts_at = v_start and s.released_at is null),
+                       and s.slot_starts_at < v_start + make_interval(mins => v_set.slot_minutes)
+                       and s.slot_ends_at > v_start and s.released_at is null),
           'jobs', coalesce((select jsonb_agg(jsonb_build_object('id', j.id, 'job_number', j.job_number) order by j.job_number)
                             from public.appointment_slots s
                             join public.jobs j on j.tenant_id = s.tenant_id and j.id = s.job_id
                             where s.tenant_id = v_tenant and s.branch_id = p_branch_id and s.workspace_id = p_workspace_id
-                              and s.slot_starts_at = v_start and s.released_at is null), '[]'::jsonb));
+                              and s.slot_starts_at < v_start + make_interval(mins => v_set.slot_minutes)
+                              and s.slot_ends_at > v_start and s.released_at is null), '[]'::jsonb));
         v_t := v_t + make_interval(mins => v_set.slot_minutes);
       end loop;
     end if;
@@ -1118,7 +1152,7 @@ comment on function public.appointments_calendar(uuid, uuid, date, integer) is
 -- ===========================================================================
 
 revoke execute on function
-  app.booking_fail(text, text, text), app.booking_count(text, inet, uuid, interval), app.booking_note(text, inet, uuid),
+  app.booking_fail(text, text, text), app.booking_ip_key(inet), app.booking_count(text, inet, uuid, interval), app.booking_note(text, inet, uuid),
   app.booking_ip_blocked(inet), app.booking_link_for(text, inet), app.booking_link_open(public.booking_links),
   app.booking_workspaces(public.booking_links), app.booking_slot_settings(uuid, uuid, uuid),
   app.booking_day_slots(uuid, uuid, uuid, date), app.booking_slot_label(uuid, timestamptz, timestamptz),
@@ -1148,3 +1182,21 @@ revoke execute on function public.booking_settings(), public.appointment_free_sl
   public.job_appointment(uuid), public.appointments_calendar(uuid, uuid, date, integer) from public, anon;
 grant execute on function public.booking_settings(), public.appointment_free_slots(uuid, uuid, date), public.appointment_places(),
   public.job_appointment(uuid), public.appointments_calendar(uuid, uuid, date, integer) to authenticated, service_role;
+
+-- Old counters and ended sessions are cleared every hour (review S7 of PR 71: not only when someone
+-- asks for a code).
+create or replace function app.run_booking_cleanup() returns void
+language sql volatile security definer
+set search_path = ''
+as $$
+  delete from booking_private.events e where e.at < now() - interval '2 days';
+  delete from booking_private.sessions s where s.expires_at < now() - interval '1 day';
+$$;
+revoke all on function app.run_booking_cleanup() from public, anon, authenticated;
+select cron.schedule('homedesk-booking-cleanup', '25 * * * *', $$select app.run_booking_cleanup()$$);
+
+-- Customer internet addresses on requests are not for staff screens (review S6 of PR 71).
+revoke select on public.booking_requests from authenticated;
+grant select (id, tenant_id, branch_id, booking_link_id, workspace_id, mobile, customer_id, job_id, otp_id, requested_on,
+              slot_starts_at, pin_code, status, refused_reason, request_key, created_at, created_by, updated_at)
+  on public.booking_requests to authenticated;

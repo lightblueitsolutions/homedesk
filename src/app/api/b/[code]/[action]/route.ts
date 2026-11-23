@@ -1,6 +1,12 @@
 import { cookies } from "next/headers";
 import { readRequest, reply } from "@/core/auth/route";
-import { cleanCode, cleanMobile, cleanRequest, isBookingCode } from "@/modules/booking/model";
+import {
+  cleanCode,
+  cleanMobile,
+  cleanRequest,
+  ipBucket,
+  isBookingCode,
+} from "@/modules/booking/model";
 import {
   SESSION_COOKIE,
   freeSlots,
@@ -15,8 +21,8 @@ import { bookingAttempts } from "@/modules/booking/server/throttle";
 // The customer's booking link (Phase 3 section 9.1; DL-1441, DL-1450). No one is signed in: the
 // link code is the first key, a one-time code by SMS the second. After the code the browser holds a
 // 30-minute session cookie that only this link's routes receive. The database checks the link, the
-// session and every limit again, and answers states only. Each internet address is also held to 30
-// calls a minute here, in front of the database's own counters.
+// session and every limit again, and answers states only. Each internet address (an IPv6 address by
+// its /64 block) is also held to 30 calls a minute here, in front of the database's own counters.
 const ACTIONS = new Set(["send", "verify", "info", "slots", "submit"]);
 
 export async function POST(
@@ -27,7 +33,7 @@ export async function POST(
   if (!r.ok) return r.response;
   const { code, action } = await params;
   if (!isBookingCode(code) || !ACTIONS.has(action)) return reply({ state: "not_found" }, 404);
-  if (!bookingAttempts.allow(r.visitor.ip)) return reply({ state: "busy" }, 429);
+  if (!bookingAttempts.allow(ipBucket(r.visitor.ip))) return reply({ state: "busy" }, 429);
   const ip = r.visitor.ip;
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
