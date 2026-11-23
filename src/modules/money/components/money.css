@@ -1,0 +1,336 @@
+/* Money screens. Every block may shrink (min-width: 0) and wraps instead of scrolling sideways, at
+   any width from a 320px phone to a 2560px desktop (Ibrahim's requirement 1). Field screens use big
+   tap targets and one main action. */
+
+.money-screen,
+.money-field,
+.money-panel {
+  min-width: 0;
+}
+.money-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.money-section {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.money-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.money-section__title {
+  margin: 0;
+  font-size: 1rem;
+}
+.money-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.money-strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.money-mono {
+  font-family: var(--font-mono);
+}
+.money-big {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.money-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+.money-actions--end {
+  justify-content: flex-end;
+}
+.money-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.money-filters > * {
+  flex: 1 1 12rem;
+  max-width: 22rem;
+  min-width: 0;
+}
+
+/* Totals: label left, amount right, one per row. */
+.money-totals {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  min-width: 0;
+}
+.money-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.money-line__value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.money-line--strong {
+  font-weight: 700;
+}
+.money-line--danger .money-line__value {
+  color: var(--danger);
+}
+.money-line--brand .money-line__value {
+  color: var(--brand-strong);
+}
+
+/* Lists of rows, payments, holders. */
+.money-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.money-item {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.money-item__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.money-amount {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.money-amount--minus {
+  color: var(--danger);
+}
+.money-sublist {
+  margin: 0;
+  padding-left: var(--space-4);
+  width: 100%;
+}
+.money-joblinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  width: 100%;
+}
+.money-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.money-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Forms and messages. */
+.money-form {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.money-errors {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+}
+.money-errors p {
+  margin: 0;
+}
+.money-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+.money-note--ok {
+  background: var(--brand-soft);
+}
+.money-note--bad {
+  background: var(--warn-soft);
+}
+.money-hint {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.money-submit {
+  min-height: var(--control-md);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: var(--on-brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.money-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.money-submit:focus-visible,
+.money-pick__button:focus-visible,
+.money-choice__option:focus-visible,
+.money-linklike:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.money-linklike {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-strong);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Up / down choice: two big buttons. */
+.money-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.money-choice__option {
+  min-height: var(--control-lg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.money-choice__option.is-on {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  font-weight: 600;
+}
+
+/* Desk: people with cash, as big tappable rows. */
+.money-pick {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+.money-pick__button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-lg);
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.money-pick__button:hover {
+  background: var(--surface-hover);
+}
+
+/* Field: cash in hand, and the code. */
+.money-hero {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+.money-hero__label {
+  color: var(--ink-secondary);
+}
+.money-hero__value {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.money-code-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--brand);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+.money-code-card__lead {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.money-code-label {
+  font-weight: 600;
+}
+.money-code-input {
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+.money-code-input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.money-code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(2.5rem, 12vw, 4.5rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+}

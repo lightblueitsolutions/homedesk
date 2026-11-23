@@ -513,6 +513,69 @@ Decision: The assigned staff, the accompanying team and the driver may all tap S
 Decided by: Builder, after the independent review of PR 11 (N6, N7), from Phase 1 sections 7.6 and 8.1 (to confirm with Ibrahim)
 Tier: B · Affects: field screens, dispatch · Supersedes: none
 
+## DL-090 · 23 Nov 2026
+
+Question: What is one bill, and how does the delivery fee work (Phase 1 sections 9.2, assumption 7)?
+Decision: A trip is one bill (all its jobs, from every workspace); a job without a trip is its own bill. Grand total = the invoice rows of the bill's jobs that are not cancelled + the delivery fee (if any job is still live). Balance due = grand total − payments (refunds and minus corrections count against). There is one delivery fee per bill: "customer pays" with an amount, or free. A change adds a new fee row with a reason; the newest is in force, the old one stays. Fee money collected in cash is ordinary cash in hand and reaches the company through cash handover. HomeDesk records money only: no invoices, no gateway.
+Decided by: Phase 1 sections 9.1 to 9.3 and assumption 7; mechanics from the builder
+Tier: C · Affects: money, jobs, trips · Supersedes: none
+
+## DL-091 · 23 Nov 2026
+
+Question: How are invoice rows entered and fixed?
+Decision: Staff type each invoice number and amount from their billing software. Amounts are never edited: a mistake gets a correction row (less or more) with a reason, by someone with "Make money corrections"; the original stays. The invoice number (a typing mistake) can be fixed while the job is open, and after Completed only inside the job edit window (branch manager 7 days, Owner any time) with a reason. After Completed a new row is a money correction. A job with nothing to bill gets a "No invoice" marker row, so completion can check "invoice rows or No invoice" (completion blocker "invoice_missing"); completion also needs the balance paid ("balance_due").
+Decided by: Phase 1 sections 7.8, 9.2; mechanics from the builder
+Tier: C · Affects: money, job completion · Supersedes: none
+
+## DL-092 · 23 Nov 2026
+
+Question: Which payments may be taken when, and by whom (with DL-012 and DL-075)?
+Decision: Advance: any time before Completed, on a confirmed job or a pending lead. Final: only on a confirmed open job, at most the balance due; a split payment is several final lines in different modes. Refund: only what was paid above the bill, with a reason; when a job is cancelled its advance shows as "owed back" and a person records the refund in the mode actually used (nothing is refunded automatically). With "Only the assigned field person" on, only the final payment is restricted, and only while someone is on the job (the DL-075 rule); advances at the desk stay open. A locked or switched-off payment mode cannot take a payment; the first payment in a mode marks it used (the payment modes rules of card TC-P1M2-04 hold).
+Decided by: Phase 1 section 9.3, Ibrahim's requirement 7 (DL-012); mechanics from the builder
+Tier: C · Affects: money, payment modes · Supersedes: none
+
+## DL-093 · 23 Nov 2026
+
+Question: Who "has" a payment: the desk or the field (DL-013)?
+Decision: Each payment names who holds the money: someone on the job (assigned or accompanying staff, or the company driver: field cash, it counts as their cash in hand), the person recording it when they are not on the job (desk collection, it goes on their desk statement), or the job's external driver (driver cash). Whether drivers may mark payments is the role's "Record payments" permission; at "own" scope it covers only jobs they are on (DL-013).
+Decided by: Ibrahim's requirement 7 (DL-013); mechanics from the builder
+Tier: C · Affects: money, roles · Supersedes: none
+
+## DL-094 · 23 Nov 2026
+
+Question: How are cash in hand, overdue and the external driver limit worked out (section 9.4, assumption 6)?
+Decision: Cash in hand = cash-like field payments a person collected − cash they handed over + reverse entries. Handovers settle the oldest cash first, so "overdue" is cash still held that was collected more than the company's overdue hours ago (default 12). Nobody can pay out in cash (refund or minus correction) more than they hold; a Level 2 user reverses the handover first. External driver cash = cash they collected − cash handed over for them. A job whose bill is not fully paid cannot be given to an external driver who holds more than the company limit (default 5,000) unless a branch manager or the Owner records an override with a reason; the rule is on the jobs table, so every route obeys it. Branch managers are told once when a driver crosses the limit.
+Decided by: Phase 1 sections 9.4, 9.5 and assumption 6; mechanics from the builder
+Tier: C · Affects: money, dispatch · Supersedes: none
+
+## DL-095 · 23 Nov 2026
+
+Question: How does a cash handover work (section 9.5, assumptions 4 and 5)?
+Decision: The desk (Level 1: "Receive cash handovers", or a branch in-charge with the receiver switch) picks the person, counts the cash (all or part of what they hold) and taps "Show code". The database makes a 6-digit code from a secure random source, keeps only a salted hash, and it works for 2 minutes and 5 tries. The field person types it on their phone; the handover is saved for both at once, and both are told. The desk can never type the code itself. A new start replaces one still waiting. A mistake is fixed by a Level 2 reverse entry with a reason, never by editing. External drivers have no app: the desk records their cash without a code, marked "Driver not verified in app" on the statement. Level 1 sees only their own desk statement; Level 2 ("View all cash and overdue") sees every desk and the cash overview.
+Decided by: Phase 1 section 9.5 and assumptions 4, 5; mechanics from the builder
+Tier: C · Affects: money · Supersedes: none
+
+## DL-096 · 23 Nov 2026
+
+Question: How does the day-end close work (section 9.6)?
+Decision: One close per branch per day. Every money row gets a business day: today in the company's time zone, or the next day not yet closed (so money after tonight's close counts for tomorrow). Expected desk cash for a day = cash-like desk collections of that day + cash received in handovers that day − reverse entries; it is not carried over from day to day. The checklist (jobs in progress, numbers pending, field and driver cash not handed over, corrections and refunds) is shown but does not stop the close. A counted amount that differs from expected needs a reason. A missed day can be closed later by picking it. From 7 AM the branch managers and closers are reminded once about yesterday if that day had money and is not closed.
+Decided by: Phase 1 sections 9.6, 9.7; mechanics from the builder
+Tier: C · Affects: money · Supersedes: none
+
+## DL-097 · 23 Nov 2026
+
+Question: How are money writes kept safe when two people act at once, or a button is tapped twice?
+Decision: Every money form carries a one-time key; the same key saves once and returns the first result. Writers of one branch share a lock that the day close takes alone, so nothing lands in a day while it closes. Cash taken out of one person's hand is serialised per person. All money tables are append-only (no update or delete, even for the server key; only the invoice number and handover attempt status have guarded changes), and every change goes through one server-only database call that acts as the person's live session and records their verified address.
+Decided by: Builder convention (Playbook 10.2); same pattern as jobs (PR 9)
+Tier: C · Affects: money, activity log · Supersedes: none
+
+## DL-098 · 23 Nov 2026
+
+Question: With "Only the assigned field person" on, may the desk still take an advance on a job someone is on?
+Decision: No. While someone is on the job, every advance and the final payment are taken only by the person assigned to it, so the desk cannot take the whole balance as an "advance". Before dispatch, and on a job nobody is on, the desk takes advances as before. Once the bill is known (an invoice row or "No invoice"), an advance can never be more than the balance due.
+Decided by: Lead, under Ibrahim's standing orders, on the independent review of PR 15 (S1, S2); follows Ibrahim's requirement 7 ("complete / mark delivered / handle payment")
+Tier: C · Affects: money · Supersedes: DL-092 in part (DL-092 limited DL-012 to the final payment)
+
 ## DL-101 · 23 Nov 2026
 
 Question: What goes into the hosted sandbox database, and how was the DEMO sign-in made?

@@ -1,0 +1,277 @@
+"use client";
+
+import { useState } from "react";
+import { Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { Field } from "@/modules/customers/components/Field";
+import { formatDateTime } from "@/modules/customers/components/format";
+import { formatMoney, type CashOverview, type MoneyResult } from "../model";
+import { AmountField } from "./PaymentPanel";
+import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
+
+type Handover = CashOverview["handovers"][number];
+
+/**
+ * Cash overview (Level 2, Phase 1 section 9.1): every staff member's cash in hand and overdue,
+ * external driver cash not yet handed over (above the company limit marked), handovers waiting for
+ * a code, and recent handovers with a reverse entry for mistakes.
+ */
+export function CashOverviewScreen({
+  initial,
+  currency,
+  timeZone,
+  actions,
+}: {
+  initial: CashOverview;
+  currency: string;
+  timeZone: string;
+  actions: {
+    load: (branchId: string | null) => Promise<CashOverview | null>;
+    reverse: (input: {
+      handoverId: string;
+      amount: string;
+      reason: string;
+      requestKey: string;
+    }) => Promise<MoneyResult<unknown>>;
+  };
+}) {
+  const [data, setData] = useState(initial);
+  const [branchId, setBranchId] = useState<string>("");
+  const [reverse, setReverse] = useState<Handover | null>(null);
+  const money = (n: number) => formatMoney(n, currency);
+
+  const reload = async (id: string) => {
+    const next = await actions.load(id || null).catch(() => null);
+    if (next) setData(next);
+  };
+
+  const staffTotal = data.staff.reduce((a, s) => a + Number(s.cash_in_hand), 0);
+  const overdueTotal = data.staff.reduce((a, s) => a + Number(s.overdue), 0);
+  const driverTotal = data.drivers.reduce((a, d) => a + Number(d.pending), 0);
+
+  return (
+    <div className="app-stack money-screen">
+      <PageHeader title={t("money.overview.title")} breadcrumbs={[t("money.nav.group")]} />
+      {data.branches.length > 1 ? (
+        <div className="money-filters">
+          <Field label={t("money.common.branch")}>
+            <Select
+              value={branchId}
+              onChange={(e) => {
+                setBranchId(e.target.value);
+                void reload(e.target.value);
+              }}
+              options={[
+                { value: "", label: t("money.common.allBranches") },
+                ...data.branches.map((b) => ({ value: b.id, label: b.name })),
+              ]}
+            />
+          </Field>
+        </div>
+      ) : null}
+
+      <div className="money-totals">
+        <MoneyLine label={t("money.overview.staffCash")} value={money(staffTotal)} strong />
+        <MoneyLine
+          label={t("money.overview.overdue")}
+          value={money(overdueTotal)}
+          tone={overdueTotal > 0 ? "danger" : undefined}
+        />
+        <MoneyLine label={t("money.overview.driverCash")} value={money(driverTotal)} />
+      </div>
+
+      <MoneySection title={t("money.overview.staffTitle")}>
+        {data.staff.length ? (
+          <ul className="money-list">
+            {data.staff.map((s) => (
+              <li key={s.staff_id} className="money-item">
+                <div className="money-item__main">
+                  <span className="money-strong">{s.name}</span>
+                  <span className="money-muted">{s.branch_name}</span>
+                  <span className="money-amount">{money(s.cash_in_hand)}</span>
+                </div>
+                <div className="money-actions">
+                  {s.overdue > 0 ? (
+                    <Badge tone="danger" glyph={<Icon name="alert" size={12} />}>
+                      {t("money.overview.overdueBadge", { amount: money(s.overdue) })}
+                    </Badge>
+                  ) : null}
+                  {s.oldest_collected_at ? (
+                    <span className="money-muted">
+                      {t("money.overview.since", {
+                        when: formatDateTime(s.oldest_collected_at, timeZone),
+                      })}
+                    </span>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="money-muted">{t("money.overview.noStaff")}</p>
+        )}
+      </MoneySection>
+
+      <MoneySection title={t("money.overview.driversTitle")}>
+        {data.drivers.length ? (
+          <ul className="money-list">
+            {data.drivers.map((d) => (
+              <li key={d.driver_id} className="money-item">
+                <div className="money-item__main">
+                  <span className="money-strong">{d.name}</span>
+                  {d.is_over_limit ? (
+                    <Badge tone="danger" glyph={<Icon name="alert" size={12} />}>
+                      {t("money.overview.overLimit")}
+                    </Badge>
+                  ) : null}
+                  <span className="money-amount">{money(d.pending)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="money-muted">{t("money.overview.noDrivers")}</p>
+        )}
+      </MoneySection>
+
+      {data.waiting.length ? (
+        <MoneySection title={t("money.overview.waitingTitle")}>
+          <ul className="money-list">
+            {data.waiting.map((w) => (
+              <li key={w.attempt_id} className="money-item">
+                <div className="money-item__main">
+                  <span>
+                    {t("money.overview.waitingLine", { from: w.from_name, to: w.to_name })}
+                  </span>
+                  <span className="money-amount">{money(w.counted_amount)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </MoneySection>
+      ) : null}
+
+      <MoneySection title={t("money.overview.handoversTitle")}>
+        {data.handovers.length ? (
+          <ul className="money-list">
+            {data.handovers.map((h) => (
+              <li key={h.id} className="money-item">
+                <div className="money-item__main">
+                  <span className="money-strong">
+                    {h.kind === "reverse"
+                      ? t("money.overview.reverseLine", { name: h.from_name ?? "" })
+                      : t("money.overview.handoverLine", {
+                          from: h.from_name ?? "",
+                          to: h.to_name,
+                        })}
+                  </span>
+                  <span className="money-muted">{formatDateTime(h.at, timeZone)}</span>
+                  <span
+                    className={`money-amount${h.kind === "reverse" ? " money-amount--minus" : ""}`}
+                  >
+                    {money(h.kind === "reverse" ? -h.amount : h.amount)}
+                  </span>
+                </div>
+                <div className="money-actions">
+                  {h.kind === "external_driver" ? (
+                    <Badge tone="warn" glyph={<Icon name="truck" size={12} />}>
+                      {t("money.statement.driverUnverified")}
+                    </Badge>
+                  ) : null}
+                  {h.reversed > 0 ? (
+                    <span className="money-muted">
+                      {t("money.overview.reversed", { amount: money(h.reversed) })}
+                    </span>
+                  ) : null}
+                  {h.reason ? <span className="money-muted">{h.reason}</span> : null}
+                  {h.kind !== "reverse" && h.reversed < h.amount ? (
+                    <Button size="sm" variant="ghost" onClick={() => setReverse(h)}>
+                      {t("money.overview.reverse")}
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="money-muted">{t("money.overview.noHandovers")}</p>
+        )}
+      </MoneySection>
+
+      {reverse ? (
+        <ReverseDialog
+          handover={reverse}
+          money={money}
+          onClose={() => setReverse(null)}
+          onDone={() => {
+            setReverse(null);
+            void reload(branchId);
+          }}
+          action={actions.reverse}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ReverseDialog({
+  handover,
+  money,
+  onClose,
+  onDone,
+  action,
+}: {
+  handover: Handover;
+  money: (n: number) => string;
+  onClose: () => void;
+  onDone: () => void;
+  action: (input: {
+    handoverId: string;
+    amount: string;
+    reason: string;
+    requestKey: string;
+  }) => Promise<MoneyResult<unknown>>;
+}) {
+  const [key] = useState(newKey);
+  const [amount, setAmount] = useState(String(handover.amount - handover.reversed));
+  const [reason, setReason] = useState("");
+  const { busy, errors, run } = useAction();
+  return (
+    <Dialog
+      open
+      title={t("money.overview.reverse")}
+      description={t("money.overview.reverseHelp", {
+        amount: money(handover.amount),
+        from: handover.from_name ?? "",
+      })}
+      onClose={onClose}
+      footer={
+        <div className="money-actions money-actions--end">
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            {t("money.common.back")}
+          </Button>
+          <button type="submit" form="money-reverse-form" className="money-submit" disabled={busy}>
+            {t("money.overview.reverseSave")}
+          </button>
+        </div>
+      }
+    >
+      <form
+        id="money-reverse-form"
+        className="money-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(() => action({ handoverId: handover.id, amount, reason, requestKey: key })).then(
+            (r) => r !== null && onDone(),
+          );
+        }}
+      >
+        <MoneyErrors errors={errors} />
+        <AmountField value={amount} onChange={setAmount} />
+        <Field label={t("money.common.reason")} required>
+          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      </form>
+    </Dialog>
+  );
+}

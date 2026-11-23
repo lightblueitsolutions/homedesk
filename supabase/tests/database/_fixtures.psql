@@ -327,6 +327,120 @@ insert into public.trips (tenant_id, branch_id) values (:tenant_b, :b_branch);
 -- the customers separation insert probe.
 insert into public.customers (tenant_id, mobile, name, source) values (:tenant_b, '9922200009', 'Test Customer B2', 'phone');
 
+-- Money module: one money action as the signed-in person, through the server-only door exactly as
+-- the HomeDesk server calls it (the server role, the person's live session, a visitor address).
+-- Returns the door's data. Must be called as the test runner after pg_temp.login_as().
+create function pg_temp.money(p_action text, p_args jsonb) returns jsonb
+language plpgsql as $$
+declare v jsonb;
+begin
+  perform set_config('role', 'service_role', true);
+  v := public.money_action((current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid, '198.18.0.10',
+                           p_action, p_args);
+  perform set_config('role', 'none', true);
+  -- The visitor address belongs to that one call; later statements of the test must not inherit it.
+  perform app.set_visitor_ip(null);
+  return v -> 'data';
+end;
+$$;
+
+-- Makes a job's money ready for Completed (Phase 1 section 7.6), as a given person: "No invoice for
+-- this job" when it has no invoice amount, then the bill's balance due as a final cash payment. For
+-- tests whose subject is the job rules, not the money.
+create function pg_temp.money_settle(p_user uuid, p_job uuid) returns void
+language plpgsql as $$
+declare
+  v_job  public.jobs := (select j from public.jobs j where j.id = p_job);
+  v_due  numeric;
+begin
+  perform pg_temp.login_as(p_user);
+  if app.money_job_invoice_amount(v_job.tenant_id, v_job.id) <= 0 then
+    perform pg_temp.money('mark_no_invoice', jsonb_build_object('job_id', p_job, 'reason', 'Test: job rules only',
+                                                                 'request_key', gen_random_uuid()));
+  end if;
+  select t.balance_due_amount into v_due from app.money_bill_totals(v_job.tenant_id, coalesce(v_job.trip_id, v_job.id)) t;
+  if v_due > 0 then
+    perform pg_temp.money('record_payment', jsonb_build_object(
+      'job_id', p_job, 'kind', 'final', 'amount', v_due::text, 'request_key', gen_random_uuid(),
+      'payment_mode_id', (select m.id from public.payment_modes m where m.tenant_id = v_job.tenant_id and m.base_key = 'upi')));
+  end if;
+end;
+$$;
+
+-- Money module: rows in every money table for both tenants, made through the real door by the real
+-- people. Tenant A: on LS-000001 (trip with PD-000001, field staff 2 assigned) the branch manager
+-- types invoice INV-A1 for 1,000.00 and a 50.00 delivery fee, records a 200.00 cash advance that
+-- field staff 2 collected and a 100.00 UPI advance at the desk; field staff 2 hands 150.00 to the
+-- manager with the desk code; a second handover waits for its code. Yesterday of the child branch is
+-- closed. The manager allows LS-000001 to go to the demo external driver above the cash limit.
+-- Tenant B: the same on TD-000001 with its Owner and field staff.
+do $$
+declare
+  v_ls    uuid := (select id from public.jobs where job_number = 'LS-000001');
+  v_td    uuid := (select id from public.jobs where job_number = 'TD-000001');
+  v_cash  uuid;
+  v_upi   uuid;
+  v_start jsonb;
+begin
+  -- Tenant A
+  perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000002');
+  select id into v_cash from public.payment_modes where tenant_id = 'd1000000-0000-4000-8000-000000000000' and base_key = 'cash';
+  select id into v_upi from public.payment_modes where tenant_id = 'd1000000-0000-4000-8000-000000000000' and base_key = 'upi';
+  perform pg_temp.money('add_invoice_row', jsonb_build_object('job_id', v_ls, 'invoice_number', 'INV-A1', 'amount', '1000',
+                                                               'request_key', 'a0000000-0000-4000-8000-0000000000a1'));
+  perform pg_temp.money('set_delivery_fee', jsonb_build_object('job_id', v_ls, 'is_customer_paying', true, 'amount', '50',
+                                                                'request_key', 'a0000000-0000-4000-8000-0000000000a2'));
+  perform pg_temp.money('record_payment', jsonb_build_object('job_id', v_ls, 'kind', 'advance', 'payment_mode_id', v_cash,
+                                                              'amount', '200', 'collected_by_staff_id', 'd1c00000-0000-4000-8000-000000000007',
+                                                              'request_key', 'a0000000-0000-4000-8000-0000000000a3'));
+  perform pg_temp.money('record_payment', jsonb_build_object('job_id', v_ls, 'kind', 'advance', 'payment_mode_id', v_upi,
+                                                              'amount', '100', 'reference', 'UPI-FIXTURE-1',
+                                                              'request_key', 'a0000000-0000-4000-8000-0000000000a4'));
+  v_start := pg_temp.money('start_handover', jsonb_build_object('branch_id', 'd1b00000-0000-4000-8000-000000000001',
+                                                                 'from_staff_id', 'd1c00000-0000-4000-8000-000000000007',
+                                                                 'counted_amount', '150',
+                                                                 'request_key', 'a0000000-0000-4000-8000-0000000000a5'));
+  perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000007');
+  perform pg_temp.money('confirm_handover', jsonb_build_object('attempt_id', v_start ->> 'attempt_id', 'code', v_start ->> 'code'));
+  perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000002');
+  perform pg_temp.money('start_handover', jsonb_build_object('branch_id', 'd1b00000-0000-4000-8000-000000000001',
+                                                              'from_staff_id', 'd1c00000-0000-4000-8000-000000000007',
+                                                              'counted_amount', '50',
+                                                              'request_key', 'a0000000-0000-4000-8000-0000000000a6'));
+  perform pg_temp.money('close_day', jsonb_build_object('branch_id', 'd1b00000-0000-4000-8000-000000000002',
+                                                         'business_date', (app.tenant_today('d1000000-0000-4000-8000-000000000000') - 1)::text,
+                                                         'counted_amount', '0',
+                                                         'request_key', 'a0000000-0000-4000-8000-0000000000a7'));
+  perform pg_temp.money('override_driver_limit', jsonb_build_object('job_id', v_ls,
+                                                                     'external_driver_id', 'd1f10000-0000-4000-8000-000000000001',
+                                                                     'reason', 'Fixture: only driver free'));
+
+  -- Tenant B
+  perform pg_temp.login_as('e2c00000-0000-4000-8000-000000000001');
+  select id into v_cash from public.payment_modes where tenant_id = 'e2000000-0000-4000-8000-000000000000' and base_key = 'cash';
+  perform pg_temp.money('add_invoice_row', jsonb_build_object('job_id', v_td, 'invoice_number', 'INV-B1', 'amount', '500',
+                                                               'request_key', 'b0000000-0000-4000-8000-0000000000b1'));
+  perform pg_temp.money('set_delivery_fee', jsonb_build_object('job_id', v_td, 'is_customer_paying', true, 'amount', '20',
+                                                                'request_key', 'b0000000-0000-4000-8000-0000000000b2'));
+  perform pg_temp.money('record_payment', jsonb_build_object('job_id', v_td, 'kind', 'advance', 'payment_mode_id', v_cash,
+                                                              'amount', '300', 'collected_by_staff_id', 'e2c00000-0000-4000-8000-000000000002',
+                                                              'request_key', 'b0000000-0000-4000-8000-0000000000b3'));
+  v_start := pg_temp.money('start_handover', jsonb_build_object('branch_id', 'e2b00000-0000-4000-8000-000000000001',
+                                                                 'from_staff_id', 'e2c00000-0000-4000-8000-000000000002',
+                                                                 'counted_amount', '100',
+                                                                 'request_key', 'b0000000-0000-4000-8000-0000000000b4'));
+  perform pg_temp.login_as('e2c00000-0000-4000-8000-000000000002');
+  perform pg_temp.money('confirm_handover', jsonb_build_object('attempt_id', v_start ->> 'attempt_id', 'code', v_start ->> 'code'));
+  perform pg_temp.login_as('e2c00000-0000-4000-8000-000000000001');
+  perform pg_temp.money('close_day', jsonb_build_object('branch_id', 'e2b00000-0000-4000-8000-000000000001',
+                                                         'business_date', (app.tenant_today('e2000000-0000-4000-8000-000000000000') - 1)::text,
+                                                         'counted_amount', '0',
+                                                         'request_key', 'b0000000-0000-4000-8000-0000000000b5'));
+  perform pg_temp.money('override_driver_limit', jsonb_build_object('job_id', v_td,
+                                                                     'external_driver_id', 'e2f10000-0000-4000-8000-000000000001',
+                                                                     'reason', 'Fixture: only driver free'));
+end;
+$$;
 -- Field module (step 7): one latest location point, one tracking link and one map-usage row per
 -- tenant, written as the database owner (users have no write rights on these tables), so the
 -- separation checks have rows to probe in both tenants. The link codes are test-only.
