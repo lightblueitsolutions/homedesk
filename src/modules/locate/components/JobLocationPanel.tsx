@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { ExternalLink, MapPin } from "lucide-react";
 import { Badge, Button, Field, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -35,6 +35,7 @@ export function JobLocationPanel({
   timeZone: string;
   variant?: "desk" | "phone";
 }) {
+  const linkId = useId();
   const [data, setData] = useState<JobLocation>(initial);
   const [draft, setDraft] = useState<Point | null>(null);
   const [pinning, setPinning] = useState(false);
@@ -246,8 +247,9 @@ export function JobLocationPanel({
           ) : null}
           {pasting ? (
             <div className="locate-inline">
-              <Field label={t("locate.job.linkLabel")} hint={t("locate.job.linkHint")}>
+              <Field id={linkId} label={t("locate.job.linkLabel")} hint={t("locate.job.linkHint")}>
                 <Input
+                  id={linkId}
                   type="url"
                   inputMode="url"
                   autoComplete="off"

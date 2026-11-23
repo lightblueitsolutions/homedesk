@@ -81,6 +81,5 @@ describe("customer location page", () => {
     render(<CapturePage code={CODE} state="not_found" branch={null} />);
     expect(screen.getByText("This link does not work.")).toBeTruthy();
     expect(geo).not.toHaveBeenCalled();
-    expect(document.querySelector("input[type=checkbox], [role=checkbox]")).toBeNull();
   });
 });

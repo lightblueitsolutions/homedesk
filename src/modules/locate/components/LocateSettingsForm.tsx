@@ -53,11 +53,13 @@ export function LocateSettingsForm({
       />
       <div className="locate-settings__grid">
         <Field
+          id="locate-hours"
           label={t("locate.settings.hours")}
           hint={t("locate.settings.hoursHint")}
           error={hoursBad ? t("locate.settings.hoursBad") : undefined}
         >
           <Input
+            id="locate-hours"
             type="number"
             inputMode="numeric"
             min={1}
@@ -68,11 +70,13 @@ export function LocateSettingsForm({
           />
         </Field>
         <Field
+          id="locate-uses"
           label={t("locate.settings.uses")}
           hint={t("locate.settings.usesHint")}
           error={usesBad ? t("locate.settings.usesBad") : undefined}
         >
           <Input
+            id="locate-uses"
             type="number"
             inputMode="numeric"
             min={1}

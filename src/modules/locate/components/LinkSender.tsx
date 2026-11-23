@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Copy, Mail, MessageCircle, Phone } from "lucide-react";
 import { Button, Field, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -28,6 +28,8 @@ export function LinkSender({
   onLink: (link: NewLink) => void;
   disabled?: boolean;
 }) {
+  const otherId = useId();
+  const emailId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<LocateErrorKey | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -146,8 +148,9 @@ export function LinkSender({
 
       {mode === "other" ? (
         <div className="locate-inline">
-          <Field label={t("locate.send.otherLabel")} hint={t("locate.send.otherHint")}>
+          <Field id={otherId} label={t("locate.send.otherLabel")} hint={t("locate.send.otherHint")}>
             <Input
+              id={otherId}
               type="tel"
               inputMode="tel"
               autoComplete="off"
@@ -169,8 +172,9 @@ export function LinkSender({
 
       {mode === "email" ? (
         <div className="locate-inline">
-          <Field label={t("locate.send.emailLabel")} hint={t("locate.send.emailHint")}>
+          <Field id={emailId} label={t("locate.send.emailLabel")} hint={t("locate.send.emailHint")}>
             <Input
+              id={emailId}
               type="email"
               autoComplete="off"
               value={email}

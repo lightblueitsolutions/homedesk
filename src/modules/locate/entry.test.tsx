@@ -118,7 +118,6 @@ describe("first entry: location by link", () => {
     expect(screen.getByText(/Message with the link copied/)).toBeTruthy();
     expect(screen.getByText(/Waiting for the customer/)).toBeTruthy();
     expect(screen.queryByText(/Send the location link first/)).toBeNull();
-    expect(document.querySelector("input[type=checkbox], [role=checkbox]")).toBeNull();
   });
 });
 

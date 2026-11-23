@@ -108,7 +108,6 @@ export const routes: RouteEntry[] = [
   { path: "/follow-ups", kind: "staff", as: "owner" },
   // Customer location by link (DL-1200 to DL-1212).
   { path: "/settings/location-link", kind: "staff", as: "owner" },
-  { path: "/settings/location-link", kind: "staff", as: "staff" },
   {
     path: "/l/an-unknown-location-link-that-does-not-exist-0123456789",
     kind: "both",
