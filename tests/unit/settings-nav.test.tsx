@@ -16,6 +16,7 @@ import { t } from "@/core/i18n";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/settings/stages",
+  useSearchParams: () => new URLSearchParams(),
 }));
 window.matchMedia ??= ((query: string) => ({
   matches: true,
@@ -81,10 +82,9 @@ describe("Settings is one page, not a list in the left menu", () => {
     expect(rail).not.toContain("money-overview");
   });
 
-  it("starts the menu with today's work and ends with the company group", () => {
+  it("starts the menu with the day's work and ends with Reports", () => {
     const ids = railGroups(all, "all").map((g) => g.id);
-    expect(ids[0]).toBe("workspace");
-    expect(ids[ids.length - 1]).toBe("company");
+    expect(ids).toEqual(["work", "leads", "customers", "money", "earnings", "reports"]);
     expect(railGroups(all, "all")[0]!.items[0]!.id).toBe("home");
   });
 
