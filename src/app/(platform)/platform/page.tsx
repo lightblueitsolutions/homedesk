@@ -3,6 +3,8 @@ import { t } from "@/core/i18n";
 import { formatShortDate } from "@/core/dates";
 import { requirePlatform } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { loadAllBalances } from "@/modules/sms/server/data";
+import { isLow } from "@/modules/sms/model";
 
 export const metadata: Metadata = {
   title: `${t("platform.tenants.title")} · ${t("shell.product.name")}`,
@@ -19,13 +21,14 @@ interface TenantRow {
 export default async function TenantsPage() {
   await requirePlatform();
   const supabase = await userClient();
-  const [tenants, orgIds, staff] = await Promise.all([
+  const [tenants, orgIds, staff, sms] = await Promise.all([
     supabase
       .from("tenants")
       .select("id, display_name, legal_name, created_at")
       .order("display_name"),
     supabase.rpc("organisation_ids"),
     supabase.from("staff_profiles").select("tenant_id"),
+    loadAllBalances(supabase),
   ]);
   const rows = (tenants.data ?? []) as TenantRow[];
   const orgById = new Map(
@@ -42,6 +45,9 @@ export default async function TenantsPage() {
     <>
       <header>
         <h1 className="platform-h1">{t("platform.tenants.title")}</h1>
+        <a className="platform-back" href="/platform/sms">
+          {t("sms.platform.texts")}
+        </a>
       </header>
       {tenants.error ? (
         <p role="alert">{t("platform.tenants.loadError")}</p>
@@ -64,6 +70,18 @@ export default async function TenantsPage() {
               <div>
                 <span className="platform-label">{t("platform.tenants.staff")}</span>
                 {staffCount.get(r.id) ?? 0}
+              </div>
+              <div>
+                <span className="platform-label">{t("sms.platform.column")}</span>
+                {(() => {
+                  const b = sms.get(r.id);
+                  if (!b) return "-";
+                  return isLow(b.balance, b.lastTopUp) ? (
+                    <strong>{t("sms.platform.low", { count: b.balance })}</strong>
+                  ) : (
+                    b.balance
+                  );
+                })()}
               </div>
               <div className="platform-row__muted">
                 <span className="platform-label">{t("platform.tenants.created")}</span>

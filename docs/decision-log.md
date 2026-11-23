@@ -1896,6 +1896,160 @@ Decision: The menu now has six plain groups in a fixed order, the day's work fir
 Decided by: Ibrahim (chat, 23 Nov: side menu not proper); grouping, names and icons from the builder
 Tier: B (screen only) · Affects: left menu, pending lead alert position · Supersedes: none
 
+## DL-900 · 23 Nov 2026
+
+Question: Who creates the Phase 3 tables?
+Decision: Step 1 creates all 35 Phase 3 tables (structure, keys, checks, read rules), as Phase 2 did (DL-200). Each later step owns the logic over its tables and adds a column only in its own tables. The plan is docs/phase-3-plan.md.
+Decided by: Builder (Playbook 3.3)
+Tier: C · Affects: schema · Supersedes: none
+
+## DL-901 · 23 Nov 2026
+
+Question: Does the Phase 3 schema change Phase 1 or Phase 2 tables?
+Decision: No. Step 1 adds only new tables, permission keys and default-row triggers on company, workspace and branch-workspace creation. Changes to jobs, payments or the money door are left to the step that needs them, because PR 51 (payment timing) still changes the money door.
+Decided by: Builder
+Tier: C · Affects: schema · Supersedes: none
+
+## DL-902 · 23 Nov 2026
+
+Question: Who owns the registered SMS texts?
+Decision: One platform list (sms_templates, no company column), kept by the super admin. Texts are DLT-registered by Light Blue IT Solutions under its own sender, so a company cannot write its own. One text per kind and language is on at a time; a text's words never change after it is added.
+Decided by: Builder (section 3.1)
+Tier: C · Affects: SMS, tenancy · Supersedes: none
+
+## DL-903 · 23 Nov 2026
+
+Question: Which permission keys does Phase 3 add, and who gets them by default?
+Decision: Ten keys: loyalty settings, redeem points, manage vouchers, set VIP, sell memberships, manage free delivery, approve compensation, manage complaints, view staff documents, send announcements. The Owner has all. Branch manager: redeem, VIP, sell, free delivery, approve compensation, complaints, announcements. Receptionist: redeem, sell, complaints. Cashier: redeem, sell. Field staff: redeem for own customers only. Loyalty settings, vouchers and staff documents stay Owner-only until the Owner gives them.
+Decided by: Builder (section 16a)
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-904 · 23 Nov 2026
+
+Question: How are membership visits and extensions recorded?
+Decision: An append-only membership movement list (visit used, visit given back, expired, extended) next to each sold package. A sold package keeps its terms; only its end date moves, and only with an extension movement.
+Decided by: Builder (section 6)
+Tier: C · Affects: money, memberships · Supersedes: none
+
+## DL-905 · 23 Nov 2026
+
+Question: Where does the prepaid balance live?
+Decision: As a new bucket of the Phase 2 wallet entries, not a new table, so one wallet keeps every customer balance and its locking rules (DL-709). Step 5 adds the bucket.
+Decided by: Builder (section 6, section 17 lists wallet_entries)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-906 · 23 Nov 2026
+
+Question: Where is the urgent surcharge amount kept?
+Decision: On the per-workspace compensation settings, next to the late-delivery promise and compensation amount (section 8.2, money in workspace settings).
+Decided by: Builder
+Tier: B · Affects: settings · Supersedes: none
+
+## DL-907 · 23 Nov 2026
+
+Question: How are one-time codes stored?
+Decision: Only a one-way hash of the code is stored; nobody signed in can read even the hash (column right withheld). The code exists in clear only inside the SMS on its way out, and the Owner's message list shows it hidden.
+Decided by: Builder
+Tier: C · Affects: security, SMS · Supersedes: none
+
+## DL-908 · 23 Nov 2026
+
+Question: Where are complaint categories and staff document types kept?
+Decision: In one company list table with a kind (complaint category, staff document type), so the Owner edits both the same way. Default entries are made with the company.
+Decided by: Builder (sections 10.1, 13)
+Tier: A · Affects: settings · Supersedes: none
+
+## DL-911 · 23 Nov 2026
+
+Question: How do the tests prove tables cannot be emptied now that other tables point at them?
+Decision: The catalogue test accepts either refusal (the permission refusal, or the database's own refusal to empty a table others point at) and also requires the refuse-empty trigger to exist, so the guard is still there on the day nothing points at the table.
+Decided by: Builder
+Tier: C · Affects: tests · Supersedes: none
+
+## DL-920 · 23 Nov 2026
+
+Question: Which SMS gateway does HomeDesk use?
+Decision: MSG91 (Indian, DLT-compliant, OTP and transactional) behind one adapter, so it can be swapped. Nothing is sent until its key and sender header are set (docs/sms-setup.md); a message that cannot be sent gets its credits back.
+Decided by: Builder (Tier B choice, assumption 03-1)
+Tier: B · Affects: SMS · Supersedes: none
+
+## DL-921 · 23 Nov 2026
+
+Question: How many credits does an SMS take?
+Decision: 1 credit per SMS part, counted by the database: plain English up to 160 characters is one part, longer texts 153 per part; any other letters (Malayalam) 70, then 67 per part.
+Decided by: Builder (assumption 03-1)
+Tier: C · Affects: billing · Supersedes: none
+
+## DL-922 · 23 Nov 2026
+
+Question: How does the credit balance work?
+Decision: The balance is the sum of an append-only credit list: top-up and corrections by the super admin with a note, used per SMS, returned when the gateway refuses. It never goes below zero (refused in the database). The first use that brings it to 20% of the last top-up or below sends the company's Owners one bell and push; the next top-up resets that.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: billing · Supersedes: none
+
+## DL-923 · 23 Nov 2026
+
+Question: What are the one-time code rules?
+Decision: 6 digits from a secure random source, valid 10 minutes, 5 tries, used once. At most 3 codes per number and purpose in 15 minutes, and 30 seconds between two codes.
+Decided by: Builder
+Tier: C · Affects: security, SMS · Supersedes: none
+
+## DL-924 · 23 Nov 2026
+
+Question: Who may add or correct SMS credits?
+Decision: The super admin only, through the platform screens, with a note on every entry. A repeated click with the same form adds once. A wrong entry is fixed by a correction that points at it, never by editing it. Each entry is in the company's activity log.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: billing · Supersedes: none
+
+## DL-925 · 23 Nov 2026
+
+Question: Who sees a company's SMS balance and messages?
+Decision: The Owner (Settings, SMS credits) and the super admin. Other staff learn only whether SMS can be sent and, at zero, see "SMS credits finished; use WhatsApp". The Owner's list hides the middle of each mobile number and every code.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: permissions, SMS · Supersedes: none
+
+## DL-926 · 23 Nov 2026
+
+Question: What mobile number format does an SMS go to?
+Decision: Digits only with the country code; a 10-digit Indian mobile gets 91 in front. Anything else is refused before credits are taken.
+Decided by: Builder
+Tier: B · Affects: SMS · Supersedes: none
+
+## DL-973 · 23 Nov 2026
+
+Question: How is a one-time code checked so that a failed action cannot undo a wrong try (review B1 and S3 of PR 57)?
+Decision: Two calls. The server checks the typed code in its own call (public.sms_otp_verify), which saves the try for good and marks a right code as checked. Only then does the step's action use it (app.sms_otp_consume), once, and only for the same customer or job the code was sent for. Checking and using in one transaction is refused. A code sent for one customer is refused for another without spending a try.
+Decided by: Builder (independent review of PR 57)
+Tier: C · Affects: SMS codes, steps 3, 9 and 14 · Supersedes: none
+
+## DL-974 · 23 Nov 2026
+
+Question: Which country code does an SMS number get (review S2 of PR 57)?
+Decision: The company's own phone country code, never a fixed 91. The gateway (MSG91 with Light Blue's registered sender) serves India only, so a company with another country code cannot send SMS at all, and "can SMS be sent" says no. A number is accepted as 10 digits starting 6 to 9, with or without the country code or a leading 0.
+Decided by: Builder (independent review of PR 57; project rule: never hard-code a company's details)
+Tier: C · Affects: SMS · Supersedes: DL-926
+
+## DL-975 · 23 Nov 2026
+
+Question: What happens to a message whose gateway answer never arrives (review S4 of PR 57)?
+Decision: Every 10 minutes, a message still waiting after 15 minutes is marked failed ("no answer") and its credits come back. The server also tries recording the gateway's answer a second time before giving up.
+Decided by: Builder
+Tier: C · Affects: SMS credits · Supersedes: none
+
+## DL-976 · 23 Nov 2026
+
+Question: When may a screen offer an SMS, and what may it receive (review S6 and S7 of PR 57)?
+Decision: A screen offers SMS only when the database says yes AND the gateway keys are set on the server; until then every feature uses its fallback. After a step's action queues an SMS, the server sends it and passes on a copy of the answer without the number, the text and the registered text id, so a code never reaches a browser.
+Decided by: Builder
+Tier: C · Affects: SMS, steps 3, 9 and 14 · Supersedes: none
+
+## DL-977 · 23 Nov 2026
+
+Question: Who reads promoters and free delivery rights (review N3 of PR 57)?
+Decision: Promoters (outside people's names and mobiles): only staff who may read loyalty. Free delivery rights: staff who see every customer, and those who manage free delivery; field staff limited to their own customers no longer read them for the whole company.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
 ## DL-1100 · 23 Nov 2026
 
 Question: Should a company be able to turn the incentive calculator off, and is it on or off to start with?

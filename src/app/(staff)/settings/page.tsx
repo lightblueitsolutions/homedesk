@@ -43,6 +43,7 @@ const ORDER = [
   "customers-flags",
   "messaging-settings",
   "settings-templates",
+  "settings-sms",
 ];
 
 const SECTION_ICON: Record<string, string> = {

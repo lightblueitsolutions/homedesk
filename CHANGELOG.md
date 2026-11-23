@@ -10,6 +10,18 @@ Added
 - From the independent review: the Owner's assistant is held to the short list everywhere, including company settings, branches, vehicles and job rules. Allow approves only the sign-in request shown on screen. The Allow screen leads with where the assistant returns. A batch counts every call, and at most 10 changes a minute are accepted. An assistant never completes or cancels an order. A reused sign-in code ends its connection. Limits are per assistant rather than per internet address (DL-1003, DL-1005, DL-1007 to DL-1009, DL-1013, DL-1014).
 - Waiting for Tier C approval: TC-P3M20-01 to TC-P3M20-05.
 
+## P3-M1 Phase 3 schema and SMS credits (Phase 3 steps 1 and 2)
+
+Added
+
+- Every Phase 3 table (SMS, points, vouchers, memberships, referrals, free delivery and compensation, bookings and appointments, complaints, announcements, pin codes, photo checklists, staff documents, offline conflicts, retention) with read rules, ten new permission keys and default settings for every company (DL-900 to DL-911).
+- Platform, SMS texts: the super admin adds DLT-registered texts per kind and language; one is on at a time (DL-902).
+- Platform, a company: SMS credits with add credits, the credit list and a correction per entry, each with a note (DL-922, DL-924). The company list shows each balance and "low".
+- Settings, SMS credits (Owner): balance, the 20% warning, "finished" at zero, the credit list and the newest messages with numbers and codes hidden (DL-925).
+- SMS sending through the gateway once it is set up (docs/sms-setup.md); one-time codes with limits for later steps (DL-920, DL-921, DL-923, DL-974). A wrong code try is saved for good even when the action then fails, and a code works only for the customer or job it was sent for (DL-973).
+- Messages whose gateway answer never arrives get their credits back after 15 minutes (DL-975). Screens offer SMS only once the gateway is set up, and a code never reaches a browser (DL-976).
+- Waiting for Tier C approval: TC-P3M1-01 to TC-P3M1-06.
+
 ## Incentive calculator (Ibrahim's request, 23 Nov 2026)
 
 Added
