@@ -88,6 +88,12 @@ export const routes: RouteEntry[] = [
   { path: "/dashboard?b=d1b00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },
   { path: "/dashboard", kind: "staff", as: "staff" },
   { path: "/settings/dashboard", kind: "staff", as: "owner" },
+  { path: "/leads", kind: "staff", as: "staff" },
+  { path: "/leads/new", kind: "staff", as: "staff" },
+  { path: "/leads/all", kind: "staff", as: "owner" },
+  { path: "/leads/import", kind: "staff", as: "owner" },
+  { path: "/follow-ups", kind: "staff", as: "staff" },
+  { path: "/follow-ups", kind: "staff", as: "owner" },
 ];
 
 const range = (from: number, to: number, step: number) =>
