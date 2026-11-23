@@ -1,0 +1,82 @@
+/* Delay alerts settings. Tokens only; no font family here (the app's --font-sans applies). Rows
+   wrap instead of scrolling sideways. */
+.da-screen {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.da-head {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.da-title {
+  margin: 0;
+  font-size: var(--text-xl, 1.25rem);
+}
+.da-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.da-card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.da-card__title {
+  margin: 0;
+  font-size: var(--text-lg, 1.125rem);
+  overflow-wrap: anywhere;
+}
+.da-limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 16rem));
+  gap: var(--space-3);
+  min-width: 0;
+}
+.da-who {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.da-who legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+.da-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.da-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  overflow-wrap: anywhere;
+}
+.da-errors {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+}
+.da-errors p {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .da-limits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

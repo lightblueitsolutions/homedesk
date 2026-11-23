@@ -109,7 +109,7 @@
   "field": {
     "title": "Cash in hand",
     "inHand": "Cash you hold",
-    "overdue": "{amount} held for more than {hours} hours. Hand it over today.",
+    "overdue": "{amount} held for more than {hours} hours of branch opening time. Hand it over today.",
     "howTo": "To hand over cash, go to the desk. They count it and show you a 6-digit code to type here.",
     "nothing": "You hold no cash right now.",
     "deskCounted": "{name} at the desk counted {amount}.",

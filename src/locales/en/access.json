@@ -419,7 +419,7 @@
       "cancelAny": "Any staff with a reason",
       "cancelApproval": "Needs in-app approval",
       "overdue": "Cash overdue after (hours)",
-      "overdueHint": "1 to 72.",
+      "overdueHint": "1 to 72. Counted in the branch's opening hours only.",
       "driverLimit": "Pending external-driver cash limit ({currency})",
       "driverLimitHint": "Branch managers are told when an external driver holds more.",
       "otherScreens": "Location history, job rules and rating settings have their own pages under Settings.",
