@@ -319,6 +319,7 @@ as $$
 declare
   v_link   public.booking_links;
   v_mobile text;
+  v_to     text;
   v_sms    jsonb;
   v_hint   text;
 begin
@@ -345,13 +346,20 @@ begin
   if app.booking_requests_today(v_link.tenant_id, v_mobile) >= v_link.daily_limit_per_mobile then
     return jsonb_build_object('state', 'limit_reached');
   end if;
-  -- At most 6 booking codes a day to one number, from any address (review B2 of PR 71).
-  if (select count(*) from public.sms_otps o
-      where o.tenant_id = v_link.tenant_id and o.purpose = 'booking' and o.mobile = app.sms_to_mobile(v_link.tenant_id, v_mobile)
-        and o.created_at > now() - interval '1 day') >= 6 then
+  if not app.sms_can_send(v_link.tenant_id, 'otp_booking') then
     return jsonb_build_object('state', 'call_branch');
   end if;
-  if not app.sms_can_send(v_link.tenant_id, 'otp_booking') then
+  -- At most 6 booking codes a day to one number, from any address (review B2 of PR 71). The number in
+  -- the gateway's form; one that cannot get an SMS is answered as not valid (review B3).
+  begin
+    v_to := app.sms_to_mobile(v_link.tenant_id, v_mobile);
+  exception when others then
+    get stacked diagnostics v_hint = pg_exception_hint;
+    return jsonb_build_object('state', case when v_hint = 'sms_mobile_invalid' then 'mobile_invalid' else 'call_branch' end);
+  end;
+  if (select count(*) from public.sms_otps o
+      where o.tenant_id = v_link.tenant_id and o.purpose = 'booking' and o.mobile = v_to
+        and o.created_at > now() - interval '1 day') >= 6 then
     return jsonb_build_object('state', 'call_branch');
   end if;
 

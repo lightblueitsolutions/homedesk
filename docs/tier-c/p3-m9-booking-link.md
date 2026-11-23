@@ -2,7 +2,7 @@
 
 Cards from the Phase 3 step 9 thread (Phase 3 section 9, Tier C list item 8). Not merged.
 Decisions: DL-1440 to DL-1458. Migrations: 20261201300000 and 20261201300100.
-Tests: 106 database tests in 99_booking, 3 two-connection race checks (races 16 to 18), unit and screen tests for the shape checks and the screens.
+Tests: 109 database tests in 99_booking, 3 two-connection race checks (races 16 to 18), unit and screen tests for the shape checks and the screens.
 
 ```
 TC-P3M9-01  ·  Booking tables, the private session store and who can read them

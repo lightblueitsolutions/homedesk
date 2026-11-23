@@ -11,7 +11,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(106);
+select plan(109);
 
 create function pg_temp.session_of(p_user uuid) returns uuid
 language plpgsql as $$
@@ -386,6 +386,15 @@ select is(public.booking_send_code((select code from k), '2001:db8:5:6::1', '987
           'another /64 is counted on its own');
 select is(public.booking_send_code((select code from k), null, '9877000097', gen_random_uuid()) ->> 'state', 'sent',
           'an unknown address is counted in its own bucket, not with everyone (S4)');
+
+-- B3: a number that cannot get an SMS, and a company in a country SMS does not serve.
+select is(public.booking_send_code((select code from k), '198.51.100.61', '0484 234 5678', gen_random_uuid()) ->> 'state', 'mobile_invalid',
+          'a landline number is answered as not a valid mobile');
+select is((select phone_country_code from public.tenant_settings where tenant_id = :tenant_a), '+91', 'company A is in India');
+update public.tenant_settings set phone_country_code = '+971' where tenant_id = :tenant_a;
+select is(public.booking_send_code((select code from k), '198.51.100.62', '501234567', gen_random_uuid()) ->> 'state', 'call_branch',
+          'a company in a country SMS does not serve gets "Please call", not a failure');
+update public.tenant_settings set phone_country_code = '+91' where tenant_id = :tenant_a;
 
 -- B2: at most 6 booking codes a day to one number, from any address.
 -- (The test ages each code by 20 minutes so PR 57's own 15-minute and 30-second limits do not answer first.)

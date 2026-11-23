@@ -2222,3 +2222,10 @@ Question: Smaller review items S2, S3, S6 and S7 of PR 71.
 Decision: S2: the card now says what is true. A real link that is off shows "Booking is closed"; the links cannot be guessed. S3: the slot-settings helper gives a signed-in user only their own company. S6: the internet-address column of booking requests is withheld from signed-in users. S7: old counters and ended sessions are cleared by an hourly job (homedesk-booking-cleanup), not only when a code is asked for.
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M9-01, 03) · Affects: booking link · Supersedes: none
+
+## DL-1461 · 23 Nov 2026
+
+Question: The 6-codes-a-day check put the number into the gateway's form before checking that SMS can go at all, so an unserved country or a landline got "failed". (Review B3 of PR 71.)
+Decision: The check runs after "can SMS go" (an unserved country gets "Please call"). The number is put in the gateway's form inside its own guard: a number that cannot get an SMS answers "Enter a valid mobile number". Tested with a landline and a company outside India.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-03) · Affects: booking link · Supersedes: none
