@@ -512,3 +512,17 @@ Question: Who may tap Start on a field job, and may a job be started without bei
 Decision: The assigned staff, the accompanying team and the driver may all tap Start, because any of them may be the one standing at the door. A job may be started straight from its first stage without dispatch, for walk-in or same-street visits; the vehicle clash check runs whenever a vehicle is set on the job and again when a job with a vehicle goes out (Dispatched or Started), on every path; Start on the phone asks for the reason when the van is already out. Drivers offered in the Dispatch panel are only active staff of the job's branch, and the database refuses any other driver on every dispatch path.
 Decided by: Builder, after the independent review of PR 11 (N6, N7), from Phase 1 sections 7.6 and 8.1 (to confirm with Ibrahim)
 Tier: B · Affects: field screens, dispatch · Supersedes: none
+
+## DL-101 · 23 Nov 2026
+
+Question: What goes into the hosted sandbox database, and how was the DEMO sign-in made?
+Decision: Only Demo Healthcare rows, run by hand from the seed files after each module's migrations applied (docs/hosted-sandbox.md). The separation test company is never seeded there. The DEMO sign-in was made by the provisioning route of DL-030 (bcrypt hash, Supabase Auth user with a random password and hidden address); its password is in no file, log or commit, and must be changed before any real company.
+Decided by: Merge thread, under Ibrahim's order of 23 Nov 2026 02:39 IST (chat message cmsg_018iPxArNKZrka8CPzWioQG1MLChfDbBy4ZvVmaCf8Pnpu)
+Tier: B · Affects: hosted sandbox database · Supersedes: none
+
+## DL-102 · 23 Nov 2026
+
+Question: What do the Supabase advisors report on the hosted sandbox after jobs, and what is done about it?
+Decision: (1) "RLS on, no policy" on `app.request_secrets` and the `app_auth` tables: intended, only server-side code reads them. (2) Signed-in users can call 16 security definer functions: intended, each checks the person's permission inside (customers, payment modes, session and directory reads). (3) `public.rls_auto_enable()` is callable by anyone: it is Supabase's own event-trigger function for the "RLS on by default" setting; its only action is to switch row level security ON for tables created in the same command, and called directly it does nothing (checked as `anon` on 23 Nov 2026), so it cannot weaken anything; revoking it needs a Tier C migration, left for Ibrahim (docs/pre-pilot-checklist.md). (4) Leaked password protection off: HomeDesk checks passwords itself (DL-030). (5) Performance: only "unused index" notes on an empty database, and the Auth connection setting.
+Decided by: Merge thread (23 Nov 2026)
+Tier: B · Affects: hosted database, pre-pilot checklist · Supersedes: none
