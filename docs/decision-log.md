@@ -2015,6 +2015,55 @@ Decision: Digits only with the country code; a 10-digit Indian mobile gets 91 in
 Decided by: Builder
 Tier: B · Affects: SMS · Supersedes: none
 
+## DL-966 · 23 Nov 2026
+
+Question: Who may send an announcement, and to whom (Phase 3 section 11, "Send announcements: Owner yes, branch manager: branch")?
+Decision: The Owner and any role with "Send announcements" (built in: branch manager). Someone who may not see every branch can only pick their own branches, and must pick at least one; the database refuses anything else. The Owner and roles with "See all branches" may leave the branch list empty, which means every branch. An empty role list means every role. A branch or role of another company is refused.
+Decided by: Builder (from the Phase 3 document's permission table)
+Tier: B · Affects: announcements, permissions use only (no new key) · Supersedes: none
+
+## DL-967 · 23 Nov 2026
+
+Question: Who gets the bell notice and the banner?
+Decision: Everyone the announcement is addressed to except its sender, by the same rule as what a person may see (assigned branches, branches they manage and their children, or all branches for the Owner and roles with that key; and the role list). The bell notice opens the announcements page; an installed push only wakes the device, as for every other notice. A banner at the top of every screen (desk and phone) shows up to three that are showing now and not yet read; the rest are on the list. Field staff have their own page at /field/announcements.
+Decided by: Builder
+Tier: B · Affects: bell, push, banner · Supersedes: none
+
+## DL-968 · 23 Nov 2026
+
+Question: How is "I have read this" kept, given the receipt table can never be changed?
+Decision: One receipt per person per announcement, written once; the first one stands. An ordinary announcement is read with "Dismiss" (receipt, not acknowledged). One that must be acknowledged only takes "I have read this" (receipt, acknowledged); a plain read of it is ignored, so a person can never be "read but not acknowledged". The sender, and anyone who may send announcements, see every addressed person with the time they read or acknowledged it, and who has not yet.
+Decided by: Builder
+Tier: B · Affects: announcement_reads · Supersedes: none
+
+## DL-969 · 23 Nov 2026
+
+Question: When does the bell notice of an announcement that starts later go out?
+Decision: At its start time. A refresh of the bell (every 20 seconds on any open screen) asks the database to release announcements whose time has come and that have no notice yet; the notice itself is the marker, so each is released once even if two screens ask at the same moment. No column was added to the Phase 3 tables.
+Decided by: Builder
+Tier: B · Affects: bell, announcements · Supersedes: none
+
+## DL-970 · 23 Nov 2026
+
+Question: Can a sent announcement be changed or taken down?
+Decision: Taken down only (its sender or the Owner, after a second press); it disappears from everyone's banner and list and can no longer be read, and its read list stays. It is not edited: the sender sends a new one. Nothing is ever deleted.
+Decided by: Builder
+Tier: B · Affects: announcements · Supersedes: none
+
+## DL-971 · 23 Nov 2026
+
+Question: How are the show-from and show-until times entered and checked?
+Decision: In the company's time zone. Blank means now and 7 days later (the document's defaults). The end must be after the start and still to come, and no longer than a year after the start. A second tap on Send with the same words, audience and person within two minutes is the same announcement and sends nothing again.
+Decided by: Builder
+Tier: B · Affects: announcements · Supersedes: none
+
+## DL-972 · 23 Nov 2026
+
+Question: Does an announcement send an SMS, and where does it sit in the menu?
+Decision: No SMS: the document says banner and bell only, so no credits are used. The flash sale of step 4 can send an announcement to staff by calling the same door. One menu row, "Announcements", in Daily work, for everyone (everyone reads what is addressed to them; the form and the read lists show only for those who may send). Because it needs no permission, the short menu a field person gets from the shell is now Home, Field work and Announcements; the menu test expects that.
+Decided by: Builder
+Tier: B · Affects: left menu, SMS · Supersedes: none
+
 ## DL-973 · 23 Nov 2026
 
 Question: How is a one-time code checked so that a failed action cannot undo a wrong try (review B1 and S3 of PR 57)?
