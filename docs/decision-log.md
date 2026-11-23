@@ -1152,6 +1152,13 @@ Decision: (1) B1: files no longer pass through the server, where Next.js caps a 
 Decided by: Independent review of PR 36; fixes from the builder
 Tier: C · Affects: files, storage, jobs · Supersedes: DL-404 (in part)
 
+## DL-430 · 23 Nov 2026
+
+Question: Can a workspace be renamed, and what stays fixed? (Ibrahim could not edit a workspace name on Settings, Workspaces.)
+Decision: Each workspace row has an Edit button for people with "Manage settings" (the Owner by default). The name can change at any time: 2 to 60 characters, unique within the company in any letter case, spaces at either end removed, and every rename is in the activity log with the old and new name. Job numbers are stored on each job, so a rename never changes an existing job number; screens, lists and new messages show the new name, messages already sent keep the old one. Type and job number prefix can still be corrected until the workspace has its first job; after that both are fixed, and the edit form says so in one line. The type was already fixed (Phase 1 section 5.1). The prefix is now fixed too, in the database: otherwise old jobs would keep the old prefix, and another workspace could take the freed prefix, restart at 000001 and clash with an existing job number. No new permission: the name was already writable with "Manage settings" through row level security.
+Decided by: Builder (Ibrahim's request in chat, 23 Nov)
+Tier: C · Affects: workspaces, settings screen · Supersedes: none
+
 ## DL-600 · 23 Nov 2026
 
 Question: Which card numbers and migration does the leads step (Phase 2 step 3) use?

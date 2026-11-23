@@ -61,6 +61,44 @@ describe("settings screens", () => {
     await waitFor(() => expect(screen.queryByLabelText("Deliveries: Remind every")).toBeNull());
   });
 
+  it("workspaces: the Owner can rename a workspace; type and prefix are fixed once it has jobs", async () => {
+    wrap(<WorkspacesScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Deliveries" }));
+    let dialog = screen.getByRole("dialog");
+    expect((within(dialog).getByLabelText(/Type/) as HTMLSelectElement).disabled).toBe(true);
+    expect((within(dialog).getByLabelText(/Job number prefix/) as HTMLInputElement).disabled).toBe(
+      true,
+    );
+    expect(within(dialog).getByText(/already has jobs/)).toBeTruthy();
+    // Another workspace's name, in another case, is refused.
+    fireEvent.change(within(dialog).getByLabelText(/Name/), { target: { value: "home VISITS" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert").textContent).toMatch(/already exists/),
+    );
+    fireEvent.change(within(dialog).getByLabelText(/Name/), {
+      target: { value: " Home delivery " },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText("Home delivery")).toBeTruthy();
+    expect(screen.getByText("DL")).toBeTruthy();
+
+    // A workspace with no jobs yet: type and prefix can still be corrected.
+    fireEvent.click(screen.getByRole("button", { name: "Edit Home visits" }));
+    dialog = screen.getByRole("dialog");
+    expect((within(dialog).getByLabelText(/Job number prefix/) as HTMLInputElement).disabled).toBe(
+      false,
+    );
+    expect(within(dialog).queryByText(/already has jobs/)).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText(/Job number prefix/), {
+      target: { value: "hc" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText("HC")).toBeTruthy();
+  });
+
   it("quick entry: a 4th button is blocked", async () => {
     wrap(<QuickEntryScreen />);
     await screen.findByText("Quick Entry buttons");
