@@ -1,5 +1,13 @@
 # Change log
 
+## P1-M5 Today board
+
+Added
+
+- The workspace home is now the Today board: pending leads first and largest, with a big live timer of the oldest wait and a link to confirm them; open jobs by stage and what was completed or cancelled today, in total and per branch; who is out now on a map, each with both live timers and "last seen" after 10 minutes; recorded sales today per workspace; cash in hand and overdue per staff member; and what waits for verification. Each tile shows only to the people Phase 1 section 12 names (DL-150). It refreshes itself every 30 seconds.
+- Daily job sheet per branch and day (job number, customer, address, workspace, staff, stage), with open jobs left from earlier days marked; "Download PDF" saves it through the print window as a clean A4 sheet (DL-151).
+- Database checks: 61 Today board tests and a speed test at 20,000 jobs (slowest read 64 ms). Ratings today follows once messaging is merged (DL-152).
+
 ## P1-M4 Money (in progress)
 
 Added

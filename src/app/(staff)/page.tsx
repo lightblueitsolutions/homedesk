@@ -1,11 +1,34 @@
+import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { PageHeader } from "@/core/ui";
+import { requireStaff } from "@/core/auth/access";
+import { userClient } from "@/core/auth/supabase";
+import { isUuid } from "@/modules/today/model";
+import { loadToday } from "@/modules/today/server/data";
+import { TodayBoard } from "@/modules/today/components/TodayBoard";
+import "@/modules/customers/components/customers.css";
+import "@/modules/jobs/components/jobs.css";
+import "@/modules/today/components/today.css";
+import { refreshToday } from "./today/actions";
 
-export default function HomePage() {
+export const metadata: Metadata = {
+  title: `${t("today.board.title")} · ${t("shell.product.name")}`,
+};
+
+/** The workspace home: the Today board (Phase 1 section 12). */
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ b?: string }>;
+}) {
+  await requireStaff();
+  const { b } = await searchParams;
+  const branchId = isUuid(b) ? b : null;
+  const db = await userClient();
+  // A branch the person cannot see gives nothing back; fall back to all their branches.
+  const board = (await loadToday(db, branchId)) ?? (branchId ? await loadToday(db, null) : null);
+  if (!board) return <p className="app-empty">{t("today.board.failed")}</p>;
+  const shown = board.branches.some((x) => x.id === branchId) ? branchId : null;
   return (
-    <div className="app-stack">
-      <PageHeader title={t("shell.home.title")} breadcrumbs={[t("shell.home.breadcrumb")]} />
-      <p className="app-empty">{t("shell.home.empty")}</p>
-    </div>
+    <TodayBoard key={shown ?? "all"} initialBoard={board} branchId={shown} refresh={refreshToday} />
   );
 }

@@ -1,0 +1,105 @@
+{
+  "nav": {
+    "sheet": "Daily job sheet"
+  },
+  "board": {
+    "title": "Today",
+    "breadcrumb": "Workspace",
+    "date": "{date}",
+    "branch": "Branch",
+    "allBranches": "All my branches",
+    "refresh": "Refresh board",
+    "refreshing": "Refreshing",
+    "updatedAt": "Updated {time}",
+    "nothing": "Nothing to show here for your role. Your own work is on the Field work screen.",
+    "failed": "The Today board could not be loaded. Try Refresh.",
+    "sheetLink": "Daily job sheet",
+    "open": "Open"
+  },
+  "pending": {
+    "title": "Pending leads",
+    "none": "No lead is waiting.",
+    "oldest": "Oldest waiting",
+    "count": "{count} waiting",
+    "workspaceLine": "{count} waiting, oldest for",
+    "open": "Confirm now"
+  },
+  "stages": {
+    "title": "Jobs today by stage",
+    "subtitle": "Open jobs by stage, and what was completed or cancelled today",
+    "allBranches": "All branches",
+    "new": "New",
+    "verification": "Verification",
+    "ready": "Ready",
+    "dispatched": "Dispatched",
+    "in_progress": "In progress",
+    "on_hold": "On hold",
+    "deferred": "Deferred",
+    "number_pending": "Number pending",
+    "completed_today": "Completed today",
+    "cancelled_today": "Cancelled today"
+  },
+  "outNow": {
+    "title": "Out now",
+    "subtitle": "Jobs in progress and where the phone was last seen",
+    "none": "Nobody is out on a job right now.",
+    "map": "Map of jobs in progress",
+    "noPoint": "No location yet",
+    "lastSeen": "Last seen {time}",
+    "live": "Live",
+    "person": "On the job",
+    "sinceEntry": "Since entry",
+    "inStage": "In stage",
+    "numberPending": "Number pending",
+    "more": "Showing the first {count} jobs."
+  },
+  "sales": {
+    "title": "Recorded sales today",
+    "subtitle": "Invoice rows of jobs completed today",
+    "jobs": "{count} completed jobs",
+    "none": "No job completed today yet."
+  },
+  "cash": {
+    "title": "Cash in hand",
+    "subtitle": "Cash staff hold, not yet handed over",
+    "total": "Total",
+    "overdue": "Overdue",
+    "drivers": "External drivers",
+    "none": "Nobody holds cash right now.",
+    "more": "And {count} more",
+    "open": "Cash overview"
+  },
+  "verification": {
+    "title": "Pending verification",
+    "subtitle": "Jobs waiting for a check",
+    "none": "Nothing waits for verification."
+  },
+  "sheet": {
+    "title": "Daily job sheet",
+    "breadcrumb": "Today",
+    "branch": "Branch",
+    "day": "Day",
+    "previous": "Previous day",
+    "next": "Next day",
+    "today": "Today",
+    "download": "Download PDF",
+    "downloadHint": "Choose \"Save as PDF\" in the print window to keep a file.",
+    "noBranch": "You have no branch whose jobs you may see.",
+    "failed": "The job sheet could not be loaded.",
+    "none": "No jobs for this branch on this day.",
+    "heading": "{branch} · {day}",
+    "generated": "Printed from HomeDesk on {time}",
+    "count": "{count} jobs",
+    "colNumber": "Job number",
+    "colAddress": "Address",
+    "colWorkspace": "Workspace",
+    "colStaff": "Staff",
+    "colStage": "Stage",
+    "numberPending": "Number pending",
+    "noAddress": "At the branch",
+    "nobody": "Not assigned",
+    "carriedOver": "From {date}",
+    "deferred": "Call back",
+    "window": "Time: {window}"
+  }
+}

@@ -589,3 +589,31 @@ Question: What do the Supabase advisors report on the hosted sandbox after jobs,
 Decision: (1) "RLS on, no policy" on `app.request_secrets` and the `app_auth` tables: intended, only server-side code reads them. (2) Signed-in users can call 16 security definer functions: intended, each checks the person's permission inside (customers, payment modes, session and directory reads). (3) `public.rls_auto_enable()` is callable by anyone: it is Supabase's own event-trigger function for the "RLS on by default" setting; its only action is to switch row level security ON for tables created in the same command, and called directly it does nothing (checked as `anon` on 23 Nov 2026), so it cannot weaken anything; revoking it needs a Tier C migration, left for Ibrahim (docs/pre-pilot-checklist.md). (4) Leaked password protection off: HomeDesk checks passwords itself (DL-030). (5) Performance: only "unused index" notes on an empty database, and the Auth connection setting.
 Decided by: Merge thread (23 Nov 2026)
 Tier: B · Affects: hosted database, pre-pilot checklist · Supersedes: none
+
+## DL-150 · 23 Nov 2026
+
+Question: Who sees which Today board tile (Phase 1 section 12), with no new permission key?
+Decision: Each tile follows a permission or role that already exists, and the database leaves a tile's data out entirely for anyone else. Jobs today by stage and Pending leads: "View queue", for the branches whose queue the person sees (Owner, branch manager, receptionist, cashier; the verifier also has "View queue" and already sees the whole queue, so the counts show them nothing new). Out now and Recorded sales today: the Owner, and a branch manager for the branches they manage and their child branches (the same "manages the branch" rule the field module uses for locations, TC-P1M3-08). Cash in hand: Level 2 ("View all cash and overdue"), read through the money module's own cash overview. Pending verification: "Approve verification". Field staff get no tiles (their home is Field work).
+Decided by: Phase 1 section 12; mechanics from the builder
+Tier: B · Affects: Today board · Supersedes: none
+
+## DL-151 · 23 Nov 2026
+
+Question: Which jobs are on the daily job sheet, and how is it "downloaded as PDF"?
+Decision: A job is on a branch's sheet for the day it is due (its requested day, or its call-back day when deferred) and the day it was completed. Today's sheet also lists every open job left from earlier days first, marked "From <date>". Pending leads and cancelled jobs are never on it. Anyone with "View queue" for that branch can open it, for any day. "Download PDF" opens the browser's print window, where "Save as PDF" keeps the file (named job-sheet-<branch>-<day>); the page prints as a clean A4 landscape sheet without the menu. This needs no new software library and prints names in any script, including Malayalam. A server-made PDF file can be added later if Ibrahim wants a one-click file.
+Decided by: Phase 1 section 12; mechanics from the builder
+Tier: B · Affects: Today board, daily job sheet · Supersedes: none
+
+## DL-152 · 23 Nov 2026
+
+Question: What does the "Ratings today" tile show before the messaging module is merged?
+Decision: Nothing yet. Ratings are stored by the messaging module (pull request 20), which is not on main. The tile is added in a small follow-up once it lands, using the rating visibility rule of that module (average and count of today's ratings, only for people allowed to see ratings). The board already returns an empty "ratings" slot so the follow-up changes no other tile.
+Decided by: Builder (build order: T10 messaging lands separately from T11)
+Tier: B · Affects: Today board · Supersedes: none
+
+## DL-153 · 23 Nov 2026
+
+Question: How do the Today board's tiles count, and where does the board live?
+Decision: The board is the workspace home ("/"). Pending leads come first and largest, with how many wait and a large live timer of the oldest wait, per workspace with a link to confirm them (Ibrahim's requirement 3; section 12 lists no pending leads tile, so the requirement wins, logged here). Jobs today by stage counts open jobs by stage tag (deferred jobs on their own, like the queue's Deferred column), numbers still pending, and jobs completed and cancelled since midnight in the company's time zone, in total and per branch. Recorded sales today is the sum of the invoice rows, corrections included, of jobs completed today, per workspace. Out now lists jobs in an In progress stage with both live timers (since entry, since the last stage change), who is on the job, and the phone's latest point on one map ("last seen" after 10 minutes, as in DL-081); at most 200 are listed. The board refreshes itself every 30 seconds while in view, and has its own Refresh button. Delivered jobs never show as open work.
+Decided by: Phase 1 section 12 and Ibrahim's requirements 3 to 5; mechanics from the builder
+Tier: B · Affects: Today board · Supersedes: none

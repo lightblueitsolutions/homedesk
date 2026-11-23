@@ -1,0 +1,464 @@
+/* Today board and daily job sheet. Every block may shrink (min-width: 0) and wraps instead of
+   scrolling sideways, at any width from a 320px phone to a 2560px desktop (requirement 1). */
+
+.today,
+.today-sheet {
+  min-width: 0;
+}
+.today-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+.today-stack {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.today-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+.today-filter {
+  max-width: 22rem;
+}
+.today-number {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--brand-strong);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.today-number:hover,
+.today-text-link:hover {
+  text-decoration: underline;
+}
+.today-text-link {
+  color: var(--brand-strong);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.today-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.today-link-button--quiet {
+  background: transparent;
+  color: var(--brand-strong);
+  border: 1px solid var(--line-strong);
+}
+.today-link-button:focus-visible,
+.today-text-link:focus-visible,
+.today-number:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.today-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  border: 1px solid var(--warn);
+  font-weight: 600;
+}
+
+/* Pending leads: first, largest, impossible to miss (Ibrahim's requirement 3). */
+.today-pending {
+  padding: var(--space-4);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+.today-pending[data-waiting="true"] {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+.today-pending__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+}
+.today-pending__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1.25rem;
+}
+.today-pending__count {
+  min-width: 3rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--warn);
+  color: var(--surface);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.today-pending__timer .jobs-timer__value {
+  font-size: 2.25rem;
+}
+.today-pending__list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.today-pending__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.today-pending__ws {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.today-pending__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+@media (max-width: 640px) {
+  .today-pending__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Counts per stage: small labelled boxes that wrap onto the next row. */
+.today-subhead {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-secondary);
+}
+.today-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.today-count {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  min-width: 0;
+}
+.today-count dt {
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.today-count dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.today-count[data-zero="true"] dd {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+/* The tiles: one grid, wrapping; Out now takes the full row. */
+.today-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+  min-width: 0;
+}
+.today-tile {
+  min-width: 0;
+}
+.today-tile--wide {
+  grid-column: 1 / -1;
+}
+.today-big {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.today-big[data-alert="true"] {
+  color: var(--danger);
+}
+.today-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-8);
+}
+.today-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.today-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.today-line__sub {
+  display: block;
+  font-size: 0.8125rem;
+}
+.today-figure {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Out now: the map beside the list on wide screens, above it on narrow ones. */
+.today-out {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .today-out {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+.today-map {
+  width: 100%;
+  height: min(55vh, 420px);
+  min-height: 240px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+}
+.today-pin {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: var(--info);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.today-pin--stale {
+  background: var(--warn);
+}
+.today-out__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.today-out__item {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+.today-out__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.today-out__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.today-out__meta {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
+.today-out__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+/* Daily job sheet: a table on wide screens and paper, cards on a phone. */
+.today-sheet__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-6);
+}
+.today-print {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+.today-print__head {
+  margin-bottom: var(--space-3);
+}
+.today-print__title {
+  margin: 0 0 var(--space-1);
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.today-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.today-table th,
+.today-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.today-table th {
+  font-size: 0.8125rem;
+  color: var(--ink-secondary);
+}
+.today-table th:nth-child(1) {
+  width: 9rem;
+}
+.today-table th:nth-child(3) {
+  width: 28%;
+}
+.today-tag {
+  display: inline-block;
+  margin: var(--space-1) var(--space-1) 0 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+.today-cell-sub {
+  display: block;
+  font-size: 0.8125rem;
+}
+@media (max-width: 900px) {
+  .today-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .today-table,
+  .today-table tbody,
+  .today-table tr,
+  .today-table td {
+    display: block;
+    width: 100%;
+  }
+  .today-table tr {
+    margin-bottom: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: var(--space-2);
+  }
+  .today-table td {
+    border-bottom: none;
+    padding: var(--space-1) 0;
+  }
+  .today-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.75rem;
+    color: var(--ink-secondary);
+  }
+}
+
+/* Paper: only the sheet, A4 landscape, black on white, the table always as a table. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  .app-rail,
+  .app-topbar,
+  .app-skip,
+  .app-scrim,
+  .today-noprint {
+    display: none !important;
+  }
+  .app-main,
+  .app-content {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .today-print {
+    border: none;
+    padding: 0;
+    color: #000;
+    background: #fff;
+  }
+  .today-table thead {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+    display: table-header-group;
+  }
+  .today-table {
+    display: table;
+    font-size: 10pt;
+  }
+  .today-table tbody {
+    display: table-row-group;
+  }
+  .today-table tr {
+    display: table-row;
+    border: none;
+    break-inside: avoid;
+  }
+  .today-table td {
+    display: table-cell;
+    width: auto;
+    border-bottom: 1px solid #999;
+  }
+  .today-table td::before {
+    content: none;
+  }
+  .today-number {
+    color: #000;
+  }
+}
