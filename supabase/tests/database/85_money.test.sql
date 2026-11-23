@@ -509,13 +509,14 @@ select is(pg_temp.read_as(:a_field1, format('select public.money_day_close_previ
   'and not when it is off');
 
 -- ======================================================================== reminders
-select ok(app.run_money_reminders(now() + interval '13 hours') > 0, 'the reminder run sends cash overdue reminders after 12 hours');
+-- Three days on: past 12 hours of the branch's opening time whatever the time of day (Phase 2 section 3.2, DL-517).
+select ok(app.run_money_reminders(now() + interval '3 days') > 0, 'the reminder run sends cash overdue reminders after 12 open hours');
 select ok(exists (select 1 from public.notifications where event_key = 'money.cash_overdue' and recipient_staff_id = :a_field2),
   'to the staff member holding the cash');
 select ok(exists (select 1 from public.notifications where event_key = 'money.cash_overdue' and recipient_staff_id = :a_manager),
   'and to their branch manager');
 create temp table n1 as select count(*) as n from public.notifications where event_key = 'money.cash_overdue';
-select app.run_money_reminders(now() + interval '13 hours');
+select app.run_money_reminders(now() + interval '3 days');
 select is((select count(*) from public.notifications where event_key = 'money.cash_overdue'), (select n from n1),
   'a second run the same day sends nothing again');
 
