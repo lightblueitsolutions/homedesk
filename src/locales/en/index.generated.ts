@@ -2,8 +2,9 @@
 import access from "./access.json";
 import core from "./core.json";
 import customers from "./customers.json";
+import paymentModes from "./paymentModes.json";
 import platform from "./platform.json";
 import settings from "./settings.json";
 import shell from "./shell.json";
 
-export const en = { "access": access, "core": core, "customers": customers, "platform": platform, "settings": settings, "shell": shell } as const;
+export const en = { "access": access, "core": core, "customers": customers, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell } as const;

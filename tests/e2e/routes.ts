@@ -41,6 +41,7 @@ export const routes: RouteEntry[] = [
   { path: "/customers/import", kind: "staff", as: "owner" },
   { path: "/customers/flags", kind: "staff", as: "owner" },
   { path: "/search?q=98111", kind: "staff", as: "owner" },
+  { path: "/settings/payment-modes", kind: "staff", as: "staff" },
 ];
 
 const range = (from: number, to: number, step: number) =>
