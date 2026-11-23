@@ -332,12 +332,13 @@ declare
   v_due_all  jsonb := '[]'::jsonb;
   v_d        jsonb;
 begin
-  select * into v_job from public.jobs j where j.id = p_job_id;
+  -- One recalculation of a job at a time (two edits saved at once cannot both add a line): lock the
+  -- job's row. A row lock, not an advisory lock, so a bulk change of thousands of jobs in one
+  -- transaction does not fill the shared lock table (max_locks_per_transaction).
+  select * into v_job from public.jobs j where j.id = p_job_id for update;
   if v_job.id is null then
     return 0;
   end if;
-  -- One recalculation of a job at a time (two edits saved at once cannot both add a line).
-  perform pg_advisory_xact_lock(hashtextextended('homedesk.incentives:' || v_job.id::text, 0));
   -- Nothing to do for a job that is not completed and never had a line (the common case).
   if v_job.completed_at is null
      and not exists (select 1 from public.incentive_lines l where l.tenant_id = v_job.tenant_id and l.job_id = v_job.id) then

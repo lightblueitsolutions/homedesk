@@ -608,7 +608,7 @@ Tier: C · Affects: earnings · Supersedes: none
 
 Question: Where do the percentages come from when a workspace splits team incentives by "Set percentages"?
 Decision: Per job. The job sheet shows each team member's share; the dispatcher (Dispatch jobs in the branch) sets them before the job is Completed, and afterwards whoever may edit a completed job (branch manager 7 days, Owner any time). They must add up to exactly 100. Until they are set, the job splits equally and its lines say "shares not set"; setting them later corrects the lines. If someone on the job cannot earn from a rule (role), the shares of the others are scaled up to 100.
-Decided by: Builder; the Phase 1 document names the option but not where the numbers are kept. Needs Ibrahim's confirmation
+Decided by: Builder; the Phase 1 document names the option but not where the numbers are kept. To confirm with Ibrahim; this does not hold the merge. Kept in its own table and action so another place for the numbers can replace it later
 Tier: C · Affects: earnings, job sheet, dispatch · Supersedes: none
 
 ## DL-113 · 23 Nov 2026
