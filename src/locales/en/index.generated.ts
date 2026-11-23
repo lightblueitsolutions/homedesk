@@ -11,5 +11,6 @@ import paymentModes from "./paymentModes.json";
 import platform from "./platform.json";
 import settings from "./settings.json";
 import shell from "./shell.json";
+import today from "./today.json";
 
-export const en = { "access": access, "core": core, "customers": customers, "earnings": earnings, "field": field, "jobs": jobs, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell } as const;
+export const en = { "access": access, "core": core, "customers": customers, "earnings": earnings, "field": field, "jobs": jobs, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "today": today } as const;
