@@ -62,6 +62,7 @@ export async function POST(
     p_reason: reason,
   });
   if (error) {
+    if (error.hint === "last_owner") return reply({ error: "last_owner" }, 400);
     if (error.code === "42501") return reply({ error: "forbidden" }, 403);
     if (error.code === "22023") return reply({ error: "not_possible" }, 400);
     return reply({ error: "unavailable" }, 503);

@@ -68,6 +68,20 @@ export const routes: RouteEntry[] = [
   { path: "/settings/lead-sound", kind: "staff", as: "owner" },
   { path: "/ratings", kind: "staff", as: "owner" },
   { path: "/r/an-unknown-rating-link-0123456789", kind: "both", as: "nobody" },
+  { path: "/staff", kind: "staff", as: "owner" },
+  { path: "/staff", kind: "staff", as: "staff" },
+  { path: "/staff/new", kind: "staff", as: "owner" },
+  { path: "/staff/d1c00000-0000-4000-8000-000000000006", kind: "staff", as: "owner" },
+  { path: "/staff/d1c00000-0000-4000-8000-000000000006", kind: "staff", as: "staff" },
+  { path: "/staff/roles", kind: "staff", as: "owner" },
+  { path: "/staff/roles/d1e00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },
+  { path: "/branches", kind: "staff", as: "owner" },
+  { path: "/branches/new", kind: "staff", as: "owner" },
+  { path: "/branches/d1b00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },
+  { path: "/branches/d1b00000-0000-4000-8000-000000000001", kind: "staff", as: "staff" },
+  { path: "/settings/company", kind: "staff", as: "owner" },
+  { path: "/activity", kind: "staff", as: "owner" },
+  { path: "/activity", kind: "staff", as: "staff" },
 ];
 
 const range = (from: number, to: number, step: number) =>
