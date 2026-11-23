@@ -320,7 +320,7 @@ begin
   where j.tenant_id = p_tenant_id
     and j.id in (select l.job_id from public.incentive_lines l where l.tenant_id = p_tenant_id and l.id = any (v_ids))
   order by j.id
-  for update;
+  for no key update;
   return query select * from public.incentive_lines l
                where l.tenant_id = p_tenant_id and l.id = any (v_ids) order by l.id for update;
 end;

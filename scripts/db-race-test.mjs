@@ -177,6 +177,51 @@ try {
     "an approver's rejection made at the same moment stays final (no new line)",
     after2,
   );
+
+  // Review R1: two invoice edits on the same completed job at once. Each insert first takes the
+  // light key-share lock its foreign key needs on the job; the recalculation then locks the job.
+  // That lock must not clash with key-share, or the two saves deadlock and one is lost.
+  const j3 = await jobId("IV-790003");
+  check(
+    (await lines(j3)) === "earning 100.00 approved",
+    "race 3 starts with one approved line of 100",
+    await lines(j3),
+  );
+  const aPid = await a.send("select pg_backend_pid();");
+  await a.send("begin;");
+  await b.send("begin;");
+  await a.send(`select 1 from public.jobs where id = '${j3}' for key share;`);
+  await b.send(`select 1 from public.jobs where id = '${j3}' for key share;`);
+  let aErr = null;
+  let bErr = null;
+  // A saves first. With a lock that clashes with key-share, A waits for B's key-share lock.
+  let aSettled = false;
+  const aIns = a
+    .send(addInvoice(j3, 500))
+    .catch((e) => (aErr = e))
+    .finally(() => (aSettled = true));
+  for (let i = 0; i < 40 && !aSettled; i += 1) {
+    if (
+      (await one(
+        `select coalesce(wait_event_type, '') from pg_stat_activity where pid = ${aPid};`,
+      )) === "Lock"
+    )
+      break;
+    await sleep(50);
+  }
+  // Then B saves; it either waits for A (right) or closes a deadlock (wrong: one save is lost).
+  const bIns = b.send(addInvoice(j3, 500)).catch((e) => (bErr = e));
+  await aIns;
+  await a.send(aErr ? "rollback;" : "commit;").catch(() => null);
+  await bIns;
+  await b.send(bErr ? "rollback;" : "commit;").catch(() => null);
+  check(
+    !aErr && !bErr,
+    "both invoice saves succeed (no deadlock)",
+    `${aErr?.message ?? ""} ${bErr?.message ?? ""}`,
+  );
+  const after3 = await lines(j3);
+  check(after3 === "earning 200.00 approved", "and the job earns 10% of 2,000", after3);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

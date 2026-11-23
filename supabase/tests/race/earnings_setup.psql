@@ -39,6 +39,7 @@ $$;
 
 select pg_temp.race_job('IV-790001', :a_field1);
 select pg_temp.race_job('IV-790002', :a_field2);
+select pg_temp.race_job('IV-790003', :a_field1);
 
 -- Live sessions for the cashier and the branch manager (the door acts as them); the script reads
 -- their ids from app_auth.sessions.

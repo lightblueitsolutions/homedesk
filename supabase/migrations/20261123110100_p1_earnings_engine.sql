@@ -348,8 +348,10 @@ declare
 begin
   -- One recalculation of a job at a time (two edits saved at once cannot both add a line): lock the
   -- job's row. A row lock, not an advisory lock, so a bulk change of thousands of jobs in one
-  -- transaction does not fill the shared lock table (max_locks_per_transaction).
-  select * into v_job from public.jobs j where j.id = p_job_id for update;
+  -- transaction does not fill the shared lock table (max_locks_per_transaction). "No key update",
+  -- not "update": an invoice row or assignment being added already holds the light key-share lock
+  -- on its job, and a full update lock would make two such saves deadlock (review R1).
+  select * into v_job from public.jobs j where j.id = p_job_id for no key update;
   if v_job.id is null then
     return 0;
   end if;
