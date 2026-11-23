@@ -1,5 +1,5 @@
 -- Dashboard (Ibrahim's request of 23 Nov 2026; an early, read-only part of Phase 2 section 11.1).
--- Tier C (permissions): cards TC-P2M4-51 and TC-P2M4-52, decisions DL-350 to DL-359.
+-- Tier C (permissions): cards TC-P2M4-51 and TC-P2M4-52, decisions DL-350 to DL-356.
 --
 -- What it adds:
 --   1. Two permission keys: "View dashboard" and "Compare all locations".
@@ -20,7 +20,8 @@
 --                                     branch with "See all branches")
 --   branch managers                   the branches they manage and their child branches (they
 --                                     already see the day's sales on the Today board)
--- The all-locations view (branch comparison) only for the Owner and "Compare all locations", and
+-- The all-locations view (branch comparison) only for the Owner, "Compare all locations" and branch
+-- managers the Owner allowed to see comparisons (their own branches only, DL-356), and
 -- it never adds up branches of different type labels (Phase 2 section 11.1, DL-352).
 
 insert into public.permission_keys (key, module, sort_order) values
@@ -64,14 +65,39 @@ language sql stable security definer
 set search_path = ''
 as $$
   select app.current_tenant_id() is not null
-     and coalesce(app.is_owner() or app.has_permission('insights.compare_branches'), false)
+     and coalesce(app.is_owner() or app.has_permission('insights.compare_branches')
+                  -- A branch manager the Owner allowed on the branch screen ("Managers who may see
+                  -- branch comparisons", Phase 1 section 4.5; review of PR 33, S1). They compare only
+                  -- the branches they manage and their child branches.
+                  or exists (select 1 from public.branch_managers bm
+                             join public.staff_profiles sp on sp.tenant_id = bm.tenant_id and sp.id = bm.staff_id
+                             where sp.user_id = (select auth.uid()) and sp.status = 'active'
+                               and bm.is_active and bm.may_see_comparisons), false)
 $$;
 
 comment on function app.can_compare_branches() is
-  'True for the Owner and people with "Compare all locations" (Phase 2 section 11.1 branch comparison).';
+  'True for the Owner, people with "Compare all locations", and branch managers allowed to see comparisons (Phase 2 section 11.1).';
 
 revoke execute on function app.dashboard_branch_ids(), app.can_compare_branches() from public, anon;
 grant execute on function app.dashboard_branch_ids(), app.can_compare_branches() to authenticated, service_role;
+
+-- A lead that never became an order: auto-cancelled because nobody confirmed it, or cancelled by
+-- staff while it was still a lead (its cancel moved it from no stage straight to Cancelled). Review
+-- of PR 33, S2 (DL-353).
+-- Plain SQL (not definer) so the planner inlines it into the dashboard's definer queries.
+create or replace function app.dashboard_is_dropped_lead(p_job public.jobs) returns boolean
+language sql stable
+set search_path = ''
+as $$
+  select p_job.cancelled_at is not null
+     and (p_job.cancel_reason = 'pending_not_confirmed'
+          or exists (select 1 from public.job_stage_history h
+                     where h.tenant_id = p_job.tenant_id and h.job_id = p_job.id
+                       and h.from_stage_id is null and h.to_stage_id = p_job.stage_id))
+$$;
+
+revoke execute on function app.dashboard_is_dropped_lead(public.jobs) from public, anon, authenticated;
+grant execute on function app.dashboard_is_dropped_lead(public.jobs) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- The day's figures of a set of branches, one row per branch and workspace
@@ -93,7 +119,7 @@ as $$
     from public.jobs j
     where j.tenant_id = p_tenant_id and j.branch_id = any (p_branch_ids)
       and j.created_at >= p_start and j.created_at < p_end
-      and not j.is_pending_lead and j.cancel_reason is distinct from 'pending_not_confirmed'
+      and not j.is_pending_lead and not app.dashboard_is_dropped_lead(j)
     group by 1, 2
   ),
   done as (
@@ -110,7 +136,7 @@ as $$
     from public.jobs j
     where j.tenant_id = p_tenant_id and j.branch_id = any (p_branch_ids)
       and j.cancelled_at >= p_start and j.cancelled_at < p_end
-      and j.cancel_reason is distinct from 'pending_not_confirmed'
+      and not app.dashboard_is_dropped_lead(j)
     group by 1, 2
   ),
   keys as (
@@ -282,7 +308,7 @@ begin
         join public.workspaces w on w.tenant_id = j.tenant_id and w.id = j.workspace_id
         left join public.workspace_stages s on s.tenant_id = j.tenant_id and s.id = j.stage_id
         where j.tenant_id = v_tenant and j.branch_id = v_branch
-          and not j.is_pending_lead and j.cancel_reason is distinct from 'pending_not_confirmed'
+          and not j.is_pending_lead and not app.dashboard_is_dropped_lead(j)
           and (
             (not j.is_deferred and j.requested_on = v_day)
             or (j.is_deferred and j.call_back_on = v_day)
@@ -297,7 +323,7 @@ begin
       'services_truncated', (select count(*) > 500 from (
         select 1 from public.jobs j
         where j.tenant_id = v_tenant and j.branch_id = v_branch
-          and not j.is_pending_lead and j.cancel_reason is distinct from 'pending_not_confirmed'
+          and not j.is_pending_lead and not app.dashboard_is_dropped_lead(j)
           and ((not j.is_deferred and j.requested_on = v_day) or (j.is_deferred and j.call_back_on = v_day)
                or (j.created_at >= v_start and j.created_at < v_end)
                or (j.completed_at >= v_start and j.completed_at < v_end)

@@ -1,6 +1,6 @@
 # Tier C review cards: Dashboard
 
-Cards from the dashboard thread (Ibrahim's request of 23 Nov 2026; an early, read-only part of Phase 2 section 11.1). Decisions: DL-350 to DL-355. Tests: 70 database tests (92_dashboard: who sees what, branch comparison rule, same sales as the Today board, no customer details, the Owner's access door, two companies) and a speed test at 20,000 jobs (93_dashboard_speed); 15 unit and screen tests; browser checks added for every width.
+Cards from the dashboard thread (Ibrahim's request of 23 Nov 2026; an early, read-only part of Phase 2 section 11.1). Decisions: DL-350 to DL-356. Tests: 73 database tests (92_dashboard: who sees what, branch comparison rule, same sales as the Today board, no customer details, the Owner's access door, two companies) and a speed test at 20,000 jobs (93_dashboard_speed); 15 unit and screen tests; browser checks added for every width.
 
 ```
 TC-P2M4-51  ·  Dashboard: two new permissions and one read-only database read
@@ -26,7 +26,9 @@ How we guard against it
 - Only the Owner, people with "View dashboard" (for their own
   locations) and branch managers (for the branches they manage) get any
   figure; receptionists, cashiers and field staff get nothing. Tested.
-- The all-locations view only for the Owner and "Compare all locations";
+- The all-locations view only for the Owner, "Compare all locations",
+  and branch managers the Owner allowed with the branch screen's "Managers
+  who may see branch comparisons" switch (their own branches only, DL-356);
   each branch type has its own totals. Tested.
 - Two companies, both directions: a branch of the other company returns
   nothing, and no figure or service crosses. Tested.
@@ -34,7 +36,9 @@ How we guard against it
   same figure, also at 20,000 jobs.
 - The view-only person still cannot read jobs, customers, invoice rows
   or payments directly (tested); the read hands out figures only.
-- Speed at 20,000 jobs: slowest 17 ms (limit 500 ms).
+- Speed at 20,000 jobs: slowest 19 ms (limit 500 ms).
+- Branch managers can look back at any past day's revenue of their own
+  branches (the Today board shows only today).
 
 Can it be undone?
 Yes. The read can be dropped and the two keys switched off on every

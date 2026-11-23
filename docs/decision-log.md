@@ -806,3 +806,10 @@ Question: How does the Owner change dashboard access, and what is logged?
 Decision: Only the Owner. On Settings, Dashboard access, each custom role has toggles for "View dashboard", and once that is on, "Compare all locations" and "Every location" (See all branches, which applies to every screen the role opens, said on screen). Built-in roles are shown as fixed. "New view-only dashboard role" creates a custom role with only those keys. Every change goes through one server-only database call (dashboard_action) acting as the Owner's live session; the database checks again that the person is the Owner, refuses built-in roles and any other key, and the activity log records the change with the verified visitor address. The full role editor and giving a role to a person live on the Staff screens of the admin screens work (DL-180 to DL-186), which also list the two new keys by their language labels.
 Decided by: Builder
 Tier: C · Affects: permissions, settings · Supersedes: none
+
+## DL-356 · 23 Nov 2026
+
+Question: What changed after the independent review of the dashboard (PR 33)?
+Decision: (1) The branch screen's "Managers who may see branch comparisons" (Phase 1 section 4.5) now also opens the all-locations view for that branch manager, limited to the branches they manage and their child branches, still grouped by type label. So the Owner can allow comparison either with that switch or with the "Compare all locations" permission; both mean the same thing (review S1). (2) A pending lead that staff cancel while it is still a lead is left out of Orders, Cancelled and the services list, like an auto-cancelled lead: it never became an order (review S2; completes DL-353).
+Decided by: Builder, after the independent review of PR 33
+Tier: C · Affects: dashboard · Supersedes: none

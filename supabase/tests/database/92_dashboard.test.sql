@@ -1,4 +1,4 @@
--- Dashboard (Ibrahim's request of 23 Nov 2026, DL-350 to DL-359): who sees which branches, the
+-- Dashboard (Ibrahim's request of 23 Nov 2026, DL-350 to DL-356): who sees which branches, the
 -- branch comparison rule, the same recorded sales as the Today board, no customer details, the
 -- Owner-only access screen and its server door, and the two-tenant checks. Speed is 93.
 begin;
@@ -110,6 +110,17 @@ insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind
 values (:tenant_a, :a_branch_parent, pg_temp.job('PD-920001'), pg_temp.job('PD-920001'), 'correction', -50,
         'd1fa0000-0000-4000-8000-0000000000d1', 'Discount given', :today, gen_random_uuid(), :a_cashier);
 
+-- A lead rejected by staff while still a lead (review of PR 33, S2): not an order, not a cancellation.
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
+                         stage_id, stage_changed_at, cancelled_at, cancelled_by, cancel_reason, is_pending_lead,
+                         first_entry_by, created_by, created_at)
+values (:tenant_a, :a_branch_parent, :ws_pd, 'PD-920008', :a_customer, 'phone', :today, 'Dash lead rejected by staff',
+        pg_temp.stage(:ws_pd, 'cancelled'), now(), now(), :a_reception, 'customer_cancelled', false,
+        :a_reception, :a_reception, now());
+insert into public.job_stage_history (tenant_id, job_id, branch_id, event, from_stage_id, to_stage_id, reason, created_by)
+values (:tenant_a, pg_temp.job('PD-920008'), :a_branch_parent, 'cancelled', null, pg_temp.stage(:ws_pd, 'cancelled'),
+        'customer_cancelled', :a_reception);
+
 -- The other company: one job completed today with a bill of 8,888.
 insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
                          stage_id, completed_at, completed_by, first_entry_by, created_by)
@@ -127,11 +138,11 @@ select pg_temp.dash(:a_owner, null, :a_branch_parent) as parent_today,
        pg_temp.dash(:a_owner, null, :a_branch_child) as child_today;
 
 select is(pg_temp.added((select parent_today from d), (select parent_today from before), 'Clinic', :ws_pd, 'orders'), 3::numeric,
-  'orders: jobs entered today, without the pending lead and the auto-cancelled lead');
+  'orders: jobs entered today, without the pending lead, the auto-cancelled lead and the lead staff rejected');
 select is(pg_temp.added((select parent_today from d), (select parent_today from before), 'Clinic', :ws_pd, 'completed'), 1::numeric,
   'completed today');
 select is(pg_temp.added((select parent_today from d), (select parent_today from before), 'Clinic', :ws_pd, 'cancelled'), 1::numeric,
-  'cancelled today, without the auto-cancelled lead');
+  'cancelled today, without the auto-cancelled lead or the rejected lead');
 select is(pg_temp.added((select parent_today from d), (select parent_today from before), 'Clinic', :ws_pd, 'sales'), 450::numeric,
   'recorded sales: the invoice and its correction (500 - 50)');
 select is(pg_temp.added((select parent_today from d), (select parent_today from before), 'Clinic', :ws_pd, 'prev_sales'), 300::numeric,
@@ -156,7 +167,7 @@ select ok(exists (select 1 from jsonb_array_elements((select parent_today from d
 select ok(exists (select 1 from jsonb_array_elements((select parent_today from d) -> 'services') s
                   where s ->> 'job_number' = 'PD-920003' and s ->> 'status' = 'cancelled'), 'the cancelled one, marked');
 select ok(not exists (select 1 from jsonb_array_elements((select parent_today from d) -> 'services') s
-                      where s ->> 'job_number' in ('PD-920004', 'PD-920005')), 'leads are not services');
+                      where s ->> 'job_number' in ('PD-920004', 'PD-920005', 'PD-920008')), 'leads are not services');
 select ok(not exists (select 1 from jsonb_array_elements((select parent_today from d) -> 'services') s
                       where s ?| array['customer_name', 'customer_id', 'mobile', 'address', 'needs_text']),
   'no customer name, mobile, address or notes on the dashboard');
@@ -186,6 +197,14 @@ select ok(not (pg_temp.dash(:a_manager) ->> 'can_compare')::boolean
           and pg_temp.dash(:a_manager) ->> 'branch_id' is not null,
   'a branch manager without "Compare all locations" gets one branch, not all locations');
 select is(jsonb_array_length(pg_temp.dash(:a_manager) -> 'groups'), 1, 'and only that branch''s figures');
+-- The Owner allows the manager to see branch comparisons on the branch screen (review of PR 33, S1).
+update public.branch_managers set may_see_comparisons = true where tenant_id = :tenant_a and staff_id = :a_manager;
+select ok((pg_temp.dash(:a_manager) ->> 'can_compare')::boolean and pg_temp.dash(:a_manager) ->> 'branch_id' is null,
+  'a manager allowed to see comparisons gets all locations');
+select is((select array_agg((b ->> 'id')::uuid order by b ->> 'name') from jsonb_array_elements(pg_temp.dash(:a_manager) -> 'branches') b),
+          array[:a_branch_parent::uuid, :a_branch_child::uuid], 'only the branches they manage and their child branch');
+update public.branch_managers set may_see_comparisons = false where tenant_id = :tenant_a and staff_id = :a_manager;
+select ok(not (pg_temp.dash(:a_manager) ->> 'can_compare')::boolean, 'switched off again: one branch at a time');
 -- Operational staff without the key see nothing.
 select is(pg_temp.dash(:a_reception), null, 'a receptionist has no dashboard');
 select is(pg_temp.dash(:a_cashier), null, 'a cashier has no dashboard');

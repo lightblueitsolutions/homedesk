@@ -61,7 +61,7 @@
     "breadcrumb": "Settings",
     "intro": "Choose who may see the dashboard. The dashboard shows figures only: it never lets anyone change an order, money or a customer.",
     "ownerLine": "The Owner always sees the dashboard for every location, with comparison.",
-    "managerLine": "Branch managers see the dashboard of the branches they manage, without comparison.",
+    "managerLine": "Branch managers see the dashboard of the branches they manage. They see them side by side only when you switch on \"Managers who may see branch comparisons\" on the branch screen.",
     "builtInFixed": "Built-in role: fixed",
     "staffCount": "{count} people",
     "viewOnly": "View only",
