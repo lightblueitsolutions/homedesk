@@ -7,7 +7,12 @@ import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient, userClient } from "@/core/auth/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { errorKeysFrom, isUuid, type JobsResult } from "@/modules/jobs/model";
-import { ORDER_UPLOAD_EXTENSIONS, ORDER_UPLOAD_MAX_BYTES } from "@/modules/jobs/order-uploads";
+import {
+  ORDER_UPLOAD_EXTENSIONS,
+  ORDER_UPLOAD_MAX_BYTES,
+  maxBytesFor,
+  type OrderUploads,
+} from "@/modules/jobs/order-uploads";
 import type { UploadTicket } from "@/modules/jobs/direct-upload";
 
 // Order uploads (P1-M8, DL-400 to DL-409). Same design as the other job files (DL-065): the
@@ -65,6 +70,13 @@ export async function prepareOrderUpload(input: unknown): Promise<JobsResult<Upl
     .eq("id", a.jobId)
     .maybeSingle();
   if (!job) return { ok: false, errors: ["not_found"] };
+  // The company's limits, checked here too before any ticket is asked for (DL-409); the database
+  // checks them again when recording, and only a stored file of the recorded size ever counts.
+  const { data: rule } = await c.db.rpc("order_uploads", { p_job_id: a.jobId });
+  const u = rule as OrderUploads | null;
+  if (!u || !u.is_on) return { ok: false, errors: ["upload_off"] };
+  if (size > maxBytesFor(u.max_file_mb)) return { ok: false, errors: ["file_too_big"] };
+  if (u.files.length >= u.max_files) return { ok: false, errors: ["upload_limit"] };
   // A random name only: the original file name never reaches the stored path.
   const path = `${c.me.tenantId}/customers/${job.customer_id}/jobs/${a.jobId}/${crypto.randomUUID()}.${ext}`;
   const recorded = await door<string>(c, "add", {

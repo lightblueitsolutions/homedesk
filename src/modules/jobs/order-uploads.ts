@@ -1,7 +1,17 @@
 // Order uploads (P1-M8, DL-400): the shapes the screens use and the plain rules they repeat.
 // The database is the real check (type, size, limit, person, stage).
 
-export const ORDER_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+/** Platform ceiling: the private file store refuses anything larger (DL-409). */
+export const ORDER_UPLOAD_CEILING_MB = 5;
+export const ORDER_UPLOAD_MAX_BYTES = ORDER_UPLOAD_CEILING_MB * 1024 * 1024;
+
+/** The largest file a rule allows, in bytes (the company's choice, never above the ceiling). */
+export function maxBytesFor(maxFileMb: number | undefined): number {
+  const mb = Number.isInteger(maxFileMb)
+    ? Math.min(Math.max(maxFileMb as number, 1), ORDER_UPLOAD_CEILING_MB)
+    : ORDER_UPLOAD_CEILING_MB;
+  return mb * 1024 * 1024;
+}
 
 /** Accepted types and the stored extension. PDF only where the rule allows "photos or PDF". */
 export const ORDER_UPLOAD_EXTENSIONS: Record<string, string> = {
@@ -35,6 +45,8 @@ export type OrderUploads =
       file_kind: OrderUploadFileKind;
       instruction: string | null;
       max_files: number;
+      /** Largest file in MB, set by the company (1 to the ceiling). */
+      max_file_mb: number;
       required_stage_name: string | null;
       is_missing: boolean;
       /** The only counted file of a mandatory rule once the order is past the stage: kept. */
@@ -50,8 +62,13 @@ export function acceptFor(kind: OrderUploadFileKind): string {
 }
 
 /** The type check the screen does before sending (the database checks again). */
-export function isAcceptedFile(kind: OrderUploadFileKind, mime: string, size: number): boolean {
-  if (size <= 0 || size > ORDER_UPLOAD_MAX_BYTES) return false;
+export function isAcceptedFile(
+  kind: OrderUploadFileKind,
+  mime: string,
+  size: number,
+  maxFileMb?: number,
+): boolean {
+  if (size <= 0 || size > maxBytesFor(maxFileMb)) return false;
   if (mime === "application/pdf") return kind === "photo_or_pdf";
   return mime in ORDER_UPLOAD_EXTENSIONS;
 }

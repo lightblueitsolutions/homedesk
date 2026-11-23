@@ -8,6 +8,12 @@ Added
 - First entry warns, without blocking, when the requested day is a closed day or a holiday (DL-504).
 - Open-day and open-time reads for recurring orders and delay alerts (TC-P2M1-51, DL-505).
 
+## P1-M8 Order uploads: largest file
+
+Added
+
+- Each upload rule has a "Largest file" the company sets (1 to 5 MB, 5 MB by default) beside "Most files on one order" (1 to 10). A photo that is too large is stopped on the screen with its size and the limit; the server and the database check both limits again (DL-409, TC-P1M8-06). Waiting for Tier C approval.
+
 ## P1-M8 Order uploads
 
 Added
