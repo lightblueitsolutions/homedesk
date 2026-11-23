@@ -429,7 +429,7 @@ begin
   end if;
   return coalesce((
     select jsonb_agg(x order by x.created_at) from (
-      select j.id, j.job_number, j.created_at, w.name as workspace_name, j.requested_window,
+      select j.id, j.job_number, j.created_at, w.display_name as workspace_name, j.requested_window,
              concat_ws(', ', a.address_text, a.landmark) as address, a.pin_code,
              coalesce(a.latitude, pc.latitude) as latitude, coalesce(a.longitude, pc.longitude) as longitude
       from public.jobs j
@@ -438,7 +438,6 @@ begin
       left join public.customer_addresses a on a.tenant_id = j.tenant_id and a.id = j.address_id and a.erased_at is null
       left join public.pincode_centres pc on pc.pin_code = a.pin_code
       where j.branch_id = p_branch_id and j.completed_at is null and j.cancelled_at is null
-        and j.deleted_at is null
       order by j.created_at
       limit 200) x), '[]'::jsonb);
 end;

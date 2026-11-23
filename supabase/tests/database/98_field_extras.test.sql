@@ -6,7 +6,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(77);
+select plan(79);
 
 \set ws_lab '''d1a00000-0000-4000-8000-000000000002'''
 \set ws_inj '''d1a00000-0000-4000-8000-000000000003'''
@@ -295,6 +295,11 @@ select is((select count(*)::int from public.activity_log where action like 'acce
 select is(pg_temp.fx((select field from s), 'staff_photo_remove', '{}'::jsonb), 'ok', 'a person removes their own picture');
 select is((select count(*)::int from public.staff_photos where staff_id = :a_field1), 0, 'it is gone');
 select is((select count(*)::int from public.activity_log where action = 'access.staff_photo.removed'), 1, 'and the removal is logged');
+
+select is(pg_temp.value_as(:a_owner, format($$select jsonb_typeof(public.route_batch_candidates(%L))$$, :a_branch_parent)), 'array',
+  'the Owner reads the route batch candidates (the query itself runs)');
+select is(pg_temp.value_as(:b_owner, format($$select (public.route_batch_candidates(%L) is null)::text$$, :a_branch_parent)), 'true',
+  'another company gets nothing from the route batch candidates');
 
 select * from finish();
 rollback;
