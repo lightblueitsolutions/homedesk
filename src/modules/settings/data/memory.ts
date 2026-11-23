@@ -24,6 +24,7 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
     external_drivers: [],
     external_driver_branches: [],
     message_templates: [],
+    workspace_upload_rules: [],
     branches: [],
     ...seed,
   };
@@ -55,8 +56,11 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
         fail("A workspace can have at most 3 Quick Entry buttons switched on.");
       if (table === "message_templates" && badPlaceholder(String(row.message_text ?? "")))
         fail("Unknown placeholder.");
+      if (table === "workspace_upload_rules") fail("Upload rules are made with their workspace.");
       const created = { is_active: true, sort_order: 0, ...row, id: uid() } as Row;
       store[table].push(created);
+      // Like the database: every new workspace gets its two upload rules, switched off.
+      if (table === "workspaces") store.workspace_upload_rules.push(...uploadRulesFor(created.id));
       return { ...created } as R;
     },
     async update<R extends HasId>(
@@ -77,6 +81,18 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
         badPlaceholder(patch.message_text)
       )
         fail("Unknown placeholder.");
+      if (
+        table === "workspace_upload_rules" &&
+        typeof patch.required_before_stage_id === "string"
+      ) {
+        const st = store.workspace_stages.find((x) => x.id === patch.required_before_stage_id);
+        if (
+          !st ||
+          st.workspace_id !== row.workspace_id ||
+          ["new", "cancelled"].includes(String(st.tag))
+        )
+          fail("Choose a stage after New.");
+      }
       Object.assign(row, patch);
       return { ...row } as R;
     },
@@ -87,6 +103,21 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
       });
     },
   };
+}
+
+/** The two switched-off upload rules of a workspace (the database adds the same, DL-400). */
+function uploadRulesFor(workspaceId: string): Row[] {
+  return (["one_off", "recurring"] as const).map((k) => ({
+    id: `${workspaceId}-upload-${k}`,
+    workspace_id: workspaceId,
+    order_kind: k,
+    is_on: false,
+    is_mandatory: false,
+    file_kind: "photo",
+    required_before_stage_id: null,
+    instruction: null,
+    max_files: 3,
+  }));
 }
 
 /** Neutral sample data for development and previews. No industry words, no real tenant. */
@@ -194,5 +225,6 @@ export function sampleSettingsStore(): Partial<Store> {
     workspace_stages: stages,
     transport_options,
     message_templates,
+    workspace_upload_rules: workspaces.flatMap((w) => uploadRulesFor(w.id)),
   } as unknown as Partial<Store>;
 }

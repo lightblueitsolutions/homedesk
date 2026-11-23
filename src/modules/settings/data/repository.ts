@@ -13,6 +13,7 @@ export type SettingsTable =
   | "external_drivers"
   | "external_driver_branches"
   | "message_templates"
+  | "workspace_upload_rules"
   | "branches";
 
 export type Row = { id: string } & Record<string, unknown>;

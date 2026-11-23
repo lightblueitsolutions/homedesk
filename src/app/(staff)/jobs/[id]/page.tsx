@@ -26,7 +26,8 @@ import {
   moveStage,
   setCustomValue,
   setJobMobile,
-  uploadJobFile,
+  abandonJobFile,
+  prepareJobFile,
 } from "../actions";
 import {
   addInvoiceRow,
@@ -39,6 +40,9 @@ import {
   setInvoiceNumber,
 } from "../../money/actions";
 import { setJobShares } from "../../earnings/actions";
+import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
+import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
+import type { OrderUploads } from "@/modules/jobs/order-uploads";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -57,13 +61,14 @@ export default async function JobSheetPage({
   const { created } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages, earned, categories] = await Promise.all([
+  const [sheet, settings, money, panel, messages, earned, uploads, categories] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     loadPanel(db, id),
     db.rpc("earnings_job", { p_job_id: id }),
+    db.rpc("order_uploads", { p_job_id: id }),
     listCancelCategories(),
   ]);
   if (!sheet) notFound();
@@ -84,6 +89,18 @@ export default async function JobSheetPage({
           verify: can(me, "jobs.approve_verification"),
           dispatch: can(me, "jobs.dispatch"),
         }}
+        uploads={
+          <OrderUploadsPanel
+            jobId={id}
+            data={(uploads.data as OrderUploads | null) ?? null}
+            actions={{
+              prepare: prepareOrderUpload,
+              abandon: abandonOrderUpload,
+              remove: removeOrderFile,
+              fileLink,
+            }}
+          />
+        }
         money={
           <>
             {bill ? (
@@ -123,7 +140,8 @@ export default async function JobSheetPage({
           decideVerification,
           setMobile: setJobMobile,
           setValue: setCustomValue,
-          upload: uploadJobFile,
+          prepareUpload: prepareJobFile,
+          abandonUpload: abandonJobFile,
           fileLink,
         }}
       />
