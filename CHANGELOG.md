@@ -1,5 +1,12 @@
 # Change log
 
+## P1-M9 Background runs and people's saves never deadlock
+
+Fixed
+
+- The every-minute runs (pending lead auto-cancel, pending lead reminders, delay alerts) could deadlock with a person's save that added a record to the same job; the database then cancelled one of them. Runs now use a lighter job lock and give up on a busy job for one minute instead of waiting. Same results, at most one minute later (DL-1300 to DL-1306).
+- Waiting for Tier C approval: TC-P1M9-60.
+
 ## P3-M4 Announcements (Phase 3 step 13)
 
 Added

@@ -2068,3 +2068,52 @@ Question: Who may switch the incentive calculator on or off? (Review S3: the che
 Decision: The Owner only, like the other company switches (Pay Later, location history). Anyone with "Manage incentive rules" still sees the setting and can preview every plan, but the switch is greyed for them with "Only the Owner can change this."
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
+
+## DL-1300 · 23 Nov 2026
+
+Question: Why did the database gate sometimes fail with "deadlock detected" at `_fixtures.psql:480` (PR 57, earlier 92_order_uploads)?
+Decision: Proven, not guessed. The CI log names the cycle: the test waited for a key-share lock on jobs row (0,1), the seed's pending lead PD-900001, held by another process that was itself waiting for the test. That other process was the every-minute pending-lead reminder run. The fixtures first change every staff member's login link (`update staff_profiles set user_id = id`, a key change, so the strongest row lock on every staff row until the test ends). The reminder run locked PD-900001 with FOR UPDATE, then wrote a bell notice to a branch watcher, whose foreign key needs key share on that staff row, so it waited for the test. The test then wrote an incentive line for PD-900001 (key share on the job), which FOR UPDATE blocks. Reproduced on demand by race 16 in scripts/db-race-test.mjs: on main it ends in the same "deadlock detected"; with DL-1301 it passes. The same shape can happen to real people (a run holds a job and waits on a row a person's open save holds, and that save then points a new row at the job), so the fix is in the product, not the test runner.
+Decided by: Builder
+Tier: C-adjacent (TC-P1M9-60) · Affects: background runs, database tests · Supersedes: none
+
+## DL-1301 · 23 Nov 2026
+
+Question: How do the every-minute runs that touch jobs avoid deadlocks with a person's save?
+Decision: Two rules for all three runs (pending-lead auto-cancel, pending-lead reminders, delay alerts). (1) A run locks a job with FOR NO KEY UPDATE, never FOR UPDATE. That still keeps two runs, or a run and a person's change to the same job, apart, but it never blocks a new row that only points at the job (a payment, an upload, an assignment, a notice, an incentive line). (2) Each job is handled in its own small step with `lock_timeout = 200ms`, well under the 1 s deadlock check. If the step meets a lock held by someone else it gives up on that job for this minute: the step is undone as a whole, including the job lock, and the next minute's run picks the job up. All three runs were already safe to repeat. So a run never waits long, never holds a job while waiting, and a person's save is never the one chosen to fail. Migration 20261202000000_p1_cron_lock_safety.sql.
+Decided by: Builder
+Tier: C-adjacent (TC-P1M9-60) · Affects: jobs, notifications, delay alerts · Supersedes: the FOR UPDATE SKIP LOCKED loops of 20261123000400 and 20261123231000
+
+## DL-1302 · 23 Nov 2026
+
+Question: Does the reminder run's new per-lead step change what people receive?
+Decision: No change in what is chosen or written: same leads, same order (company, then entry time), same 20-second grace (review B2 of PR 29), same watchers, same notices. Candidates are now read without a lock and each one is locked and checked again, so a lead reminded by an overlapping run meanwhile is not reminded twice. A lead whose step gives up is reminded the next minute to every watcher at once, never to some of them twice.
+Decided by: Builder
+Tier: C-adjacent (TC-P1M9-60) · Affects: pending lead reminders · Supersedes: none
+
+## DL-1303 · 23 Nov 2026
+
+Question: Delay alerts took no lock on jobs. Did they need changing?
+Decision: Yes, lightly. Their writes point at the job and at each recipient (key share), and they could wait on a recipient's row while holding their own uncommitted alert rows. Each job's alert is now its own step with the same 200 ms wait. If it gives up, its "sent" row is undone with its notices, so the job is alerted once, by the next run. Same jobs, same recipients, same notices otherwise.
+Decided by: Builder
+Tier: C-adjacent (TC-P1M9-60) · Affects: delay alerts · Supersedes: none
+
+## DL-1304 · 23 Nov 2026
+
+Question: What about the cancel triggers that a run's auto-cancel sets off (Pay Later reversal now; points give-back and voucher release from Phase 3 steps 3 and 4, not yet on main)?
+Decision: Checked on main and on the loyalty branch (claude/project-thread-6zajl9). The person's cancel door and the auto-cancel take locks in the same order: the job first, then whatever the cancel triggers lock (the branch money lock, the customer's wallet, points rows). They run inside the auto-cancel's per-lead step, so the 200 ms wait covers them too: if a cashier holds the branch money lock, the lead is cancelled the next minute instead of waiting. Pending leads rarely carry money anyway. The other scheduled runs were checked and left as they are: money reminders (every 15 minutes) and location retention (daily) take no row locks, so they cannot hold anything a person waits for; the SMS sweep (every 10 minutes) locks only its own stuck message rows, which no person's save points at.
+Decided by: Builder
+Tier: C-adjacent (TC-P1M9-60) · Affects: none (review only) · Supersedes: none
+
+## DL-1305 · 23 Nov 2026
+
+Question: Should the test runner switch the background runs off during the database tests (step 3 of the brief)?
+Decision: No. After DL-1301 it is not needed: the cause is gone, and the runs keep running during the tests exactly as on a live database, which also keeps the tests honest. scripts/db-test.mjs is unchanged. This work changes no existing assertion. Five test files check schedules (75_jobs, 80_field, 86_pending_reminders, 95_delay_alerts, 97_sms); none reads whether a job is active, and all pass. Added: 99_cron_lock_safety.test.sql (13 checks that keep the three rules in place) and races 16 and 17 in scripts/db-race-test.mjs (10 checks; on main race 16 ends in "deadlock detected" and race 17 skips the busy lead for the day).
+Decided by: Builder
+Tier: C-adjacent (TC-P1M9-60) · Affects: database tests · Supersedes: none
+
+## DL-1306 · 23 Nov 2026
+
+Question: Why 200 ms?
+Decision: It must stay below PostgreSQL's 1 s deadlock check, so the run always gives up before a person's save could be picked to fail, and long enough that an ordinary short save finishes and the run carries on. A run that gives up loses nothing: every job it skipped is handled one minute later.
+Decided by: Builder
+Tier: C-adjacent (TC-P1M9-60) · Affects: background runs · Supersedes: none
