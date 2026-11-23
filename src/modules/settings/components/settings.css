@@ -121,3 +121,14 @@
 .settings-muted {
   color: var(--text-muted, inherit);
 }
+.settings-upload-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-4, 16px);
+  min-width: 0;
+}
+.settings-upload-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
