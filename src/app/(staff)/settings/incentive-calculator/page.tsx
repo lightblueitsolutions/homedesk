@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { t } from "@/core/i18n";
+import { Card, PageHeader } from "@/core/ui";
+import { requireStaff } from "@/core/auth/access";
+import { userClient } from "@/core/auth/supabase";
+import { CalculatorSwitch } from "@/modules/incentive-calculator/components/CalculatorSwitch";
+import { saveCalculatorSwitch } from "@/app/(staff)/earnings/calculator/actions";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: `${t("incentiveCalculator.settings.title")} · ${t("shell.product.name")}`,
+};
+
+/** The incentive calculator switch. Rule managers see it; only the Owner changes it (DL-1110). */
+export default async function IncentiveCalculatorSettingsPage() {
+  const me = await requireStaff("earnings.manage_rules");
+  const { data } = await (
+    await userClient()
+  )
+    .from("tenant_settings")
+    .select("is_incentive_calculator_on")
+    .eq("tenant_id", me.tenantId)
+    .maybeSingle();
+  const on =
+    (data as { is_incentive_calculator_on?: boolean } | null)?.is_incentive_calculator_on ?? true;
+  return (
+    <div className="app-stack">
+      <PageHeader
+        title={t("incentiveCalculator.settings.title")}
+        breadcrumbs={[t("settings.nav.group")]}
+      />
+      <Card subtitle={me.isOwner ? undefined : t("incentiveCalculator.settings.ownerOnly")}>
+        <CalculatorSwitch initial={on} disabled={!me.isOwner} save={saveCalculatorSwitch} />
+        <p>
+          <Link href="/earnings/calculator">{t("incentiveCalculator.openCalculator")}</Link>
+        </p>
+      </Card>
+    </div>
+  );
+}

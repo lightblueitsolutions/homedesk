@@ -21,6 +21,15 @@ Added
 - Messages whose gateway answer never arrives get their credits back after 15 minutes (DL-975). Screens offer SMS only once the gateway is set up, and a code never reaches a browser (DL-976).
 - Waiting for Tier C approval: TC-P3M1-01 to TC-P3M1-06.
 
+## Incentive calculator (Ibrahim's request, 23 Nov 2026)
+
+Added
+
+- Earnings, Incentive calculator (desk and field phone): pick a department and one of your own incentive plans, slide the jobs of a month, and see the month's incentive change as you slide. Level marks on the slider, "N more jobs to reach the next level", a job-by-job chart, an optional average sale and fixed monthly pay for the possible total. Worked out by the database with the same arithmetic as real incentive lines; records nothing (DL-1101 to DL-1108).
+- Settings, Money, Incentive calculator: the Owner switches it on or off for staff (on by default, DL-1100).
+- My earnings shows a button to the calculator when it is on and the person has a plan.
+- Waiting for Tier C approval: TC-P3M12-01 to TC-P3M12-04.
+
 ## P2-M6 Delivery payment modes (Ibrahim's request of 23 Nov 2026)
 
 Fixed
