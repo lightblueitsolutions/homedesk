@@ -14,6 +14,15 @@ Added
 - Customer 360, Points: balance (red below zero), batches, what expires in the next 7 days with a WhatsApp reminder, and the list of movements (DL-937).
 - Waiting for Tier C approval: TC-P3M2-01 to TC-P3M2-06.
 
+## P3-M4 Announcements (Phase 3 step 13)
+
+Added
+
+- Announcements: the Owner and anyone with "Send announcements" write a title and message, pick branches and roles (none switched on means everyone), choose "must be acknowledged", and set when it shows (blank: now, for 7 days) (DL-966, DL-971).
+- A banner at the top of every screen, desk and phone, until read; "Dismiss" for an ordinary one, "I have read this" for one that must be acknowledged. A bell notice and, where push is set up, a wake-up (DL-967, DL-968).
+- Announcements, in Daily work: what is addressed to me, and for senders the form, what they sent, and who has and has not read each one (DL-968, DL-972).
+- A sender or the Owner can take one down; a scheduled one reaches the bell at its start time (DL-969, DL-970).
+
 ## P3-M1 Phase 3 schema and SMS credits (Phase 3 steps 1 and 2)
 
 Added
