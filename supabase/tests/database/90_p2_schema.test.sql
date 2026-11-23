@@ -238,10 +238,12 @@ select is(pg_temp.err($$insert into public.recurring_plan_changes (tenant_id, br
   '23514', 'skipping a date needs a reason');
 
 -- ============================================================================ C. wallets and Pay Later
--- The Pay Later payment mode stays locked until step 5's migration; this file, running as the
--- database owner like a migration, opens it for section C and locks it again at the end.
-update public.payment_modes set is_locked = false where tenant_id = :tenant_a and base_key = 'pay_later';
+-- Step 5 unlocked the Pay Later payment mode; it is switched on only with the company's Pay Later
+-- switch. Section C tests the wallet rules with the switch itself off, so the mode is switched on
+-- here directly (as the step 5 switch does) and off again at the end.
+select set_config('app.pay_later_mode_writer', 'on', true);
 update public.payment_modes set is_active = true where tenant_id = :tenant_a and base_key = 'pay_later';
+select set_config('app.pay_later_mode_writer', '', true);
 create temp table w as select id, customer_id from public.wallets where tenant_id = :tenant_a;
 -- A payment on job LS-000001 (customer 1) of tenant A: in the Pay Later mode for a final payment,
 -- in cash otherwise. Returns its id.
@@ -351,7 +353,6 @@ select is(pg_temp.err(pg_temp.entry_with('charge', 5, :cust1, 'LS-000001', (sele
 select is(pg_temp.err(pg_temp.entry_with('charge', 5, :cust1, 'LS-000001', (select id from twice))), '23505',
   'the same payment is never charged twice');
 update public.tenant_settings set is_pay_later_on = false, pay_later_default_limit_amount = 0 where tenant_id = :tenant_a;
-update public.payment_modes set is_active = false, is_locked = true where tenant_id = :tenant_a and base_key = 'pay_later';
 
 -- ============================================================================ D. driver pay
 create temp table prof as select id from public.payment_profiles where tenant_id = :tenant_a;

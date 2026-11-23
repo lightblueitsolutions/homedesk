@@ -1,5 +1,18 @@
 # Change log
 
+## P2-M2 Pay Later (Phase 2 step 5)
+
+Added
+
+- Pay Later settings (Owner): switch Pay Later on or off and set the default limit; the Pay Later payment mode follows the switch (DL-700).
+- Take a final payment on Pay Later, up to the customer's limit; a branch manager can go above it with a reason (DL-701). Branch managers set each customer's limit.
+- Pay Later card on Customer 360: owed, limit, still available, oldest unpaid, last reminder and the full history; record a settlement at a branch, by who has the money (cash goes through handover), write off (Owner only), send a WhatsApp reminder (DL-702, DL-706, DL-708).
+- Money, Pay Later: who owes what, oldest unpaid first, with the total owed.
+- Message templates: new "Pay Later reminder" event with {amount due}.
+- Cancelling a job put on Pay Later takes it off the customer's account, never below zero; corrections keep the account in step; merging customers moves the balance (DL-704, DL-705, DL-707).
+- Two-connection race checks for the limit, write-off and cancel (DL-709).
+- Waiting for Tier C approval: TC-P2M2-51 to TC-P2M2-56.
+
 ## P2-M1 Leads and Follow-up list
 
 Added
