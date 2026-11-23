@@ -69,6 +69,8 @@ create table app_auth.ai_clients (
 );
 
 create index ai_clients_created_ip_idx on app_auth.ai_clients (created_ip, created_at);
+create index ai_clients_created_at_idx on app_auth.ai_clients (created_at);
+create index ai_clients_name_idx on app_auth.ai_clients (client_name, created_at);
 
 comment on table app_auth.ai_clients is
   'AI assistants that registered themselves (public clients, no secret). Registration alone grants nothing.';
@@ -84,13 +86,16 @@ create table app_auth.ai_grants (
   user_id           uuid not null references auth.users (id) on delete restrict,
   client_id         text not null references app_auth.ai_clients (client_id) on delete restrict,
   client_name       text not null check (char_length(client_name) between 1 and 100),
+  -- Where the assistant's sign-in returned (for example claude.ai): shown beside the self-chosen
+  -- name in Settings and the activity log (review S3).
+  redirect_host     text not null check (char_length(redirect_host) between 1 and 255),
   -- Set when the assistant first exchanges its code; until then the connection is not live.
   session_id        uuid unique references app_auth.sessions (session_id) on delete restrict,
   created_at        timestamptz not null default now(),
   last_used_at      timestamptz,
   revoked_at        timestamptz,
   revoked_reason    text check (revoked_reason in ('disconnected', 'connector_off', 'refresh_reused',
-                                                   'not_activated')),
+                                                   'code_reused', 'not_activated')),
   revoked_by        uuid,
   check ((revoked_at is null) = (revoked_reason is null)),
   foreign key (tenant_id, staff_id) references public.staff_profiles (tenant_id, id) on delete restrict,
@@ -150,6 +155,8 @@ create table app_auth.ai_call_counts (
   grant_id      uuid not null references app_auth.ai_grants (id) on delete restrict,
   minute_start  timestamptz not null,
   calls         integer not null default 0 check (calls >= 0),
+  -- Changes (first entry, stage move, note) are counted on their own too: at most 10 a minute.
+  changes       integer not null default 0 check (changes >= 0),
   primary key (grant_id, minute_start)
 );
 

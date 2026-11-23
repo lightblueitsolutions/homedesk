@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(58);
+select plan(85);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 \set a_customer '''d1d00000-0000-4000-8000-000000000001'''
@@ -64,6 +64,22 @@ begin
 end;
 $$;
 
+-- Runs an account action as the server does (as 60_sign_in): 'ok' or the error code.
+create function pg_temp.act(p_user uuid, p_action text, p_staff uuid, p_reason text default null) returns text
+language plpgsql as $$
+declare v_session uuid;
+begin
+  perform pg_temp.login_as(p_user);
+  v_session := (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid;
+  begin
+    perform public.access_action(v_session, '10.8.8.8', p_action, p_staff, p_reason);
+    return 'ok';
+  exception when others then
+    return sqlstate;
+  end;
+end;
+$$;
+
 -- Acts as a session (the AI one or a browser one) for the following statements.
 create function pg_temp.act_as(p_session uuid, p_user uuid) returns void
 language plpgsql as $$
@@ -74,14 +90,14 @@ end;
 $$;
 
 -- ---------------------------------------------------------------- rights
-select ok(not has_function_privilege('authenticated', 'public.ai_use_token(text, inet)', 'execute')
-          and not has_function_privilege('anon', 'public.ai_use_token(text, inet)', 'execute'),
+select ok(not has_function_privilege('authenticated', 'public.ai_use_token(text, inet, integer, integer)', 'execute')
+          and not has_function_privilege('anon', 'public.ai_use_token(text, inet, integer, integer)', 'execute'),
   'signed-in people and visitors cannot check AI tokens themselves');
 select ok(not has_function_privilege('authenticated', 'public.ai_authorize(uuid, inet, text, text, text)', 'execute'),
   'nor make sign-in codes');
 select ok(not has_function_privilege('authenticated', 'public.ai_connector_action(uuid, inet, text, jsonb)', 'execute'),
   'nor call the settings door');
-select ok(has_function_privilege('service_role', 'public.ai_use_token(text, inet)', 'execute'), 'the server can');
+select ok(has_function_privilege('service_role', 'public.ai_use_token(text, inet, integer, integer)', 'execute'), 'the server can');
 select ok(not has_table_privilege('authenticated', 'app_auth.ai_tokens', 'select')
           and not has_table_privilege('service_role', 'app_auth.ai_tokens', 'select'),
   'nobody reads the token table directly');
@@ -203,6 +219,53 @@ select is(pg_temp.try(format('update public.role_permissions set is_granted = tr
   'not_allowed', 'it cannot change role permissions');
 select set_config('request.jwt.claims', '', true);
 
+-- The Owner's assistant is not the Owner (review B1): every rule that asks "is this the Owner?"
+-- directly refuses it too. Made ready as the database owner first.
+update public.branches set in_charge_staff_id = :a_owner, is_in_charge_cash_receiver = true
+where id = :a_branch_child;
+insert into public.vehicles (id, tenant_id, name, vehicle_number)
+values ('d1f90000-0000-4000-8000-000000000001', :tenant_a, 'Test van', 'KL07 ZZ 9876');
+create temp table before_b1 as
+select (select external_driver_cash_limit_amount from public.tenant_settings where tenant_id = :tenant_a) as cash_limit,
+       (select legal_name from public.tenants where id = :tenant_a) as legal_name;
+grant select on before_b1 to authenticated;
+select pg_temp.act_as((select session_id from tok where who = 'owner'), :a_owner);
+select ok(not app.is_owner() and app.is_owner_person() and app.permission_scope('jobs.view_queue') = 'full',
+  'for the Owner''s assistant "is Owner" is false; allow-listed keys still give it full scope');
+select is(public.dashboard_access(), null, 'it cannot read the Owner''s dashboard access screen');
+select is(public.money_desk_statement(current_date), null,
+  'nor a cash desk statement, even when the Owner is a branch''s in-charge cash receiver');
+set local role authenticated;
+update public.tenant_settings set external_driver_cash_limit_amount = 999999 where tenant_id = :tenant_a;
+update public.branches set name = 'Renamed by AI' where tenant_id = :tenant_a;
+update public.tenants set legal_name = 'Renamed by AI' where id = :tenant_a;
+update public.vehicles set name = 'Renamed by AI' where tenant_id = :tenant_a;
+reset role;
+select set_config('request.jwt.claims', '', true);
+select is((select external_driver_cash_limit_amount from public.tenant_settings where tenant_id = :tenant_a),
+  (select cash_limit from before_b1), 'it cannot change company settings');
+select is((select count(*)::int from public.branches where name = 'Renamed by AI'), 0, 'nor branches');
+select is((select legal_name from public.tenants where id = :tenant_a), (select legal_name from before_b1),
+  'nor the company record');
+select is((select count(*)::int from public.vehicles where name = 'Renamed by AI'), 0, 'nor vehicles');
+select is(pg_temp.try(format('select public.jobs_action(%L, null, %L, %L)', (select session_id from tok where who = 'owner'),
+          'save_job_settings', jsonb_build_object('auto_cancel_at', '04:00', 'is_completion_assigned_only', true))),
+  'not_allowed', 'nor the job rules, through the screens'' own door');
+
+-- It never completes or cancels an order (DL-1013), whatever the door.
+select isnt(pg_temp.try(format('select public.jobs_action(%L, null, %L, %L)', (select session_id from tok where who = 'owner'),
+          'move_job_stage', jsonb_build_object(
+            'job_id', (select j.id from public.jobs j join public.customers c on c.id = j.customer_id
+                       where c.mobile = '9811100991' limit 1),
+            'stage_id', (select id from public.workspace_stages where workspace_id = :ws_pd and tag = 'completed')))),
+  'ok', 'it cannot move an order to Completed');
+select pg_temp.act_as((select session_id from tok where who = 'owner'), :a_owner);
+select is(pg_temp.try(format('update public.jobs set completed_at = now() where id = %L',
+          (select j.id from public.jobs j join public.customers c on c.id = j.customer_id
+           where c.mobile = '9811100991' limit 1))),
+  'ai_cannot_close', 'and the database refuses a completion from an assistant''s session on any path');
+select set_config('request.jwt.claims', '', true);
+
 -- ---------------------------------------------------------------- the other company
 select pg_temp.act_as((select b_owner from s), :b_owner);
 select is(public.ai_connections(), '[]'::jsonb, 'the other company''s Owner sees none of these connections');
@@ -212,6 +275,8 @@ select is(pg_temp.try(format('select public.ai_connector_action(%L, null, %L, %L
   'not_found', 'and cannot disconnect them');
 select pg_temp.act_as((select owner from s), :a_owner);
 select is(jsonb_array_length(public.ai_connections()), 1, 'the Owner sees the connection in Settings');
+select is(public.ai_connections() -> 0 ->> 'returns_to', 'assistant.test.invalid',
+  'with where the assistant returns, beside the name it chose');
 select set_config('request.jwt.claims', '', true);
 
 -- ---------------------------------------------------------------- expiry, refresh, reuse
@@ -231,6 +296,29 @@ select is(public.ai_begin_refresh((select refresh from tok where who = 'owner'),
   'invalid_grant', 'using it again later is refused');
 select ok((select revoked_reason = 'refresh_reused' from app_auth.ai_grants where id = (select grant_id from tok where who = 'owner')),
   'and ends the connection, since the token may have been copied');
+
+-- ---------------------------------------------------------------- limits (review S1, S4)
+select ok(pg_temp.connect('busy', :a_owner, (select id from cl)) is not null, 'a connection for the limits');
+select is(public.ai_use_token((select access from tok where who = 'busy'), null, 21, 0) ->> 'outcome',
+  'invalid_request', 'a request cannot claim more than 20 calls');
+select is((select string_agg(public.ai_use_token((select access from tok where who = 'busy'), null, 20, 0) ->> 'outcome', ',')
+           from generate_series(1, 4)), 'ok,ok,ok,rate_limited',
+  'each message of a batch counts: three batches of 20 fill the minute, the fourth is refused');
+select ok(pg_temp.connect('writer', :a_owner, (select id from cl)) is not null, 'another connection');
+select is((select string_agg(public.ai_use_token((select access from tok where who = 'writer'), null, 1, 1) ->> 'outcome', ',')
+           from generate_series(1, 11)), 'ok,ok,ok,ok,ok,ok,ok,ok,ok,ok,rate_limited',
+  'at most 10 changes a minute');
+
+-- ---------------------------------------------------------------- a sign-in code used twice (review S6)
+create temp table c3 as
+select public.ai_authorize((select owner from s), null, (select id from cl), :uri, app.ai_pkce_s256(:verifier)) ->> 'code' as code;
+select set_config('request.jwt.claims', '', true);
+create temp table g3 as
+select (public.ai_redeem_code((select code from c3), (select id from cl), :uri, :verifier) ->> 'grant_id')::uuid as id;
+select is(public.ai_redeem_code((select code from c3), (select id from cl), :uri, :verifier) ->> 'outcome',
+  'invalid_grant', 'a code used a second time is refused');
+select is((select revoked_reason from app_auth.ai_grants where id = (select id from g3)), 'code_reused',
+  'and the connection made with it ends, since the code has probably leaked');
 
 -- ---------------------------------------------------------------- disconnect, permission, switch off
 select ok(pg_temp.connect('owner2', :a_owner, (select id from cl)) is not null, 'the Owner connects again');
@@ -262,6 +350,29 @@ update public.role_permissions set is_granted = false
 where role_id = 'd1e10000-0000-4000-8000-0000000000a1' and permission_key = 'access.use_ai_connector';
 select is(public.ai_use_token((select access from tok where who = 'manager'), null) ->> 'outcome', 'invalid_token',
   'taking the permission away stops the assistant at once');
+
+-- Sign out everywhere, lock, password change and disable end the assistant too (card TC-P3M20-02).
+update public.role_permissions set is_granted = true
+where role_id = 'd1e10000-0000-4000-8000-0000000000a1' and permission_key = 'access.use_ai_connector';
+select ok(pg_temp.connect('m1', :a_manager, (select id from cl)) is not null, 'the manager connects again');
+create temp table so as select pg_temp.act(:a_owner, 'sign_out_everywhere', :a_manager) as r;
+select set_config('request.jwt.claims', '', true);
+select is(public.ai_use_token((select access from tok where who = 'm1'), null) ->> 'outcome', 'invalid_token',
+  '"Sign out everywhere" ends the assistant''s connection');
+select ok(pg_temp.connect('m2', :a_manager, (select id from cl)) is not null, 'connects again');
+select app.auth_revoke_sessions(:a_manager, 'locked');
+select is(public.ai_use_token((select access from tok where who = 'm2'), null) ->> 'outcome', 'invalid_token',
+  'a locked account ends it (the lock''s own session ending)');
+select ok(pg_temp.connect('m3', :a_manager, (select id from cl)) is not null, 'connects again');
+select app.auth_revoke_sessions(:a_manager, 'password_changed');
+select is(public.ai_use_token((select access from tok where who = 'm3'), null) ->> 'outcome', 'invalid_token',
+  'a password change ends it');
+select ok(pg_temp.connect('m4', :a_manager, (select id from cl)) is not null, 'connects again');
+create temp table dis as select pg_temp.act(:a_owner, 'disable', :a_manager, 'Left the company') as r;
+select set_config('request.jwt.claims', '', true);
+select is((select r from dis), 'ok', 'the Owner disables the manager');
+select is(public.ai_use_token((select access from tok where who = 'm4'), null) ->> 'outcome', 'invalid_token',
+  'a disabled account ends it');
 
 select ok(pg_temp.connect('owner3', :a_owner, (select id from cl)) is not null, 'the Owner connects once more');
 select is(pg_temp.try(format('select public.ai_connector_action(%L, null, %L, %L)', (select owner from s),

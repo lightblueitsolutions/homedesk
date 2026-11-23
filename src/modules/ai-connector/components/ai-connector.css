@@ -79,3 +79,12 @@
     grid-template-columns: 1fr;
   }
 }
+.aic-warn {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--warn-soft);
+  border-left: 3px solid var(--warn);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}

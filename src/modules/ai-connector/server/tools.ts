@@ -191,11 +191,10 @@ export const TOOLS: Tool[] = [
     name: "list_leads",
     title: "List leads",
     description:
-      "Sales leads to call: 'mine' (the person's own) or 'all' (only for people who assign leads). Optional status (open, converted, closed, any) and a search text (name or mobile).",
+      "The person's own sales leads to call. Optional status (open, converted, closed, any) and a search text (name or mobile). Assigning leads and the company-wide lead list stay on the HomeDesk screens.",
     inputSchema: {
       type: "object",
       properties: {
-        view: { type: "string", enum: ["mine", "all"] },
         status: { type: "string", enum: ["open", "converted", "closed", "any"] },
         search: { type: "string", maxLength: 60 },
       },
@@ -204,7 +203,7 @@ export const TOOLS: Tool[] = [
     readOnly: true,
     run: async ({ db }, a) => {
       const p: Args = {
-        view: a.view === "all" ? "all" : "mine",
+        view: "mine",
         status: ["open", "converted", "closed", "any"].includes(a.status as string)
           ? a.status
           : "open",
@@ -318,7 +317,7 @@ export const TOOLS: Tool[] = [
     name: "move_order_stage",
     title: "Move an order to another stage",
     description:
-      "Moves an order to another stage of its workspace (see list_workspaces for stage ids), with the same rules as the screen. Cancelling is not possible here.",
+      "Moves an order to another stage of its workspace (see list_workspaces for stage ids), with the same rules as the screen. Completing and cancelling an order are not possible here: the person does those on the HomeDesk screen.",
     inputSchema: {
       type: "object",
       properties: { job_id: uuid, stage_id: uuid, reason: { type: "string", maxLength: 300 } },

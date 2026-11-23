@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   authorizationServerMetadata,
   connectorLink,
+  isKnownAssistantHost,
   isRedirectUri,
   protectedResourceMetadata,
   readAuthorizeRequest,
@@ -63,5 +64,17 @@ describe("AI connector sign-in rules (DL-1007)", () => {
     expect(u.searchParams.get("code")).toBe("c");
     expect(u.searchParams.get("state")).toBe("s");
     expect(u.searchParams.get("iss")).toBe("https://hd.example");
+  });
+
+  it("knows the common assistants' return hosts, and nothing that only looks like them (review S3)", () => {
+    for (const h of ["claude.ai", "chatgpt.com", "chat.openai.com", "127.0.0.1:43219", "localhost"])
+      expect(isKnownAssistantHost(h), h).toBe(true);
+    for (const h of [
+      "claude.ai.evil.example",
+      "evilclaude.ai",
+      "chatgpt.com-login.example",
+      "example.com",
+    ])
+      expect(isKnownAssistantHost(h), h).toBe(false);
   });
 });

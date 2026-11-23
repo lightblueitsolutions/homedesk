@@ -96,9 +96,15 @@ begin
       return jsonb_build_object('outcome', 'invalid_redirect_uri');
     end if;
   end loop;
-  -- At most 20 registrations an hour from one internet address.
-  if p_ip is not null and (select count(*) from app_auth.ai_clients c
-                           where c.created_ip = p_ip and c.created_at > now() - interval '1 hour') >= 20 then
+  -- Claude and ChatGPT register from their own shared servers, so a per-address limit alone would
+  -- let one busy company block every other (review S2). Per hour: 200 from one address, 100 with one
+  -- name, 1,000 in all.
+  if (p_ip is not null and (select count(*) from app_auth.ai_clients c
+                            where c.created_ip = p_ip and c.created_at > now() - interval '1 hour') >= 200)
+     or (select count(*) from app_auth.ai_clients c
+         where c.client_name = coalesce(nullif(v_name, ''), 'AI assistant')
+           and c.created_at > now() - interval '1 hour') >= 100
+     or (select count(*) from app_auth.ai_clients c where c.created_at > now() - interval '1 hour') >= 1000 then
     return jsonb_build_object('outcome', 'too_many');
   end if;
   v_id := 'hdc_' || left(app.auth_new_token(), 32);
@@ -187,7 +193,18 @@ begin
   select * into v_code from app_auth.ai_auth_codes c
   where c.code_hash = app.auth_hash_token(p_code)
   for update;
-  if v_code.id is null or v_code.used_at is not null or v_code.expires_at <= now() then
+  if v_code.id is null then
+    return jsonb_build_object('outcome', 'invalid_grant');
+  end if;
+  -- A code used twice has probably leaked: the connection made with it ends too (review S6).
+  if v_code.used_at is not null then
+    if v_code.grant_id is not null then
+      perform app.ai_revoke_grant(v_code.grant_id, 'code_reused');
+    end if;
+    return jsonb_build_object('outcome', 'invalid_grant');
+  end if;
+  if v_code.expires_at <= now() then
+    update app_auth.ai_auth_codes set used_at = now() where id = v_code.id;
     return jsonb_build_object('outcome', 'invalid_grant');
   end if;
   -- Any wrong detail uses the code up, so it cannot be tried again.
@@ -201,8 +218,9 @@ begin
     return jsonb_build_object('outcome', 'access_denied');
   end if;
   select c.client_name into v_name from app_auth.ai_clients c where c.client_id = v_code.client_id;
-  insert into app_auth.ai_grants (tenant_id, staff_id, user_id, client_id, client_name)
-  values (v_code.tenant_id, v_code.staff_id, v_code.user_id, v_code.client_id, v_name)
+  insert into app_auth.ai_grants (tenant_id, staff_id, user_id, client_id, client_name, redirect_host)
+  values (v_code.tenant_id, v_code.staff_id, v_code.user_id, v_code.client_id, v_name,
+          lower(substring(v_code.redirect_uri from '^[A-Za-z]+://([^/?#]+)')))
   returning id into v_grant;
   update app_auth.ai_auth_codes set grant_id = v_grant where id = v_code.id;
   return jsonb_build_object('outcome', 'ok', 'grant_id', v_grant, 'user_id', v_code.user_id,
@@ -246,7 +264,8 @@ begin
   perform app.auth_note_visitor_ip(p_ip);
   perform app.log_activity(v_grant.tenant_id, 'access.ai_connection.connected', 'ai_connection',
                            v_grant.id, null, null,
-                           jsonb_build_object('ai_name', v_grant.client_name));
+                           jsonb_build_object('ai_name', v_grant.client_name,
+                                              'returns_to', v_grant.redirect_host));
   return jsonb_build_object('outcome', 'ok');
 end;
 $$;
@@ -255,15 +274,24 @@ $$;
 -- 4. Every tool call: check the access token, count the call, keep the session awake
 -- ---------------------------------------------------------------------------
 
-create or replace function public.ai_use_token(p_access_token text, p_ip inet) returns jsonb
+-- p_calls: the tool calls in this request (a batch counts each one); p_changes: how many of them
+-- change something. 60 calls and 10 changes a minute per connection (DL-1008, review S1 and S4).
+create or replace function public.ai_use_token(
+  p_access_token text, p_ip inet, p_calls integer default 1, p_changes integer default 0
+) returns jsonb
 language plpgsql volatile security definer
 set search_path = ''
 as $$
 declare
   v_tok    app_auth.ai_tokens;
   v_grant  app_auth.ai_grants;
-  v_calls  integer;
+  v_calls   integer;
+  v_changes integer;
 begin
+  if p_calls is null or p_calls not between 1 and 20 or p_changes is null
+     or p_changes not between 0 and p_calls then
+    return jsonb_build_object('outcome', 'invalid_request');
+  end if;
   if coalesce(p_access_token, '') !~ '^[A-Za-z0-9_-]{43}$' then
     return jsonb_build_object('outcome', 'invalid_token');
   end if;
@@ -274,12 +302,13 @@ begin
   end if;
   select * into v_grant from app_auth.ai_grants g where g.id = v_tok.grant_id;
 
-  -- 60 calls a minute per connection.
-  insert into app_auth.ai_call_counts as cc (grant_id, minute_start, calls)
-  values (v_grant.id, date_trunc('minute', now()), 1)
-  on conflict (grant_id, minute_start) do update set calls = cc.calls + 1
-  returning cc.calls into v_calls;
-  if v_calls > 60 then
+  -- 60 calls and 10 changes a minute per connection.
+  insert into app_auth.ai_call_counts as cc (grant_id, minute_start, calls, changes)
+  values (v_grant.id, date_trunc('minute', now()), p_calls, p_changes)
+  on conflict (grant_id, minute_start) do update
+    set calls = cc.calls + excluded.calls, changes = cc.changes + excluded.changes
+  returning cc.calls, cc.changes into v_calls, v_changes;
+  if v_calls > 60 or v_changes > 10 then
     return jsonb_build_object('outcome', 'rate_limited');
   end if;
 
@@ -413,7 +442,8 @@ as $$
   select case when app.current_staff_id() is null or app.session_is_ai_connector() then '[]'::jsonb
   else coalesce((
     select jsonb_agg(jsonb_build_object(
-             'id', g.id, 'ai_name', g.client_name, 'staff_name', sp.full_name,
+             'id', g.id, 'ai_name', g.client_name, 'returns_to', g.redirect_host,
+             'staff_name', sp.full_name,
              'is_mine', g.staff_id = app.current_staff_id(),
              'connected_at', g.created_at, 'last_used_at', g.last_used_at)
            order by g.created_at desc)
@@ -471,7 +501,8 @@ begin
         perform app.ai_revoke_grant(v_grant.id, 'disconnected', v_me);
         perform app.log_activity(v_grant.tenant_id, 'access.ai_connection.disconnected', 'ai_connection',
                                  v_grant.id, null, null,
-                                 jsonb_build_object('ai_name', v_grant.client_name, 'staff_id', v_grant.staff_id));
+                                 jsonb_build_object('ai_name', v_grant.client_name, 'staff_id', v_grant.staff_id,
+                                                    'returns_to', v_grant.redirect_host));
       end if;
     else
       perform app.ai_fail('value_invalid', 'Unknown AI connector action.', '22023');
@@ -497,7 +528,7 @@ revoke execute on function
   public.ai_register_client(text, text[], inet), public.ai_client(text),
   public.ai_authorize(uuid, inet, text, text, text), public.ai_redeem_code(text, text, text, text),
   public.ai_activate_grant(uuid, uuid, inet, text, text, timestamptz, text, text),
-  public.ai_use_token(text, inet), public.ai_begin_refresh(text, text), public.ai_undo_refresh(text),
+  public.ai_use_token(text, inet, integer, integer), public.ai_begin_refresh(text, text), public.ai_undo_refresh(text),
   public.ai_finish_refresh(uuid, text, text, timestamptz, text, text), public.ai_revoke_token(text),
   public.ai_connector_action(uuid, inet, text, jsonb)
 from public, anon, authenticated;
@@ -505,7 +536,7 @@ grant execute on function
   public.ai_register_client(text, text[], inet), public.ai_client(text),
   public.ai_authorize(uuid, inet, text, text, text), public.ai_redeem_code(text, text, text, text),
   public.ai_activate_grant(uuid, uuid, inet, text, text, timestamptz, text, text),
-  public.ai_use_token(text, inet), public.ai_begin_refresh(text, text), public.ai_undo_refresh(text),
+  public.ai_use_token(text, inet, integer, integer), public.ai_begin_refresh(text, text), public.ai_undo_refresh(text),
   public.ai_finish_refresh(uuid, text, text, timestamptz, text, text), public.ai_revoke_token(text),
   public.ai_connector_action(uuid, inet, text, jsonb)
 to service_role;

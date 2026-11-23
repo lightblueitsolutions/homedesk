@@ -7,6 +7,7 @@ Added
 - Settings, AI connector: the Owner turns the connector on for the company (off by default; off disconnects every assistant). People whose role has the new permission "Connect an AI assistant" (the Owner always does) copy the connector link and add it to their AI assistant. The page lists connected assistants with Disconnect; the Owner sees the whole company's (DL-1000 to DL-1002, DL-1010).
 - The connector link (`/api/mcp`) with HomeDesk's own sign-in and Allow screen. The assistant acts only as the person who allowed it: it can read orders, customers, leads and today's board, create a first entry, move an order's stage and add a customer note. It can never record money, cancel, delete or change settings, even for the Owner (DL-1003 to DL-1009).
 - The activity log marks every change made by an assistant as "via AI connector" (DL-1006).
+- From the independent review: the Owner's assistant is held to the short list everywhere, including company settings, branches, vehicles and job rules. Allow approves only the sign-in request shown on screen. The Allow screen leads with where the assistant returns. A batch counts every call, and at most 10 changes a minute are accepted. An assistant never completes or cancels an order. A reused sign-in code ends its connection. Limits are per assistant rather than per internet address (DL-1003, DL-1005, DL-1007 to DL-1009, DL-1013, DL-1014).
 - Waiting for Tier C approval: TC-P3M20-01 to TC-P3M20-05.
 
 ## P2-M6 Delivery payment modes (Ibrahim's request of 23 Nov 2026)

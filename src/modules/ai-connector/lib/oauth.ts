@@ -88,3 +88,12 @@ export function returnUrl(
   u.searchParams.set("iss", issuer);
   return u.toString();
 }
+
+/** The assistants people commonly connect, by the host their sign-in returns to. */
+export function isKnownAssistantHost(host: string): boolean {
+  const h = host.toLowerCase().replace(/:\d+$/, "");
+  if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
+  return ["claude.ai", "claude.com", "chatgpt.com", "openai.com"].some(
+    (d) => h === d || h.endsWith(`.${d}`),
+  );
+}

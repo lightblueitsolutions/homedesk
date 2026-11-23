@@ -238,6 +238,43 @@ test.describe("an AI assistant connects to HomeDesk as the Owner", () => {
   });
 });
 
+test.describe("the Allow screen approves only the request it shows (review B2)", () => {
+  test.use({ storageState: storageStateFor("owner") });
+
+  test("a sign-in started in another tab meanwhile makes Allow refuse", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const link = new URL(`${baseURL}/api/mcp`);
+    const begin = async () => {
+      const a = new TestAssistant();
+      const c = new Client({ name: "e2e", version: "1.0.0" });
+      await expect(
+        c.connect(new StreamableHTTPClientTransport(link, { authProvider: a })),
+      ).rejects.toBeInstanceOf(UnauthorizedError);
+      return a.authUrl!;
+    };
+    let landed = false;
+    await context.route("http://127.0.0.1:43219/**", async (route) => {
+      landed = true;
+      await route.fulfill({ status: 200, contentType: "text/plain", body: "back" });
+    });
+    await page.goto((await begin()).toString());
+    await expect(page.getByText("wants to use HomeDesk as you.")).toBeVisible();
+    // Another tab starts a different assistant's sign-in; it replaces the waiting request.
+    const other = await context.newPage();
+    await other.goto((await begin()).toString());
+    await expect(other.getByText("wants to use HomeDesk as you.")).toBeVisible();
+    await other.close();
+    // Allow on the first screen approves nothing and sends nothing anywhere.
+    await page.getByRole("button", { name: "Allow" }).click();
+    await expect(page.getByText("Another sign-in started meanwhile")).toBeVisible();
+    expect(landed).toBe(false);
+    await context.unroute("http://127.0.0.1:43219/**");
+  });
+});
+
 test.describe("a role without the permission", () => {
   test.use({ storageState: storageStateFor("field") });
 

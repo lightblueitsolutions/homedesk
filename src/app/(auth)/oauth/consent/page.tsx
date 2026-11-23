@@ -21,6 +21,13 @@ type Params = Promise<Record<string, string | string[] | undefined>>;
  */
 export default async function ConsentPage({ searchParams }: { searchParams: Params }) {
   const sp = await searchParams;
+  if (sp.problem === "replaced") {
+    return (
+      <AuthFrame title={t("aiConnector.consent.replacedTitle")}>
+        <p className="auth-help">{t("aiConnector.consent.replaced")}</p>
+      </AuthFrame>
+    );
+  }
   const req = sp.problem ? null : await readRequest();
   const client = req ? await loadClient(req.clientId) : null;
   if (!req || !client || !client.redirect_uris.includes(req.redirectUri)) {
@@ -37,7 +44,12 @@ export default async function ConsentPage({ searchParams }: { searchParams: Para
   if (me.kind !== "staff") {
     return (
       <AuthFrame title={t("aiConnector.consent.title")}>
-        <ConsentScreen mode="blocked" message={t("aiConnector.consent.staffOnly")} host={host} />
+        <ConsentScreen
+          mode="blocked"
+          message={t("aiConnector.consent.staffOnly")}
+          host={host}
+          requestId={req.requestId}
+        />
       </AuthFrame>
     );
   }
@@ -49,13 +61,23 @@ export default async function ConsentPage({ searchParams }: { searchParams: Para
     const key = !state.is_on ? "off" : "noPermission";
     return (
       <AuthFrame title={t(`aiConnector.consent.${key}Title`)} subtitle={subtitle}>
-        <ConsentScreen mode="blocked" message={t(`aiConnector.consent.${key}`)} host={host} />
+        <ConsentScreen
+          mode="blocked"
+          message={t(`aiConnector.consent.${key}`)}
+          host={host}
+          requestId={req.requestId}
+        />
       </AuthFrame>
     );
   }
   return (
     <AuthFrame title={t("aiConnector.consent.title")} subtitle={subtitle}>
-      <ConsentScreen mode="ask" clientName={client.client_name} host={host} />
+      <ConsentScreen
+        mode="ask"
+        clientName={client.client_name}
+        host={host}
+        requestId={req.requestId}
+      />
     </AuthFrame>
   );
 }

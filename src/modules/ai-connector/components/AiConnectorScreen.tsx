@@ -17,6 +17,7 @@ export interface ConnectorState {
 export interface Connection {
   id: string;
   ai_name: string;
+  returns_to: string;
   staff_name: string;
   is_mine: boolean;
   connected_at: string;
@@ -72,6 +73,7 @@ export function AiConnectorScreen({
 
   const columns: Column<Connection>[] = [
     { key: "ai_name", header: t("aiConnector.settings.connections.assistant") },
+    { key: "returns_to", header: t("aiConnector.settings.connections.returnsTo") },
     ...(state.is_owner
       ? [
           {

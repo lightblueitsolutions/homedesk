@@ -153,12 +153,21 @@ export type UseResult =
 
 /**
  * Every MCP request: checks the access token in the database (switch, permission, expiry,
- * revocation, 60 calls a minute), then acts as the assistant's own session.
+ * revocation, 60 calls and 10 changes a minute), then acts as the assistant's own session.
  */
-export async function checkAccessToken(token: string, ip: string | null): Promise<UseResult> {
+export async function checkAccessToken(
+  token: string,
+  ip: string | null,
+  use: { calls: number; changes: number } = { calls: 1, changes: 0 },
+): Promise<UseResult> {
   if (!isToken(token)) return { ok: false, error: "invalid_token" };
   const admin = serverKeyClient();
-  const { data, error } = await admin.rpc("ai_use_token", { p_access_token: token, p_ip: ip });
+  const { data, error } = await admin.rpc("ai_use_token", {
+    p_access_token: token,
+    p_ip: ip,
+    p_calls: use.calls,
+    p_changes: use.changes,
+  });
   if (error || !data) return { ok: false, error: "unavailable" };
   const r = data as { outcome: string; session_id?: string; sealed?: string };
   if (r.outcome === "rate_limited") return { ok: false, error: "rate_limited" };

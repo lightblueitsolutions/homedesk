@@ -43,15 +43,46 @@ comment on function app.ai_connector_allows(text) is
 -- 2. The allow-list, enforced where every permission is decided
 -- ---------------------------------------------------------------------------
 
+-- The Owner's assistant is not the Owner (DL-1005, review B1). About a hundred rules and doors ask
+-- app.is_owner() directly (company settings, branches, the company record, vehicles, job rules).
+-- For an AI session it answers false, so the Owner's assistant gets only what the allow-list gives
+-- it through permission_scope below, and every Owner-only rule refuses it, including future ones.
+create or replace function app.is_owner_person() returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.staff_profiles sp
+    join public.roles r on r.id = sp.role_id and r.tenant_id = sp.tenant_id
+    where sp.user_id = (select app.session_user_id()) and sp.status = 'active'
+      and r.is_built_in and r.base_key = 'owner'
+  )
+$$;
+
+comment on function app.is_owner_person() is
+  'True when the signed-in person has the built-in Owner role, whether they act on a screen or through an AI assistant. Only permission_scope uses it.';
+
+create or replace function app.is_owner() returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select (select app.is_owner_person()) and not (select app.session_is_ai_connector())
+$$;
+
+comment on function app.is_owner() is
+  'True when the signed-in user has the built-in Owner role and is not acting through an AI assistant (DL-1005).';
+
 -- Same body as before (core helpers, with the live-session swap of PR 5), with one new first line:
 -- an AI session gets nothing outside the allow-list, whatever the person's role, Owner included.
+-- The Owner's assistant gets "full" for allow-listed keys from the raw Owner check.
 create or replace function app.permission_scope(p_key text) returns text
 language sql stable security definer
 set search_path = ''
 as $$
   select case
     when (select app.session_is_ai_connector()) and not app.ai_connector_allows(p_key) then null
-    when (select app.is_owner()) then 'full'
+    when (select app.is_owner_person()) then 'full'
     else (
       select case
                when bool_or(rp.scope = 'full') then 'full'
@@ -193,12 +224,52 @@ create trigger roles_no_ai before insert or update or delete on public.roles
 create trigger staff_profiles_no_ai before insert or update or delete on public.staff_profiles
   for each row execute function app.tg_refuse_ai_session();
 
+-- An assistant never completes or cancels an order (DL-1013, review S4). Completing fires incentive
+-- lines, closes the trip and can send the rating message; cancelling is not on the allow-list. This
+-- holds whatever stage the move targets and whichever door is used.
+create or replace function app.tg_jobs_no_ai_close() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if app.session_is_ai_connector()
+     and (new.completed_at is distinct from old.completed_at
+          or new.cancelled_at is distinct from old.cancelled_at) then
+    raise exception 'An AI assistant cannot complete or cancel an order. Do it on the HomeDesk screen.'
+      using errcode = '42501', hint = 'ai_cannot_close';
+  end if;
+  return new;
+end;
+$$;
+
+-- Named to run after every other before-trigger, so it sees completed_at as they leave it.
+create trigger jobs_zz_no_ai_close before update on public.jobs
+  for each row execute function app.tg_jobs_no_ai_close();
+
+-- The one money read that does not go through a permission (a branch's in-charge cash receiver
+-- reads their own desk statement) refuses an AI session too (review B1). The body stays as PR 11
+-- wrote it apart from that one condition; this fails loudly if the function changes shape.
+do $$
+declare
+  v_def text := pg_get_functiondef('public.money_desk_statement(date, uuid)'::regprocedure);
+  v_old text := 'if v_tenant is null or p_day is null then';
+begin
+  if position(v_old in v_def) = 0 then
+    raise exception 'money_desk_statement changed shape; update the AI connector guard.';
+  end if;
+  execute replace(v_def, v_old,
+    'if v_tenant is null or p_day is null or (select app.session_is_ai_connector()) then');
+end;
+$$;
+
 revoke execute on function app.session_is_ai_connector(), app.ai_connector_allows(text),
   app.ai_staff_may_connect(uuid, uuid), app.ai_revoke_grant(uuid, text, uuid),
-  app.tg_activity_log_via(), app.tg_tenant_settings_ai_connector(), app.tg_refuse_ai_session()
+  app.tg_activity_log_via(), app.tg_tenant_settings_ai_connector(), app.tg_refuse_ai_session(),
+  app.tg_jobs_no_ai_close(), app.is_owner_person()
 from public, anon;
--- Policies and helpers that signed-in people run call these two.
-grant execute on function app.session_is_ai_connector(), app.ai_connector_allows(text) to authenticated;
+-- Policies and helpers that signed-in people run call these.
+grant execute on function app.session_is_ai_connector(), app.ai_connector_allows(text),
+  app.is_owner_person() to authenticated;
 revoke execute on function app.ai_staff_may_connect(uuid, uuid), app.ai_revoke_grant(uuid, text, uuid)
 from authenticated;
 grant execute on all functions in schema app to service_role;

@@ -9,10 +9,12 @@ import { Button } from "@/core/ui";
  */
 export function DecisionButton({
   decision,
+  requestId,
   label,
   primary = false,
 }: {
   decision: "allow" | "deny";
+  requestId: string | null;
   label: string;
   primary?: boolean;
 }) {
@@ -23,7 +25,7 @@ export function DecisionButton({
       const res = await fetch("/api/oauth/authorize", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ decision }),
+        body: JSON.stringify({ decision, request_id: requestId }),
       });
       const out = (await res.json()) as { redirect?: string };
       if (out.redirect) {

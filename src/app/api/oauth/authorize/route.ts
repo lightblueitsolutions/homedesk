@@ -22,8 +22,14 @@ export async function POST(request: Request) {
   if (!req || !client || !client.redirect_uris.includes(req.redirectUri))
     return go("/oauth/consent?problem=invalid");
 
-  const body = (await request.json().catch(() => null)) as { decision?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as {
+    decision?: unknown;
+    request_id?: unknown;
+  } | null;
   const decision = body?.decision;
+  // The screen the person tapped must be for the request waiting now (review B2). If another tab
+  // started a different request meanwhile, nothing is approved and nothing is sent anywhere.
+  if (body?.request_id !== req.requestId) return go("/oauth/consent?problem=replaced");
   const issuer = siteOrigin(request);
   const back = (params: Record<string, string | null>) =>
     go(returnUrl(req.redirectUri, { ...params, state: req.state }, issuer));

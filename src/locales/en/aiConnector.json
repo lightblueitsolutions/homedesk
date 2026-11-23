@@ -6,20 +6,20 @@
   "consent": {
     "title": "Connect an AI assistant",
     "subtitle": "Signed in as {name} · {company}",
-    "asks": "{client} wants to use HomeDesk as you.",
-    "nameNote": "This is the name the assistant gave itself.",
+    "asks": "An assistant at {host} wants to use HomeDesk as you.",
+    "nameNote": "It calls itself “{client}”. Any assistant can choose that name, so check the address above.",
     "returnsTo": "After this you go back to {host}.",
     "canTitle": "It will be able to",
     "can": {
       "read": "See the orders, leads, customers and today's board that you can see",
       "entry": "Create a first entry",
-      "stage": "Move an order to another stage",
+      "stage": "Move an order to another open stage (not Completed)",
       "note": "Add a note to a customer"
     },
     "cannotTitle": "It will never be able to",
     "cannot": {
       "money": "Record or change money, cash or payments",
-      "cancel": "Cancel or delete anything",
+      "cancel": "Complete or cancel an order, or delete anything",
       "settings": "Change settings, staff, roles or permissions",
       "other": "See anything your role cannot see"
     },
@@ -33,7 +33,10 @@
     "noPermissionTitle": "Your role cannot connect an AI assistant",
     "noPermission": "Ask the Owner to give your role \"Connect an AI assistant\" in Settings, Roles.",
     "staffOnly": "Only company staff can connect an AI assistant.",
-    "back": "Back to the assistant"
+    "back": "Back to the assistant",
+    "unknownHost": "{host} is not Claude or ChatGPT. Allow only if you added this connector yourself and you trust it.",
+    "replacedTitle": "Another sign-in started meanwhile",
+    "replaced": "A different AI assistant opened a HomeDesk sign-in in another tab, so nothing was allowed. Start again from your AI assistant."
   },
   "settings": {
     "title": "AI connector",
@@ -73,12 +76,13 @@
       "never": "Not yet",
       "disconnect": "Disconnect",
       "disconnected": "Disconnected. That assistant can no longer use HomeDesk.",
-      "you": "You"
+      "you": "You",
+      "returnsTo": "Returns to"
     },
     "can": {
       "title": "What an assistant can do",
-      "yes": "See orders, leads, customers and today's board; create a first entry; move an order's stage; add a customer note.",
-      "no": "It can never record money, cancel or delete anything, or change settings, staff or roles."
+      "yes": "See orders, leads, customers and today's board; create a first entry; move an order to another open stage; add a customer note.",
+      "no": "It can never record money, complete, cancel or delete anything, or change settings, staff or roles."
     },
     "errors": {
       "not_allowed": "You are not allowed to do this.",
