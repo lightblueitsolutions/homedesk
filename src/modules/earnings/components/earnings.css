@@ -1,0 +1,355 @@
+/* Earnings screens. Every block may shrink (min-width: 0) and wraps instead of scrolling sideways, at
+   any width from a 320px phone to a 2560px desktop (Ibrahim's requirement 1). My earnings is phone
+   first: big tap targets, one main thing per screen. */
+
+.earn-screen,
+.earn-panel {
+  min-width: 0;
+  max-width: 72rem;
+}
+.earn-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.earn-section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.earn-section__title {
+  margin: 0;
+  font-size: 1rem;
+}
+.earn-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.earn-strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.earn-errors {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  color: var(--danger);
+}
+.earn-errors p {
+  margin: 0;
+}
+.earn-ok {
+  margin: 0;
+  color: var(--brand-strong);
+}
+.earn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+.earn-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.earn-filters > * {
+  flex: 1 1 12rem;
+  max-width: 20rem;
+  min-width: 0;
+}
+
+/* Totals by status: two columns on a phone, four on wider screens. */
+.earn-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  min-width: 0;
+}
+.earn-total {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  min-width: 0;
+}
+.earn-total dt {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+.earn-total dd {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.earn-unpaid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--brand-soft, var(--surface-sunken));
+  font-weight: 600;
+}
+.earn-unpaid span:last-child {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lines */
+.earn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.earn-item {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+.earn-item__lead {
+  flex: none;
+  padding-top: 2px;
+}
+.earn-item__body {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.earn-item__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.earn-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.earn-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.earn-amount--minus {
+  color: var(--danger);
+}
+.earn-amount--struck {
+  text-decoration: line-through;
+  color: var(--ink-secondary);
+}
+.earn-bulk {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md, none);
+}
+.earn-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Month switcher (My earnings): large buttons for thumbs. */
+.earn-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.earn-month__label {
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.earn-month .hd-btn,
+.earn-month button {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+/* Rules list */
+.earn-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+.earn-rule__body {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.earn-rule__open {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-strong);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.earn-rule__open:hover {
+  text-decoration: underline;
+}
+
+/* Rule editor: one column on a phone, two from tablet up; the preview sits beside it on wide screens. */
+.earn-editor {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+@media (min-width: 1200px) {
+  .earn-editor {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+.earn-form {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.earn-form__row {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  min-width: 0;
+}
+.earn-label {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.earn-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.earn-tier {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  align-items: end;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.earn-tier__title {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.earn-preview {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  min-width: 0;
+}
+@media (min-width: 1200px) {
+  .earn-preview {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+/* Shares on the job sheet */
+.earn-shares {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.earn-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.earn-share input {
+  max-width: 8rem;
+}
+
+/* Segmented buttons (one of 2 to 4): wrap on a phone, never radio dots. */
+.earn-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.earn-seg__btn {
+  font: inherit;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.earn-seg__btn:last-child {
+  border-right: 0;
+}
+.earn-seg__btn[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+}
+.earn-seg__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
