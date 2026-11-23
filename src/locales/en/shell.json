@@ -1,5 +1,7 @@
 {
-  "product": { "name": "HomeDesk" },
+  "product": {
+    "name": "HomeDesk"
+  },
   "nav": {
     "groupWorkspace": "Workspace",
     "groupField": "Field",
@@ -43,6 +45,8 @@
     "rowTwo": "Ravi",
     "rowThree": "Meera",
     "roleDesk": "Desk",
-    "roleField": "Field"
+    "roleField": "Field",
+    "disabledLabel": "Locked by a rule",
+    "disabledHint": "A disabled row keeps readable text; only the switch fades."
   }
 }
