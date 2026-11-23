@@ -224,10 +224,11 @@
   color: var(--ink-secondary);
 }
 
-/* The pending lead alert (Ibrahim's requirement 5): fixed under the top bar, above the page. */
+/* The pending lead alert (Ibrahim's requirement 5): fixed just under the top bar, above the page,
+   so it never covers the menu button, search or refresh. */
 .msg-alert {
   position: fixed;
-  top: var(--space-3);
+  top: calc(52px + 3px + var(--space-2));
   left: 50%;
   z-index: 60;
   display: flex;
