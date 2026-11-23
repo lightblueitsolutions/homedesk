@@ -1165,3 +1165,31 @@ Question: Can a workspace be renamed, and what stays fixed? (Ibrahim could not e
 Decision: Each workspace row has an Edit button for people with "Manage settings" (the Owner by default). The name can change at any time: 2 to 60 characters, unique within the company in any letter case, spaces at either end removed, and every rename is in the activity log with the old and new name. Job numbers are stored on each job, so a rename never changes an existing job number; screens, lists and new messages show the new name, messages already sent keep the old one. Type and job number prefix can still be corrected until the workspace has its first job; after that both are fixed, and the edit form says so in one line. The type was already fixed (Phase 1 section 5.1). The prefix is now fixed too, in the database: otherwise old jobs would keep the old prefix, and another workspace could take the freed prefix, restart at 000001 and clash with an existing job number. No new permission: the name was already writable with "Manage settings" through row level security.
 Decided by: Builder (Ibrahim's request in chat, 23 Nov)
 Tier: C · Affects: workspaces, settings screen · Supersedes: none
+
+## DL-800 · 23 Nov 2026
+
+Question: Where do settings live? (Ibrahim: "Settings is not a dropdown on the left. It's a button that opens a separate settings page which has everything.")
+Decision: The left menu has no Settings group any more. One Settings button sits at the foot of the menu, for everyone, and opens one Settings page. The page groups every setting into plain areas, each with a one-line description per screen: Your preferences (light left menu, My profile), Company and team (company, branches, staff, roles, dashboard access), Workspaces and orders (workspaces, stages, job rules, quick entry, custom fields, order uploads, pending lead sound), Delivery and field work (transport, vehicles, external drivers, location history), Payments and money (payment modes, incentive rules), Customers and messages (customer flags, messages and ratings, message templates). A "Find a setting" box filters them. Staff, Branches, Incentive rules and Customer flags moved from the menu to this page; Payment modes, which had no menu entry, is now listed. Every settings screen has an "All settings" link back. A module adds a setting by registering it in the "settings" group with an area and a description; one with no area shows under "More settings", so nothing is lost when other work lands. No option was removed and no screen changed what it saves.
+Decided by: Ibrahim (chat, 23 Nov); grouping and wording from the builder
+Tier: B (screens only) · Affects: navigation, settings screens · Supersedes: none (this matches docs/design-system/navigation.md, which already puts Settings at the foot of the menu)
+
+## DL-801 · 23 Nov 2026
+
+Question: Should the left menu and the Settings page show destinations a person cannot open?
+Decision: No. Both now hide every item the person's role does not allow (the design system rule "what a role cannot do is hidden, not greyed"); before this, the menu listed every screen to everyone and the server refused the visit. Roles and Dashboard access are shown to the Owner only, as their pages already require. This is display only: every page and every database rule still checks permission exactly as before, so it changes no permission.
+Decided by: Builder
+Tier: B (display only) · Affects: navigation · Supersedes: none
+
+## DL-802 · 23 Nov 2026
+
+Question: How do toggles look? (Ibrahim: Apple-style, off = left and light grey, on = right and HomeDesk green, with an On/Off or Yes/No word.)
+Decision: The one Toggle component (there is still no checkbox anywhere) is a phone-style switch: a round white thumb on a light grey track slid left for off, on the HomeDesk brand green slid right for on, with the word On or Off beside it (a screen may pass its own pair, such as Yes / No). The word carries the state, so colour is never the only signal. Only the table header "Select all" switch leaves the word out. The light left menu (DL-325) is also offered on the Settings page under Your preferences.
+Decided by: Ibrahim (chat, 23 Nov)
+Tier: B · Affects: every screen with a toggle · Supersedes: none
+
+## DL-803 · 23 Nov 2026
+
+Question: How is the HomeDesk green carried beyond the left menu, and how do tabs and tables look?
+Decision: Lightly: a thin green line along the top bar, a short green rule under every page title, a thin green top edge on titled panels and on the Settings page areas, green for the open tab. Tabs are a rounded segmented bar (the open tab a raised white segment in green) that wraps rather than scrolls. On phones (below 600px) every table shows each row as a stacked card of "Column: value" lines, so no column is cut off or pushes the page sideways. All colours are design-system tokens; the logo is unchanged.
+Decided by: Ibrahim (chat, 23 Nov: more green, rounded edges, neat corporate tabs); details from the builder
+Tier: B · Affects: every staff screen · Supersedes: none

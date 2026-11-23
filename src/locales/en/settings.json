@@ -10,7 +10,9 @@
     "vehicles": "Vehicles",
     "drivers": "External drivers",
     "templates": "Message templates",
-    "uploads": "Order uploads"
+    "uploads": "Order uploads",
+    "paymentModes": "Payment modes",
+    "roles": "Roles and permissions"
   },
   "common": {
     "name": "Name",
@@ -237,5 +239,55 @@
     "instruction": "What to add (shown to staff)",
     "instructionHint": "For example: Photo of the signed delivery note. 2 to 120 characters.",
     "saveInstruction": "Save text"
+  },
+  "home": {
+    "title": "Settings",
+    "intro": "Everything your company can change, in one place. Pick an area to open it.",
+    "find": "Find a setting",
+    "findPlaceholder": "Type a few letters, for example stages",
+    "noMatch": "No setting matches that. Try another word.",
+    "allSettings": "All settings",
+    "open": "Open",
+    "sections": {
+      "you": "Your preferences",
+      "youHint": "Only for you, on every device you sign in on.",
+      "company": "Company and team",
+      "companyHint": "Your company details, branches, staff and who can do what.",
+      "orders": "Workspaces and orders",
+      "ordersHint": "How an order moves: workspaces, stages, first entry and order rules.",
+      "field": "Delivery and field work",
+      "fieldHint": "Vehicles, drivers, transport and location tracking.",
+      "money": "Payments and money",
+      "moneyHint": "How payments are recorded and how staff earn incentives.",
+      "customers": "Customers and messages",
+      "customersHint": "Customer flags, messages, templates and ratings.",
+      "more": "More settings",
+      "moreHint": "Other settings for your company."
+    },
+    "items": {
+      "profile": "My profile",
+      "profileDesc": "Your name, password and sign-in details.",
+      "companyDesc": "Company name, customer word and company-wide rules.",
+      "branchesDesc": "Add branches and edit their details.",
+      "staffDesc": "Add staff, change their role or branch, and stop access.",
+      "rolesDesc": "Choose what each role can see and do.",
+      "dashboardDesc": "Choose who can see the dashboard.",
+      "workspacesDesc": "Your departments and what each one handles.",
+      "stagesDesc": "The steps an order goes through, in your own words.",
+      "jobsDesc": "Pending leads, auto-cancel time, completion and cancel reasons.",
+      "customFieldsDesc": "Extra details to ask for on an order.",
+      "quickEntryDesc": "Shortcuts that fill a first entry in one tap.",
+      "uploadsDesc": "Photos and files staff may attach to an order.",
+      "leadSoundDesc": "The sound that plays while a lead is waiting.",
+      "transportDesc": "How your staff travel to a job.",
+      "vehiclesDesc": "Your company vehicles.",
+      "driversDesc": "Drivers who are not on your staff.",
+      "locationDesc": "Whether field staff location history is kept.",
+      "paymentModesDesc": "Cash, UPI, card and the other ways customers pay.",
+      "earningsRulesDesc": "How staff earn incentives on their work.",
+      "flagsDesc": "Labels that warn staff about a customer.",
+      "messagesDesc": "Customer messages, ratings and your review link.",
+      "templatesDesc": "Ready-made messages staff can send."
+    }
   }
 }

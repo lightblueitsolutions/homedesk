@@ -4,6 +4,7 @@ import { t } from "@/core/i18n";
 import "@/core/ui/ds/tokens.css";
 import "@/core/ui/ds/bundle.css";
 import "./globals.css";
+import "@/core/ui/brand.css";
 
 export const metadata: Metadata = {
   title: t("shell.product.name"),

@@ -3,7 +3,7 @@
     "group": "{plural}",
     "directory": "Directory",
     "import": "Import",
-    "flags": "Flags"
+    "flags": "Customer flags"
   },
   "common": {
     "cancel": "Cancel",

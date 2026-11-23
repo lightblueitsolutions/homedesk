@@ -9,7 +9,8 @@
     "field": "Field work",
     "menu": "Menu",
     "closeMenu": "Close menu",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "settings": "Settings"
   },
   "topbar": {
     "refresh": "Refresh",

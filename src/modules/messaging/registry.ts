@@ -23,6 +23,8 @@ const registry: ModuleRegistry = {
         {
           id: "messaging-settings",
           labelKey: "messaging.nav.settings",
+          section: "customers",
+          descriptionKey: "settings.home.items.messagesDesc",
           href: "/settings/messages",
           icon: "settings",
           permission: "access.manage_settings",
@@ -30,6 +32,8 @@ const registry: ModuleRegistry = {
         {
           id: "messaging-lead-sound",
           labelKey: "messaging.nav.leadSound",
+          section: "orders",
+          descriptionKey: "settings.home.items.leadSoundDesc",
           href: "/settings/lead-sound",
           icon: "bell",
           permission: "access.manage_settings",

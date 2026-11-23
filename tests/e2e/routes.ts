@@ -28,6 +28,8 @@ export const routes: RouteEntry[] = [
   { path: "/platform/sign-in", kind: "both", as: "nobody" },
   { path: "/platform", kind: "staff", as: "platform" },
   { path: "/platform/tenants/d1000000-0000-4000-8000-000000000000", kind: "staff", as: "platform" },
+  { path: "/settings", kind: "staff", as: "owner" },
+  { path: "/settings", kind: "staff", as: "field" },
   { path: "/settings/workspaces", kind: "staff", as: "owner" },
   { path: "/settings/stages", kind: "staff", as: "owner" },
   { path: "/settings/custom-fields", kind: "staff", as: "owner" },

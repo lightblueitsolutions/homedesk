@@ -1,0 +1,230 @@
+/* The Settings page: plain areas, each a panel of rows that open one screen. */
+.sh {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.sh-intro {
+  margin: calc(var(--space-2) * -1) 0 0;
+  color: var(--ink-secondary);
+  font-size: 14px;
+}
+
+.sh-find {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 480px;
+}
+.sh-find__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+.sh-find__box {
+  position: relative;
+}
+.sh-find__icon {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.sh-find__input {
+  width: 100%;
+  min-width: 0;
+  height: var(--control-lg);
+  padding: 0 var(--space-3) 0 calc(var(--space-3) + 24px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.sh-find__input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Two balanced columns on a wide screen, one on a narrow one; areas never split across columns. */
+.sh-grid {
+  column-width: 380px;
+  column-count: 2;
+  column-gap: var(--space-5);
+}
+.sh-grid > .sh-section {
+  break-inside: avoid;
+  margin-bottom: var(--space-5);
+}
+
+.sh-section {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  /* The brand green, lightly: a thin top edge on every area. */
+  border-top: 3px solid var(--brand);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.sh-section__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.sh-section__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.sh-section__text {
+  min-width: 0;
+}
+.sh-section__title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sh-section__hint {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.sh-section__body {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sh-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sh-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.sh-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+.sh-row:hover {
+  background: var(--surface-hover);
+}
+.sh-row--flat {
+  padding-left: 0;
+  padding-right: 0;
+  border-top: 1px solid var(--line);
+}
+.sh-row--flat:hover {
+  background: transparent;
+}
+.sh-row--flat:hover .sh-row__label {
+  color: var(--brand-strong);
+}
+.sh-row__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--ink-secondary);
+}
+.sh-row:hover .sh-row__icon {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.sh-row__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sh-row__label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sh-row__desc {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.sh-row__chev {
+  flex: none;
+  color: var(--ink-muted);
+}
+.sh-row:hover .sh-row__chev {
+  color: var(--brand-strong);
+}
+
+.sh-empty {
+  margin: 0;
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--ink-secondary);
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+
+/* "All settings" at the top of every settings screen. */
+.sh-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-md);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--brand-strong);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.sh-back:hover {
+  background: var(--brand-soft);
+}
+.sh-back__chev {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 719px) {
+  .sh-row {
+    padding: var(--space-3);
+  }
+  .sh-section__head {
+    padding: var(--space-3);
+  }
+}

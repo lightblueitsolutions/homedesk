@@ -26,8 +26,11 @@ const registry: ModuleRegistry = {
         {
           id: "settings-dashboard",
           labelKey: "insights.nav.access",
+          section: "company",
+          descriptionKey: "settings.home.items.dashboardDesc",
           href: "/settings/dashboard",
           icon: "chart",
+          ownerOnly: true,
           // Owner only: the page and the database both check it (no permission key covers it).
         },
       ],

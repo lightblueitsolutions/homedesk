@@ -21,9 +21,17 @@ const registry: ModuleRegistry = {
           icon: "arrowUp",
           permission: "customers.import",
         },
+      ],
+    },
+    {
+      id: "settings",
+      labelKey: "settings.nav.group",
+      items: [
         {
           id: "customers-flags",
           labelKey: "customers.nav.flags",
+          section: "customers",
+          descriptionKey: "settings.home.items.flagsDesc",
           href: "/customers/flags",
           icon: "alert",
           permission: "access.manage_settings",

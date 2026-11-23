@@ -15,9 +15,20 @@ export interface ToggleProps {
   name?: string;
   /** A stable key for repeated taps, used by the money modules later. Not used for display. */
   id?: string;
+  /**
+   * The words shown beside the switch, on first. Default "On" / "Off"; pass Yes / No (or the
+   * screen's own pair) where that reads better.
+   */
+  stateWords?: readonly [on: string, off: string];
+  /** Hide the state word (row selection in a table, where the row itself shows the state). */
+  compact?: boolean;
 }
 
-/** The only on/off control in HomeDesk. Renders role="switch"; there is no checkbox anywhere. */
+/**
+ * The only on/off control in HomeDesk. Renders role="switch"; there is no checkbox anywhere.
+ * Looks like a phone switch: slid left and light grey is off, slid right and HomeDesk green is on,
+ * with the word (On / Off, or Yes / No) beside it so nobody has to read the colour (Ibrahim, 23 Nov).
+ */
 export function Toggle({
   checked,
   onChange,
@@ -27,10 +38,14 @@ export function Toggle({
   disabled,
   name,
   id,
+  stateWords,
+  compact,
 }: ToggleProps) {
   const auto = useId();
   const labelId = `${id ?? auto}-label`;
   const hintId = `${id ?? auto}-hint`;
+  const [onWord, offWord] = stateWords ?? [t("core.toggle.on"), t("core.toggle.off")];
+  const word = checked ? onWord : offWord;
   const sw = (
     <button
       type="button"
@@ -45,8 +60,16 @@ export function Toggle({
       data-state={checked ? "on" : "off"}
       onClick={() => onChange(!checked)}
     >
-      <span className="hd-toggle__thumb" aria-hidden="true" />
-      <span className="hd-toggle__sr">{checked ? t("core.toggle.on") : t("core.toggle.off")}</span>
+      {compact ? (
+        <span className="hd-toggle__sr">{word}</span>
+      ) : (
+        <span className="hd-toggle__state" aria-hidden="true">
+          {word}
+        </span>
+      )}
+      <span className="hd-toggle__track" aria-hidden="true">
+        <span className="hd-toggle__thumb" />
+      </span>
     </button>
   );
   if (!label) {
@@ -166,5 +189,7 @@ export function SelectAllToggle({
   checked: boolean;
   onChange: (next: boolean) => void;
 }) {
-  return <Toggle checked={checked} onChange={onChange} ariaLabel={t("core.toggle.selectAll")} />;
+  return (
+    <Toggle checked={checked} onChange={onChange} ariaLabel={t("core.toggle.selectAll")} compact />
+  );
 }

@@ -309,6 +309,8 @@
                       {
                         key: c.key,
                         className: cx(c.numeric && "hd-table__num", c.code && "hd-table__code", ci === 0 && !c.numeric && "hd-table__primary"),
+                        // HomeDesk: the column name, so a phone can show each row as a stacked card.
+                        "data-label": typeof c.header === "string" ? c.header : undefined,
                         style: { textAlign: c.align }
                       },
                       typeof c.render === "function" ? c.render(r) : r[c.key]
