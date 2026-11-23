@@ -386,3 +386,54 @@ Known limit: a pull request can still edit the workflow file that runs the check
 Decided by: Opus review thread and lead (relayed 22 Nov 2026)
 Tier: C (CI gate design) · Affects: gates G4, G9, G15 · Supersedes: none
 Merge review (merge thread, 22 Nov 2026): an approval line now counts only when it starts with the exact card id and the next field is "Approved", so `TC-P1M1-010 · Approved` does not approve TC-P1M1-01 and `· Not approved` approves nothing (unit test added). Further known limit: a Tier C pull request could cite an unrelated card id that is already approved; the independent review and the card-to-PR table in each pack are the guard. PR 4 itself is merged under Ibrahim's chat message cmsg_018iPxArNKZrka8CPzWioQG1MLChfDbBy4ZvVmaCf8Pnpu ("merge everything"); it had no card of its own.
+
+## DL-070 · 22 Nov 2026
+
+Question: How is a pending lead stored and shown, given Ibrahim wants it as a separate, very prominent step before the first stage?
+Decision: A pending lead is a job with no stage yet (is_pending_lead on, stage empty; the database keeps the two in step). It exists only when the workspace's Pending leads switch is on and the entry is not deferred. "Confirm order" (anyone with Move stage, or the person who entered it) moves it into the workspace's first stage (New) and writes "confirmed" in the stage history. The workspace home shows pending leads first, largest, oldest on top, numbered by priority, with a live "Waiting" timer in seconds and the entry time in 12-hour style; a lead waiting more than 10 minutes is marked urgent. Every other open stage is shown on the same screen, in columns that wrap onto the next row instead of scrolling sideways. Completed and cancelled jobs are not on it (only today's completed count).
+Decided by: Ibrahim (UX requirements 2 to 4); mechanics from the builder
+Tier: C · Affects: jobs, workspace home · Supersedes: none
+
+## DL-071 · 22 Nov 2026
+
+Question: How does the daily auto-cancel of unconfirmed pending leads (DL-011) stay reliable?
+Decision: A database schedule (pg_cron) runs every minute. Each run works out, per company, the latest auto-cancel moment that has passed (the company's time, in its time zone) and cancels pending leads entered before it, with the reason "Not confirmed in time", no person as the canceller, and an "auto_cancelled" stage history entry. Repeating it does nothing more, and if the schedule was down the next run catches up. A lead entered after the moment waits for the next day's moment. The Owner types the time in any common way (3 AM, 03:00, 15:30, 3.30pm); the screen shows how it was read before saving.
+Decided by: Ibrahim (DL-011, requirement 6); mechanics from the builder
+Tier: C · Affects: jobs, tenant settings, database schedule · Supersedes: none
+
+## DL-072 · 22 Nov 2026
+
+Question: Who may complete a job (DL-012), and how are live timers kept honest?
+Decision: With the company switch "Only the assigned field person" on, only the person assigned to the job may complete it; off, the assigned person, anyone with Move stage at full scope, or anyone who may record payments at full scope. Whether drivers may record payments (DL-013) is a role permission and belongs to the money module. Every timer counts from the database's own clock (the board carries the server time), so a computer clock that is wrong does not make leads look older or newer. The home refreshes every 15 seconds and when the tab comes back into view; a new pending lead shows a banner and the tab title shows how many leads are waiting. The database also sends the "Pending lead waiting" notification to the branch's queue staff.
+Decided by: Ibrahim (requirements 4, 5 and 7); mechanics from the builder
+Tier: C · Affects: jobs, workspace home · Supersedes: none
+
+## DL-073 · 22 Nov 2026
+
+Question: What happens when one first entry needs more than one workspace, and what is locked once jobs exist?
+Decision: One job per workspace switched on, linked by one trip; the form warns first and keeps Continue off for 5 seconds so it is read. Job numbers are the workspace prefix and 6 digits, counted per workspace. Once a workspace has a job its type cannot change, and a stage holding open jobs cannot be hidden. Hidden stages are ignored when working out what a job can do. Merging customers moves jobs to the kept customer; jobs hold no money, so a merge never edits money rows (DL-063). Job photos follow the customer photo rule (DL-065): the database records the file first, then storage accepts that one upload; up to 5 job photos.
+Decided by: Builder convention, from Phase 1 sections 5.2, 7.2 and 7.9
+Tier: C · Affects: jobs, workspaces, stages, attachments · Supersedes: none
+
+## DL-074 · 22 Nov 2026
+
+## DL-075 · 22 Nov 2026
+
+Question: With "Only the assigned field person" on (DL-012), who completes a job that nobody is on?
+Decision: The switch applies when someone is on the job: the assigned staff member or the job's driver (a driver counts as assigned, as "the assigned on-field person" for a vehicle trip). When nobody is on it (an external driver, a service at the branch, a walk-in, a job never dispatched) the switch-off rule applies, so the job can always be completed: anyone with Move stage at full scope (Owner, branch manager, receptionist) or with Record payments at full scope (cashier). "Start job" stays with the assigned staff only. Found by the independent review of PR 9 (B2, N1).
+Decided by: The lead (review fix, 22 Nov 2026); pending Ibrahim's confirmation in the review pack
+Tier: C · Affects: jobs, completion · Supersedes: none (refines DL-072)
+
+## DL-076 · 22 Nov 2026
+
+Question: How does the duplicate guard on jobs work (Phase 1 sections 6.4 and 7.3)?
+Decision: When a first entry or a Quick Entry is saved for a mobile that already has an open job (not completed, not cancelled) in the same workspace, created in the last 24 hours, nothing is saved: the screen shows a warning with a link to each such job. Staff can go back, or continue with a reason; the reason is kept in the new job's history ("duplicate_continued"). Entries with the number pending are not checked (there is no number to compare). Another workspace is never a duplicate.
+Decided by: Phase 1 sections 6.4 and 7.3; mechanics from the builder (review S2)
+Tier: C · Affects: jobs, first entry, Quick Entry · Supersedes: none
+
+## DL-077 · 22 Nov 2026
+
+Question: Where the workspace home differs from the Phase 1 text, which wins?
+Decision: Ibrahim's one-screen home (requirement 3) wins, and these differences are recorded: (1) a deferred entry shows in the New column at once with a "Deferred" badge and its call-back date, instead of appearing only on its call-back date (section 7.2); (2) a pending lead card shows one large "waiting" timer, because for a lead the time since first entry and the time since the last change are the same moment (requirement 4); both timers show once it is confirmed; (3) on a trip where one workspace uses pending leads and the other does not, each job is confirmed or auto-cancelled on its own; the trip only links them. Also: a job holds no copied customer details, but its free text (what is needed, time window, offer made, reasons) may hold whatever staff type; customer anonymise does not clear job text (a later anonymise rule may).
+Decided by: Ibrahim (requirement 3, 4); recorded by the builder from the PR 9 review (N4, N5, N6, N9)
+Tier: B · Affects: workspace home, jobs · Supersedes: none

@@ -1,0 +1,399 @@
+// The jobs module's shared shapes and small pure helpers. No framework and no database here, so
+// the screens, the server actions and the unit tests all use the same rules.
+
+export type StageTag =
+  | "new"
+  | "verification"
+  | "ready"
+  | "dispatched"
+  | "in_progress"
+  | "on_hold"
+  | "completed"
+  | "cancelled";
+
+export interface BoardStage {
+  id: string;
+  name: string;
+  tag: StageTag;
+  colour: string | null;
+}
+
+export interface BoardJob {
+  id: string;
+  job_number: string;
+  branch_id: string;
+  stage_id: string | null;
+  is_pending_lead: boolean;
+  is_number_pending: boolean;
+  is_deferred: boolean;
+  call_back_on: string | null;
+  trip_id: string | null;
+  cancel_requested: boolean;
+  needs_text: string;
+  requested_on: string;
+  requested_window: string | null;
+  order_source: string;
+  entered_at: string;
+  stage_changed_at: string;
+  customer_name: string | null;
+  assigned_name: string | null;
+}
+
+export interface Board {
+  server_time: string;
+  stages: BoardStage[];
+  jobs: BoardJob[];
+  completed_today: number;
+}
+
+export interface WorkspaceOption {
+  id: string;
+  name: string;
+  type: "service" | "product_delivery";
+  isPendingLeadsOn: boolean;
+  branchIds: string[];
+}
+
+export interface BranchOption {
+  id: string;
+  name: string;
+}
+
+export interface QuickButton {
+  id: string;
+  workspaceId: string;
+  label: string;
+  colour: string;
+  branchIds: string[];
+}
+
+export interface SheetStage {
+  id: string;
+  name: string;
+  tag: StageTag;
+  colour: string | null;
+  sort_order: number;
+  is_hidden: boolean;
+}
+
+export interface SheetHistory {
+  event: string;
+  from_stage_id: string | null;
+  to_stage_id: string | null;
+  reason: string | null;
+  reason_text: string | null;
+  at: string;
+  by: string | null;
+}
+
+export interface SheetField {
+  id: string;
+  label: string;
+  type: "text" | "long_text" | "number" | "money" | "date" | "dropdown" | "toggle" | "photo";
+  options: string[] | null;
+  required_before_stage_id: string | null;
+  value: string | number | boolean | null;
+}
+
+export interface SheetFile {
+  id: string;
+  purpose: string;
+  file_name: string | null;
+  storage_path: string;
+  at: string;
+}
+
+export interface Sheet {
+  job: {
+    id: string;
+    job_number: string;
+    branch_id: string;
+    workspace_id: string;
+    customer_id: string;
+    stage_id: string | null;
+    is_pending_lead: boolean;
+    is_number_pending: boolean;
+    is_deferred: boolean;
+    defer_reason: string | null;
+    call_back_on: string | null;
+    trip_id: string | null;
+    order_source: string;
+    requested_on: string;
+    requested_window: string | null;
+    needs_text: string;
+    created_at: string;
+    stage_changed_at: string;
+    cancel_requested_at: string | null;
+    cancel_reason: string | null;
+    cancel_reason_text: string | null;
+    cancelled_at: string | null;
+    completed_at: string | null;
+    verification_decision: "approved" | "rejected" | null;
+  };
+  workspace: {
+    id: string;
+    name: string;
+    type: string;
+    proof_of_delivery: string;
+    is_team_allowed: boolean;
+    is_lead_worker_used: boolean;
+  };
+  branch_name: string;
+  customer: { id: string; name: string; mobile: string | null; status: string } | null;
+  address: {
+    id: string;
+    address_text: string;
+    landmark: string | null;
+    pin_code: string | null;
+    map_link: string | null;
+  } | null;
+  stages: SheetStage[];
+  history: SheetHistory[];
+  team: Array<{ staff_id: string; role: string; is_lead_worker: boolean; name: string }>;
+  fields: SheetField[];
+  files: SheetFile[];
+  trip_jobs: Array<{ id: string; job_number: string }>;
+  completion_blockers: string[];
+  can_edit: boolean;
+}
+
+export const CANCEL_REASONS = [
+  "customer_cancelled",
+  "not_reachable",
+  "duplicate",
+  "out_of_service_area",
+  "other",
+] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+
+export const DEFER_REASONS = [
+  "customer_not_ready",
+  "out_of_stock",
+  "will_call_back",
+  "price",
+  "other",
+] as const;
+
+export const ORDER_SOURCES = ["phone", "walk_in", "whatsapp", "field_staff", "other"] as const;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+
+/**
+ * Every reason the database gives for refusing a jobs action (the HINT of its error). Each one has
+ * a plain-language sentence under jobs.errors in the language file.
+ */
+export const ERROR_KEYS = [
+  "address_invalid",
+  "address_required",
+  "assigned_only",
+  "back_one_step",
+  "branch_invalid",
+  "button_invalid",
+  "cancel_pending",
+  "customer_removed",
+  "date_invalid",
+  "defer_invalid",
+  "dispatch_incomplete",
+  "driver_required",
+  "duplicate_open_job",
+  "edit_closed",
+  "erased",
+  "external_driver_required",
+  "field_invalid",
+  "fields_missing",
+  "job_ended",
+  "lead_invalid",
+  "mobile_invalid",
+  "mobile_pending",
+  "name_required",
+  "needs_required",
+  "no_request",
+  "not_allowed",
+  "not_found",
+  "not_in_verification",
+  "not_number_pending",
+  "not_pending",
+  "not_signed_in",
+  "outcome_invalid",
+  "path_invalid",
+  "pending_lead",
+  "photo_limit",
+  "photo_required",
+  "proof_needed",
+  "purpose_invalid",
+  "reason_required",
+  "source_invalid",
+  "staff_invalid",
+  "staff_required",
+  "stage_invalid",
+  "team_not_allowed",
+  "too_old",
+  "transport_required",
+  "use_cancel",
+  "value_invalid",
+  "verification_not_approved",
+  "verification_required",
+  "workspace_invalid",
+  "workspace_required",
+  "failed",
+] as const;
+export type JobsErrorKey = (typeof ERROR_KEYS)[number];
+
+/** An open job of the same customer in the same workspace (duplicate guard, Phase 1 section 6.4). */
+export interface DuplicateJob {
+  id: string;
+  job_number: string;
+}
+
+export type JobsResult<T = undefined> =
+  { ok: true; data: T } | { ok: false; errors: JobsErrorKey[]; duplicates?: DuplicateJob[] };
+
+/**
+ * The open jobs a duplicate warning names (the database lists them in the error detail as JSON).
+ * Anything that is not a well-formed list of jobs gives no list.
+ */
+export function duplicatesFrom(
+  e: { hint?: string | null; details?: string | null } | null,
+): DuplicateJob[] | undefined {
+  if (!e || e.hint !== "duplicate_open_job" || !e.details) return undefined;
+  try {
+    const list: unknown = JSON.parse(e.details);
+    if (!Array.isArray(list)) return undefined;
+    const out = list.filter(
+      (x): x is DuplicateJob =>
+        !!x &&
+        typeof x === "object" &&
+        isUuid((x as DuplicateJob).id) &&
+        typeof (x as DuplicateJob).job_number === "string" &&
+        /^[A-Z]{2,4}-[0-9]{6,9}$/.test((x as DuplicateJob).job_number),
+    );
+    return out.length ? out.slice(0, 10) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const KNOWN = new Set<string>(ERROR_KEYS);
+
+/**
+ * Turns a database refusal into error keys. The completion check can give several reasons at
+ * once ("mobile_pending,proof_needed"); unknown reasons become "failed", never raw text.
+ */
+export function errorKeysFrom(
+  e: { hint?: string | null; code?: string | null } | null,
+): JobsErrorKey[] {
+  if (!e) return ["failed"];
+  const parts = (e.hint ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => KNOWN.has(p)) as JobsErrorKey[];
+  if (parts.length) return parts;
+  if (e.code === "42501") return ["not_allowed"];
+  return ["failed"];
+}
+
+/**
+ * Elapsed time as a live timer shows it: "45s", "12m 05s", "3h 04m 09s", "2d 03h 04m".
+ * Never negative (a clock a little behind the server shows 0s).
+ */
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(total / 86400);
+  const h = Math.floor((total % 86400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const p = (n: number) => String(n).padStart(2, "0");
+  if (d > 0) return `${d}d ${p(h)}h ${p(m)}m`;
+  if (h > 0) return `${h}h ${p(m)}m ${p(s)}s`;
+  if (m > 0) return `${m}m ${p(s)}s`;
+  return `${s}s`;
+}
+
+/**
+ * Reads a time of day typed in any common way and returns it as 24-hour "HH:MM", or null.
+ * Accepts "3", "3am", "3 AM", "3:00 a.m.", "03:00", "15:30", "1530", "3.30pm", "noon", "midnight".
+ */
+export function parseTimeOfDay(input: string): string | null {
+  const raw = input.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!raw) return null;
+  if (raw === "noon" || raw === "midday") return "12:00";
+  if (raw === "midnight") return "00:00";
+  const m = raw.match(/^(\d{1,2})(?:[:.]?(\d{2}))?(?::(\d{2}))? ?(a\.?m\.?|p\.?m\.?|a|p)?$/);
+  if (!m) return null;
+  let hour = Number(m[1]);
+  const minute = m[2] === undefined ? 0 : Number(m[2]);
+  const second = m[3] === undefined ? 0 : Number(m[3]);
+  const period = m[4]?.replace(/\./g, "");
+  if (minute > 59 || second > 59) return null;
+  if (period) {
+    if (hour < 1 || hour > 12) return null;
+    if (period.startsWith("a")) hour = hour === 12 ? 0 : hour;
+    else hour = hour === 12 ? 12 : hour + 12;
+  } else if (hour > 23) {
+    return null;
+  }
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/** "03:00" or "03:00:00" as "3:00 AM". */
+export function formatTimeOfDay(hhmm: string): string {
+  const [hs, ms] = hhmm.split(":");
+  const h = Number(hs);
+  const period = h < 12 ? "AM" : "PM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${(ms ?? "00").padStart(2, "0")} ${period}`;
+}
+
+export interface BoardColumn {
+  stage: BoardStage;
+  jobs: BoardJob[];
+}
+
+/**
+ * Splits the board into the pending leads (oldest first: highest priority) and one column per
+ * open stage, in the workspace's own order. Jobs keep the server's order (oldest first).
+ */
+export function groupBoard(board: Board): { pending: BoardJob[]; columns: BoardColumn[] } {
+  const pending = board.jobs
+    .filter((j) => j.is_pending_lead)
+    .sort(
+      (a, b) =>
+        a.entered_at.localeCompare(b.entered_at) || a.job_number.localeCompare(b.job_number),
+    );
+  const columns = board.stages.map((stage) => ({
+    stage,
+    jobs: board.jobs.filter((j) => !j.is_pending_lead && j.stage_id === stage.id),
+  }));
+  return { pending, columns };
+}
+
+/**
+ * The stages the job sheet offers as moves: the next visible stage forward (and, past it, any
+ * later stage up to and including Verification, which cannot be skipped), and one step back.
+ * The database checks every move again; this only keeps the screen from offering nonsense.
+ */
+export function stageMoves(
+  stages: SheetStage[],
+  currentId: string | null,
+): { forward: SheetStage[]; back: SheetStage | null; onHold: SheetStage | null } {
+  const visible = stages.filter((s) => !s.is_hidden).sort((a, b) => a.sort_order - b.sort_order);
+  const idx = visible.findIndex((s) => s.id === currentId);
+  if (idx < 0) return { forward: [], back: null, onHold: null };
+  const current = visible[idx]!;
+  const forward: SheetStage[] = [];
+  for (const s of visible.slice(idx + 1)) {
+    if (s.tag === "cancelled" || s.tag === "on_hold") continue;
+    forward.push(s);
+    // Verification cannot be skipped, and nothing is offered past it until it is approved.
+    if (s.tag === "verification") break;
+    if (current.tag === "verification") break;
+  }
+  const back = idx > 0 && visible[idx - 1]!.tag !== "cancelled" ? visible[idx - 1]! : null;
+  const onHold =
+    current.tag !== "on_hold" ? (visible.find((s) => s.tag === "on_hold") ?? null) : null;
+  return { forward, back, onHold };
+}
+
+/** True when a pending lead has been waiting longer than this many minutes (shown as urgent). */
+export const PENDING_URGENT_MINUTES = 10;
