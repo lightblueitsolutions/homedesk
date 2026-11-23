@@ -22,8 +22,9 @@
 --      1 s deadlock check). If anything that step needs is held by someone else, the run gives up on
 --      that job for this minute, undoes only that job's step (which also lets go of the job), and
 --      moves on. The next minute's run picks it up again. All three runs were already safe to repeat.
---      So a run never waits long, never holds a job while waiting, and a person's save is never the
---      one chosen to fail.
+--      So a run never waits long and never holds the job it is waiting about. In every ordinary case it
+--      gives up before the deadlock check, so a person's save almost never fails (rare exception: locks
+--      of jobs already finished are kept until the run ends; review S1 of PR 67, DL-1301).
 --
 -- Behaviour is otherwise unchanged: the same jobs are chosen in the same order, with the same
 -- conditions, and the same rows are written.

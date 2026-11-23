@@ -22,6 +22,9 @@ later. What gets cancelled, reminded and alerted is the same as before.
 What could go wrong
 - A busy job is cancelled, reminded or alerted one minute later than before.
   It is never skipped for good and never done twice (checked by tests).
+- In one rare case a person's save can still be stopped: a long run that has
+  just handled a lead, and a person who is holding a staff record and then opens
+  that same lead. This was possible before too and is much rarer now.
 - No money, permission, tenant separation or screen is changed. No test was
   removed or loosened; 13 new checks and 10 new two-connection race checks
   were added. The race check reproduces the old deadlock on the old code.

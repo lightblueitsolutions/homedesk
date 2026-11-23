@@ -640,7 +640,7 @@ try {
   );
 
   // Race 17: the daily auto-cancel while a person's open save points a new row at the lead. The
-  // run's job lock no longer clashes with that (before DL-1301 the lead was skipped for the day).
+  // run's job lock no longer clashes with that (before DL-1301 it was skipped that minute and cancelled a minute later).
   const lead17 = await cronLead("RC-000017");
   await a.send("begin;");
   await a.send(`select 1 from public.jobs where id = '${lead17}' for key share;`);
