@@ -1,6 +1,6 @@
 # Tier C review cards: Delivery payment modes (Pay on delivery, Advance payment, collect at the last step)
 
-Cards from the payment modes thread (Ibrahim's message of 23 Nov 2026). Decisions: DL-850 to DL-860. Built on the driver pay branch (PR 47, which contains Pay Later, PR 46): merge after both. Tests: 68 new database tests (99_payment_timing: defaults, who may choose, append-only choices, the one-save last step with every refusal leaving nothing behind, repeats, field person cash, "only the assigned person", two companies); separation and append-only checks for the new table run in 10_separation and 00_catalogue; the whole database suite (5,909 tests, 44 files) passes locally. 9 new unit and screen tests. The owner-flow browser test now collects the payment on a phone through the new window and checks 320 and 360 px for sideways scrolling.
+Cards from the payment modes thread (Ibrahim's message of 23 Nov 2026). Decisions: DL-850 to DL-864 (DL-861 to DL-864 come from the independent review). Built on the driver pay branch (PR 47, which contains Pay Later, PR 46): merge after both. Tests: 86 new database tests (99_payment_timing, including a stale window, the external driver's cash and several orders saved at once: defaults, who may choose, append-only choices, the one-save last step with every refusal leaving nothing behind, repeats, field person cash, "only the assigned person", two companies); separation and append-only checks for the new table run in 10_separation and 00_catalogue; the whole database suite (5,909 tests, 44 files) passes locally. Two new two-connection race checks: two people completing the same job at once take the money once, and a double tap is answered as a repeat. 14 new unit and screen tests. The owner-flow browser test now collects the payment on a phone through the new window and checks 320 and 360 px for sideways scrolling.
 
 ```
 TC-P2M6-01  ·  How an order is paid: workspace default and a choice per order
@@ -75,7 +75,9 @@ payment line and Completed together.
 What could go wrong
 - Part of the save is kept when another part is refused (money recorded
   but the job not completed, or the reverse).
-- A double tap records the money twice.
+- A double tap, or two people saving at once, records the money twice.
+- A window opened earlier saves an invoice or money someone else already
+  entered.
 - The new path skips a money or completion rule.
 - Cash taken at the door does not reach the cash handover.
 How we guard against it
@@ -83,15 +85,21 @@ How we guard against it
   mode or "only the assigned person" refuses the whole save and leaves no
   invoice row, no payment and the job open. Tested.
 - Every part has its own one-time key made from the save's key; repeating
-  the save returns the same answer and takes no money twice. Tested.
+  the save returns the same answer and takes no money twice. The job is
+  locked first, so a second person saving at the same moment waits and
+  is then refused. Tested, including two-connection race checks.
+- The window sends the amount it showed; if the amount due changed or the
+  invoice was entered meanwhile, the save is refused and nothing is kept.
+  Tested.
 - Each part runs the existing reviewed function with every rule (active
   mode, balance, Pay Later limit and manager override, required job
   details, proof of delivery, uploads, "only the assigned person").
   Nothing is bypassed. Balance, too much, switched-off mode, missing
   invoice and "only the assigned person" tested here; the other rules
   keep their own existing tests.
-- Payments are recorded as collected by the person completing, so cash
-  goes to their cash in hand and the handover. Tested.
+- "Who has the money" (me, someone on the job, or the external driver)
+  starts on whoever did the job, so a driver's cash goes to the driver's
+  cash in hand and handover, not to the desk. Tested.
 - Money stays append-only: mistakes are fixed with corrections, as before.
 
 Can it be undone?

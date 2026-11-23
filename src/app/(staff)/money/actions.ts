@@ -519,11 +519,8 @@ export async function setPaymentChoices(input: unknown): Promise<MoneyResult<unk
   if (!a || !Array.isArray(a.jobIds) || a.jobIds.length < 1 || a.jobIds.length > 10)
     return invalid();
   if (!a.jobIds.every(isUuid) || typeof a.isAdvance !== "boolean") return invalid();
-  for (const jobId of a.jobIds) {
-    const r = await call(c, "set_payment_choice", { job_id: jobId, is_advance: a.isAdvance });
-    if (!r.ok) return r;
-  }
-  return { ok: true, data: null };
+  // One call, one transaction: saved on every order or on none (review S1).
+  return call(c, "set_payment_choice", { job_ids: a.jobIds, is_advance: a.isAdvance });
 }
 
 /**
@@ -535,6 +532,10 @@ export async function completeAndCollect(input: unknown): Promise<MoneyResult<un
   if (!c) return notSignedIn();
   const a = asRecord(input);
   if (!a || !isUuid(a.jobId) || !isUuid(a.requestKey)) return invalid();
+  // The balance the window showed; the database refuses the save if it has changed (review B1).
+  const expected =
+    typeof a.expectedBalance === "number" ? String(a.expectedBalance) : a.expectedBalance;
+  if (typeof expected !== "string" || !/^\d{1,12}(\.\d{1,2})?$/.test(expected)) return invalid();
   const invoiceNumber = optText(a.invoiceNumber, 60);
   const proofNote = optText(a.proofNote, 1000);
   if (invoiceNumber === undefined || proofNote === undefined) return invalid();
@@ -570,6 +571,7 @@ export async function completeAndCollect(input: unknown): Promise<MoneyResult<un
     invoice_amount: invoiceAmount,
     payments,
     proof_note: proofNote,
+    expected_balance: expected,
     ...(staff ? { collected_by_staff_id: staff } : {}),
     ...(driver ? { collected_by_external_driver_id: driver } : {}),
     request_key: a.requestKey,

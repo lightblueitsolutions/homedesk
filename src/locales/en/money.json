@@ -288,6 +288,8 @@
     "verification_not_approved": "Approve the verification first.",
     "cancel_pending": "A cancellation is waiting for approval.",
     "stage_invalid": "Choose another stage of this workspace.",
+    "due_changed": "The amount to collect has changed since this window opened. Close it and open it again.",
+    "invoice_exists": "Someone has already entered the invoice. Close this window and open it again.",
     "failed": "That did not work. Try again."
   },
   "payLater": {
@@ -381,7 +383,9 @@
     "button": "Collect payment and complete",
     "buttonNoMoney": "Complete",
     "notYet": "Payment is collected at the last step, when the job is completed.",
-    "advanceDue": "Advance payment order: take the advance before delivery."
+    "advanceDue": "Advance payment order: take the advance before delivery.",
+    "whoHasMoney": "Who has the money",
+    "whoHasMoneyHint": "The person who took it from the customer. A driver's cash goes to their handover."
   },
   "timing": {
     "label": "How the customer pays",
@@ -392,6 +396,7 @@
     "badgeAdvance": "Advance payment",
     "badgeOnDelivery": "Pay on delivery",
     "changed": "Saved.",
-    "notSaved": "The order was saved, but how it is paid could not be changed. Change it on the job."
+    "notSaved": "The orders were saved, but your payment choice was not. Choose it again here, on each order from this entry.",
+    "mixed": "Each order follows its workspace's setting. Choose here to set all of them."
   }
 }

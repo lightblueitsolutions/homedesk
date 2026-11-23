@@ -105,6 +105,7 @@ export function PaymentPanel({
   timeZone,
   actions,
   payment = null,
+  choiceNotSaved = false,
 }: {
   panel: JobPanel;
   currency: string;
@@ -115,9 +116,12 @@ export function PaymentPanel({
    * here: it is taken at the last step, in the "Collect payment and complete" window.
    */
   payment?: JobPayment | null;
+  /** First entry could not save the payment choice on its orders (review S1). */
+  choiceNotSaved?: boolean;
 }) {
   const [open, setOpen] = useState<Open>(null);
   const choice = useAction();
+  const [choiceFixed, setChoiceFixed] = useState(false);
   const money = (n: number) => formatMoney(n, currency);
   const { totals, can } = panel;
   const ended = panel.job_status === "cancelled" || panel.job_status === "completed";
@@ -173,13 +177,22 @@ export function PaymentPanel({
               value={payment.is_advance}
               disabled={choice.busy}
               onChange={(isAdvance) =>
-                void choice.run(() => actions.setPaymentChoice!({ jobId: panel.job_id, isAdvance }))
+                void choice
+                  .run(() => actions.setPaymentChoice!({ jobId: panel.job_id, isAdvance }))
+                  .then((r) => {
+                    if (r !== null) setChoiceFixed(true);
+                  })
               }
             />
           ) : null}
           <p className="money-muted">
             {payment.is_advance ? t("money.timing.advanceHint") : t("money.timing.onDeliveryHint")}
           </p>
+          {choiceNotSaved && !choiceFixed ? (
+            <p className="money-errors" role="alert">
+              {t("money.timing.notSaved")}
+            </p>
+          ) : null}
           <MoneyErrors errors={choice.errors} />
         </div>
       ) : null}

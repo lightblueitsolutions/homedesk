@@ -60,11 +60,11 @@ export default async function JobSheetPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; payment?: string }>;
 }) {
   const me = await requireStaff();
   const { id } = await params;
-  const { created } = await searchParams;
+  const { created, payment: paymentFlag } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
   const [sheet, settings, money, panel, messages, earned, uploads, categories, driverPay, timing] =
@@ -126,6 +126,7 @@ export default async function JobSheetPage({
                 currency={money.currency}
                 timeZone={money.timeZone}
                 payment={payment}
+                choiceNotSaved={paymentFlag === "not_saved"}
                 actions={{
                   setPaymentChoice,
                   addInvoiceRow,

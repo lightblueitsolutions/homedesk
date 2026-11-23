@@ -489,6 +489,7 @@ a.money-submit {
 .money-collect__due-value {
   font-size: 1.75rem;
   font-weight: 700;
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -533,6 +534,7 @@ a.money-submit {
   background: var(--danger-soft);
   color: var(--danger);
   font-weight: 600;
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
 }
 .money-collect__left.is-done {

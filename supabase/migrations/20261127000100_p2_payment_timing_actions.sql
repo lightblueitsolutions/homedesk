@@ -5,7 +5,8 @@
 -- through the server-only money_action door with the person's live session and verified visitor
 -- address. Each checks who may do it; refusals carry a short key in HINT.
 --
---   set_payment_choice   Advance or Pay on delivery for one open order (DL-852).
+--   set_payment_choice   Advance or Pay on delivery for one open order, or for several orders
+--                        (job_ids) in one transaction (DL-852, review S1).
 --   complete_and_collect The last step in ONE save (DL-854 to DL-857): the invoice when it is not
 --                        there yet, the balance in one or more payment modes, then Completed. If any
 --                        part is refused, nothing is saved. Every part runs the existing reviewed
@@ -51,10 +52,26 @@ declare
   v_caller  record;
   v_job     public.jobs;
   v_advance boolean;
+  v_id      text;
+  v_n       integer := 0;
 begin
   select * into v_caller from app.jobs_caller();
   if jsonb_typeof(p_args -> 'is_advance') is distinct from 'boolean' then
     perform app.jobs_fail('value_invalid', 'Choose advance or pay on delivery.', '22023');
+  end if;
+  -- Several orders saved together at first entry (review S1): all of them in this one
+  -- transaction, so the choice is saved on every order or on none.
+  if p_args ? 'job_ids' then
+    if jsonb_typeof(p_args -> 'job_ids') is distinct from 'array'
+       or jsonb_array_length(p_args -> 'job_ids') not between 1 and 10 then
+      perform app.jobs_fail('value_invalid', 'Give between one and ten orders.', '22023');
+    end if;
+    for v_id in select jsonb_array_elements_text(p_args -> 'job_ids') loop
+      perform app.money_set_payment_choice(
+        jsonb_build_object('job_id', v_id, 'is_advance', p_args -> 'is_advance'));
+      v_n := v_n + 1;
+    end loop;
+    return jsonb_build_object('is_advance', (p_args ->> 'is_advance')::boolean, 'orders', v_n);
   end if;
   v_advance := (p_args ->> 'is_advance')::boolean;
   v_job := app.money_load_job(nullif(p_args ->> 'job_id', '')::uuid);
@@ -102,13 +119,22 @@ declare
   v_note     text := nullif(btrim(p_args ->> 'proof_note'), '');
   v_who      jsonb := '{}'::jsonb;
   v_out      jsonb;
+  v_expected numeric;
+  v_live     numeric;
 begin
   select * into v_caller from app.jobs_caller();
   v_job := app.money_load_job(nullif(p_args ->> 'job_id', '')::uuid);
 
-  -- A repeat of a save that already completed this job by this person returns the same answer.
+  -- A repeat of this same save (same key: its parts are already there, or it had no parts) by the
+  -- person who completed the job returns the same answer and writes nothing.
   if v_job.completed_at is not null then
-    if v_job.completed_by = v_caller.staff_id then
+    if v_job.completed_by = v_caller.staff_id
+       and (exists (select 1 from public.payments p
+                    where p.tenant_id = v_job.tenant_id and p.request_key = app.money_part_key(v_key, 'pay1'))
+            or exists (select 1 from public.invoice_rows r
+                       where r.tenant_id = v_job.tenant_id and r.request_key = app.money_part_key(v_key, 'invoice'))
+            or (coalesce(jsonb_array_length(case when jsonb_typeof(v_pays) = 'array' then v_pays end), 0) = 0
+                and v_number is null and v_amount is null)) then
       return jsonb_build_object('completed', true, 'repeated', true);
     end if;
     perform app.jobs_fail('job_ended', 'This job is closed.');
@@ -125,6 +151,25 @@ begin
   end if;
   if jsonb_typeof(v_pays) <> 'array' or jsonb_array_length(v_pays) > 6 then
     perform app.jobs_fail('value_invalid', 'Give at most six payment lines.', '22023');
+  end if;
+
+  -- A window opened earlier must not save over what others did since (review B1): the balance it
+  -- showed must still be the balance now, and it may add the invoice only while there is none.
+  begin
+    v_expected := (p_args ->> 'expected_balance')::numeric;
+  exception when others then
+    v_expected := null;
+  end;
+  if v_expected is null then
+    perform app.jobs_fail('value_invalid', 'Open the window again.', '22023');
+  end if;
+  select t.balance_due_amount into v_live from app.money_bill_totals(v_job.tenant_id, app.money_bill_id(v_job)) t;
+  if v_live is distinct from v_expected then
+    perform app.jobs_fail('due_changed', 'The amount to collect has changed. Open the window again.');
+  end if;
+  if (v_number is not null or v_amount is not null)
+     and not ('invoice_missing' = any (app.job_money_blockers(v_job.id))) then
+    perform app.jobs_fail('invoice_exists', 'The invoice is already entered. Open the window again.');
   end if;
 
   -- Who has the money: the same choice for every line (the person themself by default).
@@ -246,7 +291,12 @@ begin
     'is_advance_default', coalesce(v_default, false),
     'can_choose', app.money_may_choose_payment(v_job)
                   and v_job.completed_at is null and v_job.cancelled_at is null,
-    'can_collect', app.money_may_record(v_job),
+    -- With "only the assigned person" on and someone on the job, only that person collects (review N2).
+    'can_collect', app.money_may_record(v_job)
+                   and not (coalesce((select ts.is_completion_assigned_only from public.tenant_settings ts
+                                      where ts.tenant_id = v_job.tenant_id), false)
+                            and app.money_job_has_field_person(v_job)
+                            and not app.is_assigned_to_job(v_job.id)),
     'needs_invoice', 'invoice_missing' = any (app.job_money_blockers(v_job.id)),
     'balance_due', v_totals.balance_due_amount,
     'paid', v_totals.paid_amount);

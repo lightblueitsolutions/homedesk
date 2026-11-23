@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button, Dialog, Icon, Input } from "@/core/ui";
+import { Button, Dialog, Icon, Input, Select } from "@/core/ui";
 import { Field } from "@/modules/customers/components/Field";
 import { t } from "@/core/i18n";
 import {
@@ -28,6 +28,11 @@ export interface CompleteAndCollectInput {
     payLaterOverrideReason: string | null;
   }>;
   proofNote: string | null;
+  /** Who has the money: null means the person saving (review B2). */
+  collectedByStaffId: string | null;
+  collectedByDriverId: string | null;
+  /** The balance the window showed; the database refuses the save if it changed (review B1). */
+  expectedBalance: string;
   requestKey: string;
 }
 
@@ -76,6 +81,30 @@ export function CollectDialog({
   const [requestKey] = useState(newKey);
   const { busy, errors, run } = useAction();
 
+  // Who has the money (review B2), as on the final-payment form: the person saving, someone else
+  // on the job, or the external driver. It starts on whoever did the job, so a driver's cash goes
+  // to the driver's cash in hand and handover, not to the desk's day.
+  const collectors = useMemo(() => {
+    const list: Array<{ value: string; label: string }> = [];
+    const me = panel.collectors.find((c) => c.is_me);
+    list.push({ value: "me", label: me ? t("money.pay.me") : t("money.pay.meDesk") });
+    for (const c of panel.collectors)
+      if (!c.is_me) list.push({ value: `s:${c.staff_id}`, label: c.name });
+    if (panel.external_driver)
+      list.push({
+        value: `d:${panel.external_driver.id}`,
+        label: t("money.pay.driver", { name: panel.external_driver.name }),
+      });
+    return list;
+  }, [panel]);
+  const [collector, setCollector] = useState(() => {
+    if (panel.collectors.some((c) => c.is_me && c.on_job)) return "me";
+    const onJob = panel.collectors.find((c) => !c.is_me && c.on_job);
+    if (onJob) return `s:${onJob.staff_id}`;
+    if (panel.external_driver) return `d:${panel.external_driver.id}`;
+    return "me";
+  });
+
   const askInvoice = payment.needs_invoice;
   const check = collectCheck(balance, askInvoice ? invoiceAmount : null, lines);
   // A newly typed invoice changes what is due: keep a single line in step with it.
@@ -95,9 +124,12 @@ export function CollectDialog({
   };
   const update = (key: string, change: Partial<CollectLine>) =>
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...change } : l)));
+  // One line per mode (review N3): a mode used on one line is not offered on another.
+  const usedModes = new Set(lines.map((l) => l.modeId));
+  const freeMode = modes.find((m) => !usedModes.has(m.id))?.id ?? null;
   const addLine = () => {
-    const usedModes = new Set(lines.map((l) => l.modeId));
-    const nextMode = modes.find((m) => !usedModes.has(m.id))?.id ?? firstMode;
+    if (!freeMode) return;
+    const nextMode = freeMode;
     setLines((ls) => [
       ...ls,
       {
@@ -136,6 +168,9 @@ export function CollectDialog({
             l.modeId === payLaterMode && override.trim() ? override.trim() : null,
         })),
         proofNote: withNote ? note.trim() || null : null,
+        collectedByStaffId: lines.length && collector.startsWith("s:") ? collector.slice(2) : null,
+        collectedByDriverId: lines.length && collector.startsWith("d:") ? collector.slice(2) : null,
+        expectedBalance: String(payment.balance_due),
         requestKey,
       }),
     );
@@ -236,6 +271,7 @@ export function CollectDialog({
                         type="button"
                         role="radio"
                         aria-checked={l.modeId === m.id}
+                        disabled={l.modeId !== m.id && usedModes.has(m.id)}
                         className={`money-choice__option${l.modeId === m.id ? " is-on" : ""}`}
                         onClick={() => update(l.key, { modeId: m.id })}
                       >
@@ -260,7 +296,7 @@ export function CollectDialog({
                 </div>
               );
             })}
-            {lines.length < MAX_LINES && modes.length > 0 ? (
+            {lines.length < MAX_LINES && freeMode ? (
               <Button variant="secondary" icon={<Icon name="plus" size={16} />} onClick={addLine}>
                 {t("money.collect.addLine")}
               </Button>
@@ -275,6 +311,18 @@ export function CollectDialog({
                   ? t("money.collect.left", { amount: money(check.left) })
                   : t("money.collect.tooMuch", { amount: money(-check.left) })}
             </div>
+            {collectors.length > 1 ? (
+              <Field
+                label={t("money.collect.whoHasMoney")}
+                hint={t("money.collect.whoHasMoneyHint")}
+              >
+                <Select
+                  value={collector}
+                  onChange={(e) => setCollector(e.target.value)}
+                  options={collectors}
+                />
+              </Field>
+            ) : null}
           </fieldset>
         ) : null}
 
@@ -321,7 +369,8 @@ export function PaymentChoice({
   disabled,
   label,
 }: {
-  value: boolean;
+  /** null: nothing chosen yet (several workspaces with different defaults). */
+  value: boolean | null;
   onChange: (isAdvance: boolean) => void;
   disabled?: boolean;
   label?: string;

@@ -93,9 +93,11 @@ begin
   return v;
 end;
 $$;
+-- A save from a window opened just now: it carries the balance the window showed (review B1).
 create function pg_temp.collect(p_number text, p_key text, p_invoice jsonb, p_pays jsonb, p_extra jsonb default '{}') returns jsonb
 language sql as $$
-  select jsonb_build_object('job_id', pg_temp.job(p_number), 'request_key', p_key, 'payments', p_pays) || p_invoice || p_extra
+  select jsonb_build_object('job_id', pg_temp.job(p_number), 'request_key', p_key, 'payments', p_pays,
+                            'expected_balance', coalesce(pg_temp.due(p_number), 0)::text) || p_invoice || p_extra
 $$;
 
 -- ======================================================================== the door
@@ -287,6 +289,79 @@ update public.tenant_settings set is_completion_assigned_only = false where tena
 select is(pg_temp.m(:a_manager, 'complete_and_collect', pg_temp.collect('PD-990001', gen_random_uuid()::text, '{}',
   (select jsonb_agg(jsonb_build_object('payment_mode_id', pg_temp.mode('cash'), 'amount', '1')) from generate_series(1, 7)))),
   'value_invalid', 'at most six payment lines in one save');
+
+-- ======================================================================== review B1: a window opened earlier
+-- The desk enters the invoice and takes the whole advance while the delivery person's window,
+-- opened before (invoice missing, nothing due), is still on the phone.
+select pg_temp.new_job('PD-990010', :ws_pd);
+select is(pg_temp.m(:a_reception, 'complete_and_collect', pg_temp.collect('PD-990010', gen_random_uuid()::text,
+  '{"invoice_number": "INV-500", "invoice_amount": "500"}',
+  jsonb_build_array(jsonb_build_object('payment_mode_id', pg_temp.mode('cash'), 'amount', '500')),
+  '{"expected_balance": "x"}')), 'value_invalid', 'a save must say what balance its window showed');
+select is(pg_temp.m(:a_reception, 'add_invoice_row', jsonb_build_object('job_id', pg_temp.job('PD-990010'),
+  'invoice_number', 'INV-500', 'amount', '500', 'request_key', gen_random_uuid())), 'ok', 'the desk enters the invoice');
+select is(pg_temp.m(:a_reception, 'record_payment', jsonb_build_object('job_id', pg_temp.job('PD-990010'), 'kind', 'advance',
+  'payment_mode_id', pg_temp.mode('upi'), 'amount', '500', 'request_key', gen_random_uuid())), 'ok',
+  'and takes the whole amount as an advance');
+select is(pg_temp.m(:a_manager, 'complete_and_collect', pg_temp.collect('PD-990010', gen_random_uuid()::text,
+  '{"invoice_number": "INV-500", "invoice_amount": "500"}',
+  jsonb_build_array(jsonb_build_object('payment_mode_id', pg_temp.mode('cash'), 'amount', '500')),
+  '{"expected_balance": "500"}')), 'due_changed',
+  'the stale window (it showed 500 to collect) is refused: the amount due changed');
+select is(pg_temp.m(:a_manager, 'complete_and_collect', pg_temp.collect('PD-990010', gen_random_uuid()::text,
+  '{"invoice_number": "INV-500", "invoice_amount": "500"}', '[]')), 'invoice_exists',
+  'and even with the right balance it cannot add a second invoice');
+select is((select count(*) from public.invoice_rows where job_id = pg_temp.job('PD-990010')), 1::bigint, 'one invoice row');
+select is((select count(*) from public.payments where job_id = pg_temp.job('PD-990010')), 1::bigint, 'one payment: nothing twice');
+select is(pg_temp.m(:a_manager, 'complete_and_collect', pg_temp.collect('PD-990010', gen_random_uuid()::text, '{}', '[]')),
+  'ok', 'a fresh window simply completes it');
+
+-- ======================================================================== review B2: who has the money
+-- An external driver cannot sign in: the desk completes and the cash is the driver's, not the desk's.
+select pg_temp.new_job('PD-990011', :ws_pd, 'dispatched');
+update public.jobs set external_driver_id = (select id from public.external_drivers where tenant_id = :tenant_a
+                                              order by created_at limit 1),
+                       transport_option_id = (select id from public.transport_options where tenant_id = :tenant_a limit 1)
+where job_number = 'PD-990011';
+select is(pg_temp.m(:a_manager, 'complete_and_collect', pg_temp.collect('PD-990011', gen_random_uuid()::text,
+  '{"invoice_number": "INV-9911", "invoice_amount": "120"}',
+  jsonb_build_array(jsonb_build_object('payment_mode_id', pg_temp.mode('cash'), 'amount', '120')),
+  jsonb_build_object('collected_by_external_driver_id', (select external_driver_id from public.jobs where job_number = 'PD-990011')))),
+  'ok', 'the desk collects with "Who has the money: the external driver"');
+select is((select p.collected_by_external_driver_id = j.external_driver_id and not p.is_desk_collection
+           from public.payments p join public.jobs j on j.id = p.job_id where j.job_number = 'PD-990011'), true,
+  'the cash is booked to the driver (their handover), not to the desk');
+select is(pg_temp.m(:a_manager, 'complete_and_collect', pg_temp.collect('PD-990003', gen_random_uuid()::text, '{}', '[]',
+  jsonb_build_object('collected_by_external_driver_id', (select external_driver_id from public.jobs where job_number = 'PD-990011')))),
+  'job_ended', 'a closed job stays closed');
+
+-- ======================================================================== review N2
+select pg_temp.new_job('PD-990012', :ws_pd, 'dispatched');
+insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role)
+values (:tenant_a, pg_temp.job('PD-990012'), :a_field1, 'assigned');
+update public.tenant_settings set is_completion_assigned_only = true where tenant_id = :tenant_a;
+select is(pg_temp.info(:a_manager, 'PD-990012') ->> 'can_collect', 'false',
+  'with "only the assigned person" on, the desk is not offered the collect window');
+select is(pg_temp.info(:a_field1, 'PD-990012') ->> 'can_collect', 'true', 'the assigned person is');
+update public.tenant_settings set is_completion_assigned_only = false where tenant_id = :tenant_a;
+
+-- ======================================================================== review S1
+-- Several orders from one first entry: one call, saved on every order or on none.
+select pg_temp.new_job('LS-990013', :ws_ls);
+select pg_temp.new_job('LS-990014', :ws_ls);
+select is(pg_temp.m(:a_reception, 'set_payment_choice', jsonb_build_object('job_ids',
+  jsonb_build_array(pg_temp.job('LS-990013'), pg_temp.job('LS-990014')), 'is_advance', true)),
+  'ok', 'first entry saves the choice on both orders in one call');
+select is((select count(*) from public.job_payment_choices
+           where job_id in (pg_temp.job('LS-990013'), pg_temp.job('LS-990014')) and is_advance), 2::bigint,
+  'both orders are now Advance');
+select is(pg_temp.m(:a_reception, 'set_payment_choice', jsonb_build_object('job_ids',
+  jsonb_build_array(pg_temp.job('LS-990013'), pg_temp.job('LS-990001')), 'is_advance', false)),
+  'job_ended', 'one closed order refuses the whole save');
+select is((select count(*) from public.job_payment_choices where job_id = pg_temp.job('LS-990013')), 1::bigint,
+  'and the open order was not changed either');
+select is(pg_temp.m(:a_reception, 'set_payment_choice', jsonb_build_object('job_ids', '[]'::jsonb, 'is_advance', true)),
+  'value_invalid', 'an empty list is refused');
 
 select * from finish();
 rollback;

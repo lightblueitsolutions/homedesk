@@ -80,7 +80,8 @@
     "applyAll": "Set payment for all workspaces",
     "applyAllTitle": "How customers pay, for every workspace",
     "applyAllHint": "This sets the default for all workspaces at once. Orders already taken keep their own choice.",
-    "applyAllSave": "Apply to all workspaces"
+    "applyAllSave": "Apply to all workspaces",
+    "applyAllFailed": "Nothing was changed."
   },
   "stageTags": {
     "new": "First stage (New)",

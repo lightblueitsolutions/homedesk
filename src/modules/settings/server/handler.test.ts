@@ -152,6 +152,41 @@ describe("settings door", () => {
     ).toBe(200);
   });
 
+  it("sets every workspace's payment default in one statement (review S4)", async () => {
+    const calls: unknown[] = [];
+    const db = {
+      from: (t: string) => ({
+        update: (p: Record<string, unknown>) => ({
+          eq: (c: string, v: string) => ({
+            neq: (c2: string, v2: unknown) => (
+              calls.push([t, p, c, v, c2, v2]),
+              Promise.resolve({ error: null })
+            ),
+          }),
+        }),
+      }),
+    } as unknown as Db;
+    expect(
+      (await handleSettings(manager, db, { op: "payment_default_all", isAdvance: true })).status,
+    ).toBe(403);
+    expect(
+      (await handleSettings(owner, db, { op: "payment_default_all", isAdvance: "yes" })).status,
+    ).toBe(400);
+    expect(
+      (await handleSettings(owner, db, { op: "payment_default_all", isAdvance: true })).status,
+    ).toBe(200);
+    expect(calls).toEqual([
+      [
+        "workspaces",
+        { is_advance_payment_default: true },
+        "tenant_id",
+        "t-1",
+        "is_advance_payment_default",
+        true,
+      ],
+    ]);
+  });
+
   it("turns database refusals into plain answers", async () => {
     const forbid = fakeDb({ error: { code: "42501", message: "permission denied" } }).db;
     expect(

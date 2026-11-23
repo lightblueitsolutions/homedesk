@@ -83,10 +83,8 @@ export function WorkspacesScreen() {
   const applyToAll = async () => {
     setAllBusy(true);
     try {
-      for (const w of rows) {
-        if (w.is_advance_payment_default !== allAdvance)
-          await repo.update("workspaces", w.id, { is_advance_payment_default: allAdvance });
-      }
+      // One save for all workspaces (review S4); on a refusal nothing changed and the dialog stays.
+      await repo.setPaymentDefaultAll(allAdvance);
       setProblem(null);
       setAllOpen(false);
     } catch (e) {
@@ -296,6 +294,11 @@ export function WorkspacesScreen() {
         <div className="settings-form">
           <PaymentChoice value={allAdvance} onChange={setAllAdvance} />
           <p className="settings-note">{t("settings.workspaces.applyAllHint")}</p>
+          {problem ? (
+            <p role="alert" className="settings-error">
+              {t("settings.workspaces.applyAllFailed")} {problem}
+            </p>
+          ) : null}
         </div>
       </Dialog>
       <Dialog

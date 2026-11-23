@@ -1432,6 +1432,34 @@ Decision: No: the first entry is saved by the jobs module's reviewed function, t
 Decided by: Builder
 Tier: C · Affects: first entry, money · Supersedes: none
 
+## DL-861 · 23 Nov 2026
+
+Question: What happens when a "Collect payment and complete" window was opened before someone else entered the invoice or took money on the same order (review B1 of PR 51)?
+Decision: The window sends the balance it showed. The database refuses the save with "The amount to collect has changed" when the live balance differs, and refuses the invoice part with "Someone has already entered the invoice" when the order already has one. Nothing is saved in either case; the person opens the window again and sees the right amount.
+Decided by: Builder (from the independent review)
+Tier: C · Affects: money, completion · Supersedes: none
+
+## DL-862 · 23 Nov 2026
+
+Question: Who is the money booked to when the last step is saved by someone other than the person who took it (review B2 of PR 51)?
+Decision: The window has "Who has the money", with the same choices as the final-payment form: me, someone else on the job, or the external driver. It starts on whoever did the job (me when I am on it, else the person on the job, else the external driver, else me at the desk), so a driver's cash goes to the driver's cash in hand and handover, not to the desk's day.
+Decided by: Builder (from the independent review)
+Tier: C · Affects: money, cash handover · Supersedes: none
+
+## DL-863 · 23 Nov 2026
+
+Question: How is the first entry's payment choice kept from being lost, and what does the form show when the chosen workspaces have different defaults (review S1 and S2 of PR 51)?
+Decision: The choice is saved on all the new orders in one call and one transaction, so it is saved on all or on none. If it is refused, the job sheet says so and the person chooses again there. When the chosen workspaces disagree and the person has not chosen, neither button is selected and the form says each order follows its workspace. The first entry itself stays a separate save, as DL-860 decided.
+Decided by: Builder (from the independent review)
+Tier: C · Affects: first entry, money · Supersedes: DL-860 in part (the silent fallback)
+
+## DL-864 · 23 Nov 2026
+
+Question: Smaller fixes from the independent review of PR 51 (S4, N1 to N3, N5).
+Decision: "Set payment for all workspaces" is one database statement (all workspaces change or none; the dialog stays open on a refusal). The collect window is offered to the desk only when "only the assigned person" allows it. Each payment mode can be used on one line only. The new figures use the figures font token. A repeat answer is given only to a true repeat of the same completed save.
+Decided by: Builder (from the independent review)
+Tier: B · Affects: settings, money screens · Supersedes: none
+
 ## DL-500 · 23 Nov 2026
 
 Question: Where are branch hours and holidays changed, by whom, and how?

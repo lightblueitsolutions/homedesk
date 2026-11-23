@@ -169,7 +169,12 @@ function EntryForm({
 
   const chosenWs = offered.filter((w) => chosen.includes(w.id));
   // How the customer pays: the person's choice, else the chosen workspaces' default (DL-850).
-  const isAdvance = advance ?? (chosenWs.length > 0 && chosenWs.every((w) => w.isAdvanceDefault));
+  // Untouched, each order follows its own workspace. When the chosen workspaces disagree, show no
+  // choice and say so, rather than a value that is not what will be saved (review S2).
+  const defaults = new Set(chosenWs.map((w) => Boolean(w.isAdvanceDefault)));
+  const mixedDefaults = advance === null && defaults.size > 1;
+  const isAdvance: boolean | null =
+    advance ?? (mixedDefaults ? null : chosenWs.some((w) => w.isAdvanceDefault));
   const needsAddress = chosenWs.some((w) => w.type === "product_delivery") || atHome;
   const hasService = chosenWs.some((w) => w.type === "service");
   const usingNewAddress = !addressId;
@@ -241,13 +246,20 @@ function EntryForm({
     setDuplicates(null);
     // A changed choice is saved on the orders; the database skips any order already paid that
     // way, so a workspace default is never copied needlessly (DL-852).
+    // It is one save for all the orders; if it is refused, the job sheet says so (review S1).
+    let choiceSaved = true;
     if (advance !== null && setPaymentChoices && r.data.jobs.length) {
-      await setPaymentChoices({ jobIds: r.data.jobs.map((j) => j.id), isAdvance: advance }).catch(
-        () => null,
-      );
+      const saved = await setPaymentChoices({
+        jobIds: r.data.jobs.map((j) => j.id),
+        isAdvance: advance,
+      }).catch(() => null);
+      choiceSaved = Boolean(saved?.ok);
     }
     const first = r.data.jobs[0];
-    if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
+    if (first)
+      router.push(
+        `/jobs/${first.id}?created=${r.data.jobs.length}${choiceSaved ? "" : "&payment=not_saved"}`,
+      );
   };
 
   const save = () => {
@@ -375,6 +387,7 @@ function EntryForm({
           {setPaymentChoices && chosenWs.length ? (
             <div className="jobs-entry__payment">
               <PaymentChoice value={isAdvance} onChange={setAdvance} />
+              {mixedDefaults ? <p className="money-muted">{t("money.timing.mixed")}</p> : null}
             </div>
           ) : null}
         </section>

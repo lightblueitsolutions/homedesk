@@ -442,6 +442,42 @@ try {
     "the approved line keeps its amount and the tip reaches the driver as a correction",
     t10,
   );
+
+  // Delivery payment modes (review S3 of PR 51). "Collect payment and complete" locks the job row
+  // first, so two saves of one job run one after the other and the money is taken once.
+  const paid = (job) =>
+    one(
+      `select count(*) || ' ' || coalesce(sum(amount), 0) from public.payments
+       where job_id = '${job}' and kind = 'final';`,
+    );
+  const collectSql = (sessionId, job, requestKey) =>
+    moneyDoor(sessionId, "complete_and_collect", {
+      job_id: job,
+      expected_balance: "500",
+      payments: [{ payment_mode_id: cashMode, amount: "500" }],
+      request_key: requestKey,
+    });
+
+  // Race 11: the manager and the cashier both collect 500 and complete the same job.
+  const tj1 = await jobId("PT-970001");
+  const r11 = await hold(collectSql(manager, tj1, key()), collectSql(cashier, tj1, key()));
+  check(r11.blocked, "a second collect-and-complete of the same job waits for the first");
+  check(
+    /job_ended|due_changed/.test(r11.bErr?.message ?? ""),
+    "and is then refused, because the job is completed",
+    r11.bErr?.message ?? "the second save was accepted",
+  );
+  const p11 = await paid(tj1);
+  check(p11 === "1 500.00", "the job has one final payment of 500, never two", p11);
+
+  // Race 12: the same save sent twice with one key (a double tap) returns the first result.
+  const tj2 = await jobId("PT-970002");
+  const k12 = key();
+  const r12 = await hold(collectSql(manager, tj2, k12), collectSql(manager, tj2, k12));
+  check(r12.blocked, "a repeated save waits for the first one");
+  check(!r12.bErr, "and is then answered as a repeat, not refused", r12.bErr?.message ?? "");
+  const p12 = await paid(tj2);
+  check(p12 === "1 500.00", "the job has one final payment of 500, never two", p12);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

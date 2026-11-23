@@ -50,6 +50,8 @@ const panel = {
   ],
   pay_later: null,
   me: { staff_id: "s", on_job: true },
+  collectors: [],
+  external_driver: null,
 } as unknown as JobPanel;
 const payment: JobPayment = {
   job_id: panel.job_id,
@@ -91,6 +93,71 @@ describe("CollectDialog", () => {
       ["m-cash", "200"],
       ["m-upi", "300"],
     ]);
+    // The balance the window showed goes with the save, so a stale window is refused (review B1).
+    expect(sent.expectedBalance).toBe("0");
+    // One line per mode (review N3): both modes are used, so no third line is offered.
+    expect(screen.queryByRole("button", { name: /split into another mode/i })).toBeNull();
+    const secondLine = screen.getByRole("radiogroup", { name: /of payment 2/i });
+    expect(
+      (secondLine.querySelector('[role="radio"][aria-checked="false"]') as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+  it("books a desk save for an external driver's job to the driver (review B2)", async () => {
+    const action = vi.fn().mockResolvedValue({ ok: true, data: { completed: true } });
+    render(
+      <CollectDialog
+        open
+        onClose={() => {}}
+        panel={
+          {
+            ...panel,
+            collectors: [{ staff_id: "s-desk", name: "Desk", is_me: true, on_job: false }],
+            external_driver: { id: "d-1", name: "Ravi" },
+          } as unknown as JobPanel
+        }
+        payment={{ ...payment, needs_invoice: false, balance_due: "400.00" }}
+        currency="INR"
+        action={action}
+      />,
+    );
+    const who = screen.getByLabelText(/who has the money/i) as HTMLSelectElement;
+    expect(who.value).toBe("d:d-1");
+    fireEvent.click(screen.getByRole("button", { name: /collect .*400.* and complete/i }));
+    await vi.waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    const sent = action.mock.calls[0]![0];
+    expect(sent.collectedByDriverId).toBe("d-1");
+    expect(sent.collectedByStaffId).toBeNull();
+    expect(sent.expectedBalance).toBe("400.00");
+  });
+  it("starts on the person on the job, and the desk can take it as its own", async () => {
+    const action = vi.fn().mockResolvedValue({ ok: true, data: { completed: true } });
+    render(
+      <CollectDialog
+        open
+        onClose={() => {}}
+        panel={
+          {
+            ...panel,
+            collectors: [
+              { staff_id: "s-desk", name: "Desk", is_me: true, on_job: false },
+              { staff_id: "s-drv", name: "Anu", is_me: false, on_job: true },
+            ],
+          } as unknown as JobPanel
+        }
+        payment={{ ...payment, needs_invoice: false, balance_due: 250 }}
+        currency="INR"
+        action={action}
+      />,
+    );
+    const who = screen.getByLabelText(/who has the money/i) as HTMLSelectElement;
+    expect(who.value).toBe("s:s-drv");
+    fireEvent.change(who, { target: { value: "me" } });
+    fireEvent.click(screen.getByRole("button", { name: /collect .*250.* and complete/i }));
+    await vi.waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+    const sent = action.mock.calls[0]![0];
+    expect(sent.collectedByStaffId).toBeNull();
+    expect(sent.collectedByDriverId).toBeNull();
   });
   it("keeps the save button off until the amount is covered", () => {
     render(
@@ -122,5 +189,11 @@ describe("PaymentChoice", () => {
     expect(radios[0]!.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(radios[1]!);
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+  it("shows neither as chosen when workspaces disagree (review S2)", () => {
+    render(<PaymentChoice value={null} onChange={vi.fn()} />);
+    expect(
+      screen.getAllByRole("radio").every((r) => r.getAttribute("aria-checked") === "false"),
+    ).toBe(true);
   });
 });
