@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { getAccess } from "@/core/auth/access";
 import { readRequest, reply, isUuid } from "@/core/auth/route";
 import { userClient } from "@/core/auth/supabase";
+import { releaseDueAnnouncements } from "@/modules/announcements/server/release";
 import { deliverDuePushes } from "@/modules/messaging/server/push";
 import { withLeadSounds } from "@/modules/messaging/server/data";
 import { ALERT_EVENTS } from "@/modules/messaging/model";
@@ -25,6 +26,8 @@ export async function GET() {
   if (list.error) return reply({ error: "unavailable" }, 503);
   const tenantId = me.tenantId;
   after(async () => {
+    // A scheduled announcement gets its bell notices when its start time has come.
+    await releaseDueAnnouncements(tenantId);
     await deliverDuePushes(tenantId);
   });
   // Pending lead notices carry their workspace's sound (DL-175); record ids stay on the server.
