@@ -13,12 +13,13 @@
     "routeHint": "Directions from where you are through your jobs, in this order.",
     "emptyUpcoming": "No jobs for you right now. New jobs appear here when they are given to you.",
     "emptyCompleted": "Nothing completed today yet.",
-    "cashSoon": "Cash you collect and hand over will show here once payments are switched on.",
     "requested": "Requested {day}",
     "completedAt": "Completed {time}",
     "open": "Open job {number}",
     "sinceEntry": "Since entry",
-    "sinceStage": "In this stage"
+    "sinceStage": "In this stage",
+    "cashHelp": "See the cash you hold and the jobs it came from, and hand it over at the desk with a code.",
+    "cashOpen": "Open cash in hand"
   },
   "job": {
     "title": "Job {number}",

@@ -9,6 +9,10 @@ import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
 import { loadPanel } from "@/modules/messaging/server/data";
 import { MessagesPanel } from "@/modules/messaging/components/MessagesPanel";
 import { openGoogleReview, openTemplate, sendRatingLink } from "@/modules/messaging/server/actions";
+import { PaymentPanel } from "@/modules/money/components/PaymentPanel";
+import { loadMoneySettings } from "@/modules/money/server/data";
+import type { JobPanel } from "@/modules/money/model";
+import "@/modules/money/components/money.css";
 import {
   cancelJob,
   confirmLead,
@@ -20,6 +24,16 @@ import {
   setJobMobile,
   uploadJobFile,
 } from "../actions";
+import {
+  addInvoiceRow,
+  correctInvoiceRow,
+  correctPayment,
+  markNoInvoice,
+  overrideDriverLimit,
+  recordPayment,
+  setDeliveryFee,
+  setInvoiceNumber,
+} from "../../money/actions";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -38,12 +52,15 @@ export default async function JobSheetPage({
   const { created } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, messages] = await Promise.all([
+  const [sheet, settings, money, panel, messages] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
+    loadMoneySettings(db, me.tenantId),
+    db.rpc("money_job_panel", { p_job_id: id }),
     loadPanel(db, id),
   ]);
   if (!sheet) notFound();
+  const bill = (panel.data as JobPanel | null) ?? null;
   return (
     <div className="app-stack">
       <JobSheetScreen
@@ -58,6 +75,25 @@ export default async function JobSheetPage({
           verify: can(me, "jobs.approve_verification"),
           dispatch: can(me, "jobs.dispatch"),
         }}
+        money={
+          bill ? (
+            <PaymentPanel
+              panel={bill}
+              currency={money.currency}
+              timeZone={money.timeZone}
+              actions={{
+                addInvoiceRow,
+                correctInvoiceRow,
+                setInvoiceNumber,
+                markNoInvoice,
+                setDeliveryFee,
+                recordPayment,
+                correctPayment,
+                overrideDriverLimit,
+              }}
+            />
+          ) : null
+        }
         actions={{
           confirm: confirmLead,
           move: moveStage,

@@ -165,7 +165,8 @@ select isnt((select first_used_at from public.payment_modes where id = 'd1f00000
             'recording a payment marks its mode as used');
 select is((select first_used_at from public.payment_modes where id = 'd1f00000-0000-4000-8000-000000000002'), null,
           'other modes stay unused');
-select ok((select count(*) from public.payment_modes where tenant_id = :tenant_a and base_key = 'cash' and first_used_at is null) = 1,
+-- (Card: the money fixtures record payments in Cash and UPI.)
+select ok((select count(*) from public.payment_modes where tenant_id = :tenant_a and base_key = 'card' and first_used_at is null) = 1,
           'a mode is not marked used until a payment uses it');
 
 select pg_temp.login_as(:a_owner);

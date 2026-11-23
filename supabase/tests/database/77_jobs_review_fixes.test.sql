@@ -213,6 +213,7 @@ select is(pg_temp.door(:a_manager, 'move_job_stage', pg_temp.move(pg_temp.job_of
   'moved to Dispatched');
 select is(pg_temp.door(:a_field1, 'move_job_stage', pg_temp.move(pg_temp.job_of(:ws_ls, '9811100311'), 'completed')),
   'not_found', 'field staff who are not on it still cannot complete it');
+select pg_temp.money_settle(:a_manager, pg_temp.job_of(:ws_ls, '9811100311'));
 select is(pg_temp.door(:a_owner, 'move_job_stage', pg_temp.move(pg_temp.job_of(:ws_ls, '9811100311'), 'completed')), 'ok',
   'with nobody assigned, the Owner completes it (DL-075)');
 
@@ -221,6 +222,7 @@ select is(pg_temp.door(:a_manager, 'set_job_dispatch', jsonb_build_object('job_i
   'dispatch', jsonb_build_object('transport_option_id',
      (select id from public.transport_options where tenant_id = :tenant_a and is_external), 'external_driver_id', :ext_driver))),
   'ok', 'dispatched with an external driver');
+select pg_temp.money_settle(:a_manager, pg_temp.job_of(:ws_ls, '9811100312'));
 select is(pg_temp.door(:a_manager, 'move_job_stage', pg_temp.move(pg_temp.job_of(:ws_ls, '9811100312'), 'completed')), 'ok',
   'and the branch manager can too');
 
@@ -229,12 +231,15 @@ select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls,
   '{"is_at_customer_home": false, "new_address": null}')), 'ok', 'a service at the branch');
 select is(pg_temp.door(:a_verifier, 'move_job_stage', pg_temp.move(pg_temp.job_of(:ws_ls, '9811100313'), 'completed')),
   'not_allowed', 'someone without the full Move stage right still cannot complete it');
+select pg_temp.money_settle(:a_manager, pg_temp.job_of(:ws_ls, '9811100313'));
 select is(pg_temp.door(:a_owner, 'move_job_stage', pg_temp.move(pg_temp.job_of(:ws_ls, '9811100313'), 'completed')), 'ok',
   'the Owner completes a branch service that was never dispatched');
 
 -- When someone IS assigned, the switch still means only that person.
 select is(pg_temp.door(:a_owner, 'move_job_stage', pg_temp.move((select id from public.jobs where job_number = 'LS-000001'), 'completed')),
   'assigned_only', 'with a field person assigned, the Owner still cannot complete it');
+-- With the switch on, the assigned person also takes the final payment (money module).
+select pg_temp.money_settle(:a_field2, (select id from public.jobs where job_number = 'LS-000001'));
 select is(pg_temp.door(:a_field2, 'move_job_stage', pg_temp.move((select id from public.jobs where job_number = 'LS-000001'), 'completed')),
   'ok', 'the assigned field person can');
 update public.tenant_settings set is_completion_assigned_only = false where tenant_id = :tenant_a;
@@ -275,6 +280,7 @@ select is(pg_temp.door(:a_manager, 'set_job_dispatch', jsonb_build_object('job_i
   'dispatch', jsonb_build_object('assigned_staff_id', :a_field2, 'transport_option_id',
      (select id from public.transport_options where tenant_id = :tenant_a and not is_external and not needs_driver
       order by sort_order limit 1)))), 'ok', 'assigned to the field person');
+select pg_temp.money_settle(:a_manager, pg_temp.job_of(:ws_ls, '9811100341'));
 select is(pg_temp.door(:a_field2, 'move_job_stage', pg_temp.move(pg_temp.job_of(:ws_ls, '9811100341'), 'completed')), 'ok',
   'completed by the assigned field person');
 

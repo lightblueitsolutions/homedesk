@@ -266,7 +266,10 @@
     "verification_not_approved": "Approve the verification first.",
     "verification_required": "This job must pass Verification first.",
     "workspace_invalid": "This branch does not offer that workspace.",
-    "workspace_required": "Switch on at least one workspace."
+    "workspace_required": "Switch on at least one workspace.",
+    "invoice_missing": "Add the invoice rows, or mark the job as having no invoice.",
+    "balance_due": "Collect the balance due before completing.",
+    "driver_cash_limit": "This external driver holds more cash than the company limit. A branch manager can allow it with a reason."
   },
   "duplicate": {
     "title": "Possible duplicate",
