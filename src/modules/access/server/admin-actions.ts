@@ -1,0 +1,237 @@
+"use server";
+
+import { headers } from "next/headers";
+import { getAccess } from "@/core/auth/access";
+import { visitorIp } from "@/core/auth/request";
+import { isUuid } from "@/core/auth/route";
+import { currentSessionId } from "@/core/auth/sign-in";
+import { serverKeyClient } from "@/core/auth/supabase";
+import { adminErrorKeys, permissionScopes, type AdminResult } from "../admin-model";
+
+// Server actions for the company admin screens. Same design as the login module's account actions
+// and the jobs, money and earnings doors: each checks who is signed in and the shape of what the
+// screen sent, then the change goes through ONE server-only database call (admin_action) that acts
+// as the person's live session and records the visitor address verified from the hosting
+// platform's own headers (never cf-connecting-ip). The database checks every permission and rule
+// again (who may manage whom, no role beyond what the person may give, the last Owner); its
+// refusals come back as language keys.
+
+const invalid = <T>(): AdminResult<T> => ({ ok: false, errors: ["value_invalid"] });
+
+async function call<T>(action: string, args: Record<string, unknown>): Promise<AdminResult<T>> {
+  const me = await getAccess();
+  if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
+  const sessionId = await currentSessionId();
+  if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
+  const { data, error } = await serverKeyClient().rpc("admin_action", {
+    p_session_id: sessionId,
+    p_ip: visitorIp(await headers()),
+    p_action: action,
+    p_args: args,
+  });
+  if (error) return { ok: false, errors: adminErrorKeys(error) };
+  return { ok: true, data: (data as { data: T }).data };
+}
+
+const rec = (v: unknown): Record<string, unknown> | null =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+const text = (v: unknown, max: number): string | null =>
+  typeof v === "string" && v.length <= max ? v : v === null || v === undefined ? "" : null;
+const ids = (v: unknown, max = 200): string[] | null =>
+  Array.isArray(v) && v.length <= max && v.every(isUuid) ? (v as string[]) : null;
+const optionalId = (v: unknown): string | null | undefined =>
+  v === null || v === undefined || v === "" ? null : isUuid(v) ? v : undefined;
+
+export interface StaffInput {
+  staffId?: string | null;
+  fullName: string;
+  username: string;
+  mobile: string;
+  email: string;
+  roleId: string;
+  branchIds: string[];
+  joinedOn: string;
+  isIncentiveApprovalNeeded: boolean;
+  incentiveApproverStaffId: string | null;
+}
+
+export async function saveStaff(input: unknown): Promise<AdminResult<{ staff_id: string }>> {
+  const a = rec(input);
+  if (!a) return invalid();
+  const staffId = optionalId(a.staffId);
+  const approver = optionalId(a.incentiveApproverStaffId);
+  const branchIds = ids(a.branchIds);
+  const fields = {
+    full_name: text(a.fullName, 120),
+    username: text(a.username, 30),
+    mobile: text(a.mobile, 20),
+    email: text(a.email, 254),
+    joined_on: text(a.joinedOn, 10),
+  };
+  if (
+    staffId === undefined ||
+    approver === undefined ||
+    !branchIds ||
+    !isUuid(a.roleId) ||
+    Object.values(fields).some((v) => v === null) ||
+    (fields.joined_on && !/^\d{4}-\d{2}-\d{2}$/.test(fields.joined_on))
+  ) {
+    return invalid();
+  }
+  return call("save_staff", {
+    ...(staffId ? { staff_id: staffId } : {}),
+    ...fields,
+    role_id: a.roleId,
+    branch_ids: branchIds,
+    is_incentive_approval_needed: a.isIncentiveApprovalNeeded !== false,
+    incentive_approver_staff_id: approver,
+  });
+}
+
+export async function copyRole(input: unknown): Promise<AdminResult<{ role_id: string }>> {
+  const a = rec(input);
+  const name = text(a?.name, 60);
+  if (!a || !isUuid(a.sourceRoleId) || !name) return invalid();
+  return call("copy_role", { source_role_id: a.sourceRoleId, name });
+}
+
+export interface RoleInput {
+  roleId: string;
+  name: string;
+  isDriver: boolean;
+  isActive: boolean;
+  permissions: Record<string, string>;
+}
+
+export async function saveRole(input: unknown): Promise<AdminResult<{ role_id: string }>> {
+  const a = rec(input);
+  const perms = rec(a?.permissions);
+  const name = text(a?.name, 60);
+  if (!a || !isUuid(a.roleId) || !perms || !name || Object.keys(perms).length > 200) {
+    return invalid();
+  }
+  for (const [k, v] of Object.entries(perms)) {
+    if (!/^[a-z_]+\.[a-z_]+$/.test(k) || !permissionScopes(k).includes(v as never)) {
+      return { ok: false, errors: ["permission_invalid"] };
+    }
+  }
+  return call("save_role", {
+    role_id: a.roleId,
+    name,
+    is_driver: a.isDriver === true,
+    is_active: a.isActive !== false,
+    permissions: perms,
+  });
+}
+
+export interface BranchInput {
+  branchId?: string | null;
+  name: string;
+  tradeName: string;
+  typeLabel: string;
+  parentBranchId: string | null;
+  address: string;
+  mapLink: string;
+  pinCode: string;
+  phone: string;
+  googleReviewLink: string;
+  isActive: boolean;
+  workspaceIds: string[];
+  managerIds: string[];
+  comparisonManagerIds: string[];
+  inChargeStaffId: string | null;
+  inChargeCan: string[];
+}
+
+const IN_CHARGE_CAN = ["cancel_approver", "completed_editor", "cash_receiver", "day_closer"];
+
+export async function saveBranch(input: unknown): Promise<AdminResult<{ branch_id: string }>> {
+  const a = rec(input);
+  if (!a) return invalid();
+  const branchId = optionalId(a.branchId);
+  const parent = optionalId(a.parentBranchId);
+  const inCharge = optionalId(a.inChargeStaffId);
+  const ws = ids(a.workspaceIds ?? []);
+  const mgrs = ids(a.managerIds ?? []);
+  const cmp = ids(a.comparisonManagerIds ?? []);
+  const can = Array.isArray(a.inChargeCan) ? a.inChargeCan : [];
+  const fields = {
+    name: text(a.name, 80),
+    trade_name: text(a.tradeName, 120),
+    type_label: text(a.typeLabel, 40),
+    address: text(a.address, 500),
+    map_link: text(a.mapLink, 500),
+    pin_code: text(a.pinCode, 10),
+    phone: text(a.phone, 20),
+    google_review_link: text(a.googleReviewLink, 500),
+  };
+  if (
+    branchId === undefined ||
+    parent === undefined ||
+    inCharge === undefined ||
+    !ws ||
+    !mgrs ||
+    !cmp ||
+    !can.every((c) => IN_CHARGE_CAN.includes(c as string)) ||
+    Object.values(fields).some((v) => v === null)
+  ) {
+    return invalid();
+  }
+  return call("save_branch", {
+    ...(branchId ? { branch_id: branchId } : {}),
+    ...fields,
+    parent_branch_id: parent,
+    is_active: a.isActive !== false,
+    workspace_ids: ws,
+    manager_ids: mgrs,
+    comparison_manager_ids: cmp,
+    in_charge_staff_id: inCharge,
+    in_charge_can: can,
+  });
+}
+
+export interface CompanySettingsInput {
+  displayName: string;
+  customerLabelSingular: string;
+  customerLabelPlural: string;
+  frontDeskLabel: string;
+  signInMethod: "password" | "password_email_otp" | "email_otp";
+  isOwnPasswordChangeAllowed: boolean;
+  idleSignOutMinutes: number;
+  isFrontDeskHubTenantWide: boolean;
+  isContactSharingOn: boolean;
+  cashOverdueAfterHours: number;
+  externalDriverCashLimitAmount: string;
+  cancellationControl: "any_staff_with_reason" | "needs_approval";
+}
+
+export async function saveCompanySettings(input: unknown): Promise<AdminResult<{ ok: true }>> {
+  const a = rec(input);
+  if (!a) return invalid();
+  const strings = {
+    display_name: text(a.displayName, 120),
+    customer_label_singular: text(a.customerLabelSingular, 40),
+    customer_label_plural: text(a.customerLabelPlural, 40),
+    front_desk_label: text(a.frontDeskLabel, 40),
+    sign_in_method: text(a.signInMethod, 30),
+    cancellation_control: text(a.cancellationControl, 30),
+  };
+  const limit = typeof a.externalDriverCashLimitAmount === "string" ? a.externalDriverCashLimitAmount.replace(/,/g, "").trim() : "";
+  if (
+    Object.values(strings).some((v) => v === null) ||
+    !Number.isInteger(a.idleSignOutMinutes) ||
+    !Number.isInteger(a.cashOverdueAfterHours) ||
+    !/^\d{1,7}(\.\d{1,2})?$/.test(limit)
+  ) {
+    return invalid();
+  }
+  return call("save_company_settings", {
+    ...strings,
+    is_own_password_change_allowed: a.isOwnPasswordChangeAllowed === true,
+    idle_sign_out_minutes: a.idleSignOutMinutes,
+    is_front_desk_hub_tenant_wide: a.isFrontDeskHubTenantWide === true,
+    is_contact_sharing_on: a.isContactSharingOn !== false,
+    cash_overdue_after_hours: a.cashOverdueAfterHours,
+    external_driver_cash_limit_amount: limit,
+  });
+}
