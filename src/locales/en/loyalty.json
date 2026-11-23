@@ -126,6 +126,8 @@
     "points_code_not_found": "Send the customer a code first.",
     "points_need_manager": "SMS cannot be sent now. Ask a manager to use the points.",
     "points_use_redeem": "Points are used with the customer's code, from Loyalty points on the job.",
+    "points_advance_cancelled_only": "An advance becomes points only when the job is cancelled.",
+    "points_refund_first": "Part of this bill was paid with points. The points go back to the customer first; points are never refunded as money.",
     "points_final_only": "Points are used only for the final payment.",
     "points_entry_missing": "The points could not be saved. Refresh the page and try again.",
     "sms_no_credits": "SMS credits are finished. A manager can use the points without a code.",

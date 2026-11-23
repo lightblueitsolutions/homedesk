@@ -1932,7 +1932,7 @@ Tier: C · Affects: payment modes · Supersedes: none
 ## DL-930 · 23 Nov 2026
 
 Question: How are points given back from a points payment?
-Decision: A minus correction on the points line and a new 'refund' batch for the same points, expiring with the latest batch they were taken from (never if any of them never expired). Needs Make money corrections; not more than is left of the line.
+Decision: A minus correction on the points line and a new 'refund' batch for the same points, expiring with the latest batch they were taken from (never if any of them never expired). Needs Make money corrections; not more than is left of the line. If that date has already passed, the given-back points expire the next night (review N4 of PR 65).
 Decided by: Builder
 Tier: C · Affects: points, money · Supersedes: none
 
@@ -2005,6 +2005,55 @@ Question: What are advance points?
 Decision: On a cancelled job with money paid above its bill (its advance), staff who record payments can give that money back as points instead of cash, with a reason. They never expire. The bill shows a refund in Loyalty Points.
 Decided by: Builder (assumption 03-3)
 Tier: C · Affects: points, money · Supersedes: none
+
+## DL-1030 · 23 Nov 2026
+
+Question: What stops a doubled "Use points" (a double tap or a network retry) from taking points twice (review B1 of PR 65)?
+Decision: Every points action takes the customer's points lock first and checks for a repeat after it, so a second copy of the same request waits for the first and is answered with its result. A request the money door answers as a repeat takes nothing. And when a change is saved, every point entry that names a payment line is checked again: a points line must move exactly its own amount, so no code path can take points twice for one line. Two-at-once checks 16 and 17 prove both.
+Decided by: Builder (independent review of PR 65)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-1031 · 23 Nov 2026
+
+Question: Can points paid on a bill come back as cash, or as never-expiring points (review B2 of PR 65)?
+Decision: No. When an invoice correction or a lower delivery fee leaves a bill paid above its total, the points paid on it go back to the customer first, newest line first, as when a job is cancelled. A refund of a bill still partly paid with points (in cash, any mode, or as advance points) is refused for anything more than what was paid above the bill in money. So the customer who paid 400 in cash and 300 in points on a bill later cut by 400 gets the 300 points back first, then 100 can be refunded in cash.
+Decided by: Builder (independent review of PR 65; section 4.2 makes points a payment mode, never a cash balance)
+Tier: C · Affects: points, money refunds · Supersedes: none
+
+## DL-1032 · 23 Nov 2026
+
+Question: Does a points debt expire (review B3 of PR 65)?
+Decision: No. A batch reversed after it was spent stays below zero, and counts against what the customer can spend for as long as it is below zero, whatever its own expiry date. What can be spent and the balance shown in red always agree when the balance is below zero.
+Decided by: Builder (section 4.2 Reversal)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-1033 · 23 Nov 2026
+
+Question: How many points does a Pay Later write-off take back (review S2 of PR 65)?
+Decision: At the rate each batch was earned, not today's percentage: a batch that earned E points on a bill charged C to Pay Later loses E × written-off money / C. The written-off money is matched to the customer's Pay Later bills newest first, each up to what of it was not already written off. Supersedes the "times the company's earn percentage" part of DL-933.
+Decided by: Builder (independent review of PR 65)
+Tier: C · Affects: points, Pay Later · Supersedes: DL-933 (rate only)
+
+## DL-1034 · 23 Nov 2026
+
+Question: When can an advance become points (review S1 of PR 65)?
+Decision: Only on a cancelled job, and only the part paid in money: points paid on the bill go back as points first (DL-1031), never as new never-expiring points. The other refund rules (who records payments, reason, not more than was paid above the bill) are unchanged.
+Decided by: Builder (TC-P3M2-04 as written; assumption 03-3)
+Tier: C · Affects: points, money · Supersedes: DL-940 (narrows it)
+
+## DL-1035 · 23 Nov 2026
+
+Question: Do earned points follow an invoice correction made after Completed (review S4 of PR 65)?
+Decision: No. Points are earned once, at Completed, on the sale recorded then. A later correction of the invoice does not change them; the Owner corrects points by hand with a reason if needed. Points paid on the bill (spent, not earned) do follow the correction (DL-1031). For Ibrahim to confirm.
+Decided by: Builder (section 4.2 names only cancel and write-off as reversals)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-1036 · 23 Nov 2026
+
+Question: Where can field staff use points, and how does the nightly expiry behave at scale (review S3 and S5 of PR 65)?
+Decision: Field staff with "Use points" on their own jobs use them from the job sheet of a job assigned to them, never another job; the field screens have no points button of their own in this step. The nightly expiry looks only at batches that still have points left, skips (and warns about) one failing batch instead of stopping every company, and counts the entries it writes.
+Decided by: Builder (spec 16a: field staff, own jobs)
+Tier: C · Affects: points, field screens · Supersedes: none
 
 ## DL-973 · 23 Nov 2026
 

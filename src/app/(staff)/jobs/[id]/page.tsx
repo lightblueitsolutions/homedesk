@@ -172,7 +172,10 @@ export default async function JobSheetPage({
                   sendCode: sendPointsCode,
                   redeem: redeemPoints,
                   giveBack: can(me, "money.make_correction") ? givePointsBack : null,
-                  advance: can(me, "money.record_payment") ? advanceToPoints : null,
+                  advance:
+                    can(me, "money.record_payment") && bill.job_status === "cancelled"
+                      ? advanceToPoints
+                      : null,
                 }}
               />
             ) : null}

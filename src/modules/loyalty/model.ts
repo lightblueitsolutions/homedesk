@@ -37,6 +37,8 @@ export const POINTS_ERRORS = [
   "points_use_redeem",
   "points_final_only",
   "points_entry_missing",
+  "points_advance_cancelled_only",
+  "points_refund_first",
   "sms_no_credits",
   "sms_mobile_invalid",
   "otp_too_many",

@@ -1,5 +1,5 @@
 -- P3 step 3, loyalty points 1/3: database rules. Tier C (money, points).
--- Phase 3 document section 4; cards TC-P3M2-01 to TC-P3M2-06; decisions DL-927 to DL-945.
+-- Phase 3 document section 4; cards TC-P3M2-01 to TC-P3M2-06; decisions DL-927 to DL-940, DL-1030 to DL-1036.
 --
 -- Step 1 (PR 57) made loyalty_settings and the append-only point_entries. This step makes points a
 -- working feature, whoever writes:
@@ -151,14 +151,15 @@ as $$
 $$;
 
 -- Points the customer can spend today: what is left of batches not yet expired. A batch below zero
--- (points reversed after they were spent) counts against the rest (section 4.2).
+-- (points reversed after they were spent) counts against the rest (section 4.2) for as long as it
+-- is below zero, whatever its own expiry date: a debt never expires (review B3, DL-1032).
 create or replace function app.points_available(p_tenant_id uuid, p_customer_id uuid) returns numeric
 language sql stable security definer
 set search_path = ''
 as $$
   select greatest(coalesce(sum(b.left_points), 0), 0)::numeric(14, 2)
   from app.points_batches(p_tenant_id, p_customer_id) b
-  where b.expires_on is null or b.expires_on >= app.tenant_today(p_tenant_id)
+  where b.left_points < 0 or b.expires_on is null or b.expires_on >= app.tenant_today(p_tenant_id)
 $$;
 
 -- The balance shown on the customer card: every entry, so it can be below zero (shown in red).
@@ -265,30 +266,48 @@ create trigger payments_points_kind before insert on public.payments
 
 -- Checked when the change is saved: a points line has point entries for exactly its amount (spent
 -- for a final, given back for a correction), for the customer of its job. So points can never pay
--- a bill without leaving the customer, or the other way round, whatever code writes the rows.
-create or replace function app.tg_payments_points_entries() returns trigger
+-- a bill without leaving the customer, or the other way round, whatever code writes the rows. The
+-- check runs for every new points line and again for every new point entry that names a payment,
+-- so a second movement for a line that already exists is refused too (review B1, DL-1030).
+create or replace function app.points_line_check(p_tenant_id uuid, p_payment_id uuid) returns void
 language plpgsql security definer
 set search_path = ''
 as $$
 declare
+  v_pay    public.payments;
   v_is_pts boolean;
   v_kind   text;
   v_sum    numeric;
 begin
+  select * into v_pay from public.payments p where p.tenant_id = p_tenant_id and p.id = p_payment_id;
   select m.base_key = 'loyalty_points' into v_is_pts from public.payment_modes m
-  where m.tenant_id = new.tenant_id and m.id = new.payment_mode_id;
+  where m.tenant_id = p_tenant_id and m.id = v_pay.payment_mode_id;
   if not coalesce(v_is_pts, false) then
-    return null;
+    raise exception 'Point entries can only name a points payment line.' using errcode = '23514', hint = 'points_entry_missing';
   end if;
-  v_kind := case new.kind when 'final' then 'redeem' when 'refund' then 'advance' else 'refund' end;
+  v_kind := case v_pay.kind when 'final' then 'redeem' when 'refund' then 'advance' else 'refund' end;
   select coalesce(sum(e.points), 0) into v_sum
   from public.point_entries e
-  join public.jobs j on j.tenant_id = new.tenant_id and j.id = new.job_id
-  where e.tenant_id = new.tenant_id and e.payment_id = new.id and e.entry_kind = v_kind
-    and e.customer_id = any (app.customer_family_ids(new.tenant_id, j.customer_id));
-  if v_sum <> new.amount then
+  join public.jobs j on j.tenant_id = p_tenant_id and j.id = v_pay.job_id
+  where e.tenant_id = p_tenant_id and e.payment_id = v_pay.id and e.entry_kind = v_kind
+    and e.customer_id = any (app.customer_family_ids(p_tenant_id, j.customer_id));
+  if v_sum <> v_pay.amount
+     or exists (select 1 from public.point_entries e where e.tenant_id = p_tenant_id and e.payment_id = v_pay.id
+                and e.entry_kind <> v_kind) then
     raise exception 'A points payment line must move the customer''s points by the same amount.'
       using errcode = '23514', hint = 'points_entry_missing';
+  end if;
+end;
+$$;
+
+create or replace function app.tg_payments_points_entries() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.payment_modes m where m.tenant_id = new.tenant_id and m.id = new.payment_mode_id
+             and m.base_key = 'loyalty_points') then
+    perform app.points_line_check(new.tenant_id, new.id);
   end if;
   return null;
 end;
@@ -297,6 +316,21 @@ $$;
 create constraint trigger payments_points_entries after insert on public.payments
   deferrable initially deferred
   for each row execute function app.tg_payments_points_entries();
+
+create or replace function app.tg_point_entries_line() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  perform app.points_line_check(new.tenant_id, new.payment_id);
+  return null;
+end;
+$$;
+
+create constraint trigger point_entries_line after insert on public.point_entries
+  deferrable initially deferred
+  for each row when (new.payment_id is not null)
+  execute function app.tg_point_entries_line();
 
 -- Gives back points of a points payment line: a minus correction of the line and a "refund" batch
 -- that expires on the latest expiry of the batches the points came from (never, if any never
@@ -465,7 +499,10 @@ begin
 end;
 $$;
 
-create or replace function app.points_on_cancel(p_job public.jobs) returns void
+-- Points paid on a bill above what its live jobs now come to go back to the customer, newest line
+-- first, before any money is refunded: when a job is cancelled, and when an invoice correction
+-- leaves the bill paid above its total (review B2, DL-1031). Points never leave as money.
+create or replace function app.points_give_back_over(p_job public.jobs, p_reason text, p_key_text text) returns void
 language plpgsql security definer
 set search_path = ''
 as $$
@@ -477,8 +514,6 @@ declare
   v_left   numeric;
   v_take   numeric;
 begin
-  -- Points paid on the bill above what its live jobs now come to go back to the customer, newest
-  -- line first (before any cash refund, which stays a person's decision).
   if not exists (select 1 from public.payments p
                  join public.payment_modes m on m.tenant_id = p.tenant_id and m.id = p.payment_mode_id
                  where p.tenant_id = p_job.tenant_id and p.bill_id = v_bill and p.kind = 'final'
@@ -499,10 +534,18 @@ begin
     v_left := app.points_line_left(v_pay);
     v_take := least(v_left, v_over);
     continue when v_take <= 0;
-    perform app.points_give_back(v_pay, v_take, 'Job cancelled: points given back',
-                                 md5('cancel:' || p_job.id::text || ':' || v_pay.id::text)::uuid);
+    perform app.points_give_back(v_pay, v_take, p_reason, md5(p_key_text || ':' || v_pay.id::text)::uuid);
     v_over := v_over - v_take;
   end loop;
+end;
+$$;
+
+create or replace function app.points_on_cancel(p_job public.jobs) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  perform app.points_give_back_over(p_job, 'Job cancelled: points given back', 'cancel:' || p_job.id::text);
 end;
 $$;
 
@@ -522,33 +565,105 @@ create trigger jobs_points_cancel after update of cancelled_at on public.jobs
   for each row when (old.cancelled_at is null and new.cancelled_at is not null)
   execute function app.tg_jobs_points_cancel();
 
+create or replace function app.tg_invoice_rows_points() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_job public.jobs;
+begin
+  select * into v_job from public.jobs j where j.tenant_id = new.tenant_id and j.id = new.job_id;
+  perform app.points_give_back_over(v_job, 'Invoice corrected: points given back', 'invoice:' || new.id::text);
+  return null;
+end;
+$$;
+
+create trigger invoice_rows_points after insert on public.invoice_rows
+  for each row when (new.row_kind = 'correction' and new.amount < 0)
+  execute function app.tg_invoice_rows_points();
+
+-- A lower delivery fee can leave the bill paid above its total too.
+create or replace function app.tg_delivery_fees_points() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_job public.jobs;
+begin
+  select * into v_job from public.jobs j where j.tenant_id = new.tenant_id and j.id = new.job_id;
+  perform app.points_give_back_over(v_job, 'Delivery fee lowered: points given back', 'fee:' || new.id::text);
+  return null;
+end;
+$$;
+
+create trigger delivery_fees_points after insert on public.delivery_fees
+  for each row execute function app.tg_delivery_fees_points();
+
+-- A refund (in any mode, points included) of a bill still paid partly with points is only the part
+-- paid above the bill in money: what is over, less what still stands in points lines. Points go
+-- back first (above), so this refuses only what would turn points into money (review B2, DL-1031).
+create or replace function app.tg_payments_points_refund() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_pts    numeric;
+  v_totals record;
+begin
+  if new.kind <> 'refund' then
+    return new;
+  end if;
+  select coalesce(sum(app.points_line_left(p)), 0) into v_pts
+  from public.payments p
+  join public.payment_modes m on m.tenant_id = p.tenant_id and m.id = p.payment_mode_id
+  where p.tenant_id = new.tenant_id and p.bill_id = new.bill_id and p.kind = 'final' and m.base_key = 'loyalty_points';
+  if v_pts <= 0 then
+    return new;
+  end if;
+  select * into v_totals from app.money_bill_totals(new.tenant_id, new.bill_id);
+  if new.amount > greatest(-v_totals.balance_due_amount - v_pts, 0) then
+    raise exception 'Part of this bill was paid with points. Give the points back first; points are never refunded as money.'
+      using errcode = '23514', hint = 'points_refund_first';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger payments_points_refund before insert on public.payments
+  for each row execute function app.tg_payments_points_refund();
+
 -- ===========================================================================
 -- 7. A Pay Later write-off reverses the points earned on Pay Later (DL-933)
 -- ===========================================================================
 
--- The written-off amount times the company's earn percentage, taken from the customer's batches
--- earned on jobs that went on Pay Later, newest first, up to what is still standing of them.
+-- Points come back at the rate each batch was earned (review S2, DL-1033): a batch earned E points
+-- on a bill whose Pay Later charge was C; writing off money M of it takes back E x M / C. The
+-- written-off money is matched to the customer's Pay Later bills newest first, each up to what of
+-- its charge was not already written off (earlier reversals of that batch).
 create or replace function app.tg_wallet_entries_points_write_off() returns trigger
 language plpgsql security definer
 set search_path = ''
 as $$
 declare
-  v_pct   numeric;
-  v_left  numeric;
+  v_money numeric := new.amount;
   v_batch record;
+  v_cover numeric;
+  v_pts   numeric;
   v_n     integer := 0;
 begin
-  select s.earn_percent into v_pct from public.loyalty_settings s where s.tenant_id = new.tenant_id;
-  v_left := round(new.amount * coalesce(v_pct, 0) / 100, 2);
-  if v_left <= 0 then
-    return null;
-  end if;
   perform app.points_lock(new.tenant_id, new.customer_id);
   for v_batch in
-    select b.batch_id, b.points - b.taken_back as standing, e.job_id
+    select b.batch_id, b.points, b.points - b.taken_back as standing, e.job_id,
+           coalesce((select sum(r.points) from public.point_entries r
+                     where r.tenant_id = new.tenant_id and r.batch_id = b.batch_id and r.entry_kind = 'reverse'), 0) as reversed,
+           (select sum(w.amount) from public.wallet_entries w
+            join public.jobs j on j.tenant_id = w.tenant_id and j.id = w.job_id
+            join public.jobs ej on ej.tenant_id = e.tenant_id and ej.id = e.job_id
+            where w.tenant_id = new.tenant_id and w.entry_kind = 'charge'
+              and coalesce(j.trip_id, j.id) = coalesce(ej.trip_id, ej.id)) as charged
     from app.points_batches(new.tenant_id, new.customer_id) b
     join public.point_entries e on e.tenant_id = new.tenant_id and e.id = b.batch_id
-    where b.entry_kind = 'earn' and b.points > b.taken_back
+    where b.entry_kind = 'earn'
       and exists (select 1 from public.wallet_entries w
                   join public.jobs j on j.tenant_id = w.tenant_id and j.id = w.job_id
                   join public.jobs ej on ej.tenant_id = e.tenant_id and ej.id = e.job_id
@@ -556,11 +671,15 @@ begin
                     and coalesce(j.trip_id, j.id) = coalesce(ej.trip_id, ej.id))
     order by b.created_at desc, b.batch_id desc
   loop
-    exit when v_left <= 0;
+    exit when v_money <= 0;
+    continue when v_batch.charged is null or v_batch.charged <= 0 or v_batch.reversed >= v_batch.points;
+    v_cover := least(v_money, v_batch.charged * (v_batch.points - v_batch.reversed) / v_batch.points);
+    v_money := v_money - v_cover;
+    v_pts := least(round(v_batch.points * v_cover / v_batch.charged, 2), v_batch.standing);
+    continue when v_pts <= 0;
     v_n := v_n + 1;
-    v_left := v_left - app.points_reverse_batch(new.tenant_id, v_batch.batch_id, v_left, v_batch.job_id,
-                                                'Pay Later written off',
-                                                md5('writeoff:' || new.id::text || ':' || v_n)::uuid);
+    perform app.points_reverse_batch(new.tenant_id, v_batch.batch_id, v_pts, v_batch.job_id, 'Pay Later written off',
+                                     md5('writeoff:' || new.id::text || ':' || v_n)::uuid);
   end loop;
   return null;
 end;
@@ -574,33 +693,41 @@ create trigger wallet_entries_points_write_off after insert on public.wallet_ent
 -- 8. Nightly expiry (section 4.2; DL-934)
 -- ===========================================================================
 
--- Every batch whose expiry day has passed (in the company's own time zone) gets an "expire" entry
--- for what is left of it. Safe to run twice: the entry's key is the batch.
+-- Every batch whose expiry day has passed (in the company's own time zone) with points still left
+-- gets an "expire" entry for what is left of it. Safe to run twice: the entry's key is the batch.
+-- A batch with nothing left is not looked at again (review S3), and one batch that fails is
+-- skipped with a warning instead of stopping every company's expiry. Returns the entries written.
 create or replace function app.run_points_expiry() returns integer
 language plpgsql security definer
 set search_path = ''
 as $$
 declare
   v_b record;
+  v_k integer;
   v_n integer := 0;
 begin
   for v_b in
     select b.tenant_id, b.customer_id, b.id
     from public.point_entries b
     where b.batch_id is null and b.expires_on is not null and b.expires_on < app.tenant_today(b.tenant_id)
-      and not exists (select 1 from public.point_entries x
-                      where x.tenant_id = b.tenant_id and x.batch_id = b.id and x.entry_kind = 'expire')
+      and b.points + coalesce((select sum(x.signed_points) from public.point_entries x
+                               where x.tenant_id = b.tenant_id and x.batch_id = b.id), 0) > 0
     order by b.tenant_id, b.customer_id
   loop
-    perform app.points_lock(v_b.tenant_id, v_b.customer_id);
-    insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, batch_id, business_date,
-                                      request_key)
-    select v_b.tenant_id, l.branch_id, l.customer_id, 'expire', l.left_points, l.batch_id,
-           app.tenant_today(v_b.tenant_id), md5('expire:' || l.batch_id::text)::uuid
-    from app.points_batches(v_b.tenant_id, v_b.customer_id) l
-    where l.batch_id = v_b.id and l.left_points > 0
-    on conflict do nothing;
-    v_n := v_n + 1;
+    begin
+      perform app.points_lock(v_b.tenant_id, v_b.customer_id);
+      insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, batch_id, business_date,
+                                        request_key)
+      select v_b.tenant_id, l.branch_id, l.customer_id, 'expire', l.left_points, l.batch_id,
+             app.tenant_today(v_b.tenant_id), md5('expire:' || l.batch_id::text)::uuid
+      from app.points_batches(v_b.tenant_id, v_b.customer_id) l
+      where l.batch_id = v_b.id and l.left_points > 0
+      on conflict do nothing;
+      get diagnostics v_k = row_count;
+      v_n := v_n + v_k;
+    exception when others then
+      raise warning 'Points expiry skipped batch %: %', v_b.id, sqlerrm;
+    end;
   end loop;
   return v_n;
 end;
@@ -618,7 +745,9 @@ revoke execute on function
   app.points_batches(uuid, uuid), app.points_available(uuid, uuid), app.points_balance(uuid, uuid),
   app.points_lock(uuid, uuid), app.points_actor(uuid),
   app.points_take(uuid, uuid, numeric, text, uuid, uuid, uuid, text, uuid),
-  app.tg_payments_points_kind(), app.tg_payments_points_entries(),
+  app.tg_payments_points_kind(), app.tg_payments_points_entries(), app.points_line_check(uuid, uuid),
+  app.tg_point_entries_line(), app.points_give_back_over(public.jobs, text, text), app.tg_invoice_rows_points(), app.tg_delivery_fees_points(),
+  app.tg_payments_points_refund(),
   app.points_give_back(public.payments, numeric, text, uuid), app.points_line_left(public.payments),
   app.points_earn_for_job(public.jobs), app.tg_jobs_points_earn(),
   app.points_reverse_batch(uuid, uuid, numeric, uuid, text, uuid), app.points_on_cancel(public.jobs),

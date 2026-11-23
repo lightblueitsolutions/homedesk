@@ -1,5 +1,5 @@
 -- P3 step 3, loyalty points 2/3: the actions. Tier C (money, points, customer codes).
--- Phase 3 document section 4; cards TC-P3M2-01 to TC-P3M2-06; decisions DL-927 to DL-945.
+-- Phase 3 document section 4; cards TC-P3M2-01 to TC-P3M2-06; decisions DL-927 to DL-940, DL-1030 to DL-1036.
 --
 -- Same design as the money and Pay Later actions: security definer functions called only through a
 -- server-only door (points_action) with the person's live session and verified visitor address.
@@ -173,6 +173,10 @@ declare
   v_reason  text;
 begin
   select * into v_caller from app.jobs_caller();
+  -- The customer's points lock comes first and the repeat check after it, so a second copy of the
+  -- same request (a double tap) waits for the first and then answers with its result (review B1).
+  v_job := app.money_load_job(nullif(p_args ->> 'job_id', '')::uuid);
+  perform app.points_lock(v_job.tenant_id, v_job.customer_id);
   v_prev := app.money_repeat('payments', v_caller.tenant_id, v_key);
   if v_prev is not null then return v_prev; end if;
   v_job := app.points_redeem_job(p_args);
@@ -208,6 +212,9 @@ begin
   v_pay := app.money_record_payment(jsonb_build_object('kind', 'final', 'job_id', v_job.id, 'amount', v_points::text,
                                                        'payment_mode_id', v_mode, 'request_key', v_key));
   perform set_config('app.points_writer', '', true);
+  if coalesce((v_pay ->> 'repeated')::boolean, false) then
+    return v_pay;
+  end if;
   perform app.points_take(v_job.tenant_id, v_job.customer_id, v_points, 'redeem', v_job.branch_id, v_job.id,
                           (v_pay ->> 'id')::uuid, v_reason, v_key);
   return jsonb_build_object('id', v_pay ->> 'id', 'points', v_points,
@@ -234,8 +241,6 @@ declare
   v_id     uuid;
 begin
   select * into v_caller from app.jobs_caller();
-  v_prev := app.money_repeat('payments', v_caller.tenant_id, v_key);
-  if v_prev is not null then return v_prev; end if;
   select p.* into v_pay from public.payments p
   join public.payment_modes m on m.tenant_id = p.tenant_id and m.id = p.payment_mode_id
   where p.tenant_id = v_caller.tenant_id and p.id = nullif(p_args ->> 'payment_id', '')::uuid
@@ -252,6 +257,8 @@ begin
   end if;
   v_points := app.money_amount(p_args ->> 'points');
   perform app.points_lock(v_job.tenant_id, v_job.customer_id);
+  v_prev := app.money_repeat('payments', v_caller.tenant_id, v_key);
+  if v_prev is not null then return v_prev; end if;
   if v_points > app.points_line_left(v_pay) then
     perform app.jobs_fail('more_than_paid', 'This is more than is left of this points payment.');
   end if;
@@ -261,10 +268,12 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- Advance to points (section 4.2 "Advance points", assumption 03-3, DL-940): instead of handing back
--- cash, money paid above the bill (the advance of a cancelled job) is given back as points that
--- never expire. Recorded as a refund line in the Loyalty Points mode plus an "advance" batch; the
--- refund rules (who may, how much, reason) are the money door's own.
+-- Advance to points (section 4.2 "Advance points", assumption 03-3, DL-940, DL-1034): instead of
+-- handing back cash, the money advance of a cancelled job is given back as points that never
+-- expire. Only on a cancelled job, and only the part paid in money (points paid on the bill go
+-- back as points first, never as new points: rule payments_points_refund). Recorded as a refund
+-- line in the Loyalty Points mode plus an "advance" batch; the other refund rules (who may, how
+-- much, reason) are the money door's own.
 -- ---------------------------------------------------------------------------
 
 create or replace function app.points_advance_to_points(p_args jsonb) returns jsonb
@@ -282,9 +291,13 @@ declare
   v_pay    jsonb;
 begin
   select * into v_caller from app.jobs_caller();
+  v_job := app.money_load_job(nullif(p_args ->> 'job_id', '')::uuid);
+  perform app.points_lock(v_job.tenant_id, v_job.customer_id);
   v_prev := app.money_repeat('payments', v_caller.tenant_id, v_key);
   if v_prev is not null then return v_prev; end if;
-  v_job := app.money_load_job(nullif(p_args ->> 'job_id', '')::uuid);
+  if v_job.cancelled_at is null then
+    perform app.jobs_fail('points_advance_cancelled_only', 'An advance becomes points only when the job is cancelled.');
+  end if;
   if not coalesce((select s.is_loyalty_on from public.loyalty_settings s where s.tenant_id = v_job.tenant_id), false) then
     perform app.jobs_fail('loyalty_off', 'Loyalty points are switched off for this company.');
   end if;
@@ -295,13 +308,15 @@ begin
   if v_reason is null then
     perform app.jobs_fail('reason_required', 'Give the reason.');
   end if;
-  perform app.points_lock(v_job.tenant_id, v_job.customer_id);
   select m.id into v_mode from public.payment_modes m where m.tenant_id = v_job.tenant_id and m.base_key = 'loyalty_points';
   perform set_config('app.points_writer', 'on', true);
   v_pay := app.money_record_payment(jsonb_build_object('kind', 'refund', 'job_id', v_job.id, 'amount', v_points::text,
                                                        'payment_mode_id', v_mode, 'reason', v_reason,
                                                        'request_key', v_key));
   perform set_config('app.points_writer', '', true);
+  if coalesce((v_pay ->> 'repeated')::boolean, false) then
+    return v_pay;
+  end if;
   insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, expires_on, job_id, payment_id,
                                     reason, business_date, request_key, created_by)
   values (v_job.tenant_id, v_job.branch_id, v_job.customer_id, 'advance', v_points, null, v_job.id, (v_pay ->> 'id')::uuid,
@@ -336,6 +351,8 @@ begin
   if not coalesce(app.has_permission('loyalty.manage_settings'), false) then
     perform app.jobs_fail('not_allowed', 'You cannot correct points.', '42501');
   end if;
+  -- Lock first, then the repeat check (review B1): a doubled correction waits and then repeats.
+  perform app.points_lock(v_caller.tenant_id, nullif(p_args ->> 'customer_id', '')::uuid);
   if exists (select 1 from public.point_entries e where e.tenant_id = v_caller.tenant_id and e.request_key = v_key)
      or exists (select 1 from public.point_entries e where e.tenant_id = v_caller.tenant_id
                 and e.request_key in (select md5(v_key::text || ':' || b.id::text)::uuid from public.point_entries b
@@ -355,12 +372,18 @@ begin
     perform app.jobs_fail('reason_required', 'Give the reason.');
   end if;
   v_points := app.money_amount(p_args ->> 'points');
-  -- The branch of the record: the person's own (first visible) branch.
-  select b into v_branch from unnest(app.visible_branch_ids()) b limit 1;
+  -- The branch of the record: the branch of the customer's latest job that the person can see,
+  -- else the person's first visible branch (review N2).
+  select j.branch_id into v_branch from public.jobs j
+  where j.tenant_id = v_caller.tenant_id and j.customer_id = any (app.customer_family_ids(v_caller.tenant_id, v_cust.id))
+    and j.branch_id = any (app.visible_branch_ids())
+  order by j.created_at desc, j.id desc limit 1;
+  if v_branch is null then
+    select b into v_branch from unnest(app.visible_branch_ids()) b order by b limit 1;
+  end if;
   if v_branch is null then
     perform app.jobs_fail('not_allowed', 'You have no branch.', '42501');
   end if;
-  perform app.points_lock(v_caller.tenant_id, v_cust.id);
   if p_args ->> 'direction' = 'plus' then
     select s.expiry_months into v_months from public.loyalty_settings s where s.tenant_id = v_caller.tenant_id;
     v_date := app.money_open_date(v_caller.tenant_id, v_branch);

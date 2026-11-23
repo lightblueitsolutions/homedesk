@@ -1,6 +1,6 @@
 # Tier C review cards: Loyalty points (Phase 3 step 3)
 
-Cards from the Phase 3 loyalty thread (P3-M2; Phase 3 section 4 and Tier C list item 3). Decisions: DL-927 to DL-940. Tests: 98 database tests for points (97_points: settings and the payment mode, earning at Completed, no earning when off or pending, using points with a checked code, the no-SMS manager route, nearest expiry first, a repeated tap spends once, giving back, cancelling, a cancelled job's advance as points, Pay Later write-off, corrections, nightly expiry, reads for each role and for another company), the payment-mode and Pay Later tests updated, and 18 unit and screen tests.
+Cards from the Phase 3 loyalty thread (P3-M2; Phase 3 section 4 and Tier C list item 3). Decisions: DL-927 to DL-940, DL-1030 to DL-1036 (the fixes after the independent review). Tests: 122 database tests and 2 two-at-once checks for points (97_points: settings and the payment mode, earning at Completed, no earning when off or pending, using points with a checked code, the no-SMS manager route, nearest expiry first, a repeated tap spends once, giving back, cancelling, a cancelled job's advance as points, Pay Later write-off, corrections, nightly expiry, reads for each role and for another company), the payment-mode and Pay Later tests updated, and 18 unit and screen tests.
 
 ```
 TC-P3M2-01  ·  Loyalty settings and the Loyalty Points payment mode
@@ -78,7 +78,9 @@ How we guard against it
   only for its job and customer. Tested.
 - Without SMS only a manager can use points, recorded as such. Tested.
 - Never more than the customer has or the bill owes; nearest
-  expiry is spent first; a repeated tap spends once. Tested.
+  expiry is spent first. A repeated tap, even two arriving at the
+  same moment, spends once, and no points line can ever take points
+  twice (DL-1030). Tested, including two connections at once.
 
 Can it be undone?
 Yes: "Give points back" on the points line.
@@ -97,18 +99,22 @@ What changes
 "Give points back" takes back part of a points payment and returns
 the points as a new batch. A cancelled job gives back every point it
 was paid with. On a cancelled job with an advance, staff who record
-payments can give the advance back as points that never expire,
-instead of cash.
+payments can give the money advance back as points that never
+expire, instead of cash. When an invoice correction or a lower
+delivery fee leaves a bill paid above its total, points paid on it go
+back to the customer first.
 
 What could go wrong
 - Points come back more than once, or more than were paid.
 - An advance is given back as both cash and points.
+- Points are turned into cash, or into points that never expire.
 How we guard against it
 - Never more than is left of the points line; each give-back is one
   record. Tested.
-- Advance points use the normal refund rule: never more than was
-  paid above the bill, so cash plus points can never exceed it.
-  Tested.
+- Advance points only on a cancelled job and only for money paid
+  (DL-1034); never more than was paid above the bill. Tested.
+- A bill paid partly with points refunds only what was paid above it
+  in money; the points go back as points first (DL-1031). Tested.
 
 Can it be undone?
 Yes: a points correction with a reason. Records are never deleted.
@@ -126,15 +132,17 @@ Area: Points balance
 
 What changes
 A Pay Later write-off takes back the points that the written-off sales
-earned, newest batch first. Every night at 01:10 India time, batches
+earned, newest batch first, at the rate they were earned (DL-1033). Every night at 01:10 India time, batches
 past their expiry date expire.
 
 What could go wrong
 - A write-off takes back more points than were earned.
 - Points that never expire are expired.
 How we guard against it
-- Never more than the Pay Later batches earned; if already spent the
-  balance shows below zero in red. Tested.
+- Never more than the Pay Later batches earned, even after the Owner
+  changes the percentage; if already spent the balance shows below
+  zero in red, and that debt counts against spending until it is
+  repaid, whatever its expiry date (DL-1032). Tested.
 - Batches without an expiry date are skipped; a batch expires once.
   Tested.
 

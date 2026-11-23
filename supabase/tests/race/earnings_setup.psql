@@ -51,3 +51,6 @@ select pg_temp.login_as(:a_manager);
 
 -- SMS races (Phase 3, review S5 of PR 57).
 \ir sms_setup.psql
+
+-- Loyalty points races (review B1 of PR 65).
+\ir points_setup.psql

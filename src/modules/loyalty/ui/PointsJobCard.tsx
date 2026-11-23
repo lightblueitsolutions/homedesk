@@ -89,7 +89,7 @@ function GiveBack({
 }
 
 /**
- * Money paid above the bill of a closed job (the advance of a cancelled job) given back as points
+ * The money advance of a cancelled job (paid above its bill) given back as points
  * that never expire, instead of cash (section 4.2 "Advance points", DL-940).
  */
 function AdvanceToPoints({

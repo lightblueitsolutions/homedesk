@@ -377,8 +377,12 @@ select is(pg_temp.pl(:a_owner, 'write_off', jsonb_build_object('customer_id', (s
   'reason', 'Bad debt', 'request_key', pg_temp.k())), 'ok', 'the Owner writes off 1,000');
 select is((select sum(points) from public.point_entries where job_id = pg_temp.job('LS-970106') and entry_kind = 'reverse'),
   10.00::numeric, 'and 1% of it (10 points) is reversed from what that job earned');
+select pg_temp.pt(:a_owner, 'save_settings', pg_temp.settings('{"earn_percent": "5"}'));
 select is(pg_temp.pl(:a_owner, 'write_off', jsonb_build_object('customer_id', (select id from cust4), 'amount', '1000',
-  'reason', 'Bad debt', 'request_key', pg_temp.k())), 'ok', 'then the other 1,000');
+  'reason', 'Bad debt', 'request_key', pg_temp.k())), 'ok', 'then the other 1,000, after the Owner raised the rate to 5%');
+select is((select sum(points) from public.point_entries where job_id = pg_temp.job('LS-970106') and entry_kind = 'reverse'),
+  20.00::numeric, 'review S2: points come back at the rate they were earned (20 in all, not 10 + 50)');
+select pg_temp.pt(:a_owner, 'save_settings', pg_temp.settings());
 select is(pg_temp.balance((select id from cust4)), -15.00::numeric,
   '[4.2] points reversed after they were spent take the balance below zero by that amount (-15)');
 select is(pg_temp.avail((select id from cust4)), 0.00::numeric, 'and nothing can be spent');
@@ -386,6 +390,9 @@ select is(pg_temp.avail((select id from cust4)), 0.00::numeric, 'and nothing can
 -- ======================================================================== advance to points (DL-940) [4.2]
 select pg_temp.new_job('LS-970108', (select id from cust4), '300');
 select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-970108', 'advance', 'cash', '200')), 'ok', 'an advance of 200');
+select is(pg_temp.pt(:a_reception, 'advance_to_points', jsonb_build_object('job_id', pg_temp.job('LS-970108'), 'points', '1',
+  'reason', 'Customer asked for points', 'request_key', pg_temp.k())), 'points_advance_cancelled_only',
+  'review S1: an advance becomes points only once the job is cancelled');
 select pg_temp.login_as(:a_owner);
 select public.cancel_job(pg_temp.job('LS-970108'), 'customer_cancelled', 'Customer cancelled');
 create temp table adv0 as select pg_temp.balance((select id from cust4)) as a;
@@ -440,6 +447,117 @@ select is(pg_temp.as_role(:a_owner, 'service_role', $$update public.point_entrie
   'nor can the server key');
 select throws_ok($$update public.point_entries set points = 1$$, null, null, 'nor the database owner (append-only rule)');
 select throws_ok($$delete from public.point_entries$$, null, null, 'nor delete them');
+
+-- ======================================================================== review fixes (DL-1030 to DL-1036)
+create temp table rv as
+  with a as (insert into public.customers (tenant_id, mobile, name, source)
+             values (:tenant_a, '9811100061', 'Review Customer One', 'phone') returning id),
+       b as (insert into public.customers (tenant_id, mobile, name, source)
+             values (:tenant_a, '9811100062', 'Review Customer Two', 'phone') returning id),
+       c as (insert into public.customers (tenant_id, mobile, name, source)
+             values (:tenant_a, '9811100063', 'Review Customer Three', 'phone') returning id)
+  select a.id as c1, b.id as c2, c.id as c3 from a, b, c;
+
+-- B3: a debt (a batch reversed after it was spent) still counts after the batch's own expiry date.
+create temp table debt as select pg_temp.batch((select c1 from rv), 20, current_date - 1) as id;
+insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, batch_id, reason, business_date,
+                                  request_key, created_by)
+values (:tenant_a, :a_branch_parent, (select c1 from rv), 'correction_minus', 20, (select id from debt), 'Spent before expiry',
+        current_date, gen_random_uuid(), :a_owner);
+select app.points_reverse_batch(:tenant_a, (select id from debt), 20, pg_temp.job('LS-970106'), 'Pay Later written off', gen_random_uuid());
+select pg_temp.batch((select c1 from rv), 50, current_date + 100);
+select is(pg_temp.balance((select c1 from rv)), 30.00::numeric, 'review B3: the balance is 30 (50 less a debt of 20)');
+select is(pg_temp.avail((select c1 from rv)), 30.00::numeric,
+  'review B3: and only 30 can be spent, although the batch in debt expired yesterday');
+select is(app.run_points_expiry(), 0, 'review S3: the nightly run writes nothing for a batch with nothing left');
+
+-- B2: points paid on a bill go back as points when an invoice correction leaves the bill over-paid.
+select pg_temp.batch((select c2 from rv), 600, current_date + 100);
+select pg_temp.new_job('LS-970120', (select c2 from rv), '500');
+update public.sms_templates set is_active = false where event_key = 'otp_points_redeem';
+select is(pg_temp.pt(:a_manager, 'redeem', pg_temp.redeem('LS-970120', '500')), 'ok', '500 points pay a bill of 500');
+select is(pg_temp.m(:a_manager, 'correct_invoice_row', jsonb_build_object(
+  'row_id', (select id from public.invoice_rows where job_id = pg_temp.job('LS-970120') and row_kind = 'invoice'),
+  'direction', 'minus', 'amount', '400', 'reason', 'Wrong price', 'request_key', pg_temp.k())), 'ok',
+  'the manager cuts the invoice by 400');
+select is((select sum(points) from public.point_entries where job_id = pg_temp.job('LS-970120') and entry_kind = 'refund'),
+  400.00::numeric, 'review B2: the 400 points go back to the customer at once');
+select is(pg_temp.due('LS-970120'), 0.00::numeric, 'review B2: so nothing is left to refund as cash');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-970120', 'refund', 'cash', '400', '{"reason": "x"}')),
+  'more_than_paid', 'review B2: and a cash refund of the 400 is refused');
+-- The guard under it: even with the give-back switched off, a refund cannot take what points paid.
+savepoint guard;
+alter table public.invoice_rows disable trigger invoice_rows_points;
+select pg_temp.new_job('LS-970121', (select c2 from rv), '100');
+select is(pg_temp.pt(:a_manager, 'redeem', pg_temp.redeem('LS-970121', '100')), 'ok', '100 points pay a bill of 100');
+select pg_temp.m(:a_manager, 'correct_invoice_row', jsonb_build_object(
+  'row_id', (select id from public.invoice_rows where job_id = pg_temp.job('LS-970121') and row_kind = 'invoice'),
+  'direction', 'minus', 'amount', '60', 'reason', 'Wrong price', 'request_key', pg_temp.k()));
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-970121', 'refund', 'cash', '60', '{"reason": "x"}')),
+  'points_refund_first', 'review B2: a cash refund of a bill paid with points is refused');
+rollback to savepoint guard;
+-- A lower delivery fee gives points back the same way.
+select pg_temp.new_job('LS-970122', (select c2 from rv), '50');
+select pg_temp.m(:a_manager, 'set_delivery_fee', jsonb_build_object('job_id', pg_temp.job('LS-970122'), 'amount', '30',
+  'is_customer_paying', true, 'request_key', pg_temp.k()));
+-- (Test setup: one transaction gives both fee rows the same time; the first is moved a minute back so
+-- "the latest fee" is the waiver, as it is in real use.)
+set local session_replication_role = replica;
+update public.delivery_fees set created_at = created_at - interval '1 minute' where job_id = pg_temp.job('LS-970122');
+set local session_replication_role = origin;
+select is(pg_temp.pt(:a_manager, 'redeem', pg_temp.redeem('LS-970122', '80')), 'ok', '80 points pay 50 plus a fee of 30');
+select is(pg_temp.m(:a_manager, 'set_delivery_fee', jsonb_build_object('job_id', pg_temp.job('LS-970122'),
+  'is_customer_paying', false, 'reason', 'Fee waived', 'request_key', pg_temp.k())), 'ok', 'the manager waives the fee');
+select is((select coalesce(sum(points), 0) from public.point_entries where job_id = pg_temp.job('LS-970122') and entry_kind = 'refund'),
+  30.00::numeric, 'review B2: the fee''s 30 points go back when the fee is waived');
+update public.sms_templates set is_active = true where event_key = 'otp_points_redeem';
+
+-- B1: a second movement for a points line that already exists is refused when saved.
+create function pg_temp.second_take() returns text
+language plpgsql as $$
+declare v_hint text; v_pay public.payments;
+begin
+  select * into v_pay from public.payments where job_id = pg_temp.job('LS-970120') and kind = 'final';
+  perform app.points_take(v_pay.tenant_id, (select c2 from rv), 50, 'redeem', v_pay.branch_id, v_pay.job_id, v_pay.id,
+                          null, gen_random_uuid());
+  set constraints public.point_entries_line immediate;
+  return 'saved';
+exception when others then
+  get stacked diagnostics v_hint = pg_exception_hint;
+  return v_hint;
+end;
+$$;
+select is(pg_temp.second_take(), 'points_entry_missing',
+  'review B1: points cannot leave the customer twice for one points line, whatever code writes them');
+set constraints public.point_entries_line deferred;
+-- The same request key again answers with the first result and takes nothing more.
+update public.sms_templates set is_active = false where event_key = 'otp_points_redeem';
+select pg_temp.new_job('LS-970123', (select c2 from rv), '10');
+create temp table rk as select gen_random_uuid()::text as k;
+select is(pg_temp.pt(:a_manager, 'redeem', pg_temp.redeem('LS-970123', '10', null, null, (select k from rk))), 'ok', 'used once');
+create temp table rk_bal as select pg_temp.balance((select c2 from rv)) as b;
+select is((pg_temp.pt_do(:a_manager, 'redeem', pg_temp.redeem('LS-970123', '10', null, null, (select k from rk))) ->> 'repeated')::boolean,
+  true, 'review B1: the same request again is answered as a repeat');
+select is(pg_temp.balance((select c2 from rv)), (select b from rk_bal), 'review B1: and takes nothing more');
+update public.sms_templates set is_active = true where event_key = 'otp_points_redeem';
+
+-- S5: field staff use points on their own jobs only (spec 16a: own jobs).
+select is(pg_temp.pt(:a_field2, 'send_code', jsonb_build_object('job_id', pg_temp.job('LS-000001'), 'request_key', pg_temp.k())),
+  'ok', 'review S5: field staff send the customer a code on a job assigned to them');
+select is(pg_temp.pt(:a_field2, 'send_code', jsonb_build_object('job_id', pg_temp.job('LS-970123'), 'request_key', pg_temp.k())),
+  'not_found', 'review S5: but not on a job that is not theirs');
+
+-- S5: points given back from a batch that already expired expire the next night.
+create temp table gb as select pg_temp.batch((select c3 from rv), 40, current_date + 1) as id;
+select pg_temp.new_job('LS-970124', (select c3 from rv), '40');
+update public.sms_templates set is_active = false where event_key = 'otp_points_redeem';
+select is(pg_temp.pt(:a_manager, 'redeem', pg_temp.redeem('LS-970124', '40')), 'ok', '40 points spent from a batch ending tomorrow');
+update public.sms_templates set is_active = true where event_key = 'otp_points_redeem';
+select is(pg_temp.pt(:a_manager, 'give_back', jsonb_build_object('payment_id',
+  (select id from public.payments where job_id = pg_temp.job('LS-970124') and kind = 'final'), 'points', '40',
+  'reason', 'Wrong job', 'request_key', pg_temp.k())), 'ok', 'given back');
+select is((select expires_on from public.point_entries where job_id = pg_temp.job('LS-970124') and entry_kind = 'refund'),
+  current_date + 1, 'the given-back points keep the expiry of the batch they came from (DL-930)');
 
 -- ======================================================================== reads (DL-937)
 select is((pg_temp.read_as(:a_reception, format('select public.points_customer(%L)', :cust3)) ->> 'balance')::numeric, 60.00::numeric,
