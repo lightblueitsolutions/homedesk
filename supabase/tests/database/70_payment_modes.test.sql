@@ -7,7 +7,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(84);
+select plan(85);
 
 -- ---------------------------------------------------------------------------
 -- Built-in modes
@@ -67,6 +67,8 @@ select throws_ok($$update public.payment_modes set is_active = true where base_k
   null, null, 'the Owner cannot switch Pay Later on here: only the Pay Later settings switch does (step 5)');
 select throws_ok($$update public.payment_modes set is_locked = true where base_key = 'pay_later'$$,
   '42501', null, 'the Owner cannot lock Pay Later again');
+select throws_ok($$update public.payment_modes set is_locked = false where base_key = 'loyalty_points'$$,
+  '42501', null, 'the Owner cannot unlock Loyalty Points');
 select throws_ok($$update public.payment_modes set name = 'Online' where base_key = 'upi'$$,
   '42501', null, 'the Owner cannot rename a built-in mode');
 select throws_ok($$update public.payment_modes set is_cash_like = false where base_key = 'cash'$$,

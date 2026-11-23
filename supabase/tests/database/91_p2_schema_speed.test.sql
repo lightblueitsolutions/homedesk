@@ -6,7 +6,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(13);
+select plan(15);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 \set ws_ls '''d1a00000-0000-4000-8000-000000000002'''
@@ -148,6 +148,10 @@ select cmp_ok(pg_temp.ms(
 select cmp_ok(pg_temp.ms_as(:a_cashier,
   $$select * from public.wallets where pay_later_balance_amount > 0 order by pay_later_balance_amount desc limit 100$$),
   '<', 500::numeric, 'Pay-later list (cashier, 5,000 wallets) in under 0.5 s');
+select cmp_ok(pg_temp.ms_as(:a_owner, $$select public.pay_later_list()$$),
+  '<', 500::numeric, 'the Pay-later list screen read (Owner, 5,000 owing customers, 20,000 entries) in under 0.5 s');
+select cmp_ok(pg_temp.ms_as(:a_owner, $$select public.pay_later_list('9600', false)$$),
+  '<', 500::numeric, 'the Pay-later list with a search and everyone shown in under 0.5 s');
 select cmp_ok(pg_temp.ms_as(:a_reception,
   $$select e.* from public.wallet_entries e join public.wallets w on w.id = e.wallet_id
     join public.customers c on c.id = w.customer_id where c.mobile = '9600004321' order by e.created_at$$),

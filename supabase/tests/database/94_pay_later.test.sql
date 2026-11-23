@@ -442,5 +442,49 @@ select is(pg_temp.as_role(:a_owner, 'none', format($$insert into public.message_
   values (%L, %L, 'Bad', 'pay_later_reminder', 'Owes {balance}')$$, :tenant_a, :ws_pd)), '23514',
   'a reminder template takes only the listed placeholders');
 
+-- ======================================================================== review of PR 46
+-- B1: no Pay Later on a walk-in whose number is pending, and a job on Pay Later keeps its customer.
+select pg_temp.new_job('LS-940020', :cust2, '100');
+update public.jobs set is_number_pending = true where id = pg_temp.job('LS-940020');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-940020', 'final', 'pay_later', '100')),
+  'pay_later_number_pending', 'no Pay Later while the walk-in''s number is pending (review B1)');
+select is(pg_temp.as_role(:a_owner, 'none', format($$
+  insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
+                               collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
+  values (%L, %L, %L, %L, 'final', %L, false, 100, %L, true, current_date, gen_random_uuid(), %L)$$,
+  :tenant_a, :a_branch_parent, pg_temp.job('LS-940020'), pg_temp.job('LS-940020'), pg_temp.mode(:tenant_a, 'pay_later'),
+  :a_reception, :a_reception)), 'pay_later_number_pending',
+  'and the database refuses it whoever writes the line');
+select pg_temp.new_job('LS-940021', :cust2, '100');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-940021', 'final', 'pay_later', '100')), 'ok',
+  'a Pay Later final of 100');
+select is(pg_temp.as_role(:a_owner, 'none', format($$update public.jobs set customer_id = %L where id = %L$$,
+  :cust3, pg_temp.job('LS-940021'))), 'pay_later_job_customer',
+  'the job''s customer cannot change while its Pay Later amount is on the account (review B1)');
+select is(pg_temp.m(:a_manager, 'correct_payment', jsonb_build_object('payment_id',
+    (select p.id from public.payments p where p.job_id = pg_temp.job('LS-940021') and p.kind = 'final'),
+    'direction', 'minus', 'amount', '100', 'reason', 'Paid in cash instead', 'request_key', pg_temp.k())), 'ok',
+  'the Pay Later amount is corrected off');
+select is(pg_temp.as_role(:a_owner, 'none', format($$update public.jobs set customer_id = %L where id = %L$$,
+  :cust3, pg_temp.job('LS-940021'))), 'ok', 'then the customer can change');
+
+-- S1: the Phase 1 rule stays for every other mode: no minus correction in a switched-off mode.
+select pg_temp.new_job('LS-940022', :cust3, '100');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-940022', 'advance', 'upi', '50')), 'ok',
+  'a UPI advance of 50');
+update public.payment_modes set is_active = false where tenant_id = :tenant_a and base_key = 'upi';
+select is(pg_temp.m(:a_manager, 'correct_payment', jsonb_build_object('payment_id',
+    (select p.id from public.payments p where p.job_id = pg_temp.job('LS-940022') and p.kind = 'advance'),
+    'direction', 'minus', 'amount', '10', 'reason', 'Test', 'request_key', pg_temp.k())), 'mode_inactive',
+  'a minus correction in switched-off UPI is still refused (review S1; only Pay Later is exempt, DL-705)');
+update public.payment_modes set is_active = true where tenant_id = :tenant_a and base_key = 'upi';
+
+-- S2: the Pay-later list gives the same oldest unpaid date as the card.
+select is((select (r ->> 'oldest_unpaid_at')::timestamptz
+           from jsonb_array_elements(pg_temp.read_as(:a_owner, $$select public.pay_later_list()$$) -> 'rows') r
+           where r ->> 'customer_id' = :cust2::text),
+  (pg_temp.read_as(:a_owner, format('select public.pay_later_customer(%L)', :cust2)) ->> 'oldest_unpaid_at')::timestamptz,
+  'the list and the card agree on the oldest unpaid date');
+
 select * from finish();
 rollback;

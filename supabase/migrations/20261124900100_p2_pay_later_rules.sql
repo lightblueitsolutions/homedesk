@@ -131,7 +131,7 @@ begin
     return null;
   end if;
   -- Lock the mode row so it cannot be switched off between this check and the commit.
-  select pm.is_active, pm.is_locked into v_mode
+  select pm.is_active, pm.is_locked, pm.base_key into v_mode
   from public.payment_modes pm
   where pm.tenant_id = new.tenant_id and pm.id = v_mode_id
   for share;
@@ -141,7 +141,11 @@ begin
   if v_mode.is_locked then
     raise exception 'This payment mode is available in a later update.' using errcode = '23514';
   end if;
-  if not v_mode.is_active and coalesce(to_jsonb(new) ->> 'kind', '') is distinct from 'correction_minus' then
+  -- Phase 1 rule (review P7-S1): nothing in a switched-off mode. One exception (DL-705): a minus
+  -- correction of a Pay Later line, so a Pay Later amount can still be taken off after the Owner
+  -- switches Pay Later off.
+  if not v_mode.is_active
+     and not (v_mode.base_key = 'pay_later' and coalesce(to_jsonb(new) ->> 'kind', '') = 'correction_minus') then
     raise exception 'This payment mode is switched off.' using errcode = '23514';
   end if;
   update public.payment_modes
@@ -211,8 +215,17 @@ create or replace function app.tg_payments_pay_later_kind() returns trigger
 language plpgsql security definer
 set search_path = ''
 as $$
+declare
+  v_move numeric := app.pay_later_expected_movement(new);
 begin
-  perform app.pay_later_expected_movement(new);
+  -- A charge needs a known customer: not a walk-in whose number is still pending, whose job can
+  -- later move to the customer who owns that number (review B1).
+  if new.kind = 'final' and v_move > 0
+     and exists (select 1 from public.jobs j where j.tenant_id = new.tenant_id and j.id = new.job_id
+                 and (j.is_number_pending or j.customer_id is null)) then
+    raise exception 'Pay Later needs the customer''s mobile number first.'
+      using errcode = '23514', hint = 'pay_later_number_pending';
+  end if;
   return new;
 end;
 $$;
@@ -591,6 +604,111 @@ create trigger customers_pay_later_merge after update of status on public.custom
   execute function app.tg_customers_pay_later_merge();
 
 -- ===========================================================================
+-- 7b. A job put on Pay Later keeps its customer (review B1)
+-- ===========================================================================
+
+-- The charge sits on the customer's account and the commit-time check, corrections and the cancel
+-- reversal all follow the job's customer. So while a Pay Later final of the job (or of its trip's
+-- bill) still has an amount left, the job's customer cannot change, by any route. Customer merge
+-- is the one exception: it moves the balance with transfer entries (DL-707) and marks itself with
+-- the transaction setting app.merging_customer.
+create or replace function app.tg_jobs_pay_later_customer() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if old.customer_id is null
+     or coalesce(current_setting('app.merging_customer', true), '') = old.customer_id::text then
+    return new;
+  end if;
+  if exists (
+    select 1 from public.payments p
+    join public.payment_modes m on m.tenant_id = p.tenant_id and m.id = p.payment_mode_id
+    where p.tenant_id = old.tenant_id and (p.job_id = old.id or p.bill_id = coalesce(old.trip_id, old.id))
+      and p.kind = 'final' and m.base_key = 'pay_later'
+      and p.amount > coalesce((select sum(c.amount) from public.payments c
+                               where c.tenant_id = p.tenant_id and c.corrects_payment_id = p.id
+                                 and c.kind = 'correction_minus'), 0)) then
+    raise exception 'This job is on the customer''s Pay Later account, so its customer cannot change.'
+      using errcode = '23514', hint = 'pay_later_job_customer';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger jobs_pay_later_customer before update of customer_id on public.jobs
+  for each row when (old.customer_id is distinct from new.customer_id)
+  execute function app.tg_jobs_pay_later_customer();
+
+-- Customer merge (Phase 1, unchanged except the first line of the body): it marks the merged record
+-- so the guard above lets its jobs move with it.
+create or replace function public.merge_customers(p_keep_id uuid, p_merge_id uuid, p_reason text) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_tenant uuid := app.check_merge(p_keep_id, p_merge_id, coalesce(p_reason, ''));
+  v_staff  uuid := app.current_staff_id();
+  v_ref    record;
+  v_count  bigint;
+  v_moved  jsonb := '{}';
+begin
+  perform set_config('app.merging_customer', p_merge_id::text, true);
+  -- Lock both records in a fixed order, so two merges at once cannot deadlock.
+  perform 1 from public.customers c
+  where c.tenant_id = v_tenant and c.id in (p_keep_id, p_merge_id)
+  order by c.id for update;
+  if exists (select 1 from public.customers c
+             where c.tenant_id = v_tenant and c.id in (p_keep_id, p_merge_id) and c.status <> 'active') then
+    raise exception 'Only active records can be merged.' using errcode = '42501';
+  end if;
+
+  -- A flag the kept record already has is closed on the other record (one active flag of a kind).
+  update public.customer_flags f
+  set removed_at = now(), removed_by = v_staff, remove_reason = 'Merged into another record'
+  where f.tenant_id = v_tenant and f.customer_id = p_merge_id and f.removed_at is null
+    and exists (select 1 from public.customer_flags k
+                where k.tenant_id = v_tenant and k.customer_id = p_keep_id
+                  and k.flag_type_id = f.flag_type_id and k.removed_at is null);
+  -- The kept record's default address stays the default.
+  update public.customer_addresses a set is_default = false
+  where a.tenant_id = v_tenant and a.customer_id = p_merge_id and a.is_default;
+
+  for v_ref in select * from app.customer_reference_columns() loop
+    execute format('update public.%I set %I = $1 where tenant_id = $2 and %I = $3',
+                   v_ref.table_name, v_ref.column_name, v_ref.column_name)
+      using p_keep_id, v_tenant, p_merge_id;
+    get diagnostics v_count = row_count;
+    v_moved := v_moved || jsonb_build_object(v_ref.table_name,
+      coalesce((v_moved ->> v_ref.table_name)::bigint, 0) + v_count);
+  end loop;
+
+  -- Records merged into the other record earlier now point straight at the kept record.
+  update public.customers c set merged_into_customer_id = p_keep_id
+  where c.tenant_id = v_tenant and c.merged_into_customer_id = p_merge_id;
+
+  update public.customers k
+  set last_job_at = greatest(k.last_job_at, (select m.last_job_at from public.customers m
+                                             where m.tenant_id = v_tenant and m.id = p_merge_id))
+  where k.tenant_id = v_tenant and k.id = p_keep_id;
+
+  update public.customers c
+  set status = 'merged', merged_into_customer_id = p_keep_id, merged_at = now(), merged_by = v_staff
+  where c.tenant_id = v_tenant and c.id = p_merge_id;
+
+  perform app.log_activity(v_tenant, 'customers.customer.merged', 'customers', p_merge_id, null,
+    jsonb_build_object('customer_id', p_merge_id, 'status', 'active'),
+    jsonb_build_object('customer_id', p_merge_id, 'merged_into_customer_id', p_keep_id,
+                       'reason', btrim(p_reason), 'moved', v_moved));
+  perform set_config('app.merging_customer', '', true);
+  return v_moved;
+end;
+$$;
+comment on function public.merge_customers(uuid, uuid, text) is
+  'Merges a duplicate into the kept customer ("Merge customers", reason). Cannot be undone. Logged with both ids.';
+
+-- ===========================================================================
 -- 8. "Pay Later reminder" message event (section 7.3)
 -- ===========================================================================
 
@@ -609,6 +727,7 @@ revoke execute on function
   app.money_is_bill_payment(public.payments), app.pay_later_active_customer(uuid, uuid),
   app.pay_later_wallet(uuid, uuid, uuid), app.pay_later_limit(public.wallets),
   app.pay_later_oldest_unpaid(uuid, uuid), app.pay_later_reverse_on_cancel(public.jobs), app.tg_jobs_pay_later_cancel(),
-  app.stays_on_merge(regclass), app.pay_later_move_on_merge(uuid, uuid, uuid), app.tg_customers_pay_later_merge()
+  app.stays_on_merge(regclass), app.pay_later_move_on_merge(uuid, uuid, uuid), app.tg_customers_pay_later_merge(),
+  app.tg_jobs_pay_later_customer()
 from public, anon, authenticated;
 grant execute on all functions in schema app to service_role;

@@ -1,6 +1,6 @@
 # Tier C review cards: Pay Later (Phase 2 step 5)
 
-Cards from the Phase 2 step 5 thread (Phase 2 section 7, milestone P2-M2). Decisions: DL-700 to DL-709. Tests: 124 database tests (94_pay_later: the door, settings and the mode switch, limits, the charge and the manager's override, the job panel, settlement and cash in hand, repeat taps, corrections, write-off, cancel reversal with Pay Later on and off, the end-of-save line check, merge, the list, the reminder template and two companies), existing money, payment mode and Phase 2 schema tests updated for the unlocked mode, three two-connection races (12 checks) and 14 unit and screen tests.
+Cards from the Phase 2 step 5 thread (Phase 2 section 7, milestone P2-M2). Decisions: DL-700 to DL-710. Tests: 133 database tests (94_pay_later: the door, settings and the mode switch, limits, the charge and the manager's override, the job panel, settlement and cash in hand, repeat taps, corrections, write-off, cancel reversal with Pay Later on and off, the end-of-save line check, merge, the list, the reminder template and two companies), existing money, payment mode and Phase 2 schema tests updated for the unlocked mode, three two-connection races (12 checks) and 14 unit and screen tests.
 
 ```
 TC-P2M2-51  ·  Pay Later switch and payment mode
@@ -43,7 +43,8 @@ A final payment can be taken in the Pay Later mode for a job with a
 customer. It is charged to the customer's Pay Later account in the
 same save. Above the customer's limit (own limit, else the company
 default, default 0) a person with "Set Pay Later limits" can allow it
-with a reason. Branch managers can set a customer's limit.
+with a reason. Branch managers can set the limit of any customer of
+the company (customers are company-wide).
 
 What could go wrong
 - A customer goes above their limit without a manager's reason.
@@ -59,6 +60,10 @@ How we guard against it
   and is then refused (two-connection race check).
 - Final only, customer required, switch on, the job's own customer
   only: all refused by the database otherwise. Tested.
+- Not on a walk-in whose number is still pending, and a job on Pay
+  Later keeps its customer (only a merge moves it, with the balance),
+  so the amount owed can never be left on the wrong record (DL-710,
+  after the independent review). Tested.
 - Setting limits needs "Set Pay Later limits" (branch managers by
   default); a receptionist and the other company are refused. Tested.
 
@@ -131,6 +136,8 @@ How we guard against it
   end-of-save check refuses a line without its entry, whoever writes
   it. Tested.
 - A "more" correction into Pay Later is refused. Tested.
+- Only Pay Later lines can be corrected down in a switched-off mode;
+  every other mode keeps the Phase 1 rule (DL-710). Tested.
 
 Can it be undone?
 Yes, by a further correction with a reason. Nothing is edited.

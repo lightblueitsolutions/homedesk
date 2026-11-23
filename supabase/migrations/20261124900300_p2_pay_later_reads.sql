@@ -235,7 +235,7 @@ begin
     'can', jsonb_build_object(
       'set_limit', v_status = 'active' and coalesce(app.has_permission('money.set_pay_later_limits'), false),
       'settle', v_status = 'active' and cardinality(v_branches) > 0
-                and coalesce(v_wallet.pay_later_balance_amount, 0) > 0,
+                and coalesce(v_wallet.pay_later_balance_amount, 0) > 0 and v_oldest.job_id is not null,
       'write_off', v_status = 'active' and coalesce(app.is_owner(), false)
                    and coalesce(v_wallet.pay_later_balance_amount, 0) > 0,
       'remind', v_status = 'active' and coalesce(v_wallet.pay_later_balance_amount, 0) > 0
@@ -273,26 +273,57 @@ begin
   end if;
   select ts.pay_later_default_limit_amount into v_default from public.tenant_settings ts where ts.tenant_id = v_tenant;
 
-  select coalesce(jsonb_agg(r.row order by r.oldest_at nulls last, r.balance desc, r.name), '[]')
-    into v_rows
-  from (
-    select o.oldest_at, w.pay_later_balance_amount as balance, c.name,
-           jsonb_build_object('customer_id', c.id, 'name', c.name, 'mobile', c.mobile,
-                              'balance', w.pay_later_balance_amount,
-                              'limit', coalesce(w.pay_later_limit_amount, v_default, 0),
-                              'has_own_limit', w.pay_later_limit_amount is not null,
-                              'oldest_unpaid_at', o.oldest_at, 'last_reminder_at', w.last_reminder_at) as row
+  -- The oldest unpaid date of every listed customer in one pass (same rule as
+  -- app.pay_later_oldest_unpaid: what was paid off, reversed or written off settles the oldest
+  -- charges first, over the customer and every record merged into it). Set-based, so 5,000 owing
+  -- customers stay well inside the 0.5 s budget (review S2).
+  with w as (
+    select w.customer_id, w.pay_later_balance_amount as balance, w.pay_later_limit_amount, w.last_reminder_at,
+           c.name, c.mobile
     from public.wallets w
     join public.customers c on c.tenant_id = w.tenant_id and c.id = w.customer_id and c.status = 'active'
-    cross join lateral app.pay_later_oldest_unpaid(w.tenant_id, w.customer_id) o
     where w.tenant_id = v_tenant
       and (not coalesce(p_owing_only, true) or w.pay_later_balance_amount > 0)
       and (v_search is null
            or c.name ilike '%' || replace(replace(replace(v_search, '\', '\\'), '%', '\%'), '_', '\_') || '%'
            or c.mobile like '%' || regexp_replace(v_search, '[^0-9]', '', 'g') || '%' and v_search ~ '[0-9]{3,}')
-    order by o.oldest_at nulls last, w.pay_later_balance_amount desc, c.name
-    limit 500
-  ) r;
+  ),
+  fam as (
+    select w.customer_id as root, c.id as member
+    from w join public.customers c
+      on c.tenant_id = v_tenant and (c.id = w.customer_id or c.merged_into_customer_id = w.customer_id)
+  ),
+  e as (
+    select f.root, x.entry_kind, x.amount, x.created_at, x.id
+    from fam f
+    join public.wallet_entries x on x.tenant_id = v_tenant and x.customer_id = f.member and x.bucket = 'pay_later'
+  ),
+  paid as (
+    select e.root, sum(e.amount) as paid from e
+    where e.entry_kind in ('settlement', 'cancel_reversal', 'write_off', 'correction_minus')
+    group by e.root
+  ),
+  runs as (
+    select e.root, e.created_at,
+           sum(e.amount) over (partition by e.root order by e.created_at, e.id) as running
+    from e where e.entry_kind in ('charge', 'correction_plus')
+  ),
+  oldest as (
+    select r.root, min(r.created_at) as oldest_at
+    from runs r left join paid p on p.root = r.root
+    where r.running > coalesce(p.paid, 0)
+    group by r.root
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('customer_id', w.customer_id, 'name', w.name, 'mobile', w.mobile,
+                                               'balance', w.balance,
+                                               'limit', coalesce(w.pay_later_limit_amount, v_default, 0),
+                                               'has_own_limit', w.pay_later_limit_amount is not null,
+                                               'oldest_unpaid_at', w.oldest_at, 'last_reminder_at', w.last_reminder_at)
+                            order by w.oldest_at nulls last, w.balance desc, w.name), '[]')
+    into v_rows
+  from (select w.*, o.oldest_at from w left join oldest o on o.root = w.customer_id
+        order by o.oldest_at nulls last, w.balance desc, w.name
+        limit 500) w;
 
   return jsonb_build_object(
     'rows', v_rows,

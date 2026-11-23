@@ -34,9 +34,10 @@ begin
   if v_mode.id is null then
     perform app.jobs_fail('mode_invalid', 'Choose a payment mode.');
   end if;
-  -- A minus correction takes money back in the mode it was taken in, even when that mode has since
-  -- been switched off (DL-705). Nothing new in a switched-off mode; nothing at all in a locked one.
-  if v_mode.is_locked or (not v_mode.is_active and p_kind <> 'correction_minus') then
+  -- Nothing in a switched-off mode (Phase 1 rule) and nothing at all in a locked one. One exception
+  -- (DL-705): a minus correction of a Pay Later line after the Owner switched Pay Later off.
+  if v_mode.is_locked
+     or (not v_mode.is_active and not (p_kind = 'correction_minus' and v_mode.base_key = 'pay_later')) then
     perform app.jobs_fail('mode_inactive', 'This payment mode is switched off.');
   end if;
   perform 1 from public.payment_modes m
@@ -217,6 +218,10 @@ begin
     -- "Set Pay Later limits" in this branch) allows it with a reason, which is kept on the charge.
     if v_job.customer_id is null then
       perform app.jobs_fail('pay_later_no_customer', 'Pay Later needs a customer on the job.');
+    end if;
+    -- A walk-in whose number is still pending may later turn out to be another customer (review B1).
+    if v_job.is_number_pending then
+      perform app.jobs_fail('pay_later_number_pending', 'Add the customer''s mobile number before Pay Later.');
     end if;
     if not coalesce((select ts.is_pay_later_on from public.tenant_settings ts where ts.tenant_id = v_job.tenant_id), false) then
       perform app.jobs_fail('pay_later_off', 'Pay Later is switched off for this company.');
