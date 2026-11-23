@@ -9,7 +9,7 @@ import { LiveTimer, ServerClock } from "@/modules/jobs/components/LiveTimer";
 import {
   formatDay,
   mainAction,
-  mapsUrl,
+  jobMapsUrl,
   shouldSendPoint,
   SEND_STILL_MS,
   telUrl,
@@ -165,7 +165,7 @@ export function FieldJobView({
     job.customer?.mobile ? `${countryCode}${job.customer.mobile}` : null,
     null,
   );
-  const maps = mapsUrl(job.address);
+  const maps = jobMapsUrl(job.address, job.location_link);
   const photos = job.files.filter((f) => f.purpose === "job_photo");
   const proofs = job.files.filter((f) => f.purpose === "proof_of_delivery");
 
@@ -261,6 +261,12 @@ export function FieldJobView({
                 </div>
               ) : null}
             </>
+          ) : maps ? (
+            <div className="field-buttons">
+              <a className="field-button" href={maps} target="_blank" rel="noopener noreferrer">
+                {t("field.job.openMaps")}
+              </a>
+            </div>
           ) : (
             <p className="field-text">{t("field.job.atBranch")}</p>
           )}

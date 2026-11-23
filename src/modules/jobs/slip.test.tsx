@@ -46,6 +46,8 @@ const base: SlipData = {
   personName: "Amina",
   holderName: "Rashid",
   mobile: "9847012345",
+  contactShared: true,
+  officePhone: "0484 2345678",
   countryCode: "+91",
   address: { text: "12 Market Road", landmark: "Near the mosque", pinCode: "682020" },
   needs: "Paracetamol",
@@ -100,6 +102,19 @@ describe("delivery slip", () => {
     expect(slip.textContent).toContain("Will send on WhatsApp");
     expect(slip.textContent).toContain("Call before leaving");
     expect(screen.getByRole("img", { name: "Scan to call" })).toBeTruthy();
+  });
+
+  it("leaves the customer's number off when the company switched contact sharing off", () => {
+    render(
+      <DeliverySlip
+        s={{ ...base, contactShared: false, locationKind: "whatsapp", locationLink: null }}
+      />,
+    );
+    const slip = screen.getByRole("article");
+    expect(slip.textContent).not.toContain("98470 12345");
+    expect(slip.textContent).toContain("Call the office");
+    expect(slip.textContent).toContain("0484 2345678");
+    expect(screen.queryByRole("img", { name: "Scan to call" })).toBeNull();
   });
 });
 

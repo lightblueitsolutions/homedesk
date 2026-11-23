@@ -10,7 +10,11 @@ export interface SlipData {
   customerLabel: string;
   personName: string;
   holderName: string | null;
+  /** Left out when the company switched contact sharing off (then officePhone is printed instead). */
   mobile: string | null;
+  /** The company's contact sharing switch: when off, the slip gives the branch phone, never the customer's. */
+  contactShared: boolean;
+  officePhone: string | null;
   countryCode: string;
   address: { text: string; landmark: string | null; pinCode: string | null } | null;
   needs: string;
@@ -40,12 +44,15 @@ export function DeliverySlip({ s }: { s: SlipData }) {
       ? external || !s.driver
         ? "loc_map_link_paper"
         : "loc_map_link_app"
-      : `loc_${s.locationKind}`;
+      : s.contactShared
+        ? `loc_${s.locationKind}`
+        : `loc_${s.locationKind}_office`;
+  const mobile = s.contactShared ? s.mobile : null;
   const leftQr =
     s.locationKind === "map_link" && s.locationLink
       ? { value: s.locationLink, label: t("jobs.slip.qrDirections") }
-      : s.mobile
-        ? { value: telHref(s.mobile, s.countryCode), label: t("jobs.slip.qrCall") }
+      : mobile
+        ? { value: telHref(mobile, s.countryCode), label: t("jobs.slip.qrCall") }
         : null;
   const rightQr = !external && s.appUrl ? { value: s.appUrl, label: t("jobs.slip.qrApp") } : null;
   const money = (n: number) => formatMoney(n, s.currency);
@@ -96,10 +103,16 @@ export function DeliverySlip({ s }: { s: SlipData }) {
             <dd>{s.holderName}</dd>
           </div>
         ) : null}
-        {s.mobile ? (
+        {mobile ? (
           <div>
             <dt>{t("jobs.slip.mobile")}</dt>
-            <dd className="jobs-slip__big jobs-slip__mono">{formatDialNumber(s.mobile)}</dd>
+            <dd className="jobs-slip__big jobs-slip__mono">{formatDialNumber(mobile)}</dd>
+          </div>
+        ) : null}
+        {!s.contactShared && s.officePhone ? (
+          <div>
+            <dt>{t("jobs.slip.office")}</dt>
+            <dd className="jobs-slip__big jobs-slip__mono">{s.officePhone}</dd>
           </div>
         ) : null}
         {s.address ? (

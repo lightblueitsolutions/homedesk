@@ -52,6 +52,20 @@ export default async function DeliverySlipPage({ params }: { params: Promise<{ i
   if (sheet.workspace.type !== "product_delivery")
     return <p className="app-empty">{t("jobs.slip.onlyDelivery")}</p>;
 
+  // The company's contact sharing switch decides whether the customer's number goes on paper
+  // (review B2): when it is off, the slip gives the branch phone instead, as field_job does.
+  const [sharingRow, branchRow] = await Promise.all([
+    db
+      .from("tenant_settings")
+      .select("is_contact_sharing_on")
+      .eq("tenant_id", me.tenantId)
+      .maybeSingle(),
+    db.from("branches").select("phone").eq("id", sheet.job.branch_id).maybeSingle(),
+  ]);
+  const contactShared =
+    (sharingRow.data as { is_contact_sharing_on?: boolean } | null)?.is_contact_sharing_on !==
+    false;
+  const officePhone = (branchRow.data as { phone?: string | null } | null)?.phone ?? null;
   const bill = (panel.data as JobPanel | null) ?? null;
   const names = new Map(
     ((directory.data ?? []) as Array<{ id: string; full_name: string }>).map((d) => [
@@ -81,7 +95,9 @@ export default async function DeliverySlipPage({ params }: { params: Promise<{ i
     customerLabel: settings.labelSingular,
     personName: sheet.person?.name ?? holder,
     holderName: sheet.person ? holder : null,
-    mobile: sheet.customer?.mobile ?? null,
+    mobile: contactShared ? (sheet.customer?.mobile ?? null) : null,
+    contactShared,
+    officePhone,
     countryCode: settings.countryCode,
     address: sheet.address
       ? {

@@ -30,6 +30,16 @@
   align-items: center;
   min-width: 0;
 }
+/* The sheet's header holds two buttons (Print slip, Back); let them wrap on a phone. */
+.jobs-sheet .hd-page-head__row {
+  flex-wrap: wrap;
+}
+.jobs-sheet .hd-page-head__actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
 .jobs-actions--end {
   justify-content: flex-end;
 }

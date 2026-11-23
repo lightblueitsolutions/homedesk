@@ -298,6 +298,39 @@ select is(pg_temp.direct_as(:a_reception, $q$update public.staff_profiles set ra
 select is((select rail_tone from public.staff_profiles where id = :a_owner), 'dark', 'changes nothing');
 select ok(not has_function_privilege('anon', 'public.set_my_rail_tone(text)', 'execute'), 'signed-out visitors cannot call it');
 
+-- ======================================================================== review fixes
+-- S1: a delivery or home visit lead cannot be switched to "location not given".
+select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_pd, '9822200041', '{"location_kind": "whatsapp"}')),
+  'ok', 'a pending delivery lead');
+select is(pg_temp.door(:a_reception, 'set_lead_location', jsonb_build_object('job_id', (pg_temp.last_job('9822200041')).id,
+  'kind', 'none')), 'location_required', 'cannot be switched to no location, as at first entry');
+select is((pg_temp.last_job('9822200041')).location_kind, 'whatsapp', 'its location stays as given');
+
+-- S2: the field app gets the job's link even when the job has no address.
+select ok(pg_get_functiondef('public.field_job(uuid)'::regprocedure) ~ '''location_link'', v_job.location_link',
+  'field_job returns the link at the top level too');
+
+-- S3: merging a customer whose job names a person under the number.
+select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls, '9822200051', '{"location_kind": "typed"}')),
+  'ok', 'a customer to keep');
+select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls, '9822200052',
+  '{"location_kind": "typed", "person_name": "Grandmother Merge", "person_relation": "Grandmother"}')),
+  'ok', 'a second record of the same family, ordering for the grandmother');
+select is(pg_temp.direct_as(:a_manager, format($q$select public.merge_customers(%L, %L, 'Same family, old number')$q$,
+  (pg_temp.last_job('9822200051')).customer_id, (pg_temp.last_job('9822200052')).customer_id)), 'ok',
+  'the two records are merged');
+select is((select count(*)::int from public.jobs j join public.customer_people p on p.id = j.person_id
+           where p.name = 'Grandmother Merge' and j.customer_id = p.customer_id
+             and p.customer_id = (select id from public.customers where mobile = '9822200051')), 1,
+  'the grandmother and her job both moved to the kept customer');
+
+-- B1: names on the job sheet come from the staff directory (PR 28, DL-170).
+select is(pg_temp.door(:a_manager, 'create_first_entry', pg_temp.entry(:ws_ls, '9822200061', '{"location_kind": "typed"}')),
+  'ok', 'a job entered by the branch manager');
+select is(pg_temp.value_as(:a_reception, format($q$select public.job_sheet(%L) #>> '{history,0,by}'$q$,
+  (pg_temp.last_job('9822200061')).id)), (select full_name from public.staff_profiles where id = :a_manager),
+  'a receptionist sees who made the change, not "System"');
+
 -- ======================================================================== rights
 select ok(not has_function_privilege('authenticated', 'public.set_lead_location(uuid, text, text)', 'execute')
           and not has_function_privilege('authenticated', 'public.cancel_job_category(uuid, uuid, text)', 'execute')

@@ -523,6 +523,10 @@ begin
   if p_kind is null or p_kind not in ('map_link', 'whatsapp', 'typed', 'none') then
     perform app.jobs_fail('location_required', 'Say how the location was shared.');
   end if;
+  -- A delivery or home visit needs a location, as at first entry (review S1).
+  if p_kind = 'none' and v_job.is_at_customer_home then
+    perform app.jobs_fail('location_required', 'Say how the location was shared.');
+  end if;
   if p_kind = 'map_link' then
     if v_link is null or char_length(v_link) > 2000 or not app.is_map_link(v_link) then
       perform app.jobs_fail('location_link_invalid', 'Paste a Google Maps link.');
@@ -850,6 +854,8 @@ as $$
   )
 $$;
 
+-- Names come from public.staff_directory(), as PR 28 (DL-170) fixed: a receptionist may not read
+-- other staff profiles, so reading staff_profiles left "Assigned" blank and history as "System".
 create or replace function public.job_sheet(p_job_id uuid) returns jsonb
 language sql stable
 security invoker
@@ -884,14 +890,12 @@ as $$
     'history', coalesce((select jsonb_agg(jsonb_build_object('event', h.event, 'from_stage_id', h.from_stage_id,
                                                               'to_stage_id', h.to_stage_id, 'reason', h.reason,
                                                               'reason_text', h.reason_text, 'at', h.created_at,
-                                                              'by', (select sp.full_name from public.staff_profiles sp
-                                                                     where sp.tenant_id = h.tenant_id and sp.id = h.created_by))
+                                                              'by', (select sd.full_name from public.staff_directory() sd where sd.id = h.created_by))
                                            order by h.created_at, h.id)
                          from public.job_stage_history h where h.tenant_id = j.tenant_id and h.job_id = j.id), '[]'::jsonb),
     'team', coalesce((select jsonb_agg(jsonb_build_object('staff_id', a.staff_id, 'role', a.assignment_role,
                                                           'is_lead_worker', a.is_lead_worker,
-                                                          'name', (select sp.full_name from public.staff_profiles sp
-                                                                   where sp.tenant_id = a.tenant_id and sp.id = a.staff_id))
+                                                          'name', (select sd.full_name from public.staff_directory() sd where sd.id = a.staff_id))
                                        order by a.assignment_role, a.created_at)
                       from public.job_assignments a where a.tenant_id = j.tenant_id and a.job_id = j.id and a.removed_at is null), '[]'::jsonb),
     'fields', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'label', f.label, 'type', f.field_type, 'options', f.options,
@@ -968,6 +972,8 @@ begin
                                           'map_link', v_job.location_link, 'latitude', a.latitude, 'longitude', a.longitude)
                 from public.customer_addresses a where a.tenant_id = v_job.tenant_id and a.id = v_job.address_id and a.erased_at is null),
     'location_kind', v_job.location_kind,
+    -- Also at the top level, so a job with a link but no address still shows it (review S2).
+    'location_link', v_job.location_link,
     'is_at_customer_home', v_job.is_at_customer_home,
     'external_driver', v_job.external_driver_id is not null,
     'files', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'purpose', f.purpose, 'storage_path', f.storage_path,
