@@ -665,3 +665,121 @@ select r.tenant_id, r.branch_id, r.address_id, r.customer_id, r.job_id, r.id, 'c
        r.captured_longitude, 12
 from public.location_requests r where r.token_hash in (extensions.digest('fixture-locate-LS-000001', 'sha256'),
                                                        extensions.digest('fixture-locate-TD-000001', 'sha256'));
+
+-- Phase 3 schema (P3 step 1): one row in every Phase 3 table for both tenants, written directly by
+-- the test runner (users have no write rights on these tables; the step threads add the actions).
+-- Company, workspace and branch-workspace settings rows and the two company lists are made
+-- automatically. One platform SMS text (one-time code for points) is added for the SMS rows.
+insert into public.sms_templates (event_key, language, dlt_template_id, body)
+values ('otp_points_redeem', 'en', '1107000000000000001', 'Your code to use points is {#var#}. Valid 10 minutes. -HomeDesk');
+
+do $$
+declare
+  v_t uuid; v_branch uuid; v_owner uuid; v_cust uuid; v_cust2 uuid; v_ws uuid; v_job public.jobs; v_role uuid;
+  v_log uuid; v_batch uuid; v_voucher uuid; v_code uuid; v_pkg uuid; v_mem uuid; v_promoter uuid; v_link uuid;
+  v_cat uuid; v_doc_type uuid; v_complaint uuid; v_ann uuid; v_doc uuid; v_stage uuid; v_tpl uuid;
+begin
+  select id into v_tpl from public.sms_templates where event_key = 'otp_points_redeem' and is_active;
+  foreach v_t in array array['d1000000-0000-4000-8000-000000000000', 'e2000000-0000-4000-8000-000000000000']::uuid[] loop
+    select j.* into v_job from public.jobs j where j.tenant_id = v_t and j.job_number in ('LS-000001', 'TD-000001');
+    v_branch := v_job.branch_id; v_cust := v_job.customer_id; v_ws := v_job.workspace_id;
+    select c.id into v_cust2 from public.customers c where c.tenant_id = v_t and c.id <> v_cust and c.status = 'active'
+    order by c.created_at limit 1;
+    select sp.id, sp.role_id into v_owner, v_role from public.staff_profiles sp
+    join public.roles r on r.id = sp.role_id and r.base_key = 'owner' where sp.tenant_id = v_t limit 1;
+    select id into v_cat from public.choice_lists where tenant_id = v_t and list_key = 'complaint_category' order by sort_order limit 1;
+    select id into v_doc_type from public.choice_lists where tenant_id = v_t and list_key = 'staff_document_type' order by sort_order limit 1;
+    select st.id into v_stage from public.workspace_stages st where st.workspace_id = v_ws and st.tag = 'completed';
+
+    -- SMS: 50 credits topped up, one message sent (1 credit), one code (hash of a test code).
+    insert into public.sms_credit_entries (tenant_id, entry_kind, credits, note, platform_user_id, request_key)
+    values (v_t, 'top_up', 50, 'Fixture top-up', '5a000000-0000-4000-8000-000000000001', gen_random_uuid());
+    insert into public.sms_log (tenant_id, branch_id, template_id, event_key, to_mobile, body_shown, segments, credits,
+                                customer_id, request_key, created_by)
+    values (v_t, v_branch, v_tpl, 'otp_points_redeem', '919700000001', 'Your code to use points is ••••••.', 1, 1, v_cust,
+            gen_random_uuid(), v_owner)
+    returning id into v_log;
+    insert into public.sms_credit_entries (tenant_id, entry_kind, credits, sms_log_id, request_key)
+    values (v_t, 'used', 1, v_log, gen_random_uuid());
+    insert into public.sms_otps (tenant_id, purpose, mobile, code_hash, expires_at, customer_id, sms_log_id, request_key, created_by)
+    values (v_t, 'points_redeem', '919700000001', extensions.crypt('000000', extensions.gen_salt('bf', 4)), now() + interval '10 minutes',
+            v_cust, v_log, gen_random_uuid(), v_owner);
+
+    -- Points: one 25-point batch earned on the fixture job.
+    insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, expires_on, job_id, business_date,
+                                      request_key, created_by)
+    values (v_t, v_branch, v_cust, 'earn', 25, current_date + 365, v_job.id, current_date, gen_random_uuid(), v_owner)
+    returning id into v_batch;
+
+    -- Vouchers: a coupon voucher with one code and one use on the fixture job.
+    insert into public.vouchers (tenant_id, name, kind, value_amount, workspace_ids, branch_ids, how_applied, is_coupon,
+                                 valid_from, valid_to, apply_role_ids, created_by)
+    values (v_t, 'Fixture coupon', 'flat_off', 50, array[v_ws], array[v_branch], 'code', true, now() - interval '1 day',
+            now() + interval '30 days', array[v_role], v_owner)
+    returning id into v_voucher;
+    insert into public.voucher_codes (tenant_id, voucher_id, code, created_by)
+    values (v_t, v_voucher, 'FIX-' || upper(substr(md5(v_t::text), 1, 8)), v_owner) returning id into v_code;
+    insert into public.voucher_uses (tenant_id, branch_id, voucher_id, voucher_code_id, job_id, customer_id, entry_kind,
+                                     discount_amount, request_key, created_by)
+    values (v_t, v_branch, v_voucher, v_code, v_job.id, v_cust, 'use', 50, gen_random_uuid(), v_owner);
+
+    -- Membership: a 5-visit package sold, one visit used.
+    insert into public.membership_packages (tenant_id, name, kind, visit_workspace_ids, visits, price_amount, created_by)
+    values (v_t, 'Fixture package', 'visit_bundle', array[v_ws], 5, 999, v_owner) returning id into v_pkg;
+    insert into public.customer_memberships (tenant_id, branch_id, customer_id, package_id, visit_workspace_ids, visits,
+                                             price_amount, starts_on, ends_on, request_key, created_by)
+    values (v_t, v_branch, v_cust, v_pkg, array[v_ws], 5, 999, current_date, current_date + 365, gen_random_uuid(), v_owner)
+    returning id into v_mem;
+    insert into public.membership_entries (tenant_id, branch_id, membership_id, entry_kind, visits, job_id, request_key, created_by)
+    values (v_t, v_branch, v_mem, 'visit_used', 1, v_job.id, gen_random_uuid(), v_owner);
+
+    -- Referrals: an outside promoter, and the fixture job's customer referred by another customer.
+    insert into public.promoters (tenant_id, name, mobile, created_by)
+    values (v_t, 'Fixture promoter', '9700000099', v_owner) returning id into v_promoter;
+    insert into public.referrals (tenant_id, branch_id, new_customer_id, referrer_customer_id, first_job_id, created_by)
+    values (v_t, v_branch, v_cust, v_cust2, v_job.id, v_owner);
+
+    insert into public.free_delivery_entitlements (tenant_id, customer_id, workspace_ids, reason, created_by)
+    values (v_t, v_cust, array[v_ws], 'Fixture free delivery', v_owner);
+    insert into public.compensations (tenant_id, branch_id, job_id, customer_id, kind, points, late_minutes, created_by)
+    values (v_t, v_branch, v_job.id, v_cust, 'points', 20, 35, v_owner);
+
+    -- Booking link (off) with one request that made the fixture job, and its booked slot.
+    insert into public.booking_links (tenant_id, branch_id, link_code, workspace_ids, created_by)
+    values (v_t, v_branch, 'fixture-link-' || substr(md5(v_t::text), 1, 12), array[v_ws], v_owner) returning id into v_link;
+    insert into public.booking_requests (tenant_id, branch_id, booking_link_id, workspace_id, mobile, customer_id, job_id,
+                                         requested_on, status, request_key)
+    values (v_t, v_branch, v_link, v_ws, '919700000001', v_cust, v_job.id, current_date + 1, 'job_created', gen_random_uuid());
+    insert into public.appointment_slots (tenant_id, branch_id, workspace_id, slot_starts_at, slot_ends_at, job_id, created_by)
+    values (v_t, v_branch, v_ws, date_trunc('hour', now()) + interval '1 day', date_trunc('hour', now()) + interval '25 hours',
+            v_job.id, v_owner);
+
+    insert into public.complaints (tenant_id, branch_id, complaint_number, customer_id, job_id, category_id, description,
+                                   assigned_staff_id, created_by)
+    values (v_t, v_branch, 'CP-000001', v_cust, v_job.id, v_cat, 'Fixture complaint', v_owner, v_owner)
+    returning id into v_complaint;
+    insert into public.complaint_updates (tenant_id, complaint_id, update_kind, note, request_key, created_by)
+    values (v_t, v_complaint, 'note', 'Fixture note', gen_random_uuid(), v_owner);
+
+    insert into public.announcements (tenant_id, title, message, show_from, show_until, created_by)
+    values (v_t, 'Fixture announcement', 'Hello team', now() - interval '1 hour', now() + interval '7 days', v_owner)
+    returning id into v_ann;
+    insert into public.announcement_reads (tenant_id, announcement_id, staff_id, created_by)
+    values (v_t, v_ann, v_owner, v_owner);
+
+    insert into public.branch_pincodes (tenant_id, branch_id, pin_code, created_by) values (v_t, v_branch, '682001', v_owner);
+    insert into public.photo_checklist_items (tenant_id, workspace_id, label, stage_id, created_by)
+    values (v_t, v_ws, 'After', v_stage, v_owner);
+
+    insert into public.staff_documents (tenant_id, staff_id, document_type_id, storage_path, expires_on, created_by)
+    values (v_t, v_owner, v_doc_type, v_t::text || '/staff/' || v_owner::text || '/fixture.pdf', current_date + 400, v_owner)
+    returning id into v_doc;
+    insert into public.document_views (tenant_id, document_id, created_by) values (v_t, v_doc, v_owner);
+
+    insert into public.offline_conflicts (tenant_id, branch_id, job_id, client_change_id, change_kind, overwritten_value,
+                                          winning_value, changed_offline_at, synced_at, created_by)
+    values (v_t, v_branch, v_job.id, gen_random_uuid(), 'note', '{"note": "old"}', '{"note": "new"}', now() - interval '1 hour',
+            now(), v_owner);
+  end loop;
+end;
+$$;

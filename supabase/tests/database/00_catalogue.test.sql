@@ -9,6 +9,8 @@ begin;
 -- Platform tables without a tenant (Playbook 6 G5 allow-list; pincode_centres arrives in P1-M2).
 create temp table allow_list (table_name text primary key);
 insert into allow_list values ('platform_admins'), ('permission_keys'), ('pincode_centres');
+-- Phase 3: the DLT-registered SMS texts are one platform list (DL-902).
+insert into allow_list values ('sms_templates');
 
 -- Append-only tables. Money tables are added here by their modules.
 create temp table append_only (table_name text primary key);
@@ -24,6 +26,10 @@ insert into append_only values ('lead_calls'), ('recurring_plan_changes'), ('rec
 insert into append_only values ('job_payment_choices');
 -- Phase 2 earnings (P2 step 1 for step 7): the leaver override is given once and never changes.
 insert into append_only values ('recurring_incentive_overrides');
+-- Phase 3 schema (P3 step 1): points, voucher uses, membership movements, complaint history, read
+-- receipts, document views and the SMS credit ledger.
+insert into append_only values ('point_entries'), ('voucher_uses'), ('membership_entries'), ('complaint_updates'),
+  ('announcement_reads'), ('document_views'), ('sms_credit_entries');
 
 create temp table app_tables as
   select c.oid, c.relname::text as table_name, c.relrowsecurity as rls
@@ -87,8 +93,20 @@ select throws_ok(format('update public.%I set created_at = created_at', table_na
                  format('%s refuses update', table_name)) from append_only;
 select throws_ok(format('delete from public.%I', table_name), '42501', null,
                  format('%s refuses delete', table_name)) from append_only;
-select throws_ok(format('truncate public.%I', table_name), '42501', null,
-                 format('%s refuses truncate', table_name)) from append_only;
+-- Truncate: refused by the table's own guard (42501), or by Postgres itself when other tables point
+-- at its rows (0A000, e.g. payments since Phase 3 points point at them). Either way the rows stay,
+-- and the guard trigger must still be there for the day nothing points at it (DL-911).
+create function pg_temp.truncate_refused(p_table text) returns boolean
+language plpgsql as $$
+begin
+  execute format('truncate public.%I', p_table);
+  return false;
+exception when insufficient_privilege or feature_not_supported then
+  return exists (select 1 from pg_trigger tg where tg.tgrelid = ('public.' || p_table)::regclass
+                   and (tg.tgtype & 32) = 32 and not tg.tgisinternal);
+end;
+$$;
+select ok(pg_temp.truncate_refused(table_name), format('%s refuses truncate', table_name)) from append_only;
 
 -- Signed-out visitors have no rights on any table, and no policy names them.
 select is_empty($$

@@ -1,0 +1,114 @@
+{
+  "balance": "Credits left",
+  "lastTopUp": "Last top-up",
+  "loadError": "The SMS credits could not be loaded. Refresh to try again.",
+  "state": {
+    "low": "Low: 20% or less of the last top-up",
+    "finished": "Finished: no SMS can be sent"
+  },
+  "nav": {
+    "settings": "SMS credits",
+    "platformTexts": "SMS texts",
+    "settingsDesc": "Balance and history of SMS credits for codes and links"
+  },
+  "topUp": {
+    "title": "Add credits",
+    "credits": "Credits",
+    "creditsHint": "A whole number. 1 credit sends one SMS part.",
+    "note": "Note",
+    "noteHint": "For example the payment reference. Shown on the company's ledger.",
+    "save": "Add credits",
+    "saved": "Credits added. New balance: {balance}."
+  },
+  "correct": {
+    "open": "Correct",
+    "title": "Correct this entry",
+    "direction": "Correction",
+    "plus": "Add credits",
+    "minus": "Take away credits",
+    "save": "Save correction",
+    "cancel": "Cancel"
+  },
+  "ledger": {
+    "title": "Credit history",
+    "empty": "No credit entries yet.",
+    "kinds": {
+      "top_up": "Top-up",
+      "used": "SMS sent",
+      "returned": "SMS not sent, credits returned",
+      "correction_plus": "Correction (added)",
+      "correction_minus": "Correction (taken away)"
+    }
+  },
+  "events": {
+    "otp_points_redeem": "Code to use points",
+    "otp_booking": "Code for the booking link",
+    "otp_cancel": "Code to cancel a job",
+    "otp_mobile_change": "Code to change a mobile number",
+    "rating_link": "Rating link",
+    "tracking_link": "Tracking link"
+  },
+  "languages": {
+    "en": "English",
+    "ml": "Malayalam"
+  },
+  "templates": {
+    "title": "SMS texts",
+    "intro": "Every SMS text must be registered on DLT before it can be sent. Paste each registered text exactly, with its DLT template id. A text never changes: to change one, add the new registered text and it replaces the old one.",
+    "addTitle": "Add a registered text",
+    "addHint": "Put {#var#} where each value goes, exactly as registered. A code text has one {#var#}: the code.",
+    "event": "Used for",
+    "language": "Language",
+    "dltId": "DLT template id",
+    "dltIdHint": "Digits only, as shown on the DLT portal.",
+    "body": "Registered text",
+    "bodyHint": "Takes {segments} SMS part(s) without its values.",
+    "add": "Add text",
+    "added": "Text added and switched on.",
+    "listTitle": "Registered texts",
+    "empty": "No texts registered yet. Until a text is added, HomeDesk sends no SMS of that kind.",
+    "dltShown": "DLT id {id} · added {date}",
+    "inUse": "In use",
+    "use": "Use this text"
+  },
+  "owner": {
+    "title": "SMS credits",
+    "subtitle": "SMS is used for customer codes (points, booking link) and, if switched on, rating and tracking links. Each SMS part uses 1 credit.",
+    "ownerOnly": "Only the Owner sees the company's SMS credits.",
+    "low": "Credits are running low (20% or less of the last top-up). Ask Light Blue IT Solutions for a top-up.",
+    "finished": "SMS credits finished. No SMS is sent; staff are asked to use WhatsApp instead. Ask Light Blue IT Solutions for a top-up.",
+    "howToTopUp": "Credits are added by Light Blue IT Solutions."
+  },
+  "messages": {
+    "title": "Latest SMS",
+    "empty": "No SMS sent yet.",
+    "credits": "{count} credit(s)",
+    "status": {
+      "queued": "Sending",
+      "sent": "Sent",
+      "failed": "Not sent"
+    }
+  },
+  "platform": {
+    "section": "SMS credits",
+    "column": "SMS credits",
+    "texts": "SMS texts",
+    "low": "{count} (low)"
+  },
+  "fallback": "SMS credits finished; use WhatsApp.",
+  "errors": {
+    "not_signed_in": "Your sign-in has ended. Sign in again.",
+    "not_allowed": "You cannot do this.",
+    "value_invalid": "Something in the form is not valid.",
+    "failed": "This could not be saved. Try again.",
+    "credits_invalid": "Give a whole number of credits from 1 to 1,000,000.",
+    "note_required": "Write a note of up to 300 letters.",
+    "tenant_not_found": "This company does not exist.",
+    "entry_not_found": "Choose the entry this corrects.",
+    "sms_no_credits": "This would take the credits below zero.",
+    "dlt_id_invalid": "Give the DLT template id (digits only).",
+    "body_invalid": "Paste the registered text (10 to 640 letters) with {#var#} where each value goes.",
+    "body_one_value": "A code text has exactly one {#var#}: the code.",
+    "template_not_found": "This text is not on the list."
+  }
+}
