@@ -31,6 +31,24 @@ let failedFiles = 0;
 let total = 0;
 
 for (const file of files) {
+  // Every file rolls back, but the rows it wrote stay behind as dead rows until a vacuum. The
+  // speed files load tens of thousands of rows each, so by the last of them the tables were
+  // hundreds of MB of dead rows (the Phase 2 speed file took 274 s instead of 107 s). A live
+  // database has autovacuum; here each speed file starts from a vacuumed database instead. The
+  // speed limits themselves are unchanged.
+  if (/_speed\.test\.sql$/.test(file)) {
+    const vacuum = spawnSync(
+      "psql",
+      [url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", "vacuum analyze"],
+      {
+        encoding: "utf8",
+      },
+    );
+    if (vacuum.status !== 0) {
+      console.log(`FAIL vacuum before ${file}: ${vacuum.stderr.trim()}`);
+      process.exit(1);
+    }
+  }
   const run = spawnSync(
     "psql",
     [url, "-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-f", file],
