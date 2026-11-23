@@ -449,6 +449,23 @@ comment on function public.staff_documents_action(uuid, inet, text, jsonb) is
 -- 5. Reads (signed-in users; each filters to what the person may see)
 -- ---------------------------------------------------------------------------
 
+-- Direct table reads follow the same rule as the screens (review B1): the step 1 rules let anyone
+-- with "View staff documents" read every row of the company, including the Owner's and staff of
+-- branches they cannot see. Now a row (and its view log) is readable only by the document desk for
+-- that staff member (DL-1480).
+drop policy staff_documents_select on public.staff_documents;
+create policy staff_documents_select on public.staff_documents for select to authenticated
+  using ((tenant_id = (select app.current_tenant_id()) and app.staff_doc_is_desk(staff_id))
+         or (select app.is_super_admin()));
+
+drop policy document_views_select on public.document_views;
+create policy document_views_select on public.document_views for select to authenticated
+  using ((tenant_id = (select app.current_tenant_id())
+          and exists (select 1 from public.staff_documents d
+                      where d.tenant_id = document_views.tenant_id and d.id = document_views.document_id
+                        and app.staff_doc_is_desk(d.staff_id)))
+         or (select app.is_super_admin()));
+
 -- Document types for the pickers and the settings list.
 create or replace function public.staff_document_types() returns jsonb
 language sql stable security definer
@@ -583,7 +600,8 @@ begin
     from public.staff_documents d
     join public.choice_lists c on c.tenant_id = d.tenant_id and c.id = d.document_type_id
     join public.staff_profiles s on s.tenant_id = d.tenant_id and s.id = d.staff_id
-    where d.removed_at is null and d.expiry_alert_at is null and d.expires_on is not null
+    -- No notices about people who have left (review S2, DL-1481).
+    where d.removed_at is null and s.status <> 'disabled' and d.expiry_alert_at is null and d.expires_on is not null
       and d.expires_on <= app.tenant_today(d.tenant_id) + 30
       and app.staff_doc_is_stored(d.storage_path, d.size_bytes)
     for update of d skip locked
@@ -637,5 +655,5 @@ to service_role;
 -- Signed-in users: the reads (each filters itself) and the guard their own statements could fire.
 grant execute on function public.staff_document_types(), public.staff_documents_for(uuid),
   public.staff_documents_overview(text), public.staff_document_views(uuid), app.tg_staff_documents_guard(),
-  app.staff_doc_can_upload(text)
+  app.staff_doc_can_upload(text), app.staff_doc_is_desk(uuid), app.staff_doc_is_owner_staff(uuid, uuid)
 to authenticated;

@@ -2138,3 +2138,17 @@ Question: Where are the screens?
 Decision: Left menu, Reports and history, "Staff documents" (Owner and the permission): totals of expired and expiring, everyone's documents soonest expiry first, an "Expired or expiring" filter, and a staff picker that opens one person's documents with the add form. The staff page links to it. My profile links to "My documents" (/me/documents), built phone-first: one column, large controls, one main button.
 Decided by: Builder
 Tier: B (navigation) · Affects: navigation, profile · Supersedes: none
+
+## DL-1480 · 23 Nov 2026
+
+Question: Review B1: the step 1 read rules on staff_documents and document_views let anyone with "View staff documents" read every row of the company directly (numbers, the Owner's documents, the view log with addresses), bypassing DL-1472.
+Decision: Both read rules are replaced in this step's migration: a document row is readable only by the document desk for that staff member (app.staff_doc_is_desk), and a view row only through a document the reader may see; the super admin path is unchanged. Direct-read tests added.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M13-03) · Affects: staff documents, row rules · Supersedes: the step 1 read rules for these two tables (DL-900 schema)
+
+## DL-1481 · 23 Nov 2026
+
+Question: Review S2: should the Owner keep getting expiry notices for staff who have been disabled?
+Decision: No. The nightly run skips disabled staff and does not mark their documents, so a notice goes out if they are enabled again.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M13-05) · Affects: notifications · Supersedes: part of DL-1476

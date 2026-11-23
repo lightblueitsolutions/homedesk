@@ -8,7 +8,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(66);
+select plan(77);
 
 create function pg_temp.err(p_sql text) returns text
 language plpgsql as $$
@@ -173,6 +173,22 @@ select is(pg_temp.doc((select manager from s), 'open', jsonb_build_object('docum
 select is(pg_temp.doc((select manager from s), 'add', jsonb_build_object('staff_id', :a_owner, 'document_type_id', (select idp from ty),
           'mime_type', 'image/png', 'size_bytes', 2000)), 'not_allowed', 'but never an Owner''s documents');
 select is((select count(*)::int from public.document_views where document_id = (select own from d)), 2, 'each open is one more view row');
+-- Direct table reads follow the same rule (review B1, DL-1480).
+select is(pg_temp.value_as(:a_manager, format($$ select count(*) from public.staff_documents where staff_id = %L $$, :a_owner)), '0',
+          'a branch manager with the permission cannot read the Owner''s document rows directly');
+select is(pg_temp.value_as(:a_manager, format($$ select count(*) from public.document_views v join public.staff_documents d
+                                                  on d.id = v.document_id where d.staff_id = %L $$, :a_owner)), '0',
+          'nor the Owner''s view log (the join sees no document)');
+select is(pg_temp.value_as(:a_manager, format($$ select count(*) from public.document_views where tenant_id = %L
+                                                  and document_id not in (select id from public.staff_documents) $$, :tenant_a)), '0',
+          'and no view row of a document they cannot see');
+select is(pg_temp.value_as(:a_manager, format($$ select count(*) from public.staff_documents where id = %L $$, (select own from d))), '1',
+          'they read the rows of staff they can see');
+select is(pg_temp.value_as(:a_reception, $$ select count(*) from public.staff_documents $$), '0',
+          'a receptionist without the permission reads no document rows');
+select is(pg_temp.value_as(:a_reception, $$ select count(*) from public.document_views $$), '0', 'and no view rows');
+select is(pg_temp.value_as(:a_owner, $$ select count(*) from public.document_views $$)::int >= 3, true,
+          'the Owner reads the view log directly');
 select is(jsonb_array_length(pg_temp.jv(:a_owner, format($$ select public.staff_document_views(%L) $$, (select own from d)))), 2,
           'the Owner sees who opened it and when');
 
@@ -198,6 +214,11 @@ select is(pg_temp.value_as(:b_owner, format($$ select public.staff_documents_for
 select ok(app.run_staff_document_expiry() >= 1, 'the nightly run finds the licence expiring within 30 days');
 select is((select count(*)::int from public.notifications where tenant_id = :tenant_a and recipient_staff_id = :a_owner
            and event_key = 'access.staff_document_expiring' and record_id = (select own from d)), 1, 'the Owner gets one notice');
+select is((select count(*)::int from public.notifications where event_key = 'access.staff_document_expiring'
+           and record_id = (select own from d) and recipient_staff_id <> :a_owner), 0,
+          'nobody but the Owner gets it: not a branch manager with the permission, not the other company');
+select is((select count(*)::int from public.notifications where tenant_id = :tenant_b
+           and event_key = 'access.staff_document_expiring'), 0, 'the other company''s Owner gets no notice');
 select is(app.run_staff_document_expiry(), 0, 'running again sends nothing more');
 select is(pg_temp.doc((select owner from s), 'update', jsonb_build_object('document_id', (select own from d),
           'document_type_id', (select licence from ty), 'document_number', 'KL07 2020 0001234', 'expires_on', (current_date + 10)::text)),
@@ -205,6 +226,19 @@ select is(pg_temp.doc((select owner from s), 'update', jsonb_build_object('docum
 select is(app.run_staff_document_expiry(), 1, 'a new date arms the notice again');
 select is((select count(*)::int from public.notifications n where n.record_id = (select own from d)
            and n.event_key = 'access.staff_document_expiring'), 2, 'so the Owner is told about the new date');
+
+-- No notices about people who have left (review S2, DL-1481).
+create temp table gone as
+select gen_random_uuid() as id;
+insert into public.staff_documents (id, tenant_id, staff_id, document_type_id, storage_path, expires_on, mime_type, size_bytes, created_by)
+select g.id, :tenant_a, :a_field2, (select licence from ty), :tenant_a || '/staff/' || :a_field2 || '/' || g.id || '.jpg',
+       current_date + 5, 'image/jpeg', 1000, :a_owner from gone g;
+insert into storage.objects (bucket_id, name, metadata)
+select 'staff-documents', storage_path, '{"size": 1000}' from public.staff_documents where id = (select id from gone);
+update public.staff_profiles set status = 'disabled', disabled_at = now(), disabled_reason = 'Left' where id = :a_field2;
+select is(app.run_staff_document_expiry(), 0, 'a disabled staff member''s expiring document sends no notice');
+select is((select expiry_alert_at from public.staff_documents where id = (select id from gone)), null,
+          'and is not marked, so it is announced if they come back');
 
 -- ---------------------------------------------------------------- correct and remove (9)
 select is(pg_temp.doc((select field from s), 'update', jsonb_build_object('document_id', (select own from d),

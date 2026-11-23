@@ -1,6 +1,6 @@
 # Tier C review cards: Staff documents (Phase 3 step 12, section 13)
 
-Cards from the staff documents thread. Phase 3 Tier C list item 9 ("Staff documents access and view log"). Decisions: DL-1470 to DL-1479. Migration 20261201400000_p3_staff_documents.sql. Tests: 66 database tests (99_staff_documents: the private bucket and its single add-only rule; nobody writes rows directly; who may add, open, correct and remove; every open logged in the view log and the activity log with the visitor address and without the number; a file counts only when stored at its size; removal is a mark and stays; the staff member never sees the number or opens; the other company sees and touches nothing; the expiry notice to the Owner, once, armed again by a new date; unfinished uploads; document types), 9 unit and screen tests, and a browser test (a field staff member uploads their licence on a 375 px phone; the Owner opens it through a short-lived link and sees who opened it; field staff cannot reach the list).
+Cards from the staff documents thread. Phase 3 Tier C list item 9 ("Staff documents access and view log"). Decisions: DL-1470 to DL-1479. Migration 20261201400000_p3_staff_documents.sql. Updated after the independent review (B1, S1 to S3). Tests: 77 database tests (99_staff_documents: the private bucket and its single add-only rule; nobody writes rows directly; who may add, open, correct and remove; every open logged in the view log and the activity log with the visitor address and without the number; a file counts only when stored at its size; removal is a mark and stays; the staff member never sees the number or opens; the other company sees and touches nothing; the expiry notice to the Owner, once, armed again by a new date; unfinished uploads; document types), 12 unit and screen tests (including the 60-second link, asked only after the door logs the view), and a browser test (a field staff member uploads their licence on a 375 px phone; the Owner opens it through a short-lived link and sees who opened it; field staff cannot reach the list).
 
 ```
 TC-P3M13-01  ·  Staff documents: records, columns and activity log
@@ -82,9 +82,11 @@ What could go wrong
 - Another company's staff see anything.
 How we guard against it
 - The database checks the permission and staff visibility on every
-  read and every action, not only the screen. Tested for Owner,
-  branch manager with and without the permission, receptionist,
-  field staff and the other company's Owner.
+  read and every action, not only the screen, including direct reads
+  of the tables and of the view log (fixed after review B1). Tested
+  for Owner, branch manager with and without the permission (never
+  the Owner's documents), receptionist, field staff and the other
+  company's Owner.
 
 Can it be undone?
 Yes. The Owner can take the permission away at any time.
@@ -136,7 +138,10 @@ What could go wrong
 - The notice reaches someone else.
 How we guard against it
 - Each document is announced once; a new date arms it again. Tested.
-- Only active Owners of the same company receive it. Tested.
+- Only active Owners of the same company receive it: a branch
+  manager with the permission and the other company's Owner get
+  nothing. Tested.
+- No notices about staff who have been disabled. Tested.
 
 Can it be undone?
 Yes. Stopping the nightly job stops the notices.
