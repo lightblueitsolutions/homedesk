@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(51);
+select plan(59);
 
 \set ws_lab '''d1a00000-0000-4000-8000-000000000002'''
 \set ws_inj '''d1a00000-0000-4000-8000-000000000003'''
@@ -231,6 +231,23 @@ select is(pg_temp.value_as(:a_field1, $$select count(*)::text from storage.objec
   '0', 'a field person not on the order cannot see the file');
 select is(pg_temp.value_as(:a_reception, $$select count(*)::text from storage.objects where name = (select four from p2)$$),
   '1', 'the desk, who can see the order, can');
+select is(pg_temp.value_as(:b_owner, $$select count(*)::text from storage.objects where name = (select four from p2)$$),
+  '0', 'another company cannot read the file');
+insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role)
+values (:tenant_a, (select id from j), :a_field1, 'assigned');
+select is(pg_temp.value_as(:a_field1, $$select count(*)::text from storage.objects where name = (select four from p2)$$),
+  '1', 'the field person assigned to the order can');
+select is(pg_temp.value_as(:a_reception, $$select count(*)::text from storage.objects
+                                            where bucket_id = 'attachments' and name like (select four from p2) || '%x'$$),
+  '0', 'a path with no file record behind it gives nothing');
+
+-- Review S1: a walk-in order that later gets an existing customer's number moves to that
+-- customer; its files stay in the old folder and must stay openable.
+update public.jobs set customer_id = 'd1d00000-0000-4000-8000-000000000001' where id = (select id from j);
+select is(pg_temp.value_as(:a_reception, $$select count(*)::text from storage.objects where name = (select four from p2)$$),
+  '1', 'files stay openable after the order moves to another customer');
+select is(pg_temp.value_as(:b_owner, format($$select array_to_string(app.job_completion_blockers(%L), ',')$$, (select id from j))),
+  'not_found', 'another company learns nothing from the completion reasons (review N3)');
 
 -- ---------------------------------------------------------------- switched off, cancel, recurring
 
@@ -259,6 +276,25 @@ select is(pg_temp.jobs((select owner from s), 'cancel_job', jsonb_build_object('
 select is((select (app.order_upload_rule(jsonb_populate_record(jb, jsonb_build_object('recurring_plan_id', gen_random_uuid())))).order_kind
            from public.jobs jb where jb.id = (select id from j)),
   'recurring', 'an order from a recurring order follows the recurring rule');
+
+-- Review S2: On hold placed after the needed stage cannot be used to step past the rule.
+insert into public.workspace_stages (tenant_id, workspace_id, name, tag, colour, sort_order)
+values (:tenant_a, :ws_lab, 'Waiting for lab', 'on_hold', 'grey', 50);
+select is(pg_temp.jobs((select owner from s), 'create_first_entry', jsonb_build_object('entry',
+  jsonb_build_object('branch_id', :a_branch_parent, 'workspace_ids', jsonb_build_array(:ws_lab),
+                     'mobile', '9811100095', 'customer_name', 'Hold Person', 'order_source', 'phone',
+                     'needs_text', 'Sample pick-up',
+                     'new_address', jsonb_build_object('address_text', '12 Upload Road', 'pin_code', '682020')))),
+  'ok', 'a lab order without its photo');
+create temp table h as
+select jb.id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '9811100095';
+select is(pg_temp.jobs((select owner from s), 'move_job_stage', jsonb_build_object('job_id', (select id from h),
+            'stage_id', (select id from public.workspace_stages where workspace_id = :ws_lab and tag = 'on_hold'),
+            'reason_text', 'Waiting for the lab')),
+  'ok', 'putting it on hold is never blocked');
+select is(pg_temp.jobs((select owner from s), 'move_job_stage', jsonb_build_object('job_id', (select id from h),
+            'stage_id', (select id from public.workspace_stages where workspace_id = :ws_lab and tag = 'in_progress'))),
+  'upload_needed', 'leaving On hold for a stage at or past the needed one still needs the photo');
 
 select * from finish();
 rollback;

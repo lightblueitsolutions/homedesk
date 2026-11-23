@@ -1,6 +1,6 @@
 # P1-M8 Tier C review cards: Order uploads
 
-Ibrahim's request of 23 Nov 2026: per workspace, the company can ask for a photo or file on orders and on recurring orders, optional or mandatory. Decisions: DL-400 to DL-407. Tests: 51 database tests (92_order_uploads), the shared catalogue and two-company separation gates (the new table is covered automatically), 4 unit and screen tests, a real browser upload test (tests/e2e/order-uploads.spec.ts) and the width, checkbox and accessibility gates on the new settings screen and the job sheets.
+Ibrahim's request of 23 Nov 2026: per workspace, the company can ask for a photo or file on orders and on recurring orders, optional or mandatory. Decisions: DL-400 to DL-408. Tests: 59 database tests (92_order_uploads), the shared catalogue and two-company separation gates (the new table is covered automatically), 4 unit and screen tests, real browser upload tests with 2.5 MB and 3.5 MB photos (tests/e2e/order-uploads.spec.ts) and the width, checkbox and accessibility gates on the new settings screen and the job sheets.
 
 ```
 TC-P1M8-01  ·  Upload rules per workspace (new table, settings screen)
@@ -45,7 +45,11 @@ Order uploads are stored like every other HomeDesk file: in the private
 file store, in the order's own folder, under a random name, opened only
 through 10-minute links. They are added and removed only through one
 server-only door that records who did it and from which internet
-address. Removing needs a reason and goes to the recycle bin (90 days,
+address. The phone or browser sends the file straight to private
+storage with a one-time ticket that storage grants only if its rules
+allow this person to add that recorded file (no 1 MB server limit, no
+service key). The same now applies to job photos, verification photos
+and proof of delivery. Removing needs a reason and goes to the recycle bin (90 days,
 restorable); nothing is hard-deleted.
 
 What could go wrong
@@ -85,7 +89,9 @@ What could go wrong
 - Orders get stuck (for example cancellations blocked).
 - A file that never finished uploading satisfies the rule.
 How we guard against it
-- Moving back, putting on hold and cancelling are never blocked. Tested.
+- Moving back, putting on hold and cancelling are never blocked. A move
+  out of On hold counts as forward, so On hold cannot skip the rule.
+  Tested.
 - A file counts only when storage really holds it. Tested.
 - Switching the rule off releases every order at once.
 
@@ -106,16 +112,18 @@ Found while building: the storage rule only allowed customer-folder
 paths, so every job photo, verification photo and proof of delivery
 photo was refused by storage since the jobs module was built. The rule
 now also accepts a job's own folder, for people who may see that order
-of that customer in their own company. Customer files keep exactly the
-old rule.
+in their own company, for files recorded against that order (so files
+stay openable when a walk-in order later moves to an existing
+customer). Customer files keep exactly the old rule.
 
 What could go wrong
 - Staff who should not see an order's photos can open them.
 How we guard against it
 - The person must be able to see that very order (same check as the job
-  sheet), in their own company, and the order must belong to the
-  customer in the path. Tested: another company, someone who did not
-  record the file, and a field person not on the order are refused.
+  sheet), in their own company, and the file must be recorded against
+  that order. Tested: another company (adding and reading), someone who
+  did not record the file, and a field person not on the order are
+  refused; the field person assigned to it can open it.
 
 Can it be undone?
 Yes. The earlier rule can be restored; no data depends on it.

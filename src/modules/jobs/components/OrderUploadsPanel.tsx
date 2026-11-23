@@ -14,9 +14,11 @@ import {
   type OrderUploads,
 } from "../order-uploads";
 import { ErrorList } from "./ErrorList";
+import { metaOf, uploadDirect, type FileMeta, type UploadTicket } from "../direct-upload";
 
 export interface OrderUploadActions {
-  upload: (form: FormData) => Promise<JobsResult>;
+  prepare: (meta: FileMeta) => Promise<JobsResult<UploadTicket>>;
+  abandon: (attachmentId: string) => Promise<JobsResult>;
   remove: (input: { attachmentId: string; reason: string }) => Promise<JobsResult>;
   fileLink: (path: string) => Promise<string | null>;
 }
@@ -66,10 +68,7 @@ export function OrderUploadsPanel({
       setErrors([file.size > ORDER_UPLOAD_MAX_BYTES ? "file_too_big" : "file_type_invalid"]);
       return;
     }
-    const form = new FormData();
-    form.set("jobId", jobId);
-    form.set("file", file);
-    void run(() => actions.upload(form));
+    void run(() => uploadDirect(actions.prepare, actions.abandon, metaOf(jobId, file), file));
   };
 
   const view = (path: string) =>

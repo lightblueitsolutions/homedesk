@@ -19,9 +19,13 @@ import {
   type FieldJobData,
 } from "../model";
 import { postField } from "./client";
+import {
+  metaOf,
+  uploadDirect,
+  type FileMeta,
+  type TicketResult,
+} from "@/modules/jobs/direct-upload";
 import "./field.css";
-
-type UploadResult = { ok: true } | { ok: false; errors: string[] };
 
 /**
  * The field job view (Phase 1 section 8.1; Playbook 12.4). Everything the field person needs on
@@ -35,7 +39,8 @@ export function FieldJobView({
   timeZone,
   countryCode,
   fileUrls,
-  uploadProof,
+  prepareProof,
+  abandonProof,
   uploads,
 }: {
   job: FieldJobData;
@@ -43,7 +48,9 @@ export function FieldJobView({
   timeZone: string;
   countryCode: string;
   fileUrls: Record<string, string>;
-  uploadProof: (form: FormData) => Promise<UploadResult | { ok: boolean; errors?: string[] }>;
+  /** Records the proof photo and returns a one-time upload ticket (the phone then sends it). */
+  prepareProof: (meta: FileMeta) => Promise<TicketResult>;
+  abandonProof: (attachmentId: string) => Promise<unknown>;
   /** The order photo or file the workspace asks for (P1-M8, DL-400). */
   uploads?: ReactNode;
 }) {
@@ -146,11 +153,12 @@ export function FieldJobView({
     if (!file) return;
     setBusy(true);
     setError(null);
-    const form = new FormData();
-    form.set("jobId", job.id);
-    form.set("purpose", "proof_of_delivery");
-    form.set("file", file);
-    const r = await uploadProof(form).catch(() => ({ ok: false, errors: ["failed"] }));
+    const r = await uploadDirect(
+      prepareProof,
+      abandonProof,
+      metaOf(job.id, file, "proof_of_delivery"),
+      file,
+    ).catch(() => ({ ok: false, errors: ["failed"] }));
     setBusy(false);
     if (fileInput.current) fileInput.current.value = "";
     if (!r.ok) {

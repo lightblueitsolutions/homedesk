@@ -28,6 +28,7 @@ import {
 } from "../model";
 import { LiveTimer, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
+import { uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
 
 type Done = JobsResult<unknown>;
 
@@ -49,7 +50,9 @@ export interface JobSheetActions {
     value: string | number | boolean | null;
     reason: string | null;
   }) => Promise<Done>;
-  upload: (form: FormData) => Promise<Done>;
+  /** Records a job file and returns a one-time upload ticket (the browser then sends the file). */
+  prepareUpload: (meta: FileMeta) => Promise<JobsResult<UploadTicket>>;
+  abandonUpload: (attachmentId: string) => Promise<Done>;
   fileLink: (path: string) => Promise<string | null>;
 }
 
@@ -424,7 +427,9 @@ export function JobSheetScreen({
             <UploadForm
               jobId={job.id}
               busy={busy}
-              onUpload={(fd) => void run(() => actions.upload(fd))}
+              onUpload={(fd) =>
+                void run(() => uploadForm(actions.prepareUpload, actions.abandonUpload, fd))
+              }
             />
           ) : null}
         </Panel>

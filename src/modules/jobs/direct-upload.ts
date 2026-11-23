@@ -1,0 +1,83 @@
+// Sending a file straight from the browser to private storage (review of PR 36, B1).
+//
+// A file sent through a server action is capped at 1 MB by Next.js (and about 4.5 MB by Vercel),
+// so ordinary phone photos (2 to 6 MB) never arrived. Now the server only records the file (the
+// database checks the person, the order, the type, the size and the limit, and logs it) and asks
+// storage, AS THE SIGNED-IN PERSON, for a one-time upload ticket for that record's own path:
+// storage grants it only when its rules allow this person to add that exact recorded file. The
+// browser then sends the file straight to storage with that ticket. No service key is ever used,
+// and the bucket still enforces its 5 MB limit and file types. If the upload fails, the record
+// is cleared away ("Upload did not finish").
+import { createClient } from "@supabase/supabase-js";
+
+export interface UploadTicket {
+  attachmentId: string;
+  path: string;
+  token: string;
+}
+
+export type TicketResult<E extends string = string> =
+  { ok: true; data: UploadTicket } | { ok: false; errors: E[] };
+
+export interface FileMeta {
+  jobId: string;
+  purpose?: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+}
+
+export function metaOf(jobId: string, file: File, purpose?: string): FileMeta {
+  return { jobId, purpose, fileName: file.name, mimeType: file.type, size: file.size };
+}
+
+/** Records the file, then sends it straight to storage. */
+export async function uploadDirect<E extends string>(
+  prepare: (meta: FileMeta) => Promise<TicketResult<E>>,
+  abandon: (attachmentId: string) => Promise<unknown>,
+  meta: FileMeta,
+  file: File,
+): Promise<{ ok: true; data: undefined } | { ok: false; errors: (E | "failed")[] }> {
+  const ticket = await prepare(meta);
+  if (!ticket.ok) return ticket;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  let failed = !url || !key;
+  if (!failed) {
+    const storage = createClient(url!, key!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    }).storage;
+    const up = await storage
+      .from("attachments")
+      .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
+        contentType: file.type,
+        upsert: false,
+      })
+      .catch(() => ({ error: new Error("upload") }));
+    failed = Boolean(up.error);
+  }
+  if (failed) {
+    await abandon(ticket.data.attachmentId).catch(() => undefined);
+    return { ok: false, errors: ["failed"] };
+  }
+  return { ok: true, data: undefined };
+}
+
+/** Same as uploadDirect, reading the job, purpose and file from a form. */
+export function uploadForm<E extends string>(
+  prepare: (meta: FileMeta) => Promise<TicketResult<E>>,
+  abandon: (attachmentId: string) => Promise<unknown>,
+  form: FormData,
+) {
+  const file = form.get("file");
+  const jobId = form.get("jobId");
+  const purpose = form.get("purpose");
+  if (!(file instanceof File) || typeof jobId !== "string")
+    return Promise.resolve({ ok: false as const, errors: ["failed" as const] });
+  return uploadDirect(
+    prepare,
+    abandon,
+    metaOf(jobId, file, typeof purpose === "string" ? purpose : undefined),
+    file,
+  );
+}

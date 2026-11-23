@@ -12,6 +12,27 @@ const JPEG = Buffer.from(
   "base64",
 );
 
+/**
+ * A valid JPEG of about `mb` megabytes, like a phone camera photo (review of PR 36, B1: files sent
+ * through the server were capped at 1 MB). Padding goes in JPEG comment segments.
+ */
+function photoOf(mb: number): Buffer {
+  const parts: Buffer[] = [JPEG.subarray(0, 2)];
+  let left = Math.round(mb * 1024 * 1024);
+  while (left > 0) {
+    const n = Math.min(65533, left);
+    const seg = Buffer.alloc(n + 4);
+    seg[0] = 0xff;
+    seg[1] = 0xfe;
+    seg.writeUInt16BE(n + 2, 2);
+    for (let i = 4; i < seg.length; i++) seg[i] = (i * 31) & 0xff;
+    parts.push(seg);
+    left -= n;
+  }
+  parts.push(JPEG.subarray(2));
+  return Buffer.concat(parts);
+}
+
 test.describe("order uploads on the job sheet", () => {
   test.use({ storageState: storageStateFor("staff") });
 
@@ -29,7 +50,7 @@ test.describe("order uploads on the job sheet", () => {
     await panel.locator('input[type="file"]').setInputFiles({
       name: "prescription.jpg",
       mimeType: "image/jpeg",
-      buffer: JPEG,
+      buffer: photoOf(3.5),
     });
     await expect(panel.locator(".order-uploads__files li")).toHaveCount(before + 1);
     const row = panel.locator(".order-uploads__files li").last();
@@ -40,6 +61,27 @@ test.describe("order uploads on the job sheet", () => {
     const opened = await popup;
     expect(opened.url()).toContain("token=");
     await opened.close();
+  });
+});
+
+test.describe("job photos on the job sheet", () => {
+  test.use({ storageState: storageStateFor("staff") });
+
+  test("a 2.5 MB job photo reaches storage (job files were refused before, DL-406)", async ({
+    page,
+  }) => {
+    await page.goto("/jobs/d1e00000-0000-4000-8000-000000000002");
+    const panel = page.locator("section.jobs-panel", {
+      has: page.getByRole("heading", { name: "Photos", exact: true }),
+    });
+    await panel.locator('input[type="file"]').setInputFiles({
+      name: "door.jpg",
+      mimeType: "image/jpeg",
+      buffer: photoOf(2.5),
+    });
+    await panel.getByRole("button", { name: "Upload" }).click();
+    // Other tests may add files to the same order at the same time, so look for this one by name.
+    await expect(panel.locator(".jobs-files li", { hasText: "door.jpg" })).toHaveCount(1);
   });
 });
 

@@ -8,11 +8,12 @@ import { serverKeyClient, userClient } from "@/core/auth/supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { errorKeysFrom, isUuid, type JobsResult } from "@/modules/jobs/model";
 import { ORDER_UPLOAD_EXTENSIONS, ORDER_UPLOAD_MAX_BYTES } from "@/modules/jobs/order-uploads";
+import type { UploadTicket } from "@/modules/jobs/direct-upload";
 
 // Order uploads (P1-M8, DL-400 to DL-409). Same design as the other job files (DL-065): the
 // database records the file first, through ONE server-only door that acts as the person's live
 // session and keeps the verified visitor address; only then does storage accept the upload, at
-// that record's own random path in the order's folder. The database checks the rule, the type, the
+// that record's own random path in the order's folder, sent straight from the browser. The database checks the rule, the type, the
 // limit and the person again; storage checks the tenant and the record.
 
 type Ctx = { me: StaffAccess; db: SupabaseClient; sessionId: string; ip: string | null };
@@ -40,39 +41,55 @@ async function door<T>(
   return { ok: true, data: (data as { data: T }).data };
 }
 
-/** Adds a photo or file to an order (form fields: jobId, file). */
-export async function uploadOrderFile(form: FormData): Promise<JobsResult> {
+/**
+ * Records a photo or file for an order and returns a one-time upload ticket for its own path, asked
+ * of storage as the signed-in person; the browser then sends the file straight to storage (review
+ * of PR 36, B1: a file sent through the server was capped at 1 MB).
+ */
+export async function prepareOrderUpload(input: unknown): Promise<JobsResult<UploadTicket>> {
   const c = await ctx();
   if (!c) return { ok: false, errors: ["not_signed_in"] };
-  const jobId = form.get("jobId");
-  const file = form.get("file");
-  if (!isUuid(jobId) || !(file instanceof File) || file.size === 0)
+  const a = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+  const size = a.size;
+  if (!isUuid(a.jobId) || typeof size !== "number" || !Number.isInteger(size) || size <= 0)
     return { ok: false, errors: ["value_invalid"] };
-  if (file.size > ORDER_UPLOAD_MAX_BYTES) return { ok: false, errors: ["file_too_big"] };
-  const ext = ORDER_UPLOAD_EXTENSIONS[file.type];
+  if (size > ORDER_UPLOAD_MAX_BYTES) return { ok: false, errors: ["file_too_big"] };
+  const mime = typeof a.mimeType === "string" ? a.mimeType : "";
+  const ext = ORDER_UPLOAD_EXTENSIONS[mime];
   if (!ext) return { ok: false, errors: ["file_type_invalid"] };
+  const name = typeof a.fileName === "string" ? a.fileName.trim().slice(0, 200) : "";
 
-  const { data: job } = await c.db.from("jobs").select("customer_id").eq("id", jobId).maybeSingle();
+  const { data: job } = await c.db
+    .from("jobs")
+    .select("customer_id")
+    .eq("id", a.jobId)
+    .maybeSingle();
   if (!job) return { ok: false, errors: ["not_found"] };
   // A random name only: the original file name never reaches the stored path.
-  const path = `${c.me.tenantId}/customers/${job.customer_id}/jobs/${jobId}/${crypto.randomUUID()}.${ext}`;
+  const path = `${c.me.tenantId}/customers/${job.customer_id}/jobs/${a.jobId}/${crypto.randomUUID()}.${ext}`;
   const recorded = await door<string>(c, "add", {
-    job_id: jobId,
+    job_id: a.jobId,
     storage_path: path,
-    file_name: file.name.trim().slice(0, 200) || "file",
-    mime_type: file.type,
-    size_bytes: file.size,
+    file_name: name || "file",
+    mime_type: mime,
+    size_bytes: size,
   });
   if (!recorded.ok) return recorded;
-  const up = await c.db.storage
-    .from("attachments")
-    .upload(path, file, { contentType: file.type, upsert: false });
-  if (up.error) {
-    // Storage does not hold the file, so the person who started it may always tidy it away.
+  // Signed as the person: storage grants the ticket only if its rules let them add this file.
+  const signed = await c.db.storage.from("attachments").createSignedUploadUrl(path);
+  if (signed.error || !signed.data) {
     await door(c, "remove", { attachment_id: recorded.data, reason: "Upload did not finish" });
     return { ok: false, errors: ["failed"] };
   }
-  return { ok: true, data: undefined };
+  return { ok: true, data: { attachmentId: recorded.data, path, token: signed.data.token } };
+}
+
+/** Clears away an order upload whose file never reached storage (the person who started it). */
+export async function abandonOrderUpload(attachmentId: unknown): Promise<JobsResult> {
+  const c = await ctx();
+  if (!c) return { ok: false, errors: ["not_signed_in"] };
+  if (!isUuid(attachmentId)) return { ok: false, errors: ["value_invalid"] };
+  return door(c, "remove", { attachment_id: attachmentId, reason: "Upload did not finish" });
 }
 
 /** Removes an order upload with a reason (to the recycle bin). */

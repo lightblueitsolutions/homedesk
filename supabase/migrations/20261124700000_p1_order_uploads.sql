@@ -156,8 +156,8 @@ create trigger attachments_order_upload_guard before update on public.attachment
 -- files at <tenant>/customers/<customer>/jobs/<job>/<file> and said "the existing storage rule
 -- covers them", but that rule accepted only 4-part customer paths, so no job photo, verification
 -- photo or proof of delivery could ever reach storage (the upload was refused and the record went
--- to the recycle bin). Job paths are now accepted for people who may see that job of that
--- customer in their own company. Customer paths keep exactly the old rule.
+-- to the recycle bin). Job paths are now accepted for people who may see that job in their own
+-- company, for files recorded against that job. Customer paths keep exactly the old rule.
 create or replace function app.can_use_attachment_path(p_name text) returns boolean
 language plpgsql stable security definer
 set search_path = ''
@@ -189,15 +189,21 @@ begin
     return app.customer_status(app.current_tenant_id(), v_customer) is not null
        and app.can_view_customer(v_customer);
   end if;
+  -- The file must be recorded against this very job (review S1): a walk-in order that later gets
+  -- an existing customer's number moves to that customer, but its files stay in the walk-in's
+  -- folder and must stay openable. The record, not the job's current customer, ties path to job.
   select j.branch_id into v_branch from public.jobs j
-  where j.tenant_id = app.current_tenant_id() and j.id = v_job and j.customer_id = v_customer;
-  return v_branch is not null and app.can_see_job(v_branch, v_job);
+  where j.tenant_id = app.current_tenant_id() and j.id = v_job;
+  return v_branch is not null
+     and app.can_see_job(v_branch, v_job)
+     and exists (select 1 from public.attachments a
+                 where a.tenant_id = app.current_tenant_id() and a.job_id = v_job and a.storage_path = p_name);
 end;
 $$;
 
 comment on function app.can_use_attachment_path(text) is
   'True when the signed-in user may read this path in the attachments bucket: own tenant, and a visible '
-  'customer (customer files) or a visible job of that customer (job files).';
+  'customer (customer files) or a visible job with a file recorded at this path (job files).';
 
 -- ---------------------------------------------------------------------------
 -- 3. The rule of an order, and whether its mandatory upload is still missing
@@ -259,15 +265,17 @@ begin
 end;
 $$;
 
--- Every forward move of an order (any screen, any module, any role) is checked here. Moves back,
--- to On hold and to Cancelled are never blocked.
+-- Every forward move of an order (any screen, any module, any role) is checked here. Moves to
+-- On hold and to Cancelled, and moves back from a working stage, are never blocked. A move OUT of
+-- On hold counts as forward whatever its position (review S2), so "On hold, then the needed
+-- stage" cannot step past the rule.
 create or replace function app.tg_jobs_order_upload_required() returns trigger
 language plpgsql security definer
 set search_path = ''
 as $$
 declare
   v_to   public.workspace_stages;
-  v_from integer;
+  v_from public.workspace_stages;
 begin
   if new.stage_id is null or new.stage_id is not distinct from old.stage_id then
     return new;
@@ -276,8 +284,8 @@ begin
   if v_to.tag in ('cancelled', 'on_hold', 'new') then
     return new;
   end if;
-  select s.sort_order into v_from from public.workspace_stages s where s.tenant_id = old.tenant_id and s.id = old.stage_id;
-  if v_from is not null and v_to.sort_order <= v_from then
+  select * into v_from from public.workspace_stages s where s.tenant_id = old.tenant_id and s.id = old.stage_id;
+  if v_from.id is not null and v_from.tag <> 'on_hold' and v_to.sort_order <= v_from.sort_order then
     return new;
   end if;
   if app.order_upload_blocks(new, v_to.sort_order) then
@@ -302,7 +310,9 @@ declare
   v_completed uuid;
   v_out       text[] := '{}';
 begin
-  select * into v_job from public.jobs where id = p_job_id;
+  -- Own company only for signed-in callers (review N3); the server's own calls have no tenant.
+  select * into v_job from public.jobs
+  where id = p_job_id and (app.current_tenant_id() is null or tenant_id = app.current_tenant_id());
   if v_job.id is null then
     return array['not_found'];
   end if;

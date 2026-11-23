@@ -974,3 +974,10 @@ Question: What does the demo show?
 Decision: Demo Healthcare's Pharmacy delivery asks for an optional "Photo of the prescription, if the customer has one" (photos or PDF) on one-off orders, so previews and the browser gates show the upload panel. Optional, so no demo order is blocked.
 Decided by: Builder
 Tier: C · Affects: seed data · Supersedes: none
+
+## DL-408 · 23 Nov 2026
+
+Question: Which changes came from the independent review of PR 36?
+Decision: (1) B1: files no longer pass through the server, where Next.js caps a request at 1 MB (Vercel at about 4.5 MB), so ordinary 2 to 6 MB phone photos never arrived. The server records the file, asks storage as the signed-in person for a one-time upload ticket for that record's own path, and the browser sends the file straight to private storage. No service key is used; storage still checks its rules, the 5 MB limit and the file types. This applies to order uploads, job photos, verification photos and proof of delivery. Tested with 2.5 MB and 3.5 MB photos in the browser. (2) S1: a job file is opened through the record made for that job, not the job's current customer, so files stay openable after a walk-in order gets an existing customer's number. (3) S2: a move out of On hold always counts as forward, so On hold cannot be used to step past a needed upload (supersedes the "moves back are never blocked" wording of DL-404 for moves that start in On hold). (4) N3: the completion reasons of an order are given only within the person's own company. Not changed: restoring a file from the recycle bin may take an order over its most files (N1, harmless); file types are taken from what the browser states, as for every HomeDesk file (N2).
+Decided by: Independent review of PR 36; fixes from the builder
+Tier: C · Affects: files, storage, jobs · Supersedes: DL-404 (in part)

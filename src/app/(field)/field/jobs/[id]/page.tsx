@@ -6,8 +6,12 @@ import { userClient } from "@/core/auth/supabase";
 import { isUuid } from "@/modules/field/model";
 import { FieldJobView } from "@/modules/field/components/FieldJobView";
 import { loadFieldJob, loadFieldSettings, signFiles } from "@/modules/field/server/data";
-import { fileLink, uploadJobFile } from "@/app/(staff)/jobs/actions";
-import { removeOrderFile, uploadOrderFile } from "@/app/(staff)/jobs/order-uploads";
+import { abandonJobFile, fileLink, prepareJobFile } from "@/app/(staff)/jobs/actions";
+import {
+  abandonOrderUpload,
+  prepareOrderUpload,
+  removeOrderFile,
+} from "@/app/(staff)/jobs/order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import "@/modules/jobs/components/jobs.css";
@@ -40,13 +44,19 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       timeZone={settings.timeZone}
       countryCode={settings.countryCode}
       fileUrls={fileUrls}
-      uploadProof={uploadJobFile}
+      prepareProof={prepareJobFile}
+      abandonProof={abandonJobFile}
       uploads={
         <OrderUploadsPanel
           jobId={id}
           variant="phone"
           data={(uploads.data as OrderUploads | null) ?? null}
-          actions={{ upload: uploadOrderFile, remove: removeOrderFile, fileLink }}
+          actions={{
+            prepare: prepareOrderUpload,
+            abandon: abandonOrderUpload,
+            remove: removeOrderFile,
+            fileLink,
+          }}
         />
       }
     />

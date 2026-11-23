@@ -25,7 +25,8 @@ import {
   moveStage,
   setCustomValue,
   setJobMobile,
-  uploadJobFile,
+  abandonJobFile,
+  prepareJobFile,
 } from "../actions";
 import {
   addInvoiceRow,
@@ -38,7 +39,7 @@ import {
   setInvoiceNumber,
 } from "../../money/actions";
 import { setJobShares } from "../../earnings/actions";
-import { removeOrderFile, uploadOrderFile } from "../order-uploads";
+import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 
@@ -89,7 +90,12 @@ export default async function JobSheetPage({
           <OrderUploadsPanel
             jobId={id}
             data={(uploads.data as OrderUploads | null) ?? null}
-            actions={{ upload: uploadOrderFile, remove: removeOrderFile, fileLink }}
+            actions={{
+              prepare: prepareOrderUpload,
+              abandon: abandonOrderUpload,
+              remove: removeOrderFile,
+              fileLink,
+            }}
           />
         }
         money={
@@ -131,7 +137,8 @@ export default async function JobSheetPage({
           decideVerification,
           setMobile: setJobMobile,
           setValue: setCustomValue,
-          upload: uploadJobFile,
+          prepareUpload: prepareJobFile,
+          abandonUpload: abandonJobFile,
           fileLink,
         }}
       />

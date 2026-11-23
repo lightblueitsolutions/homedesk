@@ -4,12 +4,13 @@
 
 Added
 
-- Settings, Order uploads: per workspace, ask for a photo or file on orders and, separately, on recurring orders; optional or needed; photos only or photos and PDF; up to 1 to 10 files; the stage it is needed before (Completed unless another is picked); a short instruction staff see. Waiting for Tier C approval (TC-P1M8-01 to 05, DL-400 to DL-407).
+- Settings, Order uploads: per workspace, ask for a photo or file on orders and, separately, on recurring orders; optional or needed; photos only or photos and PDF; up to 1 to 10 files; the stage it is needed before (Completed unless another is picked); a short instruction staff see. Waiting for Tier C approval (TC-P1M8-01 to 05, DL-400 to DL-408).
 - Job sheet and field phone: an "Order photo" panel to add (camera on the phone), view (10-minute private link) and remove with a reason (recycle bin). An order cannot move to the needed stage without it.
 
 Fixed
 
 - Job photos, verification photos and proof of delivery photos now really reach storage; before, storage refused every job file (DL-406).
+- Photos go straight from the phone or browser to private storage, so normal 2 to 6 MB camera photos upload (before, anything over 1 MB failed) (DL-408).
 
 ## P1-M5 Pending lead sound
 
