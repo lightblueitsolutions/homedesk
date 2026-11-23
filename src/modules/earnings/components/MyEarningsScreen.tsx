@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button, Icon, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -16,11 +17,14 @@ export function MyEarningsScreen({
   month,
   currency,
   load,
+  calculatorHref,
 }: {
   initial: Mine | null;
   month: string;
   currency: string;
   load: (month: string) => Promise<Mine | null>;
+  /** The incentive calculator, when the company has it switched on. */
+  calculatorHref?: string;
 }) {
   const [mine, setMine] = useState(initial);
   const [m, setM] = useState(month);
@@ -43,6 +47,12 @@ export function MyEarningsScreen({
         <p className="earn-muted">{t("earnings.mine.notAllowed")}</p>
       ) : (
         <>
+          {calculatorHref ? (
+            <Link className="earn-calc-link" href={calculatorHref}>
+              <Icon name="spark" size={18} />
+              {t("incentiveCalculator.openCalculator")}
+            </Link>
+          ) : null}
           <div className="earn-unpaid">
             <span>{t("earnings.mine.unpaid")}</span>
             <span>{formatMoney(mine.unpaid_total, currency)}</span>

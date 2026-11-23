@@ -10,7 +10,15 @@
     "menu": "Menu",
     "closeMenu": "Close menu",
     "skipToContent": "Skip to content",
-    "settings": "Settings"
+    "settings": "Settings",
+    "groups": {
+      "work": "Daily work",
+      "leads": "Leads",
+      "customers": "{plural}",
+      "money": "Money",
+      "earnings": "Earnings and pay",
+      "reports": "Reports and history"
+    }
   },
   "topbar": {
     "refresh": "Refresh",

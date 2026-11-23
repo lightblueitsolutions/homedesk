@@ -1,0 +1,48 @@
+"use client";
+
+import { useState } from "react";
+import { Toggle } from "@/core/ui";
+import { t } from "@/core/i18n";
+import type { CalcResult } from "../model";
+import "./calculator.css";
+
+/** The company switch: staff can (or cannot) open the incentive calculator. Owner only. */
+export function CalculatorSwitch({
+  initial,
+  disabled,
+  save,
+}: {
+  initial: boolean;
+  disabled?: boolean;
+  save: (on: boolean) => Promise<CalcResult<{ is_on: boolean }>>;
+}) {
+  const [on, setOn] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<"saved" | "failed" | null>(null);
+
+  const change = async (next: boolean) => {
+    setBusy(true);
+    setNote(null);
+    const r = await save(next).catch(() => ({ ok: false as const, errors: ["failed" as const] }));
+    setBusy(false);
+    if (r.ok) {
+      setOn(r.data.is_on);
+      setNote("saved");
+    } else setNote("failed");
+  };
+
+  return (
+    <div>
+      <Toggle
+        checked={on}
+        disabled={disabled || busy}
+        onChange={change}
+        label={t("incentiveCalculator.settings.label")}
+        hint={t("incentiveCalculator.settings.hint")}
+      />
+      <p className="ic-muted ic-small" role="status" aria-live="polite">
+        {note ? t(`incentiveCalculator.settings.${note}`) : null}
+      </p>
+    </div>
+  );
+}

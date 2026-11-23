@@ -10,6 +10,15 @@ Added
 - From the independent review: the Owner's assistant is held to the short list everywhere, including company settings, branches, vehicles and job rules. Allow approves only the sign-in request shown on screen. The Allow screen leads with where the assistant returns. A batch counts every call, and at most 10 changes a minute are accepted. An assistant never completes or cancels an order. A reused sign-in code ends its connection. Limits are per assistant rather than per internet address (DL-1003, DL-1005, DL-1007 to DL-1009, DL-1013, DL-1014).
 - Waiting for Tier C approval: TC-P3M20-01 to TC-P3M20-05.
 
+## Incentive calculator (Ibrahim's request, 23 Nov 2026)
+
+Added
+
+- Earnings, Incentive calculator (desk and field phone): pick a department and one of your own incentive plans, slide the jobs of a month, and see the month's incentive change as you slide. Level marks on the slider, "N more jobs to reach the next level", a job-by-job chart, an optional average sale and fixed monthly pay for the possible total. Worked out by the database with the same arithmetic as real incentive lines; records nothing (DL-1101 to DL-1108).
+- Settings, Money, Incentive calculator: the Owner switches it on or off for staff (on by default, DL-1100).
+- My earnings shows a button to the calculator when it is on and the person has a plan.
+- Waiting for Tier C approval: TC-P3M12-01 to TC-P3M12-04.
+
 ## P2-M6 Delivery payment modes (Ibrahim's request of 23 Nov 2026)
 
 Fixed
