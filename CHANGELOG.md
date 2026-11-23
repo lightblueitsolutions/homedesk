@@ -1,5 +1,15 @@
 # Change log
 
+## P3-M4 Complaints, redo visits and escalation (Phase 3 step 10)
+
+Added
+
+- Complaints (Customers menu): list with Open, Resolved, Closed and All tabs, search, "assigned to me", new complaint (also from a job or a low rating), detail with history, notes, hand-over and status steps (DL-946, DL-947, DL-953, DL-954, DL-955).
+- Escalation: an unsolved complaint goes to the branch managers and then the Owner after the hours set in Settings, Complaints and redo visits (DL-948).
+- Redo visits from a job sheet: a linked job with a reason; by default no incentive and no invoice needed; only the Owner changes those two switches (DL-949 to DL-952).
+- Bell and push alerts for a complaint given to you and for escalation.
+- Waiting for Tier C approval: TC-P3M10-01 to TC-P3M10-05.
+
 ## P3-M1 Phase 3 schema and SMS credits (Phase 3 steps 1 and 2)
 
 Added

@@ -49,6 +49,9 @@ import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
+import { loadJobPanel } from "@/modules/complaints/server/data";
+import { JobComplaintsPanel } from "@/modules/complaints/ui/JobComplaintsPanel";
+import { createRedoVisit } from "@/modules/complaints/server/actions";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -67,19 +70,31 @@ export default async function JobSheetPage({
   const { created, payment: paymentFlag } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages, earned, uploads, categories, driverPay, timing] =
-    await Promise.all([
-      loadSheet(db, id),
-      loadSettings(db, me.tenantId),
-      loadMoneySettings(db, me.tenantId),
-      db.rpc("money_job_panel", { p_job_id: id }),
-      loadPanel(db, id),
-      db.rpc("earnings_job", { p_job_id: id }),
-      db.rpc("order_uploads", { p_job_id: id }),
-      listCancelCategories(),
-      db.rpc("driver_pay_job", { p_job_id: id }),
-      db.rpc("money_job_payment", { p_job_id: id }),
-    ]);
+  const [
+    sheet,
+    settings,
+    money,
+    panel,
+    messages,
+    earned,
+    uploads,
+    categories,
+    driverPay,
+    timing,
+    complaintPanel,
+  ] = await Promise.all([
+    loadSheet(db, id),
+    loadSettings(db, me.tenantId),
+    loadMoneySettings(db, me.tenantId),
+    db.rpc("money_job_panel", { p_job_id: id }),
+    loadPanel(db, id),
+    db.rpc("earnings_job", { p_job_id: id }),
+    db.rpc("order_uploads", { p_job_id: id }),
+    listCancelCategories(),
+    db.rpc("driver_pay_job", { p_job_id: id }),
+    db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobPanel(db, id),
+  ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
   const earnings = (earned.data as JobEarnings | null) ?? null;
@@ -179,6 +194,9 @@ export default async function JobSheetPage({
           timeZone={settings.timeZone}
           actions={{ openTemplate, sendRatingLink, openGoogleReview }}
         />
+      ) : null}
+      {complaintPanel ? (
+        <JobComplaintsPanel data={complaintPanel} createRedo={createRedoVisit} />
       ) : null}
     </div>
   );

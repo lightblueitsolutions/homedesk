@@ -1906,3 +1906,73 @@ Question: What mobile number format does an SMS go to?
 Decision: Digits only with the country code; a 10-digit Indian mobile gets 91 in front. Anything else is refused before credits are taken.
 Decided by: Builder
 Tier: B · Affects: SMS · Supersedes: none
+
+## DL-946 · 30 Nov 2026
+
+Question: Who may make, assign, move and note complaints, and who may read them?
+Decision: People with "Manage complaints" (Owner, Branch Manager and Receptionist by default) in the complaint's branch. A person a complaint is assigned to can also read it and see its history, but cannot change it without the permission. Complaints are never deleted.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-947 · 30 Nov 2026
+
+Question: How does a complaint move?
+Decision: Open, then In progress (optional), then Resolved (the resolution note is required), then Closed. A Resolved or Closed complaint can be Reopened with a reason. Every step, note and hand-over is kept in the complaint's history with who and when.
+Decided by: Builder (section 3.2)
+Tier: B · Affects: complaints · Supersedes: none
+
+## DL-948 · 30 Nov 2026
+
+Question: How is an unsolved complaint passed up?
+Decision: Every five minutes the system checks each open complaint against its company's hours. After the "branch manager" hours it alerts the branch's managers once; after the "Owner" hours it alerts the Owner once. Both show in the bell and as a push. The Owner step cannot come before the manager step. Defaults 24 and 72 hours.
+Decided by: Builder (section 3.2)
+Tier: B · Affects: complaints, notifications · Supersedes: none
+
+## DL-949 · 30 Nov 2026
+
+Question: What is a redo visit and who can make one?
+Decision: A new job linked to the first one, source "Redo visit", for the same customer and address, with a reason. Only a completed, not cancelled job can have one, and only one redo visit of a job can be open at a time. The link and reason never change afterwards.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: money, jobs · Supersedes: none
+
+## DL-950 · 30 Nov 2026
+
+Question: Does a redo visit earn an incentive?
+Decision: Not by default. The company switch "Pay the incentive on redo visits" is Off, so no incentive line is made for a redo visit. Driver pay and trip shares are NOT changed by this step: a driver's own pay for a redo trip is decided by the driver pay rules already in place. Ask Ibrahim whether redo trips should also pay no driver pay.
+Decided by: Builder (section 3.2); open question for Ibrahim
+Tier: C · Affects: money, earnings · Supersedes: none
+
+## DL-951 · 30 Nov 2026
+
+Question: Does a redo visit need an invoice?
+Decision: Not by default. The company switch "Redo visits need an invoice" is Off, so a missing invoice no longer stops a redo visit being Completed. The money still has to balance: whatever is owed is paid before Completed, as for every job.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-952 · 30 Nov 2026
+
+Question: Who changes the two redo switches?
+Decision: Only the Owner, on the server and in the database, because they decide money rules. The escalation hours and complaint categories can be changed by the Owner or anyone with "Manage settings". The switches change nothing already made; the next change to a job recalculates it.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: money, permissions · Supersedes: none
+
+## DL-953 · 30 Nov 2026
+
+Question: Where do complaint categories come from?
+Decision: A company list (Late, Wrong item, Rude staff and so on) the company edits in Settings. A category can be switched off but not deleted, so old complaints keep their label; at least one stays in use.
+Decided by: Builder
+Tier: B · Affects: complaints · Supersedes: none
+
+## DL-954 · 30 Nov 2026
+
+Question: Can a complaint be made from a low rating?
+Decision: Yes. On the Ratings screen a rating of two stars or less has a "New complaint" link that opens the form already filled with that job and customer. The complaint remembers the rating. Complaint photos are not built in this step (they need their own table and storage).
+Decided by: Builder
+Tier: B · Affects: complaints, messaging · Supersedes: none
+
+## DL-955 · 30 Nov 2026
+
+Question: What stops a double click making two complaints?
+Decision: Every save carries a one-time request key. The same key a second time returns the first complaint instead of making another.
+Decided by: Builder
+Tier: B · Affects: complaints · Supersedes: none
