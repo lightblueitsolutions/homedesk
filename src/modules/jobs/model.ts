@@ -201,6 +201,7 @@ export const ERROR_KEYS = [
   "erased",
   "external_driver_required",
   "field_invalid",
+  "field_person_required",
   "fields_missing",
   "job_ended",
   "lead_invalid",
@@ -251,7 +252,8 @@ export type JobsResult<T = undefined> =
 
 /**
  * The open jobs a duplicate warning names (the database lists them in the error detail as JSON).
- * Anything that is not a well-formed list of jobs gives no list.
+ * The list may be empty: the warning still stands, but names no job the person may not open.
+ * Anything that is not a list gives undefined (a plain refusal).
  */
 export function duplicatesFrom(
   e: { hint?: string | null; details?: string | null } | null,
@@ -268,7 +270,7 @@ export function duplicatesFrom(
         typeof (x as DuplicateJob).job_number === "string" &&
         /^[A-Z]{2,4}-[0-9]{6,9}$/.test((x as DuplicateJob).job_number),
     );
-    return out.length ? out.slice(0, 10) : undefined;
+    return out.slice(0, 10);
   } catch {
     return undefined;
   }

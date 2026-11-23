@@ -443,6 +443,13 @@ Decision: Ibrahim's one-screen home (requirement 3) wins, and these differences 
 Decided by: Ibrahim (requirement 3, 4); recorded by the builder from the PR 9 review (N4, N5, N6, N9)
 Tier: B · Affects: workspace home, jobs · Supersedes: none
 
+## DL-078 · 23 Nov 2026
+
+Question: Follow-ups from the PR 9 re-review (R1 to R4): what do re-dispatch, the duplicate warning and the trip mobile fix do at the edges?
+Decision: (1) With "Only the assigned field person" on, a job at or after its Dispatched stage cannot be handed to an external driver alone, because that would leave nobody on it and let anyone complete it (DL-075). Hand it to another field person instead; before Dispatched it is allowed. (2) The duplicate warning still shows when the earlier job is one the person cannot open, but without its number or link ("It belongs to a job you cannot open"). (3) The duplicate check is locked per company and customer for the length of the save, so two identical saves at the same moment cannot both pass. (4) Setting the mobile on a trip job changes the customer only on the trip's jobs that are not cancelled; a cancelled job keeps its history as it was.
+Decided by: The lead (review follow-up, 23 Nov 2026); refines DL-075 and DL-076
+Tier: C · Affects: jobs, dispatch, first entry · Supersedes: none
+
 ## DL-080 · 22 Nov 2026
 
 Question: Which jobs does a field person see on the phone, when the Phase 1 document says "dispatched to me" but Ibrahim wants current and upcoming services?
