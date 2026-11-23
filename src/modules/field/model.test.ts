@@ -6,6 +6,7 @@ import {
   isTrackingCode,
   mainAction,
   mapsUrl,
+  jobMapsUrl,
   routeUrl,
   shouldSendPoint,
   telUrl,
@@ -86,6 +87,10 @@ describe("links", () => {
       }),
     ).toContain("5%20Road%2C%20682020");
     expect(mapsUrl(null)).toBeNull();
+    // A link given at first entry still reaches the driver when there is no address (review S2).
+    const link = "https://maps.app.goo.gl/abc";
+    expect(jobMapsUrl(null, link)).toBe(link);
+    expect(jobMapsUrl(null, null)).toBeNull();
   });
   it("builds wa.me and tel links from digits only", () => {
     expect(whatsappUrl("+91 98111 00001", "Hi there")).toBe(

@@ -10,7 +10,7 @@ project/
   tokens.json               every token: 32 colours × 2 themes, 15 type styles, spacing, radius, shadow, size
   tokens.css                the same tokens compiled to CSS custom properties and @font-face rules
   design-system.json        the index the artifact reads (titles, libraries, asset records)
-  fonts/                    6 self-hosted woff2 files — DM Sans 500/700, Manrope variable, IBM Plex Mono 400/500/600
+  fonts/                    3 self-hosted woff2 files — DM Sans 500/700, Inter variable (latin)
   assets/Logos/             7 SVGs: the mark, 3 wordmark inks, 3 lockups, plus a README
   components/
     bundle.js               all components as one classic script — assigns window.HomeDesk
@@ -49,4 +49,4 @@ Serve it with `python3 -m http.server` from the `project/` folder — `file://` 
 
 ## Fonts
 
-All six files are licensed under the SIL Open Font License 1.1 and may be embedded and self-hosted commercially. DM Sans is the logo face only. Manrope is every word of the interface. IBM Plex Mono is every figure.
+All three files are licensed under the SIL Open Font License 1.1 and may be embedded and self-hosted commercially (Inter's licence text is in `fonts/Inter-OFL.txt`). DM Sans is the logo face only. Inter is every word and figure of the interface, with tabular figures for numbers.

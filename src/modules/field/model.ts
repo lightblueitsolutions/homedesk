@@ -67,6 +67,8 @@ export interface FieldJobData {
   started_at: string | null;
   customer: { name: string; mobile: string | null } | null;
   contact_sharing: boolean;
+  /** The Google Maps link given at first entry; set even when the job has no address. */
+  location_link?: string | null;
   address: FieldAddress | null;
   is_at_customer_home: boolean;
   external_driver: boolean;
@@ -223,6 +225,17 @@ export function mapsUrl(a: FieldAddress | null): string | null {
   const q = stopText(a);
   if (q) return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   return a.map_link;
+}
+
+/**
+ * "Open in maps" for one job: the exact pin of a saved address first, then the Google Maps link
+ * given at first entry, then the address text. A job with a link but no address still gets it.
+ */
+export function jobMapsUrl(a: FieldAddress | null, link: string | null | undefined): string | null {
+  const lat = num(a?.latitude);
+  const lng = num(a?.longitude);
+  if (a && lat !== null && lng !== null && hasCoords(lat, lng)) return mapsUrl(a);
+  return link || mapsUrl(a);
 }
 
 /**

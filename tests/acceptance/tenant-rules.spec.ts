@@ -28,7 +28,7 @@ async function jobSettings(page: Page, input: { time?: string; assignedOnly?: bo
     const sw = page.getByRole("switch", { name: "Only the assigned field person" });
     if ((await sw.getAttribute("aria-checked")) !== String(input.assignedOnly)) await sw.click();
   }
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toBeVisible();
 }
 

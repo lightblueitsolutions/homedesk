@@ -13,14 +13,19 @@ import {
   emptyAddress,
 } from "@/modules/customers/components/AddressFields";
 import { Field } from "@/modules/customers/components/Field";
+import { Segmented } from "@/modules/customers/components/Segmented";
+import { isMapLink } from "@/modules/customers/lib/mapLink";
 import type { AddressInput, CustomerCard, Viewer } from "@/modules/customers/types";
 import {
   DEFER_REASONS,
+  LOCATION_KINDS,
   ORDER_SOURCES,
   type BranchOption,
   type DuplicateJob,
   type JobsErrorKey,
   type JobsResult,
+  type LocationKind,
+  type Person,
   type WorkspaceOption,
 } from "../model";
 import { DuplicateWarning } from "./DuplicateWarning";
@@ -46,7 +51,16 @@ export interface EntryPayload {
   callBackOn: string | null;
   /** Given when staff continue past the duplicate warning. */
   duplicateReason?: string | null;
+  personId: string | null;
+  personName: string | null;
+  personRelation: string | null;
+  locationKind: LocationKind;
+  locationLink: string | null;
 }
+
+/** "Who is it for": the number holder, one of the people listed under the number, or someone new. */
+const HOLDER = "holder";
+const NEW_PERSON = "new";
 
 type Created = { jobs: Array<{ id: string; job_number: string }> };
 
@@ -54,10 +68,12 @@ type Created = { jobs: Array<{ id: string; job_number: string }> };
 const TRIP_WARNING_SECONDS = 5;
 
 /**
- * First entry (Ibrahim's flow, step 1): one quick form for reception. The mobile number finds an
- * existing customer at once (the customers module's own lookup, through its permission-checked
- * /api/customers door), so no duplicates are made and
- * none of the customer's details are copied onto the job.
+ * First entry (Ibrahim's flow, step 1): one quick form for reception, in his order: the mobile
+ * number first (it finds an existing customer at once, through the customers module's own
+ * permission-checked lookup, so no duplicates are made), the name if the number is new, who on
+ * that number it is for (several people may share one number, DL-320), the department or
+ * service, then the address and how the location came (a Google Maps link can only be given now,
+ * DL-321), and what is needed.
  */
 export function FirstEntryForm(props: {
   branches: BranchOption[];
@@ -67,6 +83,7 @@ export function FirstEntryForm(props: {
   lastDay: string;
   viewer: Viewer;
   submit: (input: EntryPayload) => Promise<JobsResult<Created>>;
+  listPeople: (customerId: string) => Promise<Person[]>;
 }) {
   return (
     <CustomersProvider viewer={props.viewer}>
@@ -82,6 +99,7 @@ function EntryForm({
   today,
   lastDay,
   submit,
+  listPeople,
 }: Parameters<typeof FirstEntryForm>[0]) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
@@ -110,6 +128,12 @@ function EntryForm({
   const [tripWarning, setTripWarning] = useState(false);
   const [duplicates, setDuplicates] = useState<DuplicateJob[] | null>(null);
   const [showProblems, setShowProblems] = useState(false);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [personChoice, setPersonChoice] = useState<string>(HOLDER);
+  const [personName, setPersonName] = useState("");
+  const [personRelation, setPersonRelation] = useState("");
+  const [locationKind, setLocationKind] = useState<LocationKind | null>(null);
+  const [locationLink, setLocationLink] = useState("");
 
   // Workspaces not offered at the chosen branch are switched off.
   const changeBranch = (id: string) => {
@@ -124,6 +148,12 @@ function EntryForm({
     setCard(next);
     const def = next?.addresses.find((a) => a.is_default) ?? next?.addresses[0];
     setAddressId(def?.id ?? "");
+    setPersonChoice(HOLDER);
+    setPeople([]);
+    if (next)
+      void listPeople(next.id)
+        .then(setPeople)
+        .catch(() => setPeople([]));
   };
 
   const chosenWs = offered.filter((w) => chosen.includes(w.id));
@@ -132,6 +162,23 @@ function EntryForm({
   const usingNewAddress = !addressId;
   const addrProblems = usingNewAddress ? addressProblems(address, needsAddress) : {};
   const nameMissing = (numberPending || !card) && !name.trim();
+  const personMissing =
+    !!card && !numberPending && personChoice === NEW_PERSON && !personName.trim();
+  const chosenAddress = !usingNewAddress
+    ? card?.addresses.find((a) => a.id === addressId)
+    : undefined;
+  const savedLink = chosenAddress?.map_link ?? null;
+  const isLead = chosenWs.some((w) => w.isPendingLeadsOn);
+  // A service at the branch needs no location; otherwise staff say how it came.
+  const kind: LocationKind | null = needsAddress
+    ? (locationKind ?? (savedLink ? "map_link" : null))
+    : "none";
+  const linkTyped = locationLink.trim();
+  const linkNeeded = kind === "map_link" && !savedLink;
+  const linkProblem =
+    kind === "map_link" && (linkTyped ? !isMapLink(linkTyped) : linkNeeded)
+      ? "location_link_invalid"
+      : null;
 
   const payload = (): EntryPayload => ({
     branchId,
@@ -154,6 +201,16 @@ function EntryForm({
     deferReasonText: deferred ? deferText.trim() || null : null,
     deferOffer: deferred ? deferOffer.trim() || null : null,
     callBackOn: deferred ? callBack : null,
+    personId:
+      card && !numberPending && personChoice !== HOLDER && personChoice !== NEW_PERSON
+        ? personChoice
+        : null,
+    personName:
+      card && !numberPending && personChoice === NEW_PERSON ? personName.trim() || null : null,
+    personRelation:
+      card && !numberPending && personChoice === NEW_PERSON ? personRelation.trim() || null : null,
+    locationKind: kind ?? "none",
+    locationLink: kind === "map_link" ? linkTyped || null : null,
   });
 
   const send = async (duplicateReason: string | null = null) => {
@@ -175,7 +232,16 @@ function EntryForm({
 
   const save = () => {
     setShowProblems(true);
-    if (Object.keys(addrProblems).length || nameMissing || !needs.trim() || !chosen.length) return;
+    if (
+      Object.keys(addrProblems).length ||
+      nameMissing ||
+      personMissing ||
+      !kind ||
+      linkProblem ||
+      !needs.trim() ||
+      !chosen.length
+    )
+      return;
     if (chosen.length > 1) setTripWarning(true);
     else void send();
   };
@@ -190,9 +256,79 @@ function EntryForm({
           save();
         }}
       >
+        <section className="jobs-panel" aria-labelledby="entry-who">
+          <h2 id="entry-who" className="jobs-panel__title">
+            {t("jobs.entry.who")}
+          </h2>
+          <Toggle
+            checked={numberPending}
+            onChange={(v) => {
+              setNumberPending(v);
+              if (v) found(null);
+            }}
+            label={t("jobs.entry.numberPending")}
+            hint={t("jobs.entry.numberPendingHint")}
+          />
+          {numberPending ? null : (
+            <MobileLookup value={mobile} onChange={setMobile} onFound={found} autoFocus />
+          )}
+          {card && !numberPending ? <ExistingCustomerCard card={card} /> : null}
+          {card && !numberPending ? (
+            <Field label={t("jobs.entry.whoFor")} hint={t("jobs.entry.whoForHint")}>
+              <Segmented<string>
+                label={t("jobs.entry.whoFor")}
+                value={personChoice}
+                onChange={setPersonChoice}
+                options={[
+                  { value: HOLDER, label: t("jobs.entry.holder", { name: card.name }) },
+                  ...people.map((p) => ({
+                    value: p.id,
+                    label: p.relation ? `${p.name} · ${p.relation}` : p.name,
+                  })),
+                  { value: NEW_PERSON, label: t("jobs.entry.someoneElse") },
+                ]}
+              />
+            </Field>
+          ) : null}
+          {card && !numberPending && personChoice === NEW_PERSON ? (
+            <div className="cust-form-grid">
+              <Field
+                label={t("jobs.entry.personName")}
+                required
+                error={showProblems && personMissing ? t("jobs.errors.name_required") : undefined}
+              >
+                <Input
+                  value={personName}
+                  maxLength={120}
+                  onChange={(e) => setPersonName(e.target.value)}
+                />
+              </Field>
+              <Field
+                label={t("jobs.entry.personRelation")}
+                hint={t("jobs.entry.personRelationHint")}
+              >
+                <Input
+                  value={personRelation}
+                  maxLength={40}
+                  onChange={(e) => setPersonRelation(e.target.value)}
+                />
+              </Field>
+            </div>
+          ) : null}
+          {numberPending || !card ? (
+            <Field
+              label={t("jobs.entry.customerName")}
+              required
+              error={showProblems && nameMissing ? t("jobs.errors.name_required") : undefined}
+            >
+              <Input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+            </Field>
+          ) : null}
+        </section>
+
         <section className="jobs-panel" aria-labelledby="entry-where">
           <h2 id="entry-where" className="jobs-panel__title">
-            {t("jobs.entry.where")}
+            {t("jobs.entry.serviceTitle")}
           </h2>
           {branches.length > 1 ? (
             <Field label={t("jobs.entry.branch")} required>
@@ -215,34 +351,6 @@ function EntryForm({
           />
           {showProblems && !chosen.length ? (
             <p className="jobs-field-error">{t("jobs.errors.workspace_required")}</p>
-          ) : null}
-        </section>
-
-        <section className="jobs-panel" aria-labelledby="entry-who">
-          <h2 id="entry-who" className="jobs-panel__title">
-            {t("jobs.entry.who")}
-          </h2>
-          <Toggle
-            checked={numberPending}
-            onChange={(v) => {
-              setNumberPending(v);
-              if (v) found(null);
-            }}
-            label={t("jobs.entry.numberPending")}
-            hint={t("jobs.entry.numberPendingHint")}
-          />
-          {numberPending ? null : (
-            <MobileLookup value={mobile} onChange={setMobile} onFound={found} autoFocus />
-          )}
-          {card && !numberPending ? <ExistingCustomerCard card={card} /> : null}
-          {numberPending || !card ? (
-            <Field
-              label={t("jobs.entry.customerName")}
-              required
-              error={showProblems && nameMissing ? t("jobs.errors.name_required") : undefined}
-            >
-              <Input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-            </Field>
           ) : null}
         </section>
 
@@ -278,10 +386,58 @@ function EntryForm({
               value={address}
               onChange={setAddress}
               errors={showProblems ? addrProblems : {}}
+              hideMapLink
             />
           ) : null}
           {!needsAddress ? <p className="jobs-muted">{t("jobs.entry.noAddressNeeded")}</p> : null}
         </section>
+
+        {needsAddress ? (
+          <section className="jobs-panel" aria-labelledby="entry-location">
+            <h2 id="entry-location" className="jobs-panel__title">
+              {t("jobs.entry.locationTitle")}
+            </h2>
+            <Field
+              label={t("jobs.entry.locationKind")}
+              required
+              error={showProblems && !kind ? t("jobs.errors.location_required") : undefined}
+            >
+              <Segmented<LocationKind>
+                label={t("jobs.entry.locationKind")}
+                value={kind ?? ("" as LocationKind)}
+                onChange={setLocationKind}
+                options={LOCATION_KINDS.filter((k) => k !== "none").map((k) => ({
+                  value: k,
+                  label: t(`jobs.locationKind.${k}`),
+                }))}
+              />
+            </Field>
+            {kind === "map_link" && savedLink && !linkTyped ? (
+              <p className="jobs-muted jobs-entry__link">
+                {t("jobs.entry.locationSaved")} <span className="jobs-break">{savedLink}</span>
+              </p>
+            ) : null}
+            {kind === "map_link" && !savedLink ? (
+              <Field
+                label={t("jobs.entry.locationLink")}
+                required
+                hint={isLead ? t("jobs.entry.locationLinkLead") : t("jobs.entry.locationLinkHint")}
+                error={showProblems && linkProblem ? t(`jobs.errors.${linkProblem}`) : undefined}
+              >
+                <Input
+                  value={locationLink}
+                  type="url"
+                  inputMode="url"
+                  maxLength={2000}
+                  onChange={(e) => setLocationLink(e.target.value)}
+                />
+              </Field>
+            ) : null}
+            <p className="jobs-muted">
+              {isLead ? t("jobs.entry.locationLockedLead") : t("jobs.entry.locationLocked")}
+            </p>
+          </section>
+        ) : null}
 
         <section className="jobs-panel" aria-labelledby="entry-what">
           <h2 id="entry-what" className="jobs-panel__title">

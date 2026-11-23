@@ -5,7 +5,14 @@ import { userClient } from "@/core/auth/supabase";
 import { isUuid } from "@/modules/jobs/model";
 import { loadBoard, loadContext } from "@/modules/jobs/server/data";
 import { WorkspaceHome } from "@/modules/jobs/components/WorkspaceHome";
-import { confirmLead, createQuickEntry, refreshBoard } from "./actions";
+import {
+  cancelWithCategory,
+  confirmLead,
+  createQuickEntry,
+  listCancelCategories,
+  refreshBoard,
+  setLeadLocation,
+} from "./actions";
 
 export const metadata: Metadata = {
   title: `${t("jobs.nav.home")} · ${t("shell.product.name")}`,
@@ -24,7 +31,10 @@ export default async function JobsHomePage({
   const workspace = ctx.workspaces.find((x) => x.id === w) ?? ctx.workspaces[0];
   if (!workspace) return <p className="app-empty">{t("jobs.home.noWorkspaces")}</p>;
   const branchId = isUuid(b) && workspace.branchIds.includes(b) ? b : null;
-  const board = await loadBoard(db, workspace.id, branchId);
+  const [board, categories] = await Promise.all([
+    loadBoard(db, workspace.id, branchId),
+    listCancelCategories(),
+  ]);
   if (!board) return <p className="app-empty">{t("jobs.errors.failed")}</p>;
   return (
     <WorkspaceHome
@@ -38,7 +48,16 @@ export default async function JobsHomePage({
       timeZone={ctx.settings.timeZone}
       canCreate={can(me, "jobs.create_first_entry")}
       canConfirm={can(me, "jobs.move_stage")}
-      actions={{ refresh: refreshBoard, confirm: confirmLead, quickEntry: createQuickEntry }}
+      canCancel={can(me, "jobs.cancel")}
+      countryCode={ctx.settings.countryCode}
+      categories={categories}
+      actions={{
+        refresh: refreshBoard,
+        confirm: confirmLead,
+        quickEntry: createQuickEntry,
+        cancel: cancelWithCategory,
+        setLocation: setLeadLocation,
+      }}
     />
   );
 }

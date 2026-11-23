@@ -94,10 +94,10 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
     await page.goto(`/jobs?w=${W.pharmacy}`);
     await page
       .locator(".jobs-lead", { hasText: jobNumber })
-      .getByRole("button", { name: "Confirm order" })
+      .getByRole("button", { name: "Accept order" })
       .click();
     await expect(
-      page.getByRole("status").filter({ hasText: `${jobNumber} confirmed` }),
+      page.getByRole("status").filter({ hasText: `${jobNumber} accepted` }),
     ).toBeVisible();
     await expect(page.locator(".jobs-pending").getByRole("link", { name: jobNumber })).toHaveCount(
       0,

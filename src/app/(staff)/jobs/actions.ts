@@ -9,16 +9,21 @@ import { serverKeyClient, userClient } from "@/core/auth/supabase";
 import {
   CANCEL_REASONS,
   DEFER_REASONS,
+  LOCATION_KINDS,
   ORDER_SOURCES,
   duplicatesFrom,
   errorKeysFrom,
   isUuid,
   parseTimeOfDay,
   type Board,
+  type CancelCategory,
   type JobsResult,
+  type LocationKind,
+  type Person,
 } from "@/modules/jobs/model";
 import { loadBoard } from "@/modules/jobs/server/data";
 import type { UploadTicket } from "@/modules/jobs/direct-upload";
+import { expandShortMapLink, isMapLink } from "@/modules/customers/lib/mapLink";
 
 // Server actions for the jobs screens. Each one checks who is signed in and the shape of what the
 // screen sent. Every change then goes through ONE server-only database call (jobs_action) that acts
@@ -114,6 +119,13 @@ export interface EntryInput {
   callBackOn: string | null;
   /** Given when staff continue past the duplicate warning. */
   duplicateReason?: string | null;
+  /** Someone listed under the number, or a new person's name (DL-320). Neither: the holder. */
+  personId?: string | null;
+  personName?: string | null;
+  personRelation?: string | null;
+  /** How the location came, and the Google Maps link when it came as one (DL-321). */
+  locationKind: LocationKind;
+  locationLink?: string | null;
 }
 
 export type CreatedJobs = {
@@ -139,6 +151,11 @@ export async function createEntry(input: unknown): Promise<JobsResult<CreatedJob
   const needs = str(a.needsText, 2000);
   if (needs === null) return invalid();
   const addr = asRecord(a.newAddress);
+  if (!LOCATION_KINDS.includes(a.locationKind as LocationKind))
+    return { ok: false, errors: ["location_required"] };
+  if (a.personId !== null && a.personId !== undefined && !isUuid(a.personId)) return invalid();
+  const link = a.locationKind === "map_link" ? await mapLinkFrom(a.locationLink) : null;
+  if (link === undefined) return { ok: false, errors: ["location_link_invalid"] };
 
   return call<CreatedJobs>(c, "create_first_entry", {
     p_entry: {
@@ -153,7 +170,8 @@ export async function createEntry(input: unknown): Promise<JobsResult<CreatedJob
             label: str(addr.label, 20),
             label_text: optStr(addr.label_text, 40) ?? null,
             address_text: str(addr.address_text, 500),
-            map_link: optStr(addr.map_link, 500) ?? null,
+            // The new address keeps the link given for this entry (DL-321).
+            map_link: link ?? null,
             landmark: optStr(addr.landmark, 120) ?? null,
             pin_code: str(addr.pin_code, 10),
           }
@@ -169,7 +187,86 @@ export async function createEntry(input: unknown): Promise<JobsResult<CreatedJob
       defer_offer: a.isDeferred ? (optStr(a.deferOffer, 300) ?? null) : null,
       call_back_on: a.isDeferred ? (a.callBackOn ?? null) : null,
       duplicate_reason: optStr(a.duplicateReason, 300) ?? null,
+      person_id: a.personId ?? null,
+      person_name: optStr(a.personName, 120) ?? null,
+      person_relation: optStr(a.personRelation, 40) ?? null,
+      location_kind: a.locationKind,
+      location_link: link,
     },
+  });
+}
+
+/**
+ * A Google Maps link as typed, with a short maps.app.goo.gl link turned into the full link that
+ * carries the coordinates (DL-060; the database reads them from it). Empty gives null (the saved
+ * address's link is then used); anything that is not a Google Maps link gives undefined.
+ */
+async function mapLinkFrom(v: unknown): Promise<string | null | undefined> {
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v !== "string" || v.length > 2000) return undefined;
+  const typed = v.trim();
+  if (!isMapLink(typed)) return undefined;
+  return (await expandShortMapLink(typed)) ?? typed;
+}
+
+/** The people listed under a customer's number (row level security: as the person sees them). */
+export async function listPeople(customerId: unknown): Promise<Person[]> {
+  const c = await ctx();
+  if (!c || !isUuid(customerId)) return [];
+  const { data } = await c.db
+    .from("customer_people")
+    .select("id, name, relation")
+    .eq("customer_id", customerId)
+    .eq("is_active", true)
+    .is("erased_at", null)
+    .order("created_at");
+  return ((data ?? []) as Person[]).slice(0, 50);
+}
+
+/** The company's cancel reasons, in their order (the screens offer only those in use). */
+export async function listCancelCategories(): Promise<CancelCategory[]> {
+  const c = await ctx();
+  if (!c) return [];
+  const { data } = await c.db
+    .from("job_cancel_categories")
+    .select("id, name, is_text_required, is_active, sort_order")
+    .order("sort_order")
+    .order("name");
+  return (data ?? []) as CancelCategory[];
+}
+
+/** A pending lead's location, during the call, before it is accepted (DL-321). */
+export async function setLeadLocation(input: unknown): Promise<JobsResult> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.jobId) || !LOCATION_KINDS.includes(a.kind as LocationKind)) return invalid();
+  const link = a.kind === "map_link" ? await mapLinkFrom(a.link) : null;
+  if (link === undefined || (a.kind === "map_link" && !link))
+    return { ok: false, errors: ["location_link_invalid"] };
+  const r = await call<null>(c, "set_lead_location", {
+    p_job_id: a.jobId,
+    p_kind: a.kind,
+    p_link: link,
+  });
+  return r.ok ? { ok: true, data: undefined } : r;
+}
+
+/** Cancels a job or a pending lead with one of the company's reasons (DL-322). */
+export async function cancelWithCategory(
+  input: unknown,
+): Promise<JobsResult<"requested" | "cancelled">> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.jobId)) return invalid();
+  if (!isUuid(a.categoryId)) return { ok: false, errors: ["reason_required"] };
+  const text = optStr(a.text, 300);
+  if (text === undefined) return invalid();
+  return call(c, "cancel_job_category", {
+    p_job_id: a.jobId,
+    p_category_id: a.categoryId,
+    p_reason_text: text,
   });
 }
 
@@ -384,6 +481,26 @@ export async function restoreBinItem(id: unknown): Promise<JobsResult> {
 }
 
 // ---------------------------------------------------------------- company settings (Owner)
+
+/** Adds or changes one cancel reason (Owner only; the database checks it again). */
+export async function saveCancelCategory(input: unknown): Promise<JobsResult<string>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
+  const a = asRecord(input);
+  if (!a || (a.id !== null && a.id !== undefined && !isUuid(a.id))) return invalid();
+  const name = str(a.name, 60);
+  if (!name || !name.trim()) return { ok: false, errors: ["category_name_invalid"] };
+  if (typeof a.isTextRequired !== "boolean" || typeof a.isActive !== "boolean") return invalid();
+  return call<string>(c, "save_cancel_category", {
+    category: {
+      id: a.id ?? null,
+      name,
+      is_text_required: a.isTextRequired,
+      is_active: a.isActive,
+    },
+  });
+}
 
 /**
  * The daily auto-cancel time (typed in any common format) and who may complete jobs. Only the

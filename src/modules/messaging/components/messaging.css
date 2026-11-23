@@ -89,7 +89,8 @@
   outline-offset: 2px;
 }
 .msg-stars-inline {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .msg-rating {

@@ -18,8 +18,8 @@ import { t } from "@/core/i18n";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
 import {
-  CANCEL_REASONS,
   stageMoves,
+  type CancelCategory,
   type JobsErrorKey,
   type JobsResult,
   type Sheet,
@@ -29,13 +29,15 @@ import {
 import { LiveTimer, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
 import { uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
+import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
 
 type Done = JobsResult<unknown>;
 
 export interface JobSheetActions {
   confirm: (jobId: string) => Promise<Done>;
   move: (input: { jobId: string; stageId: string; reason: string | null }) => Promise<Done>;
-  cancel: (input: { jobId: string; reason: string; text: string | null }) => Promise<Done>;
+  /** Cancel with one of the company's reasons and an explanation (DL-322). */
+  cancel: (input: { jobId: string; categoryId: string; text: string | null }) => Promise<Done>;
   decideCancel: (input: { jobId: string; approve: boolean; note: string | null }) => Promise<Done>;
   decideVerification: (input: {
     jobId: string;
@@ -75,6 +77,7 @@ export function JobSheetScreen({
   actions,
   money,
   uploads,
+  categories = [],
 }: {
   sheet: Sheet;
   serverTime: string;
@@ -86,6 +89,8 @@ export function JobSheetScreen({
   money?: ReactNode;
   /** The order photo or file the workspace asks for (P1-M8, DL-400). */
   uploads?: ReactNode;
+  /** The company's cancel reasons. */
+  categories?: CancelCategory[];
 }) {
   const router = useRouter();
   const { job } = sheet;
@@ -136,12 +141,20 @@ export function JobSheetScreen({
             </span>
           }
           actions={
-            <Link
-              className="jobs-link-button jobs-link-button--quiet"
-              href={`/jobs?w=${job.workspace_id}`}
-            >
-              {t("jobs.sheet.backToBoard")}
-            </Link>
+            <div className="jobs-actions">
+              {sheet.workspace.type === "product_delivery" && !job.cancelled_at ? (
+                <Link className="jobs-link-button" href={`/jobs/${job.id}/slip`}>
+                  <Icon name="receipt" size={16} />
+                  <span>{t("jobs.slip.print")}</span>
+                </Link>
+              ) : null}
+              <Link
+                className="jobs-link-button jobs-link-button--quiet"
+                href={`/jobs?w=${job.workspace_id}`}
+              >
+                {t("jobs.sheet.backToBoard")}
+              </Link>
+            </div>
           }
         />
 
@@ -185,7 +198,10 @@ export function JobSheetScreen({
             <Icon name="alert" size={20} />
             <span>
               {t("jobs.sheet.cancelWaiting", {
-                reason: t(`jobs.cancelReason.${job.cancel_reason}`),
+                reason:
+                  job.cancel_reason === "category"
+                    ? (sheet.cancel_category ?? "")
+                    : t(`jobs.cancelReason.${job.cancel_reason}`),
               })}
             </span>
             {can.approveCancel ? (
@@ -309,8 +325,13 @@ export function JobSheetScreen({
             {sheet.customer ? (
               <>
                 <Link href={`/customers/${sheet.customer.id}`} className="jobs-strong-link">
-                  {sheet.customer.name}
+                  {sheet.person?.name ?? sheet.customer.name}
                 </Link>
+                {sheet.person ? (
+                  <p className="jobs-muted">
+                    {t("jobs.card.forPerson", { name: sheet.customer.name })}
+                  </p>
+                ) : null}
                 {job.is_number_pending ? (
                   <AddMobile
                     busy={busy}
@@ -329,15 +350,23 @@ export function JobSheetScreen({
                 <p className="jobs-muted">
                   {[sheet.address.landmark, sheet.address.pin_code].filter(Boolean).join(" · ")}
                 </p>
-                {sheet.address.map_link ? (
-                  <a href={sheet.address.map_link} target="_blank" rel="noreferrer noopener">
-                    {t("jobs.sheet.openMap")}
-                  </a>
-                ) : null}
               </div>
             ) : (
               <p className="jobs-muted">{t("jobs.sheet.noAddress")}</p>
             )}
+            {/* The location as given at first entry (DL-321): fixed, whatever the address says later. */}
+            {job.location_kind !== "none" ? (
+              <p>
+                <Badge tone={job.location_kind === "map_link" ? "brand" : "neutral"} dot={false}>
+                  {t(`jobs.locationKind.${job.location_kind}`)}
+                </Badge>{" "}
+                {job.location_link ? (
+                  <a href={job.location_link} target="_blank" rel="noreferrer noopener">
+                    {t("jobs.sheet.openMap")}
+                  </a>
+                ) : null}
+              </p>
+            ) : null}
           </Panel>
 
           <Panel title={t("jobs.sheet.requestTitle")}>
@@ -446,7 +475,9 @@ export function JobSheetScreen({
                     from: stageName(h.from_stage_id),
                     to: stageName(h.to_stage_id),
                   })}
-                  {h.reason ? ` · ${t(`jobs.cancelReason.${h.reason}`)}` : ""}
+                  {h.reason && h.reason !== "category"
+                    ? ` · ${t(`jobs.cancelReason.${h.reason}`)}`
+                    : ""}
                   {h.reason_text ? ` · ${h.reason_text}` : ""}
                 </span>
                 <span className="jobs-muted">{h.by ?? t("jobs.sheet.system")}</span>
@@ -456,13 +487,19 @@ export function JobSheetScreen({
         </Panel>
 
         {dialog === "cancel" ? (
-          <CancelDialog
-            busy={busy}
-            errors={errors}
+          <CategoryCancelDialog
+            jobId={job.id}
+            jobNumber={job.job_number}
+            categories={categories}
             onClose={() => setDialog(null)}
-            onSave={(reason, text) =>
-              void run(() => actions.cancel({ jobId: job.id, reason, text }))
-            }
+            onDone={() => {
+              setDialog(null);
+              router.refresh();
+            }}
+            cancel={async (input) => {
+              const r = await actions.cancel(input);
+              return r.ok ? { ok: true as const, data: "cancelled" as const } : r;
+            }}
           />
         ) : null}
         {dialog === "hold" && moves.onHold ? (
@@ -724,58 +761,6 @@ function UploadForm({
         {t("jobs.sheet.upload")}
       </Button>
     </div>
-  );
-}
-
-function CancelDialog({
-  busy,
-  errors,
-  onClose,
-  onSave,
-}: {
-  busy: boolean;
-  errors: JobsErrorKey[];
-  onClose: () => void;
-  onSave: (reason: string, text: string | null) => void;
-}) {
-  const [reason, setReason] = useState<string>(CANCEL_REASONS[0]);
-  const [text, setText] = useState("");
-  const needsText = reason === "other";
-  return (
-    <Dialog
-      open
-      title={t("jobs.sheet.cancelTitle")}
-      description={t("jobs.sheet.cancelHelp")}
-      onClose={onClose}
-      footer={
-        <div className="jobs-actions">
-          <Button variant="ghost" onClick={onClose}>
-            {t("jobs.common.close")}
-          </Button>
-          <Button
-            variant="danger"
-            disabled={busy || (needsText && !text.trim())}
-            onClick={() => onSave(reason, text.trim() || null)}
-          >
-            {t("jobs.sheet.cancel")}
-          </Button>
-        </div>
-      }
-    >
-      <div className="app-stack">
-        <Field label={t("jobs.sheet.reason")} required>
-          <Select
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            options={CANCEL_REASONS.map((r) => ({ value: r, label: t(`jobs.cancelReason.${r}`) }))}
-          />
-        </Field>
-        <Field label={t("jobs.sheet.details")} required={needsText}>
-          <Input value={text} maxLength={300} onChange={(e) => setText(e.target.value)} />
-        </Field>
-        <ErrorList errors={errors} />
-      </div>
-    </Dialog>
   );
 }
 

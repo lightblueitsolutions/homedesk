@@ -21,9 +21,12 @@ export function AddressFields({
   value,
   onChange,
   errors = {},
+  hideMapLink = false,
 }: {
   value: AddressInput;
   onChange: (v: AddressInput) => void;
+  /** The jobs first entry asks for the map link in its own Location section (DL-321). */
+  hideMapLink?: boolean;
   /** Language keys of field problems, from addressProblems(). */
   errors?: Partial<Record<keyof AddressInput, string>>;
 }) {
@@ -89,20 +92,22 @@ export function AddressFields({
           onChange={(e) => set("landmark", e.target.value)}
         />
       </Field>
-      <div className="cust-span-2">
-        <Field
-          label={t("customers.address.mapLink")}
-          hint={t("customers.address.mapLinkHint")}
-          error={errors.map_link ? t(errors.map_link) : undefined}
-        >
-          <Input
-            value={value.map_link ?? ""}
-            type="url"
-            inputMode="url"
-            onChange={(e) => set("map_link", e.target.value)}
-          />
-        </Field>
-      </div>
+      {hideMapLink ? null : (
+        <div className="cust-span-2">
+          <Field
+            label={t("customers.address.mapLink")}
+            hint={t("customers.address.mapLinkHint")}
+            error={errors.map_link ? t(errors.map_link) : undefined}
+          >
+            <Input
+              value={value.map_link ?? ""}
+              type="url"
+              inputMode="url"
+              onChange={(e) => set("map_link", e.target.value)}
+            />
+          </Field>
+        </div>
+      )}
     </div>
   );
 }

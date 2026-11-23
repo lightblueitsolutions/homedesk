@@ -42,7 +42,12 @@
   display: none;
 }
 .app-topbar__start {
-  flex: 1 1 auto;
+  /* Basis 0: the search box's natural width (it depends on the font) must never decide how much
+     room the buttons on the right get. */
+  flex: 1 1 0;
+}
+.app-topbar__end {
+  flex: none;
 }
 .app-search {
   position: relative;
@@ -85,7 +90,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -258,4 +263,20 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Light left menu, chosen per person on My profile (DL-325). The design system's rail is dark;
+   this swaps only the rail's own colour tokens, in both themes, so every rail rule still applies. */
+.app-rail[data-tone="light"] {
+  --rail: #f7faf8;
+  --rail-raised: #e3f6ee;
+  --rail-line: #dfe5e3;
+  --rail-ink: #0c1512;
+  --rail-ink-muted: #44544e;
+  --focus-rail: #0b6e4f;
+  border-right: 1px solid var(--rail-line);
+}
+.app-rail-tone-error {
+  margin: 0;
+  color: var(--danger);
 }
