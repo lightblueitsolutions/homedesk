@@ -8,7 +8,10 @@ import { Field } from "@/modules/customers/components/Field";
 import {
   LEAD_FIELDS,
   buildLeadErrorCsv,
+  chunkLeadRows,
   guessLeadMapping,
+  importInParts,
+  mergeLeadRows,
   previewCounts,
   readSheet,
   toLeadRows,
@@ -35,7 +38,13 @@ export interface ImportInput {
   fileName: string;
   workspaceId: string | null;
   rows: LeadImportRow[];
+  /** Later parts of one file: the first part's batch and the leads made so far (DL-611). */
+  batchId?: string | null;
+  rrOffset?: number;
 }
+
+/** Files above this size are refused before reading (the reader holds the file in memory). */
+const MAX_FILE_MB = 10;
 
 type Step = "upload" | "map" | "done";
 
@@ -46,12 +55,15 @@ type Step = "upload" | "map" | "done";
  * file merged, mobiles already open as leads skipped and listed.
  */
 export function LeadImportScreen({
+  staffId,
   branches,
   workspaces,
   countryCode,
   ownersFor,
   submit,
 }: {
+  /** The importer: chosen to call the leads by default when they work leads in the branch. */
+  staffId: string;
   branches: Option[];
   workspaces: Option[];
   countryCode: string;
@@ -73,6 +85,8 @@ export function LeadImportScreen({
   const [errors, setErrors] = useState<LeadsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ImportOutcome | null>(null);
+  const [sent, setSent] = useState(0);
+  const [sendTotal, setSendTotal] = useState(0);
 
   useEffect(() => {
     if (!branchId) return;
@@ -80,15 +94,21 @@ export function LeadImportScreen({
     void ownersFor(branchId).then((o) => {
       if (!live) return;
       setOwners(o);
-      setChosen((c) => c.filter((id) => o.some((x) => x.id === id)));
+      setChosen((c) => {
+        const kept = c.filter((id) => o.some((x) => x.id === id));
+        // Section 4.5: the importer by default, when they are one of the people who work leads here.
+        return kept.length || !o.some((x) => x.id === staffId) ? kept : [staffId];
+      });
     });
     return () => {
       live = false;
     };
-  }, [branchId, ownersFor]);
+  }, [branchId, ownersFor, staffId]);
 
   const readFile = async (f: File) => {
     setProblem(null);
+    if (f.size > MAX_FILE_MB * 1024 * 1024)
+      return setProblem(t("leads.import.tooLarge", { max: String(MAX_FILE_MB) }));
     let rows: string[][];
     try {
       rows = await readSheet(f);
@@ -113,18 +133,43 @@ export function LeadImportScreen({
     if (!mapping) return;
     setBusy(true);
     setErrors([]);
-    const r = await submit({
-      branchId,
-      ownerIds: chosen,
-      source,
-      campaignName: campaign.trim() || null,
-      fileName,
-      workspaceId: workspaceId || null,
-      rows,
-    });
+    setProblem(null);
+    setSent(0);
+    // A file goes in parts of up to 1,000 rows (each request stays well under the server's 1 MB
+    // limit, DL-611); rows with the same mobile are merged across the whole file first.
+    const merged = mergeLeadRows(rows, countryCode);
+    const parts = chunkLeadRows(merged.rows);
+    setSendTotal(merged.rows.length);
+    const out = await importInParts(
+      parts,
+      (part, batchId, rrOffset) =>
+        submit({
+          branchId,
+          ownerIds: chosen,
+          source,
+          campaignName: campaign.trim() || null,
+          fileName,
+          workspaceId: workspaceId || null,
+          rows: part,
+          batchId,
+          rrOffset,
+        }),
+      setSent,
+    );
     setBusy(false);
-    if (!r.ok) return setErrors(r.errors);
-    setResult(r.data);
+    if (out.failed) {
+      if (out.errors && !out.total) return setErrors(out.errors);
+      if (out.errors) setErrors(out.errors);
+      setProblem(
+        t("leads.import.partFailed", {
+          done: out.sentRows.toLocaleString("en-IN"),
+          total: merged.rows.length.toLocaleString("en-IN"),
+        }),
+      );
+      if (!out.total) return;
+    }
+    if (!out.total) return;
+    setResult({ ...out.total, merged: out.total.merged + merged.merged });
     setStep("done");
   };
 
@@ -278,7 +323,14 @@ export function LeadImportScreen({
                 disabled={busy || mapping.mobile < 0 || !chosen.length || counts.leads === 0}
                 onClick={() => void run()}
               >
-                {busy ? t("leads.import.importing") : t("leads.import.import", { n: counts.leads })}
+                {busy
+                  ? sent
+                    ? t("leads.import.progress", {
+                        done: sent.toLocaleString("en-IN"),
+                        total: sendTotal.toLocaleString("en-IN"),
+                      })
+                    : t("leads.import.importing")
+                  : t("leads.import.import", { n: counts.leads })}
               </Button>
             </div>
           </Card>

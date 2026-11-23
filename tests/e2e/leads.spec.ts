@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { storageStateFor } from "./people";
 import { staffWidths } from "./routes";
@@ -40,7 +41,9 @@ test.describe("a branch manager works a lead", () => {
       expect(sideways, `sideways scroll at ${width}px`).toBe(false);
     }
 
+    // Found on My leads (searched by number: the full-size import test adds 5,000 more leads).
     await page.goto("/leads");
+    await page.getByRole("searchbox", { name: "Search", exact: true }).fill(mobile);
     await expect(page.getByText("Browser Lead").first()).toBeVisible();
 
     // Interested: convert now opens First entry with the lead filled in; saving it links the
@@ -69,6 +72,47 @@ test.describe("a branch manager works a lead", () => {
   });
 });
 
+test.describe("a convert that cannot be linked", () => {
+  test.use({ storageState: storageStateFor("staff") });
+
+  // Review S1: the order is kept, and the person is told that the lead was not marked converted.
+  test("changing the number on First entry saves the order and says the lead was not linked", async ({
+    page,
+  }) => {
+    await page.goto("/leads/new");
+    await page.getByRole("textbox", { name: "Mobile", exact: true }).fill(randomMobile());
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Unlinked Lead");
+    const interestedIn = page.getByLabel("Interested in");
+    const firstWorkspace = await interestedIn.locator("option").nth(1).getAttribute("value");
+    await interestedIn.selectOption(firstWorkspace!);
+    await page.getByRole("button", { name: "Add lead" }).click();
+    await page.waitForURL(/\/leads\/[0-9a-f-]{36}$/);
+    const leadUrl = page.url();
+
+    await page.getByRole("link", { name: "Interested: convert now" }).click();
+    await page.waitForURL(/\/convert$/);
+    await page.getByRole("textbox", { name: "Mobile", exact: true }).fill(randomMobile());
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Someone Else");
+    const address = page.getByRole("textbox", { name: "Address", exact: true });
+    if (await address.isVisible()) {
+      await address.fill("14 Lead Street");
+      await page.getByRole("textbox", { name: "Pin code" }).fill("682001");
+    }
+    const typed = page.getByRole("button", { name: "Typed address only" });
+    if (await typed.isVisible()) await typed.click();
+    await page.getByRole("textbox", { name: "What is needed" }).fill("Different number");
+    await page.getByRole("button", { name: "Save entry" }).click();
+    await page.waitForURL(/\/leads\/[0-9a-f-]{36}\?unlinked=/);
+    expect(page.url().startsWith(leadUrl)).toBe(true);
+    await expect(page.locator(".leads-notice--warn")).toContainText(
+      "The order was saved, but this was not marked as converted",
+    );
+    await expect(
+      page.locator(".leads-notice--warn").getByRole("link", { name: "Open the job" }),
+    ).toBeVisible();
+  });
+});
+
 test.describe("field staff", () => {
   test.use({ storageState: storageStateFor("field") });
 
@@ -77,5 +121,54 @@ test.describe("field staff", () => {
   }) => {
     await page.goto("/leads/all");
     await expect(page).not.toHaveURL(/\/leads\/all$/);
+  });
+});
+
+function sql(query: string): string {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is not set (see playwright.config.ts).");
+  const r = spawnSync("psql", [url, "-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1", "-c", query], {
+    encoding: "utf8",
+  });
+  if (r.status !== 0) throw new Error(`psql failed: ${r.stderr}`);
+  return r.stdout.trim();
+}
+
+test.describe("a manager imports a full-size lead file", () => {
+  test.use({ storageState: storageStateFor("staff") });
+
+  // Review B1: 5,000 rows with a notes column are well over 1 MB, more than one server request
+  // takes. The screen sends them in parts and the whole file lands as one import.
+  test("5,000 rows with a notes column import in full, as one batch", async ({ page }) => {
+    test.setTimeout(180_000);
+    const fileName = `full-size-${Date.now()}.csv`;
+    const start = 6_000_000_000 + Math.floor(Math.random() * 3_000_000_000);
+    const lines = ["Mobile,Name,Area,Pin code,Notes"];
+    for (let i = 0; i < 5000; i += 1) {
+      lines.push(
+        `${start + i},Lead ${i},Kakkanad,682030,${"Asked about a home visit. ".repeat(8)}`,
+      );
+    }
+    const body = Buffer.from(`${lines.join("\n")}\n`);
+    expect(body.length).toBeGreaterThan(1024 * 1024);
+
+    await page.goto("/leads/import");
+    await page
+      .getByLabel("File")
+      .setInputFiles({ name: fileName, mimeType: "text/csv", buffer: body });
+    await expect(page.getByText(`Match the columns of ${fileName} (5000 rows)`)).toBeVisible();
+    // The importer is chosen to call the leads by default (review N2).
+    await expect(page.getByRole("switch", { name: /Demo Manager/ })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await page.getByRole("button", { name: "Import 5000 leads" }).click();
+    await expect(page.getByText("Import finished")).toBeVisible({ timeout: 150_000 });
+
+    const made = sql(
+      `select count(*) || ',' || count(distinct import_batch_id) || ',' || count(notes) from public.leads
+       where campaign_name = '${fileName}'`,
+    );
+    expect(made).toBe("5000,1,5000");
   });
 });

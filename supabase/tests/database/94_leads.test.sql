@@ -183,6 +183,27 @@ select is((pg_temp.lead('9847061002')).interested_workspace_id, :ws_pd::uuid, 'i
 select is((select count(distinct import_batch_id) from public.leads where mobile in ('9847061001', '9847061002', '9847061004')),
   1::bigint, 'one import batch');
 
+-- A large file arrives in parts (DL-611): the next part joins the same batch and the round-robin
+-- carries on from the leads already made.
+select is((pg_temp.act(:a_manager, 'import_leads', jsonb_build_object(
+  'branch_id', :a_branch_parent, 'owner_staff_ids', jsonb_build_array(:a_reception, :a_manager),
+  'file_name', 'october-camp.xlsx', 'batch_id', (select r ->> 'batch_id' from imported), 'rr_offset', 3,
+  'rows', jsonb_build_array(jsonb_build_object('row', 1002, 'mobile', '9847061005', 'name', 'Part two'))))) ->> 'batch_id',
+  (select r ->> 'batch_id' from imported), 'a later part keeps the first part''s batch');
+select is((pg_temp.lead('9847061005')).import_batch_id::text, (select r ->> 'batch_id' from imported),
+  'its lead is in the same batch');
+select is((pg_temp.lead('9847061005')).owner_staff_id, :a_manager::uuid,
+  'the round-robin continues after the 3 leads of the first part');
+select is(pg_temp.err(:a_owner, 'import_leads', jsonb_build_object(
+  'branch_id', :a_branch_parent, 'owner_staff_ids', jsonb_build_array(:a_reception),
+  'batch_id', (select r ->> 'batch_id' from imported),
+  'rows', jsonb_build_array(jsonb_build_object('row', 2, 'mobile', '9847061006')))), 'value_invalid',
+  'nobody else can add rows to someone''s import batch');
+select is(pg_temp.err(:a_manager, 'import_leads', jsonb_build_object(
+  'branch_id', :a_branch_parent, 'owner_staff_ids', jsonb_build_array(:a_reception), 'rr_offset', -1,
+  'rows', jsonb_build_array(jsonb_build_object('row', 2, 'mobile', '9847061006')))), 'value_invalid',
+  'a negative round-robin start is refused');
+
 -- ======================================================================== call outcomes
 select is(pg_temp.call(:a_reception, (pg_temp.lead('9847061001')).id, 'no_answer') ->> 'status', 'follow_up',
   'No answer moves the lead to Follow-up');
@@ -364,7 +385,7 @@ select ok((select due_at from public.follow_up_items where id = 'd1f09400-0000-4
 select is(pg_temp.err(:a_reception, 'item_call', jsonb_build_object('item_id', 'd1f09400-0000-4000-8000-000000000001',
           'outcome', 'not_interested', 'request_key', gen_random_uuid())), 'reason_required', 'Not interested needs a reason');
 select is(pg_temp.act(:a_reception, 'item_call', jsonb_build_object('item_id', 'd1f09400-0000-4000-8000-000000000001',
-          'outcome', 'not_interested', 'reason', 'Moved away', 'request_key', gen_random_uuid())) ->> 'status', 'done',
+          'outcome', 'not_interested', 'reason', 'Moved away', 'request_key', 'd1f19400-0000-4000-8000-0000000000aa')) ->> 'status', 'done',
   'Not interested finishes the item');
 select is((select outcome from public.follow_up_items where id = 'd1f09400-0000-4000-8000-000000000001'), 'not_interested',
   'with the outcome');
@@ -372,6 +393,9 @@ select is((select count(*) from public.lead_calls where follow_up_item_id = 'd1f
   'both calls are logged on the item');
 select is(pg_temp.err(:a_reception, 'item_call', jsonb_build_object('item_id', 'd1f09400-0000-4000-8000-000000000001',
           'outcome', 'no_answer', 'request_key', gen_random_uuid())), 'item_closed', 'a finished item takes no more calls');
+select is((pg_temp.act(:a_reception, 'item_call', jsonb_build_object('item_id', 'd1f09400-0000-4000-8000-000000000001',
+          'outcome', 'not_interested', 'reason', 'Moved away', 'request_key', 'd1f19400-0000-4000-8000-0000000000aa')) ->> 'repeat')::boolean,
+  true, 'a second tap of the same call gets the first answer, not "already done" (review S3)');
 select is(pg_temp.err(:a_owner, 'item_call', jsonb_build_object('item_id',
           (select id from public.follow_up_items where tenant_id = :tenant_a and kind = 'recurring_confirm' limit 1),
           'outcome', 'no_answer', 'request_key', gen_random_uuid())), 'item_kind_invalid',

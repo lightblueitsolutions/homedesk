@@ -287,7 +287,10 @@ declare
   v_source   text := coalesce(nullif(p ->> 'source', ''), 'import');
   v_campaign text := coalesce(app.leads_text(p, 'campaign_name', 120), left(app.leads_text(p, 'file_name', 255), 120));
   v_ws       uuid := nullif(p ->> 'workspace_id', '')::uuid;
-  v_batch    uuid := gen_random_uuid();
+  -- A large file arrives in parts (DL-611): the later parts carry the first part's batch and how
+  -- many leads the earlier parts made, so one file stays one batch and the round-robin continues.
+  v_batch    uuid := coalesce(nullif(p ->> 'batch_id', '')::uuid, gen_random_uuid());
+  v_offset   integer := coalesce(nullif(p ->> 'rr_offset', '')::integer, 0);
   v_cc       text;
   v_rows     integer := jsonb_array_length(coalesce(p -> 'rows', '[]'));
   v_invalid  jsonb;
@@ -307,6 +310,15 @@ begin
   end if;
   if v_rows > 5000 then
     perform app.jobs_fail('too_many_rows', 'A file can have up to 5,000 rows.');
+  end if;
+  if v_offset < 0 or v_offset > 5000 then
+    perform app.jobs_fail('value_invalid', 'A value is not valid.');
+  end if;
+  -- A batch belongs to one person and one branch: a later part cannot join someone else's import.
+  if exists (select 1 from public.leads l
+             where l.tenant_id = v_caller.tenant_id and l.import_batch_id = v_batch
+               and (l.created_by is distinct from v_caller.staff_id or l.branch_id <> v_branch)) then
+    perform app.jobs_fail('value_invalid', 'A value is not valid.');
   end if;
   -- The chosen staff in the order they were chosen (round-robin follows it), each once.
   select coalesce(array_agg(o.id order by o.first_at), '{}') into v_owners
@@ -384,7 +396,7 @@ begin
     insert into public.leads (tenant_id, branch_id, owner_staff_id, mobile, name, area_text, pin_code,
                               interested_workspace_id, source, campaign_name, next_call_at, notes, customer_id,
                               import_batch_id, created_by)
-    select v_caller.tenant_id, v_branch, v_owners[(o.k % v_n) + 1], o.mobile, o.name, o.area_text, o.pin_code,
+    select v_caller.tenant_id, v_branch, v_owners[((o.k + v_offset) % v_n) + 1], o.mobile, o.name, o.area_text, o.pin_code,
            v_ws, v_source, v_campaign, now(), o.notes,
            (select c.id from public.customers c
             where c.tenant_id = v_caller.tenant_id and c.mobile = o.mobile and c.status = 'active'),
@@ -708,6 +720,11 @@ begin
   if v_key is null then
     perform app.jobs_fail('value_invalid', 'Missing request key.', '22023');
   end if;
+  -- Lock the item first, then look for the same request (a double tap waits here and then gets the
+  -- first tap's answer instead of "already done" or a duplicate key error).
+  perform 1 from public.follow_up_items f
+  where f.id = nullif(p ->> 'item_id', '')::uuid and f.tenant_id = app.current_tenant_id()
+  for update;
   v_seen := app.leads_repeat(app.current_tenant_id(), v_key);
   if v_seen is not null then
     return v_seen;
@@ -766,6 +783,11 @@ begin
   if v_key is null then
     perform app.jobs_fail('value_invalid', 'Missing request key.', '22023');
   end if;
+  -- Lock the item first, then look for the same request (a double tap waits here and then gets the
+  -- first tap's answer instead of "already done" or a duplicate key error).
+  perform 1 from public.follow_up_items f
+  where f.id = nullif(p ->> 'item_id', '')::uuid and f.tenant_id = app.current_tenant_id()
+  for update;
   v_seen := app.leads_repeat(app.current_tenant_id(), v_key);
   if v_seen is not null then
     return v_seen;

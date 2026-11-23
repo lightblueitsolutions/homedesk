@@ -366,6 +366,7 @@ describe("Add and import", () => {
     });
     render(
       <LeadImportScreen
+        staffId={id(1)}
         branches={[{ id: id(80), name: "Central Clinic" }]}
         workspaces={[]}
         countryCode="+91"
@@ -395,11 +396,62 @@ describe("Add and import", () => {
         ownerIds: [id(90)],
         fileName: "camp.csv",
         source: "import",
+        batchId: null,
+        rrOffset: 0,
       }),
     );
-    expect(submit.mock.calls[0]![0].rows).toHaveLength(3);
+    // The repeated mobile is merged before sending; the bad row still goes, to be listed.
+    expect(submit.mock.calls[0]![0].rows).toHaveLength(2);
     expect(await screen.findByText("Import finished")).toBeTruthy();
     expect(screen.getByText("The mobile number is not valid.")).toBeTruthy();
     noCheckbox();
+  });
+
+  it("sends a large file in parts, picks the importer by default, and says so when a part fails", async () => {
+    const part = (created: number) => ({
+      ok: true,
+      data: {
+        batch_id: id(7),
+        created,
+        merged: 0,
+        skipped: [],
+        skipped_at_same_time: 0,
+        invalid: [],
+      },
+    });
+    const submit = vi
+      .fn()
+      .mockResolvedValueOnce(part(1000))
+      .mockRejectedValueOnce(new Error("Body exceeded 1 MB limit"));
+    render(
+      <LeadImportScreen
+        staffId={id(90)}
+        branches={[{ id: id(80), name: "Central Clinic" }]}
+        workspaces={[]}
+        countryCode="+91"
+        ownersFor={vi.fn().mockResolvedValue([{ id: id(90), name: "Demo Receptionist" }])}
+        submit={submit}
+      />,
+    );
+    const lines = Array.from({ length: 2500 }, (_, i) => `98${String(47000000 + i)},Lead ${i}`);
+    const file = new File([`Mobile,Name\n${lines.join("\n")}\n`], "big.csv", { type: "text/csv" });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("File"), { target: { files: [file] } });
+    });
+    const toggle = await screen.findByRole("switch", { name: /Demo Receptionist/ });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Import 2500 leads" }));
+    });
+    expect(submit).toHaveBeenCalledTimes(2);
+    expect(submit.mock.calls[0]![0].rows).toHaveLength(1000);
+    expect(submit.mock.calls[1]![0]).toEqual(
+      expect.objectContaining({ batchId: id(7), rrOffset: 1000 }),
+    );
+    expect(
+      await screen.findByText(/The import stopped part way: 1,000 of 2,500 rows were sent/),
+    ).toBeTruthy();
+    // The button is usable again (no endless "Importing...").
+    expect(screen.queryByRole("button", { name: /Importing/ })).toBeNull();
   });
 });

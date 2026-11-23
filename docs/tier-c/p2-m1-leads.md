@@ -1,6 +1,6 @@
 # Tier C review cards: Leads and Follow-up list
 
-Cards from Phase 2 step 3 (leads: import, My leads, All leads, call screen, outcomes, convert to First entry, Follow-up list). Decisions: DL-600 to DL-610. The plan lists "Export only" as this step's Tier C item and lead export belongs to step 11, so these cards cover what the step does change: who can see and work leads, the conversion link to First entry, and the import. Tests: 135 database tests (94_leads: rights, add, visibility, import, every call outcome, double taps, edit and assign, convert, follow-up list and items, activity log, two companies), a speed test at 20,000 leads with a 5,000-row import (95_leads_speed), 24 unit and screen tests, browser checks on every width for the five new pages, and a browser walk that adds a lead, saves a call and converts it.
+Cards from Phase 2 step 3 (leads: import, My leads, All leads, call screen, outcomes, convert to First entry, Follow-up list). Decisions: DL-600 to DL-612. The plan lists "Export only" as this step's Tier C item and lead export belongs to step 11, so these cards cover what the step does change: who can see and work leads, the conversion link to First entry, and the import. Tests: 135 database tests (94_leads: rights, add, visibility, import, every call outcome, double taps, edit and assign, convert, follow-up list and items, activity log, two companies), a speed test at 20,000 leads with a 5,000-row import (95_leads_speed), 24 unit and screen tests, browser checks on every width for the five new pages, and a browser walk that adds a lead, saves a call and converts it.
 
 ```
 TC-P2M1-31  ·  Leads: who sees and works which lead
@@ -52,7 +52,11 @@ What could go wrong
 How we guard against it
 - The job must be entered by the same person in the last 2 hours, not
   cancelled, not linked already, and for the same mobile (DL-602). Tested.
-- If linking fails the job stays and the lead stays open (DL-603).
+- If linking fails the job stays, the lead stays open, and the person is
+  told so with the reason and a link to the order (DL-603). Tested in the
+  browser.
+- An order cancelled later does not count as a conversion in scorecards
+  or the dashboard (DL-612, for step 9 to apply).
 - The job goes through the normal First entry path, so the pending lead
   toggle and department confirmation behave exactly as before. A browser
   test walks the whole conversion.
@@ -88,8 +92,13 @@ How we guard against it
   branches and the lead permission. Tested.
 - The problem rows file escapes formulas (a leading = + - @ gets a quote).
   Tested.
-- 5,000 rows import in about 3 seconds at 20,000 existing leads (limit
-  15 s); larger files are refused.
+- The screen sends the file in parts of at most 1,000 rows and about
+  0.5 MB (DL-611), so every request stays under the server's 1 MB limit;
+  one file stays one batch, and a failed part shows a message instead of
+  hanging. A browser test imports a 5,000-row file with a notes column
+  (1.2 MB) through the app in about 4 seconds, as one batch. In the
+  database alone, 5,000 rows take about 3 seconds at 20,000 existing
+  leads (limit 15 s). Larger files (over 5,000 rows or 10 MB) are refused.
 
 Can it be undone?
 Partly. Each import has a batch number; the leads can be closed, not

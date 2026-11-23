@@ -147,7 +147,8 @@
     "closed": "This lead is closed or not yours, so it cannot be converted.",
     "itemClosed": "This call is already done or not yours.",
     "back": "Back",
-    "noWorkspaces": "No workspace is set up for your branches yet."
+    "noWorkspaces": "No workspace is set up for your branches yet.",
+    "unlinked": "The order was saved, but this was not marked as converted: {reason}"
   },
   "import": {
     "title": "Import leads",
@@ -194,7 +195,10 @@
       "pin_invalid": "The pin code is not valid.",
       "text_too_long": "A value is too long.",
       "already_lead": "This mobile is already an open lead."
-    }
+    },
+    "partFailed": "The import stopped part way: {done} of {total} rows were sent and those leads are saved. Nothing after that was imported. Check the file and import the rest again (leads already made are skipped).",
+    "tooLarge": "This file is larger than {max} MB. Split it into smaller files.",
+    "progress": "Importing {done} of {total} rows..."
   },
   "followUps": {
     "title": "Follow-up list",

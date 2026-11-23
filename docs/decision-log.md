@@ -1176,7 +1176,7 @@ Tier: C · Affects: leads, conversion counts · Supersedes: none
 ## DL-603 · 23 Nov 2026
 
 Question: What happens if the job is saved but linking it to the lead fails?
-Decision: The job stays (the customer's request is never lost) and the lead stays open; the person sees the job and can close the lead from its call screen. Nothing is rolled back across the two steps.
+Decision: The job stays (the customer's request is never lost) and the lead stays open. The person is taken back to the lead (or follow-up call) with a notice: "The order was saved, but this was not marked as converted", the reason, and a link to the order. Nothing is rolled back across the two steps. Linking an existing recent order from the call screen is left for a later leads step.
 Decided by: Builder
 Tier: B · Affects: leads · Supersedes: none
 
@@ -1228,3 +1228,17 @@ Question: Does a lead show that the number already belongs to a customer?
 Decision: Yes, as "Already a customer" with the last order date, only to people with a lead permission, and nothing else about that customer. The caller can then save "Already a customer" to close the lead.
 Decided by: Builder
 Tier: C · Affects: leads, customer data · Supersedes: none
+
+## DL-611 · 23 Nov 2026
+
+Question: How does a 5,000-row lead file get to the server when one request may carry at most 1 MB?
+Decision: The screen merges repeated mobiles across the whole file first, then sends the rows in parts of at most 1,000 rows and about 0.5 MB each, one after the other. The later parts carry the first part's batch number and how many leads were made so far, so the file stays one import batch and the round-robin carries on. A batch can only be continued by the person who started it, in the same branch. If a part fails, the screen stops, says how many rows went in, and keeps the leads already made (importing the file again skips them). Files over 10 MB are refused before reading.
+Decided by: Builder, after the independent review of PR 44 (B1)
+Tier: C · Affects: leads import · Supersedes: none
+
+## DL-612 · 23 Nov 2026
+
+Question: Does a converted lead whose order is later cancelled count as a conversion?
+Decision: No. The lead keeps its history as Converted, but scorecards ("Leads converted", Phase 2 step 9), the dashboard conversion rate and any report count a conversion only while its order is not cancelled (auto-cancelled pending leads, declined requests and orders cancelled by staff do not count). This stops entering-then-cancelling from inflating a scorecard.
+Decided by: Builder, after the independent review of PR 44 (S2); for step 9 and the dashboard to apply
+Tier: B · Affects: scorecards, dashboard, reports · Supersedes: none

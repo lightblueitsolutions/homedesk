@@ -20,6 +20,7 @@ export default async function LeadImportPage() {
   if (!ctx.branches.length) return <p className="app-empty">{t("leads.add.noBranch")}</p>;
   return (
     <LeadImportScreen
+      staffId={me.staffId}
       branches={ctx.branches}
       workspaces={ctx.workspaces}
       countryCode={viewer.countryCode}

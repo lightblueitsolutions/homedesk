@@ -107,6 +107,111 @@ export function previewCounts(rows: LeadImportRow[], countryCode: string): Previ
   return { rows: rows.length, invalid, merged, leads: seen.size };
 }
 
+/**
+ * One row per mobile for the whole file, before it is sent in parts: the first row, with empty
+ * fields filled from the later rows (the database does the same within each part). Rows that fail
+ * the checks are kept as they are, so the server lists them with their problem.
+ */
+export function mergeLeadRows(
+  rows: LeadImportRow[],
+  countryCode: string,
+): { rows: LeadImportRow[]; merged: number } {
+  const byMobile = new Map<string, LeadImportRow>();
+  const out: LeadImportRow[] = [];
+  let merged = 0;
+  for (const r of rows) {
+    if (precheckLeadRow(r, countryCode)) {
+      out.push(r);
+      continue;
+    }
+    const m = normalisePhone(r.mobile, countryCode)!;
+    const first = byMobile.get(m);
+    if (!first) {
+      const copy = { ...r };
+      byMobile.set(m, copy);
+      out.push(copy);
+      continue;
+    }
+    merged += 1;
+    for (const f of ["name", "area_text", "pin_code", "notes"] as const) {
+      if (!first[f] && r[f]) first[f] = r[f];
+    }
+  }
+  return { rows: out, merged };
+}
+
+/** Parts small enough for one request: at most `maxRows` rows and about `maxBytes` of JSON. */
+export function chunkLeadRows(
+  rows: LeadImportRow[],
+  maxRows = 1000,
+  maxBytes = 512 * 1024,
+): LeadImportRow[][] {
+  const parts: LeadImportRow[][] = [];
+  let part: LeadImportRow[] = [];
+  let size = 0;
+  for (const r of rows) {
+    const n = JSON.stringify(r).length + 1;
+    if (part.length && (part.length >= maxRows || size + n > maxBytes)) {
+      parts.push(part);
+      part = [];
+      size = 0;
+    }
+    part.push(r);
+    size += n;
+  }
+  if (part.length) parts.push(part);
+  return parts;
+}
+
+export interface PartOutcome {
+  batch_id: string;
+  created: number;
+  merged: number;
+  skipped: Array<{ row: number; mobile: string }>;
+  skipped_at_same_time: number;
+  invalid: Array<{ row: number; mobile: string | null; problem: string }>;
+}
+
+export type PartResult<K extends string> =
+  { ok: true; data: PartOutcome } | { ok: false; errors: K[] };
+
+/**
+ * Sends the parts one after the other. The later parts carry the first part's batch and the
+ * number of leads made so far, so one file stays one import and the round-robin carries on. Stops
+ * at the first part that fails (or throws) and says how many rows were sent before it.
+ */
+export async function importInParts<K extends string>(
+  parts: LeadImportRow[][],
+  send: (rows: LeadImportRow[], batchId: string | null, rrOffset: number) => Promise<PartResult<K>>,
+  onProgress?: (done: number) => void,
+): Promise<{ total: PartOutcome | null; errors: K[] | null; failed: boolean; sentRows: number }> {
+  let total: PartOutcome | null = null;
+  let sentRows = 0;
+  for (const part of parts) {
+    let r: PartResult<K>;
+    try {
+      r = await send(part, total?.batch_id ?? null, total?.created ?? 0);
+    } catch {
+      return { total, errors: null, failed: true, sentRows };
+    }
+    if (!r.ok) return { total, errors: r.errors, failed: true, sentRows };
+    const d = r.data;
+    total = total
+      ? {
+          batch_id: total.batch_id,
+          created: total.created + d.created,
+          merged: total.merged + d.merged,
+          skipped: [...total.skipped, ...d.skipped],
+          skipped_at_same_time: total.skipped_at_same_time + d.skipped_at_same_time,
+          invalid: [...total.invalid, ...d.invalid],
+        }
+      : { ...d };
+    sentRows += part.length;
+    onProgress?.(sentRows);
+  }
+  return { total, errors: null, failed: false, sentRows };
+}
+
 /** The error file: the original rows the import did not take, with the reason in a last column. */
 export function buildLeadErrorCsv(
   header: string[],

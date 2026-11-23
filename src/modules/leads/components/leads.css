@@ -68,6 +68,9 @@
   margin-bottom: var(--space-4);
   max-width: 64rem;
 }
+.leads-notice--warn {
+  background: var(--warn-soft);
+}
 .leads-note {
   margin: 0;
   padding: var(--space-2) var(--space-3);

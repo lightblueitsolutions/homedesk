@@ -62,7 +62,11 @@ export interface EntryPayload {
 const HOLDER = "holder";
 const NEW_PERSON = "new";
 
-type Created = { jobs: Array<{ id: string; job_number: string }> };
+type Created = {
+  jobs: Array<{ id: string; job_number: string }>;
+  /** Where to go after saving, when the caller (for example a lead's convert) says so. */
+  next?: string;
+};
 
 /** Seconds the "this makes a trip" warning keeps Continue switched off, so it is read. */
 const TRIP_WARNING_SECONDS = 5;
@@ -232,7 +236,8 @@ function EntryForm({
     }
     setDuplicates(null);
     const first = r.data.jobs[0];
-    if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
+    if (r.data.next) router.push(r.data.next);
+    else if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
   };
 
   const save = () => {

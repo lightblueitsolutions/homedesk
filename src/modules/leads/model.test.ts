@@ -11,7 +11,10 @@ import {
 } from "./model";
 import {
   buildLeadErrorCsv,
+  chunkLeadRows,
   guessLeadMapping,
+  importInParts,
+  mergeLeadRows,
   parseCsv,
   parseXlsx,
   previewCounts,
@@ -113,6 +116,89 @@ describe("lead import file", () => {
     expect(csv).toBe(
       "mobile,name,Why not imported\r\n98470,'=HYPERLINK(),The mobile number is not valid.\r\n",
     );
+  });
+});
+
+describe("lead import in parts (DL-611)", () => {
+  it("merges repeated mobiles across the whole file and keeps rows with a problem", () => {
+    const out = mergeLeadRows(
+      [
+        { row: 2, mobile: "9847012345", name: "Asha" },
+        { row: 3, mobile: "12" },
+        { row: 4, mobile: "+91 98470 12345", area_text: "Kochi", name: "Other" },
+      ],
+      "+91",
+    );
+    expect(out.merged).toBe(1);
+    expect(out.rows).toEqual([
+      { row: 2, mobile: "9847012345", name: "Asha", area_text: "Kochi" },
+      { row: 3, mobile: "12" },
+    ]);
+  });
+
+  it("keeps every part under 1,000 rows and about half a megabyte", () => {
+    const rows = Array.from({ length: 5000 }, (_, i) => ({
+      row: i + 2,
+      mobile: `98${47000000 + i}`,
+      notes: "n".repeat(150),
+    }));
+    const parts = chunkLeadRows(rows);
+    expect(parts.flat()).toHaveLength(5000);
+    for (const p of parts) {
+      expect(p.length).toBeLessThanOrEqual(1000);
+      expect(JSON.stringify(p).length).toBeLessThan(600 * 1024);
+    }
+    const wide = Array.from({ length: 400 }, (_, i) => ({
+      row: i + 2,
+      mobile: "9847012345",
+      notes: "x".repeat(4000),
+    }));
+    for (const p of chunkLeadRows(wide)) expect(JSON.stringify(p).length).toBeLessThan(600 * 1024);
+  });
+
+  it("adds up the parts, passing the batch and the leads made so far, and stops at a failed part", async () => {
+    const part = (created: number) => ({
+      ok: true as const,
+      data: {
+        batch_id: "b1",
+        created,
+        merged: 0,
+        skipped: [{ row: 9, mobile: "x" }],
+        skipped_at_same_time: 0,
+        invalid: [],
+      },
+    });
+    const calls: Array<[string | null, number]> = [];
+    const ok = await importInParts(
+      [[{ row: 2, mobile: "1" }], [{ row: 3, mobile: "2" }]],
+      async (_r, b, o) => {
+        calls.push([b, o]);
+        return part(1);
+      },
+    );
+    expect(calls).toEqual([
+      [null, 0],
+      ["b1", 1],
+    ]);
+    expect(ok.total).toEqual(
+      expect.objectContaining({
+        created: 2,
+        skipped: [
+          { row: 9, mobile: "x" },
+          { row: 9, mobile: "x" },
+        ],
+      }),
+    );
+    expect(ok.failed).toBe(false);
+    const bad = await importInParts<"failed">(
+      [[{ row: 2, mobile: "1" }], [{ row: 3, mobile: "2" }]],
+      async (_r, b) => (b ? { ok: false, errors: ["failed"] } : part(1)),
+    );
+    expect(bad).toEqual(expect.objectContaining({ failed: true, errors: ["failed"], sentRows: 1 }));
+    const thrown = await importInParts([[{ row: 2, mobile: "1" }]], async () => {
+      throw new Error("Body exceeded 1 MB limit");
+    });
+    expect(thrown).toEqual({ total: null, errors: null, failed: true, sentRows: 0 });
   });
 });
 

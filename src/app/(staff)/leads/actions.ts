@@ -166,6 +166,16 @@ export async function importLeads(input: unknown): Promise<LeadsResult<ImportOut
   if (a.workspaceId !== undefined && a.workspaceId !== null && !isUuid(a.workspaceId))
     return invalid();
   if (!(LEAD_SOURCES as readonly unknown[]).includes(a.source)) return invalid();
+  // A later part of a large file (DL-611): the first part's batch and the leads made so far.
+  if (a.batchId !== undefined && a.batchId !== null && !isUuid(a.batchId)) return invalid();
+  const rrOffset = a.rrOffset ?? 0;
+  if (
+    typeof rrOffset !== "number" ||
+    !Number.isInteger(rrOffset) ||
+    rrOffset < 0 ||
+    rrOffset > MAX_IMPORT_ROWS
+  )
+    return invalid();
   const campaign = text(a.campaignName, 120);
   const fileName = text(a.fileName, 255);
   if (campaign === false || fileName === false) return { ok: false, errors: ["text_too_long"] };
@@ -190,6 +200,8 @@ export async function importLeads(input: unknown): Promise<LeadsResult<ImportOut
     campaign_name: campaign ?? null,
     file_name: fileName ?? null,
     workspace_id: a.workspaceId ?? null,
+    batch_id: a.batchId ?? null,
+    rr_offset: rrOffset,
     rows,
   });
 }
@@ -298,23 +310,31 @@ async function convert(
   kind: "lead" | "item",
   id: string,
   entry: unknown,
-): Promise<JobsResult<CreatedJobs>> {
+): Promise<JobsResult<CreatedJobs & { next?: string }>> {
   const c = await ctx();
   if (!c) return { ok: false, errors: ["not_signed_in"] };
   if (!isUuid(id)) return { ok: false, errors: ["value_invalid"] };
   const made = await createEntry(entry);
   if (!made.ok) return made;
   const first = made.data.jobs[0];
-  if (first) {
-    const linked = await door(c, kind === "lead" ? "convert_lead" : "convert_item", {
-      [kind === "lead" ? "lead_id" : "item_id"]: id,
-      job_id: first.id,
-      request_key: crypto.randomUUID(),
-    });
-    if (!linked.ok)
-      console.warn(`leads: ${kind} not linked to its new job: ${linked.errors.join(",")}`);
-  }
-  return made;
+  if (!first) return made;
+  const linked = await door(c, kind === "lead" ? "convert_lead" : "convert_item", {
+    [kind === "lead" ? "lead_id" : "item_id"]: id,
+    job_id: first.id,
+    request_key: crypto.randomUUID(),
+  });
+  if (linked.ok) return made;
+  // The order is saved either way (DL-603). Instead of the job, open the lead (or call) again with
+  // a notice that says the order was saved but not linked, and why.
+  const why = linked.errors[0] ?? "failed";
+  const back = kind === "lead" ? `/leads/${id}` : `/follow-ups/${id}`;
+  return {
+    ok: true,
+    data: {
+      ...made.data,
+      next: `${back}?unlinked=${encodeURIComponent(why)}&job=${encodeURIComponent(first.id)}`,
+    },
+  };
 }
 
 export async function convertLead(

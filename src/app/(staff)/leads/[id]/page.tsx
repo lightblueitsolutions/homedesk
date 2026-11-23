@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
+import { UnlinkedNotice } from "@/modules/leads/components/UnlinkedNotice";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { LeadCallScreen } from "@/modules/leads/components/LeadCallScreen";
@@ -21,9 +22,16 @@ export const metadata: Metadata = {
 };
 
 /** The lead call screen (Phase 2 section 4.1). Nothing shows for a lead the person may not see. */
-export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LeadPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ unlinked?: string; job?: string }>;
+}) {
   const me = await requireStaff();
   const { id } = await params;
+  const { unlinked, job } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
   const [lead, viewer, ctx] = await Promise.all([
@@ -34,15 +42,18 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   if (!lead) notFound();
   const owners = lead.can_manage ? await loadOwnerOptions(db, lead.branch_id) : [];
   return (
-    <LeadCallScreen
-      lead={lead}
-      timeZone={viewer.timeZone}
-      countryCode={viewer.countryCode}
-      workspaces={ctx.workspaces}
-      branches={ctx.branches}
-      owners={owners}
-      saveCall={recordCall}
-      saveLead={updateLead}
-    />
+    <>
+      <UnlinkedNotice reason={unlinked} jobId={job} />
+      <LeadCallScreen
+        lead={lead}
+        timeZone={viewer.timeZone}
+        countryCode={viewer.countryCode}
+        workspaces={ctx.workspaces}
+        branches={ctx.branches}
+        owners={owners}
+        saveCall={recordCall}
+        saveLead={updateLead}
+      />
+    </>
   );
 }
