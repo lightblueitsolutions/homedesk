@@ -1,5 +1,18 @@
 # Change log
 
+## P3-M2 Loyalty points (Phase 3 step 3)
+
+Added
+
+- Settings, Loyalty points: switch, earn percentage, workspaces that do not earn, earning on Pay Later, expiry months or never, minimum points to use. The Loyalty Points payment mode now follows this switch (DL-927).
+- Points are earned when a job is Completed, as a batch with its own expiry (DL-928, DL-936).
+- Job sheet, Loyalty points: use points as part of the final payment with a code sent to the customer's own number; nearest expiry is spent first. When no SMS can be sent, the Owner or a branch manager uses them without a code (DL-931, DL-938, DL-939).
+- Give points back from a points payment line, and a cancelled job gives back every point it was paid with (DL-929, DL-930, DL-932).
+- A cancelled job's advance can be given back as points that never expire, instead of cash (DL-940).
+- A Pay Later write-off takes back the points that the written-off sales earned (DL-933). Nightly expiry (DL-934). Corrections by hand with a reason (DL-935).
+- Customer 360, Points: balance (red below zero), batches, what expires in the next 7 days with a WhatsApp reminder, and the list of movements (DL-937).
+- Waiting for Tier C approval: TC-P3M2-01 to TC-P3M2-06.
+
 ## P3-M1 Phase 3 schema and SMS credits (Phase 3 steps 1 and 2)
 
 Added

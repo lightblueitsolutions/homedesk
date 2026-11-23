@@ -1908,6 +1908,104 @@ Decision: Digits only with the country code; a 10-digit Indian mobile gets 91 in
 Decided by: Builder
 Tier: B · Affects: SMS · Supersedes: none
 
+## DL-927 · 23 Nov 2026
+
+Question: Does the Loyalty Points payment mode stay locked?
+Decision: No. It is unlocked and follows the company's loyalty switch: on with loyalty, off without it. It cannot be switched on or off by hand on the payment modes page. Money is never taken in it by an ordinary payment: only Use points, Give points back and Give it back as points write it.
+Decided by: Builder (section 4.1)
+Tier: C · Affects: payment modes, points · Supersedes: none
+
+## DL-928 · 23 Nov 2026
+
+Question: How are points earned?
+Decision: At Completed, the job earns the company's percentage (default 1%) of its invoice amount, less any part paid in points, rounded to 2 decimals, as one batch per job that expires after the company's months (default 12) or never. No points when loyalty is off, the workspace is set not to earn, the mobile number is still pending, or the job is on Pay Later and earning on Pay Later is off.
+Decided by: Builder (section 4.2, assumption 03-2)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-929 · 23 Nov 2026
+
+Question: Can points be given back after loyalty or Pay Later is switched off?
+Decision: Yes. A switched-off mode still takes a minus correction (giving back) but nothing new.
+Decided by: Builder (extends DL-705)
+Tier: C · Affects: payment modes · Supersedes: none
+
+## DL-930 · 23 Nov 2026
+
+Question: How are points given back from a points payment?
+Decision: A minus correction on the points line and a new 'refund' batch for the same points, expiring with the latest batch they were taken from (never if any of them never expired). Needs Make money corrections; not more than is left of the line.
+Decided by: Builder
+Tier: C · Affects: points, money · Supersedes: none
+
+## DL-931 · 23 Nov 2026
+
+Question: Who may use points, and what keeps points and payments matched?
+Decision: Use points: full scope in a branch they can see, or own scope on their own job; also Record payments on the job. Every points payment line must have point entries for exactly its amount, for the job's customer, checked when the change is saved, whatever code writes it.
+Decided by: Builder (section 16a)
+Tier: C · Affects: permissions, points, money · Supersedes: none
+
+## DL-932 · 23 Nov 2026
+
+Question: What happens to points when a job is cancelled?
+Decision: Points paid on the cancelled job above what its bill now owes are given back as a refund batch. Section 4.2 also says a job cancelled after Completed reverses its earned points, but HomeDesk never lets a Completed job be cancelled (Phase 1 rule), so that case cannot happen; a wrong Completed job is fixed with a points correction. Waiting for Ibrahim to confirm.
+Decided by: Builder; waiting for Ibrahim
+Tier: C · Affects: points, jobs · Supersedes: none
+
+## DL-933 · 23 Nov 2026
+
+Question: What does a Pay Later write-off do to points?
+Decision: It takes back the earning percentage of the written-off amount from that customer's batches earned on Pay Later jobs, newest first, never more than they earned. If they were already spent the balance goes below zero (shown in red).
+Decided by: Builder (section 4.2 Reversal)
+Tier: C · Affects: points, Pay Later · Supersedes: none
+
+## DL-934 · 23 Nov 2026
+
+Question: When do points expire?
+Decision: Every night at 01:10 India time, each batch past its expiry date gets an expiry entry for what is left of it. Batches that never expire are skipped.
+Decided by: Builder (section 4.2)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-935 · 23 Nov 2026
+
+Question: Can points be added or taken away by hand?
+Decision: Yes, with Manage loyalty settings and a reason: a plus correction is a new batch with the company's normal expiry, a minus correction spends from batches like a use.
+Decided by: Builder
+Tier: C · Affects: points · Supersedes: none
+
+## DL-936 · 23 Nov 2026
+
+Question: Whose points are they after two customer records are merged?
+Decision: The whole family of merged records shares one balance; nothing is moved or edited.
+Decided by: Builder (Phase 2 merge rule)
+Tier: C · Affects: points, customers · Supersedes: none
+
+## DL-937 · 23 Nov 2026
+
+Question: Who reads a customer's points?
+Decision: Staff who see every customer, use points with full scope, sell memberships, or manage loyalty settings or vouchers see the balance, batches and movements on Customer 360. The job sheet shows only what can be used on that job and a masked mobile.
+Decided by: Builder (section 16a)
+Tier: C · Affects: permissions, points · Supersedes: none
+
+## DL-938 · 23 Nov 2026
+
+Question: How is the customer's code used for points?
+Decision: Send code sends a 6-digit code to the customer's own number on record. The typed code is checked first in its own step (so a wrong try counts even if the payment then fails), then used once for that job and customer (DL-973). Without SMS (no credits, no registered text, or the gateway not set up) the Owner or a branch manager uses points without a code, recorded as such (assumption 03-4).
+Decided by: Builder
+Tier: C · Affects: points, SMS · Supersedes: none
+
+## DL-939 · 23 Nov 2026
+
+Question: How much can be used?
+Decision: At least the company's minimum, at most what the customer has and what the bill still owes, only as part of the final payment, spent nearest expiry first.
+Decided by: Builder (section 4.2, 4.3)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-940 · 23 Nov 2026
+
+Question: What are advance points?
+Decision: On a cancelled job with money paid above its bill (its advance), staff who record payments can give that money back as points instead of cash, with a reason. They never expire. The bill shows a refund in Loyalty Points.
+Decided by: Builder (assumption 03-3)
+Tier: C · Affects: points, money · Supersedes: none
+
 ## DL-973 · 23 Nov 2026
 
 Question: How is a one-time code checked so that a failed action cannot undo a wrong try (review B1 and S3 of PR 57)?
