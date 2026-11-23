@@ -1,7 +1,7 @@
 # P1-M5 Tier C review cards: messaging and notifications
 
 Draft cards from the messaging thread (Phase 1 build step 10), for the lead's P1-M5 review pack. Pull request: draft, built on main after jobs (#9, #17). Not merged.
-Decisions: DL-130 to DL-135. Tests: 87 new database tests (file 85) plus the two-company separation and catalogue gates over the four new tables, and 32 new unit and screen tests; all database tests and all 212 unit tests pass locally. The rating page was checked for sideways scrolling at 320, 360, 375, 390, 412, 430, 768, 1280 and 1920 pixels; the staff screens are in the CI width gate.
+Decisions: DL-130 to DL-136. Tests: 110 new database tests (files 85 and 86) plus the two-company separation and catalogue gates over the four new tables, and 32 new unit and screen tests; all database tests and all 212 unit tests pass locally. The rating page was checked for sideways scrolling at 320, 360, 375, 390, 412, 430, 768, 1280 and 1920 pixels; the staff screens are in the CI width gate.
 
 ```
 TC-P1M5-01  ·  Messaging tables and who can see them
@@ -154,6 +154,46 @@ says it is gone; signed token checked against the public key.
 
 Can it be undone?
 Yes. Push can be switched off for everyone with one Vercel setting.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P1M5-05  ·  Repeated reminders while a pending lead waits
+Phase list item: Phase 1, section 11.4; Ibrahim's requirement 5
+Area: Notifications, workspace settings, database schedule
+
+What changes
+Each workspace gets a "Lead reminders" switch (on by default) and an
+interval (10 minutes by default; 2 to 120) next to its Pending leads
+switch. While a lead stays pending, everyone who handles that branch's
+job queue is reminded again at that interval: on the bell, as the large
+alert on every screen, and as a push. A database schedule checks every
+minute. Reminders stop when the lead is confirmed or cancelled.
+
+What could go wrong
+- The bell fills up with reminders for the same lead.
+- Reminders go to people of another branch or company.
+- Reminders continue after the lead is confirmed.
+- Phones buzz all night for a lead entered late.
+How we guard against it
+- A new reminder marks that person's earlier notices for the lead as
+  read: one unread notice per waiting lead (tested).
+- Only the branch's job queue watchers of the same company (tested).
+- Only leads still pending and not cancelled (tested).
+- Night reminders run until the nightly auto-cancel; an Owner can
+  lengthen the interval or switch reminders off per workspace. A
+  quiet-hours setting is an open question for Ibrahim (DL-136).
+
+Tested
+23 database tests (file 86): defaults, limits, Owner may change and
+field staff may not, timing at 9, 10 and 20 minutes, repeat runs change
+nothing, switch off, confirmed lead, recipients, push, schedule; a
+settings screen test.
+
+Can it be undone?
+Yes: switch reminders off per workspace, or remove the schedule.
 
 Recommendation
 Approve.

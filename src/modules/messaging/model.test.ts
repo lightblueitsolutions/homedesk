@@ -96,6 +96,7 @@ describe("bell text", () => {
       "access.contact_changed",
       "jobs.new_job",
       "jobs.pending_lead_waiting",
+      "jobs.pending_lead_reminder",
       "jobs.verification_needed",
       "jobs.job_assigned",
       "jobs.job_dispatched",
@@ -112,7 +113,7 @@ describe("bell text", () => {
     for (const e of events) {
       const { key, vars } = bellText({
         event_key: e,
-        params: { job_number: "PD-000001", stars: 2 },
+        params: { job_number: "PD-000001", stars: 2, minutes: 10 },
       });
       expect(key).toBe(`messaging.events.${e}`);
       expect(t(key, vars)).not.toBe(key);

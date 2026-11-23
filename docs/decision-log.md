@@ -565,6 +565,13 @@ Tier: C · Affects: permissions, ratings · Supersedes: none
 ## DL-135 · 23 Nov 2026
 
 Question: How is staff told that a pending lead is waiting (Ibrahim's requirement 5)?
-Decision: Three ways, all from the one notification the jobs module already makes for each new pending lead (DL-070): the bell's unread count; a prominent alert across the top of every HomeDesk screen ("Pending lead waiting: PD-000123. Call the customer and confirm.", Open or Dismiss), except the workspace home, which already shows its own alert above the board; and a push on every device where the person switched push on. No repeated reminders while a lead stays pending: no document asks for them, so none were invented. Ask Ibrahim if he wants them.
+Decision: Three ways, all from the one notification the jobs module already makes for each new pending lead (DL-070): the bell's unread count; a prominent alert across the top of every HomeDesk screen ("Pending lead waiting: PD-000123. Call the customer and confirm.", Open or Dismiss), except the workspace home, which already shows its own alert above the board; and a push on every device where the person switched push on. Repeated reminders while a lead stays pending were added later (DL-136).
 Decided by: Ibrahim (requirement 5); mechanics from the builder
-Tier: B · Affects: bell, workspace home, push · Supersedes: none
+Tier: B · Affects: bell, workspace home, push · Supersedes: none (reminder part superseded by DL-136)
+
+## DL-136 · 23 Nov 2026
+
+Question: Should staff be reminded again while a pending lead keeps waiting (the open question in DL-135)?
+Decision: Yes. Each workspace has a "Lead reminders" switch, on by default, and an interval of 2, 5, 10 (default), 15, 20, 30, 45, 60, 90 or 120 minutes, in Settings, Workspaces, beside the Pending leads switch (shown only where Pending leads is on). A database schedule runs every minute: when a lead has waited one interval since its last notice, everyone who handles that branch's job queue gets "Pending lead still waiting after N min", on the bell, as the large alert on every screen and as a push. The person who entered the lead is included, because the reminder is the system's, not a colleague's. A new reminder marks that person's earlier unread notices for the same lead as read, so the bell shows one unread notice per waiting lead, not a pile. Reminders stop when the lead is confirmed or cancelled, by staff or by the nightly auto-cancel. Night-time reminders are not paused: a lead entered late keeps reminding until the auto-cancel time; a quiet-hours setting can be added if Ibrahim wants one.
+Decided by: The lead, 23 Nov 2026 ("build the repeated pending-lead reminder as a per-workspace tenant setting, default on, interval configurable"), from Ibrahim's requirement 5; interval list and mechanics from the builder
+Tier: C · Affects: workspaces, notifications, push, database schedule · Supersedes: DL-135 (its "no repeated reminders" part)

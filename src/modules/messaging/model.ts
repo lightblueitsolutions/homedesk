@@ -117,7 +117,7 @@ export interface BellItem {
 }
 
 /** Events the bell shows as a prominent alert as well (Ibrahim's requirement 5). */
-export const ALERT_EVENTS = new Set(["jobs.pending_lead_waiting"]);
+export const ALERT_EVENTS = new Set(["jobs.pending_lead_waiting", "jobs.pending_lead_reminder"]);
 
 /** The language key and values for a notification's text. */
 export function bellText(item: Pick<BellItem, "event_key" | "params">): {

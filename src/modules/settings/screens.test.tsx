@@ -42,6 +42,25 @@ describe("settings screens", () => {
     );
   });
 
+  it("workspaces: lead reminders are a toggle with an interval, only where pending leads are on", async () => {
+    wrap(<WorkspacesScreen />);
+    const sw = await screen.findByRole("switch", { name: /Deliveries: Lead reminders/ });
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    const every = screen.getByLabelText("Deliveries: Remind every") as HTMLSelectElement;
+    expect(every.value).toBe("10");
+    fireEvent.change(every, { target: { value: "30" } });
+    await waitFor(() =>
+      expect((screen.getByLabelText("Deliveries: Remind every") as HTMLSelectElement).value).toBe(
+        "30",
+      ),
+    );
+    // Home visits has pending leads off: no reminder switch there.
+    expect(screen.queryByRole("switch", { name: /Home visits: Lead reminders/ })).toBeNull();
+    expect(screen.getByText("Pending leads are off")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: /Deliveries: Lead reminders/ }));
+    await waitFor(() => expect(screen.queryByLabelText("Deliveries: Remind every")).toBeNull());
+  });
+
   it("quick entry: a 4th button is blocked", async () => {
     wrap(<QuickEntryScreen />);
     await screen.findByText("Quick Entry buttons");
