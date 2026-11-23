@@ -66,6 +66,28 @@ describe("Messages panel", () => {
     expect(screen.getByText(/These parts are blank in this message: amount due/)).toBeTruthy();
   });
 
+  it("lists a tracking link sent from the dispatch screen in the log (DL-137)", () => {
+    render(
+      <MessagesPanel
+        jobId={id(9)}
+        panel={panel({
+          log: [
+            {
+              kind: "tracking_link",
+              template_name: null,
+              when_used: null,
+              by: "Reception",
+              at: "2026-11-23T05:00:00Z",
+            },
+          ],
+        })}
+        timeZone="Asia/Kolkata"
+        actions={actions()}
+      />,
+    );
+    expect(screen.getByText("Tracking link sent from Dispatch")).toBeTruthy();
+  });
+
   it("has no rating link before Completed, and offers it after", () => {
     const { rerender } = render(
       <MessagesPanel jobId={id(9)} panel={panel()} timeZone="Asia/Kolkata" actions={actions()} />,
