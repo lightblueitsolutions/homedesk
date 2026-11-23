@@ -1977,6 +1977,7 @@ Question: What stops a double click making two complaints?
 Decision: Every save carries a one-time request key. The same key a second time returns the first complaint instead of making another.
 Decided by: Builder
 Tier: B · Affects: complaints · Supersedes: none
+
 ## DL-973 · 23 Nov 2026
 
 Question: How is a one-time code checked so that a failed action cannot undo a wrong try (review B1 and S3 of PR 57)?
