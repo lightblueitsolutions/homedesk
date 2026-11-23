@@ -89,6 +89,9 @@ How we guard against it
 
 Can it be undone?
 Yes. Switch it back; the next change to a job recalculates it.
+Note: turning the switch On or Off in the middle of a month can change
+the tier of normal jobs that are recalculated afterwards, because the
+month's count changes. That is how Phase 1 tiers already work.
 
 Recommendation
 Approve.
