@@ -220,6 +220,14 @@ begin
         and app.is_builtin_owner_role(sp.role_id)) then
       raise exception 'A company always keeps at least one Owner.' using errcode = '23514', hint = 'last_owner';
     end if;
+    -- An Owner stepping down themselves must leave an Owner who can actually sign in now
+    -- (active, with a sign-in), not one added a moment ago without a sign-in, or a locked one.
+    if old.id = app.current_staff_id() and not exists (
+      select 1 from public.staff_profiles sp
+      where sp.tenant_id = old.tenant_id and sp.id <> old.id and sp.status = 'active'
+        and sp.user_id is not null and app.is_builtin_owner_role(sp.role_id)) then
+      raise exception 'Another Owner who can sign in is needed first.' using errcode = '23514', hint = 'last_owner';
+    end if;
   end if;
   return new;
 end;
@@ -425,7 +433,7 @@ begin
   else
     update public.staff_profiles
     set full_name = v_name, username = v_username, mobile = v_mobile, email = v_email, role_id = v_role,
-        joined_on = v_joined, is_incentive_approval_needed = v_approval,
+        joined_on = coalesce(v_joined, v_old.joined_on), is_incentive_approval_needed = v_approval,
         incentive_approver_staff_id = v_approver
     where id = v_id;
   end if;

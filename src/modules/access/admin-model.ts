@@ -23,6 +23,7 @@ export const ADMIN_ERRORS = [
   "approver_invalid",
   "staff_invalid",
   "last_owner",
+  "email_not_ready",
   "role_built_in",
   "name_taken",
   "permission_invalid",

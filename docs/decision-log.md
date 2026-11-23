@@ -813,3 +813,10 @@ Question: Where do "account locked" messages lead, and how is the staff list ord
 Decision: The bell message for a locked account now opens that person's staff page, where Unblock is one tap. The staff list shows locked people first (with a count note above the list), then by name; a person without a sign-in yet shows as "No sign-in". The staff list's Roles button is Owner only.
 Decided by: Coordinator brief; mechanics from the builder
 Tier: B · Affects: staff screens, bell · Supersedes: none
+
+## DL-187 · 23 Nov 2026
+
+Question: What changed after the independent review of the admin screens (PR 30)?
+Decision: (1) An Owner stepping down themselves (disabling themselves or moving to another role) now needs another Owner who is active and has a sign-in; a newly added Owner without a sign-in, or a locked one, is not enough. Support and other people keep the DL-181 rule. (2) Sign-in by email code ("Password and email code" or "Email code") cannot be chosen while the email service is not set up; the screen says so and the server refuses it, so nobody is locked out by codes that never arrive. (3) Leaving the joining date empty when editing a person keeps the saved date instead of erasing it.
+Decided by: Builder, after the independent review of PR 30
+Tier: C · Affects: staff, company settings · Supersedes: none

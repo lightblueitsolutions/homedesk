@@ -5,6 +5,7 @@ import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
+import { isEmailConfigured } from "@/core/auth/email";
 import { serverKeyClient } from "@/core/auth/supabase";
 import { adminErrorKeys, permissionScopes, type AdminResult } from "../admin-model";
 
@@ -227,6 +228,10 @@ export async function saveCompanySettings(input: unknown): Promise<AdminResult<{
     !/^\d{1,7}(\.\d{1,2})?$/.test(limit)
   ) {
     return invalid();
+  }
+  // Code sign-in needs emails to go out; otherwise everyone with an email would be locked out.
+  if (strings.sign_in_method !== "password" && !isEmailConfigured()) {
+    return { ok: false, errors: ["email_not_ready"] };
   }
   return call("save_company_settings", {
     ...strings,

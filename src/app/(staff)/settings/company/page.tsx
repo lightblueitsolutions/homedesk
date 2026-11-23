@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
+import { isEmailConfigured } from "@/core/auth/email";
 import { loadCompanySettings } from "@/modules/access/server/admin-data";
 import { saveCompanySettings } from "@/modules/access/server/admin-actions";
 import { CompanySettingsForm } from "@/modules/access/ui/admin/CompanySettingsForm";
@@ -21,7 +22,12 @@ export default async function CompanySettingsPage() {
   return (
     <div className="app-stack">
       <PageHeader title={t("access.admin.company.title")} breadcrumbs={[t("settings.nav.group")]} />
-      <CompanySettingsForm initial={s} canEdit={me.isOwner} save={saveCompanySettings} />
+      <CompanySettingsForm
+        initial={s}
+        canEdit={me.isOwner}
+        emailReady={isEmailConfigured()}
+        save={saveCompanySettings}
+      />
     </div>
   );
 }

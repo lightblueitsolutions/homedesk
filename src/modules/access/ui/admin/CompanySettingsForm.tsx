@@ -19,10 +19,12 @@ import "./admin.css";
 export function CompanySettingsForm({
   initial,
   canEdit,
+  emailReady,
   save,
 }: {
   initial: CompanySettings;
   canEdit: boolean;
+  emailReady: boolean;
   save: (input: CompanySettingsInput) => Promise<AdminResult<{ ok: true }>>;
 }) {
   const router = useRouter();
@@ -142,7 +144,11 @@ export function CompanySettingsForm({
         <div className="adm-grid">
           <Field
             label={t("access.admin.company.signInMethod")}
-            hint={t("access.admin.company.signInHint")}
+            hint={
+              emailReady
+                ? t("access.admin.company.signInHint")
+                : t("access.admin.company.signInEmailNotReady")
+            }
           >
             <Select
               value={v.signInMethod}

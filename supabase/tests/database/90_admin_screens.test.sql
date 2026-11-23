@@ -1,11 +1,11 @@
 -- Admin screens (staff, roles, branches, company settings) through the server-only door
--- public.admin_action. Phase 1 sections 3.2, 4.1 to 4.8, 13. Decisions DL-240 to DL-246.
+-- public.admin_action. Phase 1 sections 3.2, 4.1 to 4.8, 13. Decisions DL-180 to DL-187.
 -- Covers: who may manage whom, nobody gives more than they may (no escalation), the last Owner,
 -- two-company separation through the door, the activity log (verified address, append-only).
 begin;
 \ir _fixtures.psql
 
-select plan(91);
+select plan(95);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 \set ws_ls '''d1a00000-0000-4000-8000-000000000002'''
@@ -205,6 +205,10 @@ select is(pg_temp.acct((select super_admin from s), 'disable', :a_owner, 'Leavin
 select is(pg_temp.door((select owner from s), 'save_staff',
   pg_temp.staff_args('second.owner', pg_temp.role_id(:tenant_a, 'owner'), array[:a_branch_parent::uuid])),
   'ok', 'the Owner adds a second Owner');
+select is(pg_temp.door((select owner from s), 'save_staff',
+  pg_temp.staff_args('demo.owner', pg_temp.role_id(:tenant_a, 'branch_manager'), array[:a_branch_parent::uuid],
+                     jsonb_build_object('staff_id', :a_owner))),
+  'last_owner', 'an Owner cannot step down while the other Owner has no sign-in yet (review S1)');
 select is(pg_temp.acct((select super_admin from s), 'disable', :a_owner, 'Leaving the company'),
   'ok', 'with another Owner, the super admin can disable the first');
 select is(pg_temp.acct((select super_admin from s), 'disable',
@@ -401,6 +405,26 @@ set local role authenticated;
 select is((select count(*)::int from public.admin_roles_overview()), 0,
   'a receptionist without Manage staff gets no role list');
 reset role;
+
+-- ---------------------------------------------------------------- review follow-ups (3)
+select is(pg_temp.door((select owner from s), 'save_staff',
+  pg_temp.staff_args('desk.nodispatch', (select id from public.roles where name = 'Desk no dispatch'),
+    array[:a_branch_parent::uuid],
+    jsonb_build_object('staff_id', (select id from public.staff_profiles where username = 'desk.nodispatch'),
+                       'joined_on', '2026-01-15'))), 'ok', 'a joining date is saved');
+select is(pg_temp.door((select owner from s), 'save_staff',
+  pg_temp.staff_args('desk.nodispatch', (select id from public.roles where name = 'Desk no dispatch'),
+    array[:a_branch_parent::uuid],
+    jsonb_build_object('staff_id', (select id from public.staff_profiles where username = 'desk.nodispatch'),
+                       'joined_on', ''))) || ' ' ||
+  (select joined_on::text from public.staff_profiles where username = 'desk.nodispatch'),
+  'ok 2026-01-15', 'an empty joining date on edit keeps the saved date (review S3)');
+insert into auth.users (id, email) select id, 'second.owner@test.invalid' from public.staff_profiles where username = 'second.owner';
+update public.staff_profiles set user_id = id where username = 'second.owner';
+select is(pg_temp.door((select owner from s), 'save_staff',
+  pg_temp.staff_args('demo.owner', pg_temp.role_id(:tenant_a, 'branch_manager'), array[:a_branch_parent::uuid],
+                     jsonb_build_object('staff_id', :a_owner))),
+  'ok', 'once the other Owner can sign in, the Owner may step down');
 
 select * from finish();
 rollback;

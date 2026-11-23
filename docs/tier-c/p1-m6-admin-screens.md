@@ -1,6 +1,6 @@
 # P1-M6 Tier C review cards: company admin screens
 
-Cards from the admin screens thread (staff, roles, branches, company settings, activity log). Decisions: DL-180 to DL-186. Tests: 91 new database tests (90_admin_screens: two-company separation, who may manage whom, last Owner, append-only log), all 3,951 database tests passing, unit tests for the screen logic, and the browser gates (no checkboxes, no sideways scrolling, accessibility) on every new page.
+Cards from the admin screens thread (staff, roles, branches, company settings, activity log). Decisions: DL-180 to DL-187. Tests: 95 new database tests (90_admin_screens: two-company separation, who may manage whom, last Owner, append-only log), all 3,951 database tests passing, unit tests for the screen logic, and the browser gates (no checkboxes, no sideways scrolling, accessibility) on every new page.
 
 ```
 TC-P1M6-01  ·  Who may give which role (staff guard and account actions)
@@ -47,6 +47,8 @@ How we guard against it
 - The trigger locks the company row first, so two such changes run one
   after the other and the second is refused. Tested: last Owner refused,
   with a second Owner allowed, support refused too.
+- An Owner stepping down themselves needs another Owner who is active
+  and has a sign-in (after review, DL-187). Tested both ways.
 
 Can it be undone?
 Yes, the trigger can be dropped; no data changes.

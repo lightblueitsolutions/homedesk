@@ -212,7 +212,8 @@
       "branches_required": "Switch on at least one branch.",
       "approver_invalid": "Choose an approver of this company.",
       "staff_invalid": "This staff member is not one you manage.",
-      "last_owner": "A company always keeps at least one Owner. Add another Owner first.",
+      "last_owner": "A company always keeps an Owner who can sign in. Add another Owner and let them sign in first.",
+      "email_not_ready": "Sign-in by email code needs the email service set up first. Ask HomeDesk support; until then keep Password.",
       "role_built_in": "Built-in roles cannot be changed. Copy the role instead.",
       "name_taken": "Another one already has that name.",
       "permission_invalid": "A permission choice is not valid.",
@@ -399,6 +400,7 @@
       "signInTitle": "Sign-in",
       "signInMethod": "Sign-in method",
       "signInHint": "Staff without an email keep signing in with their password.",
+      "signInEmailNotReady": "Email codes are not available yet: the email service is not set up. Keep Password until HomeDesk support sets it up.",
       "methods": {
         "password": "Password only",
         "password_email_otp": "Password + email code",
