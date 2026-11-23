@@ -2180,3 +2180,10 @@ Question: What does the page show before the code?
 Decision: Only the trade name, branch phone, workspaces (name, type, whether slots are used, days ahead), whether a pin code is needed, whether SMS can go, and the time zone. After the code: the customer's own name, saved addresses, last 3 requests (Book again), the last digits of the number and requests left today. A removed customer is asked to call.
 Decided by: Builder
 Tier: C (TC-P3M9-02) · Affects: public booking page · Supersedes: none
+
+## DL-1307 · 23 Nov 2026
+
+Question: Why does 88_today fail every evening between 18:30 and 24:00 UTC (tests 59 and 60)?
+Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database's date (`current_date`, UTC), while the product and the test use the company's date (`app.tenant_today`, Asia/Kolkata for Demo Healthcare). From 18:30 UTC the company is already on the next day, so the seed's "today" job looked left over from yesterday. Seeds 05 (demo jobs) and 06 (demo incentive lines and rule start) now use `app.tenant_today` for Demo Healthcare, which is what "today" means everywhere in the product. No assertion changed. Reproduced on main at 20:19 UTC (2 failures) and fixed with this change at the same hour. A full database run inside the window found no other file with the same pattern (the earlier 85_money case was fixed in PR 40). Seed rows already in the hosted sandbox are not touched: the seed only inserts missing rows.
+Decided by: Builder
+Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
