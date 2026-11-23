@@ -34,6 +34,10 @@ Added
 - Daily auto-cancel of unconfirmed pending leads at the company's own time (default 3 AM), typed in any format.
 - Every job change records the visitor's real internet address in the activity log (one server-only step, as in sign-in).
 - Database checks: 221 jobs tests, including two-company separation of every jobs table.
+- Field work on the phone: current and upcoming jobs, Start and Complete with proof, the route through open jobs, and location shared only while a job is in progress (one live order per person). Waiting for Tier C approval (TC-P1M3-08, TC-P1M3-09, TC-P1M3-10, TC-P1M3-11, TC-P1M3-12).
+- Dispatch panel on the job sheet: team, transport, vehicle and driver of the job's branch, with the vehicle clash checked by the database on every path.
+- Customer tracking page with a 12-hour link, "last seen" for an old point, and driver details only when the company shares them.
+- Location history switches: "Keep my location history" on My profile and the Owner's company switch under Settings; switching either off deletes the kept route at once. Every location row goes after 30 days.
 
 Fixed
 
