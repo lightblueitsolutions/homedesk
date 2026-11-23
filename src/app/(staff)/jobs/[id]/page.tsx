@@ -49,6 +49,10 @@ import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
+import { Card } from "@/core/ui";
+import { JobSlotPanel } from "@/modules/booking/components/JobSlotPanel";
+import { loadJobAppointment } from "@/modules/booking/server/data";
+import { todayIn } from "@/modules/booking/model";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -67,19 +71,31 @@ export default async function JobSheetPage({
   const { created, payment: paymentFlag } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages, earned, uploads, categories, driverPay, timing] =
-    await Promise.all([
-      loadSheet(db, id),
-      loadSettings(db, me.tenantId),
-      loadMoneySettings(db, me.tenantId),
-      db.rpc("money_job_panel", { p_job_id: id }),
-      loadPanel(db, id),
-      db.rpc("earnings_job", { p_job_id: id }),
-      db.rpc("order_uploads", { p_job_id: id }),
-      listCancelCategories(),
-      db.rpc("driver_pay_job", { p_job_id: id }),
-      db.rpc("money_job_payment", { p_job_id: id }),
-    ]);
+  const [
+    sheet,
+    settings,
+    money,
+    panel,
+    messages,
+    earned,
+    uploads,
+    categories,
+    driverPay,
+    timing,
+    appointment,
+  ] = await Promise.all([
+    loadSheet(db, id),
+    loadSettings(db, me.tenantId),
+    loadMoneySettings(db, me.tenantId),
+    db.rpc("money_job_panel", { p_job_id: id }),
+    loadPanel(db, id),
+    db.rpc("earnings_job", { p_job_id: id }),
+    db.rpc("order_uploads", { p_job_id: id }),
+    listCancelCategories(),
+    db.rpc("driver_pay_job", { p_job_id: id }),
+    db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobAppointment(db, id),
+  ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
   const earnings = (earned.data as JobEarnings | null) ?? null;
@@ -172,6 +188,17 @@ export default async function JobSheetPage({
           fileLink,
         }}
       />
+      {appointment?.slots_on ? (
+        // Appointments add-on (Phase 3 section 9.2): the job's time slot.
+        <Card title={t("booking.job.title")}>
+          <JobSlotPanel
+            jobId={id}
+            initial={appointment}
+            today={todayIn(settings.timeZone)}
+            canChange={can(me, "jobs.create_first_entry") || can(me, "jobs.move_stage")}
+          />
+        </Card>
+      ) : null}
       {messages ? (
         <MessagesPanel
           jobId={id}

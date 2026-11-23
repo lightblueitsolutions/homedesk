@@ -51,3 +51,6 @@ select pg_temp.login_as(:a_manager);
 
 -- SMS races (Phase 3, review S5 of PR 57).
 \ir sms_setup.psql
+
+-- Booking link races (Phase 3 step 9).
+\ir booking_setup.psql

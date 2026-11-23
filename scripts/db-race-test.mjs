@@ -567,6 +567,129 @@ try {
   check(tries === "5", "eight wrong tries with the door undone each time still count: 5", tries);
   const last = await verify(rightCode);
   check(last === "too_many_tries", "and the right code is refused after that", last);
+
+  // Phase 3 step 9 (card TC-P3M9-05): the booking link. A request takes a lock on the customer's
+  // number, then one on the slot, so two at once run one after the other.
+  const link = await one(
+    `select link_code from public.booking_links where tenant_id = '${tenantA}';`,
+  );
+  const linkWs = await one(
+    `select workspace_ids[1] from public.booking_links where tenant_id = '${tenantA}';`,
+  );
+  const dayAhead = (n) => one(`select (app.tenant_today('${tenantA}') + ${n})::text;`);
+  const signIn = async (mobile, ip) => {
+    const sent = JSON.parse(
+      await one(
+        `select public.booking_send_code('${link}', '${ip}', '${mobile}', '${key()}')::text;`,
+      ),
+    );
+    const code = /([0-9]{6})/.exec(sent.text ?? "")?.[1];
+    const ok = await one(
+      `select public.booking_verify('${link}', '${ip}', '${sent.otp_id}', '${code}') ->> 'state';`,
+    );
+    if (ok !== "ok") throw new Error(`booking sign-in for ${mobile}: ${sent.state} / ${ok}`);
+    return one(
+      `select public.booking_open_session('${link}', '${ip}', '${sent.otp_id}') ->> 'token';`,
+    );
+  };
+  const slotsOn = async (token, day) =>
+    JSON.parse(
+      await one(
+        `select (public.booking_slots('${token}', '${linkWs}', '${day}') -> 'slots')::text;`,
+      ),
+    ).map((x) => x.starts_at);
+  const submit = (token, req) =>
+    `select public.booking_submit('${token}', '203.0.113.60'::inet, '${JSON.stringify(req)}'::jsonb) ->> 'state';`;
+  const request = (day, slot, name, requestKey = key()) => ({
+    request_key: requestKey,
+    workspace_id: linkWs,
+    requested_on: day,
+    slot_starts_at: slot,
+    name,
+    new_address: { address_text: "7 Race Road", pin_code: "682001" },
+  });
+  /** Like hold(), but returns B's answer: the booking door answers with a state, not an error. */
+  async function holdOut(aSql, bSql) {
+    const bPid = await b.send("select pg_backend_pid();");
+    await a.send("begin;");
+    await a.send("select set_config('role', 'service_role', true);");
+    const aOut = (await a.send(aSql)).split("\n").pop();
+    await b.send("select set_config('role', 'service_role', false);");
+    const bDone = b.send(bSql);
+    const blocked = await waitsOnLock(bPid);
+    await a.send("commit;");
+    const bOut = (await bDone).split("\n").pop();
+    await b.send("reset role;");
+    return { blocked, aOut, bOut };
+  }
+  const day1 = await dayAhead(1);
+  const day2 = await dayAhead(2);
+  const day3 = await dayAhead(3);
+
+  // Race 16: two customers ask for the last place in one slot at the same moment.
+  const t16a = await signIn("9877000016", "203.0.113.161");
+  const t16b = await signIn("9877000017", "203.0.113.162");
+  const slot16 = (await slotsOn(t16a, day1))[0];
+  const r16 = await holdOut(
+    submit(t16a, request(day1, slot16, "Race One")),
+    submit(t16b, request(day1, slot16, "Race Two")),
+  );
+  check(r16.blocked, "a second request for the same slot waits for the first");
+  check(
+    r16.aOut === "thanks" && r16.bOut === "slot_full",
+    "one is booked, the other is told the slot was just taken",
+    `${r16.aOut} / ${r16.bOut}`,
+  );
+  const n16 = await one(
+    `select count(*) from public.appointment_slots where tenant_id = '${tenantA}' and slot_starts_at = '${slot16}' and released_at is null;`,
+  );
+  check(n16 === "1", "the slot holds one job, not two", n16);
+  const j16 = await one(
+    `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.tenant_id = '${tenantA}' and c.mobile like '%9877000017';`,
+  );
+  check(j16 === "0", "and the refused request left no job behind", j16);
+
+  // Race 17: the third and fourth request of the day for one mobile at the same moment (3 a day).
+  const t17 = await signIn("9877000018", "203.0.113.171");
+  const slots17 = await slotsOn(t17, day2);
+  for (const [i, s] of slots17.slice(0, 2).entries()) {
+    const st = await one(submit(t17, request(day2, s, "Race Three")));
+    check(st === "thanks", `race 17 set-up request ${i + 1} is accepted`, st);
+  }
+  const slot17b = (await slotsOn(t17, day3))[0];
+  const r17 = await holdOut(
+    submit(t17, request(day2, slots17[2], "Race Three")),
+    submit(t17, request(day3, slot17b, "Race Three")),
+  );
+  check(r17.blocked, "a second request from the same mobile waits for the first");
+  check(
+    r17.aOut === "thanks" && r17.bOut === "limit_reached",
+    "the third is accepted and the fourth refused: 3 per mobile per day",
+    `${r17.aOut} / ${r17.bOut}`,
+  );
+  const n17 = await one(
+    `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.tenant_id = '${tenantA}' and c.mobile like '%9877000018';`,
+  );
+  check(n17 === "3", "three jobs for that mobile, never four", n17);
+
+  // Race 18: a double tap sends the same request twice at the same moment.
+  const t18 = await signIn("9877000019", "203.0.113.181");
+  const slot18 = (await slotsOn(t18, day3))[0];
+  const k18 = key();
+  const r18 = await holdOut(
+    submit(t18, request(day3, slot18, "Race Four", k18)),
+    submit(t18, request(day3, slot18, "Race Four", k18)),
+  );
+  check(r18.blocked, "the repeated request waits for the first");
+  check(
+    r18.aOut === "thanks" && r18.bOut === "thanks",
+    "both answers say thank you (the second is the same request)",
+    `${r18.aOut} / ${r18.bOut}`,
+  );
+  const n18 = await one(
+    `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.tenant_id = '${tenantA}' and c.mobile like '%9877000019';`,
+  );
+  check(n18 === "1", "one job, not two", n18);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

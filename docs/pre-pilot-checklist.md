@@ -26,6 +26,7 @@ Things that must be done, by a person or with a paid plan, before the first real
 | Preview environment variables          | Vercel, Environment Variables                          | The Supabase values exist for Production only, so preview deployments cannot sign in.         |
 | Vercel firewall rate limit             | Vercel, Firewall                                       | See docs/supabase-auth-settings.md.                                                           |
 | OpenStreetMap tile policy              | Field module                                           | Check the tile provider's terms before production traffic.                                    |
+| Booking link robot check (optional)    | Cloudflare Turnstile (free account)                    | DL-1443: the link uses a hidden field and database limits; add Turnstile if misuse shows up.  |
 
 ## Checked and fine on the hosted sandbox (23 Nov 2026)
 

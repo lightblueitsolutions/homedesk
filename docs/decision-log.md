@@ -2019,3 +2019,115 @@ Question: Who may switch the incentive calculator on or off? (Review S3: the che
 Decision: The Owner only, like the other company switches (Pay Later, location history). Anyone with "Manage incentive rules" still sees the setting and can preview every plan, but the switch is greyed for them with "Only the Owner can change this."
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
+
+## DL-1440 · 23 Nov 2026
+
+Question: Which card ids, migration numbers and decision range does the booking link use?
+Decision: Cards TC-P3M9-01 to TC-P3M9-06 (docs/tier-c/p3-m9-booking-link.md), migrations 20261201300000 and 20261201300100, decisions DL-1440 to DL-1469.
+Decided by: Builder (coordinator's numbering)
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1441 · 23 Nov 2026
+
+Question: How does a customer with no account prove who they are on the booking link (section 9.1)?
+Decision: A 6-digit code by SMS through the step 2 credit ledger ('otp_booking', one credit). The code is checked in one server call that is saved for good, and used in a second call that opens a 30-minute session. The token is 32 random bytes (43 characters); only its SHA-256 is kept. It sits in an httpOnly, SameSite=Strict cookie limited to that link's own routes. The browser never sees a code, a number or a table.
+Decided by: Builder
+Tier: C (TC-P3M9-02) · Affects: public booking page · Supersedes: none
+
+## DL-1442 · 23 Nov 2026
+
+Question: What limits stop misuse of the public link?
+Decision: Per internet address: 20 wrong links an hour (then even a right link shows "not found"), 5 codes an hour, 20 code checks an hour. Per link: 200 codes a day, then "Please call". Per mobile: the branch's requests per day (1 to 20, default 3), counted before a code is sent too. A hidden robot field. The server also allows 30 calls a minute per address. All counters live in the database so every server copy shares them; old counters are pruned after 2 days.
+Decided by: Builder
+Tier: C (TC-P3M9-03) · Affects: public booking page · Supersedes: none
+
+## DL-1443 · 23 Nov 2026
+
+Question: Use Cloudflare Turnstile or a similar robot check?
+Decision: Not now. It needs an account (a paid or sign-up step not authorised), so the hidden field and the database limits stand in. Listed as a pre-pilot option for Ibrahim.
+Decided by: Builder
+Tier: C (TC-P3M9-03) · Affects: public booking page · Supersedes: none
+
+## DL-1444 · 23 Nov 2026
+
+Question: Who is the first-entry person of a job the customer made on the booking link?
+Decision: Nobody: jobs.first_entry_by may be empty only when the order source is "Booking link" (database check). Every other job still needs one.
+Decided by: Builder
+Tier: C (TC-P3M9-04) · Affects: jobs · Supersedes: none
+
+## DL-1445 · 23 Nov 2026
+
+Question: The order-source list is rebuilt by this step and by PR 61 (redo). How do they not clash?
+Decision: This step's list already holds 'recurring', 'redo' and 'booking_link', so either can land first; whichever lands second must keep every value.
+Decided by: Builder
+Tier: C (TC-P3M9-04) · Affects: jobs · Supersedes: none
+
+## DL-1446 · 23 Nov 2026
+
+Question: What happens to a request?
+Decision: One transaction: the customer (new ones with source "other" and their name), the address (saved, or new with pin-code check), the job (a pending lead if the workspace uses them, else stage "New"; needs text defaults to "Requested through the booking link."), the slot, the history row, the booking request row, and a notification to the branch's watchers. A repeated request key returns the same job. Any failure undoes all of it.
+Decided by: Builder
+Tier: C (TC-P3M9-04) · Affects: jobs, customers · Supersedes: none
+
+## DL-1447 · 23 Nov 2026
+
+Question: How is "Use my current location" saved?
+Decision: As a Google Maps link (https://www.google.com/maps?q=lat,lng) in the address's map link, so the existing address rule fills the map point.
+Decided by: Builder
+Tier: B · Affects: customer addresses · Supersedes: none
+
+## DL-1448 · 23 Nov 2026
+
+Question: What does the page do before SMS is set up?
+Decision: Shows "Please call us to book" with the branch phone. Nothing is queued and no credit is taken until the gateway is set up on the server (docs/sms-setup.md), and also when the company has no credits or no registered text, or the gateway refuses.
+Decided by: Builder
+Tier: C (TC-P3M9-02) · Affects: public booking page · Supersedes: none
+
+## DL-1449 · 23 Nov 2026
+
+Question: How are time slots made and protected?
+Decision: Per workspace per branch: slot length 10 to 480 minutes, 1 to 100 jobs per slot, 0 to 90 days ahead. Slots follow the branch's opening hours; holidays are closed; only future times. Taking a slot locks it, so two requests run one after the other. A cancelled job frees its slot; a freed slot can never be taken back or moved.
+Decided by: Builder
+Tier: C (TC-P3M9-05) · Affects: appointments · Supersedes: none
+
+## DL-1450 · 23 Nov 2026
+
+Question: Who may change what?
+Decision: Company switches: the Owner. Branch link and slot settings: "Manage settings" for that branch. A job's slot: "Create first entry" or "Move stage", for an open job they can see. The Appointments page: "View queue", own branches. Each change goes in the activity log.
+Decided by: Builder
+Tier: C (TC-P3M9-06) · Affects: settings, jobs · Supersedes: none
+
+## DL-1451 · 23 Nov 2026
+
+Question: Section 9.1 step 4 mentions an optional photo. Build it now?
+Decision: Not in this step. Public uploads need their own abuse limits and storage rules; it is left for a follow-up. The page works without it.
+Decided by: Builder
+Tier: B · Affects: public booking page · Supersedes: none
+
+## DL-1452 · 23 Nov 2026
+
+Question: Does the staff first-entry form get a slot picker?
+Decision: No. Staff book or change a slot from the job sheet's Appointment panel. This avoids clashing with the first-entry form changes in PR 63.
+Decided by: Builder
+Tier: B · Affects: first entry, job sheet · Supersedes: none
+
+## DL-1453 · 23 Nov 2026
+
+Question: Hide the Appointments menu when the add-on is off?
+Decision: No; the menu has no feature switches yet. The page explains how to switch the add-on on.
+Decided by: Builder
+Tier: A · Affects: side menu · Supersedes: none
+
+## DL-1454 · 23 Nov 2026
+
+Question: Where do customer sessions and counters live?
+Decision: In a closed schema (booking_private) that only the server's own role can reach, with row rules on as well. "Make a new link" ends every session of the old link.
+Decided by: Builder
+Tier: C (TC-P3M9-01) · Affects: database · Supersedes: none
+
+## DL-1455 · 23 Nov 2026
+
+Question: What does the page show before the code?
+Decision: Only the trade name, branch phone, workspaces (name, type, whether slots are used, days ahead), whether a pin code is needed, whether SMS can go, and the time zone. After the code: the customer's own name, saved addresses, last 3 requests (Book again), the last digits of the number and requests left today. A removed customer is asked to call.
+Decided by: Builder
+Tier: C (TC-P3M9-02) · Affects: public booking page · Supersedes: none
