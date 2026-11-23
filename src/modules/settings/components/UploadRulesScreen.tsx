@@ -11,6 +11,8 @@ import { WorkspacePicker } from "./WorkspacePicker";
 import "./settings.css";
 
 const MAX_FILE_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+/** 1 MB up to the platform ceiling (the private file store's own limit, DL-409). */
+const MAX_MB_CHOICES = [1, 2, 3, 4, 5];
 
 /**
  * Order uploads of one workspace (Ibrahim, 23 Nov 2026; DL-400): a photo or file on one-off
@@ -142,6 +144,21 @@ function RuleCard({
                 value={String(rule.max_files)}
                 onChange={(e) => void save({ max_files: Number(e.target.value) })}
                 options={MAX_FILE_CHOICES.map((n) => ({ value: String(n), label: String(n) }))}
+              />
+            </Field>
+            <Field
+              id={`ur-mb-${rule.id}`}
+              label={t("settings.uploads.maxFileMb")}
+              hint={t("settings.uploads.maxFileMbHint")}
+            >
+              <Select
+                id={`ur-mb-${rule.id}`}
+                value={String(rule.max_file_mb)}
+                onChange={(e) => void save({ max_file_mb: Number(e.target.value) })}
+                options={MAX_MB_CHOICES.map((n) => ({
+                  value: String(n),
+                  label: t("settings.uploads.mb", { n }),
+                }))}
               />
             </Field>
             <Field

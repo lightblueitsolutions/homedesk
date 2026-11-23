@@ -7,8 +7,8 @@ import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import type { JobsErrorKey, JobsResult } from "../model";
 import {
-  ORDER_UPLOAD_MAX_BYTES,
   acceptFor,
+  maxBytesFor,
   canAddMore,
   isAcceptedFile,
   type OrderUploads,
@@ -43,6 +43,7 @@ export function OrderUploadsPanel({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
+  const [tooBig, setTooBig] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   if (!data || !data.is_on) return null;
@@ -51,6 +52,7 @@ export function OrderUploadsPanel({
   const run = async (fn: () => Promise<JobsResult>) => {
     setBusy(true);
     setErrors([]);
+    setTooBig(null);
     const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
     setBusy(false);
     if (!r.ok) {
@@ -64,8 +66,20 @@ export function OrderUploadsPanel({
   const add = (file: File | undefined) => {
     if (input.current) input.current.value = "";
     if (!file) return;
-    if (!isAcceptedFile(data.file_kind, file.type, file.size)) {
-      setErrors([file.size > ORDER_UPLOAD_MAX_BYTES ? "file_too_big" : "file_type_invalid"]);
+    setTooBig(null);
+    if (file.size > maxBytesFor(data.max_file_mb)) {
+      // Said before anything is sent, with both sizes, so the person knows what to do (DL-409).
+      setErrors([]);
+      setTooBig(
+        t("jobs.uploads.tooBig", {
+          size: (file.size / (1024 * 1024)).toFixed(1),
+          mb: data.max_file_mb,
+        }),
+      );
+      return;
+    }
+    if (!isAcceptedFile(data.file_kind, file.type, file.size, data.max_file_mb)) {
+      setErrors(["file_type_invalid"]);
       return;
     }
     void run(() => uploadDirect(actions.prepare, actions.abandon, metaOf(jobId, file), file));
@@ -169,11 +183,16 @@ export function OrderUploadsPanel({
             onChange={(e) => add(e.target.files?.[0])}
           />
           <p className="jobs-muted">
-            {t(`jobs.uploads.hint.${data.file_kind}`, { n: data.max_files })}
+            {t(`jobs.uploads.hint.${data.file_kind}`, { n: data.max_files, mb: data.max_file_mb })}
           </p>
         </>
       ) : data.can_add ? (
         <p className="jobs-muted">{t("jobs.uploads.full", { n: data.max_files })}</p>
+      ) : null}
+      {tooBig ? (
+        <p role="alert" className="order-uploads__needed">
+          {tooBig}
+        </p>
       ) : null}
       {!removing ? <ErrorList errors={errors} /> : null}
 

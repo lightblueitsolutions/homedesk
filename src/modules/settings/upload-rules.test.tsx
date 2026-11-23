@@ -53,4 +53,36 @@ describe("order uploads settings (DL-400)", () => {
       );
     });
   });
+
+  it("the company sets the largest file, 1 to 5 MB, 5 MB by default (DL-409)", async () => {
+    const repo = createMemorySettingsRepository(sampleSettingsStore());
+    render(
+      <SettingsProvider repository={repo}>
+        <UploadRulesScreen />
+      </SettingsProvider>,
+    );
+    const card = await screen.findByTestId("upload-rule-one_off");
+    fireEvent.click(within(card).getByRole("switch", { name: "Ask for a photo or file" }));
+    const largest = (await within(card).findByLabelText("Largest file")) as HTMLSelectElement;
+    expect(largest.value).toBe("5");
+    expect(Array.from(largest.options).map((o) => o.text)).toEqual([
+      "1 MB",
+      "2 MB",
+      "3 MB",
+      "4 MB",
+      "5 MB",
+    ]);
+    expect(within(card).getByLabelText("Most files on one order")).toBeTruthy();
+    fireEvent.change(largest, { target: { value: "2" } });
+    await waitFor(async () => {
+      const rows = await repo.list<{ id: string; order_kind: string; max_file_mb: number }>(
+        "workspace_upload_rules",
+        { workspace_id: "w1" },
+      );
+      expect(rows.find((r) => r.order_kind === "one_off")?.max_file_mb).toBe(2);
+    });
+    await expect(
+      repo.update("workspace_upload_rules", "w1-upload-one_off", { max_file_mb: 9 }),
+    ).rejects.toThrow();
+  });
 });

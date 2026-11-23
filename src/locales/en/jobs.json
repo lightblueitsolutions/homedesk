@@ -309,7 +309,7 @@
     "upload_limit": "This order already has the most files allowed.",
     "upload_last_needed": "This order needs this file. Add the new one first, then remove this one.",
     "file_type_invalid": "This type of file is not accepted here.",
-    "file_too_big": "A file can be up to 5 MB.",
+    "file_too_big": "This file is larger than allowed here.",
     "already_removed": "This file is already removed.",
     "person_invalid": "Choose one of the people listed under this number.",
     "location_required": "Say how the location came: Google Maps link, WhatsApp or typed address.",
@@ -349,14 +349,15 @@
     },
     "uploading": "Adding…",
     "hint": {
-      "photo": "A photo up to 5 MB. Up to {n} in all.",
-      "photo_or_pdf": "A photo or PDF up to 5 MB. Up to {n} in all."
+      "photo": "A photo up to {mb} MB. Up to {n} in all.",
+      "photo_or_pdf": "A photo or PDF up to {mb} MB. Up to {n} in all."
     },
     "full": "This order has the most files allowed ({n}).",
     "remove": "Remove",
     "removeTitle": "Remove this file?",
     "reason": "Why remove it?",
-    "reasonHint": "Kept in the activity log. The branch manager or Owner can restore it from the recycle bin for 90 days."
+    "reasonHint": "Kept in the activity log. The branch manager or Owner can restore it from the recycle bin for 90 days.",
+    "tooBig": "This file is {size} MB. This order takes files up to {mb} MB. Take the photo again at a lower size, or choose a smaller file."
   },
   "locationKind": {
     "map_link": "Google Maps link",
