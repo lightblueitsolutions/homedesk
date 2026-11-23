@@ -18,6 +18,7 @@ Changed after the independent review
 - When the desk records cash as collected by a colleague, that person is told and sees who recorded it.
 - Branch managers can allow an external driver above the cash limit from the job sheet; one override covers a whole trip.
 - Restarting a handover while the code is being typed no longer fails with a server error.
+- A missed day can be closed up to 31 days back (or back to the branch's first money); a mistyped old date is refused.
 
 ## Release work (23 Nov 2026)
 
