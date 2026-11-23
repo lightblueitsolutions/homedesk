@@ -493,3 +493,10 @@ Question: How are money writes kept safe when two people act at once, or a butto
 Decision: Every money form carries a one-time key; the same key saves once and returns the first result. Writers of one branch share a lock that the day close takes alone, so nothing lands in a day while it closes. Cash taken out of one person's hand is serialised per person. All money tables are append-only (no update or delete, even for the server key; only the invoice number and handover attempt status have guarded changes), and every change goes through one server-only database call that acts as the person's live session and records their verified address.
 Decided by: Builder convention (Playbook 10.2); same pattern as jobs (PR 9)
 Tier: C · Affects: money, activity log · Supersedes: none
+
+## DL-098 · 23 Nov 2026
+
+Question: With "Only the assigned field person" on, may the desk still take an advance on a job someone is on?
+Decision: No. While someone is on the job, every advance and the final payment are taken only by the person assigned to it, so the desk cannot take the whole balance as an "advance". Before dispatch, and on a job nobody is on, the desk takes advances as before. Once the bill is known (an invoice row or "No invoice"), an advance can never be more than the balance due.
+Decided by: Lead, under Ibrahim's standing orders, on the independent review of PR 15 (S1, S2); follows Ibrahim's requirement 7 ("complete / mark delivered / handle payment")
+Tier: C · Affects: money · Supersedes: DL-091 in part (DL-091 limited DL-012 to the final payment)

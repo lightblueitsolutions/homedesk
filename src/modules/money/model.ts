@@ -163,7 +163,22 @@ export interface JobPanel {
   collectors: Array<{ staff_id: string; name: string; is_me: boolean; on_job: boolean }>;
   external_driver: { id: string; name: string } | null;
   me: { staff_id: string; on_job: boolean };
-  can: { record: boolean; correct: boolean; final: boolean; edit_number: boolean };
+  can: {
+    record: boolean;
+    correct: boolean;
+    final: boolean;
+    advance: boolean;
+    edit_number: boolean;
+    override_driver_limit: boolean;
+  };
+  /** Only for the Owner and the branch's managers (else null). */
+  driver_limit: DriverLimitInfo | null;
+}
+
+export interface DriverLimitInfo {
+  limit: number;
+  drivers: Array<{ id: string; name: string; pending: number; is_over_limit: boolean }>;
+  overrides: Array<{ driver_name: string; reason: string; by: string | null; at: string }>;
 }
 
 export interface HeldPayment {
@@ -173,6 +188,8 @@ export interface HeldPayment {
   amount: number;
   kind: string;
   collected_at: string;
+  /** Someone else recorded this cash as collected by you. */
+  recorded_by: string | null;
 }
 
 export interface MyCash {

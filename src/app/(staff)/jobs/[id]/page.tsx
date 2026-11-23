@@ -26,6 +26,7 @@ import {
   correctInvoiceRow,
   correctPayment,
   markNoInvoice,
+  overrideDriverLimit,
   recordPayment,
   setDeliveryFee,
   setInvoiceNumber,
@@ -82,6 +83,7 @@ export default async function JobSheetPage({
               setDeliveryFee,
               recordPayment,
               correctPayment,
+              overrideDriverLimit,
             }}
           />
         ) : null

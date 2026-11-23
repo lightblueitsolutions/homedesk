@@ -247,11 +247,13 @@ select is(app.job_money_blockers((select id from public.jobs where job_number = 
 update public.tenant_settings set is_completion_assigned_only = true where tenant_id = :tenant_a;
 select is(pg_temp.mtry(:a_reception, 'record_payment', pg_temp.pay('LS-000001', 'final', 'cash', '10')), 'assigned_only',
   'DL-012: the desk cannot take the final payment of a job someone is on');
-select is(pg_temp.mtry(:a_reception, 'record_payment', pg_temp.pay('LS-000001', 'advance', 'cash', '10')), 'ok',
-  'DL-012: an advance at the desk is still fine');
+select is(pg_temp.mtry(:a_reception, 'record_payment', pg_temp.pay('LS-000001', 'advance', 'cash', '10')), 'assigned_only',
+  'DL-098: nor an advance (more cases in 87)');
 select is(pg_temp.mtry(:a_field2, 'record_payment', pg_temp.pay('LS-000001', 'final', 'cash', '240')), 'ok',
-  'the assigned field person takes the rest in cash');
+  'the assigned field person takes cash');
 update public.tenant_settings set is_completion_assigned_only = false where tenant_id = :tenant_a;
+select is(pg_temp.mtry(:a_reception, 'record_payment', pg_temp.pay('LS-000001', 'advance', 'cash', '10')), 'ok',
+  'with the switch off, the desk takes the last 10');
 select is(pg_temp.due('LS-000001'), 0.00::numeric, '[9.8] the grand total is collected once');
 select is(pg_temp.mtry(:a_reception, 'record_payment', pg_temp.pay('LS-000001', 'final', 'cash', '1')), 'nothing_due',
   '[9.8] nothing more can be taken as final');

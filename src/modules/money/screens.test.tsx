@@ -77,7 +77,15 @@ const panel = (over: Partial<JobPanel> = {}): JobPanel => ({
   collectors: [{ staff_id: id(40), name: "Field Two", is_me: false, on_job: true }],
   external_driver: null,
   me: { staff_id: id(41), on_job: false },
-  can: { record: true, correct: false, final: true, edit_number: true },
+  can: {
+    record: true,
+    correct: false,
+    final: true,
+    advance: true,
+    edit_number: true,
+    override_driver_limit: false,
+  },
+  driver_limit: null,
   ...over,
 });
 
@@ -89,6 +97,7 @@ const panelActions = (over: Partial<PaymentPanelActions> = {}): PaymentPanelActi
   setDeliveryFee: vi.fn(async () => ok(null)),
   recordPayment: vi.fn(async () => ok(null)),
   correctPayment: vi.fn(async () => ok(null)),
+  overrideDriverLimit: vi.fn(async () => ok(null)),
   ...over,
 });
 
@@ -159,16 +168,26 @@ describe("payment panel on the job sheet", () => {
     expect(screen.getByRole("button", { name: "Save payment" })).toBeTruthy();
   });
 
-  it("hides the final payment when only the assigned person may take it, and says why", () => {
+  it("hides final and advance when only the assigned person may take them, and says why", () => {
     render(
       <PaymentPanel
-        panel={panel({ can: { record: true, correct: false, final: false, edit_number: true } })}
+        panel={panel({
+          can: {
+            record: true,
+            correct: false,
+            final: false,
+            advance: false,
+            edit_number: true,
+            override_driver_limit: false,
+          },
+        })}
         currency="INR"
         timeZone="Asia/Kolkata"
         actions={panelActions()}
       />,
     );
     expect(screen.queryByRole("button", { name: "Take final payment" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Take advance" })).toBeNull();
     expect(screen.getByText(/Only the person assigned/)).toBeTruthy();
   });
 
@@ -184,7 +203,16 @@ describe("payment panel on the job sheet", () => {
     expect(screen.queryByRole("button", { name: "Correct amount" })).toBeNull();
     rerender(
       <PaymentPanel
-        panel={panel({ can: { record: true, correct: true, final: true, edit_number: true } })}
+        panel={panel({
+          can: {
+            record: true,
+            correct: true,
+            final: true,
+            advance: true,
+            edit_number: true,
+            override_driver_limit: false,
+          },
+        })}
         currency="INR"
         timeZone="Asia/Kolkata"
         actions={panelActions()}
@@ -192,6 +220,56 @@ describe("payment panel on the job sheet", () => {
     );
     expect(screen.getByRole("button", { name: "Correct amount" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Correct" })).toBeTruthy();
+  });
+
+  it("lets a branch manager allow a driver above the cash limit, with a reason", async () => {
+    const overrideDriverLimit = vi.fn(async () => ok(null));
+    render(
+      <PaymentPanel
+        panel={panel({
+          can: {
+            record: true,
+            correct: false,
+            final: true,
+            advance: true,
+            edit_number: true,
+            override_driver_limit: true,
+          },
+          driver_limit: {
+            limit: 5000,
+            drivers: [{ id: id(50), name: "Ravi", pending: 6200, is_over_limit: true }],
+            overrides: [],
+          },
+        })}
+        currency="INR"
+        timeZone="Asia/Kolkata"
+        actions={panelActions({ overrideDriverLimit })}
+      />,
+    );
+    expect(screen.getByText("External driver cash limit")).toBeTruthy();
+    expect(screen.getByText(/Above the limit/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Allow a driver above the limit" }));
+    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "Only driver free" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Allow driver" }));
+    });
+    expect(overrideDriverLimit).toHaveBeenCalledWith({
+      jobId: id(1),
+      driverId: id(50),
+      reason: "Only driver free",
+    });
+  });
+
+  it("does not offer the driver override to the desk", () => {
+    render(
+      <PaymentPanel
+        panel={panel()}
+        currency="INR"
+        timeZone="Asia/Kolkata"
+        actions={panelActions()}
+      />,
+    );
+    expect(screen.queryByText("External driver cash limit")).toBeNull();
   });
 });
 
@@ -208,6 +286,7 @@ const myCash = (over: Partial<MyCash> = {}): MyCash => ({
       amount: 450,
       kind: "final",
       collected_at: "2026-11-22T08:00:00Z",
+      recorded_by: "Desk One",
     },
   ],
   waiting: null,
@@ -228,6 +307,7 @@ describe("field cash in hand", () => {
     );
     expect(screen.getAllByText("₹450.00").length).toBeGreaterThan(0);
     expect(screen.getByText(/go to the desk/i)).toBeTruthy();
+    expect(screen.getByText("Recorded as collected by you by Desk One.")).toBeTruthy();
     expect(screen.queryByLabelText(/Type the code/)).toBeNull();
   });
 

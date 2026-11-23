@@ -21,8 +21,10 @@ begin
     return v_out;
   end if;
   for v_row in
-    select p.id, p.job_id, j.job_number, p.signed_amount, p.created_at, p.kind
+    select p.id, p.job_id, j.job_number, p.signed_amount, p.created_at, p.kind,
+           case when p.created_by is distinct from p.collected_by_staff_id then rb.full_name end as recorded_by
     from public.payments p join public.jobs j on j.tenant_id = p.tenant_id and j.id = p.job_id
+    left join public.staff_profiles rb on rb.tenant_id = p.tenant_id and rb.id = p.created_by
     where p.tenant_id = p_tenant_id and p.is_cash_like and not p.is_desk_collection
       and ((p_staff_id is not null and p.collected_by_staff_id = p_staff_id)
            or (p_driver_id is not null and p.collected_by_external_driver_id = p_driver_id))
@@ -30,7 +32,8 @@ begin
   loop
     v_running := v_running + v_row.signed_amount;
     v_out := v_out || jsonb_build_object('payment_id', v_row.id, 'job_id', v_row.job_id, 'job_number', v_row.job_number,
-                                         'amount', v_row.signed_amount, 'kind', v_row.kind, 'collected_at', v_row.created_at);
+                                         'amount', v_row.signed_amount, 'kind', v_row.kind, 'collected_at', v_row.created_at,
+                                         'recorded_by', v_row.recorded_by);
     exit when v_running >= p_in_hand;
   end loop;
   return v_out;
@@ -51,6 +54,7 @@ declare
   v_totals  record;
   v_me      uuid := app.current_staff_id();
   v_only    boolean;
+  v_manager boolean;
 begin
   select * into v_job from public.jobs j where j.id = p_job_id and j.tenant_id = app.current_tenant_id();
   if v_job.id is null or not app.can_see_job(v_job.branch_id, v_job.id) then
@@ -58,7 +62,10 @@ begin
   end if;
   v_bill := app.money_bill_id(v_job);
   select * into v_totals from app.money_bill_totals(v_job.tenant_id, v_bill);
-  select ts.is_completion_assigned_only into v_only from public.tenant_settings ts where ts.tenant_id = v_job.tenant_id;
+  select coalesce(ts.is_completion_assigned_only, false) into v_only from public.tenant_settings ts
+  where ts.tenant_id = v_job.tenant_id;
+  v_only := coalesce(v_only, false);
+  v_manager := coalesce(app.is_owner() or app.manages_branch(v_job.branch_id), false);
   return jsonb_build_object(
     'job_id', v_job.id,
     'bill_id', v_bill,
@@ -116,11 +123,38 @@ begin
     'external_driver', (select jsonb_build_object('id', d.id, 'name', d.name) from public.external_drivers d
                         where d.tenant_id = v_job.tenant_id and d.id = v_job.external_driver_id),
     'me', jsonb_build_object('staff_id', v_me, 'on_job', v_me = any (app.money_job_team(v_job))),
+    -- For the branch manager's "Allow a driver above the cash limit" step (review of PR 15, S4):
+    -- the company limit, the branch's external drivers with the cash they hold, and the overrides
+    -- already recorded for this bill.
+    'driver_limit', case when v_manager then jsonb_build_object(
+      'limit', app.money_driver_limit(v_job.tenant_id),
+      'drivers', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'name', d.name, 'pending', x.pending,
+                                                               'is_over_limit', x.pending > app.money_driver_limit(v_job.tenant_id))
+                                            order by d.name)
+                           from public.external_drivers d
+                           cross join lateral (select app.money_driver_cash(v_job.tenant_id, d.id) as pending) x
+                           where d.tenant_id = v_job.tenant_id and d.is_active
+                             and exists (select 1 from public.external_driver_branches eb
+                                         where eb.tenant_id = d.tenant_id and eb.driver_id = d.id
+                                           and eb.branch_id = v_job.branch_id)), '[]'),
+      'overrides', coalesce((select jsonb_agg(jsonb_build_object('driver_name', d.name, 'reason', o.reason,
+                                                                 'by', s.full_name, 'at', o.created_at)
+                                              order by o.created_at)
+                             from public.cash_limit_overrides o
+                             join public.jobs oj on oj.tenant_id = o.tenant_id and oj.id = o.job_id
+                             join public.external_drivers d on d.tenant_id = o.tenant_id and d.id = o.external_driver_id
+                             left join public.staff_profiles s on s.tenant_id = o.tenant_id and s.id = o.created_by
+                             where o.tenant_id = v_job.tenant_id and coalesce(oj.trip_id, oj.id) = v_bill), '[]'))
+    end,
     'can', jsonb_build_object(
       'record', app.money_may_record(v_job),
       'correct', app.has_permission('money.make_correction') and app.can_see_branch(v_job.branch_id),
       'final', app.money_may_record(v_job)
                and not (v_only and app.money_job_has_field_person(v_job) and not app.is_assigned_to_job(v_job.id)),
+      -- DL-098: the same rule for an advance.
+      'advance', app.money_may_record(v_job)
+                 and not (v_only and app.money_job_has_field_person(v_job) and not app.is_assigned_to_job(v_job.id)),
+      'override_driver_limit', v_manager and v_job.completed_at is null and v_job.cancelled_at is null,
       'edit_number', case when v_job.completed_at is null then app.money_may_record(v_job) and v_job.cancelled_at is null
                           else app.jobs_can_edit(v_job) end)
   );
@@ -231,15 +265,25 @@ begin
   if v_tenant is null or p_branch_id is null or not app.money_can_receive(p_branch_id) then
     return null;
   end if;
+  -- Only people and drivers of this branch: who work there, or hold cash taken for it (the same
+  -- people the receive list shows; review of PR 15, N1).
   if p_staff_id is not null then
-    if not exists (select 1 from public.staff_profiles s where s.tenant_id = v_tenant and s.id = p_staff_id) then
+    if not exists (select 1 from public.staff_branches sb where sb.tenant_id = v_tenant and sb.staff_id = p_staff_id
+                                                           and sb.branch_id = p_branch_id and sb.is_active)
+       and not exists (select 1 from public.payments p where p.tenant_id = v_tenant and p.branch_id = p_branch_id
+                                                        and p.collected_by_staff_id = p_staff_id and p.is_cash_like
+                                                        and not p.is_desk_collection) then
       return null;
     end if;
     select * into v_cash from app.money_staff_cash(v_tenant, p_staff_id);
     return jsonb_build_object('cash_in_hand', v_cash.cash_in_hand_amount, 'overdue', v_cash.overdue_amount,
                               'held', app.money_held_payments(v_tenant, p_staff_id, null, v_cash.cash_in_hand_amount));
   end if;
-  if p_driver_id is null or not exists (select 1 from public.external_drivers d where d.tenant_id = v_tenant and d.id = p_driver_id) then
+  if p_driver_id is null
+     or (not exists (select 1 from public.external_driver_branches eb where eb.tenant_id = v_tenant
+                                                                       and eb.driver_id = p_driver_id and eb.branch_id = p_branch_id)
+         and not exists (select 1 from public.payments p where p.tenant_id = v_tenant and p.branch_id = p_branch_id
+                                                          and p.collected_by_external_driver_id = p_driver_id)) then
     return null;
   end if;
   v_amount := app.money_driver_cash(v_tenant, p_driver_id);
@@ -298,6 +342,13 @@ begin
     v_branches := app.visible_branch_ids();
   end if;
   if not exists (select 1 from public.staff_profiles s where s.tenant_id = v_tenant and s.id = v_staff) then
+    return null;
+  end if;
+  -- Another desk's statement: only someone who works (or worked) in a branch the caller can see
+  -- (review of PR 15, N2).
+  if v_branches is not null
+     and not exists (select 1 from public.staff_branches sb where sb.tenant_id = v_tenant and sb.staff_id = v_staff
+                                                             and sb.branch_id = any (v_branches)) then
     return null;
   end if;
   return jsonb_build_object(
@@ -385,14 +436,13 @@ begin
       where c.cash_in_hand_amount <> 0), '[]'),
     'drivers', coalesce((
       select jsonb_agg(jsonb_build_object('driver_id', d.id, 'name', d.name, 'pending', x.pending,
-                                          'is_over_limit', x.pending > ts.external_driver_cash_limit_amount)
+                                          'is_over_limit', x.pending > app.money_driver_limit(v_tenant))
                        order by x.pending desc, d.name)
       from (select p.collected_by_external_driver_id as driver_id, app.money_driver_cash(v_tenant, p.collected_by_external_driver_id) as pending
             from public.payments p
             where p.tenant_id = v_tenant and p.branch_id = any (v_branches) and p.collected_by_external_driver_id is not null
             group by p.collected_by_external_driver_id) x
       join public.external_drivers d on d.tenant_id = v_tenant and d.id = x.driver_id
-      join public.tenant_settings ts on ts.tenant_id = v_tenant
       where x.pending <> 0), '[]'),
     'waiting', coalesce((select jsonb_agg(jsonb_build_object('attempt_id', a.id, 'from_name', f.full_name, 'to_name', r.full_name,
                                                              'counted_amount', a.counted_amount, 'expires_at', a.expires_at))

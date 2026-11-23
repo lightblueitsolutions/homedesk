@@ -1,5 +1,5 @@
 -- P1 money 1/5: tables for money (Phase 1 section 9, step 8). Tier C (schema, money).
--- See docs/tier-c/p1-m4-money.md (cards TC-P1M4-01 to TC-P1M4-07) and DL-080 to DL-089.
+-- See docs/tier-c/p1-m4-money.md (cards TC-P1M4-01 to TC-P1M4-07) and DL-090 to DL-098.
 --
 -- HomeDesk RECORDS money; it never moves it, never bills, never invoices and never talks to a
 -- payment gateway. Everything here is a record of what staff say happened.

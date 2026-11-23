@@ -281,9 +281,19 @@ $$;
 -- ---------------------------------------------------------------------------
 -- External driver cash limit (Phase 1 section 9.5): a job whose bill is not already fully paid
 -- cannot go to an external driver whose cash not yet handed over is above the company limit,
--- unless a branch manager recorded an override with a reason for that job and driver. Applies to
+-- unless a branch manager recorded an override with a reason for that bill (job or trip) and driver. Applies to
 -- every route that sets the driver (it is a rule on the jobs table).
 -- ---------------------------------------------------------------------------
+
+-- The company's external driver cash limit, with the default when no setting row exists (review
+-- of PR 15, N3: one rule everywhere).
+create or replace function app.money_driver_limit(p_tenant_id uuid) returns numeric
+language sql stable security definer
+set search_path = ''
+as $$
+  select coalesce((select ts.external_driver_cash_limit_amount from public.tenant_settings ts
+                   where ts.tenant_id = p_tenant_id), 5000.00)::numeric(14, 2)
+$$;
 
 create or replace function app.tg_jobs_driver_cash_limit() returns trigger
 language plpgsql
@@ -300,9 +310,9 @@ begin
      or new.completed_at is not null or new.cancelled_at is not null then
     return new;
   end if;
-  select ts.external_driver_cash_limit_amount into v_limit from public.tenant_settings ts where ts.tenant_id = new.tenant_id;
+  v_limit := app.money_driver_limit(new.tenant_id);
   v_pending := app.money_driver_cash(new.tenant_id, new.external_driver_id);
-  if v_pending <= coalesce(v_limit, 5000) then
+  if v_pending <= v_limit then
     return new;
   end if;
   select * into v_totals from app.money_bill_totals(new.tenant_id, coalesce(new.trip_id, new.id));
@@ -310,8 +320,12 @@ begin
   if v_paid_up then
     return new;
   end if;
+  -- An override recorded on any job of the bill covers the whole bill: dispatching a trip sets the
+  -- driver on every job of it at once (review of PR 15, S4).
   if exists (select 1 from public.cash_limit_overrides o
-             where o.tenant_id = new.tenant_id and o.job_id = new.id and o.external_driver_id = new.external_driver_id) then
+             join public.jobs oj on oj.tenant_id = o.tenant_id and oj.id = o.job_id
+             where o.tenant_id = new.tenant_id and o.external_driver_id = new.external_driver_id
+               and coalesce(oj.trip_id, oj.id) = coalesce(new.trip_id, new.id)) then
     return new;
   end if;
   raise exception 'This external driver has cash above the company limit that is not handed over yet.'
@@ -331,7 +345,8 @@ revoke execute on function
   app.money_lock_holder(uuid), app.money_bill_totals(uuid, uuid), app.money_job_invoice_amount(uuid, uuid),
   app.money_job_delivery_fee_share(uuid), app.money_staff_cash(uuid, uuid, timestamptz), app.money_driver_cash(uuid, uuid),
   app.money_expected_desk_cash(uuid, uuid, date), app.money_can_receive(uuid), app.money_can_close(uuid),
-  app.money_is_level2(uuid), app.money_branch_managers(uuid, uuid), app.tg_jobs_driver_cash_limit()
+  app.money_is_level2(uuid), app.money_branch_managers(uuid, uuid), app.tg_jobs_driver_cash_limit(),
+  app.money_driver_limit(uuid)
 from public, anon, authenticated;
 grant execute on function app.job_money_blockers(uuid) to authenticated;
 grant execute on all functions in schema app to service_role;

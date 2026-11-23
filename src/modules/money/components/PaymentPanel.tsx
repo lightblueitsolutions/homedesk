@@ -8,6 +8,7 @@ import { formatDateTime } from "@/modules/customers/components/format";
 import {
   formatMoney,
   parseAmount,
+  type DriverLimitInfo,
   type JobPanel,
   type MoneyResult,
   type PanelInvoiceRow,
@@ -60,6 +61,11 @@ export interface PaymentPanelActions {
     collectedByDriverId: string | null;
     requestKey: string;
   }) => Promise<Done>;
+  overrideDriverLimit: (input: {
+    jobId: string;
+    driverId: string;
+    reason: string;
+  }) => Promise<Done>;
   correctPayment: (input: {
     paymentId: string;
     direction: "plus" | "minus";
@@ -78,7 +84,8 @@ type Open =
   | { kind: "correctRow"; row: PanelInvoiceRow }
   | { kind: "fee" }
   | { kind: "pay"; pay: "advance" | "final" | "refund" }
-  | { kind: "correctPay"; payment: PanelPayment };
+  | { kind: "correctPay"; payment: PanelPayment }
+  | { kind: "driverLimit" };
 
 /**
  * The payment panel of a job sheet (Phase 1 section 9.1 to 9.3): the bill (all jobs of a trip on
@@ -148,7 +155,7 @@ export function PaymentPanel({
               {t("money.panel.takeFinal")}
             </Button>
           ) : null}
-          {!ended ? (
+          {!ended && can.advance ? (
             <Button variant="secondary" onClick={() => setOpen({ kind: "pay", pay: "advance" })}>
               {t("money.panel.takeAdvance")}
             </Button>
@@ -160,7 +167,7 @@ export function PaymentPanel({
           ) : null}
         </div>
       ) : null}
-      {can.record && !can.final && !ended && totals.balance_due > 0 ? (
+      {can.record && (!can.final || !can.advance) && !ended ? (
         <p className="money-muted">{t("money.panel.finalAssignedOnly")}</p>
       ) : null}
 
@@ -311,6 +318,57 @@ export function PaymentPanel({
         )}
       </MoneySection>
 
+      {can.override_driver_limit && panel.driver_limit ? (
+        <MoneySection
+          title={t("money.panel.driverLimitTitle")}
+          actions={
+            panel.driver_limit.drivers.length ? (
+              <Button variant="secondary" onClick={() => setOpen({ kind: "driverLimit" })}>
+                {t("money.panel.allowDriver")}
+              </Button>
+            ) : null
+          }
+        >
+          <p className="money-muted">
+            {t("money.panel.driverLimitHelp", { amount: money(panel.driver_limit.limit) })}
+          </p>
+          {panel.driver_limit.drivers.some((d) => d.is_over_limit) ? (
+            <ul className="money-sublist">
+              {panel.driver_limit.drivers
+                .filter((d) => d.is_over_limit)
+                .map((d) => (
+                  <li key={d.id}>
+                    {t("money.panel.driverHolds", { name: d.name, amount: money(d.pending) })} ·{" "}
+                    {t("money.panel.overLimit")}
+                  </li>
+                ))}
+            </ul>
+          ) : null}
+          {panel.driver_limit.overrides.length ? (
+            <ul className="money-sublist">
+              {panel.driver_limit.overrides.map((o, i) => (
+                <li key={i}>
+                  {t("money.panel.allowedLine", {
+                    driver: o.driver_name,
+                    by: o.by ?? "",
+                    reason: o.reason,
+                  })}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </MoneySection>
+      ) : null}
+
+      {open?.kind === "driverLimit" && panel.driver_limit ? (
+        <DriverLimitDialog
+          jobId={panel.job_id}
+          info={panel.driver_limit}
+          money={money}
+          onClose={close}
+          action={actions.overrideDriverLimit}
+        />
+      ) : null}
       {open?.kind === "invoice" ? (
         <InvoiceRowDialog
           panel={panel}
@@ -365,6 +423,76 @@ export function PaymentPanel({
 }
 
 // ---------------------------------------------------------------- dialogs
+
+/**
+ * A branch manager lets this bill go to an external driver who holds more cash than the company
+ * limit, with a reason (Phase 1 section 9.5). Exported so the dispatch screen can offer the same
+ * step when it gets the "driver_cash_limit" answer.
+ */
+export function DriverLimitDialog({
+  jobId,
+  info,
+  money,
+  initialDriverId,
+  onClose,
+  action,
+}: {
+  jobId: string;
+  info: DriverLimitInfo;
+  money: (n: number) => string;
+  initialDriverId?: string;
+  onClose: () => void;
+  action: PaymentPanelActions["overrideDriverLimit"];
+}) {
+  const first = info.drivers.find((d) => d.is_over_limit) ?? info.drivers[0];
+  const [driverId, setDriverId] = useState(initialDriverId ?? first?.id ?? "");
+  const [reason, setReason] = useState("");
+  const { busy, errors, run } = useAction();
+  return (
+    <Dialog
+      open
+      title={t("money.panel.allowDriver")}
+      description={t("money.panel.allowDriverHelp")}
+      onClose={onClose}
+      footer={
+        <Footer
+          busy={busy}
+          onClose={onClose}
+          label={t("money.panel.allowDriverSave")}
+          form="money-driver-limit-form"
+        />
+      }
+    >
+      <form
+        id="money-driver-limit-form"
+        className="money-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(() => action({ jobId, driverId, reason })).then((r) => r !== null && onClose());
+        }}
+      >
+        <MoneyErrors errors={errors} />
+        {info.drivers.length ? (
+          <Field label={t("money.panel.driver")} required>
+            <Select
+              value={driverId}
+              onChange={(e) => setDriverId(e.target.value)}
+              options={info.drivers.map((d) => ({
+                value: d.id,
+                label: t("money.panel.driverHolds", { name: d.name, amount: money(d.pending) }),
+              }))}
+            />
+          </Field>
+        ) : (
+          <p className="money-muted">{t("money.panel.noDrivers")}</p>
+        )}
+        <Field label={t("money.common.reason")} required>
+          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      </form>
+    </Dialog>
+  );
+}
 
 function Footer({
   busy,

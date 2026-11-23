@@ -1,6 +1,8 @@
 # P1-M4 Tier C review cards: money
 
-Cards from the money thread (Phase 1 step 8, section 9). Pull request: draft, built on the jobs branch (#9). Decisions: DL-090 to DL-097. Tests: 157 money database tests (file 85) and a speed test at 20,000 jobs (file 86), inside a full suite of 2,904 database tests, all passing locally; 16 money unit and screen tests inside 183 app tests; browser width checks run in CI.
+Cards from the money thread (Phase 1 step 8, section 9). Pull request: draft, built on the jobs branch (#9). Decisions: DL-090 to DL-097. Tests: 158 money database tests (file 85), 37 tests for the review fixes (file 87) and a speed test at 20,000 jobs (file 86), inside a full suite of 2,942 database tests, all passing locally; 18 money unit and screen tests; browser width checks run in CI.
+
+Changed after the independent review (reviews/p1-m4-pr15-money-review.md): B1 a day still to come can no longer be closed (card 07); S1 and S2 advances follow the assigned-person rule and cannot be more than a known bill (card 03, DL-098); S3 the person cash is booked to is told (card 03); S4 the override has a screen and covers a whole trip (card 06); S5 the handover confirm takes its locks in the same order as a new start (card 04); N1 to N3, N6, N7 fixed.
 
 ```
 TC-P1M4-01  ·  Money tables: bills, invoice rows, delivery fee, payments
@@ -87,9 +89,11 @@ billing software, "No invoice", the delivery fee, and every payment. Advance
 before completion; final for the balance, split across modes as several
 lines; refund only of what was paid above the bill, with a reason. Each
 payment says who holds the money: someone on the job (field cash), the person
-at the desk, or the external driver. With "Only the assigned field person" on,
-only the assigned person takes the final payment while someone is on the job.
-Completion now needs invoice rows (or "No invoice") and the balance paid.
+at the desk, or the external driver. When the desk books cash to someone else,
+that person is told and their cash screen shows who recorded it. With "Only the
+assigned field person" on, only the assigned person takes an advance or the
+final payment while someone is on the job (DL-098). Completion now needs invoice
+rows (or "No invoice") and the balance paid.
 
 What could go wrong
 - More is taken than is due, or refunded than was paid.
@@ -97,15 +101,17 @@ What could go wrong
 - Field staff record money on jobs that are not theirs.
 - A job is completed with money still owed.
 How we guard against it
-- The database refuses more than due, more than overpaid, locked or
-  switched-off modes, and collectors who are not on the job.
+- The database refuses more than due (final payments, and advances once the
+  bill is known), more than overpaid, locked or switched-off modes, and
+  collectors who are not on the job.
+- Cash booked to a colleague notifies them, so it cannot be parked unseen.
 - "Record payments" at own scope covers only the person's own jobs.
 - Completion blockers "invoice_missing" and "balance_due".
 
 Tested
 Every acceptance line of section 9.8 as a database test, including split
-payment, UPI not counting as cash, a custom cash-like mode, DL-012, refunds on
-cancel and corrections.
+payment, UPI not counting as cash, a custom cash-like mode, DL-012 and DL-098,
+the advance cap, the collector notice, refunds on cancel and corrections.
 
 Can it be undone?
 Yes.
@@ -137,6 +143,10 @@ How we guard against it
 - Only a salted hash is stored, in a table nobody can read.
 - One waiting attempt per person; the amount cannot exceed cash in hand and
   is checked again at confirm (a change in between asks for a new count).
+- Starting again and confirming take their locks in the same order, so the
+  desk tapping "Show code" while the code is typed waits instead of failing.
+  (Checked by reading the lock order; the test runner has one connection, so
+  there is no automated two-person test.)
 
 Tested
 Wrong code five times, expiry, partial handover, the desk typing the code,
@@ -192,7 +202,10 @@ Cash held longer than the company's hours (default 12) is overdue: the
 person, their branch managers and Level 2 users are told, at most once a day.
 A job not yet paid cannot be given to an external driver who holds more cash
 than the company limit (default 5,000) unless a branch manager records an
-override with a reason; branch managers are told when a driver crosses it.
+override with a reason; branch managers are told when a driver crosses it. The
+override is on the job sheet ("External driver cash limit", managers only) and
+covers the whole bill, so one override lets every job of a trip go to the
+driver. The dispatch screen can show the same step.
 
 What could go wrong
 - Reminders flood people every 15 minutes.
@@ -204,7 +217,8 @@ How we guard against it
 
 Tested
 Overdue after 13 hours, the second run the same day sends nothing, the limit
-refuses, only the manager overrides, the alert is sent once.
+refuses, only the manager overrides, one override covers the trip, the desk is
+not offered it, the alert is sent once.
 
 Can it be undone?
 Yes.
@@ -228,17 +242,21 @@ day. A missed day can be closed later; from 7 AM the closers are reminded.
 
 What could go wrong
 - A payment lands in a day while it is being closed.
+- A day still to come is closed by mistake, pushing all new money onto
+  future dates.
 - A closed day is changed.
 - The difference is hidden.
 How we guard against it
 - The close takes the branch's money lock alone; writers wait.
+- Only today or an earlier day can be closed. After today is closed, money
+  counts for tomorrow, but tomorrow can be closed only once it has started.
 - Day closes are append-only and unique per branch and day.
 - A difference needs a reason, kept with the close and shown in recent
   closes.
 
 Tested
 Close with and without a difference, closing twice, money after the close,
-in-charge closing, the reminder.
+closing tomorrow refused after today, in-charge closing, the reminder.
 
 Can it be undone?
 No for the close itself (it is the day's record). Mistakes are corrected on

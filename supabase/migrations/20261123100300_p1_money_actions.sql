@@ -1,5 +1,5 @@
 -- P1 money 4/5: every money action, and the one server-only door they go through.
--- Tier C (money, permissions). Phase 1 sections 9.2 to 9.6; decisions DL-080 to DL-089.
+-- Tier C (money, permissions). Phase 1 sections 9.2 to 9.6; decisions DL-090 to DL-098.
 --
 -- Every action is a security definer function in the app schema. Signed-in users cannot call any
 -- of them: only public.money_action can, and only the HomeDesk server can call that (with the
@@ -21,7 +21,7 @@ set search_path = ''
 as $$ select case when char_length(btrim(p_value)) between 1 and p_max then btrim(p_value) end $$;
 
 -- A money amount from the screen: a plain number with at most two decimals, above zero, below
--- 10 crore. Anything else is refused (no negative numbers are ever typed: the kind gives the sign).
+-- 100 crore (9 digits). Anything else is refused (no negative numbers are ever typed: the kind gives the sign).
 create or replace function app.money_amount(p_value text) returns numeric
 language plpgsql immutable
 set search_path = ''
@@ -462,13 +462,24 @@ begin
 
   -- "External driver cash above limit": the branch managers, once, when this payment crosses it.
   if p_collector.driver_id is not null and v_mode.is_cash_like then
-    select ts.external_driver_cash_limit_amount into v_limit from public.tenant_settings ts where ts.tenant_id = p_job.tenant_id;
+    v_limit := app.money_driver_limit(p_job.tenant_id);
     if v_before <= v_limit and app.money_driver_cash(p_job.tenant_id, p_collector.driver_id) > v_limit then
       perform app.notify(p_job.tenant_id, m, 'money.driver_cash_over_limit',
                          jsonb_build_object('job_number', p_job.job_number), 'external_drivers', p_collector.driver_id,
                          '/money/cash')
       from app.money_branch_managers(p_job.tenant_id, p_job.branch_id) m;
     end if;
+  end if;
+
+  -- Cash booked to someone else's hand: that person is told, with who recorded it, so nobody can
+  -- park cash on a colleague unseen (review of PR 15, S3).
+  if p_collector.staff_id is not null and not coalesce(p_collector.is_desk, false) and v_mode.is_cash_like
+     and p_collector.staff_id is distinct from app.current_staff_id() then
+    perform app.notify(p_job.tenant_id, p_collector.staff_id, 'money.cash_recorded_for_you',
+                       jsonb_build_object('amount', p_amount, 'kind', p_kind, 'job_number', p_job.job_number,
+                                          'by', (select s.full_name from public.staff_profiles s
+                                                 where s.tenant_id = p_job.tenant_id and s.id = app.current_staff_id())),
+                       'payments', v_id, '/field/cash');
   end if;
   return v_id;
 end;
@@ -516,6 +527,23 @@ begin
     if v_job.completed_at is not null or v_job.cancelled_at is not null then
       perform app.jobs_fail('job_ended', 'An advance is taken before the job is completed.');
     end if;
+    -- Once the bill is known (an invoice row or "No invoice" on any job of it), an advance cannot
+    -- be more than the balance due (review of PR 15, S2). Before that the amount is open.
+    if exists (select 1 from public.invoice_rows r where r.tenant_id = v_job.tenant_id
+                                                    and r.bill_id = app.money_bill_id(v_job)) then
+      if v_totals.balance_due_amount <= 0 then
+        perform app.jobs_fail('nothing_due', 'Nothing is due on this bill.');
+      end if;
+      if v_amount > v_totals.balance_due_amount then
+        perform app.jobs_fail('more_than_due', 'The amount is more than the balance due.');
+      end if;
+    end if;
+    -- DL-098: with "Only the assigned field person" on, an advance while someone is on the job is
+    -- that person's too, like the final payment (requirement 7; review of PR 15, S1).
+    select ts.is_completion_assigned_only into v_only from public.tenant_settings ts where ts.tenant_id = v_job.tenant_id;
+    if coalesce(v_only, false) and app.money_job_has_field_person(v_job) and not app.is_assigned_to_job(v_job.id) then
+      perform app.jobs_fail('assigned_only', 'Only the assigned field person can take money while someone is on the job.', '42501');
+    end if;
   elsif v_kind = 'final' then
     -- Final: once, at completion, for the balance (split across modes as several final lines).
     if v_job.completed_at is not null or v_job.cancelled_at is not null then
@@ -533,7 +561,7 @@ begin
     -- DL-012: with "Only the assigned field person" on, only that person takes the final payment,
     -- when someone is on the job (DL-075).
     select ts.is_completion_assigned_only into v_only from public.tenant_settings ts where ts.tenant_id = v_job.tenant_id;
-    if v_only and app.money_job_has_field_person(v_job) and not app.is_assigned_to_job(v_job.id) then
+    if coalesce(v_only, false) and app.money_job_has_field_person(v_job) and not app.is_assigned_to_job(v_job.id) then
       perform app.jobs_fail('assigned_only', 'Only the assigned field person can take the final payment.', '42501');
     end if;
   else
@@ -716,6 +744,13 @@ declare
   v_names    record;
 begin
   select * into v_caller from app.jobs_caller();
+  -- Same lock order as a new start (the person's cash first, then the attempt), so the desk
+  -- tapping "Show code" again while the code is typed waits instead of deadlocking (review of
+  -- PR 15, S5). Only the person themselves can confirm, so locking their own cash is harmless.
+  perform app.money_lock_holder(a.from_staff_id)
+  from public.cash_handover_attempts a
+  where a.tenant_id = v_caller.tenant_id and a.id = nullif(p_args ->> 'attempt_id', '')::uuid
+    and a.from_staff_id = v_caller.staff_id;
   select * into v_attempt from public.cash_handover_attempts a
   where a.tenant_id = v_caller.tenant_id and a.id = nullif(p_args ->> 'attempt_id', '')::uuid
   for update;
@@ -741,7 +776,6 @@ begin
     return jsonb_build_object('outcome', 'wrong_code', 'tries_left', 5 - (v_attempt.wrong_tries + 1));
   end if;
 
-  perform app.money_lock_holder(v_attempt.from_staff_id);
   select * into v_cash from app.money_staff_cash(v_attempt.tenant_id, v_attempt.from_staff_id);
   if v_attempt.counted_amount > v_cash.cash_in_hand_amount then
     update public.cash_handover_attempts set status = 'cancelled', ended_at = now() where id = v_attempt.id;
@@ -993,7 +1027,9 @@ begin
                                                  and d.business_date = v_day) then
     perform app.jobs_fail('day_closed', 'This day is already closed.');
   end if;
-  if v_day > app.money_open_date(v_caller.tenant_id, v_branch) then
+  -- Never a day still to come: after today is closed the open day is tomorrow, but tomorrow can
+  -- only be closed once it has started (review of PR 15, B1). Closes are for ever.
+  if v_day > app.money_open_date(v_caller.tenant_id, v_branch) or v_day > app.tenant_today(v_caller.tenant_id) then
     perform app.jobs_fail('day_not_started', 'This day has not started yet.');
   end if;
   if p_args ->> 'counted_amount' = '0' or p_args ->> 'counted_amount' ~ '^0(\.0{1,2})?$' then
@@ -1036,6 +1072,9 @@ begin
   if not (app.is_owner() or app.manages_branch(v_job.branch_id)) then
     perform app.jobs_fail('not_allowed', 'Only the branch manager can allow this.', '42501');
   end if;
+  if v_job.completed_at is not null or v_job.cancelled_at is not null then
+    perform app.jobs_fail('job_ended', 'This job is completed or cancelled.');
+  end if;
   if v_driver is null or not exists (select 1 from public.external_drivers d where d.tenant_id = v_job.tenant_id
                                                                               and d.id = v_driver) then
     perform app.jobs_fail('driver_invalid', 'Choose the external driver.');
@@ -1043,7 +1082,7 @@ begin
   if v_reason is null then
     perform app.jobs_fail('reason_required', 'Give the reason.');
   end if;
-  select ts.external_driver_cash_limit_amount into v_limit from public.tenant_settings ts where ts.tenant_id = v_job.tenant_id;
+  v_limit := app.money_driver_limit(v_job.tenant_id);
   insert into public.cash_limit_overrides (tenant_id, branch_id, job_id, external_driver_id, pending_amount, limit_amount,
                                            reason, created_by)
   values (v_job.tenant_id, v_job.branch_id, v_job.id, v_driver, app.money_driver_cash(v_job.tenant_id, v_driver), v_limit,

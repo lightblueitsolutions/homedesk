@@ -43,7 +43,7 @@
     "takeFinal": "Take final payment",
     "takeAdvance": "Take advance",
     "refund": "Refund",
-    "finalAssignedOnly": "Only the person assigned to this job can take the final payment (company setting).",
+    "finalAssignedOnly": "Only the person assigned to this job can take payments while someone is on it (company setting).",
     "invoiceRows": "Invoice rows",
     "addRow": "Add invoice row",
     "addRowHelp": "Type the invoice number and amount from your billing software. HomeDesk does not make invoices.",
@@ -73,7 +73,17 @@
     "atDesk": "At the desk by {name}",
     "byField": "Collected by {name}",
     "byDriver": "Collected by {name} (external driver)",
-    "correctPayment": "Correct"
+    "correctPayment": "Correct",
+    "driverLimitTitle": "External driver cash limit",
+    "driverLimitHelp": "Company limit {amount}. A job not yet paid cannot go to an external driver holding more cash than this, unless you allow it here.",
+    "driverHolds": "{name} holds {amount}",
+    "overLimit": "Above the limit",
+    "allowDriver": "Allow a driver above the limit",
+    "allowDriverHelp": "Lets this bill (every job of a trip) go to the driver. Your reason is kept.",
+    "allowDriverSave": "Allow driver",
+    "driver": "External driver",
+    "noDrivers": "This branch has no external drivers.",
+    "allowedLine": "{driver} allowed by {by}: {reason}"
   },
   "pay": {
     "title": {
@@ -119,7 +129,8 @@
     "fromJobs": "From these jobs",
     "recent": "Recent handovers",
     "handedTo": "Handed to {name}",
-    "reversed": "Reversed (back with you)"
+    "reversed": "Reversed (back with you)",
+    "recordedBy": "Recorded as collected by you by {name}."
   },
   "receive": {
     "title": "Receive cash",

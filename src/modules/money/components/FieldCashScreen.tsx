@@ -180,6 +180,11 @@ export function FieldCashScreen({
                   <span className="money-muted">{formatDateTime(h.collected_at, timeZone)}</span>
                   <span className="money-amount">{money(h.amount)}</span>
                 </div>
+                {h.recorded_by ? (
+                  <p className="money-muted">
+                    {t("money.field.recordedBy", { name: h.recorded_by })}
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>
