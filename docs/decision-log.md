@@ -2205,8 +2205,8 @@ Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
 ## DL-1438 · 23 Nov 2026
 
 Question: Who gives points back when the urgent surcharge is taken off a bill already partly paid with points (review B1 of PR 73)?
-Decision: Whichever of PR 65 (loyalty points) and PR 73 merges second adds an `after insert on public.urgent_surcharges` trigger, `urgent_surcharges_points`, that loads the order and calls `app.points_give_back_over(job, 'Urgent surcharge taken off: points given back', 'urgent:' || new.id)`, plus a database test (a points final payment on an urgent order, then the surcharge taken off: the points come back and a money refund of the same excess is still refused). PR 73 cannot add it while `app.points_give_back_over` is not on main. PR 73's race checks are numbered 30 to 32 so they do not clash with PR 65's 16 and 17.
-Decided by: Builder (after the independent review)
+Decision: PR 73 owns it. After PR 65 (loyalty points) is on main, PR 73 adds an `after insert on public.urgent_surcharges` trigger, `urgent_surcharges_points`, that loads the order and calls `app.points_give_back_over(job, 'Urgent surcharge taken off: points given back', 'urgent:' || new.id)`, plus a database test (a points final payment on an urgent order, then the surcharge taken off: the points come back and a money refund of the same excess is still refused). PR 73 is held until PR 65 is merged, the trigger and test are in, and a reviewer has checked that diff. PR 73's race checks are numbered 30 to 32 so they do not clash with PR 65's 16 and 17.
+Decided by: Builder and the independent review
 Tier: C (TC-P3M7-02) · Affects: money, loyalty · Supersedes: none
 
 ## DL-1439 · 23 Nov 2026
