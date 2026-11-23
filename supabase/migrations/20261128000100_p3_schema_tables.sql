@@ -178,7 +178,10 @@ create table public.sms_otps (
   code_hash      text not null,
   expires_at     timestamptz not null,
   tries          smallint not null default 0 check (tries between 0 and 5),
+  -- Checked right by the server's own call (public.sms_otp_verify), then used once by the step's
+  -- door (app.sms_otp_consume): review B1 of PR 57.
   verified_at    timestamptz,
+  consumed_at    timestamptz,
   -- What the code is for: a job, a customer, or a booking-link visit.
   job_id         uuid,
   customer_id    uuid,
@@ -193,7 +196,8 @@ create table public.sms_otps (
   foreign key (tenant_id, customer_id) references public.customers (tenant_id, id) on delete restrict,
   foreign key (tenant_id, sms_log_id) references public.sms_log (tenant_id, id) on delete restrict,
   foreign key (tenant_id, created_by) references public.staff_profiles (tenant_id, id) on delete restrict,
-  check (expires_at > created_at)
+  check (expires_at > created_at),
+  check (consumed_at is null or verified_at is not null)
 );
 
 create index sms_otps_mobile_idx on public.sms_otps (tenant_id, mobile, purpose, created_at desc);

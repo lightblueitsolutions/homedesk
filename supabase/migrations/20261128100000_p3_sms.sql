@@ -7,13 +7,17 @@
 --        app.sms_can_send(tenant, event)   is there an active text for the event and at least 1 credit?
 --        app.sms_queue(...)                write the message, take its credits; refused at zero
 --        app.sms_otp_start(...)            make a 6-digit code (hash kept only) and queue its SMS
---        app.sms_otp_check(...)            check a typed code: 5 tries, 10 minutes, once
+--        app.sms_otp_consume(...)          use a code the server already verified, once, for the
+--                                          same customer or job (the step's door calls this)
+--   1b. public.sms_otp_verify(...)        server only, in its OWN call before the step's door: checks
+--                                          a typed code and counts the try for good (5 tries)
 --   2. public.sms_record_result(...)      server only: the gateway's answer; a refused message gets
 --                                          its credits back
 --   3. public.platform_sms_action(...)    the super admin's door: top up, correct, add a text,
 --                                          switch a text on or off
 --   4. public.sms_status()                any signed-in staff member: can SMS be sent now? (no numbers)
 --   5. The low-credit bell also goes out as a push.
+--   6. A sweep that returns the credits of a message whose gateway answer never arrived.
 --
 -- Nothing here sends an SMS on its own: Phase 3 steps 3, 9 and 14 call these from their actions.
 
@@ -74,18 +78,64 @@ as $$
   select * from public.sms_templates t where t.event_key = p_event_key and t.language = 'en' and t.is_active
 $$;
 
--- Can the company send this kind of SMS now? An active registered text and at least one credit.
--- (An exact check of the credits a message needs is made when it is queued.)
+-- The gateway (MSG91 with Light Blue's DLT sender) serves Indian numbers only. A company's numbers
+-- take its own country code (tenant_settings.phone_country_code, never hard-coded): a company in a
+-- country the gateway does not serve cannot send SMS at all (review S2 of PR 57).
+create or replace function app.sms_country_code(p_tenant_id uuid) returns text
+language sql stable security definer
+set search_path = ''
+as $$
+  select regexp_replace(coalesce((select ts.phone_country_code from public.tenant_settings ts where ts.tenant_id = p_tenant_id), ''),
+                        '[^0-9]', '', 'g')
+$$;
+
+create or replace function app.sms_country_served(p_tenant_id uuid) returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select app.sms_country_code(p_tenant_id) = '91'
+$$;
+
+-- The full number the gateway needs, or a refusal: sms_country_unsupported when the company's country is
+-- not served, sms_mobile_invalid for a number that is not a mobile of that country (10 digits starting
+-- 6 to 9, typed with or without the country code or a leading 0).
+create or replace function app.sms_to_mobile(p_tenant_id uuid, p_mobile text) returns text
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+  v_cc     text := app.sms_country_code(p_tenant_id);
+  v_mobile text := regexp_replace(coalesce(p_mobile, ''), '[^0-9]', '', 'g');
+begin
+  if not app.sms_country_served(p_tenant_id) then
+    perform app.admin_fail('sms_country_unsupported', 'SMS cannot be sent to numbers in this country.');
+  end if;
+  if v_mobile ~ ('^' || v_cc || '[6-9][0-9]{9}$') then
+    v_mobile := substr(v_mobile, char_length(v_cc) + 1);
+  elsif v_mobile ~ '^0[6-9][0-9]{9}$' then
+    v_mobile := substr(v_mobile, 2);
+  end if;
+  if v_mobile !~ '^[6-9][0-9]{9}$' then
+    perform app.admin_fail('sms_mobile_invalid', 'This mobile number cannot get an SMS.');
+  end if;
+  return v_cc || v_mobile;
+end;
+$$;
+
+-- Can the company send this kind of SMS now? Its country is served, an active registered text and at
+-- least one credit. (An exact check of the credits a message needs is made when it is queued. Whether
+-- the gateway itself is set up is known only to the server: see smsAvailable in src/modules/sms.)
 create or replace function app.sms_can_send(p_tenant_id uuid, p_event_key text) returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
-  select exists (select 1 from public.sms_templates t where t.event_key = p_event_key and t.language = 'en' and t.is_active)
+  select app.sms_country_served(p_tenant_id)
+     and exists (select 1 from public.sms_templates t where t.event_key = p_event_key and t.language = 'en' and t.is_active)
      and coalesce((select s.balance_credits from public.sms_settings s where s.tenant_id = p_tenant_id), 0) > 0
 $$;
 
 comment on function app.sms_can_send(uuid, text) is
-  'True when the company has credits and the event has an active registered text. Server-side only.';
+  'True when the company''s country is served, it has credits and the event has an active registered text. Server-side only.';
 
 -- Writes one SMS as queued and takes its credits, in the caller's transaction. Returns the real text
 -- for the gateway (never stored) and the DLT id. Refuses with hint sms_no_credits when the credits
@@ -100,7 +150,7 @@ set search_path = ''
 as $$
 declare
   v_tpl     public.sms_templates;
-  v_mobile  text := regexp_replace(coalesce(p_mobile, ''), '[^0-9]', '', 'g');
+  v_mobile  text;
   v_fill    record;
   v_seg     smallint;
   v_log     public.sms_log%rowtype;
@@ -112,13 +162,7 @@ begin
   if found then
     return jsonb_build_object('sms_log_id', v_log.id, 'repeat', true);
   end if;
-  -- A 10-digit Indian mobile gets the country code; other lengths are taken as already complete.
-  if v_mobile ~ '^[6-9][0-9]{9}$' then
-    v_mobile := '91' || v_mobile;
-  end if;
-  if v_mobile !~ '^[0-9]{10,15}$' then
-    perform app.admin_fail('sms_mobile_invalid', 'This mobile number cannot get an SMS.');
-  end if;
+  v_mobile := app.sms_to_mobile(p_tenant_id, p_mobile);
   v_tpl := app.sms_template_for(p_event_key);
   if v_tpl.id is null then
     perform app.admin_fail('sms_no_template', 'This SMS is not set up yet.');
@@ -126,12 +170,18 @@ begin
   select * into v_fill from app.sms_fill(v_tpl.body, p_values, p_hide);
   v_seg := app.sms_segments(v_fill.body_real);
 
-  insert into public.sms_log (tenant_id, branch_id, template_id, event_key, to_mobile, body_shown, segments, credits,
-                              job_id, customer_id, request_key, created_by)
-  values (p_tenant_id, p_branch_id, v_tpl.id, p_event_key, v_mobile, v_fill.body_shown, v_seg, v_seg,
-          p_job_id, p_customer_id, p_request_key,
-          case when app.current_tenant_id() = p_tenant_id then app.current_staff_id() end)
-  returning * into v_log;
+  begin
+    insert into public.sms_log (tenant_id, branch_id, template_id, event_key, to_mobile, body_shown, segments, credits,
+                                job_id, customer_id, request_key, created_by)
+    values (p_tenant_id, p_branch_id, v_tpl.id, p_event_key, v_mobile, v_fill.body_shown, v_seg, v_seg,
+            p_job_id, p_customer_id, p_request_key,
+            case when app.current_tenant_id() = p_tenant_id then app.current_staff_id() end)
+    returning * into v_log;
+  exception when unique_violation then
+    -- The same request at the same moment (a double click): the first one queued it.
+    select * into v_log from public.sms_log l where l.tenant_id = p_tenant_id and l.request_key = p_request_key;
+    return jsonb_build_object('sms_log_id', v_log.id, 'repeat', true);
+  end;
   -- The credit entry refuses (and undoes the message too) when the balance would go below zero.
   insert into public.sms_credit_entries (tenant_id, entry_kind, credits, sms_log_id, request_key)
   values (p_tenant_id, 'used', v_seg, v_log.id, gen_random_uuid());
@@ -155,7 +205,7 @@ language plpgsql volatile security definer
 set search_path = ''
 as $$
 declare
-  v_mobile text := regexp_replace(coalesce(p_mobile, ''), '[^0-9]', '', 'g');
+  v_mobile text;
   v_code   text;
   v_otp    public.sms_otps%rowtype;
   v_sms    jsonb;
@@ -168,14 +218,14 @@ begin
   if found then
     return jsonb_build_object('otp_id', v_otp.id, 'repeat', true);
   end if;
-  if v_mobile ~ '^[6-9][0-9]{9}$' then
-    v_mobile := '91' || v_mobile;
-  end if;
-  if v_mobile !~ '^[0-9]{10,15}$' then
-    perform app.admin_fail('sms_mobile_invalid', 'This mobile number cannot get an SMS.');
-  end if;
+  v_mobile := app.sms_to_mobile(p_tenant_id, p_mobile);
   -- Serialise codes for one number, so two quick requests cannot both pass the limits.
   perform pg_advisory_xact_lock(hashtextextended('sms_otp:' || p_tenant_id::text || ':' || v_mobile, 0));
+  -- The same request that waited on the lock behind itself (a double click) answers as a repeat.
+  select * into v_otp from public.sms_otps o where o.tenant_id = p_tenant_id and o.request_key = p_request_key;
+  if found then
+    return jsonb_build_object('otp_id', v_otp.id, 'repeat', true);
+  end if;
   select count(*) into v_recent from public.sms_otps o
   where o.tenant_id = p_tenant_id and o.mobile = v_mobile and o.purpose = p_purpose
     and o.created_at > now() - interval '15 minutes';
@@ -205,22 +255,38 @@ $$;
 comment on function app.sms_otp_start(uuid, text, text, uuid, uuid, uuid, uuid) is
   'Makes a 6-digit one-time code (hash stored) and queues its SMS. 10 minutes, 5 tries, 3 per 15 minutes. Server-side only.';
 
--- Checks a typed code. Answers: ok, wrong, expired, too_many_tries, used, not_found. A wrong try is
--- counted even when the caller's own action then fails. "ok" marks the code used (once).
-create or replace function app.sms_otp_check(p_tenant_id uuid, p_otp_id uuid, p_purpose text, p_code text) returns text
+-- Using a code is two calls, so a wrong try can never be undone (review B1 of PR 57):
+--   1. public.sms_otp_verify: the SERVER calls it on its own, before the step's door, so it is its own
+--      transaction. It counts the try and commits it, whatever the step's door does next. The right
+--      code marks the code verified.
+--   2. app.sms_otp_consume: the step's door calls it. It accepts only a verified code that was not used
+--      yet, for the same customer or job, and marks it used. It may refuse with an error freely.
+-- A door that tried to verify and use in one transaction is refused (otp_verify_separately), so a step
+-- cannot fold the two together and lose the try count by raising.
+
+-- Checks a typed code. Answers: ok, wrong, expired, too_many_tries, used, not_found. A code made for a
+-- customer or a job matches only that customer or job (review S3). Never raises for a wrong code.
+create or replace function public.sms_otp_verify(
+  p_tenant_id uuid, p_otp_id uuid, p_purpose text, p_code text,
+  p_customer_id uuid default null, p_job_id uuid default null)
+returns text
 language plpgsql volatile security definer
 set search_path = ''
 as $$
 declare
   v_otp public.sms_otps%rowtype;
+  v_right boolean;
 begin
+  perform set_config('app.otp_verified_in_tx', 'on', true);
   select * into v_otp from public.sms_otps o
   where o.id = p_otp_id and o.tenant_id = p_tenant_id and o.purpose = p_purpose
   for update;
-  if not found then
+  if not found
+     or (v_otp.customer_id is not null and v_otp.customer_id is distinct from p_customer_id)
+     or (v_otp.job_id is not null and v_otp.job_id is distinct from p_job_id) then
     return 'not_found';
   end if;
-  if v_otp.verified_at is not null then
+  if v_otp.consumed_at is not null then
     return 'used';
   end if;
   if v_otp.tries >= 5 then
@@ -229,17 +295,62 @@ begin
   if v_otp.expires_at <= now() then
     return 'expired';
   end if;
-  if p_code is null or p_code !~ '^[0-9]{6}$' or extensions.crypt(p_code, v_otp.code_hash) <> v_otp.code_hash then
-    update public.sms_otps set tries = tries + 1 where id = v_otp.id;
+  v_right := p_code is not null and p_code ~ '^[0-9]{6}$' and extensions.crypt(p_code, v_otp.code_hash) = v_otp.code_hash;
+  if not v_right then
+    update public.sms_otps set tries = tries + 1, updated_at = now() where id = v_otp.id;
     return case when v_otp.tries + 1 >= 5 then 'too_many_tries' else 'wrong' end;
   end if;
-  update public.sms_otps set tries = tries + 1, verified_at = now() where id = v_otp.id;
+  if v_otp.verified_at is null then
+    update public.sms_otps set verified_at = now(), updated_at = now() where id = v_otp.id;
+  end if;
   return 'ok';
 end;
 $$;
 
-comment on function app.sms_otp_check(uuid, uuid, text, text) is
-  'Checks a typed one-time code: ok (marked used), wrong, expired, too_many_tries, used, not_found. Server-side only.';
+comment on function public.sms_otp_verify(uuid, uuid, text, text, uuid, uuid) is
+  'Server only, in its own call before the step''s door: checks a typed one-time code and counts the try for good. '
+  'ok, wrong, expired, too_many_tries, used, not_found.';
+
+-- Uses a verified code once, inside the step's door. Refuses (errors, hint): otp_not_found (no such
+-- code, another purpose, another customer or job), otp_used, otp_not_verified, otp_expired (verified
+-- more than 10 minutes ago), otp_verify_separately (verified in this same transaction).
+create or replace function app.sms_otp_consume(
+  p_tenant_id uuid, p_otp_id uuid, p_purpose text, p_customer_id uuid default null, p_job_id uuid default null)
+returns jsonb
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  v_otp public.sms_otps%rowtype;
+begin
+  if current_setting('app.otp_verified_in_tx', true) = 'on' then
+    perform app.admin_fail('otp_verify_separately', 'The code must be checked before this step.');
+  end if;
+  select * into v_otp from public.sms_otps o
+  where o.id = p_otp_id and o.tenant_id = p_tenant_id and o.purpose = p_purpose
+  for update;
+  if not found
+     or (v_otp.customer_id is not null and v_otp.customer_id is distinct from p_customer_id)
+     or (v_otp.job_id is not null and v_otp.job_id is distinct from p_job_id) then
+    perform app.admin_fail('otp_not_found', 'This code is not for this.');
+  end if;
+  if v_otp.consumed_at is not null then
+    perform app.admin_fail('otp_used', 'This code was already used.');
+  end if;
+  if v_otp.verified_at is null then
+    perform app.admin_fail('otp_not_verified', 'Check the code first.');
+  end if;
+  if v_otp.verified_at < now() - interval '10 minutes' then
+    perform app.admin_fail('otp_expired', 'This code has expired. Send a new one.');
+  end if;
+  update public.sms_otps set consumed_at = now(), updated_at = now() where id = v_otp.id;
+  return jsonb_build_object('otp_id', v_otp.id, 'mobile', v_otp.mobile,
+                            'customer_id', v_otp.customer_id, 'job_id', v_otp.job_id);
+end;
+$$;
+
+comment on function app.sms_otp_consume(uuid, uuid, text, uuid, uuid) is
+  'Uses a one-time code already verified by public.sms_otp_verify, once, for the same customer or job. Server-side only.';
 
 -- ---------------------------------------------------------------------------
 -- 2. The gateway's answer (server only). A refused or unsent message gets its credits back.
@@ -343,9 +454,14 @@ begin
   end if;
   select * into v_entry from public.sms_credit_entries e where e.tenant_id = v_tenant and e.request_key = v_key;
   if not found then
-    insert into public.sms_credit_entries (tenant_id, entry_kind, credits, note, platform_user_id, request_key)
-    values (v_tenant, 'top_up', v_credits, v_note, auth.uid(), v_key)
-    returning * into v_entry;
+    begin
+      insert into public.sms_credit_entries (tenant_id, entry_kind, credits, note, platform_user_id, request_key)
+      values (v_tenant, 'top_up', v_credits, v_note, auth.uid(), v_key)
+      returning * into v_entry;
+    exception when unique_violation then
+      -- The same form saved twice at the same moment: the first save added the credits.
+      select * into v_entry from public.sms_credit_entries e where e.tenant_id = v_tenant and e.request_key = v_key;
+    end;
   end if;
   return jsonb_build_object('entry_id', v_entry.id,
                             'balance', (select s.balance_credits from public.sms_settings s where s.tenant_id = v_tenant));
@@ -375,9 +491,13 @@ begin
   end if;
   select * into v_entry from public.sms_credit_entries e where e.tenant_id = v_tenant and e.request_key = v_key;
   if not found then
-    insert into public.sms_credit_entries (tenant_id, entry_kind, credits, corrects_entry_id, note, platform_user_id, request_key)
-    values (v_tenant, 'correction_' || v_dir, v_credits, v_fixes, v_note, auth.uid(), v_key)
-    returning * into v_entry;
+    begin
+      insert into public.sms_credit_entries (tenant_id, entry_kind, credits, corrects_entry_id, note, platform_user_id, request_key)
+      values (v_tenant, 'correction_' || v_dir, v_credits, v_fixes, v_note, auth.uid(), v_key)
+      returning * into v_entry;
+    exception when unique_violation then
+      select * into v_entry from public.sms_credit_entries e where e.tenant_id = v_tenant and e.request_key = v_key;
+    end;
   end if;
   return jsonb_build_object('entry_id', v_entry.id,
                             'balance', (select s.balance_credits from public.sms_settings s where s.tenant_id = v_tenant));
@@ -525,13 +645,49 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------------------
+-- 6. Messages whose gateway answer never arrived (review S4 of PR 57). The step's door commits the
+--    message and its credits, then the server calls the gateway and records the answer. If the server
+--    stops in between, the message would stay "queued" with its credits taken. Every 10 minutes, a
+--    message queued more than 15 minutes ago is marked failed (no_answer) and its credits come back.
+-- ---------------------------------------------------------------------------
+
+create or replace function app.sms_sweep_stuck(p_older_than interval default interval '15 minutes') returns integer
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid;
+  v_n  integer := 0;
+begin
+  for v_id in
+    select l.id from public.sms_log l
+    where l.status = 'queued' and l.created_at < now() - p_older_than
+    order by l.created_at
+    limit 500
+    for update skip locked
+  loop
+    perform public.sms_record_result(v_id, false, 'none', null, 'no_answer');
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end;
+$$;
+
+comment on function app.sms_sweep_stuck(interval) is
+  'Marks messages queued for more than 15 minutes as failed (no_answer) and returns their credits.';
+
+select cron.schedule('homedesk-sms-sweep', '*/10 * * * *', $$select app.sms_sweep_stuck()$$);
+
+
+-- ---------------------------------------------------------------------------
 -- Rights
 -- ---------------------------------------------------------------------------
 
 revoke execute on function
   app.sms_segments(text), app.sms_fill(text, text[], integer), app.sms_template_for(text), app.sms_can_send(uuid, text),
+  app.sms_country_code(uuid), app.sms_country_served(uuid), app.sms_to_mobile(uuid, text), app.sms_sweep_stuck(interval),
   app.sms_queue(uuid, text, text, text[], uuid, integer, uuid, uuid, uuid),
-  app.sms_otp_start(uuid, text, text, uuid, uuid, uuid, uuid), app.sms_otp_check(uuid, uuid, text, text),
+  app.sms_otp_start(uuid, text, text, uuid, uuid, uuid, uuid), app.sms_otp_consume(uuid, uuid, text, uuid, uuid),
   app.platform_sms_tenant(jsonb), app.platform_sms_credits(jsonb), app.platform_sms_note(jsonb),
   app.platform_sms_top_up(jsonb), app.platform_sms_correct(jsonb), app.platform_sms_add_template(jsonb),
   app.platform_sms_switch_template(jsonb)
@@ -539,6 +695,8 @@ from public, anon, authenticated;
 
 grant execute on all functions in schema app to service_role;
 
+revoke execute on function public.sms_otp_verify(uuid, uuid, text, text, uuid, uuid) from public, anon, authenticated;
+grant execute on function public.sms_otp_verify(uuid, uuid, text, text, uuid, uuid) to service_role;
 revoke execute on function public.sms_record_result(uuid, boolean, text, text, text) from public, anon, authenticated;
 grant execute on function public.sms_record_result(uuid, boolean, text, text, text) to service_role;
 revoke execute on function public.platform_sms_action(uuid, inet, text, jsonb) from public, anon, authenticated;

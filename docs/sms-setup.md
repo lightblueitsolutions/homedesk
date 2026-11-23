@@ -27,5 +27,8 @@ Check the gateway's current send endpoint against its documentation at setup; th
 ## 4. What happens next
 
 - Each SMS takes its credits when it is queued; a message the gateway refuses gets them back.
-- When the balance reaches 20% of the last top-up, the company's Owners get one bell and push. The super admin's company list shows "low".
+- When the balance reaches 20% of the last top-up, the company's Owners get one bell and push. The super admin's company list shows "low". The alert is checked when an SMS uses credits: a super admin correction that drops the balance below 20% alerts on the next SMS, not at once.
+- Until `MSG91_AUTH_KEY` and `SMS_SENDER_ID` are set, staff screens are told SMS cannot be sent, so features fall back (points: branch manager approval).
+- A message whose gateway answer never arrives (the server stopped mid-send) is marked failed after 15 minutes and its credits come back.
+- Only Indian mobile numbers are served (the company's country code must be +91).
 - At zero nothing is sent; staff see "SMS credits finished; use WhatsApp." Each feature falls back as its section says.
