@@ -103,7 +103,11 @@
     "locationLinkLead": "Paste the link the customer shared. It can still be added until the lead is accepted.",
     "locationSaved": "Using the Google Maps link saved with this address.",
     "locationLocked": "Once this entry is saved, the location cannot be added or changed.",
-    "locationLockedLead": "Once the lead is accepted, the location cannot be added or changed."
+    "locationLockedLead": "Once the lead is accepted, the location cannot be added or changed.",
+    "pasteLink": "Paste link",
+    "openGoogleMaps": "Open Google Maps",
+    "pasteEmpty": "Nothing to paste. Copy the customer's Google Maps link first.",
+    "pasteBlocked": "This browser did not allow pasting. Press and hold (or right-click) in the link box and choose Paste."
   },
   "source": {
     "phone": "Phone call",

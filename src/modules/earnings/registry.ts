@@ -10,6 +10,13 @@ const registry: ModuleRegistry = {
       labelKey: "earnings.nav.group",
       items: [
         {
+          id: "earnings-rules",
+          labelKey: "earnings.nav.rules",
+          href: "/earnings/rules",
+          icon: "settings",
+          permission: "earnings.manage_rules",
+        },
+        {
           id: "earnings-lines",
           labelKey: "earnings.nav.lines",
           href: "/earnings/lines",
@@ -29,21 +36,6 @@ const registry: ModuleRegistry = {
           href: "/earnings/mine",
           icon: "spark",
           permission: "earnings.view_own",
-        },
-      ],
-    },
-    {
-      id: "settings",
-      labelKey: "settings.nav.group",
-      items: [
-        {
-          id: "earnings-rules",
-          labelKey: "earnings.nav.rules",
-          section: "money",
-          descriptionKey: "settings.home.items.earningsRulesDesc",
-          href: "/earnings/rules",
-          icon: "spark",
-          permission: "earnings.manage_rules",
         },
       ],
     },

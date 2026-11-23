@@ -35,9 +35,42 @@ function railRank(id: string): number {
   return i === -1 ? RAIL_ORDER.length : i;
 }
 
+/**
+ * Screens registered in another menu group that belong on the Settings page, with the area and
+ * description they show there (DL-800). Kept here, not in those modules' registries, so the move
+ * changes no module's own files. A settings item with no area of its own gets one from here too.
+ */
+const SETTINGS_PLACEMENT: Record<string, { section: SettingsSectionId; descriptionKey: string }> = {
+  "settings-company": { section: "company", descriptionKey: "settings.home.items.companyDesc" },
+  "company-branches": { section: "company", descriptionKey: "settings.home.items.branchesDesc" },
+  "company-staff": { section: "company", descriptionKey: "settings.home.items.staffDesc" },
+  "earnings-rules": { section: "money", descriptionKey: "settings.home.items.earningsRulesDesc" },
+};
+
+/** All menu groups with the settings screens gathered into the one Settings group. */
+export function withSettingsPlaced(groups: NavGroup[]): NavGroup[] {
+  const moved: NavItem[] = [];
+  const out = mergeNavGroups(groups).map((g) => {
+    if (g.id === SETTINGS_GROUP_ID) return g;
+    const keep = g.items.filter((i) => {
+      if (!SETTINGS_PLACEMENT[i.id]) return true;
+      moved.push(i);
+      return false;
+    });
+    return { ...g, items: keep };
+  });
+  const place = (i: NavItem): NavItem =>
+    i.section ? i : { ...i, ...(SETTINGS_PLACEMENT[i.id] ?? {}) };
+  const settings = out.find((g) => g.id === SETTINGS_GROUP_ID);
+  if (settings) settings.items = [...settings.items, ...moved].map(place);
+  else if (moved.length)
+    out.push({ id: SETTINGS_GROUP_ID, labelKey: "settings.nav.group", items: moved.map(place) });
+  return out.filter((g) => g.items.length > 0);
+}
+
 /** The left menu: every group except Settings, filtered to what the person may open. */
 export function railGroups(groups: NavGroup[], access: MenuAccess): NavGroup[] {
-  return mergeNavGroups(groups)
+  return withSettingsPlaced(groups)
     .filter((g) => g.id !== SETTINGS_GROUP_ID)
     .map((g) => ({
       ...g,
@@ -52,7 +85,7 @@ export function railGroups(groups: NavGroup[], access: MenuAccess): NavGroup[] {
 
 /** Every settings destination the person may open. */
 export function settingsItems(groups: NavGroup[], access: MenuAccess): NavItem[] {
-  const g = mergeNavGroups(groups).find((x) => x.id === SETTINGS_GROUP_ID);
+  const g = withSettingsPlaced(groups).find((x) => x.id === SETTINGS_GROUP_ID);
   return g ? g.items.filter((i) => mayOpen(i, access)) : [];
 }
 

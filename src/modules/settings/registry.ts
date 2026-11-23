@@ -89,6 +89,16 @@ const registry: ModuleRegistry = {
           permission: "access.manage_settings",
         },
         {
+          id: "company-roles",
+          labelKey: "settings.nav.roles",
+          section: "company",
+          descriptionKey: "settings.home.items.rolesDesc",
+          href: "/staff/roles",
+          icon: "users",
+          // Owner only: the Roles page itself sends everyone else away.
+          ownerOnly: true,
+        },
+        {
           id: "settings-payment-modes",
           labelKey: "settings.nav.paymentModes",
           section: "money",

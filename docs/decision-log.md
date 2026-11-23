@@ -1214,6 +1214,7 @@ Question: Which review card ids does this step use?
 Decision: TC-P2M1-50 and TC-P2M1-51. The Phase 2 plan puts step 2 in milestone P2-M1 (steps 1 to 3), so the prefix is TC-P2M1 rather than the TC-P2M2 the lead suggested "unless the plan says otherwise"; numbers from 50 keep clear of step 1's cards (01 to 08) and of the leads step running alongside. Decision ids are DL-500 to DL-509 as the lead handed out (the plan's DL-220 block was not used, to avoid clashing with other numbering already on main).
 Decided by: Builder
 Tier: B · Affects: process · Supersedes: none
+
 ## DL-800 · 23 Nov 2026
 
 Question: Where do settings live? (Ibrahim: "Settings is not a dropdown on the left. It's a button that opens a separate settings page which has everything.")
