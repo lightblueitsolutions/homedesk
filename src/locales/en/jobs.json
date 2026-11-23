@@ -266,7 +266,8 @@
     "verification_not_approved": "Approve the verification first.",
     "verification_required": "This job must pass Verification first.",
     "workspace_invalid": "This branch does not offer that workspace.",
-    "workspace_required": "Switch on at least one workspace."
+    "workspace_required": "Switch on at least one workspace.",
+    "vehicle_clash": "This order's vehicle is already out on another job. Use Dispatch on the job sheet and give a reason to send it anyway."
   },
   "duplicate": {
     "title": "Possible duplicate",

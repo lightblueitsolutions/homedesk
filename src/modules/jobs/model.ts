@@ -233,6 +233,7 @@ export const ERROR_KEYS = [
   "transport_required",
   "use_cancel",
   "value_invalid",
+  "vehicle_clash",
   "verification_not_approved",
   "verification_required",
   "workspace_invalid",
