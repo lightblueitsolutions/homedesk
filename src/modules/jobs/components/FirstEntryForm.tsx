@@ -33,6 +33,7 @@ import { closedReason, type BranchCalendar } from "@/modules/branch-hours/model"
 import { ClosedDayNote } from "@/modules/branch-hours/ui/BranchHoursPanel";
 import { DuplicateWarning } from "./DuplicateWarning";
 import { ErrorList } from "./ErrorList";
+import { PaymentChoice } from "@/modules/money/components/CollectDialog";
 
 export interface EntryPayload {
   branchId: string;
@@ -94,6 +95,8 @@ export function FirstEntryForm(props: {
   viewer: Viewer;
   submit: (input: EntryPayload) => Promise<JobsResult<Created>>;
   listPeople: (customerId: string) => Promise<Person[]>;
+  /** Advance payment or Pay on delivery for the orders just saved (DL-852). */
+  setPaymentChoices?: (input: { jobIds: string[]; isAdvance: boolean }) => Promise<{ ok: boolean }>;
   /** Closed weekdays and holidays per branch: a closed requested day warns, never blocks. */
   calendars?: BranchCalendar[];
 }) {
@@ -114,6 +117,7 @@ function EntryForm({
   lastDay,
   submit,
   listPeople,
+  setPaymentChoices,
   calendars,
 }: Parameters<typeof FirstEntryForm>[0]) {
   const router = useRouter();
@@ -143,6 +147,8 @@ function EntryForm({
   const [tripWarning, setTripWarning] = useState(false);
   const [duplicates, setDuplicates] = useState<DuplicateJob[] | null>(null);
   const [showProblems, setShowProblems] = useState(false);
+  /** How the customer pays: null follows the workspace default (DL-850). */
+  const [advance, setAdvance] = useState<boolean | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [personChoice, setPersonChoice] = useState<string>(HOLDER);
   const [personName, setPersonName] = useState("");
@@ -172,6 +178,13 @@ function EntryForm({
   };
 
   const chosenWs = offered.filter((w) => chosen.includes(w.id));
+  // How the customer pays: the person's choice, else the chosen workspaces' default (DL-850).
+  // Untouched, each order follows its own workspace. When the chosen workspaces disagree, show no
+  // choice and say so, rather than a value that is not what will be saved (review S2).
+  const defaults = new Set(chosenWs.map((w) => Boolean(w.isAdvanceDefault)));
+  const mixedDefaults = advance === null && defaults.size > 1;
+  const isAdvance: boolean | null =
+    advance ?? (mixedDefaults ? null : chosenWs.some((w) => w.isAdvanceDefault));
   const needsAddress = chosenWs.some((w) => w.type === "product_delivery") || atHome;
   const hasService = chosenWs.some((w) => w.type === "service");
   const usingNewAddress = !addressId;
@@ -241,8 +254,23 @@ function EntryForm({
       return;
     }
     setDuplicates(null);
+    // A changed choice is saved on the orders; the database skips any order already paid that
+    // way, so a workspace default is never copied needlessly (DL-852).
+    // It is one save for all the orders; if it is refused, the job sheet says so (review S1).
+    let choiceSaved = true;
+    if (advance !== null && setPaymentChoices && r.data.jobs.length) {
+      const saved = await setPaymentChoices({
+        jobIds: r.data.jobs.map((j) => j.id),
+        isAdvance: advance,
+      }).catch(() => null);
+      choiceSaved = Boolean(saved?.ok);
+    }
     const first = r.data.jobs[0];
-    if (r.data.next) router.push(r.data.next);
+    // A refused payment choice goes to the job sheet, which says so (DL-863); otherwise a lead
+    // conversion returns to where it came from.
+    if (!choiceSaved && first)
+      router.push(`/jobs/${first.id}?created=${r.data.jobs.length}&payment=not_saved`);
+    else if (r.data.next) router.push(r.data.next);
     else if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
   };
 
@@ -368,6 +396,12 @@ function EntryForm({
           />
           {showProblems && !chosen.length ? (
             <p className="jobs-field-error">{t("jobs.errors.workspace_required")}</p>
+          ) : null}
+          {setPaymentChoices && chosenWs.length ? (
+            <div className="jobs-entry__payment">
+              <PaymentChoice value={isAdvance} onChange={setAdvance} />
+              {mixedDefaults ? <p className="money-muted">{t("money.timing.mixed")}</p> : null}
+            </div>
           ) : null}
         </section>
 

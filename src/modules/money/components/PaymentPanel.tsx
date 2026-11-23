@@ -14,8 +14,10 @@ import {
   type MoneyResult,
   type PanelInvoiceRow,
   type PanelPayment,
+  type JobPayment,
 } from "../model";
 import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
+import { PaymentChoice } from "./CollectDialog";
 
 type Done = MoneyResult<unknown>;
 
@@ -69,6 +71,8 @@ export interface PaymentPanelActions {
     driverId: string;
     reason: string;
   }) => Promise<Done>;
+  /** Advance payment or Pay on delivery for this order (DL-852). */
+  setPaymentChoice?: (input: { jobId: string; isAdvance: boolean }) => Promise<Done>;
   correctPayment: (input: {
     paymentId: string;
     direction: "plus" | "minus";
@@ -100,13 +104,24 @@ export function PaymentPanel({
   currency,
   timeZone,
   actions,
+  payment = null,
+  choiceNotSaved = false,
 }: {
   panel: JobPanel;
   currency: string;
   timeZone: string;
   actions: PaymentPanelActions;
+  /**
+   * How this order is paid (DL-850 to DL-858). When given, the final payment is no longer offered
+   * here: it is taken at the last step, in the "Collect payment and complete" window.
+   */
+  payment?: JobPayment | null;
+  /** First entry could not save the payment choice on its orders (review S1). */
+  choiceNotSaved?: boolean;
 }) {
   const [open, setOpen] = useState<Open>(null);
+  const choice = useAction();
+  const [choiceFixed, setChoiceFixed] = useState(false);
   const money = (n: number) => formatMoney(n, currency);
   const { totals, can } = panel;
   const ended = panel.job_status === "cancelled" || panel.job_status === "completed";
@@ -147,9 +162,44 @@ export function PaymentPanel({
         />
       </div>
 
+      {payment && !ended && live ? (
+        <div className="money-timing">
+          <div className="money-timing__head">
+            <span className="money-timing__label">{t("money.timing.label")}</span>
+            <Badge tone={payment.is_advance ? "warn" : "neutral"}>
+              {payment.is_advance
+                ? t("money.timing.badgeAdvance")
+                : t("money.timing.badgeOnDelivery")}
+            </Badge>
+          </div>
+          {payment.can_choose && actions.setPaymentChoice ? (
+            <PaymentChoice
+              value={payment.is_advance}
+              disabled={choice.busy}
+              onChange={(isAdvance) =>
+                void choice
+                  .run(() => actions.setPaymentChoice!({ jobId: panel.job_id, isAdvance }))
+                  .then((r) => {
+                    if (r !== null) setChoiceFixed(true);
+                  })
+              }
+            />
+          ) : null}
+          <p className="money-muted">
+            {payment.is_advance ? t("money.timing.advanceHint") : t("money.timing.onDeliveryHint")}
+          </p>
+          {choiceNotSaved && !choiceFixed ? (
+            <p className="money-errors" role="alert">
+              {t("money.timing.notSaved")}
+            </p>
+          ) : null}
+          <MoneyErrors errors={choice.errors} />
+        </div>
+      ) : null}
+
       {can.record && live ? (
         <div className="money-actions">
-          {!ended && totals.balance_due > 0 && can.final ? (
+          {!payment && !ended && totals.balance_due > 0 && can.final ? (
             <Button
               variant="primary"
               size="lg"
@@ -159,7 +209,11 @@ export function PaymentPanel({
             </Button>
           ) : null}
           {!ended && can.advance ? (
-            <Button variant="secondary" onClick={() => setOpen({ kind: "pay", pay: "advance" })}>
+            <Button
+              variant={payment?.is_advance && Number(totals.paid) <= 0 ? "primary" : "secondary"}
+              size={payment?.is_advance && Number(totals.paid) <= 0 ? "lg" : undefined}
+              onClick={() => setOpen({ kind: "pay", pay: "advance" })}
+            >
               {t("money.panel.takeAdvance")}
             </Button>
           ) : null}

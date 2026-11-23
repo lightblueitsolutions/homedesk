@@ -11,7 +11,7 @@ import { MessagesPanel } from "@/modules/messaging/components/MessagesPanel";
 import { openGoogleReview, openTemplate, sendRatingLink } from "@/modules/messaging/server/actions";
 import { PaymentPanel } from "@/modules/money/components/PaymentPanel";
 import { loadMoneySettings } from "@/modules/money/server/data";
-import type { JobPanel } from "@/modules/money/model";
+import type { JobPanel, JobPayment } from "@/modules/money/model";
 import "@/modules/money/components/money.css";
 import { EarningsJobPanel } from "@/modules/earnings/components/EarningsJobPanel";
 import type { JobEarnings } from "@/modules/earnings/model";
@@ -35,6 +35,7 @@ import {
 } from "../actions";
 import {
   addInvoiceRow,
+  completeAndCollect,
   correctInvoiceRow,
   correctPayment,
   markNoInvoice,
@@ -42,6 +43,7 @@ import {
   recordPayment,
   setDeliveryFee,
   setInvoiceNumber,
+  setPaymentChoice,
 } from "../../money/actions";
 import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
@@ -58,14 +60,14 @@ export default async function JobSheetPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; payment?: string }>;
 }) {
   const me = await requireStaff();
   const { id } = await params;
-  const { created } = await searchParams;
+  const { created, payment: paymentFlag } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages, earned, uploads, categories, driverPay] =
+  const [sheet, settings, money, panel, messages, earned, uploads, categories, driverPay, timing] =
     await Promise.all([
       loadSheet(db, id),
       loadSettings(db, me.tenantId),
@@ -76,11 +78,18 @@ export default async function JobSheetPage({
       db.rpc("order_uploads", { p_job_id: id }),
       listCancelCategories(),
       db.rpc("driver_pay_job", { p_job_id: id }),
+      db.rpc("money_job_payment", { p_job_id: id }),
     ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
   const earnings = (earned.data as JobEarnings | null) ?? null;
   const pay = (driverPay.data as JobDriverPay | null) ?? null;
+  // How the order is paid (DL-850): the money is taken at the last step, in one save (DL-854).
+  const payment = (timing.data as JobPayment | null) ?? null;
+  const collect =
+    bill && payment && payment.can_collect && bill.job_status === "open"
+      ? { panel: bill, payment, currency: money.currency, action: completeAndCollect }
+      : null;
   return (
     <div className="app-stack">
       <JobSheetScreen
@@ -89,6 +98,7 @@ export default async function JobSheetPage({
         timeZone={settings.timeZone}
         created={Math.min(10, Math.max(0, Number(created) || 0))}
         categories={categories}
+        collect={collect}
         can={{
           move: can(me, "jobs.move_stage"),
           cancel: can(me, "jobs.cancel"),
@@ -115,7 +125,10 @@ export default async function JobSheetPage({
                 panel={bill}
                 currency={money.currency}
                 timeZone={money.timeZone}
+                payment={payment}
+                choiceNotSaved={paymentFlag === "not_saved"}
                 actions={{
+                  setPaymentChoice,
                   addInvoiceRow,
                   correctInvoiceRow,
                   setInvoiceNumber,

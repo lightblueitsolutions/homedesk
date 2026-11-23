@@ -20,6 +20,8 @@ insert into append_only values ('message_log'), ('ratings');
 -- Postgres refuses its truncate before the guard answers: 90_p2_schema checks it on its own.
 insert into append_only values ('lead_calls'), ('recurring_plan_changes'), ('recurring_plan_calls'), ('next_step_answers'),
   ('wallet_entries'), ('reconciliation_rows');
+-- Payment timing (DL-851): a change of how an order is paid adds a row.
+insert into append_only values ('job_payment_choices');
 -- Phase 2 earnings (P2 step 1 for step 7): the leaver override is given once and never changes.
 insert into append_only values ('recurring_incentive_overrides');
 

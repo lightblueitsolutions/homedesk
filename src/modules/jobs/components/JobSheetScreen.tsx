@@ -30,6 +30,8 @@ import { LiveTimer, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
 import { uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
 import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
+import { CollectDialog, type CompleteAndCollect } from "@/modules/money/components/CollectDialog";
+import type { JobPanel, JobPayment } from "@/modules/money/model";
 
 type Done = JobsResult<unknown>;
 
@@ -58,6 +60,20 @@ export interface JobSheetActions {
   fileLink: (path: string) => Promise<string | null>;
 }
 
+/**
+ * The last step with money (DL-854): when given, "Move to Completed" opens the money module's
+ * "Collect payment and complete" window instead of moving straight away.
+ */
+export interface SheetCollect {
+  panel: JobPanel;
+  payment: JobPayment;
+  currency: string;
+  action: CompleteAndCollect;
+}
+
+/** Money reasons a job cannot be completed: the collect window asks for them instead. */
+const MONEY_BLOCKERS = new Set(["invoice_missing", "balance_due"]);
+
 export interface SheetPermissions {
   move: boolean;
   cancel: boolean;
@@ -78,6 +94,7 @@ export function JobSheetScreen({
   money,
   uploads,
   categories = [],
+  collect,
 }: {
   sheet: Sheet;
   serverTime: string;
@@ -91,17 +108,28 @@ export function JobSheetScreen({
   uploads?: ReactNode;
   /** The company's cancel reasons. */
   categories?: CancelCategory[];
+  /** The last step with money (DL-854); without it, Completed is a plain move. */
+  collect?: SheetCollect | null;
 }) {
   const router = useRouter();
   const { job } = sheet;
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<null | "cancel" | "hold" | "reject" | "decideCancel">(null);
+  const [collecting, setCollecting] = useState(false);
 
   const current = sheet.stages.find((s) => s.id === job.stage_id) ?? null;
   const ended = Boolean(job.completed_at || job.cancelled_at);
   const open = !ended && !job.cancel_requested_at;
   const moves = stageMoves(sheet.stages, job.stage_id);
+  // Something to collect or an invoice to enter: Completed opens the collect window (DL-854).
+  const moneyDue = Boolean(
+    collect && (Number(collect.payment.balance_due) > 0 || collect.payment.needs_invoice),
+  );
+  // With the collect window, money is asked at the last step, not listed as a blocker earlier.
+  const blockers = collect
+    ? sheet.completion_blockers.filter((b) => !MONEY_BLOCKERS.has(b))
+    : sheet.completion_blockers;
   const stageName = (id: string | null) => sheet.stages.find((s) => s.id === id)?.name ?? "";
 
   const run = async (fn: () => Promise<Done>) => {
@@ -274,10 +302,16 @@ export function JobSheetScreen({
                     variant={s === moves.forward[0] ? "primary" : "secondary"}
                     disabled={busy}
                     onClick={() =>
-                      void run(() => actions.move({ jobId: job.id, stageId: s.id, reason: null }))
+                      s.tag === "completed" && moneyDue
+                        ? setCollecting(true)
+                        : void run(() =>
+                            actions.move({ jobId: job.id, stageId: s.id, reason: null }),
+                          )
                     }
                   >
-                    {t("jobs.sheet.moveTo", { stage: s.name })}
+                    {s.tag === "completed" && moneyDue
+                      ? t("money.collect.button")
+                      : t("jobs.sheet.moveTo", { stage: s.name })}
                   </Button>
                 ))}
                 {moves.onHold && can.move ? (
@@ -305,11 +339,11 @@ export function JobSheetScreen({
                 ) : null}
               </div>
             ) : null}
-            {open && sheet.completion_blockers.length ? (
+            {open && blockers.length ? (
               <div className="jobs-blockers">
                 <p className="jobs-muted">{t("jobs.sheet.blockersTitle")}</p>
                 <ul>
-                  {sheet.completion_blockers.map((b) => (
+                  {blockers.map((b) => (
                     <li key={b}>{t(`jobs.errors.${b}`)}</li>
                   ))}
                 </ul>
@@ -319,6 +353,18 @@ export function JobSheetScreen({
         ) : null}
 
         {money}
+
+        {collect && collecting ? (
+          <CollectDialog
+            open
+            onClose={() => setCollecting(false)}
+            panel={collect.panel}
+            payment={collect.payment}
+            currency={collect.currency}
+            action={collect.action}
+            withNote={collect.panel.me.on_job}
+          />
+        ) : null}
 
         <div className="jobs-sheet__grid">
           <Panel title={t("jobs.sheet.customerTitle")}>

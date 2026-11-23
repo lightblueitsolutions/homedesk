@@ -21,7 +21,9 @@
     "noteOptional": "Note (optional)",
     "reason": "Reason",
     "save": "Save",
-    "saveCorrection": "Save correction"
+    "saveCorrection": "Save correction",
+    "cancel": "Cancel",
+    "saving": "Saving…"
   },
   "kind": {
     "advance": "Advance",
@@ -276,6 +278,18 @@
     "staff_invalid": "Choose the staff member handing over cash.",
     "start_again": "Start the handover again.",
     "value_invalid": "Something in the form is not valid.",
+    "invoice_missing": "Enter the invoice number and amount, or mark the job as having no invoice.",
+    "balance_due": "Collect the full amount before completing.",
+    "fields_missing": "Fill the required job details first.",
+    "mobile_pending": "Add the customer's mobile number.",
+    "proof_needed": "Add the proof of delivery first.",
+    "upload_needed": "Add the order photo or file first.",
+    "verification_required": "This job must pass Verification first.",
+    "verification_not_approved": "Approve the verification first.",
+    "cancel_pending": "A cancellation is waiting for approval.",
+    "stage_invalid": "Choose another stage of this workspace.",
+    "due_changed": "The amount to collect has changed since this window opened. Close it and open it again.",
+    "invoice_exists": "Someone has already entered the invoice. Close this window and open it again.",
     "failed": "That did not work. Try again."
   },
   "payLater": {
@@ -343,5 +357,46 @@
     },
     "modeNote": "Pay Later is switched on and off in Pay Later settings.",
     "rowDates": "Oldest unpaid: {oldest} · Last reminder: {reminder}"
+  },
+  "collect": {
+    "title": "Collect payment and complete",
+    "titleNoMoney": "Complete this job",
+    "toCollect": "Amount to collect",
+    "alreadyPaid": "Already paid: {amount}",
+    "invoiceTitle": "Invoice",
+    "invoiceHint": "Type the invoice number and amount from your billing software.",
+    "invoiceAmount": "Invoice amount",
+    "paymentsTitle": "How the customer pays",
+    "line": "Payment {n}",
+    "modeOf": "Payment mode of payment {n}",
+    "removeLine": "Remove",
+    "addLine": "Split into another mode",
+    "reference": "Reference (optional)",
+    "referenceHint": "UPI or card reference.",
+    "allCovered": "Full amount covered.",
+    "left": "Still to collect: {amount}",
+    "tooMuch": "{amount} more than the amount to collect.",
+    "note": "Delivery note (optional)",
+    "noteHint": "For example, who received it.",
+    "save": "Complete",
+    "saveWithMoney": "Collect {amount} and complete",
+    "button": "Collect payment and complete",
+    "buttonNoMoney": "Complete",
+    "notYet": "Payment is collected at the last step, when the job is completed.",
+    "advanceDue": "Advance payment order: take the advance before delivery.",
+    "whoHasMoney": "Who has the money",
+    "whoHasMoneyHint": "The person who took it from the customer. A driver's cash goes to their handover."
+  },
+  "timing": {
+    "label": "How the customer pays",
+    "onDelivery": "Pay on delivery",
+    "advance": "Advance payment",
+    "onDeliveryHint": "Nothing is collected now. The full amount is collected when the order is delivered.",
+    "advanceHint": "Take the advance now or before delivery. Only the rest is collected at delivery.",
+    "badgeAdvance": "Advance payment",
+    "badgeOnDelivery": "Pay on delivery",
+    "changed": "Saved.",
+    "notSaved": "The orders were saved, but your payment choice was not. Choose it again here, on each order from this entry.",
+    "mixed": "Each order follows its workspace's setting. Choose here to set all of them."
   }
 }

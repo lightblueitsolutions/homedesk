@@ -52,6 +52,7 @@ export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonl
     "is_pending_reminder_on",
     "pending_reminder_minutes",
     "is_pending_sound_on",
+    "is_advance_payment_default",
     "pending_sound",
     "pending_sound_volume",
     "is_active",
@@ -116,7 +117,10 @@ export interface Db {
       eq(
         col: string,
         value: string,
-      ): { select(): { single(): PromiseLike<R<Record<string, unknown>>> } };
+      ): {
+        select(): { single(): PromiseLike<R<Record<string, unknown>>> };
+        neq(col: string, value: unknown): PromiseLike<{ error: DbError | null }>;
+      };
     };
   };
   rpc(name: string, args: Record<string, unknown>): PromiseLike<{ error: DbError | null }>;
@@ -209,6 +213,19 @@ export async function handleSettings(
       p_workspace_id: body.workspaceId,
       p_stage_ids: ids,
     });
+    return error ? failure(error) : out(200, { ok: true });
+  }
+
+  // "Set payment for all workspaces" (DL-851, review S4): one UPDATE statement, so every
+  // workspace of the company changes or none does. Row security still applies.
+  if (op === "payment_default_all") {
+    if (!allowed(who, tablePermission.workspaces)) return out(403, { error: "forbidden" });
+    if (typeof body.isAdvance !== "boolean") return out(400, { error: "bad_request" });
+    const { error } = await db
+      .from("workspaces")
+      .update({ is_advance_payment_default: body.isAdvance })
+      .eq("tenant_id", who.tenantId)
+      .neq("is_advance_payment_default", body.isAdvance);
     return error ? failure(error) : out(200, { ok: true });
   }
 

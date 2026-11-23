@@ -127,6 +127,9 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
         if (s) s.sort_order = (i + 1) * 10;
       });
     },
+    async setPaymentDefaultAll(isAdvance) {
+      for (const w of store.workspaces) w.is_advance_payment_default = isAdvance;
+    },
   };
 }
 
