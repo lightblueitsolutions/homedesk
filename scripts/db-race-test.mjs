@@ -222,6 +222,59 @@ try {
   );
   const after3 = await lines(j3);
   check(after3 === "earning 200.00 approved", "and the job earns 10% of 2,000", after3);
+
+  // PR 27 review S2 (Phase 2 acceptance 9.4): a dispute filed while the same line is being settled,
+  // in both orders. The dispute rule reads the line with a share lock, so the second save waits
+  // for the first and then sees it: never a settled line with an open dispute.
+  const disputeSql = (lineId) =>
+    `insert into public.incentive_disputes (tenant_id, branch_id, line_id, staff_id, reason, old_amount, request_key)
+     select tenant_id, branch_id, id, staff_id, 'Race dispute', amount, gen_random_uuid()
+     from public.incentive_lines where id = '${lineId}';`;
+  const settleSql = (lineId) =>
+    `update public.incentive_lines set status = 'settled', settled_at = now(),
+       settled_by = 'd1c00000-0000-4000-8000-000000000004' where id = '${lineId}';`;
+  const openOnSettled = () =>
+    one(`select count(*) from public.incentive_disputes d join public.incentive_lines l on l.id = d.line_id
+         where d.status = 'open' and l.status = 'settled';`);
+  const bPid = await b.send("select pg_backend_pid();");
+
+  // Settle first, dispute meanwhile: the dispute waits, then is refused (the line is settled).
+  const l4 = await one(
+    `select id from public.incentive_lines where job_id = '${j3}' and status = 'approved';`,
+  );
+  await a.send("begin;");
+  await a.send(settleSql(l4));
+  let bErr4 = null;
+  const b4 = b.send(disputeSql(l4)).catch((e) => (bErr4 = e));
+  const blocked4 = await waitsOnLock(bPid);
+  await a.send("commit;");
+  await b4;
+  check(blocked4, "a dispute filed while the line is being settled waits for the settle");
+  check(
+    /Only a pending or approved line can be disputed/.test(bErr4?.message ?? ""),
+    "and is then refused, because the line is settled",
+    bErr4?.message ?? "the dispute was accepted",
+  );
+
+  // Dispute first, settle meanwhile: the settle waits, then is refused (the line is disputed).
+  const l5 = await one(
+    `select id from public.incentive_lines where job_id = '${j1}' and line_kind = 'correction' and status = 'approved';`,
+  );
+  await a.send("begin;");
+  await a.send(disputeSql(l5));
+  let bErr5 = null;
+  const b5 = b.send(settleSql(l5)).catch((e) => (bErr5 = e));
+  const blocked5 = await waitsOnLock(bPid);
+  await a.send("commit;");
+  await b5;
+  check(blocked5, "a settle made while a dispute is being filed waits for the dispute");
+  check(
+    /This line is disputed/.test(bErr5?.message ?? ""),
+    "and is then refused, because the line is disputed",
+    bErr5?.message ?? "the settle went through",
+  );
+  const bad = await openOnSettled();
+  check(bad === "0", "no settled line has an open dispute", bad);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

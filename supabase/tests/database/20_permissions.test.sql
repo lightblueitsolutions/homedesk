@@ -45,6 +45,17 @@ insert into expected_matrix values
   ('jobs.restore_recycle_bin',  'B----'),
   -- "See all branches" (DL-014): Owner only.
   ('access.all_branches',       '-----'),
+  -- Phase 2 section 12 (DL-201). Owner-only rows are '-----': the Owner has every key.
+  ('leads.work_own',                   'YY---'),
+  ('leads.import_assign',              'Y----'),
+  ('jobs.manage_recurring',            'YY---'),
+  ('money.set_pay_later_limits',       'Y----'),
+  ('earnings.manage_payment_profiles', '-----'),
+  ('earnings.settle_driver_payouts',   'Y-Y--'),
+  ('insights.view_reports',            'Y----'),
+  ('insights.view_money_reports',      'Y-Y--'),
+  ('insights.export_data',             '-----'),
+  ('insights.reconciliation_upload',   'Y-Y--'),
   -- Dashboard (DL-350): no built-in role gets these keys; the Owner has them and gives them to a
   -- custom role. Branch managers see their own branches' dashboard by being managers, not by key.
   ('insights.view_dashboard',   '-----'),
