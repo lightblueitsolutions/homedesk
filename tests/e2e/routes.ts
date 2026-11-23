@@ -66,6 +66,11 @@ export const routes: RouteEntry[] = [
   { path: "/settings/messages", kind: "staff", as: "owner" },
   { path: "/ratings", kind: "staff", as: "owner" },
   { path: "/r/an-unknown-rating-link-0123456789", kind: "both", as: "nobody" },
+  { path: "/dashboard", kind: "staff", as: "owner" },
+  { path: "/dashboard?d=2026-01-01", kind: "staff", as: "owner" },
+  { path: "/dashboard?b=d1b00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },
+  { path: "/dashboard", kind: "staff", as: "staff" },
+  { path: "/settings/dashboard", kind: "staff", as: "owner" },
 ];
 
 const range = (from: number, to: number, step: number) =>

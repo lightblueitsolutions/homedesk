@@ -1,0 +1,246 @@
+/* Dashboard and dashboard access. Phone first: one column of rows that may shrink (min-width: 0)
+   and wraps instead of scrolling sideways, at any width from a 320px phone to a 2560px desktop
+   (requirement 1). Wider screens get two cards side by side. */
+
+.insights {
+  min-width: 0;
+}
+.insights .hd-page-head__row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.insights .hd-page-head__row > * {
+  min-width: 0;
+}
+.insights .hd-page-head__actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.insights-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.insights-error {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  color: var(--danger);
+}
+.insights-notice {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.insights-link {
+  color: var(--brand-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+.insights-link:hover {
+  text-decoration: underline;
+}
+
+/* Filters: location, then the day (Today / Yesterday, and a day picker with arrows). */
+.insights-filters {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.insights-filters > * {
+  min-width: 0;
+  max-width: 28rem;
+}
+.insights-day {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+.insights-day__label {
+  width: 100%;
+  font-weight: 600;
+}
+.insights-seg {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.insights-seg__item {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.insights-seg__item + .insights-seg__item {
+  border-left: 1px solid var(--line-strong);
+}
+.insights-seg__item[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.insights-seg__item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.insights-day__pick {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 0;
+}
+.insights-day__pick input {
+  min-width: 0;
+  min-height: 44px;
+}
+.insights-flip {
+  display: inline-flex;
+  transform: rotate(180deg);
+}
+
+/* A group of one branch type. */
+.insights-group {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.insights-group__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.insights-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+.insights-tiles > * {
+  min-width: 0;
+}
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+  align-items: start;
+}
+.insights-grid > * {
+  min-width: 0;
+}
+
+/* Rows: name and revenue, a bar, then the change and the counts. */
+.insights-rows,
+.insights-services,
+.insights-roles {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.insights-row,
+.insights-service,
+.insights-role {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.insights-row:first-child,
+.insights-service:first-child,
+.insights-role:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.insights-row__top,
+.insights-service__top,
+.insights-role__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+  min-width: 0;
+}
+.insights-row__name,
+.insights-role__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.insights-row__value,
+.insights-service__amount {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.insights-bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.insights-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+}
+.insights-row__meta,
+.insights-service__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  color: var(--ink-secondary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.insights-change {
+  font-weight: 600;
+}
+.insights-change[data-direction="up"] {
+  color: var(--success);
+}
+.insights-change[data-direction="down"] {
+  color: var(--danger);
+}
+.insights-service__number {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.insights-service__amount {
+  margin-left: auto;
+  color: var(--ink);
+}
+
+/* Dashboard access. */
+.insights-role__toggles,
+.insights-create {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 40rem;
+}
+.insights-create__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}

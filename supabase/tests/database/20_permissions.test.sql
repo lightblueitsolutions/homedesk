@@ -44,7 +44,11 @@ insert into expected_matrix values
   ('access.view_activity_log',  'B----'),
   ('jobs.restore_recycle_bin',  'B----'),
   -- "See all branches" (DL-014): Owner only.
-  ('access.all_branches',       '-----');
+  ('access.all_branches',       '-----'),
+  -- Dashboard (DL-350): no built-in role gets these keys; the Owner has them and gives them to a
+  -- custom role. Branch managers see their own branches' dashboard by being managers, not by key.
+  ('insights.view_dashboard',   '-----'),
+  ('insights.compare_branches', '-----');
 
 create temp table role_users (role_label text, col int, user_id uuid);
 insert into role_users values
