@@ -95,9 +95,7 @@ where p.tenant_id = :tenant_a and p.needs_text = 'Monthly refill';
 -- 5,000 wallets with four Pay Later charges each (20,000 entries, through the balance rule): each
 -- load job's final payment taken in the Pay Later mode, charged to its own customer's wallet.
 update public.tenant_settings set is_pay_later_on = true where tenant_id = :tenant_a;
--- The Pay Later mode is locked until step 5's migration; opened here as the database owner.
-update public.payment_modes set is_locked = false where tenant_id = :tenant_a and base_key = 'pay_later';
-update public.payment_modes set is_active = true where tenant_id = :tenant_a and base_key = 'pay_later';
+-- (Since step 5 the switch above also switches the Pay Later payment mode on.)
 insert into public.wallets (tenant_id, customer_id, pay_later_limit_amount) select :tenant_a, c.id, 100000 from load_customers c;
 insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
                              collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)

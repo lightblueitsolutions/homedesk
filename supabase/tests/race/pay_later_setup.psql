@@ -1,0 +1,64 @@
+-- Setup for the Pay Later two-connection race checks (scripts/db-race-test.mjs, DL-709). Included at
+-- the end of earnings_setup.psql, so the fixtures and their variables are already loaded. It COMMITS:
+-- run it only on a throwaway database.
+
+-- One action through a server-only door as the given user (errors are raised).
+create function pg_temp.race_door(p_door text, p_user uuid, p_action text, p_args jsonb) returns void
+language plpgsql as $$
+declare v_session uuid;
+begin
+  perform pg_temp.login_as(p_user);
+  v_session := (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid;
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('role', 'service_role', true);
+  execute format('select public.%I($1, $2, $3, $4)', p_door) using v_session, '198.51.100.95'::inet, p_action, p_args;
+  perform set_config('role', 'none', true);
+  perform app.set_visitor_ip(null);
+end;
+$$;
+
+-- A new open Light Service job of tenant A for a customer, with an invoice of the given amount.
+create function pg_temp.race_pl_job(p_number text, p_customer uuid, p_amount text) returns uuid
+language plpgsql as $$
+declare v uuid;
+begin
+  insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, requested_on, needs_text,
+                           is_pending_lead, stage_id, first_entry_by, created_by)
+  values ('d1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001',
+          'd1a00000-0000-4000-8000-000000000002', p_number, p_customer, current_date, 'Pay Later race', false,
+          (select id from public.workspace_stages where workspace_id = 'd1a00000-0000-4000-8000-000000000002' and tag = 'new'),
+          'd1c00000-0000-4000-8000-000000000003', 'd1c00000-0000-4000-8000-000000000003')
+  returning id into v;
+  perform pg_temp.race_door('money_action', 'd1c00000-0000-4000-8000-000000000002', 'add_invoice_row',
+    jsonb_build_object('job_id', v, 'invoice_number', 'INV-' || p_number, 'amount', p_amount,
+                       'request_key', gen_random_uuid()));
+  return v;
+end;
+$$;
+
+-- A Pay Later final payment recorded by reception.
+create function pg_temp.race_pl_final(p_job uuid, p_amount text) returns void
+language sql as $$
+  select pg_temp.race_door('money_action', 'd1c00000-0000-4000-8000-000000000003', 'record_payment',
+    jsonb_build_object('job_id', p_job, 'kind', 'final', 'amount', p_amount, 'request_key', gen_random_uuid(),
+      'payment_mode_id', (select id from public.payment_modes
+                          where tenant_id = 'd1000000-0000-4000-8000-000000000000' and base_key = 'pay_later')))
+$$;
+
+select pg_temp.race_door('pay_later_action', :a_owner, 'save_settings', '{"is_on": true, "default_limit": "0"}');
+select pg_temp.race_door('pay_later_action', :a_manager, 'set_limit',
+  jsonb_build_object('customer_id', c, 'limit', '1000'))
+from unnest(array['d1d00000-0000-4000-8000-000000000001', 'd1d00000-0000-4000-8000-000000000002',
+                  'd1d00000-0000-4000-8000-000000000003']::uuid[]) c;
+
+-- Race 1: two Pay Later finals of 800 for customer 2 (limit 1,000).
+select pg_temp.race_pl_job('PR-950001', 'd1d00000-0000-4000-8000-000000000002', '800');
+select pg_temp.race_pl_job('PR-950002', 'd1d00000-0000-4000-8000-000000000002', '800');
+-- Race 2: customer 3 owes 500 (settlement against write-off).
+select pg_temp.race_pl_final(pg_temp.race_pl_job('PR-950003', 'd1d00000-0000-4000-8000-000000000003', '500'), '500');
+-- Race 3: customer 1 owes 600 on an open job (settlement against cancelling that job).
+select pg_temp.race_pl_final(pg_temp.race_pl_job('PR-950004', 'd1d00000-0000-4000-8000-000000000001', '600'), '600');
+
+-- Live sessions for reception and the Owner (the manager's is made by earnings_setup).
+select pg_temp.login_as(:a_reception);
+select pg_temp.login_as(:a_owner);

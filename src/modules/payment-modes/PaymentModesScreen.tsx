@@ -11,6 +11,7 @@ import {
   canChangeCashLike,
   canDelete,
   canRename,
+  isPayLaterMode,
   nameError,
   normaliseName,
   sortModes,
@@ -174,9 +175,15 @@ export function PaymentModesScreen({
                       id={`pm-active-${m.id}`}
                       label={t("paymentModes.field.active")}
                       hint={t("paymentModes.field.activeHint")}
-                      note={m.isLocked ? t("paymentModes.field.lockedHint") : undefined}
+                      note={
+                        m.isLocked
+                          ? t("paymentModes.field.lockedHint")
+                          : isPayLaterMode(m)
+                            ? t("paymentModes.field.payLaterHint")
+                            : undefined
+                      }
                       checked={m.isActive}
-                      disabled={!canManage || pending || m.isLocked}
+                      disabled={!canManage || pending || m.isLocked || isPayLaterMode(m)}
                       onChange={(next) =>
                         submit(() => actions.setActive({ id: m.id, isActive: next }))
                       }

@@ -275,6 +275,122 @@ try {
   );
   const bad = await openOnSettled();
   check(bad === "0", "no settled line has an open dispute", bad);
+
+  // Phase 2 step 5, Pay Later (DL-709). Every Pay Later change locks the customer's wallet row
+  // first, so two changes to one customer's balance run one after the other and the second one
+  // sees the first: never over the limit, never below zero.
+  const reception = await session("d1c00000-0000-4000-8000-000000000003");
+  const owner = await session("d1c00000-0000-4000-8000-000000000001");
+  const cust1 = "d1d00000-0000-4000-8000-000000000001";
+  const cust2 = "d1d00000-0000-4000-8000-000000000002";
+  const cust3 = "d1d00000-0000-4000-8000-000000000003";
+  const tenantA = "d1000000-0000-4000-8000-000000000000";
+  const plMode = await one(
+    `select id from public.payment_modes where tenant_id = '${tenantA}' and base_key = 'pay_later';`,
+  );
+  const cashMode = await one(
+    `select id from public.payment_modes where tenant_id = '${tenantA}' and base_key = 'cash';`,
+  );
+  const balance = (cust) =>
+    one(
+      `select coalesce((select pay_later_balance_amount::text from public.wallets where customer_id = '${cust}'), 'none');`,
+    );
+  const key = () => crypto.randomUUID();
+  const moneyDoor = (sessionId, action, args) =>
+    `select public.money_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const plDoor = (sessionId, action, args) =>
+    `select public.pay_later_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const jobsDoor = (sessionId, action, args) =>
+    `select public.jobs_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const settlement = (cust, amount) =>
+    plDoor(manager, "record_settlement", {
+      customer_id: cust,
+      branch_id: "d1b00000-0000-4000-8000-000000000001",
+      payment_mode_id: cashMode,
+      amount,
+      request_key: key(),
+    });
+
+  /** A runs `aSql` and holds it open; B runs `bSql` meanwhile; A commits; B's error (or null). */
+  async function hold(aSql, bSql) {
+    const bPid = await b.send("select pg_backend_pid();");
+    await a.send("begin;");
+    await a.send("select set_config('role', 'service_role', true);");
+    await a.send(aSql);
+    let bErr = null;
+    await b.send("select set_config('role', 'service_role', false);");
+    const bDone = b.send(bSql).catch((e) => (bErr = e));
+    const blocked = await waitsOnLock(bPid);
+    await a.send("commit;");
+    await bDone;
+    await b.send("reset role;");
+    return { blocked, bErr };
+  }
+
+  // Race 6: two Pay Later finals of 800 for one customer with a limit of 1,000.
+  const pj1 = await jobId("PR-950001");
+  const pj2 = await jobId("PR-950002");
+  const final = (job) =>
+    moneyDoor(reception, "record_payment", {
+      job_id: job,
+      kind: "final",
+      amount: "800",
+      payment_mode_id: plMode,
+      request_key: key(),
+    });
+  const r6 = await hold(final(pj1), final(pj2));
+  check(r6.blocked, "a second Pay Later final for the same customer waits for the first");
+  check(
+    /pay_later_over_limit/.test(r6.bErr?.message ?? ""),
+    "and is then refused: 800 + 800 is over the limit of 1,000",
+    r6.bErr?.message ?? "the second final was accepted",
+  );
+  const bal6 = await balance(cust2);
+  check(bal6 === "800.00", "the customer owes 800, never 1,600", bal6);
+
+  // Race 7: a settlement of 500 and a write-off of 500 for a customer who owes 500.
+  const r7 = await hold(
+    settlement(cust3, "500"),
+    plDoor(owner, "write_off", {
+      customer_id: cust3,
+      amount: "500",
+      reason: "Race write-off",
+      request_key: key(),
+    }),
+  );
+  check(r7.blocked, "a write-off made while a settlement is being saved waits for it");
+  check(
+    /nothing_owed|more_than_owed/.test(r7.bErr?.message ?? ""),
+    "and is then refused, because nothing is owed any more",
+    r7.bErr?.message ?? "the write-off was accepted",
+  );
+  const bal7 = await balance(cust3);
+  check(bal7 === "0.00", "the customer owes 0, never -500", bal7);
+
+  // Race 8: the customer owes 700 (100 from the fixtures, 600 on an open job) and settles all of it
+  // while that open job is cancelled. The cancel then finds nothing owed and reverses nothing.
+  const pj4 = await jobId("PR-950004");
+  const bal8a = await balance(cust1);
+  check(bal8a === "700.00", "race 8 starts with the customer owing 700", bal8a);
+  const r8 = await hold(
+    settlement(cust1, "700"),
+    jobsDoor(manager, "cancel_job", {
+      job_id: pj4,
+      reason: "customer_cancelled",
+      reason_text: "Race cancel",
+    }),
+  );
+  check(r8.blocked, "a cancel made while a settlement is being saved waits for it");
+  check(!r8.bErr, "the cancel itself goes through", r8.bErr?.message ?? "");
+  const bal8 = await balance(cust1);
+  check(bal8 === "0.00", "the customer owes 0: the cancel reverses nothing already paid", bal8);
+  const rev8 = await one(
+    `select count(*) from public.wallet_entries e join public.wallets w on w.id = e.wallet_id
+     where w.customer_id = '${cust1}' and e.entry_kind = 'cancel_reversal';`,
+  );
+  check(rev8 === "0", "no reversal entry is written for money already settled", rev8);
+  const neg = await one("select count(*) from public.wallets where pay_later_balance_amount < 0;");
+  check(neg === "0", "no wallet is below zero", neg);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

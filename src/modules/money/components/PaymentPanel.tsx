@@ -8,6 +8,7 @@ import { formatDateTime } from "@/modules/customers/components/format";
 import {
   formatMoney,
   parseAmount,
+  payLaterCheck,
   type DriverLimitInfo,
   type JobPanel,
   type MoneyResult,
@@ -59,6 +60,8 @@ export interface PaymentPanelActions {
     reason: string | null;
     collectedByStaffId: string | null;
     collectedByDriverId: string | null;
+    /** A Pay Later final above the customer's limit: the manager's reason (Phase 2 section 7.2). */
+    payLaterOverrideReason?: string | null;
     requestKey: string;
   }) => Promise<Done>;
   overrideDriverLimit: (input: {
@@ -840,8 +843,12 @@ function PayDialog({
   action: PaymentPanelActions["recordPayment"];
 }) {
   const [key] = useState(newKey);
-  const cash = panel.modes.find((m) => m.base_key === "cash") ?? panel.modes[0];
+  // Pay Later is only ever a final payment (Phase 2 section 7.2), never an advance or a refund.
+  const modes = panel.modes.filter((m) => kind === "final" || m.base_key !== "pay_later");
+  const cash = modes.find((m) => m.base_key === "cash") ?? modes[0];
   const [modeId, setModeId] = useState(cash?.id ?? "");
+  const isPayLater = modes.find((m) => m.id === modeId)?.base_key === "pay_later";
+  const [overrideReason, setOverrideReason] = useState("");
   const [amount, setAmount] = useState(
     kind === "final" ? String(panel.totals.balance_due) : kind === "refund" ? String(overpaid) : "",
   );
@@ -868,6 +875,7 @@ function PayDialog({
   const [collector, setCollector] = useState("me");
   const { busy, errors, run } = useAction();
   const title = t(`money.pay.title.${kind}`);
+  const payLater = isPayLater ? payLaterCheck(panel.pay_later, amount) : null;
   return (
     <Dialog
       open
@@ -899,6 +907,7 @@ function PayDialog({
               reason: reason || null,
               collectedByStaffId: collector.startsWith("s:") ? collector.slice(2) : null,
               collectedByDriverId: collector.startsWith("d:") ? collector.slice(2) : null,
+              payLaterOverrideReason: payLater === "override" ? overrideReason || null : null,
               requestKey: key,
             }),
           ).then((r) => r !== null && onClose());
@@ -909,11 +918,25 @@ function PayDialog({
           <Select
             value={modeId}
             onChange={(e) => setModeId(e.target.value)}
-            options={panel.modes.map((m) => ({ value: m.id, label: m.name }))}
+            options={modes.map((m) => ({ value: m.id, label: m.name }))}
           />
         </Field>
         <AmountField value={amount} onChange={setAmount} />
         {kind === "final" ? <p className="money-muted">{t("money.pay.splitHint")}</p> : null}
+        {isPayLater ? <PayLaterInfo info={panel.pay_later} check={payLater} money={money} /> : null}
+        {payLater === "override" ? (
+          <Field
+            label={t("money.payLater.overrideReason")}
+            hint={t("money.payLater.overrideHint")}
+            required
+          >
+            <Input
+              value={overrideReason}
+              maxLength={300}
+              onChange={(e) => setOverrideReason(e.target.value)}
+            />
+          </Field>
+        ) : null}
         <Field label={kind === "refund" ? t("money.pay.paidBackBy") : t("money.pay.collectedBy")}>
           <Select
             value={collector}
@@ -953,8 +976,12 @@ function CorrectPaymentDialog({
   action: PaymentPanelActions["correctPayment"];
 }) {
   const [key] = useState(newKey);
+  // A correction up never goes into Pay Later: more on Pay Later is a new final payment.
+  const plusModes = modes.filter((m) => m.base_key !== "pay_later");
   const [direction, setDirection] = useState<"plus" | "minus">("minus");
-  const [modeId, setModeId] = useState(payment.mode_id);
+  const [modeId, setModeId] = useState(
+    plusModes.some((m) => m.id === payment.mode_id) ? payment.mode_id : (plusModes[0]?.id ?? ""),
+  );
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const { busy, errors, run } = useAction();
@@ -1000,7 +1027,7 @@ function CorrectPaymentDialog({
             <Select
               value={modeId}
               onChange={(e) => setModeId(e.target.value)}
-              options={modes.map((m) => ({ value: m.id, label: m.name }))}
+              options={plusModes.map((m) => ({ value: m.id, label: m.name }))}
             />
           </Field>
         ) : null}
@@ -1010,6 +1037,47 @@ function CorrectPaymentDialog({
         </Field>
       </form>
     </Dialog>
+  );
+}
+
+/** The customer's Pay Later account as a Pay Later final is taken: owed, limit, still available. */
+function PayLaterInfo({
+  info,
+  check,
+  money,
+}: {
+  info: JobPanel["pay_later"];
+  check: ReturnType<typeof payLaterCheck> | null;
+  money: (n: number) => string;
+}) {
+  if (!info)
+    return (
+      <p className="money-note money-note--bad" role="status">
+        {t("money.payLater.unavailable")}
+      </p>
+    );
+  return (
+    <div className="money-paylater" role="status">
+      <dl className="money-paylater__facts">
+        <div>
+          <dt>{t("money.payLater.owes")}</dt>
+          <dd className="money-mono money-strong">{money(info.balance)}</dd>
+        </div>
+        <div>
+          <dt>{t("money.payLater.limit")}</dt>
+          <dd className="money-mono money-strong">{money(info.limit)}</dd>
+        </div>
+        <div>
+          <dt>{t("money.payLater.available")}</dt>
+          <dd className="money-mono money-strong">{money(info.available)}</dd>
+        </div>
+      </dl>
+      {check === "override" ? (
+        <p className="money-note money-note--bad">{t("money.payLater.overManager")}</p>
+      ) : check === "over_limit" ? (
+        <p className="money-note money-note--bad">{t("money.payLater.overLimit")}</p>
+      ) : null}
+    </div>
   );
 }
 

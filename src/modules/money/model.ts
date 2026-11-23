@@ -30,12 +30,23 @@ export const ERROR_KEYS = [
   "mode_invalid",
   "more_than_due",
   "more_than_in_hand",
+  "more_than_owed",
   "more_than_paid",
+  "no_mobile",
   "not_allowed",
   "not_found",
   "not_signed_in",
   "nothing_due",
   "nothing_in_hand",
+  "nothing_owed",
+  "pay_later_already_paid",
+  "pay_later_entry_missing",
+  "pay_later_final_only",
+  "pay_later_no_customer",
+  "pay_later_off",
+  "pay_later_over_limit",
+  "pay_later_override_not_allowed",
+  "pay_later_switch",
   "pending_lead",
   "reason_required",
   "reference_invalid",
@@ -174,6 +185,27 @@ export interface JobPanel {
   };
   /** Only for the Owner and the branch's managers (else null). */
   driver_limit: DriverLimitInfo | null;
+  /** The customer's Pay Later account (Phase 2 section 7); absent when Pay Later is off or there is no customer. */
+  pay_later?: PanelPayLater | null;
+}
+
+export interface PanelPayLater {
+  balance: number;
+  limit: number;
+  available: number;
+  /** This person may take a Pay Later final above the limit, with a reason. */
+  may_override: boolean;
+}
+
+/** What a Pay Later final of `amount` needs: fine, an override reason, or it is refused. */
+export function payLaterCheck(
+  info: PanelPayLater | null | undefined,
+  amount: string,
+): "ok" | "override" | "over_limit" | "off" {
+  if (!info) return "off";
+  const n = Number(parseAmount(amount) ?? 0);
+  if (n <= Number(info.available)) return "ok";
+  return info.may_override ? "override" : "over_limit";
 }
 
 export interface DriverLimitInfo {
@@ -374,3 +406,95 @@ export function statementTotals(s: DeskStatement): {
 /** Difference between counted and expected cash (counted − expected), rounded to paise. */
 export const difference = (counted: number, expected: number): number =>
   Math.round((counted - expected) * 100) / 100;
+
+// ---------------------------------------------------------------------------- Pay Later (Phase 2 section 7)
+
+export type PayLaterEntryKind =
+  | "charge"
+  | "settlement"
+  | "correction_plus"
+  | "correction_minus"
+  | "cancel_reversal"
+  | "write_off"
+  | "transfer_in"
+  | "transfer_out";
+
+export interface PayLaterEntry {
+  id: string;
+  kind: PayLaterEntryKind;
+  amount: number;
+  signed_amount: number;
+  job_id: string | null;
+  job_number: string | null;
+  mode_name: string | null;
+  reason: string | null;
+  override_reason: string | null;
+  is_over_limit: boolean;
+  payment_id: string | null;
+  branch_name: string | null;
+  business_date: string;
+  created_at: string;
+  created_by_name: string | null;
+}
+
+export interface PayLaterCustomer {
+  customer_id: string;
+  is_on: boolean;
+  is_active_customer: boolean;
+  balance: number;
+  /** The customer's own limit; null means the company default applies. */
+  own_limit: number | null;
+  default_limit: number;
+  limit: number;
+  available: number;
+  oldest_unpaid_at: string | null;
+  last_reminder_at: string | null;
+  last_reminder_by: string | null;
+  entries: PayLaterEntry[];
+  branches: Array<{ id: string; name: string }>;
+  modes: Array<{ id: string; name: string; is_cash_like: boolean }>;
+  collectors: Array<{ staff_id: string; name: string; branch_id: string }>;
+  can: { set_limit: boolean; settle: boolean; write_off: boolean; remind: boolean };
+}
+
+export interface PayLaterListRow {
+  customer_id: string;
+  name: string | null;
+  mobile: string | null;
+  balance: number;
+  limit: number;
+  has_own_limit: boolean;
+  oldest_unpaid_at: string | null;
+  last_reminder_at: string | null;
+}
+
+export interface PayLaterList {
+  rows: PayLaterListRow[];
+  total_owed: number;
+  customers_owing: number;
+  is_on: boolean;
+}
+
+export interface PayLaterSettings {
+  is_on: boolean;
+  default_limit: number;
+  total_owed: number;
+}
+
+export interface PayLaterReminder {
+  /** The filled template, or null when the workspace has no Pay Later reminder template. */
+  text: string | null;
+  empty: string[];
+  number: string;
+  customer_name: string;
+  amount: string;
+  trade_name: string;
+  template_name: string | null;
+}
+
+/** Whole days since a moment (0 on the same day), by the server's clock. */
+export function daysSince(iso: string | null, nowMs: number): number | null {
+  if (!iso) return null;
+  const ms = nowMs - Date.parse(iso);
+  return Number.isFinite(ms) ? Math.max(0, Math.floor(ms / 86_400_000)) : null;
+}

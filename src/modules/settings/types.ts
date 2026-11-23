@@ -64,6 +64,7 @@ export const templateEvents = [
   "completed_rating",
   "verification_needed",
   "cancelled",
+  "pay_later_reminder",
   "custom",
 ] as const;
 export type TemplateEvent = (typeof templateEvents)[number];

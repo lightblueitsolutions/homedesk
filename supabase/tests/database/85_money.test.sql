@@ -200,8 +200,8 @@ select is((select amount from public.invoice_rows where invoice_number = 'INV-A2
 -- ======================================================================== payments
 select is(pg_temp.mtry(:a_reception, 'record_payment', pg_temp.pay('LS-000001', 'final', 'cash', '960')), 'more_than_due',
   'a final payment cannot be more than the balance due');
-select is(pg_temp.mtry(:a_reception, 'record_payment', pg_temp.pay('LS-000001', 'final', 'pay_later', '10')), 'mode_inactive',
-  'Pay Later is locked in Phase 1');
+select is(pg_temp.mtry(:a_reception, 'record_payment', pg_temp.pay('LS-000001', 'final', 'pay_later', '10')), 'pay_later_off',
+  'Pay Later is refused while the company has it switched off (Phase 2 step 5)');
 update public.payment_modes set is_active = false where tenant_id = :tenant_a and base_key = 'card';
 select is(pg_temp.mtry(:a_reception, 'record_payment', pg_temp.pay('LS-000001', 'final', 'card', '10')), 'mode_inactive',
   'a switched-off mode cannot take a payment');

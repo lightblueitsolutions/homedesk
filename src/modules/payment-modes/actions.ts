@@ -10,6 +10,7 @@ import {
   canDelete,
   canRename,
   canSwitchOn,
+  isPayLaterMode,
   isUuid,
   nameError,
   normaliseName,
@@ -25,6 +26,7 @@ export type ErrorKey =
   | "nameTooLong"
   | "nameTaken"
   | "locked"
+  | "payLaterSwitch"
   | "builtInFixed"
   | "usedCashLikeFixed"
   | "cannotDelete"
@@ -119,6 +121,7 @@ export function paymentModeActions({ store, hasPermission }: PaymentModeDeps) {
       if (!l.ok) return l.result;
       if (!l.mode || typeof l.args.isActive !== "boolean") return fail("invalid");
       if (l.args.isActive && !canSwitchOn(l.mode)) return fail("locked");
+      if (isPayLaterMode(l.mode)) return fail("payLaterSwitch");
       return run(() => store.update(l.mode!.id, { isActive: l.args.isActive as boolean }));
     },
 
