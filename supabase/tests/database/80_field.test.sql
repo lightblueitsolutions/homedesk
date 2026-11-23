@@ -305,6 +305,8 @@ select ok((select v::jsonb -> 'point' = 'null'::jsonb and v::jsonb -> 'destinati
   'no location and no other customer''s details on the waiting page');
 select alike(pg_temp.act(:a_field1, 'start', jsonb_build_object('job_id', (select v from t where k = 'job2'))),
   'ok %', 'the field person taps Deliver this order / Start job for the second order');
+-- One transaction has one clock; the second order is started a moment later in real life.
+update public.jobs set started_at = now() + interval '1 second' where id = (select v from t where k = 'job2')::uuid;
 select is(pg_temp.page((select v from t where k = 'link2')) ->> 'state', 'live', 'now the second customer sees the map');
 
 -- Never for an external driver.
@@ -359,11 +361,13 @@ update public.tenant_settings set is_completion_assigned_only = false where tena
 
 -- ---------------------------------------------------------------- the 30-day clean-up
 update public.location_points set recorded_at = now() - interval '31 days' where job_id = (select v from t where k = 'job1')::uuid;
-select is((select app.run_location_retention()), 2, 'the nightly run deletes location older than 30 days (latest point and history)');
+-- The history row was already deleted when consent was withdrawn above (review S3), so only the
+-- latest point is left to clean up.
+select is((select app.run_location_retention()), 1, 'the nightly run deletes location older than 30 days');
 select is((select count(*) from public.location_points where job_id = (select v from t where k = 'job1')::uuid), 0::bigint,
   'nothing of that job''s location is left');
 select is((select (new_values ->> 'rows')::int from public.activity_log where action = 'field.location.retention_deleted'
-           and tenant_id = :tenant_a order by created_at desc limit 1), 2, 'the run logs how many rows it deleted (no coordinates)');
+           and tenant_id = :tenant_a order by created_at desc limit 1), 1, 'the run logs how many rows it deleted (no coordinates)');
 select is((select app.run_location_retention()), 0, 'a second run finds nothing to do');
 select ok(exists (select 1 from cron.job where jobname = 'homedesk-location-retention'), 'the clean-up is scheduled nightly');
 
