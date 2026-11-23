@@ -284,6 +284,7 @@
     "mobile_pending": "Add the customer's mobile number.",
     "proof_needed": "Add the proof of delivery first.",
     "upload_needed": "Add the order photo or file first.",
+    "checklist_needed": "Take the photos on the checklist first.",
     "verification_required": "This job must pass Verification first.",
     "verification_not_approved": "Approve the verification first.",
     "cancel_pending": "A cancellation is waiting for approval.",

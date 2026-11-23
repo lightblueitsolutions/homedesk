@@ -13,6 +13,14 @@ import {
   removeOrderFile,
 } from "@/app/(staff)/jobs/order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
+import { loadJobChecklist } from "@/modules/field-extras/server/data";
+import {
+  abandonChecklistPhoto,
+  prepareChecklistPhoto,
+  removeChecklistPhoto,
+} from "@/modules/field-extras/server/actions";
+import { PhotoChecklistPanel } from "@/modules/field-extras/ui/PhotoChecklistPanel";
+import "@/modules/field-extras/ui/field-extras.css";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/money/components/money.css";
@@ -30,13 +38,14 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [job, settings, uploads, money, panel, timing] = await Promise.all([
+  const [job, settings, uploads, money, panel, timing, checklist] = await Promise.all([
     loadFieldJob(db, id),
     loadFieldSettings(db, me.tenantId),
     db.rpc("order_uploads", { p_job_id: id }),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobChecklist(db, me.tenantId, id),
   ]);
   if (!job) notFound();
   // Pay on delivery (DL-856): the person completing takes the money in the same save.
@@ -61,6 +70,18 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       prepareProof={prepareJobFile}
       abandonProof={abandonJobFile}
       collect={collect}
+      checklist={
+        <PhotoChecklistPanel
+          jobId={id}
+          variant="phone"
+          data={checklist}
+          actions={{
+            prepare: prepareChecklistPhoto,
+            abandon: abandonChecklistPhoto,
+            remove: removeChecklistPhoto,
+          }}
+        />
+      }
       uploads={
         <OrderUploadsPanel
           jobId={id}

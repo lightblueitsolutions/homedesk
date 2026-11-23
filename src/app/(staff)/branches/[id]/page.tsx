@@ -20,6 +20,9 @@ import { companyDay, HOLIDAY_DAYS_AHEAD } from "@/modules/branch-hours/model";
 import { loadBranchHours } from "@/modules/branch-hours/server/data";
 import { addHoliday, removeHoliday, saveWeek } from "@/modules/branch-hours/server/actions";
 import { BranchHoursPanel } from "@/modules/branch-hours/ui/BranchHoursPanel";
+import { loadPincodes } from "@/modules/field-extras/server/data";
+import { savePincodes } from "@/modules/field-extras/server/actions";
+import { PincodePanel } from "@/modules/field-extras/ui/PincodePanel";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +52,7 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
       : false;
   const today = companyDay(basics.timeZone);
   const hours = manages ? await loadBranchHours(await userClient(), id, today) : null;
+  const pincodes = manages ? await loadPincodes(await userClient(), id) : null;
   const bmRoles = new Set(roles.filter((r) => r.isBranchManager).map((r) => r.id));
   const live = staff.filter((s) => s.status !== "disabled");
   return (
@@ -86,6 +90,7 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
           removeHoliday={removeHoliday}
         />
       ) : null}
+      {pincodes ? <PincodePanel branchId={id} initial={pincodes} save={savePincodes} /> : null}
     </div>
   );
 }

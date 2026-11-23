@@ -48,6 +48,13 @@ import {
 import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
+import { loadJobChecklist } from "@/modules/field-extras/server/data";
+import {
+  abandonChecklistPhoto,
+  prepareChecklistPhoto,
+  removeChecklistPhoto,
+} from "@/modules/field-extras/server/actions";
+import { PhotoChecklistPanel } from "@/modules/field-extras/ui/PhotoChecklistPanel";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 
 export const metadata: Metadata = {
@@ -67,19 +74,31 @@ export default async function JobSheetPage({
   const { created, payment: paymentFlag } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages, earned, uploads, categories, driverPay, timing] =
-    await Promise.all([
-      loadSheet(db, id),
-      loadSettings(db, me.tenantId),
-      loadMoneySettings(db, me.tenantId),
-      db.rpc("money_job_panel", { p_job_id: id }),
-      loadPanel(db, id),
-      db.rpc("earnings_job", { p_job_id: id }),
-      db.rpc("order_uploads", { p_job_id: id }),
-      listCancelCategories(),
-      db.rpc("driver_pay_job", { p_job_id: id }),
-      db.rpc("money_job_payment", { p_job_id: id }),
-    ]);
+  const [
+    sheet,
+    settings,
+    money,
+    panel,
+    messages,
+    earned,
+    uploads,
+    categories,
+    driverPay,
+    timing,
+    checklist,
+  ] = await Promise.all([
+    loadSheet(db, id),
+    loadSettings(db, me.tenantId),
+    loadMoneySettings(db, me.tenantId),
+    db.rpc("money_job_panel", { p_job_id: id }),
+    loadPanel(db, id),
+    db.rpc("earnings_job", { p_job_id: id }),
+    db.rpc("order_uploads", { p_job_id: id }),
+    listCancelCategories(),
+    db.rpc("driver_pay_job", { p_job_id: id }),
+    db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobChecklist(db, me.tenantId, id),
+  ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
   const earnings = (earned.data as JobEarnings | null) ?? null;
@@ -115,6 +134,17 @@ export default async function JobSheetPage({
               abandon: abandonOrderUpload,
               remove: removeOrderFile,
               fileLink,
+            }}
+          />
+        }
+        checklist={
+          <PhotoChecklistPanel
+            jobId={id}
+            data={checklist}
+            actions={{
+              prepare: prepareChecklistPhoto,
+              abandon: abandonChecklistPhoto,
+              remove: removeChecklistPhoto,
             }}
           />
         }

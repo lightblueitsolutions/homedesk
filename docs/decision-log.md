@@ -1907,3 +1907,73 @@ Question: What mobile number format does an SMS go to?
 Decision: Digits only with the country code; a 10-digit Indian mobile gets 91 in front. Anything else is refused before credits are taken.
 Decided by: Builder
 Tier: B · Affects: SMS · Supersedes: none
+
+## DL-956 · 23 Nov 2026
+
+Question: What happens when an address is outside a branch's pin code list?
+Decision: The first-entry form warns and asks for a reason; the job can still be created and the reason is logged (jobs.service_area.outside). An empty list means no check. The lead and follow-up convert pages get the same check.
+Decided by: Builder
+Tier: C · Affects: service area · Supersedes: none
+
+## DL-957 · 23 Nov 2026
+
+Question: Who keeps the pin code list, and how big can it be?
+Decision: The Owner or the branch manager, at most 300 codes, typed or read from a CSV. Removals are logged.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-958 · 23 Nov 2026
+
+Question: Which stages can need checklist photos?
+Decision: Any visible stage of the same workspace except new, verification, on_hold and cancelled. Moving forward into or past that stage needs the photos; moving back, to on hold or to cancelled does not.
+Decided by: Builder
+Tier: C · Affects: compliance data · Supersedes: none
+
+## DL-959 · 23 Nov 2026
+
+Question: Limits for the checklist?
+Decision: At most 12 active items per workspace, 3 photos per item, jpeg, png, webp or heic, 5 MB each. Removing a photo needs a reason; removing the last needed photo of a finished job is refused.
+Decided by: Builder
+Tier: C · Affects: compliance data · Supersedes: none
+
+## DL-960 · 23 Nov 2026
+
+Question: How are route batches formed? (ASSUMED)
+Decision: Ready jobs join the first batch where every located job is within 3 km, with fewer than 8 jobs; jobs without coordinates match by pin code. It is only a suggestion; the dispatcher still assigns each job.
+Decided by: Builder · to confirm with Ibrahim
+Tier: B · Affects: dispatch · Supersedes: none
+
+## DL-961 · 23 Nov 2026
+
+Question: Where are checklist photos stored?
+Decision: In the attachments bucket under the job's folder with purpose checklist_photo, so the existing upload rules and limits apply and no storage function is redefined.
+Decided by: Builder
+Tier: C · Affects: storage · Supersedes: none
+
+## DL-962 · 23 Nov 2026
+
+Question: Where are staff pictures stored?
+Decision: In the staff_photos table (at most 100 KB, resized on the phone to a 320 px square JPEG). The image column is not readable by normal reads; it is served through link-checked routes.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-963 · 23 Nov 2026
+
+Question: When does the customer see the technician's picture?
+Decision: Only on the tracking page, and only when the company shows driver details. Otherwise no name and no picture.
+Decided by: Builder
+Tier: C · Affects: public page · Supersedes: none
+
+## DL-964 · 23 Nov 2026
+
+Question: Who can set a staff picture?
+Decision: The person themselves, the Owner, or a person with staff management over a non-elevated target.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-965 · 23 Nov 2026
+
+Question: Where do the new screens live?
+Decision: Settings has a Photo checklist page; the Work menu gets Route batches (needs the dispatch permission); the pin list sits on each branch page.
+Decided by: Builder
+Tier: B · Affects: menu · Supersedes: none

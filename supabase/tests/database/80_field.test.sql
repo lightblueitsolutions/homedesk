@@ -292,6 +292,34 @@ select is((select v::jsonb -> 'driver' ->> 'vehicle_number' from t where k = 'pa
 update public.tenant_settings set is_contact_sharing_on = false where tenant_id = :tenant_a;
 select is(pg_temp.page((select v from t where k = 'link1b')) -> 'driver', 'null'::jsonb, 'with contact sharing off, no driver details');
 update public.tenant_settings set is_contact_sharing_on = true where tenant_id = :tenant_a;
+
+-- Technician card (Phase 3 step 11, DL-963): the role and the picture of the person on the link.
+create function pg_temp.photo(p_token text) returns jsonb
+language plpgsql as $$
+declare v jsonb;
+begin
+  perform set_config('role', 'service_role', true);
+  v := public.tracking_staff_photo(p_token);
+  perform set_config('role', 'none', true);
+  return v;
+end;
+$$;
+select is((select v::jsonb -> 'driver' ->> 'role' from t where k = 'page1'),
+          (select r.name from public.staff_profiles sp join public.roles r on r.id = sp.role_id where sp.id = :a_field2),
+          'the card shows the driver''s role');
+select is((select v::jsonb -> 'driver' ->> 'has_photo' from t where k = 'page1'), 'false', 'no picture yet');
+select is(pg_temp.photo((select v from t where k = 'link1b')), null, 'no picture to fetch');
+insert into public.staff_photos (tenant_id, staff_id, mime_type, image)
+values (:tenant_a, :a_field2, 'image/jpeg', '\xffd8ff'::bytea || decode(repeat('00', 200), 'hex'));
+select is(pg_temp.page((select v from t where k = 'link1b')) -> 'driver' ->> 'has_photo', 'true', 'the page says a picture exists');
+select is(pg_temp.photo((select v from t where k = 'link1b')) ->> 'mime_type', 'image/jpeg', 'the live link fetches the picture');
+select is(pg_temp.photo((select v from t where k = 'link1')), null, 'an older, replaced link cannot');
+select is(pg_temp.photo('A' || repeat('b', 30)), null, 'a made-up code cannot');
+select is(pg_temp.photo(null), null, 'nor no code');
+update public.tenant_settings set is_contact_sharing_on = false where tenant_id = :tenant_a;
+select is(pg_temp.photo((select v from t where k = 'link1b')), null, 'with driver details off the picture is not given');
+select is(pg_temp.page((select v from t where k = 'link1b')) -> 'driver', 'null'::jsonb, 'and the card is not on the page');
+update public.tenant_settings set is_contact_sharing_on = true where tenant_id = :tenant_a;
 select ok((select loads from public.map_usage where tenant_id = :tenant_a and used_on = app.tenant_today(:tenant_a) and kind = 'tracking_page') >= 1,
   'map loads of the tracking page are counted for the company');
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, Input, PageHeader, Select, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
@@ -32,6 +32,8 @@ import {
 import { closedReason, type BranchCalendar } from "@/modules/branch-hours/model";
 import { ClosedDayNote } from "@/modules/branch-hours/ui/BranchHoursPanel";
 import { DuplicateWarning } from "./DuplicateWarning";
+import { OutsideAreaWarning } from "@/modules/field-extras/ui/OutsideAreaWarning";
+import type { FieldExtrasResult, PinState } from "@/modules/field-extras/model";
 import { ErrorList } from "./ErrorList";
 import { PaymentChoice } from "@/modules/money/components/CollectDialog";
 
@@ -99,6 +101,18 @@ export function FirstEntryForm(props: {
   setPaymentChoices?: (input: { jobIds: string[]; isAdvance: boolean }) => Promise<{ ok: boolean }>;
   /** Closed weekdays and holidays per branch: a closed requested day warns, never blocks. */
   calendars?: BranchCalendar[];
+  /** Is the address inside the branch's served pin codes? "outside" asks for a reason (Phase 3 section 12). */
+  checkArea?: (input: {
+    branchId: string;
+    addressId: string | null;
+    pinCode: string;
+  }) => Promise<{ state: PinState; pin: string | null }>;
+  /** Keeps that reason in the new orders' history. */
+  logOutsideArea?: (input: {
+    jobIds: string[];
+    pinCode: string;
+    reason: string;
+  }) => Promise<FieldExtrasResult<{ logged: number }>>;
 }) {
   return (
     <CustomersProvider viewer={props.viewer}>
@@ -119,6 +133,8 @@ function EntryForm({
   listPeople,
   setPaymentChoices,
   calendars,
+  checkArea,
+  logOutsideArea,
 }: Parameters<typeof FirstEntryForm>[0]) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
@@ -146,6 +162,9 @@ function EntryForm({
   const [busy, setBusy] = useState(false);
   const [tripWarning, setTripWarning] = useState(false);
   const [duplicates, setDuplicates] = useState<DuplicateJob[] | null>(null);
+  // Outside the branch's served pin codes: the pin code, and the reason given to go on (DL-957).
+  const [outside, setOutside] = useState<string | null>(null);
+  const areaReason = useRef<{ pin: string; reason: string } | null>(null);
   const [showProblems, setShowProblems] = useState(false);
   /** How the customer pays: null follows the workspace default (DL-850). */
   const [advance, setAdvance] = useState<boolean | null>(null);
@@ -254,6 +273,14 @@ function EntryForm({
       return;
     }
     setDuplicates(null);
+    if (areaReason.current && logOutsideArea && r.data.jobs.length) {
+      // The reason is kept in each new order's history; a failure here never undoes the orders.
+      await logOutsideArea({
+        jobIds: r.data.jobs.map((j) => j.id),
+        pinCode: areaReason.current.pin,
+        reason: areaReason.current.reason,
+      }).catch(() => null);
+    }
     // A changed choice is saved on the orders; the database skips any order already paid that
     // way, so a workspace default is never copied needlessly (DL-852).
     // It is one save for all the orders; if it is refused, the job sheet says so (review S1).
@@ -287,7 +314,26 @@ function EntryForm({
     )
       return;
     if (chosen.length > 1) setTripWarning(true);
-    else void send();
+    else void gate();
+  };
+
+  // Before saving: outside the served area asks for a reason (a warning, never a block).
+  const gate = async () => {
+    if (checkArea && !areaReason.current) {
+      setBusy(true);
+      const area = await checkArea({
+        branchId,
+        addressId: usingNewAddress ? null : addressId || null,
+        pinCode: usingNewAddress ? address.pin_code : "",
+      }).catch(() => null);
+      setBusy(false);
+      if (area?.state === "outside" && area.pin) {
+        setTripWarning(false);
+        setOutside(area.pin);
+        return;
+      }
+    }
+    void send();
   };
 
   return (
@@ -603,7 +649,19 @@ function EntryForm({
         <TripWarning
           count={chosen.length}
           onBack={() => setTripWarning(false)}
-          onContinue={() => void send()}
+          onContinue={() => void gate()}
+        />
+      ) : null}
+      {outside ? (
+        <OutsideAreaWarning
+          pin={outside}
+          busy={busy}
+          onBack={() => setOutside(null)}
+          onContinue={(reason) => {
+            areaReason.current = { pin: outside, reason };
+            setOutside(null);
+            void send();
+          }}
         />
       ) : null}
     </div>
