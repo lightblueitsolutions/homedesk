@@ -77,6 +77,7 @@ export interface TodayBoard {
   pending: {
     count: number;
     oldest_at: string | null;
+    newest_at: string | null;
     workspaces: Array<WorkspaceCount & { oldest_at: string }>;
   } | null;
   out_now: OutNowJob[] | null;
@@ -93,7 +94,7 @@ export interface TodayBoard {
     drivers_pending: number;
   } | null;
   verification: { count: number; workspaces: WorkspaceCount[] } | null;
-  ratings: null;
+  ratings: { count: number; average: number | null; low: number } | null;
 }
 
 export interface SheetJob {
@@ -109,6 +110,8 @@ export interface SheetJob {
   requested_on: string;
   requested_window: string | null;
   is_deferred: boolean;
+  /** The day the job was due: its requested day, or its call-back day when deferred. */
+  due_on: string;
   is_carried_over: boolean;
 }
 
@@ -119,6 +122,8 @@ export interface DailySheet {
   time_zone: string;
   generated_at: string;
   jobs: SheetJob[];
+  /** True when the day had more than 2,000 jobs and the oldest 2,000 are shown. */
+  truncated: boolean;
 }
 
 /** A phone point older than this shows as "last seen" (same rule as the field module, DL-081). */
@@ -131,7 +136,22 @@ export function isLastSeen(recordedAt: string, nowMs: number): boolean {
 /** True when any tile at all may show for this person. */
 export function hasAnyTile(board: TodayBoard): boolean {
   const c = board.can;
-  return c.stages || c.pending || c.out_now || c.sales || c.cash || c.verification;
+  return c.stages || c.pending || c.out_now || c.sales || c.cash || c.verification || c.ratings;
+}
+
+/**
+ * How many leads to announce after a refresh: a newer lead than the newest one seen means at least
+ * one new lead, even when another was confirmed in the same refresh and the total did not grow.
+ */
+export function newLeadsSince(
+  before: { count: number; newestAt: string | null },
+  after: { count: number; newestAt: string | null },
+): number {
+  const newer =
+    after.newestAt !== null &&
+    (before.newestAt === null || Date.parse(after.newestAt) > Date.parse(before.newestAt));
+  if (!newer) return 0;
+  return Math.max(1, after.count - before.count);
 }
 
 /** Where a workspace tile links: the workspace home of that workspace. */

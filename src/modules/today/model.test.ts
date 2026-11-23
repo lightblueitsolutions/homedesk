@@ -5,6 +5,7 @@ import {
   hasAnyTile,
   isLastSeen,
   isUuid,
+  newLeadsSince,
   parseDay,
   sheetFileName,
   sheetHref,
@@ -93,5 +94,16 @@ describe("today model", () => {
       [11, 75],
       [12, 76.5],
     ]);
+  });
+
+  it("announces a newer lead even when the total did not grow", () => {
+    const before = { count: 2, newestAt: "2026-11-23T10:00:00Z" };
+    expect(newLeadsSince(before, { count: 2, newestAt: "2026-11-23T10:00:00Z" })).toBe(0);
+    expect(newLeadsSince(before, { count: 2, newestAt: "2026-11-23T10:01:00Z" })).toBe(1);
+    expect(newLeadsSince(before, { count: 4, newestAt: "2026-11-23T10:01:00Z" })).toBe(2);
+    expect(newLeadsSince(before, { count: 1, newestAt: "2026-11-23T09:00:00Z" })).toBe(0);
+    expect(
+      newLeadsSince({ count: 0, newestAt: null }, { count: 1, newestAt: "2026-11-23T09:00:00Z" }),
+    ).toBe(1);
   });
 });

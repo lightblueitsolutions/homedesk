@@ -15,6 +15,7 @@ import {
   STAGE_COUNT_KEYS,
   hasAnyTile,
   isLastSeen,
+  newLeadsSince,
   sheetHref,
   workspaceHref,
   type CountKey,
@@ -45,17 +46,23 @@ export function TodayBoard({
   const [board, setBoard] = useState(initialBoard);
   const [busy, setBusy] = useState(false);
   const [newLeads, setNewLeads] = useState(0);
-  const lastPending = useRef(initialBoard.pending?.count ?? 0);
+  const lastPending = useRef({
+    count: initialBoard.pending?.count ?? 0,
+    newestAt: initialBoard.pending?.newest_at ?? null,
+  });
 
   const reload = useCallback(async () => {
     setBusy(true);
     const next = await refresh({ branchId }).catch(() => null);
     setBusy(false);
     if (!next) return;
-    const count = next.pending?.count ?? 0;
-    const added = count - lastPending.current;
+    const seen = {
+      count: next.pending?.count ?? 0,
+      newestAt: next.pending?.newest_at ?? null,
+    };
+    const added = newLeadsSince(lastPending.current, seen);
     if (added > 0) setNewLeads((n) => n + added);
-    lastPending.current = count;
+    lastPending.current = seen;
     setBoard(next);
   }, [refresh, branchId]);
 
@@ -151,6 +158,7 @@ export function TodayBoard({
           ) : null}
           {board.sales ? <SalesTile sales={board.sales} currency={board.currency} /> : null}
           {board.cash ? <CashTile cash={board.cash} currency={board.currency} /> : null}
+          {board.ratings ? <RatingsTile ratings={board.ratings} /> : null}
           {board.verification ? (
             <VerificationTile verification={board.verification} branchId={branchId} />
           ) : null}
@@ -178,11 +186,9 @@ function PendingTile({
           <Icon name="alert" size={20} />
           <span>{t("today.pending.title")}</span>
         </h2>
-        <span
-          className="today-pending__count"
-          aria-label={t("today.pending.count", { count: pending.count })}
-        >
-          {pending.count}
+        <span className="today-pending__count">
+          <span aria-hidden="true">{pending.count}</span>
+          <span className="today-sr">{t("today.pending.count", { count: pending.count })}</span>
         </span>
         {pending.oldest_at ? (
           <LiveTimer
@@ -279,14 +285,14 @@ function OutNowTile({
     [jobs, serverTime],
   );
   return (
-    <section className="today-tile today-tile--wide" aria-labelledby="today-out-title">
+    <section className="today-tile today-tile--wide" aria-label={t("today.outNow.title")}>
       <Card title={t("today.outNow.title")} subtitle={t("today.outNow.subtitle")}>
         {jobs.length === 0 ? (
           <p className="today-muted">{t("today.outNow.none")}</p>
         ) : (
           <div className="today-out">
             {pins.length ? <OutNowMap pins={pins} /> : null}
-            <ul className="today-out__list" id="today-out-title">
+            <ul className="today-out__list">
               {jobs.map((j) => {
                 const stale = j.point ? isLastSeen(j.point.recorded_at, now) : true;
                 return (
@@ -454,6 +460,42 @@ function VerificationTile({
             </ul>
           )}
         </div>
+      </Card>
+    </section>
+  );
+}
+
+function RatingsTile({ ratings }: { ratings: NonNullable<Board["ratings"]> }) {
+  return (
+    <section className="today-tile">
+      <Card
+        title={t("today.ratings.title")}
+        subtitle={t("today.ratings.subtitle")}
+        actions={
+          <Link className="today-text-link" href="/ratings">
+            {t("today.ratings.open")}
+          </Link>
+        }
+      >
+        {ratings.count === 0 ? (
+          <p className="today-muted">{t("today.ratings.none")}</p>
+        ) : (
+          <div className="today-stack">
+            <div>
+              <p className="today-muted">{t("today.ratings.average")}</p>
+              <p className="today-big">
+                {ratings.average === null ? "" : Number(ratings.average).toFixed(1)}{" "}
+                <span className="today-muted today-unit">{t("today.ratings.outOf")}</span>
+              </p>
+            </div>
+            <p className="today-muted">{t("today.ratings.count", { count: ratings.count })}</p>
+            {ratings.low > 0 ? (
+              <Badge tone="danger" glyph={<Icon name="alert" size={12} />}>
+                {t("today.ratings.low", { count: ratings.low })}
+              </Badge>
+            ) : null}
+          </div>
+        )}
       </Card>
     </section>
   );

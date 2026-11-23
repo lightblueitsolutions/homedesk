@@ -40,8 +40,9 @@ export function DailySheetScreen({
     const before = document.title;
     // Browsers suggest the page title as the PDF's file name.
     document.title = sheetFileName(sheet.branch.name, day);
+    // Some browsers do not wait for the print window; put the title back only once it closes.
+    window.addEventListener("afterprint", () => (document.title = before), { once: true });
     window.print();
-    document.title = before;
   };
 
   return (
@@ -114,6 +115,11 @@ export function DailySheetScreen({
             </span>
           </p>
         </header>
+        {sheet.truncated ? (
+          <p className="today-sheet__cut" role="status">
+            {t("today.sheet.truncated")}
+          </p>
+        ) : null}
         {sheet.jobs.length === 0 ? (
           <p className="today-muted">{t("today.sheet.none")}</p>
         ) : (
@@ -162,7 +168,7 @@ function SheetRow({
         </Link>
         {job.is_carried_over ? (
           <span className="today-tag">
-            {t("today.sheet.carriedOver", { date: formatDay(job.requested_on, timeZone) })}
+            {t("today.sheet.carriedOver", { date: formatDay(job.due_on, timeZone) })}
           </span>
         ) : null}
         {job.is_deferred ? <span className="today-tag">{t("today.sheet.deferred")}</span> : null}

@@ -67,7 +67,8 @@ language sql as $$ select string_agg(x ->> 'job_number', ',' order by n)
 create temp table before_boards as
 select 'owner' as who, pg_temp.board(:a_owner) as b
 union all select 'reception', pg_temp.board(:a_reception)
-union all select 'cashier', pg_temp.board(:a_cashier);
+union all select 'cashier', pg_temp.board(:a_cashier)
+union all select 'owner_b', pg_temp.board(:b_owner);
 create function pg_temp.added(p_board jsonb, p_who text, p_key text) returns integer
 language sql as $$ select pg_temp.count_of(p_board, p_key) - pg_temp.count_of((select b from before_boards where who = p_who), p_key) $$;
 
@@ -149,6 +150,29 @@ values (:tenant_b, :b_branch, pg_temp.job('TD-910002'), pg_temp.job('TD-910002')
 insert into public.location_points (tenant_id, job_id, branch_id, staff_id, is_latest, latitude, longitude, recorded_at)
 values (:tenant_b, pg_temp.job('TD-910001'), :b_branch, :b_field, true, 12.9, 77.6, now());
 
+-- A deferred job whose call-back day was yesterday and is still open: carried over from its
+-- call-back day, not from the day it was first asked for (review S1).
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, address_id, order_source,
+                         requested_on, needs_text, stage_id, is_deferred, defer_reason, call_back_on,
+                         first_entry_by, created_by, created_at)
+values (:tenant_a, :a_branch_parent, :ws_pd, 'PD-910008', :a_customer, :a_address, 'phone', :today - 5,
+        'Called back yesterday', pg_temp.stage(:ws_pd, 'new'), true, 'will_call_back', :today - 1,
+        :a_reception, :a_reception, now() - interval '5 days');
+
+-- Ratings (messaging module): one today on the completed delivery (product 4, driver 2), one in
+-- the other company, and one from three days ago that does not count.
+insert into public.rating_links (id, tenant_id, job_id, branch_id, token_hash, expires_at) values
+  ('d1fb0000-0000-4000-8000-000000000001', :tenant_a, pg_temp.job('PD-910003'), :a_branch_parent,
+   extensions.digest('today-test-a', 'sha256'), now() + interval '7 days'),
+  ('d1fb0000-0000-4000-8000-000000000002', :tenant_a, pg_temp.job('PD-910004'), :a_branch_parent,
+   extensions.digest('today-test-a-old', 'sha256'), now() + interval '7 days'),
+  ('e2fb0000-0000-4000-8000-000000000001', :tenant_b, pg_temp.job('TD-910002'), :b_branch,
+   extensions.digest('today-test-b', 'sha256'), now() + interval '7 days');
+insert into public.ratings (tenant_id, job_id, branch_id, rating_link_id, workspace_type, product_stars, driver_stars, created_at) values
+  (:tenant_a, pg_temp.job('PD-910003'), :a_branch_parent, 'd1fb0000-0000-4000-8000-000000000001', 'product_delivery', 4, 2, now()),
+  (:tenant_a, pg_temp.job('PD-910004'), :a_branch_parent, 'd1fb0000-0000-4000-8000-000000000002', 'product_delivery', 5, 5, now() - interval '3 days'),
+  (:tenant_b, pg_temp.job('TD-910002'), :b_branch, 'e2fb0000-0000-4000-8000-000000000001', 'product_delivery', 1, 1, now());
+
 create temp table boards as
 select 'owner' as who, pg_temp.board(:a_owner) as b
 union all select 'manager', pg_temp.board(:a_manager)
@@ -185,7 +209,7 @@ select results_eq(
             ('reception', true, true, false, false, false, false),
             ('verifier', true, true, false, false, false, true) $$,
   'each role sees exactly the tiles of Phase 1 section 12 (DL-150)');
-select is((select count(*)::integer from boards b, lateral (values ('stages'), ('pending'), ('out_now'), ('sales'), ('cash'), ('verification')) k(key)
+select is((select count(*)::integer from boards b, lateral (values ('stages'), ('pending'), ('out_now'), ('sales'), ('cash'), ('verification'), ('ratings')) k(key)
            where (b.b -> 'can' ->> k.key)::boolean is false and b.b -> k.key <> 'null'::jsonb), 0,
   'a tile the person may not see carries no data at all, not just a hidden flag');
 select is(pg_temp.b('field') -> 'branches', '[]'::jsonb,
@@ -193,7 +217,7 @@ select is(pg_temp.b('field') -> 'branches', '[]'::jsonb,
 
 -- ======================================================================== jobs today by stage
 select is(pg_temp.added(pg_temp.b('owner'), 'owner', 'new'), 1, 'New counts the confirmed new jobs (the deferred one apart)');
-select is(pg_temp.added(pg_temp.b('owner'), 'owner', 'deferred'), 1, 'a deferred job is counted as Deferred');
+select is(pg_temp.added(pg_temp.b('owner'), 'owner', 'deferred'), 2, 'deferred jobs are counted as Deferred (one per branch here)');
 select is(pg_temp.added(pg_temp.b('owner'), 'owner', 'verification'), 1, 'Verification is counted');
 select is(pg_temp.added(pg_temp.b('owner'), 'owner', 'in_progress'), 1, 'In progress is counted');
 select is(pg_temp.count_of(pg_temp.b('owner'), 'pending_leads'),
@@ -205,8 +229,8 @@ select is(pg_temp.added(pg_temp.b('owner'), 'owner', 'cancelled_today'), 1, 'can
 select is(jsonb_array_length(pg_temp.b('owner') -> 'stages' -> 'branches'), 2, 'the Owner sees a row per branch');
 select is(jsonb_array_length(pg_temp.b('reception') -> 'stages' -> 'branches'), 1,
   'the receptionist sees only the branch they work in');
-select is(pg_temp.added(pg_temp.b('reception'), 'reception', 'deferred'), 0,
-  'and the other branch''s deferred job is not in their totals');
+select is(pg_temp.added(pg_temp.b('reception'), 'reception', 'deferred'), 1,
+  'only their own branch''s deferred job, not the other branch''s');
 select is(jsonb_array_length(pg_temp.b('manager') -> 'stages' -> 'branches'), 2,
   'the branch manager sees the branch they manage and its child branch');
 
@@ -257,7 +281,40 @@ select is(pg_temp.b('verifier') -> 'verification' -> 'workspaces' -> 0 ->> 'work
   'with a link per workspace');
 
 -- ======================================================================== ratings (DL-152)
-select is(pg_temp.b('owner') -> 'ratings', 'null'::jsonb, 'ratings today waits for the messaging module (DL-152)');
+create function pg_temp.rated(p_who text, p_key text) returns numeric
+language sql as $$ select (pg_temp.b(p_who) -> 'ratings' ->> p_key)::numeric
+                          - coalesce(((select b from before_boards where who = p_who) -> 'ratings' ->> p_key)::numeric, 0) $$;
+select is(pg_temp.rated('owner', 'count'), 1::numeric, 'ratings today counts only today''s ratings (the one from 3 days ago is left out)');
+select is((pg_temp.b('owner') -> 'ratings' ->> 'average')::numeric,
+          (select round(avg((coalesce(product_stars, 0) + coalesce(driver_stars, 0) + coalesce(service_stars, 0))::numeric
+                            / ((product_stars is not null)::int + (driver_stars is not null)::int + (service_stars is not null)::int)), 1)
+           from public.ratings where tenant_id = :tenant_a and branch_id in (:a_branch_parent, :a_branch_child)
+             and created_at >= (app.tenant_today(:tenant_a)::timestamp at time zone 'Asia/Kolkata')),
+  'with the average stars of today''s ratings (each rating at the average of its rows)');
+select is(pg_temp.rated('owner', 'low'), 1::numeric, 'and how many had a 1 or 2 star row');
+select is((pg_temp.b('manager') -> 'can' ->> 'ratings')::boolean, true, 'the branch manager may view ratings (by role)');
+select is((pg_temp.b('reception') -> 'can' ->> 'ratings')::boolean, false, 'the receptionist may not');
+select is(pg_temp.b('reception') -> 'ratings', 'null'::jsonb, 'and gets no rating figures');
+select is(pg_temp.rated('owner_b', 'count'), 1::numeric, 'company B''s new rating counts only for company B');
+select is((pg_temp.b('owner_b') -> 'ratings' ->> 'count')::integer,
+          (select count(*)::integer from public.ratings where tenant_id = :tenant_b
+             and created_at >= (app.tenant_today(:tenant_b)::timestamp at time zone 'Asia/Kolkata')),
+  'and company B sees exactly its own ratings of today');
+update public.tenant_settings set rating_visibility = 'by_named_users' where tenant_id = :tenant_a;
+select is(pg_temp.board(:a_manager) -> 'ratings', 'null'::jsonb,
+  'under "Named people" a manager who is not named gets no rating figures');
+update public.tenant_settings set rating_visibility = 'by_role' where tenant_id = :tenant_a;
+
+-- ======================================================================== pending lead alert (review S4)
+select is((pg_temp.b('owner') -> 'pending' ->> 'newest_at')::timestamptz,
+          (select max(created_at) from public.jobs where tenant_id = :tenant_a and is_pending_lead and cancelled_at is null),
+  'the pending tile gives when the newest lead came in, so a new lead is noticed even if another was confirmed');
+
+-- ======================================================================== workspace home names (review follow-up)
+select ok((select bool_and(x ->> 'assigned_name' = 'Demo Field One')
+           from jsonb_array_elements(pg_temp.read_as(:a_reception, format('select public.workspace_board(%L, null)', :ws_pd)) -> 'jobs') x
+           where x ->> 'job_number' = 'PD-910002'),
+  'the receptionist sees who a job is assigned to on the workspace home');
 
 -- ======================================================================== the two companies stay apart
 select ok(position('TD-91' in pg_temp.b('owner')::text) = 0, 'company A''s board never shows company B''s jobs');
@@ -274,11 +331,15 @@ select is((pg_temp.board(:a_owner, :a_branch_child) -> 'sales' ->> 'total')::num
 -- ======================================================================== the daily job sheet
 create temp table sheet_r as select pg_temp.sheet(:a_reception, :a_branch_parent) as s;
 grant select on sheet_r to authenticated;
-select is(pg_temp.numbers((select s from sheet_r)), 'PD-910007,PD-900002,PD-910001,PD-910002,PD-910003',
+select is(pg_temp.numbers((select s from sheet_r)), 'PD-910007,PD-910008,PD-900002,PD-910001,PD-910002,PD-910003',
   'today''s sheet lists the open jobs left from earlier days first, then the branch''s jobs for today; no pending leads, no cancelled');
-select ok((select bool_and((x ->> 'is_carried_over')::boolean = (x ->> 'job_number' = 'PD-910007'))
-           from jsonb_array_elements((select s from sheet_r) -> 'jobs') x),
-  'the job left from yesterday is marked as carried over');
+select ok((select bool_and((x ->> 'is_carried_over')::boolean = (x ->> 'job_number' in ('PD-910007', 'PD-910008')))
+           from jsonb_array_elements((select s from sheet_r) -> 'jobs') x where x ->> 'job_number' ~ '-9[0-9]{5}$'),
+  'the jobs left from earlier days are marked as carried over');
+select is((select x ->> 'due_on' from jsonb_array_elements((select s from sheet_r) -> 'jobs') x where x ->> 'job_number' = 'PD-910008'),
+          (:today - 1)::text,
+  'a deferred job is carried over from its call-back day, not the day first asked for (review S1)');
+select is((select s from sheet_r) -> 'truncated', 'false'::jsonb, 'the sheet says when it was cut (here it was not)');
 select is((select x from jsonb_array_elements((select s from sheet_r) -> 'jobs') x where x ->> 'job_number' = 'PD-910002') ->> 'staff',
           'Demo Field One, Demo Driver Two',
   'each line shows who is on the job');

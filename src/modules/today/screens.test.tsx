@@ -57,6 +57,7 @@ const full: Board = {
   pending: {
     count: 2,
     oldest_at: "2026-11-23T10:40:00Z",
+    newest_at: "2026-11-23T10:43:00Z",
     workspaces: [
       {
         workspace_id: id(70),
@@ -124,7 +125,7 @@ const full: Board = {
     count: 1,
     workspaces: [{ workspace_id: id(70), name: "Pharmacy delivery", count: 1 }],
   },
-  ratings: null,
+  ratings: { count: 4, average: 4.3, low: 1 },
 };
 
 const none = {
@@ -145,6 +146,7 @@ const none = {
   sales: null,
   cash: null,
   verification: null,
+  ratings: null,
 };
 
 const show = (b: Board, refresh = vi.fn(async () => b)) =>
@@ -235,8 +237,40 @@ describe("Today board", () => {
     expect(screen.queryByText(/Cash in hand/)).toBeNull();
   });
 
+  it("shows today's ratings to people allowed to see them", () => {
+    show(full);
+    expect(screen.getByText("Ratings today")).toBeTruthy();
+    expect(screen.getByText("4.3")).toBeTruthy();
+    expect(screen.getByText("4 ratings")).toBeTruthy();
+    expect(screen.getByText("1 with 1 or 2 stars")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All ratings" }).getAttribute("href")).toBe("/ratings");
+  });
+
+  it("gives the Out now region its title as its name", () => {
+    show(full);
+    expect(screen.getByRole("region", { name: "Out now" })).toBeTruthy();
+  });
+
+  it("warns about a new lead even when another was confirmed in the same refresh", async () => {
+    const next = {
+      ...full,
+      pending: { ...full.pending!, count: 2, newest_at: "2026-11-23T10:44:50Z" },
+    };
+    show(
+      full,
+      vi.fn(async () => next),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Refresh board" }));
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(/1/);
+  });
+
   it("refreshes on the button and warns when a new lead arrives", async () => {
-    const next = { ...full, pending: { ...full.pending!, count: 3 } };
+    const next = {
+      ...full,
+      pending: { ...full.pending!, count: 3, newest_at: "2026-11-23T10:44:50Z" },
+    };
     const refresh = vi.fn(async () => next);
     show(full, refresh);
     await act(async () => {
@@ -264,9 +298,10 @@ const sheet: DailySheet = {
       staff: "Ravi, Meera",
       stage_name: "New",
       stage_tag: "new",
-      requested_on: "2026-11-22",
+      requested_on: "2026-11-15",
       requested_window: "Evening",
-      is_deferred: false,
+      is_deferred: true,
+      due_on: "2026-11-22",
       is_carried_over: true,
     },
     {
@@ -282,12 +317,25 @@ const sheet: DailySheet = {
       requested_on: "2026-11-23",
       requested_window: null,
       is_deferred: false,
+      due_on: "2026-11-23",
       is_carried_over: false,
     },
   ],
+  truncated: false,
 };
 
 describe("Daily job sheet", () => {
+  it("says when the day had more jobs than the sheet shows", () => {
+    render(
+      <DailySheetScreen
+        sheet={{ ...sheet, truncated: true }}
+        branches={[sheet.branch]}
+        customerLabel="Patient"
+      />,
+    );
+    expect(screen.getByText(/more than 2,000 jobs/)).toBeTruthy();
+  });
+
   it("lists job number, customer, address, workspace, staff and stage for every job", () => {
     render(<DailySheetScreen sheet={sheet} branches={[sheet.branch]} customerLabel="Patient" />);
     expect(screen.getByRole("columnheader", { name: "Patient" })).toBeTruthy();
@@ -300,6 +348,7 @@ describe("Daily job sheet", () => {
       "New",
     ])
       expect(within(row).getByText(text)).toBeTruthy();
+    // A deferred job is carried over from its call-back day, not the day first asked for.
     expect(within(row).getByText(/From 22 Nov 2026/)).toBeTruthy();
     const other = screen.getByRole("link", { name: "LS-000008" }).closest("tr")!;
     expect(within(other).getByText("Number pending")).toBeTruthy();
@@ -308,12 +357,16 @@ describe("Daily job sheet", () => {
   });
 
   it("downloads as a PDF through the print window, named after the branch and day", () => {
+    let titleWhilePrinting = "";
     const print = vi.spyOn(window, "print").mockImplementation(() => {
-      expect(document.title).toBe("job-sheet-Main-clinic-2026-11-23");
+      titleWhilePrinting = document.title;
     });
     render(<DailySheetScreen sheet={sheet} branches={[sheet.branch]} customerLabel="Patient" />);
     fireEvent.click(screen.getByRole("button", { name: /Download PDF/ }));
     expect(print).toHaveBeenCalledOnce();
+    expect(titleWhilePrinting).toBe("job-sheet-Main-clinic-2026-11-23");
+    window.dispatchEvent(new Event("afterprint"));
+    expect(document.title).not.toBe("job-sheet-Main-clinic-2026-11-23");
   });
 
   it("moves a day back and forth", () => {

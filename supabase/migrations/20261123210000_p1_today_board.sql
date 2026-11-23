@@ -1,5 +1,6 @@
--- P1 Today board and daily job sheet (Phase 1 section 12, build step 11). Not Tier C: two reads
--- and three indexes. No table, policy, permission key or write is added or changed.
+-- P1 Today board and daily job sheet (Phase 1 section 12, build step 11): two reads, four indexes,
+-- and one read replaced (workspace_board, so a receptionist sees the assigned person's name; see
+-- the end of this file). No table, policy, permission key or write is added or changed.
 --
 -- Both reads run as the signed-in person (security invoker), so every row still passes the row
 -- level security of its table. On top of that, each tile is worked out only for the people the
@@ -8,7 +9,7 @@
 --   Out now, recorded sales today       the Owner, and branch managers for the branches they manage
 --   Cash in hand                        Level 2 ("View all cash and overdue"), through the money read
 --   Pending verification                "Approve verification", the branches whose queue they see
---   Ratings today                       after the messaging module lands (DL-152)
+--   Ratings today                       people allowed to view ratings (app.can_view_ratings, messaging)
 -- A tile the person may not see carries no data, not just a hidden flag.
 --
 -- Speed (review rule): every list is worked out once per call (no per-row permission function),
@@ -46,11 +47,13 @@ declare
   v_can_mgr   boolean;
   v_can_cash  boolean;
   v_can_ver   boolean;
+  v_can_rate  boolean;
   v_stages    jsonb;
   v_pending   jsonb;
   v_out       jsonb;
   v_sales     jsonb;
   v_ver       jsonb;
+  v_rate      jsonb;
   v_cash      jsonb;
   v_overview  jsonb;
 begin
@@ -76,6 +79,7 @@ begin
   v_can_ver   := app.has_permission('jobs.approve_verification');
   v_can_cash  := app.has_permission('money.view_all_cash');
   v_can_mgr   := cardinality(app.field_manager_branch_ids()) > 0;
+  v_can_rate  := app.can_view_ratings();
 
   if v_can_queue then
     v_queue := array(select unnest(app.queue_branch_ids()) intersect select unnest(v_visible));
@@ -138,11 +142,14 @@ begin
     select jsonb_build_object(
       'count', coalesce(sum(x.n), 0),
       'oldest_at', min(x.oldest_at),
+      -- When the newest waiting lead came in: the screen alerts when a newer one appears, even if
+      -- another lead was confirmed in the same refresh (review S4).
+      'newest_at', max(x.newest_at),
       'workspaces', coalesce(jsonb_agg(jsonb_build_object(
         'workspace_id', x.workspace_id, 'name', w.display_name, 'count', x.n, 'oldest_at', x.oldest_at)
         order by x.oldest_at), '[]'::jsonb))
     into v_pending
-    from (select j.workspace_id, count(*) as n, min(j.created_at) as oldest_at
+    from (select j.workspace_id, count(*) as n, min(j.created_at) as oldest_at, max(j.created_at) as newest_at
           from public.jobs j
           where j.tenant_id = v_tenant and j.branch_id = any (v_queue)
             and j.completed_at is null and j.cancelled_at is null and j.is_pending_lead
@@ -237,24 +244,39 @@ begin
     end if;
   end if;
 
+  -- Ratings today (DL-152): average stars and count of today's ratings, for people allowed to view
+  -- ratings (the messaging module's company setting: by role or named people). Each rating counts
+  -- once, at the average of its star rows.
+  if v_can_rate then
+    select jsonb_build_object(
+      'count', count(*),
+      'average', round(avg((coalesce(r.product_stars, 0) + coalesce(r.driver_stars, 0) + coalesce(r.service_stars, 0))::numeric
+                           / ((r.product_stars is not null)::int + (r.driver_stars is not null)::int
+                              + (r.service_stars is not null)::int)), 1),
+      'low', count(*) filter (where r.lowest_stars <= 2))
+    into v_rate
+    from public.ratings r
+    where r.tenant_id = v_tenant and r.branch_id = any (v_visible) and r.created_at >= v_start;
+  end if;
+
   return jsonb_build_object(
     'server_time', now(),
     'today', v_today,
     'time_zone', v_tz,
     'currency', coalesce(v_currency, 'INR'),
-    'branches', case when v_can_queue or v_can_mgr or v_can_cash or v_can_ver then coalesce((
+    'branches', case when v_can_queue or v_can_mgr or v_can_cash or v_can_ver or v_can_rate then coalesce((
                   select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name) order by b.name)
                   from public.branches b where b.tenant_id = v_tenant and b.id = any (v_visible)), '[]'::jsonb)
                 else '[]'::jsonb end,
     'can', jsonb_build_object('stages', v_can_queue, 'pending', v_can_queue, 'out_now', v_can_mgr,
-                              'sales', v_can_mgr, 'cash', v_can_cash, 'verification', v_can_ver, 'ratings', false),
+                              'sales', v_can_mgr, 'cash', v_can_cash, 'verification', v_can_ver, 'ratings', v_can_rate),
     'stages', v_stages,
     'pending', v_pending,
     'out_now', v_out,
     'sales', v_sales,
     'cash', v_cash,
     'verification', v_ver,
-    'ratings', null
+    'ratings', v_rate
   );
 end;
 $$;
@@ -283,6 +305,8 @@ declare
   v_day    date;
   v_start  timestamptz;
   v_end    timestamptz;
+  v_jobs   jsonb;
+  v_count  integer;
 begin
   if v_tenant is null or p_branch_id is null or not p_branch_id = any (app.queue_branch_ids()) then
     return null;
@@ -294,26 +318,23 @@ begin
   v_start := v_day::timestamp at time zone v_tz;
   v_end := (v_day + 1)::timestamp at time zone v_tz;
 
-  return jsonb_build_object(
-    'branch', (select jsonb_build_object('id', b.id, 'name', b.name, 'trade_name', b.trade_name)
-               from public.branches b where b.tenant_id = v_tenant and b.id = p_branch_id),
-    'day', v_day,
-    'today', v_today,
-    'time_zone', v_tz,
-    'generated_at', now(),
-    'jobs', coalesce((
       -- Names come from the staff directory (Phase 1 section 4.2), read once for the whole sheet.
       with dir as materialized (select d.id, d.full_name from public.staff_directory() d)
-      select jsonb_agg(jsonb_build_object(
+      select coalesce(jsonb_agg(jsonb_build_object(
                'id', x.id, 'job_number', x.job_number,
                'customer_name', x.customer_name, 'is_number_pending', x.is_number_pending,
                'address', x.address, 'workspace_name', x.workspace_name,
                'staff', x.staff, 'stage_name', x.stage_name, 'stage_tag', x.stage_tag,
                'requested_on', x.requested_on, 'requested_window', x.requested_window,
-               'is_deferred', x.is_deferred, 'is_carried_over', x.due_on < v_day)
-             order by x.ws_sort, x.workspace_name, x.due_on, x.job_number)
+               'is_deferred', x.is_deferred, 'due_on', x.due_on, 'is_carried_over', x.due_on < v_day)
+             order by x.due_on < v_day desc, x.ws_sort, x.workspace_name, x.due_on, x.job_number)
+             filter (where x.rn <= 2000), '[]'::jsonb),
+             count(*)
+      into v_jobs, v_count
       from (
-        select j.id, j.job_number, j.is_number_pending, j.requested_on, j.requested_window, j.is_deferred,
+        select row_number() over (order by case when j.is_deferred then j.call_back_on else j.requested_on end,
+                                           j.job_number) as rn,
+               j.id, j.job_number, j.is_number_pending, j.requested_on, j.requested_window, j.is_deferred,
                case when j.is_deferred then j.call_back_on else j.requested_on end as due_on,
                c.name as customer_name,
                nullif(concat_ws(', ', a.address_text, a.landmark, a.pin_code), '') as address,
@@ -349,8 +370,20 @@ begin
             or (v_day = v_today and j.completed_at is null
                 and case when j.is_deferred then j.call_back_on else j.requested_on end < v_day)
           )
-        limit 2000
-      ) x), '[]'::jsonb)
+        -- Oldest due first, so a cut (over 2,000 jobs) keeps the oldest work; the sheet says so.
+        order by case when j.is_deferred then j.call_back_on else j.requested_on end, j.job_number
+        limit 2001
+      ) x;
+
+  return jsonb_build_object(
+    'branch', (select jsonb_build_object('id', b.id, 'name', b.name, 'trade_name', b.trade_name)
+               from public.branches b where b.tenant_id = v_tenant and b.id = p_branch_id),
+    'day', v_day,
+    'today', v_today,
+    'time_zone', v_tz,
+    'generated_at', now(),
+    'jobs', v_jobs,
+    'truncated', v_count > 2000
   );
 end;
 $$;
@@ -360,3 +393,53 @@ comment on function public.today_job_sheet(uuid, date) is
 
 revoke execute on function public.today_board(uuid), public.today_job_sheet(uuid, date) from public, anon;
 grant execute on function public.today_board(uuid), public.today_job_sheet(uuid, date) to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- Workspace home: the assigned person's name for everyone who sees the queue
+-- ---------------------------------------------------------------------------
+
+-- The card's "assigned" name was read from staff_profiles, whose row level security shows other
+-- staff only to people who manage staff, so receptionists and cashiers saw no name. Every staff
+-- member may see colleagues' names (Phase 1 section 4.2): the names now come from the staff
+-- directory, read once per board. Nothing else in the board changes (same as 20261123000600).
+create or replace function public.workspace_board(p_workspace_id uuid, p_branch_id uuid default null) returns jsonb
+language sql stable
+security invoker
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'server_time', now(),
+    'stages', coalesce((
+      select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'tag', s.tag, 'colour', s.colour) order by s.sort_order)
+      from public.workspace_stages s
+      where s.tenant_id = (select app.current_tenant_id()) and s.workspace_id = p_workspace_id
+        and not s.is_hidden and s.tag not in ('completed', 'cancelled')), '[]'::jsonb),
+    'jobs', coalesce((
+      with dir as materialized (select d.id, d.full_name from public.staff_directory() d)
+      select jsonb_agg(jsonb_build_object(
+               'id', j.id, 'job_number', j.job_number, 'branch_id', j.branch_id, 'stage_id', j.stage_id,
+               'is_pending_lead', j.is_pending_lead, 'is_number_pending', j.is_number_pending,
+               'is_deferred', j.is_deferred, 'call_back_on', j.call_back_on, 'trip_id', j.trip_id,
+               'cancel_requested', j.cancel_requested_at is not null,
+               'needs_text', left(j.needs_text, 140), 'requested_on', j.requested_on, 'requested_window', j.requested_window,
+               'order_source', j.order_source,
+               'entered_at', j.created_at, 'stage_changed_at', j.stage_changed_at,
+               'customer_name', c.name,
+               'assigned_name', (select sp.full_name from public.job_assignments a
+                                 join dir sp on sp.id = a.staff_id
+                                 where a.tenant_id = j.tenant_id and a.job_id = j.id and a.removed_at is null
+                                   and a.assignment_role = 'assigned' limit 1))
+             order by j.is_pending_lead desc, j.created_at, j.job_number)
+      from public.jobs j
+      left join public.customers c on c.tenant_id = j.tenant_id and c.id = j.customer_id
+      where j.tenant_id = (select app.current_tenant_id()) and j.workspace_id = p_workspace_id
+        and (p_branch_id is null or j.branch_id = p_branch_id)
+        and j.completed_at is null and j.cancelled_at is null), '[]'::jsonb),
+    'completed_today', (
+      select count(*) from public.jobs j
+      where j.tenant_id = (select app.current_tenant_id()) and j.workspace_id = p_workspace_id
+        and (p_branch_id is null or j.branch_id = p_branch_id)
+        and j.completed_at >= (select date_trunc('day', now() at time zone ts.time_zone) at time zone ts.time_zone
+                               from public.tenant_settings ts where ts.tenant_id = (select app.current_tenant_id())))
+  )
+$$;

@@ -656,14 +656,14 @@ Tier: B · Affects: Today board · Supersedes: none
 ## DL-151 · 23 Nov 2026
 
 Question: Which jobs are on the daily job sheet, and how is it "downloaded as PDF"?
-Decision: A job is on a branch's sheet for the day it is due (its requested day, or its call-back day when deferred) and the day it was completed. Today's sheet also lists every open job left from earlier days first, marked "From <date>". Pending leads and cancelled jobs are never on it. Anyone with "View queue" for that branch can open it, for any day. "Download PDF" opens the browser's print window, where "Save as PDF" keeps the file (named job-sheet-<branch>-<day>); the page prints as a clean A4 landscape sheet without the menu. This needs no new software library and prints names in any script, including Malayalam. A server-made PDF file can be added later if Ibrahim wants a one-click file.
+Decision: A job is on a branch's sheet for the day it is due (its requested day, or its call-back day when deferred) and the day it was completed. Today's sheet also lists every open job left from earlier days first, above every workspace, marked "From <date>" with the day it was due (its call-back day when deferred). A day with more than 2,000 jobs shows the 2,000 due first and says so on the sheet, never a silent cut. Pending leads and cancelled jobs are never on it. Anyone with "View queue" for that branch can open it, for any day. "Download PDF" opens the browser's print window, where "Save as PDF" keeps the file (named job-sheet-<branch>-<day>); the page prints as a clean A4 landscape sheet without the menu. This needs no new software library and prints names in any script, including Malayalam. A server-made PDF file can be added later if Ibrahim wants a one-click file.
 Decided by: Phase 1 section 12; mechanics from the builder
 Tier: B · Affects: Today board, daily job sheet · Supersedes: none
 
 ## DL-152 · 23 Nov 2026
 
-Question: What does the "Ratings today" tile show before the messaging module is merged?
-Decision: Nothing yet. Ratings are stored by the messaging module (pull request 20), which is not on main. The tile is added in a small follow-up once it lands, using the rating visibility rule of that module (average and count of today's ratings, only for people allowed to see ratings). The board already returns an empty "ratings" slot so the follow-up changes no other tile.
+Question: What does the "Ratings today" tile show?
+Decision: How many ratings came in since midnight (company time zone) for the branches the person sees, their average stars to one decimal, and how many were low (lowest star 2 or less). Only people allowed to view ratings by the messaging module's rule (app.can_view_ratings, DL-134) get the tile; for anyone else the board carries no ratings data. Built after the messaging module (pull request 20) landed.
 Decided by: Builder (build order: T10 messaging lands separately from T11)
 Tier: B · Affects: Today board · Supersedes: none
 
@@ -673,3 +673,10 @@ Question: How do the Today board's tiles count, and where does the board live?
 Decision: The board is the workspace home ("/"). Pending leads come first and largest, with how many wait and a large live timer of the oldest wait, per workspace with a link to confirm them (Ibrahim's requirement 3; section 12 lists no pending leads tile, so the requirement wins, logged here). Jobs today by stage counts open jobs by stage tag (deferred jobs on their own, like the queue's Deferred column), numbers still pending, and jobs completed and cancelled since midnight in the company's time zone, in total and per branch. Recorded sales today is the sum of the invoice rows, corrections included, of jobs completed today, per workspace. Out now lists jobs in an In progress stage with both live timers (since entry, since the last stage change), who is on the job, and the phone's latest point on one map ("last seen" after 10 minutes, as in DL-081); at most 200 are listed. The board refreshes itself every 30 seconds while in view, and has its own Refresh button. Delivered jobs never show as open work.
 Decided by: Phase 1 section 12 and Ibrahim's requirements 3 to 5; mechanics from the builder
 Tier: B · Affects: Today board · Supersedes: none
+
+## DL-154 · 23 Nov 2026
+
+Question: What changed after the independent review of the Today board (PR 24)?
+Decision: (1) A carried-over job's "From" date is the day it was due, not the day it was first requested. (2) The sheet's 2,000-job limit keeps the jobs due first, in a fixed order, and the sheet says when jobs were left out. (3) The Out now area has a name screen readers announce. (4) The new-lead alert fires when a newer lead arrived, even if another lead was confirmed in the same 30 seconds and the total did not grow. (5) The workspace home's "assigned to" name now shows for receptionists too: it is read through the staff directory (names only), like the Today board, instead of the staff table they may not read.
+Decided by: Builder, after the independent review of PR 24
+Tier: C · Affects: Today board, daily job sheet, workspace home · Supersedes: none
