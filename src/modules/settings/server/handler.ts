@@ -47,6 +47,8 @@ export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonl
     "job_number_prefix",
     "is_verification_required",
     "is_pending_leads_on",
+    "is_pending_reminder_on",
+    "pending_reminder_minutes",
     "is_active",
     "sort_order",
   ],

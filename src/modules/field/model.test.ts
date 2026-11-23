@@ -152,6 +152,9 @@ describe("error keys", () => {
     expect(fieldErrorKey("unknown,proof_needed")).toBe("proof_needed");
     expect(fieldErrorKey(undefined)).toBe("failed");
   });
+
+  it("names the external driver's cash limit so dispatch can offer the manager's allow step", () =>
+    expect(fieldErrorKey("driver_cash_limit")).toBe("driver_cash_limit"));
 });
 
 describe("what the server accepts from a screen", () => {

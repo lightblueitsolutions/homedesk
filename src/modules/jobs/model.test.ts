@@ -63,6 +63,8 @@ describe("errorKeysFrom", () => {
     expect(errorKeysFrom({ hint: "select * from secrets" })).toEqual(["failed"]));
   it("treats a permission refusal as not allowed", () =>
     expect(errorKeysFrom({ code: "42501" })).toEqual(["not_allowed"]));
+  it("explains a busy vehicle when a stage move would send it out (field N14)", () =>
+    expect(errorKeysFrom({ hint: "vehicle_clash", code: "23514" })).toEqual(["vehicle_clash"]));
 });
 
 describe("duplicatesFrom (duplicate guard)", () => {

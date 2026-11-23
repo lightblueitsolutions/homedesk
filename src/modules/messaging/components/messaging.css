@@ -1,0 +1,382 @@
+/* Messaging screens. Every block may shrink (min-width: 0) and wraps instead of scrolling
+   sideways, from a 320px phone to a 2560px desktop (Ibrahim's requirement 1). */
+
+.msg-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.msg-panel__title {
+  margin: 0;
+  font-size: var(--text-md, 1rem);
+  font-weight: 600;
+}
+.msg-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.msg-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.msg-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.msg-note--warn {
+  background: var(--warn-soft);
+}
+.msg-errors {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+}
+.msg-errors p {
+  margin: 0;
+}
+.msg-log {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.msg-log li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+.msg-log__by {
+  color: var(--ink-secondary);
+}
+.msg-preview {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msg-wa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-lg, 44px);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+.msg-wa:focus-visible,
+.msg-bell__item:focus-visible,
+.msg-star:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.msg-stars-inline {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.msg-rating {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.msg-rating div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+.msg-rating dt {
+  color: var(--ink-secondary);
+}
+.msg-rating dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The bell in the top bar. */
+.msg-bell {
+  position: relative;
+}
+.msg-bell__button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-md, 36px);
+  height: var(--control-md, 36px);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.msg-bell__button:hover {
+  background: var(--surface-hover);
+}
+.msg-bell__button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.msg-bell__count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.msg-bell__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+/* Phones: the bell sits left of the user menu, so a panel anchored to it would start beyond the
+   left edge. There the panel spans the screen with a 16px gutter on each side (review S6). */
+@media (max-width: 600px) {
+  .msg-bell__panel {
+    position: fixed;
+    top: var(--msg-panel-top, 64px);
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}
+.msg-bell__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.msg-bell__head h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.msg-bell__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.msg-bell__item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.msg-bell__item[data-unread="true"] {
+  background: var(--brand-soft);
+  font-weight: 600;
+}
+.msg-bell__item:hover {
+  background: var(--surface-hover);
+}
+.msg-bell__time {
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.msg-bell__empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--ink-secondary);
+}
+
+/* The pending lead alert (Ibrahim's requirement 5): fixed under the top bar, above the page. */
+.msg-alert {
+  position: fixed;
+  top: var(--space-3);
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  width: min(640px, calc(100vw - 32px));
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--warn);
+  border-radius: var(--radius-lg);
+  background: var(--warn-soft);
+  color: var(--ink);
+  box-shadow: var(--shadow-modal);
+  transform: translateX(-50%);
+}
+.msg-alert p {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The customer's rating page: phone first, one main action, big tap targets. */
+.msg-rate {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: var(--space-5, 24px) var(--space-4);
+  background: var(--surface-page);
+  color: var(--ink);
+}
+.msg-rate__card {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--space-5, 24px) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  min-width: 0;
+}
+.msg-rate__brand {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.msg-rate h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.msg-rate fieldset {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.msg-rate legend {
+  padding: 0;
+  font-weight: 600;
+}
+.msg-stars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.msg-star {
+  min-height: 52px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.msg-star[aria-pressed="true"],
+.msg-star[data-lit="true"] {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.msg-rate textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.msg-rate__submit {
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: var(--on-brand);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.msg-rate__submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.msg-rate__foot {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Ratings list and settings. */
+.msg-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.msg-list li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  min-width: 0;
+}
+.msg-list__top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+.msg-link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+@media (max-width: 560px) {
+  .msg-link-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,198 @@
+"use client";
+
+import { useState } from "react";
+import { Button, Input, PageHeader, Select, Toggle, ToggleList } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { Field } from "@/modules/customers/components/Field";
+import type { MessagingErrorKey, MessagingResult } from "../model";
+import type { RatingSettings } from "../server/data";
+import type { RatingSettingsInput } from "../server/actions";
+import "./messaging.css";
+
+function Errors({ errors }: { errors: MessagingErrorKey[] }) {
+  if (!errors.length) return null;
+  return (
+    <div className="msg-errors" role="alert">
+      {errors.map((e) => (
+        <p key={e}>{t(`messaging.errors.${e}`)}</p>
+      ))}
+    </div>
+  );
+}
+
+function BranchLink({
+  branch,
+  canEdit,
+  save,
+}: {
+  branch: RatingSettings["branches"][number];
+  canEdit: boolean;
+  save: (input: { branchId: string; link: string }) => Promise<MessagingResult<null>>;
+}) {
+  const [value, setValue] = useState(branch.googleReviewLink ?? "");
+  const [errors, setErrors] = useState<MessagingErrorKey[]>([]);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <div style={{ display: "grid", gap: "var(--space-2)" }}>
+      <div className="msg-link-row">
+        <Field label={t("messaging.settings.linkLabel", { branch: branch.name })}>
+          <Input
+            type="url"
+            inputMode="url"
+            value={value}
+            maxLength={500}
+            disabled={!canEdit}
+            placeholder="https://"
+            onChange={(e) => {
+              setValue(e.target.value);
+              setSaved(false);
+            }}
+          />
+        </Field>
+        {canEdit ? (
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setErrors([]);
+              const r = await save({ branchId: branch.id, link: value });
+              setBusy(false);
+              if (r.ok) setSaved(true);
+              else setErrors(r.errors);
+            }}
+          >
+            {t("messaging.settings.saveLink")}
+          </Button>
+        ) : null}
+      </div>
+      <Errors errors={errors} />
+      {saved ? (
+        <p className="msg-note" role="status">
+          {t("messaging.settings.linkSaved")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Company rating settings and each branch's Google review link (Owner only). */
+export function RatingSettingsScreen({
+  initial,
+  canEdit,
+  save,
+  saveLink,
+}: {
+  initial: RatingSettings;
+  canEdit: boolean;
+  save: (input: RatingSettingsInput) => Promise<MessagingResult<null>>;
+  saveLink: (input: { branchId: string; link: string }) => Promise<MessagingResult<null>>;
+}) {
+  const [on, setOn] = useState(initial.isRatingRequestSent);
+  const [after, setAfter] = useState(initial.googleReviewPromptAfter);
+  const [visibility, setVisibility] = useState(initial.ratingVisibility);
+  const [viewers, setViewers] = useState(
+    () => new Map(initial.staff.map((s) => [s.id, s.isViewer])),
+  );
+  const [errors, setErrors] = useState<MessagingErrorKey[]>([]);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    setBusy(true);
+    setErrors([]);
+    setSaved(false);
+    const r = await save({
+      isRatingRequestSent: on,
+      googleReviewPromptAfter: after,
+      ratingVisibility: visibility,
+      viewers: [...viewers].map(([staffId, isEnabled]) => ({ staffId, isEnabled })),
+    });
+    setBusy(false);
+    if (r.ok) setSaved(true);
+    else setErrors(r.errors);
+  };
+
+  return (
+    <div className="app-stack">
+      <PageHeader title={t("messaging.settings.title")} breadcrumbs={[t("settings.nav.group")]} />
+      <section className="msg-panel">
+        <h2 className="msg-panel__title">{t("messaging.settings.ratingsTitle")}</h2>
+        <Toggle
+          checked={on}
+          disabled={!canEdit}
+          onChange={setOn}
+          label={t("messaging.settings.ratingsOn")}
+          hint={t("messaging.settings.ratingsOnHint")}
+        />
+        <p className="msg-muted">{t("messaging.settings.templatesNote")}</p>
+      </section>
+      <section className="msg-panel">
+        <h2 className="msg-panel__title">{t("messaging.settings.googleTitle")}</h2>
+        <Field label={t("messaging.settings.googleAfter")}>
+          <Select
+            value={after}
+            disabled={!canEdit}
+            onChange={(e) =>
+              setAfter(e.target.value === "any_rating" ? "any_rating" : "five_stars")
+            }
+            options={[
+              { value: "five_stars", label: t("messaging.settings.googleFive") },
+              { value: "any_rating", label: t("messaging.settings.googleAny") },
+            ]}
+          />
+        </Field>
+      </section>
+      <section className="msg-panel">
+        <h2 className="msg-panel__title">{t("messaging.settings.visibilityTitle")}</h2>
+        <Field label={t("messaging.settings.visibility")} hint={t("messaging.settings.namedHint")}>
+          <Select
+            value={visibility}
+            disabled={!canEdit}
+            onChange={(e) =>
+              setVisibility(e.target.value === "by_named_users" ? "by_named_users" : "by_role")
+            }
+            options={[
+              { value: "by_role", label: t("messaging.settings.byRole") },
+              { value: "by_named_users", label: t("messaging.settings.byNamed") },
+            ]}
+          />
+        </Field>
+        {visibility === "by_named_users" ? (
+          <ToggleList
+            items={initial.staff.map((s) => ({
+              id: s.id,
+              label: s.name,
+              checked: viewers.get(s.id) ?? false,
+              disabled: !canEdit,
+            }))}
+            onChange={(id, next) => setViewers((m) => new Map(m).set(id, next))}
+          />
+        ) : null}
+      </section>
+      <Errors errors={errors} />
+      {saved ? (
+        <p className="msg-note" role="status">
+          {t("messaging.settings.saved")}
+        </p>
+      ) : null}
+      {canEdit ? (
+        <div className="msg-buttons">
+          <Button variant="primary" disabled={busy} onClick={() => void submit()}>
+            {t("messaging.settings.save")}
+          </Button>
+        </div>
+      ) : (
+        <p className="msg-muted">{t("messaging.settings.ownerOnly")}</p>
+      )}
+      <section className="msg-panel">
+        <h2 className="msg-panel__title">{t("messaging.settings.linksTitle")}</h2>
+        <p className="msg-muted">{t("messaging.settings.linksHint")}</p>
+        {initial.branches.map((b) => (
+          <BranchLink key={b.id} branch={b} canEdit={canEdit} save={saveLink} />
+        ))}
+      </section>
+    </div>
+  );
+}

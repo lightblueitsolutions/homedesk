@@ -1,0 +1,36 @@
+import type { ModuleRegistry } from "@/core/nav/types";
+
+const registry: ModuleRegistry = {
+  module: "messaging",
+  nav: [
+    {
+      id: "jobs",
+      labelKey: "jobs.nav.group",
+      items: [
+        {
+          id: "messaging-ratings",
+          labelKey: "messaging.nav.ratings",
+          href: "/ratings",
+          icon: "spark",
+          permission: "messaging.view_ratings",
+        },
+      ],
+    },
+    {
+      id: "settings",
+      labelKey: "settings.nav.group",
+      items: [
+        {
+          id: "messaging-settings",
+          labelKey: "messaging.nav.settings",
+          href: "/settings/messages",
+          icon: "settings",
+          permission: "access.manage_settings",
+        },
+      ],
+    },
+  ],
+  permissions: ["messaging.view_ratings"],
+};
+
+export default registry;

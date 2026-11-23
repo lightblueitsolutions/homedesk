@@ -105,3 +105,19 @@
   background: inherit;
   color: inherit;
 }
+
+/* A switch with its interval beside it (pending lead reminders); wraps on narrow screens. */
+.settings-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-width: 0;
+}
+.settings-inline select {
+  width: auto;
+  max-width: 100%;
+}
+.settings-muted {
+  color: var(--text-muted, inherit);
+}

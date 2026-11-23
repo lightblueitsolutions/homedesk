@@ -1,5 +1,26 @@
 # Change log
 
+## P1-M5 Messaging and notifications (in progress)
+
+Added
+
+- Customer messages on every job: a button per message template, the message filled in from the job and shown first, then "Open WhatsApp" (wa.me). Every opening is logged on the job. Waiting for Tier C approval (TC-P1M5-01 to 04).
+- Rating links after Completed (valid 7 days, one use) and the customer's rating page: branch trade name and job date only, big star buttons, "Sent with HomeDesk". A 1 or 2 star rating alerts the branch manager; a 5-star rating shows staff the Google review prompt.
+- Bell in the top bar with the unread count and the last 50 notifications; a large alert on every screen when a pending lead is waiting (Ibrahim's requirement 5).
+- Push notifications per device (My profile), with no content inside the push. Nothing is sent until the push keys are added (docs/push-setup.md).
+- Settings, Messages and ratings: rating requests on or off, when the Google prompt shows, who sees ratings, and each branch's Google review link. A Ratings list for the people allowed to see them.
+- Repeated pending lead reminders: per workspace, on by default, every 10 minutes unless the Owner picks another interval (Settings, Workspaces). One unread notice per waiting lead. Waiting for Tier C approval (TC-P1M5-05).
+- Database checks: 87 messaging tests, 23 reminder tests and 25 review-fix tests, including two-company separation of every new table.
+
+Changed after the independent review
+
+- The low-rating alert names the job but not the stars, so people not allowed to see ratings never see them.
+- Sending a rating or tracking message again asks first when the customer's earlier link still works; a replaced rating link says a newer one was sent.
+- Pending-lead alerts and notices clear for everyone once the lead is confirmed or cancelled.
+- {amount due} shows the bill's balance from the money module, {tracking link} a fresh tracking link from the field module.
+- "Job dispatched to you" is now sent to the job's people.
+- The bell panel fits narrow phones; a flaky test was fixed.
+
 ## P1-M4 Earnings (in progress)
 
 Added
@@ -28,6 +49,7 @@ Changed after the independent review
 - When the desk records cash as collected by a colleague, that person is told and sees who recorded it.
 - Branch managers can allow an external driver above the cash limit from the job sheet; one override covers a whole trip.
 - Restarting a handover while the code is being typed no longer fails with a server error.
+- A missed day can be closed up to 31 days back (or back to the branch's first money); a mistyped old date is refused.
 
 ## Release work (23 Nov 2026)
 
