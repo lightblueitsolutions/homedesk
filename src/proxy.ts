@@ -30,6 +30,13 @@ const PUBLIC = [
   /^\/b\/[A-Za-z0-9_-]{16,64}$/,
   /^\/api\/b\/[A-Za-z0-9_-]{16,64}\/(send|verify|info|slots|submit)$/,
   /^\/sw\.js$/,
+  // AI connector (DL-1007): the connector link and the standard sign-in addresses assistants use.
+  // Each checks its own token, code or registration; none of them reads a sign-in cookie, except
+  // the Allow screen, which sends a signed-out person to the normal sign-in itself.
+  /^\/api\/mcp$/,
+  /^\/\.well-known\/oauth-(authorization-server|protected-resource)(\/api\/mcp)?$/,
+  /^\/api\/oauth\/(register|token|revoke)$/,
+  /^\/oauth\/(authorize|consent)$/,
 ];
 const CODE = [/^\/sign-in\/code$/, /^\/platform\/sign-in\/code$/, /^\/api\/auth\/code(\/resend)?$/];
 
