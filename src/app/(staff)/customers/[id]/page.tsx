@@ -17,6 +17,13 @@ import { PointsCard } from "@/modules/loyalty/ui/PointsCard";
 import { loadCustomerVip } from "@/modules/vouchers/server/data";
 import { setVip } from "@/modules/vouchers/server/actions";
 import { VipCard } from "@/modules/vouchers/ui/Vip";
+import { loadCustomerMemberships } from "@/modules/memberships/server/data";
+import {
+  extendMembership,
+  sellMembership,
+  shareWallet,
+} from "@/modules/memberships/server/actions";
+import { MembershipsCard } from "@/modules/memberships/ui/MembershipsCard";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -26,6 +33,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       {isUuid(id) ? <PayLaterSection customerId={id} /> : null}
       {isUuid(id) ? <PointsSection customerId={id} /> : null}
       {isUuid(id) ? <VipSection customerId={id} /> : null}
+      {isUuid(id) ? <MembershipsSection customerId={id} /> : null}
     </div>
   );
 }
@@ -109,6 +117,35 @@ async function VipSection({ customerId }: { customerId: string }) {
       vipSince={vip.vip_since}
       timeZone={settings.timeZone}
       setVip={can(me, "customers.set_vip") ? setVip : null}
+    />
+  );
+}
+
+/**
+ * Memberships and prepaid balance (Phase 3 section 6.2), for people who read loyalty (the database
+ * decides). Shown when the company has packages or the customer has bought one.
+ */
+async function MembershipsSection({ customerId }: { customerId: string }) {
+  const me = await requireStaff();
+  const db = await userClient();
+  const [data, settings] = await Promise.all([
+    loadCustomerMemberships(db, customerId),
+    loadMoneySettings(db, me.tenantId),
+  ]);
+  if (!data) return null;
+  if (data.memberships.length === 0 && data.packages.length === 0 && data.prepaid_balance === 0)
+    return null;
+  return (
+    <MembershipsCard
+      customerId={customerId}
+      data={data}
+      currency={settings.currency}
+      timeZone={settings.timeZone}
+      actions={{
+        sell: data.may_sell ? sellMembership : null,
+        extend: data.may_extend ? extendMembership : null,
+        share: shareWallet,
+      }}
     />
   );
 }

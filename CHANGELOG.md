@@ -1,5 +1,15 @@
 # Change log
 
+## P3-M2 Membership packages and prepaid balance (Phase 3 step 5)
+
+Added
+
+- Settings, Membership packages: visits, a prepaid balance or both, for a price and a number of days (DL-987, DL-996).
+- Customer 360, Memberships and prepaid balance: sell a package, paid at once in one or more modes (DL-988, DL-999); visits and balance left; the Owner extends with a reason (DL-993); share a 7-day read-only wallet page (DL-995, DL-997).
+- A new built-in payment mode, Prepaid Balance, for the final payment, spent from the package ending first; it goes back on a correction, a cancel or an invoice cut and is never refunded as cash (DL-989, DL-991).
+- Job sheet, Membership visit: one visit on a Completed covered job, given back with a reason (DL-992). Nightly expiry of unused visits and balances (DL-994).
+- Waiting for Tier C approval: TC-P3M2-12 to TC-P3M2-16.
+
 ## P3-M2 Vouchers, coupons, flash sales and VIP (Phase 3 step 4)
 
 Added

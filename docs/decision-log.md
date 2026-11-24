@@ -2344,6 +2344,90 @@ Decision: Only those the person may apply that are open now for this job's works
 Decided by: Builder (section 5.2)
 Tier: C · Affects: vouchers · Supersedes: none
 
+## DL-987 · 24 Nov 2026
+
+Question: Is the prepaid balance a payment mode, and is it cash?
+Decision: Yes, a built-in mode named Prepaid Balance, never cash-like (a balance is not money in a drawer). Every company gets it switched off; it comes on with the company's first prepaid package, and the Owner can switch it off and on in Payment modes after that. A balance already given to a bill can still go back while the mode is off.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: payment modes, prepaid · Supersedes: none
+
+## DL-988 · 24 Nov 2026
+
+Question: How is a membership sale recorded?
+Decision: As money in with no job and no bill: payment lines of kind "membership sale" that name the sold package, taken at the desk by the seller, in modes that are money now (not Pay Later, points or a prepaid balance). The lines must add up to the price (a free package has none). Cash in hand, the desk statement and the day close count them like any payment. A sale line is never corrected; a wrong sale is answered by the Owner (a refund outside HomeDesk and a note) until Ibrahim decides otherwise. For Ibrahim to confirm.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: money, memberships · Supersedes: none
+
+## DL-989 · 24 Nov 2026
+
+Question: Where does the prepaid balance live?
+Decision: On the customer's wallet, as its own bucket next to Pay Later (DL-905), kept per sold package because each package ends on its own date. Entries: credit when sold, spend on a bill, return on a minus correction or a cancel, expire when the package ends. Append-only; the wallet total moves with each entry.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: wallet, prepaid · Supersedes: none
+
+## DL-991 · 24 Nov 2026
+
+Question: How is a prepaid balance spent on a bill?
+Decision: Like points and Pay Later: only for the final payment, by a line in the Prepaid Balance mode, taken from the customer's live packages (and the records merged into them), the one ending first first, never more than is left. A minus correction gives it back to the packages it came from. When a job is cancelled, or an invoice cut or a lower delivery fee leaves the bill paid above its total, the prepaid part above the bill goes back to the packages first; a prepaid balance is never refunded as cash. A tip is never paid from it.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: money, prepaid · Supersedes: none
+
+## DL-992 · 24 Nov 2026
+
+Question: How is a visit used?
+Decision: One visit per job, on a Completed job of a workspace the package covers, for the package's customer, while the package is live and has a visit left. By default from the covered package ending first; the person may pick another. People who record payments on the job can give it back with a reason.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: memberships, jobs · Supersedes: none
+
+## DL-993 · 24 Nov 2026
+
+Question: Can a membership's end date change?
+Decision: Only by "Extend", by the Owner, to a later date within 10 years of the start, with a reason, while the package is still live. Every other change to a sold package is refused; changing a package never changes packages already sold.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: memberships · Supersedes: none
+
+## DL-994 · 24 Nov 2026
+
+Question: What happens when a package ends?
+Decision: The night after its end date (in the company's time zone), its unused visits expire in one entry and whatever prepaid balance is left expires. Nothing is refunded. Safe to run twice.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: memberships, prepaid · Supersedes: none
+
+## DL-995 · 24 Nov 2026
+
+Question: How does a customer see their wallet?
+Decision: "Share wallet" on Customer 360 makes a link valid 7 days to a read-only page; the person sends it themselves (WhatsApp or copy), so nothing leaves the company without them. Only a fingerprint of the code is kept. Anyone who reads loyalty may make one; the Owner sees who shared which wallet.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: customers, privacy · Supersedes: none
+
+## DL-996 · 24 Nov 2026
+
+Question: Who sees and does what?
+Decision: Packages: those with "Manage loyalty settings" make and change them; sellers see the active ones. Selling: "Sell membership" (Owner, branch managers, receptionists by default). Customer 360 card: those who read loyalty. Using or giving back a visit: those who record payments on the job. Extend: the Owner.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-997 · 24 Nov 2026
+
+Question: What does the shared wallet page show?
+Decision: The company's name, the customer's first name, points available and their expiry, the prepaid balance, Pay Later owed and limit (when Pay Later is on), live memberships with visits and balance left, and free delivery until. Nothing else, and nothing can be changed.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: customers, privacy · Supersedes: none
+
+## DL-998 · 24 Nov 2026
+
+Question: Do bills paid from a prepaid balance earn points?
+Decision: Yes, like any other payment: the customer paid money for the package, and the sale itself earns nothing. For Ibrahim to confirm.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: points, prepaid · Supersedes: none
+
+## DL-999 · 24 Nov 2026
+
+Question: Which branch is a sale booked to?
+Decision: The seller's branch, chosen on the form when they work in more than one. The sale counts in that branch's cash and day close.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: money, branches · Supersedes: none
+
 ## DL-1030 · 23 Nov 2026
 
 Question: What stops a doubled "Use points" (a double tap or a network retry) from taking points twice (review B1 of PR 65)?

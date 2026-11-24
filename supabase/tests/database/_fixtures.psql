@@ -728,12 +728,29 @@ begin
     -- Membership: a 5-visit package sold, one visit used.
     insert into public.membership_packages (tenant_id, name, kind, visit_workspace_ids, visits, price_amount, created_by)
     values (v_t, 'Fixture package', 'visit_bundle', array[v_ws], 5, 999, v_owner) returning id into v_pkg;
+    -- (Written as "Sell membership" writes it: the writer flag, and a sale line of the price.)
+    perform set_config('app.membership_writer', 'on', true);
     insert into public.customer_memberships (tenant_id, branch_id, customer_id, package_id, visit_workspace_ids, visits,
                                              price_amount, starts_on, ends_on, request_key, created_by)
     values (v_t, v_branch, v_cust, v_pkg, array[v_ws], 5, 999, current_date, current_date + 365, gen_random_uuid(), v_owner)
     returning id into v_mem;
+    insert into public.payments (tenant_id, branch_id, kind, payment_mode_id, is_cash_like, amount, collected_by_staff_id,
+                                 is_desk_collection, customer_membership_id, business_date, request_key, created_by)
+    select v_t, v_branch, 'membership_sale', m.id, m.is_cash_like, 999, v_owner, true, v_mem,
+           app.money_open_date(v_t, v_branch), gen_random_uuid(), v_owner
+    from public.payment_modes m where m.tenant_id = v_t and m.base_key = 'cash';
+    -- (The fixture job is not Completed, so the visit row skips the visit rules: setup data only.)
+    alter table public.membership_entries disable trigger membership_entries_rules;
     insert into public.membership_entries (tenant_id, branch_id, membership_id, entry_kind, visits, job_id, request_key, created_by)
     values (v_t, v_branch, v_mem, 'visit_used', 1, v_job.id, gen_random_uuid(), v_owner);
+    alter table public.membership_entries enable trigger membership_entries_rules;
+    perform set_config('app.membership_writer', '', true);
+    insert into public.wallet_share_links (tenant_id, customer_id, token_hash, expires_at, request_key, created_by)
+    values (v_t, v_cust, encode(extensions.digest(gen_random_uuid()::text, 'sha256'), 'hex'), now() + interval '7 days',
+            gen_random_uuid(), v_owner);
+    -- Run the end-of-transaction checks of these rows now (a later TRUNCATE test needs none pending).
+    set constraints all immediate;
+    set constraints all deferred;
 
     -- Referrals: an outside promoter, and the fixture job's customer referred by another customer.
     insert into public.promoters (tenant_id, name, mobile, created_by)
