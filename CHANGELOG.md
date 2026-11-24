@@ -9,6 +9,7 @@ Added
 - Earnings, Promoter pay: approve, reject with a reason, and mark settled, with the same rules as incentive lines. Staff promoters see their own lines under My earnings (DL-1400, DL-1405).
 - No double pay: a staff promoter who also made the first entry gets promoter pay only; if it is rejected, the first-entry incentive comes back (DL-1404).
 - Settings, Referrals and promoters: the switch (off by default), reward amounts, and the promoters list (staff or outside people; never deleted). A waiting referral can be cancelled with a reason (DL-1408).
+- Review fixes: only a job with a sale pays, and a sale cut to zero takes the reward back; only an existing customer can refer; the search and the job card show a customer only to people who may see that customer (DL-1413 to DL-1417).
 - Waiting for Tier C approval: TC-P3M6-01 to TC-P3M6-06.
 
 ## AI connector (connect Claude, ChatGPT or any MCP assistant)

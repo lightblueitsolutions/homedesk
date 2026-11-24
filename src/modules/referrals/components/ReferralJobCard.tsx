@@ -61,7 +61,11 @@ export function ReferralJobCard({
         {r ? (
           <>
             <p>
-              <span className="ref-row__name">{r.name || t("referrals.picker.noName")}</span>
+              <span className="ref-row__name">
+                {r.name === null
+                  ? t("referrals.job.nameHidden")
+                  : r.name || t("referrals.picker.noName")}
+              </span>
               <span className="ref-muted ref-small">
                 {" · "}
                 {t(`referrals.picker.kind.${r.kind}`)}

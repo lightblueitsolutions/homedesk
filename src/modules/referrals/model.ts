@@ -26,6 +26,7 @@ export const ERROR_KEYS = [
   "referral_job_closed",
   "referral_not_waiting",
   "referrals_off",
+  "referrer_not_customer",
   "referrer_required",
   "self_referral",
   "value_invalid",

@@ -74,7 +74,8 @@
     "cancel": "Cancel this referral",
     "cancelReason": "Why is it cancelled?",
     "cancelConfirm": "Cancel referral",
-    "notSaved": "The order was saved, but the referral was not. Add it on the job."
+    "notSaved": "The order was saved, but the referral was not. Add it on the job.",
+    "nameHidden": "A customer (name hidden)"
   },
   "pay": {
     "title": "Promoter pay",
@@ -126,6 +127,7 @@
     "referral_job_closed": "A referral is added before the job is Completed.",
     "referral_not_waiting": "Only a referral that is still waiting can be cancelled.",
     "referrals_off": "Referrals are switched off.",
+    "referrer_not_customer": "This customer has no completed job yet. Only an existing customer can refer someone.",
     "referrer_required": "Choose one customer or one promoter.",
     "self_referral": "A customer cannot refer themself.",
     "value_invalid": "Something in the form is not valid.",

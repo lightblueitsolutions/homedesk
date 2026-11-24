@@ -141,6 +141,16 @@ language sql as $$
   where id = p_job
 $$;
 
+-- Cut a job's sale to zero with a correction row (as "No invoice" leaves it: amount 0).
+create function pg_temp.cut_to_zero(p_job uuid) returns void
+language sql as $$
+  insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, amount, corrects_row_id, reason,
+                                   business_date, request_key, created_by)
+  select r.tenant_id, r.branch_id, r.job_id, r.bill_id, 'correction', -r.amount, r.id, 'Cut to zero', current_date,
+         gen_random_uuid(), r.created_by
+  from public.invoice_rows r where r.job_id = p_job and r.row_kind = 'invoice'
+$$;
+
 create function pg_temp.referral_points(p_customer uuid) returns numeric
 language sql as $$
   select coalesce(sum(points), 0) from public.point_entries where customer_id = p_customer and entry_kind = 'referral'
@@ -215,6 +225,11 @@ select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'j1
             (select id from public.customers where tenant_id = :tenant_b limit 1))),
           'not_found', 'a referrer from another company is refused');
 select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'j1', 'referrer_customer_id', :'c_old')),
+          'referrer_not_customer', 'a referring customer needs a completed job first: no loops between new customers (DL-1415)');
+-- The old customer's earlier job with a sale makes them an existing customer.
+select pg_temp.job('PD-700002', :'c_old') as j_old \gset
+select pg_temp.complete(:'j_old');
+select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'j1', 'referrer_customer_id', :'c_old')),
           'ok', 'the desk records a customer referral');
 select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'j1', 'promoter_id', :'p_out')),
           'referral_exists', 'one referral per new customer');
@@ -222,8 +237,6 @@ select is((select row(status, branch_id = :a_branch_parent, first_job_id = :'j1'
            from public.referrals where new_customer_id = :'c_new1'), '(waiting,t,t)', 'the referral waits on its job');
 
 -- Not a new customer: the old customer has a completed job.
-select pg_temp.job('PD-700002', :'c_old') as j_old \gset
-select pg_temp.complete(:'j_old');
 select pg_temp.job('PD-700003', :'c_old') as j_old2 \gset
 select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'j_old2', 'promoter_id', :'p_out')),
           'not_new_customer', 'only a new customer can be referred');
@@ -439,6 +452,73 @@ select is(pg_temp.as_role(:a_owner, 'authenticated', format($$ insert into publi
             from public.promoter_pay_lines where id = %L $$, :'line6')), '42501', 'nobody inserts a line directly');
 select is(pg_temp.as_role(:a_owner, 'authenticated', format($$ select public.referrals_action(%L, null, 'record', '{}') $$,
             gen_random_uuid())), '42501', 'the door is server-only');
+
+-- ======================================================================== review fixes (DL-1413 to DL-1416)
+update public.loyalty_settings set is_loyalty_on = true, is_referrals_on = true, promoter_pay_amount = 200,
+       new_customer_reward = 'points', new_customer_reward_points = 50 where tenant_id = :tenant_a;
+select pg_temp.referral_points(:'c_old') as old_pts \gset
+
+-- B1: a job without a sale ("No invoice", amount 0) pays nothing; the referral waits for a real sale.
+select pg_temp.customer('9822222211', 'New Customer Zero') as c_z \gset
+select pg_temp.job('PD-700021', :'c_z') as jz1 \gset
+select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'jz1', 'referrer_customer_id', :'c_old')),
+          'ok', 'a referral on a job that ends without a sale');
+select pg_temp.cut_to_zero(:'jz1');
+select pg_temp.complete(:'jz1');
+select is((select status from public.referrals where new_customer_id = :'c_z'), 'waiting',
+          'a job with no sale pays nothing: the referral keeps waiting (DL-1413)');
+select is(pg_temp.referral_points(:'c_old'), :'old_pts'::numeric, 'and the referring customer gets no points for it');
+select pg_temp.job('PD-700022', :'c_z') as jz2 \gset
+select pg_temp.complete(:'jz2');
+select is((select row(status, rewarded_job_id = :'jz2')::text from public.referrals where new_customer_id = :'c_z'),
+          '(rewarded,t)', 'the next job with a sale pays it');
+select is(pg_temp.referral_points(:'c_old'), :'old_pts'::numeric + 100, 'then the referring customer gets the points');
+
+-- B1: a sale cut to zero after the reward takes it back.
+select pg_temp.customer('9822222212', 'New Customer Cut') as c_t \gset
+select pg_temp.job('PD-700023', :'c_t') as jt \gset
+select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'jt', 'promoter_id', :'p_out')),
+          'ok', 'an outside promoter referral that will be cut');
+select pg_temp.complete(:'jt');
+select is((select status from public.promoter_pay_lines where job_id = :'jt'), 'pending_approval', 'promoter pay made');
+select is(pg_temp.referral_points(:'c_t'), 50.00, 'and the new customer''s points');
+select pg_temp.cut_to_zero(:'jt');
+select is((select row(status, reject_reason)::text from public.promoter_pay_lines where job_id = :'jt'),
+          '(rejected,"The sale was cut to zero.")', 'a cut to zero rejects the unsettled promoter pay (DL-1414)');
+select is((select sum(signed_points) from public.point_entries where customer_id = :'c_t'), 0.00,
+          'and takes the referral points back');
+select is((select count(*) from public.point_entries where customer_id = :'c_t' and entry_kind = 'reverse'), 1::bigint,
+          'with one reversal');
+select pg_temp.cut_to_zero(:'jt');
+select is((select count(*) from public.point_entries where customer_id = :'c_t' and entry_kind = 'reverse'), 1::bigint,
+          'a second correction takes nothing more');
+
+-- S2: a customer who had a sale before the reward is not new: nothing is paid.
+select pg_temp.customer('9822222213', 'Not So New') as c_s \gset
+select pg_temp.job('PD-700024', :'c_s') as js1 \gset
+select pg_temp.job('PD-700025', :'c_s') as js2 \gset
+select pg_temp.complete(:'js1');
+insert into public.referrals (tenant_id, branch_id, new_customer_id, referrer_customer_id, first_job_id)
+values (:tenant_a, :a_branch_parent, :'c_s', :'c_old', :'js2');
+select pg_temp.complete(:'js2');
+select is((select row(status, cancelled_by is null, cancel_reason is not null)::text from public.referrals
+           where new_customer_id = :'c_s'), '(cancelled,t,t)',
+          'a referral that waited on a customer with an earlier sale is cancelled, not paid (DL-1415)');
+select is(pg_temp.referral_points(:'c_old'), :'old_pts'::numeric + 100, 'and pays nothing');
+
+-- B2 and S4: the search and the job card show a customer only to people who may see that customer.
+select is(jsonb_array_length(pg_temp.read_as(:a_field2, $$select public.referral_find('9822222202')$$) -> 'matches'), 0,
+          'field staff do not find a customer who is not theirs (DL-1416)');
+select is(pg_temp.read_as(:a_field2, $$select public.referral_find('9811111111')$$) -> 'matches' -> 0 ->> 'kind',
+          'promoter', 'but they find a promoter');
+select is(jsonb_array_length(pg_temp.read_as(:a_field1, $$select public.referral_find('9822222202')$$) -> 'matches'), 1,
+          'field staff find their own customer');
+insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, is_lead_worker, created_by)
+values (:tenant_a, :'jz2', :a_field2, 'accompanying', false, :a_reception);
+select is(pg_temp.read_as(:a_field2, format('select public.referral_for_job(%L)', :'jz2')) -> 'referral' ->> 'name', null,
+          'the job card hides a referring customer the person may not see');
+select is(pg_temp.read_as(:a_reception, format('select public.referral_for_job(%L)', :'jz2')) -> 'referral' ->> 'name',
+          'Old Customer', 'the desk sees the name');
 
 -- ======================================================================== activity log
 select ok((select count(*) from public.activity_log where tenant_id = :tenant_a and action like 'loyalty.promoter_pay_line%') >= 3,

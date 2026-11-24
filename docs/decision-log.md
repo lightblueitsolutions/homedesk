@@ -2267,6 +2267,41 @@ Decision: TC-P3M6-01 to TC-P3M6-06 (Phase 3, milestone 6).
 Decided by: Builder
 Tier: C (process) · Affects: Tier C check · Supersedes: none
 
+## DL-1413 · 24 Nov 2026
+
+Question: Does a job without a sale pay the referral reward? (Review B1: "No invoice" minted points and promoter pay.)
+Decision: No. The reward is paid only on a Completed job with a sale: an invoice amount above zero and a known mobile number (not "number pending"). A job marked "No invoice", or cut to zero before Completed, leaves the referral waiting for the customer's next job.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-02) · Affects: referrals, loyalty, promoter pay · Supersedes: the "any Completed job" part of DL-1401
+
+## DL-1414 · 24 Nov 2026
+
+Question: What happens when the sale of the job a referral was paid on is cut to zero afterwards?
+Decision: The reward is taken back automatically. What is left of each referral points batch is reversed, and a promoter pay line not yet settled is rejected with "The sale was cut to zero." Points already spent and promoter pay already settled stay as they are; the Owner corrects them with the points correction. The referral stays "rewarded" and is not paid again. A partial cut changes nothing, because the reward is a flat amount.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-02, TC-P3M6-03) · Affects: referrals, loyalty, promoter pay · Supersedes: none
+
+## DL-1415 · 24 Nov 2026
+
+Question: Who counts as an existing customer, and can two new customers refer each other? (Review B3, S2, S3.)
+Decision: An existing customer has a Completed job with a sale (any record of the family). Only an existing customer can refer someone, so two new customers can never refer each other. A new customer has no such job. If a customer had a sale before their referral could be paid (a job completed while the referral was being recorded, or a record merged into an older customer), the referral is cancelled by the system with "Not a new customer" and pays nothing.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-01, TC-P3M6-02) · Affects: referrals · Supersedes: the "new customer" wording of DL-1402
+
+## DL-1416 · 24 Nov 2026
+
+Question: Who sees a customer's name in the "Referred by" search and on the job card? (Review B2, S4.)
+Decision: Only people who may see that customer under the customers read rule ("View customers" full, or their own customers). Field staff with "own customers" find only their own customers by mobile, and see "A customer (name hidden)" on the job card for anyone else. Promoters are found and named for everyone who may record a referral.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-01) · Affects: referrals, privacy · Supersedes: the search part of DL-1409
+
+## DL-1417 · 24 Nov 2026
+
+Question: Smaller points from the review of the referrals step (S1, S5, S6, N1 to N3).
+Decision: (S1) The no-double-pay guard never takes back a first-entry line that is already settled, as PR 61 does for redo visits. (S5) A job paid as promoter pay still counts towards the first-entry person's monthly tier count; the effect is small and the count is redefined by PR 61, so it is not changed here. (S6) Promoter pay stays on its own screen and under My earnings; the monthly earnings reports in Phase 3 step 8 will add it. (N1) After PR 65 lands, the referral points batch should call `app.points_lock` instead of repeating its key. (N2) Changing an outside promoter's mobile later does not re-check old referrals; the change is in the activity log. (N3) Referral points for the new customer are given even in a workspace that does not earn points; they reward the referral, not the sale.
+Decided by: Builder (after the independent review)
+Tier: B · Affects: referrals, incentives, reports · Supersedes: none
+
 ## DL-1300 · 23 Nov 2026
 
 Question: Why did the database gate sometimes fail with "deadlock detected" at `_fixtures.psql:480` (PR 57, earlier 92_order_uploads)?

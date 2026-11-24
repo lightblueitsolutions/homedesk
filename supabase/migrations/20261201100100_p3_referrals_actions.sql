@@ -17,14 +17,13 @@ as $$
   select app.customer_family_ids(p_tenant_id, coalesce(app.pay_later_active_customer(p_tenant_id, p_customer_id), p_customer_id))
 $$;
 
--- Has this customer (any record of the family) a Completed job? Then they are not a new customer.
+-- Has this customer (any record of the family) a Completed job with a sale? Then they are an
+-- existing customer: they may refer others and can no longer be referred (DL-1402, DL-1413, DL-1415).
 create or replace function app.referral_has_completed_job(p_tenant_id uuid, p_customer_id uuid) returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
-  select exists (select 1 from public.jobs j
-                 where j.tenant_id = p_tenant_id and j.customer_id = any (app.referral_family(p_tenant_id, p_customer_id))
-                   and j.completed_at is not null and j.cancelled_at is null)
+  select app.referral_has_sale_job(p_tenant_id, app.referral_family(p_tenant_id, p_customer_id))
 $$;
 
 -- The person a promoter is: their staff name and mobile, or the outside name and mobile.
@@ -227,6 +226,10 @@ begin
     v_cust_id := coalesce(app.pay_later_active_customer(v_caller.tenant_id, v_cust_id), v_cust_id);
     if v_cust_id = any (v_family) then
       perform app.jobs_fail('self_referral', 'A customer cannot refer themself.');
+    end if;
+    -- Only an existing customer refers: no loops between two new customers (DL-1415).
+    if not app.referral_has_completed_job(v_caller.tenant_id, v_cust_id) then
+      perform app.jobs_fail('referrer_not_customer', 'The referring customer needs a completed job first.');
     end if;
   else
     select * into v_promoter from public.promoters p where p.tenant_id = v_caller.tenant_id and p.id = v_prom_id;
@@ -463,10 +466,13 @@ begin
   if v_mobile is null then
     return jsonb_build_object('matches', '[]'::jsonb, 'invalid', true);
   end if;
+  -- Customers only for people who may see them (the customers read rule, DL-1416): field staff with
+  -- "own customers" find only their own customers; promoters are found by everyone allowed here.
   select coalesce(jsonb_agg(jsonb_build_object('kind', 'customer', 'id', c.id, 'name', coalesce(c.name, ''))), '[]'::jsonb)
   into v_out
   from public.customers c
-  where c.tenant_id = v_tenant and c.mobile = v_mobile and c.status not in ('merged', 'anonymised');
+  where c.tenant_id = v_tenant and c.mobile = v_mobile and c.status not in ('merged', 'anonymised')
+    and app.can_view_customer(c.id);
   select v_out || coalesce(jsonb_agg(jsonb_build_object('kind', 'promoter', 'id', p.id,
                                                         'name', app.referral_promoter_json(p) ->> 'name')), '[]'::jsonb)
   into v_out
@@ -502,7 +508,8 @@ begin
   order by r.created_at desc limit 1;
   if v_ref.id is not null then
     if v_ref.referrer_customer_id is not null then
-      select coalesce(c.name, '') into v_name from public.customers c
+      -- The referring customer's name only for people who may see that customer (DL-1416).
+      select case when app.can_view_customer(c.id) then coalesce(c.name, '') end into v_name from public.customers c
       where c.tenant_id = v_tenant and c.id = v_ref.referrer_customer_id;
     else
       select app.referral_promoter_json(p) ->> 'name' into v_name from public.promoters p

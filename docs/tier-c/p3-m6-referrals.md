@@ -1,6 +1,6 @@
 # Tier C review cards: Referrals and promoter pay (Phase 3 step 6)
 
-Cards from the Phase 3 step 6 thread (milestone P3-M3, Rewards). Decisions: DL-1400 to DL-1412. Tests: 96 database tests (98_referrals: settings and who may change them; promoters, one per person, never deleted; "Referred by" and every refusal (switch off, closed job, not a new customer, self referral, one per customer, inactive promoter, another company); the search by exact mobile; the reward once at Completed with points that expire like earned points; nothing more on a second job; loyalty off; cancelling a waiting referral; promoter pay lines, fixed amount, approve, reject, settle, never changed or deleted; no double pay with the first-entry incentive and its return after a rejection; reading rules and two companies; the server-only door; the activity log), 2 two-connection race checks (two jobs of one new customer completed at the same moment pay once; approve and reject of one line at the same moment), and 8 unit and screen tests.
+Cards from the Phase 3 step 6 thread (milestone P3-M3, Rewards). Decisions: DL-1400 to DL-1417. Tests: 116 database tests (98_referrals: settings and who may change them; promoters, one per person, never deleted; "Referred by" and every refusal (switch off, closed job, not a new customer, self referral, one per customer, inactive promoter, another company); the search by exact mobile; the reward once at Completed with points that expire like earned points; nothing more on a second job; loyalty off; cancelling a waiting referral; promoter pay lines, fixed amount, approve, reject, settle, never changed or deleted; no double pay with the first-entry incentive and its return after a rejection; reading rules and two companies; the server-only door; the activity log), 2 two-connection race checks (two jobs of one new customer completed at the same moment pay once; approve and reject of one line at the same moment), and 8 unit and screen tests.
 
 ```
 TC-P3M6-01  ·  Referrals: who referred a new customer
@@ -12,12 +12,16 @@ What changes
   customer's or promoter's mobile, tap the name that comes back. The
   job sheet shows the referral, and lets the desk add it later, until
   the job is Completed.
-- Only a NEW customer can be referred: no completed job before, and
-  no referral yet. A customer can never refer themself (also not via
+- Only a NEW customer can be referred: no completed job with a sale
+  before, and no referral yet. Only an EXISTING customer (a completed
+  job with a sale) can refer, so two new customers cannot refer each
+  other (DL-1415). A customer can never refer themself (also not via
   a promoter with their own number). An inactive promoter cannot be
   chosen.
 - The search gives back only a name, for an exact mobile number; no
-  browsing of customers or promoters.
+  browsing of customers or promoters. A customer is found only by
+  people who may see that customer (field staff: their own customers);
+  the job card says "A customer (name hidden)" to others (DL-1416).
 - People who manage loyalty settings (the Owner by default) can cancel
   a referral that is still waiting, with a reason. A paid referral is
   never undone.
@@ -52,8 +56,9 @@ Phase list item: 6
 Area: Money (points)
 
 What changes
-When the new customer's FIRST job is Completed (any department), the
-referral is paid once:
+When the new customer's first job WITH A SALE is Completed (any
+department), the referral is paid once. A job with "No invoice" (amount
+0) pays nothing; the referral waits for the next job (DL-1413):
 - the referring customer gets the company's referral points (default
   100) as a points batch that expires like earned points;
 - the new customer gets points too, when the company chose "Points";
@@ -68,6 +73,7 @@ What could go wrong
 - A second or later job pays again.
 - Points land while the customer is spending points and the balance is
   wrong.
+- A job with no sale, or a sale cut to zero later, still pays.
 How we guard against it
 - The reward locks the referral first; the second completion waits and
   then finds it already paid. Two-connection race check.
@@ -75,9 +81,13 @@ How we guard against it
   written once only. Tested: a second completed job pays nothing.
 - Points are added under the same per-customer lock the points step
   uses for spending.
+- No sale, no reward; a cut to zero afterwards reverses what is left of
+  the referral points and rejects unsettled promoter pay (DL-1414).
+  Tested.
 
 Can it be undone?
-Points are never deleted (append-only). The Owner can correct them.
+Points are never deleted (append-only). A sale cut to zero takes them
+back automatically; the Owner can correct anything already spent.
 
 Recommendation
 Approve.

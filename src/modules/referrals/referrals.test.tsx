@@ -188,6 +188,31 @@ describe("referral job card", () => {
     expect(a.record).toHaveBeenCalledWith({ jobId: id(1), kind: "customer", referrerId: id(3) });
   });
 
+  it("says the name is hidden when the person may not see the referring customer", () => {
+    render(
+      <ReferralJobCard
+        jobId={id(1)}
+        data={{
+          is_referrals_on: true,
+          can_record: false,
+          can_cancel: false,
+          referral: {
+            id: id(9),
+            status: "waiting",
+            kind: "customer",
+            name: null,
+            rewarded_at: null,
+            rewarded_job_number: null,
+            cancel_reason: null,
+          },
+        }}
+        timeZone="Asia/Kolkata"
+        actions={actions()}
+      />,
+    );
+    expect(screen.getByText("A customer (name hidden)")).toBeTruthy();
+  });
+
   it("shows nothing when there is no referral and none can be added", () => {
     const { container } = render(
       <ReferralJobCard

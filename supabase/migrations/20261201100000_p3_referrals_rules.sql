@@ -196,6 +196,22 @@ begin
 end;
 $$;
 
+-- Has this family a Completed job with a sale (an invoice amount above zero, not cancelled), other
+-- than p_except_job? Such a customer is an existing customer: they can refer others, and they can no
+-- longer be referred or rewarded as a new customer (DL-1413, DL-1415). A job marked "No invoice"
+-- (amount 0) does not count.
+create or replace function app.referral_has_sale_job(p_tenant_id uuid, p_family uuid[], p_except_job uuid default null)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.jobs j
+                 where j.tenant_id = p_tenant_id and j.customer_id = any (p_family)
+                   and j.completed_at is not null and j.cancelled_at is null
+                   and j.id is distinct from p_except_job
+                   and app.money_job_invoice_amount(j.tenant_id, j.id) > 0)
+$$;
+
 -- Pays the waiting referral of this job's customer, if there is one. The referral row is locked
 -- first, so two jobs of the same new customer completed at the same moment pay once (race test).
 create or replace function app.referral_reward_for_job(p_job public.jobs) returns void
@@ -219,6 +235,20 @@ begin
   limit 1
   for update;
   if v_ref.id is null or v_ref.status <> 'waiting' then
+    return;
+  end if;
+  -- Only a real sale pays (DL-1413): a job marked "No invoice", or one whose number is still pending,
+  -- leaves the referral waiting for the customer's next job.
+  if p_job.is_number_pending or app.money_job_invoice_amount(p_job.tenant_id, p_job.id) <= 0 then
+    return;
+  end if;
+  -- The customer already had a sale (a job completed while the referral was being recorded, or a
+  -- record merged into an older customer): not a new customer, so nothing is paid (DL-1415).
+  if app.referral_has_sale_job(p_job.tenant_id, v_family, p_job.id) then
+    update public.referrals r
+    set status = 'cancelled', cancelled_at = now(), cancelled_by = null,
+        cancel_reason = 'Not a new customer: an earlier job was already completed.'
+    where r.tenant_id = v_ref.tenant_id and r.id = v_ref.id;
     return;
   end if;
   select * into v_set from public.loyalty_settings s where s.tenant_id = p_job.tenant_id;
@@ -281,6 +311,74 @@ create trigger jobs_referral_reward after update of completed_at on public.jobs
   for each row when (old.completed_at is null and new.completed_at is not null and new.cancelled_at is null)
   execute function app.tg_jobs_referral_reward();
 
+-- A sale cut to zero after the reward takes the reward back (DL-1414): what is left of the referral
+-- points batches is reversed (points already spent stay spent; the Owner corrects them), and a
+-- promoter pay line not yet settled is rejected. Runs when a correction row is added to the job the
+-- referral was paid on. Idempotent: each reversal has a fixed request key.
+create or replace function app.referral_take_back_for_job(p_tenant_id uuid, p_job_id uuid) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_ref    public.referrals;
+  v_job    public.jobs;
+  v_batch  public.point_entries;
+  v_left   numeric;
+  v_line   public.promoter_pay_lines;
+begin
+  if app.money_job_invoice_amount(p_tenant_id, p_job_id) > 0 then
+    return;
+  end if;
+  select * into v_ref from public.referrals r
+  where r.tenant_id = p_tenant_id and r.rewarded_job_id = p_job_id and r.status = 'rewarded'
+  for update;
+  if v_ref.id is null then
+    return;
+  end if;
+  select * into v_job from public.jobs j where j.tenant_id = p_tenant_id and j.id = p_job_id;
+  for v_batch in
+    select * from public.point_entries e
+    where e.tenant_id = p_tenant_id and e.entry_kind = 'referral' and e.batch_id is null
+      and e.request_key in (md5('referral-referrer:' || v_ref.id::text)::uuid, md5('referral-new:' || v_ref.id::text)::uuid)
+  loop
+    perform pg_advisory_xact_lock(hashtextextended('points:' || p_tenant_id::text || ':' || v_batch.customer_id::text, 0));
+    v_left := v_batch.points + coalesce((select sum(m.signed_points) from public.point_entries m
+                                         where m.tenant_id = p_tenant_id and m.batch_id = v_batch.id), 0);
+    if v_left > 0 then
+      insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, batch_id, job_id, reason,
+                                        business_date, request_key, created_by)
+      values (p_tenant_id, v_job.branch_id, v_batch.customer_id, 'reverse', v_left, v_batch.id, p_job_id,
+              'Referral taken back: the sale was cut to zero.', app.money_open_date(p_tenant_id, v_job.branch_id),
+              md5('referral-take-back:' || v_batch.id::text)::uuid,
+              (select sp.id from public.staff_profiles sp where sp.tenant_id = p_tenant_id and sp.id = app.current_staff_id()))
+      on conflict (tenant_id, request_key) do nothing;
+    end if;
+  end loop;
+  update public.promoter_pay_lines l
+  set status = 'rejected', reject_reason = 'The sale was cut to zero.', decided_at = now(), decided_by = null
+  where l.tenant_id = p_tenant_id and l.referral_id = v_ref.id and l.status in ('pending_approval', 'approved')
+  returning * into v_line;
+  -- A staff promoter's first-entry incentive comes back under the usual rules (DL-1404).
+  if v_line.staff_id is not null then
+    perform app.incentive_recalc_job(p_job_id, 'Promoter pay rejected');
+  end if;
+end;
+$$;
+
+create or replace function app.tg_invoice_rows_referral_take_back() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  perform app.referral_take_back_for_job(new.tenant_id, new.job_id);
+  return null;
+end;
+$$;
+
+create trigger invoice_rows_referral_take_back after insert on public.invoice_rows
+  for each row when (new.row_kind = 'correction')
+  execute function app.tg_invoice_rows_referral_take_back();
+
 -- ===========================================================================
 -- 4. No double pay in the incentive calculation (DL-1404)
 -- ===========================================================================
@@ -310,8 +408,12 @@ declare
 begin
   if p_rule ->> 'who_earns' = 'first_entry' then
     select * into v_job from public.jobs j where j.id = p_job_id;
+    -- A settled first-entry line is never taken back (as PR 61 and DL-120 do for their guards).
     if v_job.id is not null and v_job.tenant_id = (p_rule ->> 'tenant_id')::uuid
-       and app.referral_promoter_paid_on_job(v_job.tenant_id, v_job.id, v_job.first_entry_by) then
+       and app.referral_promoter_paid_on_job(v_job.tenant_id, v_job.id, v_job.first_entry_by)
+       and not exists (select 1 from public.incentive_lines l
+                       where l.tenant_id = v_job.tenant_id and l.job_id = v_job.id
+                         and l.rule_id = nullif(p_rule ->> 'id', '')::uuid and l.status = 'settled') then
       return jsonb_build_object('applies', false, 'reason', 'promoter_pay', 'lines', '[]'::jsonb);
     end if;
   end if;
@@ -326,6 +428,11 @@ comment on function app.incentive_job_calc(jsonb, uuid) is
 -- Rights: these are called by the reward and the door only.
 -- ===========================================================================
 
+revoke execute on function app.referral_has_sale_job(uuid, uuid[], uuid), app.referral_take_back_for_job(uuid, uuid),
+  app.tg_invoice_rows_referral_take_back()
+from public, anon, authenticated;
+grant execute on function app.referral_has_sale_job(uuid, uuid[], uuid), app.referral_take_back_for_job(uuid, uuid)
+to service_role;
 revoke execute on function app.tg_referrals_status(), app.tg_promoter_pay_lines_guard(),
   app.referral_points_batch(uuid, uuid, uuid, numeric, uuid, uuid), app.referral_reward_for_job(public.jobs),
   app.tg_jobs_referral_reward(), app.referral_promoter_paid_on_job(uuid, uuid, uuid),
