@@ -568,6 +568,96 @@ try {
   const last = await verify(rightCode);
   check(last === "too_many_tries", "and the right code is refused after that", last);
 
+  // DL-1300 to DL-1306: the every-minute background runs never deadlock with a person's save.
+  // The CI deadlock (fixtures line 480): the reminder run locked a pending lead, then waited on a
+  // staff row the other transaction held; that transaction then pointed a new row at the lead.
+  // Two fresh pending leads, entered a minute ago in a workspace that reminds every 120 minutes,
+  // so the real every-minute runs leave them alone; the checks call the runs with a later time.
+  const cronLead = async (num) =>
+    one(`insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, address_id,
+           is_at_customer_home, order_source, requested_on, needs_text, is_pending_lead, stage_id, first_entry_by,
+           created_by, created_at)
+         select tenant_id, branch_id, workspace_id, '${num}', customer_id, address_id, is_at_customer_home, order_source,
+           current_date, 'Race check lead', true, null, first_entry_by, created_by, now() - interval '1 minute'
+         from public.jobs where job_number = 'PD-900001' returning id;`);
+  await one(`update public.workspaces set is_pending_leads_on = true, is_pending_reminder_on = true,
+               pending_reminder_minutes = 120 where id = 'd1a00000-0000-4000-8000-000000000001';`);
+  const lead16 = await cronLead("RC-000016");
+  const watcher = await one(
+    `select w from app.job_queue_watchers('${tenantA}', 'd1b00000-0000-4000-8000-000000000001') w order by 1 limit 1;`,
+  );
+  check(
+    /^[0-9a-f-]{36}$/.test(watcher),
+    "race 16 has a queue watcher for the lead's branch",
+    watcher,
+  );
+  const reminders = (job) =>
+    one(`select count(*) from public.notifications where record_id = '${job}'
+         and event_key = 'jobs.pending_lead_reminder';`);
+
+  // Race 16: A holds the watcher's staff row (as the fixtures did) and the reminder run starts in B.
+  // A then points new rows at the branch's pending leads (key share), as the fixtures' incentive
+  // line did. Before DL-1301 the run held one of those leads with FOR UPDATE while it waited for A:
+  // a deadlock. Now A never waits, and the run gives up on each busy lead without holding it.
+  const pendingOfBranch = `select 1 from public.jobs where tenant_id = '${tenantA}'
+    and branch_id = 'd1b00000-0000-4000-8000-000000000001' and is_pending_lead and cancelled_at is null for key share;`;
+  const bPid16 = await b.send("select pg_backend_pid();");
+  await a.send("begin;");
+  await a.send(`select 1 from public.staff_profiles where id = '${watcher}' for update;`);
+  await b.send("begin;");
+  let bErr16 = null;
+  const bRun16 = b
+    .send("select app.run_pending_lead_reminders(now() + interval '3 hours');")
+    .catch((e) => (bErr16 = e));
+  await waitsOnLock(bPid16); // the run reaches the watcher's row
+  let aErr16 = null;
+  const t16 = Date.now();
+  await a.send(pendingOfBranch).catch((e) => (aErr16 = e));
+  const waited16 = Date.now() - t16;
+  check(
+    !aErr16,
+    "a save pointing at the pending leads is never chosen to fail",
+    aErr16?.message ?? "",
+  );
+  check(waited16 < 300, "and it does not wait for the run", `${waited16} ms`);
+  await bRun16; // the run finishes while A still holds the watcher's row
+  await b.send(bErr16 ? "rollback;" : "commit;");
+  check(!bErr16, "the run itself finishes without an error", bErr16?.message ?? "");
+  check(
+    (await reminders(lead16)) === "0",
+    "the run left the busy lead for later (nothing half-sent)",
+    await reminders(lead16),
+  );
+  await a.send(aErr16 ? "rollback;" : "commit;");
+  const next16 = await one(
+    "select app.run_pending_lead_reminders(now() + interval '3 hours') > 0;",
+  );
+  check(next16 === "t", "the next run reminds it", next16);
+  check(
+    Number(await reminders(lead16)) >= 1,
+    "so the lead is reminded, not lost",
+    await reminders(lead16),
+  );
+
+  // Race 17: the daily auto-cancel while a person's open save points a new row at the lead. The
+  // run's job lock no longer clashes with that (before DL-1301 it was skipped that minute and cancelled a minute later).
+  const lead17 = await cronLead("RC-000017");
+  await a.send("begin;");
+  await a.send(`select 1 from public.jobs where id = '${lead17}' for key share;`);
+  const t17 = Date.now();
+  let err17 = null;
+  await main
+    .send("select app.run_pending_lead_auto_cancel(now() + interval '2 days');")
+    .catch((e) => (err17 = e));
+  const waited17 = Date.now() - t17;
+  await a.send("commit;");
+  check(!err17, "the auto-cancel runs without an error", err17?.message ?? "");
+  check(waited17 < 300, "and does not wait for the open save", `${waited17} ms`);
+  const c17 = await one(
+    `select coalesce(cancel_reason, 'not cancelled') from public.jobs where id = '${lead17}';`,
+  );
+  check(c17 === "pending_not_confirmed", "the lead is cancelled on time all the same", c17);
+
   // Phase 3 step 6: referrals. The reward locks the referral row, so two jobs of one new customer
   // completed at the same moment pay the referring customer once.
   const completeSql = (num) =>
@@ -583,7 +673,7 @@ try {
     const blocked = await waitsOnLock(bPid);
     await a.send("commit;");
     await bDone;
-    check(blocked, "race 16: the second completion waits for the first reward");
+    check(blocked, "race 18: the second completion waits for the first reward");
     check(!bErr, "and then completes normally", bErr?.message ?? "");
     const pts = await one(
       `select coalesce(sum(points), 0) || ' ' || count(*) from public.point_entries
@@ -597,7 +687,7 @@ try {
     check(st === "rewarded PD-960016", "the referral is paid on the job completed first", st);
   }
 
-  // Race 17: a promoter pay line approved and rejected at the same moment.
+  // Race 19: a promoter pay line approved and rejected at the same moment.
   {
     const owner = await session("d1c00000-0000-4000-8000-000000000001");
     const line = await one(
@@ -605,18 +695,18 @@ try {
     );
     const refDoor = (sessionId, action, args) =>
       `select public.referrals_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
-    const r17 = await hold(
+    const r19 = await hold(
       refDoor(owner, "approve", { line_ids: [line] }),
       refDoor(manager, "reject", { line_ids: [line], reason: "Race" }),
     );
-    check(r17.blocked, "race 17: the rejection waits for the approval");
+    check(r19.blocked, "race 19: the rejection waits for the approval");
     check(
-      /line_status_changed/.test(r17.bErr?.message ?? ""),
+      /line_status_changed/.test(r19.bErr?.message ?? ""),
       "and is then refused: the line was already decided",
-      r17.bErr?.message ?? "both decisions went through",
+      r19.bErr?.message ?? "both decisions went through",
     );
-    const st17 = await one(`select status from public.promoter_pay_lines where id = '${line}';`);
-    check(st17 === "approved", "the line is approved, once", st17);
+    const st19 = await one(`select status from public.promoter_pay_lines where id = '${line}';`);
+    check(st19 === "approved", "the line is approved, once", st19);
   }
 } catch (e) {
   failed += 1;
