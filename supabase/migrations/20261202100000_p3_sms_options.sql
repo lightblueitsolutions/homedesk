@@ -470,9 +470,32 @@ begin
 end;
 $$;
 
+-- Can this number get an SMS at all (a mobile of the company's served country)? Today every valid
+-- customer mobile of a served (Indian) company can, so this is a safeguard for a future country whose
+-- phone rule is wider than its SMS rule (DL-1560).
+create or replace function app.smsopt_can_text(p_tenant_id uuid, p_mobile text) returns boolean
+language plpgsql stable
+set search_path = ''
+as $$
+declare
+  v_hint text;
+begin
+  perform app.sms_to_mobile(p_tenant_id, p_mobile);
+  return true;
+exception when check_violation then
+  get stacked diagnostics v_hint = pg_exception_hint;
+  if v_hint in ('sms_mobile_invalid', 'sms_country_unsupported') then
+    return false;
+  end if;
+  raise;
+end;
+$$;
+
 -- Changes the mobile: { customer_id, new_mobile, reason, otp_id? , no_sms? }. With a code (checked by
--- the server first) the code must be for this customer AND this new number. no_sms: the server knows
--- the SMS gateway is not set up, so no code can reach anyone and the change works as before.
+-- the server first) the code must be for this customer AND this new number. Without a code the change
+-- goes ahead as before only when no code can reach the new number, and that is logged (DL-1560):
+-- no_sms (the server knows the SMS gateway itself is not set up, DL-1561) or a new number that cannot
+-- get an SMS (a foreign number). Otherwise it is refused while a code is needed.
 create or replace function app.smsopt_change_mobile(p jsonb) returns jsonb
 language plpgsql
 set search_path = ''
@@ -483,6 +506,7 @@ declare
   v_otp_id   uuid := app.smsopt_uuid(p, 'otp_id', false);
   v_otp      jsonb;
   v_used     boolean := false;
+  v_why      text;
 begin
   -- One change of this customer at a time: the second waits, then finds the code used.
   perform 1 from public.customers c where c.tenant_id = v_tenant and c.id = v_customer for update;
@@ -492,10 +516,20 @@ begin
       perform app.jobs_fail('otp_not_found', 'This code was sent to another number.');
     end if;
     v_used := true;
-  elsif app.smsopt_mobile_code_needed(v_tenant) and coalesce((p ->> 'no_sms')::boolean, false) is not true then
-    perform app.jobs_fail('mobile_code_required', 'A code sent to the new number is needed.');
+  elsif app.smsopt_mobile_code_needed(v_tenant) then
+    if coalesce((p ->> 'no_sms')::boolean, false) then
+      v_why := 'sms_not_set_up';
+    elsif not app.smsopt_can_text(v_tenant, p ->> 'new_mobile') then
+      v_why := 'number_cannot_get_sms';
+    else
+      perform app.jobs_fail('mobile_code_required', 'A code sent to the new number is needed.');
+    end if;
   end if;
   perform app.customers_do_change_mobile(v_customer, p ->> 'new_mobile', p ->> 'reason');
+  if v_why is not null then
+    perform app.log_activity(v_tenant, 'customers.customer.mobile_changed_without_code', 'customers', v_customer,
+      null, null, jsonb_build_object('why', v_why));
+  end if;
   return jsonb_build_object('changed', true, 'with_code', v_used);
 end;
 $$;
@@ -770,7 +804,7 @@ revoke execute on function
   app.jobs_cancel_core(uuid, text, text, uuid, boolean), app.smsopt_cancel_job(uuid), app.smsopt_cancel_send_code(jsonb),
   app.smsopt_cancel_with_code(jsonb), app.smsopt_mobile_code_needed(uuid),
   app.customers_do_change_mobile(uuid, text, text), app.smsopt_new_mobile(uuid, text), app.smsopt_mobile_send_code(jsonb),
-  app.smsopt_change_mobile(jsonb), app.smsopt_link_base(jsonb), app.smsopt_link_repeat(uuid, uuid),
+  app.smsopt_change_mobile(jsonb), app.smsopt_can_text(uuid, text), app.smsopt_link_base(jsonb), app.smsopt_link_repeat(uuid, uuid),
   app.smsopt_link_template(text), app.smsopt_link_not_just_sent(public.jobs, text), app.smsopt_rating_sms(jsonb),
   app.smsopt_tracking_sms(jsonb), app.smsopt_save_settings(jsonb), app.smsopt_uuid(jsonb, text, boolean)
 from public, anon, authenticated;

@@ -6,6 +6,7 @@ import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient, userClient } from "@/core/auth/supabase";
 import { deliverAndStrip, type QueuedSms } from "@/modules/sms/server/deliver";
+import { isSmsConfigured } from "@/modules/sms/server/gateway";
 import { smsAvailable } from "@/modules/sms/server/status";
 import {
   codeAnswerKey,
@@ -177,8 +178,10 @@ export async function sendMobileCode(
 
 /**
  * Changes the mobile. With a code, the code is checked first. Without one, the door refuses while a
- * code is needed (mobile_code_required), unless no SMS can be sent at all (the gateway is not set
- * up), when the change goes ahead as before.
+ * code is needed (mobile_code_required), unless no code can reach the new number: the SMS gateway
+ * itself is not set up here (no_sms, DL-1561) or the number cannot get an SMS (the door decides,
+ * DL-1560). Any other "cannot send" (credits, texts, a failed read) is left to the door, so a passing
+ * error never skips the code.
  */
 export async function changeMobile(
   input: unknown,
@@ -208,7 +211,7 @@ export async function changeMobile(
     });
     if (refused) return refused;
     args.otp_id = a.otpId;
-  } else if (!(await canSend("otp_mobile_change"))) {
+  } else if (!isSmsConfigured()) {
     args.no_sms = true;
   }
   return call(c, "change_mobile", args);

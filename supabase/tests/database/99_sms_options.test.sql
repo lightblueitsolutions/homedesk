@@ -8,7 +8,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(73);
+select plan(76);
 
 \set ws_ls '''d1a00000-0000-4000-8000-000000000002'''
 \set ws_iv '''d1a00000-0000-4000-8000-000000000003'''
@@ -260,6 +260,17 @@ select is((select count(*) from public.activity_log where record_id = :c1 and ac
 select is(pg_temp.data(pg_temp.opt(:a_manager, 'change_mobile', jsonb_build_object('customer_id', :c1, 'new_mobile', '9811101497',
           'reason', 'Gateway not set up yet', 'no_sms', true))) ->> 'with_code', 'false',
           'when the server says no SMS can be sent, the change goes ahead as before');
+select is((select new_values ->> 'why' from public.activity_log where record_id = :c1
+            and action = 'customers.customer.mobile_changed_without_code' order by created_at desc, id desc limit 1),
+          'sms_not_set_up', 'and the change without a code is logged with why (DL-1561)');
+-- Review S2 (DL-1560): a number that cannot get an SMS can never need a code. In an Indian company
+-- a foreign number is not a valid customer mobile at all (Phase 1 phone rule, same as the SMS rule),
+-- and the door would change a valid but unreachable number without a code, logged.
+select ok(not app.smsopt_can_text(:tenant_a, '+44 7700 900123') and app.smsopt_can_text(:tenant_a, '9811101495'),
+          'a foreign number cannot get an SMS; an Indian mobile can');
+select is(pg_temp.opt(:a_manager, 'change_mobile', jsonb_build_object('customer_id', :c1,
+          'new_mobile', '+44 7700 900123', 'reason', 'Customer moved abroad')), '22023',
+          'a foreign number is refused by the phone rule, not stuck waiting for a code');
 update public.sms_templates set is_active = false where event_key = 'otp_mobile_change';
 select ok(not app.smsopt_mobile_code_needed(:tenant_a), 'no registered text (or no credits): no code is needed');
 select is(pg_temp.opt(:a_manager, 'mobile_send_code', jsonb_build_object('customer_id', :c1, 'new_mobile', '9811101496',

@@ -1,6 +1,6 @@
 # Tier C review cards: SMS options (Phase 3 step 14)
 
-Phase 3 step 14 (P3-M4; Phase 3 section 14; Tier C list item 10: customer code for cancel and mobile change). Decisions: DL-1550 to DL-1559. Migration: 20261202100000_p3_sms_options.sql. Tests: 73 database tests (99_sms_options), two new two-connection race checks (16: two cancels with one code; 17: one rating SMS sent twice), 9 unit and screen tests, and the existing SMS, jobs, customers, messaging and field tests.
+Phase 3 step 14 (P3-M4; Phase 3 section 14; Tier C list item 10: customer code for cancel and mobile change). Decisions: DL-1550 to DL-1561. Migration: 20261202100000_p3_sms_options.sql. Tests: 76 database tests (99_sms_options), two new two-connection race checks (16: two cancels with one code; 17: one rating SMS sent twice), 11 unit and screen tests, and the existing SMS, jobs, customers, messaging and field tests.
 
 ```
 TC-P3M14-01  ·  Cancel with the customer's code
@@ -62,6 +62,10 @@ How we guard against it
 - A number that already belongs to another customer is refused before
   any code is sent (the screen offers Merge, as before). Tested.
 - Same permission, reason and masked-number activity log as before.
+- The code is skipped only when the SMS gateway itself is not set up
+  (or the new number cannot get an SMS at all); a failed check never
+  skips it, and every change without a code is logged with why
+  (DL-1560, DL-1561, from the independent review). Tested.
 
 Can it be undone?
 Yes: the mobile can be changed again (with a new code).

@@ -2298,6 +2298,20 @@ Tier: C (TC-P3M14-03) · Affects: messaging · Supersedes: none
 ## DL-1559 · 23 Nov 2026
 
 Question: Which ids does this step use?
-Decision: Migration 20261202100000 (20261202000000 is taken by the cron lock thread), cards TC-P3M14-01 to TC-P3M14-04, decisions DL-1550 to DL-1559.
+Decision: Migration 20261202100000 (20261202000000 is taken by the cron lock thread), cards TC-P3M14-01 to TC-P3M14-04, decisions DL-1550 to DL-1561.
 Decided by: Builder
 Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1560 · 24 Nov 2026
+
+Question: Can a mobile change get stuck because the new number cannot receive the code (independent review S2)?
+Decision: No. In a company whose country SMS serves (India), a customer's mobile must already be a 10-digit mobile starting 6 to 9 (Phase 1 phone rule), which is exactly what the SMS rule accepts, so a code can always be sent to a valid new number; a foreign number is refused by the phone rule, as before step 14. Companies in other countries never need a code (SMS is not served there). As a safeguard for a future country whose phone and SMS rules differ, the door changes a valid number that cannot get an SMS without a code, and logs customers.customer.mobile_changed_without_code with why = number_cannot_get_sms.
+Decided by: Builder (review S2)
+Tier: C (TC-P3M14-02) · Affects: customers, SMS · Supersedes: none
+
+## DL-1561 · 24 Nov 2026
+
+Question: When may the server tell the door to change a mobile without the code (independent review S1)?
+Decision: Only when the SMS gateway itself is not set up on the server (no MSG91 keys). Any other "cannot send" answer, including a failed read of the SMS status, is left to the database, which refuses while a code is needed (it knows credits and registered texts itself). Every change without a code is logged with why = sms_not_set_up.
+Decided by: Builder (review S1)
+Tier: C (TC-P3M14-02) · Affects: customers, SMS, security · Supersedes: none
