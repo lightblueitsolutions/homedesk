@@ -2277,7 +2277,7 @@ Tier: C (TC-P3M6-02) · Affects: referrals, loyalty, promoter pay · Supersedes:
 ## DL-1414 · 24 Nov 2026
 
 Question: What happens when the sale of the job a referral was paid on is cut to zero afterwards?
-Decision: The reward is taken back automatically. What is left of each referral points batch is reversed, and a promoter pay line not yet settled is rejected with "The sale was cut to zero." Points already spent and promoter pay already settled stay as they are; the Owner corrects them with the points correction. The referral stays "rewarded" and is not paid again. A partial cut changes nothing, because the reward is a flat amount.
+Decision: The reward is taken back automatically. What is left of each referral points batch is reversed, and a promoter pay line not yet settled is rejected with "The sale was cut to zero." Points already spent and promoter pay already settled stay as they are; the Owner corrects them with the points correction. The referral stays "rewarded" and is not paid again. A partial cut changes nothing, because the reward is a flat amount: a sale cut to 1 keeps the full reward. Taking back a referral reward is not a protection against a sale cut to a token amount; the Owner reviews such cuts in the activity log.
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M6-02, TC-P3M6-03) · Affects: referrals, loyalty, promoter pay · Supersedes: none
 

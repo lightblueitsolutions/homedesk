@@ -487,10 +487,14 @@ select is((select row(status, reject_reason)::text from public.promoter_pay_line
           '(rejected,"The sale was cut to zero.")', 'a cut to zero rejects the unsettled promoter pay (DL-1414)');
 select is((select sum(signed_points) from public.point_entries where customer_id = :'c_t'), 0.00,
           'and takes the referral points back');
-select is((select count(*) from public.point_entries where customer_id = :'c_t' and entry_kind = 'reverse'), 1::bigint,
+select is((select count(*) from public.point_entries where customer_id = :'c_t' and entry_kind = 'reverse'
+             and batch_id in (select id from public.point_entries where customer_id = :'c_t' and entry_kind = 'referral')),
+          1::bigint,
           'with one reversal');
 select pg_temp.cut_to_zero(:'jt');
-select is((select count(*) from public.point_entries where customer_id = :'c_t' and entry_kind = 'reverse'), 1::bigint,
+select is((select count(*) from public.point_entries where customer_id = :'c_t' and entry_kind = 'reverse'
+             and batch_id in (select id from public.point_entries where customer_id = :'c_t' and entry_kind = 'referral')),
+          1::bigint,
           'a second correction takes nothing more');
 
 -- S2: a customer who had a sale before the reward is not new: nothing is paid.
