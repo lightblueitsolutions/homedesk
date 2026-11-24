@@ -1,24 +1,24 @@
 -- P4 step 1 (P4-M1): Phase 4 schema and row level security. Tier C (schema, tenant separation,
--- login and permissions, money). Cards TC-P4M1-01 to TC-P4M1-04; decisions DL-1500 to DL-1520.
+-- login and permissions, money). Cards TC-P4M1-01 to TC-P4M1-04; decisions DL-1500 to DL-1516.
 --
 -- What this adds (Phase 4 sections 3, 6, 7, 8, 9):
 --   * platform users: the existing platform_admins table gains a platform role, Super admin or
---     Support (DL-1501). app.is_super_admin() is now true only for an active Super admin; Support
+--     Support (DL-1500). app.is_super_admin() is now true only for an active Super admin; Support
 --     is view only (app.is_platform_support()).
 --   * plans and plan_modules (platform lists), tenant_subscriptions (one per tenant: plan, cycle,
 --     allowed branches, paid until, state), subscription_payments (append-only), tenant_module_overrides,
 --     tenant_status_history (append-only), sms_price (append-only, per tenant) and
 --     sms_price_defaults (append-only, platform), platform_activity_log (append-only, platform).
 --   * Support reads: every read rule that lets the Super admin see tenant data gets a twin that lets
---     Support see the same rows, read only (DL-1503). Support never gets a write rule, a storage rule
+--     Support see the same rows, read only (DL-1508). Support never gets a write rule, a storage rule
 --     or a write door.
 --
 -- No prices are seeded: plan prices, branches included and the platform SMS credit price are
--- Ibrahim's to set (DL-1508, waiting for Ibrahim). Write doors for plans, payments, overrides and
+-- Ibrahim's to set (DL-1503, waiting for Ibrahim). Write doors for plans, payments, overrides and
 -- states come with steps 6, 7 and 8; this step adds only the rules that must hold whoever writes.
 
 -- ===========================================================================
--- 1. Platform users: Super admin or Support (DL-1501)
+-- 1. Platform users: Super admin or Support (DL-1500)
 -- ===========================================================================
 
 alter table public.platform_admins
@@ -29,7 +29,7 @@ alter table public.platform_admins
 create index platform_admins_created_by_idx on public.platform_admins (created_by_user_id);
 
 comment on table public.platform_admins is
-  'Light Blue IT Solutions platform users (Phase 4 "platform_users", DL-1501): Super admin (everything) or '
+  'Light Blue IT Solutions platform users (Phase 4 "platform_users", DL-1500): Super admin (everything) or '
   'Support (view only). Platform table (no tenant_id). Changed only through the platform user doors.';
 
 -- The live-session check stays in front of every helper (P1 access swap): each one reads the user
@@ -45,7 +45,7 @@ as $$
 $$;
 
 comment on function app.is_super_admin() is
-  'True for an active Super admin with a live session. Support users are NOT super admins (DL-1501).';
+  'True for an active Super admin with a live session. Support users are NOT super admins (DL-1500).';
 
 create or replace function app.is_platform_support() returns boolean
 language sql stable security definer
@@ -87,7 +87,7 @@ as $$
 $$;
 
 -- Modules every plan keeps (assumption 04-1 and section 6.1: jobs cannot run without them). The
--- plan screen shows them on and locked (DL-1505).
+-- plan screen shows them on and locked (DL-1501).
 create or replace function app.p4_required_module_keys() returns text[]
 language sql immutable
 set search_path = ''
@@ -103,7 +103,7 @@ create table public.plans (
   id                          uuid primary key default gen_random_uuid(),
   plan_key                    text not null unique check (plan_key ~ '^[a-z][a-z0-9_]{1,29}$'),
   name                        text not null unique check (char_length(btrim(name)) between 2 and 60),
-  -- Null = not set yet (Ibrahim sets every number; DL-1508).
+  -- Null = not set yet (Ibrahim sets every number; DL-1503).
   branches_included           integer check (branches_included between 1 and 1000),
   monthly_price               numeric(14, 2) check (monthly_price >= 0),
   yearly_price                numeric(14, 2) check (yearly_price >= 0),
@@ -155,7 +155,7 @@ create table public.tenant_subscriptions (
   plan_id                  uuid not null references public.plans (id) on delete restrict,
   billing_cycle            text not null default 'monthly' check (billing_cycle in ('monthly', 'yearly')),
   allowed_branches         integer not null default 1 check (allowed_branches between 1 and 1000),
-  -- Null only for tenants made before Phase 4 (the sandbox): no automatic overdue move (DL-1507).
+  -- Null only for tenants made before Phase 4 (the sandbox): no automatic overdue move (DL-1504).
   paid_until               date,
   status                   text not null default 'active'
                              check (status in ('active', 'read_only', 'suspended', 'scheduled_for_removal', 'removed')),
@@ -312,7 +312,7 @@ create index sms_price_defaults_time_idx on public.sms_price_defaults (created_a
 create index sms_price_defaults_set_by_idx on public.sms_price_defaults (set_by_user_id);
 
 comment on table public.sms_price_defaults is
-  'Platform default SMS credit price (set by Ibrahim; none yet, DL-1508); the newest row applies. Append-only.';
+  'Platform default SMS credit price (set by Ibrahim; none yet, DL-1507); the newest row applies. Append-only.';
 
 -- ===========================================================================
 -- 6. Platform activity log: platform actions that belong to no tenant (plans, platform users,
@@ -422,7 +422,7 @@ $$;
 create trigger plans_touch before update on public.plans for each row execute function app.tg_p4_touch();
 create trigger plan_modules_touch before update on public.plan_modules for each row execute function app.tg_p4_touch();
 
--- A required module can never be off in a plan or by an override (DL-1505); plan keys never change.
+-- A required module can never be off in a plan or by an override (DL-1501); plan keys never change.
 create or replace function app.tg_p4_module_guard() returns trigger
 language plpgsql
 set search_path = ''
@@ -521,7 +521,7 @@ create trigger subscription_payments_guard before insert on public.subscription_
 
 -- Every tenant has a subscription row from the moment it exists. A tenant made outside the
 -- onboarding door (seed, sandbox) starts on the Full plan, active, with no paid-until date, so no
--- module disappears from it (DL-1507). The onboarding door (step 4) sets the real values.
+-- module disappears from it (DL-1504). The onboarding door (step 4) sets the real values.
 create or replace function app.p4_tenant_defaults(p_tenant_id uuid) returns void
 language plpgsql security definer
 set search_path = ''
@@ -602,12 +602,19 @@ end;
 $$;
 
 -- ===========================================================================
--- 9. Support reads what the Super admin reads, and nothing more (DL-1503)
+-- 9. Support reads what the Super admin reads, and nothing more (DL-1508)
 --    For every read rule on a public table that lets the Super admin in, a twin read rule lets
---    Support in on the same terms. Only SELECT twins are made, so Support can never insert,
---    change or delete a row. Storage (files) is left out on purpose: Support cannot download.
---    The platform users list and the platform log stay Super admin only. Later migrations that
---    add tables call app.p4_mirror_support_reads() again; it only adds missing twins.
+--    Support in on the same terms. Each twin is "is Support AND (the source rule with Super admin
+--    read as Support)", so it is false at once for every company user: it can never give company
+--    staff anything, and a later change to the company part of the source rule cannot be undone
+--    by a stale copy. Only SELECT twins are made, so Support can never insert, change or delete
+--    a row. Storage (files) is left out on purpose: Support cannot download. The platform users
+--    list, the platform log and the SMS texts stay Super admin only (DL-1509).
+--    The function re-syncs: it drops every twin it made before (marked by the policy comment)
+--    and builds them again from the rules as they are now, so twins of changed, renamed or
+--    dropped rules never linger. Any later migration that adds or changes a read rule which lets
+--    the Super admin in must end with `select app.p4_mirror_support_reads();`, and so must any
+--    migration that lands on the hosted database after this one with an older number (DL-1508).
 -- ===========================================================================
 
 create or replace function app.p4_mirror_support_reads() returns integer
@@ -620,6 +627,20 @@ declare
   v_name  text;
   v_count integer := 0;
 begin
+  -- 1. Drop every twin made before.
+  for r in
+    select c.relname as tablename, pol.polname as policyname
+    from pg_catalog.pg_policy pol
+    join pg_catalog.pg_class c on c.oid = pol.polrelid
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    join pg_catalog.pg_description d
+      on d.objoid = pol.oid and d.classoid = 'pg_catalog.pg_policy'::regclass and d.objsubid = 0
+    where n.nspname = 'public' and d.description = 'p4 support twin'
+  loop
+    execute format('drop policy %I on public.%I', r.policyname, r.tablename);
+  end loop;
+
+  -- 2. Build them again from the rules as they are now.
   for r in
     select p.tablename, p.policyname, p.qual
     from pg_policies p
@@ -627,14 +648,14 @@ begin
       and p.cmd in ('SELECT', 'ALL')
       and p.permissive = 'PERMISSIVE'
       and p.qual like '%app.is_super_admin()%'
-      and p.policyname not like '%\_support' escape '\'
-      and p.tablename not in ('platform_admins', 'platform_activity_log')
+      and p.tablename not in ('platform_admins', 'platform_activity_log', 'sms_templates')
   loop
     v_name := left(r.policyname, 50) || '_support';
-    continue when exists (select 1 from pg_policies x
-                          where x.schemaname = 'public' and x.tablename = r.tablename and x.policyname = v_name);
     v_qual := replace(r.qual, 'app.is_super_admin()', 'app.is_platform_support()');
-    execute format('create policy %I on public.%I for select to authenticated using (%s)', v_name, r.tablename, v_qual);
+    execute format(
+      'create policy %I on public.%I for select to authenticated using ((select app.is_platform_support()) and (%s))',
+      v_name, r.tablename, v_qual);
+    execute format('comment on policy %I on public.%I is %L', v_name, r.tablename, 'p4 support twin');
     v_count := v_count + 1;
   end loop;
   return v_count;
@@ -642,7 +663,7 @@ end;
 $$;
 
 comment on function app.p4_mirror_support_reads() is
-  'Adds a read-only Support twin for every Super admin read rule on public tables (DL-1503). Run by migrations only.';
+  'Re-syncs the read-only Support twin of every Super admin read rule on public tables: drops the old twins, builds each as "is Support and (source rule)" (DL-1508). Run by migrations only.';
 
 select app.p4_mirror_support_reads();
 

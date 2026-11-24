@@ -2128,14 +2128,14 @@ Tier: C (TC-P4M1-03) · Affects: platform, SMS · Supersedes: none
 ## DL-1508 · 23 Nov 2026
 
 Question: How does Support see the same tenant data as the Super admin without being able to change it?
-Decision: For every read rule that lets the Super admin read a table, a twin read-only rule is made for Support (app.p4_mirror_support_reads(), 124 rules). Support gets no write rule, no server door accepts Support, and the screens hide every button. Any later migration that adds a table with a Super admin read rule must call app.p4_mirror_support_reads() again (the separation test fails otherwise).
+Decision: For every read rule that lets the Super admin read a table, a read-only twin is made for Support by app.p4_mirror_support_reads() (123 rules). Each twin is "is Support AND (the source rule with Super admin read as Support)", so it is false at once for every company user and a stale copy can never keep company staff reading what a later fix took away (independent review B1). The function re-syncs: it drops every twin it made (marked by the policy comment "p4 support twin") and builds them again from the rules as they are now. Support gets no write rule, no server door accepts Support, and the screens hide every button. Any later migration that adds or changes a read rule letting the Super admin in must end with `select app.p4_mirror_support_reads();`. Migrations from PRs merged after this one but numbered before 20261202500000 run after it on the hosted database, so their tables get no twin until a migration numbered after 20261202500100 re-runs the function: the merge routine adds that one-line migration (or runs the check in docs/hosted-sandbox.md) after each such merge. Missing twins fail closed (Support sees less, never more). Tested in 99_p4_platform: twin shape, one twin per rule, no leftover twins, and a tightened rule taking effect for company staff after a re-run.
 Decided by: Builder (Phase 4 section 3.2)
 Tier: C (TC-P4M1-04, TC-P4M1-06) · Affects: every table, platform · Supersedes: none
 
 ## DL-1509 · 23 Nov 2026
 
 Question: May Support download or export anything?
-Decision: No. No platform screen offers a download today; the SMS credit top-up, credit corrections, company settings and staff account actions are hidden for Support and refused by the server and the database. The platform SMS texts screen is Super admin only.
+Decision: No. No platform screen offers a download today; the SMS credit top-up, credit corrections, company settings and staff account actions are hidden for Support and refused by the server and the database. The platform SMS texts screen is Super admin only, and the SMS texts table gets no Support read rule.
 Decided by: Builder (Phase 4 section 3.2)
 Tier: C (TC-P4M1-06) · Affects: platform · Supersedes: none
 

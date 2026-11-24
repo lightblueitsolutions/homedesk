@@ -1,6 +1,6 @@
 # Tier C review cards: Platform core (Phase 4 steps 1 and 2)
 
-Cards from the first Phase 4 thread (P4-M1; Phase 4 sections 3.2, 6 and 7, Tier C list items 1 and 2): the plan and subscription schema with row level security, the Super admin console and the view-only Support role. Decisions: DL-1500 to DL-1516. Tests: 91 database tests (99_p4_platform: plans and modules, subscriptions, overrides and state history, append-only payments and reversals, SMS prices, the two roles, Support reading exactly what the Super admin reads in every company table, Support refused by every write and door, Owners refused by every platform function, adding people, set-up links, last Super admin, switched-off accounts), the catalogue and separation tests extended to every new table, two new two-connection race tests (58 race checks in all) and unit and browser tests for the screens and the new route.
+Cards from the first Phase 4 thread (P4-M1; Phase 4 sections 3.2, 6 and 7, Tier C list items 1 and 2): the plan and subscription schema with row level security, the Super admin console and the view-only Support role. Decisions: DL-1500 to DL-1516. Tests: 100 database tests (99_p4_platform: plans and modules, subscriptions, overrides and state history, append-only payments and reversals, SMS prices, the two roles, Support reading exactly what the Super admin reads in every company table, Support refused by every write and door, Owners refused by every platform function, adding people, set-up links, last Super admin, switched-off accounts, the shape of every Support twin and a tightened rule taking effect after a re-run), the catalogue and separation tests extended to every new table, two new two-connection race tests (58 race checks in all) and unit and browser tests for the screens and the new route.
 
 Not in this step (later Phase 4 steps): changing plans, overrides and branch limits (step 6), changing states and recording payments (step 7), setting SMS prices (step 8). This step adds the database rules for them and shows them; it adds no door that changes them.
 
@@ -99,7 +99,10 @@ Area: every company table
 
 What changes
 Every read rule that lets the Super admin read a table gets a
-read-only twin for Support (124 rules made by one function). The
+read-only twin for Support (123 rules made by one function), built
+as "is Support AND (the source rule)". The function re-syncs: it
+drops its old twins and builds them again from the rules as they
+are now. The
 company page shows a read-only summary of the company's own data.
 There is no log of which company a platform user looked at
 (accepted risk, Phase 4 section 3.2).
@@ -108,12 +111,15 @@ What could go wrong
 - Support (or the twin rules) lets one company see another.
 - A new table later forgets Support or gives Support too much.
 How we guard against it
-- Twins only add reads for platform Support; company users are
-  unaffected. The separation test still checks both companies in
-  every table, and checks Support sees exactly what the Super admin
-  sees. Tested.
-- A new table without a twin fails the separation test; DL-1508
-  says to re-run the function.
+- Each twin starts with "is Support AND", so it is false for every
+  company user; a later tightening of a company rule takes effect
+  after the re-run. Tested (shape of every twin, and a tightened
+  customer rule probed with field staff and the Owner).
+- The separation test still checks both companies in every table;
+  Support sees exactly what the Super admin sees. Tested.
+- One twin per rule and no leftovers. Tested. Migrations landing
+  later with older numbers: a re-run migration after each merge
+  (DL-1508); until then Support sees less, never more.
 
 Can it be undone?
 Yes: dropping the twin rules returns to today.
@@ -227,6 +233,9 @@ How we guard against it
 - The sign-in account uses a hidden random address; the typed email
   is only for sending the link.
 - The activity log is append-only and Super admin only. Tested.
+- New link on another Super admin resets their password until
+  they use the link; sign-in still needs their own email code, so
+  it is not a takeover, and it is logged.
 
 Can it be undone?
 Yes: a person can be switched off; nothing is deleted.

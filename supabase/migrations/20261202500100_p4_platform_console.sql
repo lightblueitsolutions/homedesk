@@ -1,5 +1,5 @@
 -- P4 step 2 (P4-M1): super admin console and the view-only Support role. Tier C (login and
--- permissions, tenant separation). Cards TC-P4M1-05 to TC-P4M1-08; decisions DL-1509 to DL-1520.
+-- permissions, tenant separation). Cards TC-P4M1-05 to TC-P4M1-08; decisions DL-1500 to DL-1516.
 --
 --   * my_access() tells the screens whether a platform user is a Super admin or Support.
 --   * Console reads (tenant list with plan, state, branches, paid until, SMS credits and map loads;
