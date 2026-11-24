@@ -60,6 +60,8 @@ insert into expected_matrix values
   -- custom role. Branch managers see their own branches' dashboard by being managers, not by key.
   ('insights.view_dashboard',   '-----'),
   ('insights.compare_branches', '-----'),
+  -- AI connector (DL-1001): no built-in role has it; the Owner always does and gives it to roles.
+  ('access.use_ai_connector',   '-----'),
   -- Phase 3 section 16a (DL-903). Owner-only rows are '-----': the Owner has every key and may give
   -- them to a custom role. "Send announcements" for a branch manager is their branches ('B').
   ('loyalty.manage_settings',        '-----'),
