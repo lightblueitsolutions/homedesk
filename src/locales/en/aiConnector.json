@@ -1,0 +1,94 @@
+{
+  "nav": {
+    "settings": "AI connector",
+    "settingsDesc": "Connect Claude, ChatGPT or another AI assistant to HomeDesk with your own sign-in."
+  },
+  "consent": {
+    "title": "Connect an AI assistant",
+    "subtitle": "Signed in as {name} · {company}",
+    "asks": "An assistant at {host} wants to use HomeDesk as you.",
+    "nameNote": "It calls itself “{client}”. Any assistant can choose that name, so check the address above.",
+    "returnsTo": "After this you go back to {host}.",
+    "canTitle": "It will be able to",
+    "can": {
+      "read": "See the orders, leads, customers and today's board that you can see",
+      "entry": "Create a first entry",
+      "stage": "Move an order to another open stage (not Completed)",
+      "note": "Add a note to a customer"
+    },
+    "cannotTitle": "It will never be able to",
+    "cannot": {
+      "money": "Record or change money, cash or payments",
+      "cancel": "Complete or cancel an order, or delete anything",
+      "settings": "Change settings, staff, roles or permissions",
+      "other": "See anything your role cannot see"
+    },
+    "logNote": "Everything it changes is saved in the activity log as done by you, via AI connector. You can disconnect it at any time in Settings, AI connector.",
+    "allow": "Allow",
+    "cancel": "Cancel",
+    "invalidTitle": "This sign-in link is not valid",
+    "invalid": "Start again from your AI assistant. If it keeps happening, remove the HomeDesk connector there and add it again.",
+    "offTitle": "The AI connector is off",
+    "off": "Your company has not turned on the AI connector. The Owner can turn it on in Settings, AI connector.",
+    "noPermissionTitle": "Your role cannot connect an AI assistant",
+    "noPermission": "Ask the Owner to give your role \"Connect an AI assistant\" in Settings, Roles.",
+    "staffOnly": "Only company staff can connect an AI assistant.",
+    "back": "Back to the assistant",
+    "unknownHost": "{host} is not Claude or ChatGPT. Allow only if you added this connector yourself and you trust it.",
+    "replacedTitle": "Another sign-in started meanwhile",
+    "replaced": "A different AI assistant opened a HomeDesk sign-in in another tab, so nothing was allowed. Start again from your AI assistant."
+  },
+  "settings": {
+    "title": "AI connector",
+    "intro": "Use HomeDesk from an AI assistant such as Claude or ChatGPT. The assistant signs in as you and can only see and do what your role allows.",
+    "company": {
+      "title": "For the whole company",
+      "toggle": "AI connector",
+      "hint": "Off by default. When it is on, people whose role has \"Connect an AI assistant\" can connect one. Turning it off disconnects every assistant at once.",
+      "ownerOnly": "Only the Owner turns the AI connector on or off.",
+      "on": "The AI connector is on for your company.",
+      "off": "The AI connector is off for your company."
+    },
+    "link": {
+      "title": "Your connector link",
+      "hint": "Copy this link and add it to your AI assistant as a custom connector. Everyone in the company uses the same link: the assistant signs in as each person separately.",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Your browser did not allow copying. Select the link and copy it by hand.",
+      "noPermission": "Your role does not include \"Connect an AI assistant\". Ask the Owner if you need it.",
+      "off": "The link works only while the Owner has the AI connector turned on."
+    },
+    "how": {
+      "title": "How to connect",
+      "claude": "Claude: Settings, Connectors, Add custom connector. Paste the link, then Connect.",
+      "chatgpt": "ChatGPT: Settings, Apps and connectors, Create (developer mode). Paste the link, choose OAuth, then Connect.",
+      "other": "Any other assistant that supports MCP connectors: add a remote MCP server with this link.",
+      "signIn": "A HomeDesk page opens. Sign in with your own username and password and tap Allow."
+    },
+    "connections": {
+      "title": "Connected assistants",
+      "titleOwner": "Connected assistants in the company",
+      "empty": "No assistant is connected.",
+      "assistant": "Assistant",
+      "person": "Person",
+      "connected": "Connected",
+      "lastUsed": "Last used",
+      "never": "Not yet",
+      "disconnect": "Disconnect",
+      "disconnected": "Disconnected. That assistant can no longer use HomeDesk.",
+      "you": "You",
+      "returnsTo": "Returns to"
+    },
+    "can": {
+      "title": "What an assistant can do",
+      "yes": "See orders, leads, customers and today's board; create a first entry; move an order to another open stage; add a customer note.",
+      "no": "It can never record money, complete, cancel or delete anything, or change settings, staff or roles."
+    },
+    "errors": {
+      "not_allowed": "You are not allowed to do this.",
+      "not_found": "That connection was not found. It may already be disconnected.",
+      "value_invalid": "Something was not valid. Try again.",
+      "failed": "HomeDesk could not do this just now. Try again."
+    }
+  }
+}
