@@ -177,6 +177,7 @@
     "access.manage_settings": "Manage settings (workspaces, modes, templates)",
     "access.view_activity_log": "View activity log",
     "access.all_branches": "See all branches",
+    "access.use_ai_connector": "Connect an AI assistant",
     "earnings.manage_rules": "Manage incentive rules",
     "earnings.approve": "Approve incentives",
     "earnings.mark_settled": "Mark incentives settled",

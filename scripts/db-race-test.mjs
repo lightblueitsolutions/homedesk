@@ -568,65 +568,155 @@ try {
   const last = await verify(rightCode);
   check(last === "too_many_tries", "and the right code is refused after that", last);
 
+  // DL-1300 to DL-1306: the every-minute background runs never deadlock with a person's save.
+  // The CI deadlock (fixtures line 480): the reminder run locked a pending lead, then waited on a
+  // staff row the other transaction held; that transaction then pointed a new row at the lead.
+  // Two fresh pending leads, entered a minute ago in a workspace that reminds every 120 minutes,
+  // so the real every-minute runs leave them alone; the checks call the runs with a later time.
+  const cronLead = async (num) =>
+    one(`insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, address_id,
+           is_at_customer_home, order_source, requested_on, needs_text, is_pending_lead, stage_id, first_entry_by,
+           created_by, created_at)
+         select tenant_id, branch_id, workspace_id, '${num}', customer_id, address_id, is_at_customer_home, order_source,
+           current_date, 'Race check lead', true, null, first_entry_by, created_by, now() - interval '1 minute'
+         from public.jobs where job_number = 'PD-900001' returning id;`);
+  await one(`update public.workspaces set is_pending_leads_on = true, is_pending_reminder_on = true,
+               pending_reminder_minutes = 120 where id = 'd1a00000-0000-4000-8000-000000000001';`);
+  const lead16 = await cronLead("RC-000016");
+  const watcher = await one(
+    `select w from app.job_queue_watchers('${tenantA}', 'd1b00000-0000-4000-8000-000000000001') w order by 1 limit 1;`,
+  );
+  check(
+    /^[0-9a-f-]{36}$/.test(watcher),
+    "race 16 has a queue watcher for the lead's branch",
+    watcher,
+  );
+  const reminders = (job) =>
+    one(`select count(*) from public.notifications where record_id = '${job}'
+         and event_key = 'jobs.pending_lead_reminder';`);
+
+  // Race 16: A holds the watcher's staff row (as the fixtures did) and the reminder run starts in B.
+  // A then points new rows at the branch's pending leads (key share), as the fixtures' incentive
+  // line did. Before DL-1301 the run held one of those leads with FOR UPDATE while it waited for A:
+  // a deadlock. Now A never waits, and the run gives up on each busy lead without holding it.
+  const pendingOfBranch = `select 1 from public.jobs where tenant_id = '${tenantA}'
+    and branch_id = 'd1b00000-0000-4000-8000-000000000001' and is_pending_lead and cancelled_at is null for key share;`;
+  const bPid16 = await b.send("select pg_backend_pid();");
+  await a.send("begin;");
+  await a.send(`select 1 from public.staff_profiles where id = '${watcher}' for update;`);
+  await b.send("begin;");
+  let bErr16 = null;
+  const bRun16 = b
+    .send("select app.run_pending_lead_reminders(now() + interval '3 hours');")
+    .catch((e) => (bErr16 = e));
+  await waitsOnLock(bPid16); // the run reaches the watcher's row
+  let aErr16 = null;
+  const t16 = Date.now();
+  await a.send(pendingOfBranch).catch((e) => (aErr16 = e));
+  const waited16 = Date.now() - t16;
+  check(
+    !aErr16,
+    "a save pointing at the pending leads is never chosen to fail",
+    aErr16?.message ?? "",
+  );
+  check(waited16 < 300, "and it does not wait for the run", `${waited16} ms`);
+  await bRun16; // the run finishes while A still holds the watcher's row
+  await b.send(bErr16 ? "rollback;" : "commit;");
+  check(!bErr16, "the run itself finishes without an error", bErr16?.message ?? "");
+  check(
+    (await reminders(lead16)) === "0",
+    "the run left the busy lead for later (nothing half-sent)",
+    await reminders(lead16),
+  );
+  await a.send(aErr16 ? "rollback;" : "commit;");
+  const next16 = await one(
+    "select app.run_pending_lead_reminders(now() + interval '3 hours') > 0;",
+  );
+  check(next16 === "t", "the next run reminds it", next16);
+  check(
+    Number(await reminders(lead16)) >= 1,
+    "so the lead is reminded, not lost",
+    await reminders(lead16),
+  );
+
+  // Race 17: the daily auto-cancel while a person's open save points a new row at the lead. The
+  // run's job lock no longer clashes with that (before DL-1301 it was skipped that minute and cancelled a minute later).
+  const lead17 = await cronLead("RC-000017");
+  await a.send("begin;");
+  await a.send(`select 1 from public.jobs where id = '${lead17}' for key share;`);
+  const t17 = Date.now();
+  let err17 = null;
+  await main
+    .send("select app.run_pending_lead_auto_cancel(now() + interval '2 days');")
+    .catch((e) => (err17 = e));
+  const waited17 = Date.now() - t17;
+  await a.send("commit;");
+  check(!err17, "the auto-cancel runs without an error", err17?.message ?? "");
+  check(waited17 < 300, "and does not wait for the open save", `${waited17} ms`);
+  const c17 = await one(
+    `select coalesce(cancel_reason, 'not cancelled') from public.jobs where id = '${lead17}';`,
+  );
+  check(c17 === "pending_not_confirmed", "the lead is cancelled on time all the same", c17);
+
   // Phase 3 step 14: SMS options. The door locks the job (cancel with a code) and the request key
   // (a link SMS), so two at once run one after the other.
   const optDoor = (sessionId, action, args) =>
     `select public.sms_options_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
 
-  // Race 16: two cancels with the same checked customer code at the same moment.
-  const rc1 = await jobId("RC-790101");
-  const rcCustomer = await one(`select customer_id from public.jobs where id = '${rc1}';`);
+  // Race 18: two cancels with the same checked customer code at the same moment.
+  const rc18 = await jobId("RC-790101");
+  const rcCustomer = await one(`select customer_id from public.jobs where id = '${rc18}';`);
   const cancelCode = JSON.parse(
     await one(
       `select app.sms_otp_start('${tenantA}', 'cancel', (select mobile from public.customers where id = '${rcCustomer}'),
-         '${key()}', null, '${rc1}', '${rcCustomer}')::text;`,
+         '${key()}', null, '${rc18}', '${rcCustomer}')::text;`,
     ),
   );
   const cancelRight = /([0-9]{6})/.exec(cancelCode.text)[1];
   const checked = await one(
-    `select public.sms_otp_verify('${tenantA}', '${cancelCode.otp_id}', 'cancel', '${cancelRight}', '${rcCustomer}', '${rc1}');`,
+    `select public.sms_otp_verify('${tenantA}', '${cancelCode.otp_id}', 'cancel', '${cancelRight}', '${rcCustomer}', '${rc18}');`,
   );
-  check(checked === "ok", "race 16: the server checks the customer's code", checked);
+  check(checked === "ok", "race 18: the server checks the customer's code", checked);
   const cancelWithCode = optDoor(manager, "cancel_with_code", {
-    job_id: rc1,
+    job_id: rc18,
     otp_id: cancelCode.otp_id,
     reason: "customer_cancelled",
   });
-  const r16 = await hold(cancelWithCode, cancelWithCode);
-  check(r16.blocked, "a second cancel with the same code waits for the first");
+  const r18 = await hold(cancelWithCode, cancelWithCode);
+  check(r18.blocked, "a second cancel with the same code waits for the first");
   check(
-    /otp_used|job_ended/.test(r16.bErr?.message ?? ""),
+    /otp_used|job_ended/.test(r18.bErr?.message ?? ""),
     "and is then refused: the code is used and the job closed",
-    r16.bErr?.message ?? "the second cancel was accepted",
+    r18.bErr?.message ?? "the second cancel was accepted",
   );
-  const n16 = await one(
-    `select count(*) from public.activity_log where record_id = '${rc1}' and action = 'jobs.job.cancel_customer_code';`,
+  const n18 = await one(
+    `select count(*) from public.activity_log where record_id = '${rc18}' and action = 'jobs.job.cancel_customer_code';`,
   );
-  check(n16 === "1", "the job is cancelled once with the code", n16);
+  check(n18 === "1", "the job is cancelled once with the code", n18);
 
-  // Race 17: the same rating link SMS sent twice with one request key (a double click).
-  const rc2 = await jobId("RC-790102");
-  const k17 = key();
-  const before17 = await smsBalance(tenantA);
+  // Race 19: the same rating link SMS sent twice with one request key (a double click).
+  const rc19 = await jobId("RC-790102");
+  const k19 = key();
+  const before19 = await smsBalance(tenantA);
   const ratingSms = optDoor(manager, "rating_sms", {
-    job_id: rc2,
-    request_key: k17,
+    job_id: rc19,
+    request_key: k19,
     link_base: "https://homedesk.example",
   });
-  const r17 = await hold(ratingSms, ratingSms);
-  check(r17.blocked, "a repeated rating SMS waits for the first one");
-  check(!r17.bErr, "and is then answered as a repeat, not refused", r17.bErr?.message ?? "");
-  const n17 = await one(`select count(*) from public.sms_log where request_key = '${k17}';`);
-  check(n17 === "1", "one rating SMS, not two", n17);
-  const live17 = await one(
-    `select count(*) from public.rating_links where job_id = '${rc2}' and revoked_at is null;`,
+  const r19 = await hold(ratingSms, ratingSms);
+  check(r19.blocked, "a repeated rating SMS waits for the first one");
+  check(!r19.bErr, "and is then answered as a repeat, not refused", r19.bErr?.message ?? "");
+  const n19 = await one(`select count(*) from public.sms_log where request_key = '${k19}';`);
+  check(n19 === "1", "one rating SMS, not two", n19);
+  const live19 = await one(
+    `select count(*) from public.rating_links where job_id = '${rc19}' and revoked_at is null;`,
   );
-  check(live17 === "1", "one live rating link: the one texted was not replaced", live17);
-  const after17 = await smsBalance(tenantA);
+  check(live19 === "1", "one live rating link: the one texted was not replaced", live19);
+  const after19 = await smsBalance(tenantA);
   check(
-    Number(before17) - Number(after17) === 1,
+    Number(before19) - Number(after19) === 1,
     "one credit taken, not two",
-    `${before17} -> ${after17}`,
+    `${before19} -> ${after19}`,
   );
 } catch (e) {
   failed += 1;

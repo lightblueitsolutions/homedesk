@@ -11,11 +11,28 @@ Added
 - Platform SMS texts accept a link place, {#url#}, for the link texts (DL-1553).
 - Waiting for Tier C approval: TC-P3M14-01 to TC-P3M14-04.
 
+## AI connector (connect Claude, ChatGPT or any MCP assistant)
+
+Added
+
+- Settings, AI connector: the Owner turns the connector on for the company (off by default; off disconnects every assistant). People whose role has the new permission "Connect an AI assistant" (the Owner always does) copy the connector link and add it to their AI assistant. The page lists connected assistants with Disconnect; the Owner sees the whole company's (DL-1000 to DL-1002, DL-1010).
+- The connector link (`/api/mcp`) with HomeDesk's own sign-in and Allow screen. The assistant acts only as the person who allowed it: it can read orders, customers, leads and today's board, create a first entry, move an order's stage and add a customer note. It can never record money, cancel, delete or change settings, even for the Owner (DL-1003 to DL-1009).
+- The activity log marks every change made by an assistant as "via AI connector" (DL-1006).
+- From the independent review: the Owner's assistant is held to the short list everywhere, including company settings, branches, vehicles and job rules. Allow approves only the sign-in request shown on screen. The Allow screen leads with where the assistant returns. A batch counts every call, and at most 10 changes a minute are accepted. An assistant never completes or cancels an order. A reused sign-in code ends its connection. Limits are per assistant rather than per internet address (DL-1003, DL-1005, DL-1007 to DL-1009, DL-1013, DL-1014).
+- Waiting for Tier C approval: TC-P3M20-01 to TC-P3M20-05.
+
 ## Test fix: demo seed uses the company's date
 
 Fixed
 
 - The demo jobs and demo incentive lines in the seed now use the company's date, not the database's UTC date, so the Today board checks no longer fail every evening after 6:30 PM UTC (DL-1307).
+
+## P1-M9 Background runs and people's saves never deadlock
+
+Fixed
+
+- The every-minute runs (pending lead auto-cancel, pending lead reminders, delay alerts) could deadlock with a person's save that added a record to the same job; the database then cancelled one of them. Runs now use a lighter job lock and give up on a busy job for one minute instead of waiting. Same results, at most one minute later (DL-1300 to DL-1306).
+- Waiting for Tier C approval: TC-P1M9-60.
 
 ## P3-M4 Announcements (Phase 3 step 13)
 
