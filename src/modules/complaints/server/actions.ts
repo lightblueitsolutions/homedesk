@@ -5,7 +5,10 @@ import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import type { UploadTicket } from "@/modules/jobs/direct-upload";
 import {
+  COMPLAINT_PHOTO_EXTENSIONS,
+  COMPLAINT_PHOTO_MAX_BYTES,
   COMPLAINT_STATUSES,
   LIST_VIEWS,
   PRIORITIES,
@@ -287,4 +290,108 @@ export async function createRedoVisit(
   const r = text(reason, 300);
   if (r === false) return { ok: false, errors: ["reason_invalid"] };
   return door(c, "create_redo", { job_id: jobId, reason: r });
+}
+
+// ---------------------------------------------------------------- photos (DL-1320 to DL-1327)
+// Same design as the other files (DL-065): the database records the photo first through ONE
+// server-only door (complaint_photos_action) that acts as the person's live session; only then does
+// storage accept the upload, at that record's own random path in the complaint's folder, sent
+// straight from the browser with a one-time ticket asked for as the signed-in person.
+
+async function photoDoor<T>(
+  c: Ctx,
+  action: "add" | "remove",
+  args: Record<string, unknown>,
+): Promise<ComplaintsResult<T>> {
+  const { data, error } = await serverKeyClient().rpc("complaint_photos_action", {
+    p_session_id: c.sessionId,
+    p_ip: c.ip,
+    p_action: action,
+    p_args: args,
+  });
+  if (error) return { ok: false, errors: complaintErrorKeys(error) };
+  return { ok: true, data: (data as { data: T }).data };
+}
+
+/** Records a photo for a complaint and returns a one-time upload ticket for its own path. */
+export async function prepareComplaintPhoto(
+  input: unknown,
+): Promise<ComplaintsResult<UploadTicket>> {
+  const me = await getAccess();
+  const c = await ctx();
+  if (!me || me.kind !== "staff" || !c) return notSignedIn();
+  const a = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+  const size = a.size;
+  // The screen's shared upload helper names the record's owner "jobId"; here it is the complaint.
+  if (!isUuid(a.jobId) || typeof size !== "number" || !Number.isInteger(size) || size <= 0)
+    return invalid();
+  if (size > COMPLAINT_PHOTO_MAX_BYTES) return { ok: false, errors: ["file_too_big"] };
+  const mime = typeof a.mimeType === "string" ? a.mimeType : "";
+  const ext = COMPLAINT_PHOTO_EXTENSIONS[mime];
+  if (!ext) return { ok: false, errors: ["file_type_invalid"] };
+  const name = typeof a.fileName === "string" ? a.fileName.trim().slice(0, 200) : "";
+  const db = await userClient();
+  const { data: complaint } = await db
+    .from("complaints")
+    .select("customer_id")
+    .eq("id", a.jobId)
+    .maybeSingle();
+  if (!complaint) return { ok: false, errors: ["not_found"] };
+  // A random name only: the original file name never reaches the stored path.
+  const path = `${me.tenantId}/customers/${complaint.customer_id}/complaints/${a.jobId}/${crypto.randomUUID()}.${ext}`;
+  const recorded = await photoDoor<{ id: string }>(c, "add", {
+    complaint_id: a.jobId,
+    storage_path: path,
+    file_name: name || "photo",
+    mime_type: mime,
+    size_bytes: size,
+  });
+  if (!recorded.ok) return recorded;
+  const signed = await db.storage.from("attachments").createSignedUploadUrl(path);
+  if (signed.error || !signed.data) {
+    await photoDoor(c, "remove", {
+      attachment_id: recorded.data.id,
+      reason: "Upload did not finish",
+    });
+    return { ok: false, errors: ["failed"] };
+  }
+  return { ok: true, data: { attachmentId: recorded.data.id, path, token: signed.data.token } };
+}
+
+/** Clears away a photo whose file never reached storage. */
+export async function abandonComplaintPhoto(attachmentId: unknown): Promise<ComplaintsResult> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (!isUuid(attachmentId)) return invalid();
+  const r = await photoDoor(c, "remove", {
+    attachment_id: attachmentId,
+    reason: "Upload did not finish",
+  });
+  return r.ok ? { ok: true, data: undefined } : r;
+}
+
+/** Removes a photo with a reason (to the recycle bin). */
+export async function removeComplaintPhoto(input: unknown): Promise<ComplaintsResult> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+  const reason = typeof a.reason === "string" ? a.reason.trim() : "";
+  if (!isUuid(a.attachmentId)) return invalid();
+  if (!reason || reason.length > 300) return { ok: false, errors: ["reason_required"] };
+  const r = await photoDoor(c, "remove", { attachment_id: a.attachmentId, reason });
+  return r.ok ? { ok: true, data: undefined } : r;
+}
+
+/** A 10-minute link to view one photo of this company. */
+export async function complaintPhotoLink(storagePath: unknown): Promise<string | null> {
+  const me = await getAccess();
+  if (!me || me.kind !== "staff" || typeof storagePath !== "string") return null;
+  if (storagePath.includes("..") || !storagePath.startsWith(`${me.tenantId}/customers/`))
+    return null;
+  const { data } = await (
+    await userClient()
+  ).storage
+    .from("attachments")
+    .createSignedUrl(storagePath, 600);
+  return data?.signedUrl ?? null;
 }

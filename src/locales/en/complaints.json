@@ -172,6 +172,29 @@
     "redo_already_open": "A redo visit of this job is already open.",
     "workspace_invalid": "That workspace cannot be used.",
     "date_invalid": "That date cannot be used.",
+    "file_type_invalid": "Only photos can be added (JPG, PNG, WebP or HEIC).",
+    "file_too_big": "A photo can be up to 5 MB.",
+    "photo_limit": "This complaint already has the most photos allowed.",
+    "path_invalid": "The photo could not be saved. Please try again.",
+    "complaint_closed": "This complaint is closed. Photos cannot be changed.",
+    "already_removed": "That photo is already removed.",
     "failed": "Something went wrong. Please try again."
+  },
+  "photos": {
+    "title": "Photos",
+    "none": "No photos yet.",
+    "add": "Add a photo",
+    "uploading": "Sending…",
+    "hint": "Up to {n} photos, {mb} MB each (JPG, PNG, WebP or HEIC).",
+    "full": "This complaint has the most photos allowed ({n}).",
+    "tooBig": "That photo is {size} MB. The most allowed is {mb} MB.",
+    "view": "View",
+    "remove": "Remove",
+    "removeTitle": "Remove this photo?",
+    "reason": "Why is it removed?",
+    "reasonHint": "The photo goes to the recycle bin. The reason is kept.",
+    "notFinished": "not finished",
+    "closedNote": "This complaint is closed. Photos cannot be changed.",
+    "by": "Added by {name}"
   }
 }

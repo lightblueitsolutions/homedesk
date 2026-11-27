@@ -5,6 +5,7 @@ import type {
   ComplaintDetail,
   ComplaintList,
   ComplaintOptions,
+  ComplaintPhotos,
   EscalationSettings,
   JobComplaintsPanelData,
   ListView,
@@ -129,4 +130,10 @@ export async function loadRatingJob(
 ): Promise<{ id: string; job_id: string } | null> {
   const { data } = await db.from("ratings").select("id, job_id").eq("id", ratingId).maybeSingle();
   return (data as { id: string; job_id: string } | null) ?? null;
+}
+
+export async function loadPhotos(db: SupabaseClient, id: string): Promise<ComplaintPhotos | null> {
+  const { data, error } = await db.rpc("complaint_photos", { p_complaint_id: id });
+  if (error || !data) return null;
+  return data as ComplaintPhotos;
 }

@@ -2413,3 +2413,59 @@ Question: Why does 88_today fail every evening between 18:30 and 24:00 UTC (test
 Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database's date (`current_date`, UTC), while the product and the test use the company's date (`app.tenant_today`, Asia/Kolkata for Demo Healthcare). From 18:30 UTC the company is already on the next day, so the seed's "today" job looked left over from yesterday. Seeds 05 (demo jobs) and 06 (demo incentive lines and rule start) now use `app.tenant_today` for Demo Healthcare, which is what "today" means everywhere in the product. No assertion changed. Reproduced on main at 20:19 UTC (2 failures) and fixed with this change at the same hour. A full database run inside the window found no other file with the same pattern (the earlier 85_money case was fixed in PR 40). Seed rows already in the hosted sandbox are not touched: the seed only inserts missing rows.
 Decided by: Builder
 Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
+
+## DL-1320 · 3 Dec 2026
+
+Question: Where are complaint photos stored, and does a complaint need its own file table?
+Decision: No new table. Photos are rows of the existing attachments table (purpose complaint_photo, a new complaint_id column) in the existing private attachments bucket, in the customer's folder: company/customers/customer/complaints/complaint/random-name.type. So the signed 10-minute links, the recycle bin, the activity log and the customer anonymise erase (which finds files by customer) all cover them without a copy. A database check keeps complaint_id set exactly for complaint photos.
+Decided by: Builder (the open item of PR 61)
+Tier: C (schema, personal data) · Affects: attachments, storage · Supersedes: none
+
+## DL-1321 · 3 Dec 2026
+
+Question: What kinds of file, how big, how many?
+Decision: Photos only (JPG, PNG, WebP, HEIC), 5 MB each (the file store's own ceiling), up to 6 per complaint. Records still waiting for their file count against the 6, so the limit cannot be stepped around by recording many at once. These are fixed in the database; unlike order uploads there is no company setting yet (revisit if a company asks).
+Decided by: Builder
+Tier: C · Affects: complaint photos · Supersedes: none
+
+## DL-1322 · 3 Dec 2026
+
+Question: Who may add or remove a photo, and who may see them?
+Decision: Add and remove: a person who manages complaints in the complaint's branch (the same rule as every other complaint change). See the list and open a photo: anyone who may see the complaint (the assignee, the person who made it, or a manager of the branch). The door answers "not found" to anyone who cannot see the complaint. Removal needs a reason (up to 300 characters) and moves the photo to the recycle bin.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-1323 · 3 Dec 2026
+
+Question: Can a closed complaint change its photos?
+Decision: No. A closed complaint takes no new photo and loses none, because the photos are part of the record of what was agreed. Reopening it lifts this. This matches how the closing note is kept.
+Decided by: Builder
+Tier: C · Affects: complaint photos · Supersedes: none
+
+## DL-1324 · 3 Dec 2026
+
+Question: May a signed-in person change a complaint photo record with their own statement?
+Decision: No, not even the Owner. The existing guard that stops direct changes to order uploads now covers complaint photos too (one trigger, one list of purposes). Everything goes through the door, which keeps the closed-is-final rule and the verified visitor address in the activity log.
+Decided by: Builder
+Tier: C · Affects: attachments · Supersedes: none
+
+## DL-1325 · 3 Dec 2026
+
+Question: How does the shared file-path rule change?
+Decision: app.can_use_attachment_path gets one new branch for complaint paths (six parts, fourth part "complaints"): same company, the person may see the complaint (the same three conditions as the complaints read rule), and the file is recorded against that very complaint. Customer and job paths are written out exactly as before. As for jobs, the record, not the complaint's current customer, ties a path to the complaint, so a photo stays openable if the customer is later merged.
+Decided by: Builder
+Tier: C · Affects: storage reads · Supersedes: part of the path rule of DL-406
+
+## DL-1326 · 3 Dec 2026
+
+Question: Does a recorded photo count before its file is in storage?
+Decision: No. The list marks a photo "not finished" unless storage holds a file of exactly the recorded size, and offers no View button for it (same rule as order uploads). A person who started an upload that failed has it cleared away at once ("Upload did not finish").
+Decided by: Builder
+Tier: C · Affects: complaint photos · Supersedes: none
+
+## DL-1327 · 3 Dec 2026
+
+Question: Is the customer anonymise erase changed?
+Decision: No. It already erases every file record of the customer and queues the stored file for removal; complaint photo records carry the customer id, so they are included. Tested: the record carries customer and complaint. The anonymise tests themselves are unchanged and pass.
+Decided by: Builder
+Tier: C · Affects: customer privacy · Supersedes: none
