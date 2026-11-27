@@ -16,6 +16,8 @@ import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
 import { isMapLink } from "@/modules/customers/lib/mapLink";
 import { MapLinkButtons } from "./MapLinkButtons";
+import { EntryLocation } from "@/modules/locate/components/EntryLocation";
+import { postLocate } from "@/modules/locate/components/client";
 import type { AddressInput, CustomerCard, Viewer } from "@/modules/customers/types";
 import {
   DEFER_REASONS,
@@ -99,6 +101,8 @@ export function FirstEntryForm(props: {
   setPaymentChoices?: (input: { jobIds: string[]; isAdvance: boolean }) => Promise<{ ok: boolean }>;
   /** Closed weekdays and holidays per branch: a closed requested day warns, never blocks. */
   calendars?: BranchCalendar[];
+  /** Customer location by link (DL-1202): the company switch and its phone country code. */
+  locate?: { on: boolean; countryCode: string };
 }) {
   return (
     <CustomersProvider viewer={props.viewer}>
@@ -119,6 +123,7 @@ function EntryForm({
   listPeople,
   setPaymentChoices,
   calendars,
+  locate,
 }: Parameters<typeof FirstEntryForm>[0]) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
@@ -155,10 +160,14 @@ function EntryForm({
   const [personRelation, setPersonRelation] = useState("");
   const [locationKind, setLocationKind] = useState<LocationKind | null>(null);
   const [locationLink, setLocationLink] = useState("");
+  /** The location link sent during this entry, tied to its orders once saved (DL-1202). */
+  const [locateRequest, setLocateRequest] = useState<string | null>(null);
 
   // Workspaces not offered at the chosen branch are switched off.
   const changeBranch = (id: string) => {
     setBranchId(id);
+    // A location link belongs to one branch: a new branch needs a new link (review S3).
+    setLocateRequest(null);
     setChosen((c) =>
       c.filter((w) => workspaces.some((x) => x.id === w && x.branchIds.includes(id))),
     );
@@ -207,6 +216,8 @@ function EntryForm({
     kind === "map_link" && (linkTyped ? !isMapLink(linkTyped) : linkNeeded)
       ? "location_link_invalid"
       : null;
+  // "Send location link" needs a link sent before saving (DL-1202).
+  const locateProblem = kind === "location_link" && !locateRequest;
 
   const payload = (): EntryPayload => ({
     branchId,
@@ -265,6 +276,14 @@ function EntryForm({
       }).catch(() => null);
       choiceSaved = Boolean(saved?.ok);
     }
+    // The location link sent during the entry now belongs to its orders; a point the customer
+    // already gave goes on the address. If this fails, the order still saved: a new link can be
+    // sent from the job sheet.
+    if (kind === "location_link" && locateRequest && r.data.jobs.length)
+      await postLocate("attach", {
+        requestId: locateRequest,
+        jobIds: r.data.jobs.map((j) => j.id),
+      }).catch(() => null);
     const first = r.data.jobs[0];
     // A refused payment choice goes to the job sheet, which says so (DL-863); otherwise a lead
     // conversion returns to where it came from.
@@ -282,6 +301,7 @@ function EntryForm({
       personMissing ||
       !kind ||
       linkProblem ||
+      locateProblem ||
       !needs.trim() ||
       !chosen.length
     )
@@ -457,7 +477,9 @@ function EntryForm({
                 label={t("jobs.entry.locationKind")}
                 value={kind ?? ("" as LocationKind)}
                 onChange={setLocationKind}
-                options={LOCATION_KINDS.filter((k) => k !== "none").map((k) => ({
+                options={LOCATION_KINDS.filter(
+                  (k) => k !== "none" && (k !== "location_link" || locate?.on),
+                ).map((k) => ({
                   value: k,
                   label: t(`jobs.locationKind.${k}`),
                 }))}
@@ -486,6 +508,27 @@ function EntryForm({
             ) : null}
             {kind === "map_link" && !savedLink ? (
               <MapLinkButtons onPaste={(link) => setLocationLink(link)} />
+            ) : null}
+            {locate ? (
+              <EntryLocation
+                key={branchId}
+                branchId={branchId}
+                mobile={numberPending ? null : mobile.replace(/[^\d+]/g, "") || null}
+                countryCode={locate.countryCode}
+                showSender={kind === "location_link" && locate.on}
+                typedLink={kind === "map_link" ? linkTyped || savedLink : savedLink}
+                saved={
+                  chosenAddress
+                    ? { latitude: chosenAddress.latitude, longitude: chosenAddress.longitude }
+                    : null
+                }
+                onRequest={setLocateRequest}
+              />
+            ) : null}
+            {showProblems && locateProblem ? (
+              <p className="locate-error" role="alert">
+                {t("locate.entry.sendFirst")}
+              </p>
             ) : null}
             <p className="jobs-muted">
               {isLead ? t("jobs.entry.locationLockedLead") : t("jobs.entry.locationLocked")}
