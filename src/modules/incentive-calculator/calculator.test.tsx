@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CalculatorScreen } from "./components/CalculatorScreen";
 import {
@@ -116,6 +116,26 @@ describe("calculator helpers", () => {
 });
 
 describe("CalculatorScreen", () => {
+  // The amounts glide for 320 ms. On a busy test runner that can outlast waitFor's
+  // 1 second limit, so these tests ask for reduced motion (which the screen supports)
+  // and check the final amount at once.
+  const realMatchMedia = window.matchMedia;
+  beforeAll(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("prefers-reduced-motion: reduce"),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof window.matchMedia;
+  });
+  afterAll(() => {
+    window.matchMedia = realMatchMedia;
+  });
+
   const renderIt = (over: Partial<Parameters<typeof CalculatorScreen>[0]> = {}) =>
     render(
       <CalculatorScreen
