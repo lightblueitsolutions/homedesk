@@ -298,7 +298,8 @@
       "messagesDesc": "Customer messages, ratings and your review link.",
       "templatesDesc": "Ready-made messages staff can send.",
       "payLaterDesc": "Whether customers may pay later, and their limits.",
-      "delayAlertsDesc": "Who is alerted when a home service waits too long to be sent out or finished."
+      "delayAlertsDesc": "Who is alerted when a home service waits too long to be sent out or finished.",
+      "complaintsDesc": "Complaint categories, when unsolved complaints go up to the manager and owner, and how redo visits are paid."
     }
   }
 }

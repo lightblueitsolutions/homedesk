@@ -34,7 +34,7 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
   {
     id: "customers",
     labelKey: "shell.nav.groups.customers",
-    items: ["customers-directory", "messaging-ratings", "customers-import"],
+    items: ["customers-directory", "messaging-ratings", "complaints-list", "customers-import"],
   },
   {
     id: "money",
@@ -80,6 +80,7 @@ export const RAIL_ICON: Record<string, string> = {
   "leads-all": "Users",
   "customers-directory": "BookUser",
   "messaging-ratings": "Star",
+  "complaints-list": "MessageSquareWarning",
   "customers-import": "Upload",
   "money-receive": "HandCoins",
   "money-statement": "ScrollText",
