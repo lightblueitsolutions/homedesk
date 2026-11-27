@@ -650,6 +650,22 @@ begin
 end;
 $$;
 
+-- Location by link (DL-1200 to DL-1212): one used link and one history row per tenant, written as the
+-- database owner (users have no write rights on these tables), so the separation checks have rows to
+-- probe in both tenants. The link codes are test-only.
+insert into public.location_requests (tenant_id, branch_id, job_id, address_id, customer_id, token_hash, channel,
+                                      expires_at, max_uses, use_count, captured_latitude, captured_longitude,
+                                      captured_at, attached_at)
+select j.tenant_id, j.branch_id, j.id, j.address_id, j.customer_id, extensions.digest('fixture-locate-' || j.job_number, 'sha256'),
+       'whatsapp', now() + interval '1 hour', 1, 1, 9.951000, 76.271000, now(), now()
+from public.jobs j where j.job_number in ('LS-000001', 'TD-000001');
+insert into public.location_changes (tenant_id, branch_id, address_id, customer_id, job_id, request_id, source, latitude,
+                                     longitude, accuracy_m)
+select r.tenant_id, r.branch_id, r.address_id, r.customer_id, r.job_id, r.id, 'customer_link', r.captured_latitude,
+       r.captured_longitude, 12
+from public.location_requests r where r.token_hash in (extensions.digest('fixture-locate-LS-000001', 'sha256'),
+                                                       extensions.digest('fixture-locate-TD-000001', 'sha256'));
+
 -- Phase 3 schema (P3 step 1): one row in every Phase 3 table for both tenants, written directly by
 -- the test runner (users have no write rights on these tables; the step threads add the actions).
 -- Company, workspace and branch-workspace settings rows and the two company lists are made

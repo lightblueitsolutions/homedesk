@@ -57,6 +57,8 @@ import {
 } from "@/modules/loyalty/server/actions";
 import { PointsJobCard } from "@/modules/loyalty/ui/PointsJobCard";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
+import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
+import { loadJobLocation } from "@/modules/locate/server/data";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -87,6 +89,7 @@ export default async function JobSheetPage({
     driverPay,
     timing,
     points,
+    place,
   ] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
@@ -99,6 +102,7 @@ export default async function JobSheetPage({
     db.rpc("driver_pay_job", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
     loadPointsForJob(db, id),
+    loadJobLocation(db, id),
   ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
@@ -127,16 +131,22 @@ export default async function JobSheetPage({
           dispatch: can(me, "jobs.dispatch"),
         }}
         uploads={
-          <OrderUploadsPanel
-            jobId={id}
-            data={(uploads.data as OrderUploads | null) ?? null}
-            actions={{
-              prepare: prepareOrderUpload,
-              abandon: abandonOrderUpload,
-              remove: removeOrderFile,
-              fileLink,
-            }}
-          />
+          <>
+            {/* The customer's location point, changeable at any time (DL-1203). */}
+            {place?.hasAddress ? (
+              <JobLocationPanel data={place} timeZone={settings.timeZone} />
+            ) : null}
+            <OrderUploadsPanel
+              jobId={id}
+              data={(uploads.data as OrderUploads | null) ?? null}
+              actions={{
+                prepare: prepareOrderUpload,
+                abandon: abandonOrderUpload,
+                remove: removeOrderFile,
+                fileLink,
+              }}
+            />
+          </>
         }
         money={
           <>
