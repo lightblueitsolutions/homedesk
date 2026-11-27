@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { t } from "@/core/i18n";
 import { Badge, PageHeader } from "@/core/ui";
-import { requireStaff } from "@/core/auth/access";
+import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { loadRatings } from "@/modules/messaging/server/data";
 import { loadSettings } from "@/modules/jobs/server/data";
@@ -20,6 +20,7 @@ export const metadata: Metadata = {
  */
 export default async function RatingsPage() {
   const me = await requireStaff();
+  const canComplain = can(me, "jobs.manage_complaints");
   const db = await userClient();
   const [rows, settings] = await Promise.all([loadRatings(db), loadSettings(db, me.tenantId)]);
   const fmt = new Intl.DateTimeFormat("en-IN", {
@@ -67,6 +68,9 @@ export default async function RatingsPage() {
                   ))}
               </div>
               <p className="msg-muted">{r.comment ?? t("messaging.ratings.noComment")}</p>
+              {r.lowest_stars <= 2 && canComplain ? (
+                <Link href={`/complaints/new?rating=${r.id}`}>{t("complaints.list.new")}</Link>
+              ) : null}
             </li>
           ))}
         </ul>
