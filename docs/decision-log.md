@@ -3022,3 +3022,87 @@ Question: A bill was paid from a prepaid package, the package then ended, and af
 Decision: Not back to the ended package: it could not be spent there and the nightly run would expire it, so the customer would lose money they had already spent on a service that never happened. The bill stays over-paid and the desk refunds that part as money, as for any other payment. A manual minus correction of the part spent from an ended package is refused with "Refund the money instead". While the package is still live, the money goes back to it as before. Assumption pending Ibrahim's confirmation; the alternative is to put it on another live package of the same customer and refund as money only when there is none.
 Decided by: Builder (independent review B1 of PR 84), for Ibrahim to confirm
 Tier: C (TC-P3M2-13) · Affects: money · Supersedes: none
+
+## DL-1700 · 28 Nov 2026
+
+Question: Which data does the nightly retention clean-up remove (Phase 3 section 16)?
+Decision: Two things only: job photos and proof photos older than the company's photo limit, and staff location rows older than its location limit. Everything else is kept.
+Decided by: Builder (Phase 3 section 16 and settings table)
+Tier: C (TC-P3M5-01) · Affects: field, jobs, files · Supersedes: none
+
+## DL-1701 · 28 Nov 2026
+
+Question: Which photos count as "job photos and proof photos"?
+Decision: Files on a job with purpose job photo or proof of delivery. Customer photos, verification photos (for example a prescription checked at the verification stage) and order uploads are NOT removed, because section 16 does not name them and removal cannot be undone. For Ibrahim to confirm whether verification photos and order uploads should also be removed after the limit (assumption 99 item 3 is still open).
+Decided by: Builder (for Ibrahim to confirm)
+Tier: C (TC-P3M5-01) · Affects: jobs, files · Supersedes: none
+
+## DL-1702 · 28 Nov 2026
+
+Question: Are photos of a job that is still open removed?
+Decision: No. A photo is removed only when its job is Completed or Cancelled, so a long-running order never loses its evidence while it is still being worked on.
+Decided by: Builder
+Tier: C (TC-P3M5-01) · Affects: jobs, files · Supersedes: none
+
+## DL-1703 · 28 Nov 2026
+
+Question: Can a company keep location history longer than 30 days?
+Decision: No. The setting runs from 7 to 30 days (default 30). Staff agreed to at most 30 days of history (Phase 1 section 8.4), so a company may shorten it, never lengthen it. The database refuses more than 30 for every writer. The wider schema range (up to 3,650) is narrowed by this step.
+Decided by: Builder
+Tier: C (TC-P3M5-02) · Affects: field, settings · Supersedes: none
+
+## DL-1704 · 28 Nov 2026
+
+Question: Who sets the clean-up limits?
+Decision: The Owner only, on Settings, Company, Clean-up of old photos. Nobody else sees the screen or the setting (the row is visible to the Owner and the super admin only).
+Decided by: Builder
+Tier: C (TC-P3M5-03) · Affects: settings, permissions · Supersedes: none
+
+## DL-1705 · 28 Nov 2026
+
+Question: What does the run write to the activity log?
+Decision: One line per company per night, platform.retention.run, with counts only (photos erased, location rows deleted, the limits used), written by the system. No file path, name or coordinate is logged. The run stamps last_run_at, which is not logged as a settings change; a change of the limits by the Owner is.
+Decided by: Builder
+Tier: C (TC-P3M5-04) · Affects: activity log · Supersedes: none
+
+## DL-1706 · 28 Nov 2026
+
+Question: What happens when the run fails for one company?
+Decision: That company's step is undone in full and a platform.retention.failed line with the error code is written for it; the run carries on with the next company and reports how many failed. The next night tries again. Only one run can work at a time.
+Decided by: Builder (Playbook: scheduled jobs log every run and report a failed one)
+Tier: C (TC-P3M5-04) · Affects: scheduled jobs · Supersedes: none
+
+## DL-1707 · 28 Nov 2026
+
+Question: How are the photo files themselves removed from storage?
+Decision: Exactly like removing a customer's personal details (DL-053): the record keeps no name and the file is queued in file removals in the same change; the existing nightly file removal deletes the file and confirms it is really gone, retrying until then. A photo already in the recycle bin is erased too, and the recycle bin already refuses to bring back an erased file.
+Decided by: Builder
+Tier: C (TC-P3M5-01) · Affects: files · Supersedes: none
+
+## DL-1708 · 28 Nov 2026
+
+Question: What replaces the Phase 1 nightly location clean-up?
+Decision: One nightly job, homedesk-retention-cleanup at 02:15 UTC (07:45 India), replaces homedesk-location-retention. The Phase 1 function name still works and now runs the whole clean-up. The Phase 1 per-company log line field.location.retention_deleted is replaced by the summary line (DL-1705).
+Decided by: Builder
+Tier: C (TC-P3M5-02) · Affects: field, scheduled jobs · Supersedes: none
+
+## DL-1709 · 28 Nov 2026
+
+Question: How does the Owner know what a shorter limit will remove?
+Decision: The screen has "Check what would be removed". When the Owner shortens a limit and the next run would remove anything, the screen shows the counts and asks once ("Save and remove tonight") before saving. Lengthening a limit saves straight away.
+Decided by: Builder
+Tier: B (screen) · Affects: settings · Supersedes: none
+
+## DL-1710 · 28 Nov 2026
+
+Question: Which card ids does this step use?
+Decision: TC-P3M5-01 to TC-P3M5-05 (Phase 3 milestone M5, hard parts and acceptance; offline mode uses TC-P3M15).
+Decided by: Builder
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1711 · 28 Nov 2026
+
+Question: Does the clean-up ever touch money, points, the activity log or staff documents?
+Decision: Never. It writes only to attachments (erase), file removals (queue), location points (delete), the activity log (append) and retention settings (last run). Tested: payments, point entries, staff documents and customer photos are unchanged by a run.
+Decided by: Builder (Phase 3 section 16)
+Tier: C (TC-P3M5-05) · Affects: money, loyalty, staff documents · Supersedes: none

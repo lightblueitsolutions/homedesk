@@ -1,0 +1,30 @@
+{
+  "nav": "Clean-up of old photos",
+  "navDesc": "How long job photos and location history are kept before the nightly clean-up removes them.",
+  "title": "Clean-up of old photos and location",
+  "hint": "Every night HomeDesk removes job photos and proof photos older than the limit below, but only on orders that are completed or cancelled. It also removes staff location history older than the limit. Removed photos cannot be brought back.",
+  "kept": "Never removed by the clean-up: invoices, money records, points, the activity log, staff documents, customer photos, verification photos and order uploads.",
+  "photoMonths": "Remove job and proof photos older than (months)",
+  "photoHint": "{min} to {max} months. The usual choice is 12.",
+  "locationDays": "Remove location history older than (days)",
+  "locationHint": "{min} to {max} days. Staff agreed to at most 30 days, so it cannot be longer.",
+  "lastRun": "Last clean-up: {when}",
+  "neverRun": "The clean-up has not run yet.",
+  "check": "Check what would be removed",
+  "save": "Save",
+  "saved": "Saved. The next clean-up uses these limits.",
+  "preview": "With these limits, tonight's clean-up removes {photos} photos and {rows} location records.",
+  "confirmTitle": "Remove older photos?",
+  "confirmBody": "With these limits, tonight's clean-up removes {photos} photos and {rows} location records. Removed photos cannot be brought back.",
+  "confirm": "Save and remove tonight",
+  "cancel": "Cancel",
+  "ownerOnly": "Only the Owner can see and change the clean-up.",
+  "errors": {
+    "not_signed_in": "Please sign in again.",
+    "not_allowed": "Only the Owner can change the clean-up.",
+    "photo_months_invalid": "Photos must be kept a whole number of months from 3 to 120.",
+    "location_days_invalid": "Location history must be kept a whole number of days from 7 to 30.",
+    "value_invalid": "Something in the form is not valid. Reload the page and try again.",
+    "failed": "Could not save. Please try again."
+  }
+}

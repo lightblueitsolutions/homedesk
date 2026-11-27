@@ -1,5 +1,15 @@
 # Change log
 
+## P3-M5 Retention clean-up (Phase 3 step 16)
+
+Added
+
+- Every night HomeDesk removes job photos and proof photos older than the company's limit (default 12 months), on completed or cancelled orders only, and staff location history older than its limit (default 30 days, never more than 30) (DL-1700 to DL-1703).
+- Settings, Company, Clean-up of old photos: the Owner sets both limits, can check what would be removed, and is asked once before a shorter limit removes anything (DL-1704, DL-1709).
+- One activity-log summary per company per night, counts only; a failure in one company is recorded and the others still run (DL-1705, DL-1706).
+- Invoices, money records, points, the activity log, staff documents, customer photos, verification photos and order uploads are never removed (DL-1701, DL-1711).
+- Waiting for Tier C approval: TC-P3M5-01 to TC-P3M5-05.
+
 ## P3-M2 Membership packages and prepaid balance (Phase 3 step 5)
 
 Added

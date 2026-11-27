@@ -401,10 +401,11 @@ update public.location_points set recorded_at = now() - interval '31 days' where
 select is((select app.run_location_retention()), 1, 'the nightly run deletes location older than 30 days');
 select is((select count(*) from public.location_points where job_id = (select v from t where k = 'job1')::uuid), 0::bigint,
   'nothing of that job''s location is left');
-select is((select (new_values ->> 'rows')::int from public.activity_log where action = 'field.location.retention_deleted'
+-- Since Phase 3 step 16 the run writes one summary per company (DL-1705).
+select is((select (new_values ->> 'location_rows_deleted')::int from public.activity_log where action = 'platform.retention.run'
            and tenant_id = :tenant_a order by created_at desc limit 1), 1, 'the run logs how many rows it deleted (no coordinates)');
 select is((select app.run_location_retention()), 0, 'a second run finds nothing to do');
-select ok(exists (select 1 from cron.job where jobname = 'homedesk-location-retention'), 'the clean-up is scheduled nightly');
+select ok(exists (select 1 from cron.job where jobname = 'homedesk-retention-cleanup'), 'the clean-up is scheduled nightly');
 
 select * from finish();
 rollback;

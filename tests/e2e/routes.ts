@@ -108,6 +108,7 @@ export const routes: RouteEntry[] = [
   { path: "/settings/loyalty", kind: "staff", as: "owner" },
   { path: "/settings/vouchers", kind: "staff", as: "owner" },
   { path: "/settings/memberships", kind: "staff", as: "owner" },
+  { path: "/settings/retention", kind: "staff", as: "owner" },
   { path: "/activity", kind: "staff", as: "owner" },
   { path: "/activity", kind: "staff", as: "staff" },
   { path: "/dashboard", kind: "staff", as: "owner" },

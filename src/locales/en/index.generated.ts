@@ -23,10 +23,11 @@ import money from "./money.json";
 import offline from "./offline.json";
 import paymentModes from "./paymentModes.json";
 import platform from "./platform.json";
+import retention from "./retention.json";
 import settings from "./settings.json";
 import shell from "./shell.json";
 import sms from "./sms.json";
 import today from "./today.json";
 import vouchers from "./vouchers.json";
 
-export const en = { "access": access, "aiConnector": aiConnector, "announcements": announcements, "branchHours": branchHours, "complaints": complaints, "core": core, "customers": customers, "delayAlerts": delayAlerts, "driverPay": driverPay, "earnings": earnings, "field": field, "fieldExtras": fieldExtras, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "locate": locate, "loyalty": loyalty, "memberships": memberships, "messaging": messaging, "money": money, "offline": offline, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "sms": sms, "today": today, "vouchers": vouchers } as const;
+export const en = { "access": access, "aiConnector": aiConnector, "announcements": announcements, "branchHours": branchHours, "complaints": complaints, "core": core, "customers": customers, "delayAlerts": delayAlerts, "driverPay": driverPay, "earnings": earnings, "field": field, "fieldExtras": fieldExtras, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "locate": locate, "loyalty": loyalty, "memberships": memberships, "messaging": messaging, "money": money, "offline": offline, "paymentModes": paymentModes, "platform": platform, "retention": retention, "settings": settings, "shell": shell, "sms": sms, "today": today, "vouchers": vouchers } as const;
