@@ -47,7 +47,7 @@ export interface BoardJob {
 }
 
 /** How the delivery location came at first entry (DL-321). Fixed once the first entry is done. */
-export const LOCATION_KINDS = ["map_link", "whatsapp", "typed", "none"] as const;
+export const LOCATION_KINDS = ["map_link", "location_link", "whatsapp", "typed", "none"] as const;
 export type LocationKind = (typeof LOCATION_KINDS)[number];
 
 /** One of the company's cancel reasons (DL-322). */
