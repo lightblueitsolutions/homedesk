@@ -1,0 +1,348 @@
+/* Complaints, redo visits and escalation. Phone first: one column of cards that may shrink
+   (min-width: 0) and wraps instead of scrolling sideways, from a 320px phone to a 2560px desktop
+   (requirement 1). Text uses the product font token only. */
+
+.cmp {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 64rem;
+  font-family: var(--font-sans);
+}
+.cmp > * {
+  min-width: 0;
+}
+.cmp .hd-page-head__row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.cmp .hd-page-head__row > * {
+  min-width: 0;
+}
+.cmp .hd-page-head__actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.cmp-h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.cmp-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.cmp-empty {
+  margin: 0;
+  padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  color: var(--ink-secondary);
+  text-align: center;
+}
+.cmp-error {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+.cmp-error p {
+  margin: 0;
+}
+.cmp-notice {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  overflow-wrap: anywhere;
+}
+.cmp-link {
+  color: var(--brand-strong);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.cmp-link:hover {
+  text-decoration: underline;
+}
+.cmp-button-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cmp-button-link:hover {
+  background: var(--surface-hover);
+}
+.cmp-button-link--primary {
+  border-color: var(--brand-strong);
+  background: var(--brand-strong);
+  color: var(--ink-on-brand, #fff);
+}
+.cmp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: var(--space-3);
+}
+.cmp-actions--start {
+  justify-content: flex-start;
+  margin-top: 0;
+}
+
+/* Filters. */
+.cmp-filters {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.cmp-filters > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.cmp-filters__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+  align-items: end;
+}
+.cmp-filters__row > * {
+  min-width: 0;
+}
+
+/* The list: one card per complaint. */
+.cmp-cards {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.cmp-card {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.cmp-card[data-priority="high"] {
+  border-left-color: var(--danger);
+}
+.cmp-card[data-escalated="true"] {
+  background: var(--warn-soft);
+}
+.cmp-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+.cmp-card__number {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cmp-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--ink-secondary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Forms. */
+.cmp-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+.cmp-form > * {
+  min-width: 0;
+}
+.cmp-form__wide {
+  grid-column: 1 / -1;
+}
+.cmp-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 7rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.cmp-segment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.cmp-segment legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+.cmp-segment button {
+  flex: 1 1 5rem;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cmp-segment button[aria-pressed="true"] {
+  border-color: var(--brand-strong);
+  background: var(--brand-soft, var(--surface-sunken));
+  color: var(--brand-strong);
+}
+.cmp-picks {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cmp-picks button {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.cmp-picks button:hover {
+  background: var(--surface-hover);
+}
+
+/* One complaint. */
+.cmp-detail {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.cmp-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  min-width: 0;
+}
+.cmp-facts dt {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+.cmp-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cmp-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cmp-timeline {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.cmp-timeline li {
+  display: grid;
+  gap: var(--space-1);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--line-strong);
+  min-width: 0;
+}
+.cmp-timeline li[data-kind="escalated"] {
+  border-left-color: var(--warn);
+}
+.cmp-timeline__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+.cmp-timeline p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cmp-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Settings and the job sheet panel. */
+.cmp-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.cmp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: end;
+  min-width: 0;
+}
+.cmp-row > :first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.cmp-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.cmp-panel > * {
+  min-width: 0;
+}

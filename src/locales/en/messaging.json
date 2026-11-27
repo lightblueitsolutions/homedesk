@@ -102,7 +102,10 @@
       "job_cancelled": "Job cancelled: {job_number}",
       "callback_due": "Call-back due today: {job_number}",
       "delay_not_dispatched": "Not sent out yet after {minutes} open minutes: {job_number} ({workspace}).",
-      "delay_not_completed": "Not finished yet after {minutes} open minutes: {job_number} ({workspace})."
+      "delay_not_completed": "Not finished yet after {minutes} open minutes: {job_number} ({workspace}).",
+      "complaint_assigned": "Complaint {complaint_number} was given to you.",
+      "complaint_escalated_bm": "Complaint {complaint_number} is still open after {hours} hours. Please look into it.",
+      "complaint_escalated_ow": "Complaint {complaint_number} is still open after {hours} hours and needs the owner."
     },
     "field": {
       "vehicle_clash_overridden": "A vehicle already out was sent again: {job_number}"

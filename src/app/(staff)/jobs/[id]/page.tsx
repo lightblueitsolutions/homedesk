@@ -57,6 +57,9 @@ import {
 } from "@/modules/loyalty/server/actions";
 import { PointsJobCard } from "@/modules/loyalty/ui/PointsJobCard";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
+import { loadJobPanel } from "@/modules/complaints/server/data";
+import { JobComplaintsPanel } from "@/modules/complaints/ui/JobComplaintsPanel";
+import { createRedoVisit } from "@/modules/complaints/server/actions";
 import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
 import { loadJobLocation } from "@/modules/locate/server/data";
 
@@ -89,6 +92,7 @@ export default async function JobSheetPage({
     driverPay,
     timing,
     points,
+    complaintPanel,
     place,
   ] = await Promise.all([
     loadSheet(db, id),
@@ -102,6 +106,7 @@ export default async function JobSheetPage({
     db.rpc("driver_pay_job", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
     loadPointsForJob(db, id),
+    loadJobPanel(db, id),
     loadJobLocation(db, id),
   ]);
   if (!sheet) notFound();
@@ -228,6 +233,9 @@ export default async function JobSheetPage({
           timeZone={settings.timeZone}
           actions={{ openTemplate, sendRatingLink, openGoogleReview }}
         />
+      ) : null}
+      {complaintPanel ? (
+        <JobComplaintsPanel data={complaintPanel} createRedo={createRedoVisit} />
       ) : null}
     </div>
   );
