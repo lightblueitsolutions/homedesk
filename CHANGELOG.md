@@ -13,6 +13,16 @@ Changed
 
 - Nothing existing. No new permission and no money write.
 
+## P3-M4 Complaints, redo visits and escalation (Phase 3 step 10)
+
+Added
+
+- Complaints (Customers menu): list with Open, Resolved, Closed and All tabs, search, "assigned to me", new complaint (also from a job or a low rating), detail with history, notes, hand-over and status steps (DL-946, DL-947, DL-953, DL-954, DL-955).
+- Escalation: an unsolved complaint goes to the branch managers and then the Owner after the hours set in Settings, Complaints and redo visits (DL-948).
+- Redo visits from a job sheet: a linked job with a reason; by default no incentive and no invoice needed; a company switch decides whether drivers are paid for redo trips (On by default); only the Owner changes the three switches (DL-949 to DL-952, DL-990). A redo visit does not raise tiers while it earns no incentive.
+- Bell and push alerts for a complaint given to you and for escalation.
+- Waiting for Tier C approval: TC-P3M10-01 to TC-P3M10-06.
+
 ## P2-M8 Customer location by link (Ibrahim's request of 23 Nov 2026)
 
 Added
