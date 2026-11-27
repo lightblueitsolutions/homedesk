@@ -10,6 +10,7 @@ import { createEntry, listPeople } from "../actions";
 import { setPaymentChoices } from "../../money/actions";
 import { findReferrer, recordReferral } from "../../referrals/actions";
 import "@/modules/money/components/money.css";
+import { isLocateOn } from "@/modules/locate/server/data";
 
 export const metadata: Metadata = {
   title: `${t("jobs.entry.title")} · ${t("shell.product.name")}`,
@@ -52,6 +53,7 @@ export default async function NewEntryPage({
     .eq("tenant_id", me.tenantId)
     .maybeSingle();
   const referralsOn = Boolean((loyalty as { is_referrals_on?: boolean } | null)?.is_referrals_on);
+  const locateOn = await isLocateOn(await userClient(), me.tenantId);
   const calendars = await loadCalendars(
     await userClient(),
     branches.map((b) => b.id),
@@ -71,6 +73,7 @@ export default async function NewEntryPage({
       setPaymentChoices={setPaymentChoices}
       calendars={calendars}
       referral={referralsOn ? { find: findReferrer, record: recordReferral } : undefined}
+      locate={{ on: locateOn, countryCode: ctx.settings.countryCode }}
     />
   );
 }
