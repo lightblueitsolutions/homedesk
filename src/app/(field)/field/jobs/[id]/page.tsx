@@ -14,6 +14,8 @@ import {
 } from "@/app/(staff)/jobs/order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
+import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
+import { loadJobLocation } from "@/modules/locate/server/data";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/money/components/money.css";
 import { loadMoneySettings } from "@/modules/money/server/data";
@@ -30,13 +32,14 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [job, settings, uploads, money, panel, timing] = await Promise.all([
+  const [job, settings, uploads, money, panel, timing, place] = await Promise.all([
     loadFieldJob(db, id),
     loadFieldSettings(db, me.tenantId),
     db.rpc("order_uploads", { p_job_id: id }),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobLocation(db, id),
   ]);
   if (!job) notFound();
   // Pay on delivery (DL-856): the person completing takes the money in the same save.
@@ -62,17 +65,23 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       abandonProof={abandonJobFile}
       collect={collect}
       uploads={
-        <OrderUploadsPanel
-          jobId={id}
-          variant="phone"
-          data={(uploads.data as OrderUploads | null) ?? null}
-          actions={{
-            prepare: prepareOrderUpload,
-            abandon: abandonOrderUpload,
-            remove: removeOrderFile,
-            fileLink,
-          }}
-        />
+        <>
+          {/* The customer's point with coordinates and Open in Maps (DL-1205). */}
+          {place?.hasAddress ? (
+            <JobLocationPanel data={place} timeZone={settings.timeZone} variant="phone" />
+          ) : null}
+          <OrderUploadsPanel
+            jobId={id}
+            variant="phone"
+            data={(uploads.data as OrderUploads | null) ?? null}
+            actions={{
+              prepare: prepareOrderUpload,
+              abandon: abandonOrderUpload,
+              remove: removeOrderFile,
+              fileLink,
+            }}
+          />
+        </>
       }
     />
   );

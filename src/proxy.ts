@@ -25,6 +25,9 @@ const PUBLIC = [
   /^\/r\/[A-Za-z0-9_-]{20,64}$/,
   /^\/api\/rate\/[A-Za-z0-9_-]{20,64}$/,
   /^\/api\/cron\/push$/,
+  // Customer location by link (DL-1201): the customer's page and its save (a random code, no sign-in).
+  /^\/l\/[A-Za-z0-9_-]{40,64}$/,
+  /^\/api\/l\/[A-Za-z0-9_-]{40,64}$/,
   /^\/sw\.js$/,
   // Offline mode (Phase 3 section 15): the empty offline screen the page script keeps. It holds no
   // data: the phone fills it from its own store.
