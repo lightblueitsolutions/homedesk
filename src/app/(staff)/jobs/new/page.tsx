@@ -10,6 +10,7 @@ import { loadCalendars } from "@/modules/branch-hours/server/data";
 import { createEntry, listPeople } from "../actions";
 import { setPaymentChoices } from "../../money/actions";
 import "@/modules/money/components/money.css";
+import { isLocateOn } from "@/modules/locate/server/data";
 
 export const metadata: Metadata = {
   title: `${t("jobs.entry.title")} · ${t("shell.product.name")}`,
@@ -43,6 +44,7 @@ export default async function NewEntryPage({
   const branches = ctx.branches.filter((b) =>
     ctx.workspaces.some((x) => x.branchIds.includes(b.id)),
   );
+  const locateOn = await isLocateOn(await userClient(), me.tenantId);
   const calendars = await loadCalendars(
     await userClient(),
     branches.map((b) => b.id),
@@ -63,6 +65,8 @@ export default async function NewEntryPage({
       calendars={calendars}
       checkArea={checkEntryArea}
       logOutsideArea={logOutsideArea}
+
+      locate={{ on: locateOn, countryCode: ctx.settings.countryCode }}
     />
   );
 }
