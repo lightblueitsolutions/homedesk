@@ -99,11 +99,11 @@
     "locationTitle": "Location",
     "locationKind": "How did the location come?",
     "locationLink": "Google Maps link",
-    "locationLinkHint": "Paste the link the customer shared. It can only be added during this entry.",
+    "locationLinkHint": "Paste the link the customer shared.",
     "locationLinkLead": "Paste the link the customer shared. It can still be added until the lead is accepted.",
     "locationSaved": "Using the Google Maps link saved with this address.",
-    "locationLocked": "Once this entry is saved, the location cannot be added or changed.",
-    "locationLockedLead": "Once the lead is accepted, the location cannot be added or changed.",
+    "locationLocked": "How the location came is kept with the order. The exact point can still be corrected later from the job sheet.",
+    "locationLockedLead": "How the location came is kept once the lead is accepted. The exact point can still be corrected later from the job sheet.",
     "pasteLink": "Paste link",
     "openGoogleMaps": "Open Google Maps",
     "pasteEmpty": "Nothing to paste. Copy the customer's Google Maps link first.",
@@ -365,6 +365,7 @@
   },
   "locationKind": {
     "map_link": "Google Maps link",
+    "location_link": "Location link (customer shares from their phone)",
     "whatsapp": "Will send on WhatsApp",
     "typed": "Typed address only",
     "none": "Not given"

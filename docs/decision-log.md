@@ -1896,6 +1896,104 @@ Decision: The menu now has six plain groups in a fixed order, the day's work fir
 Decided by: Ibrahim (chat, 23 Nov: side menu not proper); grouping, names and icons from the builder
 Tier: B (screen only) · Affects: left menu, pending lead alert position · Supersedes: none
 
+## DL-1200 · 23 Nov 2026
+
+Question: How does HomeDesk get a customer's exact location without staff typing it? (Ibrahim: "that link is of ours itself. the customer clicks it and gives location access through the browser and it immediately closes and then the captured point is shared ... to the field".)
+Decision: HomeDesk sends its own one-time link (/l/<code>). The customer opens it, the page asks the phone for its location, saves one point on the order's address and closes itself. Staff see the point on a map at once; the field phone shows it with "Open in Maps" and the coordinates. If location is blocked or unavailable, the page explains how to allow it, and the customer can paste a Google Maps link instead.
+Decided by: Ibrahim (chat, 23 Nov); details from the builder
+Tier: C · Affects: first entry, job sheet, field job page, new public page · Supersedes: none
+
+## DL-1201 · 23 Nov 2026
+
+Question: How is a link's code made and kept so that it cannot be guessed or read back?
+Decision: 32 random bytes as 43 URL-safe characters. Only its SHA-256 fingerprint is stored; signed-in users cannot read even that. The page and its save run only through the server (service role). Wrong codes count per verified visitor address: after 20 in 15 minutes that address gets "not found" for every code. Saves are limited to 10 per minute per address on the server. A real code is never refused because of the wrong-code count (changed after the independent review: many phones share one mobile network address, so a lock-out would stop real customers). Opening the page never uses the link; only a save does.
+Decided by: Builder
+Tier: C · Affects: public page · Supersedes: none
+
+## DL-1202 · 23 Nov 2026
+
+Question: How long does a link work, and how many times can it save?
+Decision: Default 24 hours and 1 save, both set by the Owner on Settings, Location by link (1 to 168 hours, 1 to 5 saves). A link also ends when a new link is sent for the same order, when staff press "Stop this link", and for good for every link when the Owner switches "Location links" off (default on; switching on again does not bring old links back). The database also accepts "Location link" as the way the location came without a link (for example from Quick Entry); the job sheet then says no link reached the order (DL-1214).
+Decided by: Builder
+Tier: C · Affects: settings · Supersedes: none
+
+## DL-1203 · 23 Nov 2026
+
+Question: How does a link work at first entry, before the order exists?
+Decision: A new "how the location came" choice, "Location link (customer shares from their phone)", appears when the feature is on. Staff send the link from the form (WhatsApp to the number typed, another number, email, or copy); the form waits for the link to be sent before it saves, then attaches the link to the new order(s). If the customer already shared, the point goes onto the address at once; otherwise it lands when they do. A first-entry link can be attached only by the person who made it, once, before it ends, only to orders that share one address (orders without an address are skipped), and only to orders that person's own first entry made after the link (DL-1214). At most 30 first-entry links per person per hour. The map preview on the form shows the customer's point, else the point from a typed Google Maps link, else the address's saved point.
+Decided by: Builder (reading Ibrahim's "from the first entry itself")
+Tier: C · Affects: first entry · Supersedes: none
+
+## DL-1204 · 23 Nov 2026
+
+Question: DL-321 locks an order's location after first entry, but Ibrahim asked that "the location can be changed at any point". Which wins?
+Decision: Ibrahim's instruction wins for the exact point. The order's "how the location came" and typed link stay locked as in DL-321. The exact point lives on the address and can change at any time by a new link, a pasted Google Maps link, or placing/dragging the pin on the map, always with a history row. Because the point belongs to the address, every order at that address shows the newest point.
+Decided by: Ibrahim (chat, 23 Nov); conflict noted by the builder
+Tier: C · Affects: job sheet, field job page · Supersedes: DL-321 (only for the exact point)
+
+## DL-1205 · 23 Nov 2026
+
+Question: What is kept about location changes?
+Decision: An append-only history per address: when, who (or "customer"), how (customer's phone, Google Maps link, pin, pin code area) and the previous point. Every way the point moves leaves a line, including the older ones outside the location panel (address map link or pin code edited on the customer screen, a later first entry or pending lead giving the address its first map link). It cannot be edited or deleted; anonymising the customer erases the points in it. The job sheet shows the last 20 under "Location history". The activity log records each link and change with coordinates and fingerprints hidden.
+Decided by: Builder
+Tier: C · Affects: job sheet, activity log · Supersedes: none
+
+## DL-1206 · 23 Nov 2026
+
+Question: How is the link sent?
+Decision: WhatsApp (free): HomeDesk opens wa.me with the message ready to the mobile number typed on the order (or another number staff type) and staff press send. Email: sent by HomeDesk through the existing email adapter to an address staff type, which is not saved; until the email service is configured (RESEND_API_KEY and EMAIL_FROM), the Email option says so and nothing is sent. Copy link: the message with the link goes to the clipboard. If the email fails the link is stopped at once so no unsent link stays open.
+Decided by: Builder
+Tier: B · Affects: first entry, job sheet · Supersedes: none
+
+## DL-1207 · 23 Nov 2026
+
+Question: Should the link also go by SMS?
+Decision: Not in this change. SMS (PR 57) merged while this was in review, but sending needs a platform DLT template for the location message, the SMS gateway keys and company credits, none of which exist yet; adding the SMS way is a small follow-up on top of app.sms_queue. The Settings page says "SMS: not available yet. It will use the company's SMS credits once SMS is set up." It can be added as a fourth way once SMS is live.
+Decided by: Builder
+Tier: B · Affects: settings · Supersedes: none
+
+## DL-1208 · 23 Nov 2026
+
+Question: What map is used, and does it cost anything?
+Decision: OpenStreetMap tiles through Leaflet, no paid keys. The tile address can be changed with NEXT_PUBLIC_MAP_TILE_URL if a company later wants another provider. "Open in Maps" opens Google Maps at the exact point (no key needed). Note: the public OpenStreetMap tile servers are for light use; before many tenants go live, a paid or self-hosted tile provider may be needed (Ibrahim's call, not done).
+Decided by: Builder
+Tier: B · Affects: maps · Supersedes: none
+
+## DL-1209 · 23 Nov 2026
+
+Question: When "Location links" is switched off, can staff still change the location?
+Decision: Yes. Off stops sending links and stops links already sent; placing the pin and pasting a Google Maps link still work, since they do not involve the customer.
+Decided by: Builder
+Tier: B · Affects: job sheet · Supersedes: none
+
+## DL-1210 · 23 Nov 2026
+
+Question: Who may send links and change the point?
+Decision: Anyone who may see the order (including the assigned field person); not a verifier (read-only). At first entry: anyone who records first entries in that branch. Settings: Owner only. The field phone shows the point, "Open in Maps", the coordinates and pin/link changes, but not link sending (that is desk work).
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-1211 · 23 Nov 2026
+
+Question: How long is a point kept when the link never reached an order?
+Decision: A point saved on a first-entry link that was never attached is erased 7 days after the link ended (nightly at 02:25). Wrong-code counts older than 1 day are deleted.
+Decided by: Builder
+Tier: C · Affects: retention · Supersedes: none
+
+## DL-1212 · 23 Nov 2026
+
+Question: What does the customer's page show?
+Decision: Only the company's trade name, one sentence on why ("so your delivery or home visit reaches the right door") and what is shared ("one location point, once ... not followed, nothing else on your phone is shared"), the Share button, and "Powered by HomeDesk". No customer name, address, order or number. The page asks for location as soon as it opens, so the customer usually only taps Allow, then it thanks them and closes itself (phones that refuse to close a page leave "You can close this page now").
+Decided by: Builder
+Tier: C · Affects: public page · Supersedes: none
+
+## DL-1213 · 23 Nov 2026
+
+Question: How does the job sheet know when the customer has shared?
+Decision: While a link is open and the sheet is open, the sheet checks every 5 seconds (first entry every 4 seconds) for up to 30 minutes and shows the point as soon as it lands. No push or realtime connection is added.
+Decided by: Builder
+Tier: B · Affects: job sheet, first entry · Supersedes: none
+
 ## DL-900 · 23 Nov 2026
 
 Question: Who creates the Phase 3 tables?
@@ -2287,6 +2385,13 @@ Question: What does the page show before the code?
 Decision: Only the trade name, branch phone, workspaces (name, type, whether slots are used, days ahead), whether a pin code is needed, whether SMS can go, and the time zone. After the code: the customer's own name, saved addresses, last 3 requests (Book again), the last digits of the number and requests left today. A removed customer is asked to call.
 Decided by: Builder
 Tier: C (TC-P3M9-02) · Affects: public booking page · Supersedes: none
+
+## DL-1214 · 23 Nov 2026
+
+Question: What did the independent review of the location link (PR 63) change?
+Decision: (1) A trigger on addresses writes a history line whenever the point moves outside the location panel, so card TC-P2M8-04's "nothing is overwritten without a history row" holds for every path. (2) When staff place the pin or paste a Google Maps link, links still open for that address stop, and a cancelled order's link ends, so an old link opened later cannot move a staff pin. (3) A first-entry link can only be tied to the orders its maker's own entry made after the link, so a staff phone cannot pass as the customer's. (4) If "Location link" was chosen but no link reached the order, the job sheet says "The location link did not reach this order. Send a new one."; changing the branch on the form drops the link already made. (5) A real code is never refused because of wrong codes from the same address. (6) A staff point from a pasted Google Maps link shows as "From a Google Maps link". (7) The panel's history shows only lines from orders or branches the person can see. (8) Switching links off stops them for good. (9) The first entry screen stops watching after 30 minutes. Completed orders' links still work until they end (the customer may still correct the address for the next visit); Ibrahim may ask otherwise.
+Decided by: Builder, from the independent review
+Tier: C · Affects: location history, links, first entry · Supersedes: none
 
 ## DL-1300 · 23 Nov 2026
 
