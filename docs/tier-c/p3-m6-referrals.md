@@ -81,13 +81,13 @@ How we guard against it
   written once only. Tested: a second completed job pays nothing.
 - Points are added under the same per-customer lock the points step
   uses for spending.
-- No sale, no reward; a cut to zero afterwards reverses what is left of
-  the referral points and rejects unsettled promoter pay (DL-1414).
-  Tested.
+- No sale, no reward; a cut to zero afterwards reverses the referral
+  points (points already spent become a debt) and rejects unsettled
+  promoter pay (DL-1414). Tested, also spend first and then cut.
 
 Can it be undone?
 Points are never deleted (append-only). A sale cut to zero takes them
-back automatically; the Owner can correct anything already spent.
+back automatically; points already spent become a debt (DL-1414).
 
 Recommendation
 Approve.

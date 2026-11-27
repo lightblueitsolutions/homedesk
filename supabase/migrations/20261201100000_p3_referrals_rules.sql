@@ -311,8 +311,8 @@ create trigger jobs_referral_reward after update of completed_at on public.jobs
   for each row when (old.completed_at is null and new.completed_at is not null and new.cancelled_at is null)
   execute function app.tg_jobs_referral_reward();
 
--- A sale cut to zero after the reward takes the reward back (DL-1414): what is left of the referral
--- points batches is reversed (points already spent stay spent; the Owner corrects them), and a
+-- A sale cut to zero after the reward takes the reward back (DL-1414): the referral points batches
+-- are reversed in full, less what already expired (points already spent become a debt), and a
 -- promoter pay line not yet settled is rejected. Runs when a correction row is added to the job the
 -- referral was paid on. Idempotent: each reversal has a fixed request key.
 create or replace function app.referral_take_back_for_job(p_tenant_id uuid, p_job_id uuid) returns void
@@ -341,9 +341,14 @@ begin
     where e.tenant_id = p_tenant_id and e.entry_kind = 'referral' and e.batch_id is null
       and e.request_key in (md5('referral-referrer:' || v_ref.id::text)::uuid, md5('referral-new:' || v_ref.id::text)::uuid)
   loop
-    perform pg_advisory_xact_lock(hashtextextended('points:' || p_tenant_id::text || ':' || v_batch.customer_id::text, 0));
-    v_left := v_batch.points + coalesce((select sum(m.signed_points) from public.point_entries m
-                                         where m.tenant_id = p_tenant_id and m.batch_id = v_batch.id), 0);
+    -- The same per-customer lock a spend takes (the family's active record, as the points step does).
+    perform pg_advisory_xact_lock(hashtextextended('points:' || p_tenant_id::text || ':'
+      || coalesce(app.pay_later_active_customer(p_tenant_id, v_batch.customer_id), v_batch.customer_id)::text, 0));
+    -- Everything granted that has not already expired or been taken back. Points the customer spent
+    -- are taken back too: the batch goes below zero, a debt later points pay off (DL-1414, as DL-1032).
+    v_left := v_batch.points - coalesce((select sum(m.points) from public.point_entries m
+                                         where m.tenant_id = p_tenant_id and m.batch_id = v_batch.id
+                                           and m.entry_kind in ('expire', 'reverse')), 0);
     if v_left > 0 then
       insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, batch_id, job_id, reason,
                                         business_date, request_key, created_by)

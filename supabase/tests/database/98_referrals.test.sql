@@ -482,11 +482,16 @@ select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'jt
 select pg_temp.complete(:'jt');
 select is((select status from public.promoter_pay_lines where job_id = :'jt'), 'pending_approval', 'promoter pay made');
 select is(pg_temp.referral_points(:'c_t'), 50.00, 'and the new customer''s points');
+-- B4: the new customer spends 30 of the 50 before the cut.
+insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, batch_id, reason, business_date,
+                                  request_key)
+select tenant_id, branch_id, customer_id, 'correction_minus', 30, id, 'Spent before the cut', business_date, gen_random_uuid()
+from public.point_entries where customer_id = :'c_t' and entry_kind = 'referral';
 select pg_temp.cut_to_zero(:'jt');
 select is((select row(status, reject_reason)::text from public.promoter_pay_lines where job_id = :'jt'),
           '(rejected,"The sale was cut to zero.")', 'a cut to zero rejects the unsettled promoter pay (DL-1414)');
-select is((select sum(signed_points) from public.point_entries where customer_id = :'c_t'), 0.00,
-          'and takes the referral points back');
+select is((select sum(signed_points) from public.point_entries where customer_id = :'c_t'), -30.00,
+          'and takes all 50 referral points back: the 30 already spent become a debt (DL-1414)');
 select is((select count(*) from public.point_entries where customer_id = :'c_t' and entry_kind = 'reverse'
              and batch_id in (select id from public.point_entries where customer_id = :'c_t' and entry_kind = 'referral')),
           1::bigint,
