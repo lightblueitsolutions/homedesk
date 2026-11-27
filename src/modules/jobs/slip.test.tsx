@@ -163,7 +163,9 @@ describe("first entry", () => {
     // Location section: the kinds, as buttons (no tick-boxes, no radio dots).
     expect(screen.getByRole("button", { name: "Google Maps link" })).toBeTruthy();
     expect(
-      screen.getByText("Once the lead is accepted, the location cannot be added or changed."),
+      screen.getByText(
+        "How the location came is kept once the lead is accepted. The exact point can still be corrected later from the job sheet.",
+      ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Will send on WhatsApp" }));
     expect(screen.queryByLabelText(/Google Maps link/)).toBeNull();
