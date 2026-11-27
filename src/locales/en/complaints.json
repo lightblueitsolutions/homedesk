@@ -1,0 +1,177 @@
+{
+  "nav": {
+    "group": "Customers",
+    "list": "Complaints",
+    "settings": "Complaints and redo visits"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Saved.",
+    "saving": "Saving…"
+  },
+  "status": {
+    "open": "Open",
+    "in_progress": "In progress",
+    "resolved": "Resolved",
+    "closed": "Closed",
+    "reopened": "Reopened"
+  },
+  "moveTo": {
+    "open": "Open again",
+    "in_progress": "Start working on it",
+    "resolved": "Mark as resolved",
+    "closed": "Close it",
+    "reopened": "Reopen it"
+  },
+  "priority": {
+    "low": "Low",
+    "normal": "Normal",
+    "high": "High",
+    "lowChoice": "Low",
+    "normalChoice": "Normal",
+    "highChoice": "High"
+  },
+  "escalated": {
+    "manager": "Passed to the branch manager",
+    "owner": "Passed to the Owner"
+  },
+  "fields": {
+    "assignedTo": "Looked after by",
+    "branch": "Branch",
+    "category": "Category",
+    "customer": "Customer",
+    "description": "What happened",
+    "job": "Job",
+    "priority": "Priority",
+    "resolution": "How it was solved"
+  },
+  "list": {
+    "title": "Complaints",
+    "new": "New complaint",
+    "refresh": "Refresh",
+    "search": "Search",
+    "searchHint": "Complaint number, customer or job number",
+    "mine": "Assigned to me",
+    "allBranches": "All branches",
+    "empty": "No complaints here.",
+    "failed": "The complaints could not be loaded. Please try again.",
+    "customerHidden": "Customer",
+    "someone": "someone",
+    "assignedTo": "With {name}",
+    "waitedFor": "Waiting {time}",
+    "yes": "Yes",
+    "no": "No",
+    "views": {
+      "open": "Open",
+      "resolved": "Resolved",
+      "closed": "Closed",
+      "all": "All"
+    },
+    "waited": {
+      "minutes": "{n} min",
+      "hours": "{n} h {m} min",
+      "days": "{n} d {m} h"
+    }
+  },
+  "new": {
+    "title": "New complaint",
+    "save": "Save complaint",
+    "changeCustomer": "Change customer",
+    "customerHint": "Search the customer by name or mobile number.",
+    "fromRating": "Made from a low rating."
+  },
+  "detail": {
+    "title": "Complaint",
+    "actions": "What next",
+    "addNote": "Add a note",
+    "saveNote": "Save note",
+    "choosePerson": "Choose a person",
+    "give": "Give to someone else",
+    "giveTo": "Give to",
+    "giveNote": "Note for them (optional)",
+    "history": "History",
+    "madeOn": "Made on",
+    "reopenReason": "Why is it reopened?",
+    "escalated": "Passed up",
+    "escalatedManager": "To the branch manager at {time}",
+    "escalatedOwner": "to the Owner at {time}"
+  },
+  "history": {
+    "made": "Complaint made",
+    "moved": "Moved from {from} to {to}",
+    "note": "Note added",
+    "assigned": "Given to a new person",
+    "toManager": "Passed to the branch manager because it stayed open too long",
+    "toOwner": "Passed to the Owner because it stayed open too long"
+  },
+  "panel": {
+    "title": "Complaints and redo visits",
+    "complaints": "Complaints on this job",
+    "makeComplaint": "Make a complaint",
+    "makeRedo": "Make a redo visit",
+    "redoHint": "A redo visit is a new job at the same address to fix the first one. It is not charged and earns no incentive unless your settings say so.",
+    "redoReason": "Why is a redo visit needed?",
+    "saveRedo": "Create redo visit",
+    "redoOf": "This is a redo visit. {reason}. First job:",
+    "redoVisits": "Redo visits of this job",
+    "redoOpen": "still open",
+    "redoDone": "done"
+  },
+  "settings": {
+    "title": "Complaints and redo visits",
+    "hint": "Choose the categories staff pick from, how long a complaint may stay open before it is passed up, and how redo visits are paid.",
+    "categories": "Complaint categories",
+    "categoriesHint": "Staff pick one when they make a complaint. Switch one off to stop using it; old complaints keep their category.",
+    "categoryName": "Category name",
+    "newCategory": "New category",
+    "categoryOn": "In use",
+    "addCategory": "Add category",
+    "escalation": "Passing a complaint up",
+    "toManager": "Pass to the branch manager after (hours open)",
+    "toOwner": "Pass to the Owner after (hours open)",
+    "hoursHint": "Whole hours, {min} to {max}.",
+    "redo": "Redo visits",
+    "redoHint": "What happens when a visit is made again because the first one went wrong.",
+    "redoIncentive": "Pay the incentive on redo visits",
+    "redoIncentiveHint": "Off: a redo visit earns no incentive.",
+    "redoInvoice": "Redo visits need an invoice",
+    "redoInvoiceHint": "Off: a redo visit can be closed without an invoice.",
+    "redoDriver": "Pay drivers for redo trips",
+    "redoDriverHint": "On: the driver is paid as for any trip. Off: a redo visit makes no driver pay line.",
+    "redoOwnerOnly": "Only the Owner can change the redo switches."
+  },
+  "errors": {
+    "not_signed_in": "Please sign in again.",
+    "not_allowed": "You are not allowed to do this.",
+    "not_found": "That complaint was not found.",
+    "value_invalid": "One of the values is not valid.",
+    "job_invalid": "That job cannot be used.",
+    "customer_required": "Choose a customer.",
+    "branch_invalid": "Choose a branch.",
+    "category_invalid": "Choose a category.",
+    "priority_invalid": "Choose a priority.",
+    "description_required": "Write what happened.",
+    "description_invalid": "The description is too long.",
+    "assignee_invalid": "Choose a person who can look after complaints.",
+    "assignee_same": "It is already with that person.",
+    "rating_invalid": "That rating cannot be used.",
+    "status_invalid": "It cannot move to that step from where it is.",
+    "resolution_required": "Write how it was solved.",
+    "reason_required": "Write the reason.",
+    "reason_invalid": "The reason is too long.",
+    "note_required": "Write a note.",
+    "note_invalid": "The note is too long.",
+    "hours_invalid": "Enter whole hours in the allowed range.",
+    "hours_order": "The Owner step cannot come before the manager step.",
+    "owner_only": "Only the Owner can change this.",
+    "label_invalid": "Write a category name.",
+    "label_taken": "That category already exists.",
+    "last_category": "At least one category must stay in use.",
+    "redo_not_completed": "Only a completed job can have a redo visit.",
+    "redo_already_open": "A redo visit of this job is already open.",
+    "workspace_invalid": "That workspace cannot be used.",
+    "date_invalid": "That date cannot be used.",
+    "failed": "Something went wrong. Please try again."
+  }
+}

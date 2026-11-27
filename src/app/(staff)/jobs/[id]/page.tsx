@@ -55,6 +55,9 @@ import {
   sendCancelCode,
   sendRatingSms,
 } from "@/modules/sms-options/server/actions";
+import { loadJobPanel } from "@/modules/complaints/server/data";
+import { JobComplaintsPanel } from "@/modules/complaints/ui/JobComplaintsPanel";
+import { createRedoVisit } from "@/modules/complaints/server/actions";
 import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
 import { loadJobLocation } from "@/modules/locate/server/data";
 
@@ -86,6 +89,7 @@ export default async function JobSheetPage({
     categories,
     driverPay,
     timing,
+    complaintPanel,
     place,
     smsOptions,
   ] = await Promise.all([
@@ -99,6 +103,7 @@ export default async function JobSheetPage({
     listCancelCategories(),
     db.rpc("driver_pay_job", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobPanel(db, id),
     loadJobLocation(db, id),
     // What can go by SMS now (Phase 3 section 14): switches, credits, gateway, registered texts.
     loadSmsOptions(db),
@@ -214,6 +219,9 @@ export default async function JobSheetPage({
           actions={{ openTemplate, sendRatingLink, openGoogleReview }}
           ratingSms={smsOptions.ratingBySms ? sendRatingSms : null}
         />
+      ) : null}
+      {complaintPanel ? (
+        <JobComplaintsPanel data={complaintPanel} createRedo={createRedoVisit} />
       ) : null}
     </div>
   );
