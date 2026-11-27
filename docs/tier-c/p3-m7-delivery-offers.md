@@ -1,6 +1,6 @@
 # Tier C review cards: free delivery, urgent surcharge and late-delivery compensation (Phase 3 step 7)
 
-Cards from the Phase 3 step 7 thread (P3-M3; Phase 3 section 8 and Tier C list item 7). Decisions: DL-1420 to DL-1439. Independent review (23 Nov 2026): 1 blocker and 6 should-fix items; S1 to S6 are fixed and folded in below as "Review fix"; the blocker (points given back when a surcharge comes off) is added in this PR once PR 65 is on main; the PR is held until then (DL-1438). Tests: 108 database tests (98_delivery_offers: the door and its refusals, the urgent surcharge on single jobs and trips, free delivery locking the fee, the nightly ending alert, late compensation with points, vouchers, approval and auto-give, reads for two companies, direct changes refused), 3 same-moment race checks (races 30 to 32 in scripts/db-race-test.mjs), the catalogue test extended to the new append-only table, and 12 unit and screen tests.
+Cards from the Phase 3 step 7 thread (P3-M3; Phase 3 section 8 and Tier C list item 7). Decisions: DL-1420 to DL-1439. Independent review (23 Nov 2026): 1 blocker and 6 should-fix items; S1 to S6 are fixed and folded in below as "Review fix"; the blocker (points given back when a surcharge comes off) is fixed in this PR and works in either merge order with PR 65 (DL-1438). Tests: 108 database tests (98_delivery_offers: the door and its refusals, the urgent surcharge on single jobs and trips, free delivery locking the fee, the nightly ending alert, late compensation with points, vouchers, approval and auto-give, reads for two companies, direct changes refused), 3 same-moment race checks (races 30 to 32 in scripts/db-race-test.mjs), the catalogue test extended to the new append-only table, and 12 unit and screen tests.
 
 ```
 TC-P3M7-01  ·  Urgent orders and free delivery: database changes
@@ -55,9 +55,9 @@ Taking the surcharge off needs a reason, and only while the order is open.
 Review fix: taking it off needs the right to record money on the order.
 Once another order of the same trip is Completed, any change is a money
 correction with a reason (DL-1439).
-Still to come (DL-1438): if the bill was partly paid with points, taking
-the surcharge off gives those points back automatically; this is added
-when the points step (PR 65) is on main.
+Review fix (DL-1438): if the bill was partly paid with points, taking the
+surcharge off gives those points back automatically, and the same amount
+can never be refunded as cash.
 
 What could go wrong
 - Two people mark the same order urgent at once and the surcharge is added

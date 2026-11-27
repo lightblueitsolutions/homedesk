@@ -2358,12 +2358,12 @@ Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database'
 Decided by: Builder
 Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
 
-## DL-1438 · 23 Nov 2026
+## DL-1438 · 23 Nov 2026 (updated 27 Nov 2026)
 
 Question: Who gives points back when the urgent surcharge is taken off a bill already partly paid with points (review B1 of PR 73)?
-Decision: PR 73 owns it. After PR 65 (loyalty points) is on main, PR 73 adds an `after insert on public.urgent_surcharges` trigger, `urgent_surcharges_points`, that loads the order and calls `app.points_give_back_over(job, 'Urgent surcharge taken off: points given back', 'urgent:' || new.id)`, plus a database test (a points final payment on an urgent order, then the surcharge taken off: the points come back and a money refund of the same excess is still refused). PR 73 is held until PR 65 is merged, the trigger and test are in, and a reviewer has checked that diff. PR 73's race checks are numbered 30 to 32 so they do not clash with PR 65's 16 and 17.
-Decided by: Builder and the independent review
-Tier: C (TC-P3M7-02) · Affects: money, loyalty · Supersedes: none
+Decision: PR 73 owns it. Migration 20261201200300 adds `urgent_surcharges_points`, an after-insert trigger on `public.urgent_surcharges` for rows that take the mark off; it calls `app.points_give_back_over(job, 'Urgent surcharge taken off: points given back', 'urgent:' || new.id)`. PR 65 (loyalty points) was still not merged on 27 Nov, so the trigger calls the give-back only when that function exists: the two PRs can reach main in either order, and once both are there it always runs. 99_offers_points.test.sql checks it whenever the points step is present (a points payment on an urgent order, then the surcharge taken off: the 50 points come back, nothing is over-paid, and a cash refund of the 50 is refused) and records a skip otherwise. It was run locally with PR 65 merged in: 11 tests pass, the full suite of 8,274 tests passes, and the same test fails when the trigger is switched off. This replaces the earlier plan to hold PR 73 until PR 65 lands. PR 73's race checks are numbered 30 to 32 so they do not clash with PR 65's 16 and 17.
+Decided by: Builder, after the independent review (Ibrahim asked to finish quickly)
+Tier: C (TC-P3M7-02) · Affects: money, loyalty · Supersedes: the "held until PR 65" plan of 23 Nov
 
 ## DL-1439 · 23 Nov 2026
 
