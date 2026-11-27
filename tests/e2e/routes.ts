@@ -122,6 +122,13 @@ export const routes: RouteEntry[] = [
   { path: "/leads/import", kind: "staff", as: "owner" },
   { path: "/follow-ups", kind: "staff", as: "staff" },
   { path: "/follow-ups", kind: "staff", as: "owner" },
+  // Customer location by link (DL-1200 to DL-1214).
+  { path: "/settings/location-link", kind: "staff", as: "owner" },
+  {
+    path: "/l/an-unknown-location-link-that-does-not-exist-0123456789",
+    kind: "both",
+    as: "nobody",
+  },
 ];
 
 const range = (from: number, to: number, step: number) =>

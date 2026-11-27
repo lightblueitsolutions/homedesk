@@ -49,6 +49,8 @@ import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
+import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
+import { loadJobLocation } from "@/modules/locate/server/data";
 
 export const metadata: Metadata = {
   title: `${t("jobs.sheet.title")} · ${t("shell.product.name")}`,
@@ -67,19 +69,31 @@ export default async function JobSheetPage({
   const { created, payment: paymentFlag } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, messages, earned, uploads, categories, driverPay, timing] =
-    await Promise.all([
-      loadSheet(db, id),
-      loadSettings(db, me.tenantId),
-      loadMoneySettings(db, me.tenantId),
-      db.rpc("money_job_panel", { p_job_id: id }),
-      loadPanel(db, id),
-      db.rpc("earnings_job", { p_job_id: id }),
-      db.rpc("order_uploads", { p_job_id: id }),
-      listCancelCategories(),
-      db.rpc("driver_pay_job", { p_job_id: id }),
-      db.rpc("money_job_payment", { p_job_id: id }),
-    ]);
+  const [
+    sheet,
+    settings,
+    money,
+    panel,
+    messages,
+    earned,
+    uploads,
+    categories,
+    driverPay,
+    timing,
+    place,
+  ] = await Promise.all([
+    loadSheet(db, id),
+    loadSettings(db, me.tenantId),
+    loadMoneySettings(db, me.tenantId),
+    db.rpc("money_job_panel", { p_job_id: id }),
+    loadPanel(db, id),
+    db.rpc("earnings_job", { p_job_id: id }),
+    db.rpc("order_uploads", { p_job_id: id }),
+    listCancelCategories(),
+    db.rpc("driver_pay_job", { p_job_id: id }),
+    db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobLocation(db, id),
+  ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
   const earnings = (earned.data as JobEarnings | null) ?? null;
@@ -107,16 +121,22 @@ export default async function JobSheetPage({
           dispatch: can(me, "jobs.dispatch"),
         }}
         uploads={
-          <OrderUploadsPanel
-            jobId={id}
-            data={(uploads.data as OrderUploads | null) ?? null}
-            actions={{
-              prepare: prepareOrderUpload,
-              abandon: abandonOrderUpload,
-              remove: removeOrderFile,
-              fileLink,
-            }}
-          />
+          <>
+            {/* The customer's location point, changeable at any time (DL-1203). */}
+            {place?.hasAddress ? (
+              <JobLocationPanel data={place} timeZone={settings.timeZone} />
+            ) : null}
+            <OrderUploadsPanel
+              jobId={id}
+              data={(uploads.data as OrderUploads | null) ?? null}
+              actions={{
+                prepare: prepareOrderUpload,
+                abandon: abandonOrderUpload,
+                remove: removeOrderFile,
+                fileLink,
+              }}
+            />
+          </>
         }
         money={
           <>

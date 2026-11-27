@@ -11,6 +11,17 @@ Added
 - Settings, Company and team, Staff document types (DL-1478).
 - Waiting for Tier C approval: TC-P3M13-01 to TC-P3M13-05.
 
+## P2-M8 Customer location by link (Ibrahim's request of 23 Nov 2026)
+
+Added
+
+- HomeDesk's own one-time location link: the customer opens it, allows location, the point is saved on the order and the page closes itself. Blocked location explains how to allow it, or the customer can paste a Google Maps link (DL-1200, DL-1201, DL-1212).
+- Send the link on WhatsApp to the typed number or another number, by email (once email is set up) or copy it, from first entry ("Location link" as the way the location came) and from the job sheet (DL-1203, DL-1206).
+- A map of the customer's location on first entry, the job sheet and the field phone, with "Open in Maps" and coordinates; change it any time by a new link, a Google Maps link or dragging the pin, with an append-only history (DL-1204, DL-1205, DL-1208).
+- Settings, Location by link (Owner): on/off, hours a link works (24) and saves per link (1) (DL-1202, DL-1209).
+- From the independent review: every way the point moves is in the history; a staff pin stops older links; cancelled orders' links end; a link only goes on the orders its own entry made; the job sheet says when a link never reached the order; a real link always works on a shared mobile network (DL-1214).
+- Waiting for Tier C approval: TC-P2M8-01 to TC-P2M8-06.
+
 ## AI connector (connect Claude, ChatGPT or any MCP assistant)
 
 Added
