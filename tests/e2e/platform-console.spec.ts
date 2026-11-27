@@ -122,3 +122,54 @@ test("the Super admin's account actions on a tenant's staff reach the route", as
   expect(res.status()).toBe(200);
   await admin.dispose();
 });
+
+// Phase 4 steps 3, 6, 7 and 8 (TC-P4M2-08): only the Super admin reaches the subscription door.
+test("only the Super admin changes a company's subscription", async ({ baseURL }) => {
+  const body = { data: { tenant_id: DEMO_TENANT, values: { status: "read_only", reason: "Try" } } };
+  const support = await signIn(baseURL!, "test.support", "platform");
+  expect((await support.post("/api/platform/subscription/set_state", body)).status()).toBe(403);
+  const page = await (await support.get(`/platform/tenants/${DEMO_TENANT}`)).text();
+  expect(page).not.toContain("Change this company");
+  await support.dispose();
+
+  const owner = await signIn(baseURL!, "demo.owner");
+  expect((await owner.post("/api/platform/subscription/set_state", body)).status()).toBe(403);
+  await owner.dispose();
+
+  const admin = await signIn(baseURL!, "test.admin", "platform");
+  expect((await admin.post("/api/platform/subscription/not_an_action", body)).status()).toBe(404);
+  const html = await (await admin.get(`/platform/tenants/${DEMO_TENANT}`)).text();
+  expect(html).toContain("Change this company");
+  const same = await admin.post("/api/platform/subscription/set_branches", {
+    data: { tenant_id: DEMO_TENANT, values: { allowed_branches: 1000 } },
+  });
+  expect(same.status()).toBe(200);
+  const noReason = await admin.post("/api/platform/subscription/set_state", {
+    data: { tenant_id: DEMO_TENANT, values: { status: "read_only" } },
+  });
+  expect(noReason.status()).toBe(400);
+  expect((await noReason.json()).error).toBe("reason_needed");
+  await admin.dispose();
+});
+
+// Phase 4 step 4 (TC-P4M3-01): the hidden onboarding page and its route are the Super admin's only.
+test("only the Super admin reaches the hidden onboarding page", async ({ baseURL }) => {
+  const support = await signIn(baseURL!, "test.support", "platform");
+  expect((await status(support, "/platform/onboard")).location).toMatch(/\/platform$/);
+  expect((await support.post("/api/platform/onboard", { data: { values: {} } })).status()).toBe(
+    403,
+  );
+  const list = await (await support.get("/platform")).text();
+  expect(list).not.toContain("/platform/onboard");
+  await support.dispose();
+
+  const owner = await signIn(baseURL!, "demo.owner");
+  expect((await owner.post("/api/platform/onboard", { data: { values: {} } })).status()).toBe(403);
+  await owner.dispose();
+
+  const admin = await signIn(baseURL!, "test.admin", "platform");
+  expect((await status(admin, "/platform/onboard")).status).toBe(200);
+  const bad = await admin.post("/api/platform/onboard", { data: { values: { legal_name: "X" } } });
+  expect(bad.status()).toBe(400);
+  await admin.dispose();
+});

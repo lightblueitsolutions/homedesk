@@ -15,6 +15,7 @@ import { correctCredits, topUpCredits } from "@/modules/sms/server/platform-acti
 import { CreditsPanel } from "@/modules/sms/ui/CreditsPanel";
 import {
   loadPayments,
+  loadPlans,
   loadSmsPrice,
   loadStatusHistory,
   loadSubscription,
@@ -29,6 +30,8 @@ import {
   SubscriptionCard,
   TenantDataCard,
 } from "@/modules/platform/ui/TenantSections";
+import { TenantControls } from "@/modules/platform/ui/TenantControls";
+import { formatMoney } from "@/modules/money/model";
 
 export const metadata: Metadata = {
   title: `${t("platform.tenants.title")} · ${t("shell.product.name")}`,
@@ -62,13 +65,14 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
   if (!isUuid(tenantId)) notFound();
   const supabase = await userClient();
 
-  const [sub, modules, payments, history, smsPrice, tenantData] = await Promise.all([
+  const [sub, modules, payments, history, smsPrice, tenantData, plans] = await Promise.all([
     loadSubscription(supabase, tenantId),
     loadTenantModules(supabase, tenantId),
     loadPayments(supabase, tenantId),
     loadStatusHistory(supabase, tenantId),
     loadSmsPrice(supabase, tenantId),
     loadTenantData(supabase, tenantId),
+    superAdmin ? loadPlans(supabase) : Promise.resolve([]),
   ]);
   const [tenant, settings, orgIds, staff, roles, overview, smsCredits] = await Promise.all([
     supabase
@@ -145,6 +149,36 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
         <SmsPriceCard price={smsPrice} />
         <TenantDataCard data={tenantData} timeZone={tz} />
       </div>
+
+      {superAdmin && sub ? (
+        <section aria-labelledby="controls-h">
+          <h2 id="controls-h" className="platform-h2">
+            {t("platform.controls.title")}
+          </h2>
+          <TenantControls
+            tenantId={tenantId}
+            tenantName={tenant.data.display_name}
+            planKey={sub.planKey}
+            billingCycle={sub.billingCycle}
+            allowedBranches={sub.allowedBranches}
+            paidUntil={sub.paidUntil}
+            status={sub.status}
+            hasAppointmentsAddon={sub.hasAppointmentsAddon}
+            removalScheduledAt={sub.removalScheduledAt}
+            plans={plans.map((p) => ({ planKey: p.planKey, name: p.name, isActive: p.isActive }))}
+            modules={modules}
+            payments={payments
+              .filter(
+                (p) => p.kind === "payment" && !payments.some((r) => r.reversesPaymentId === p.id),
+              )
+              .map((p) => ({
+                id: p.id,
+                label: `${formatMoney(p.signedAmount, "INR")} · ${p.paidOn} · ${p.method}`,
+                reversible: true,
+              }))}
+          />
+        </section>
+      ) : null}
 
       <section aria-labelledby="settings-h">
         <h2 id="settings-h" className="platform-h2">

@@ -57,6 +57,7 @@ export async function loadTenantModules(
 }
 
 export interface Subscription {
+  planKey: string | null;
   planName: string | null;
   billingCycle: "monthly" | "yearly";
   allowedBranches: number;
@@ -66,6 +67,7 @@ export interface Subscription {
   hasAppointmentsAddon: boolean;
   pendingPlanName: string | null;
   pendingPlanFrom: string | null;
+  removalScheduledAt: string | null;
 }
 
 export async function loadSubscription(
@@ -76,16 +78,18 @@ export async function loadSubscription(
     db
       .from("tenant_subscriptions")
       .select(
-        "plan_id, billing_cycle, allowed_branches, paid_until, status, status_changed_at, has_appointments_addon, pending_plan_id, pending_plan_from",
+        "plan_id, billing_cycle, allowed_branches, paid_until, status, status_changed_at, has_appointments_addon, pending_plan_id, pending_plan_from, removal_scheduled_at",
       )
       .eq("tenant_id", tenantId)
       .maybeSingle(),
-    db.from("plans").select("id, name"),
+    db.from("plans").select("id, name, plan_key"),
   ]);
   const x = s.data as Row | null;
   if (!x) return null;
   const planName = new Map(rows(plans).map((p) => [String(p.id), String(p.name)]));
+  const planKey = new Map(rows(plans).map((p) => [String(p.id), String(p.plan_key)]));
   return {
+    planKey: planKey.get(String(x.plan_id)) ?? null,
     planName: planName.get(String(x.plan_id)) ?? null,
     billingCycle: x.billing_cycle as Subscription["billingCycle"],
     allowedBranches: Number(x.allowed_branches),
@@ -95,11 +99,13 @@ export async function loadSubscription(
     hasAppointmentsAddon: Boolean(x.has_appointments_addon),
     pendingPlanName: x.pending_plan_id ? (planName.get(String(x.pending_plan_id)) ?? null) : null,
     pendingPlanFrom: str(x.pending_plan_from),
+    removalScheduledAt: str(x.removal_scheduled_at),
   };
 }
 
 export interface PaymentRow {
   id: string;
+  reversesPaymentId: string | null;
   kind: "payment" | "reversal";
   paidOn: string;
   signedAmount: number;
@@ -114,13 +120,14 @@ export async function loadPayments(db: SupabaseClient, tenantId: string): Promis
   const r = await db
     .from("subscription_payments")
     .select(
-      "id, entry_kind, paid_on, signed_amount, method, reference, period_from, period_to, note, created_at",
+      "id, entry_kind, reverses_payment_id, paid_on, signed_amount, method, reference, period_from, period_to, note, created_at",
     )
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
     .limit(50);
   return rows(r).map((x) => ({
     id: String(x.id),
+    reversesPaymentId: str(x.reverses_payment_id),
     kind: x.entry_kind as PaymentRow["kind"],
     paidOn: String(x.paid_on),
     signedAmount: Number(x.signed_amount),

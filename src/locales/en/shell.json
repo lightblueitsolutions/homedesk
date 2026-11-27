@@ -66,5 +66,10 @@
     "hint": "Switch on for a light-coloured left menu. This changes it only for you, on every device.",
     "saved": "Saved.",
     "failed": "Could not save. Try again."
+  },
+  "company": {
+    "readOnlyTitle": "Subscription overdue.",
+    "readOnlyBody": "HomeDesk is read-only for your company until the subscription is paid. You can look at everything but cannot add or change anything. Contact HomeDesk.",
+    "moduleOff": "This part of HomeDesk is not in your company's plan."
   }
 }

@@ -91,3 +91,48 @@ describe("prices Ibrahim has not set yet", () => {
     expect(priceOrNull(0)).toBe(0);
   });
 });
+
+describe("priceInput", () => {
+  it("reads empty as Not set, numbers as numbers and rejects the rest", async () => {
+    const { priceInput } = await import("./model");
+    expect(priceInput("")).toBeNull();
+    expect(priceInput(" 999 ")).toBe(999);
+    expect(priceInput("0.25")).toBe(0.25);
+    expect(priceInput("-1")).toBeUndefined();
+    expect(priceInput("1e3")).toBeUndefined();
+  });
+});
+
+describe("subscription actions", () => {
+  it("platform-wide actions are a subset of the door's actions", async () => {
+    const { SUBSCRIPTION_ACTIONS, PLATFORM_WIDE_ACTIONS, REQUIRED_MODULE_KEYS, MODULE_KEYS } =
+      await import("./model");
+    for (const a of PLATFORM_WIDE_ACTIONS) expect(SUBSCRIPTION_ACTIONS).toContain(a);
+    for (const k of REQUIRED_MODULE_KEYS) expect(MODULE_KEYS).toContain(k);
+  });
+});
+
+describe("onboardProblems", () => {
+  it("accepts a complete form and names the first problem otherwise", async () => {
+    const { onboardProblems } = await import("./model");
+    const ok = {
+      legalName: "Sunrise Laundry Pvt Ltd",
+      displayName: "",
+      country: "IN" as const,
+      currency: "INR",
+      timeZone: "Asia/Kolkata",
+      planKey: "core",
+      billingCycle: "monthly" as const,
+      allowedBranches: "2",
+      paidUntil: "2027-01-31",
+      ownerName: "Anitha",
+      ownerMobile: "98470 12345",
+      ownerEmail: "a@example.com",
+      appointments: false,
+    };
+    expect(onboardProblems(ok)).toEqual([]);
+    expect(onboardProblems({ ...ok, allowedBranches: "0" })[0]).toBe("branches");
+    expect(onboardProblems({ ...ok, ownerMobile: "12" })[0]).toBe("owner_mobile");
+    expect(onboardProblems({ ...ok, paidUntil: "" })[0]).toBe("paid_until");
+  });
+});

@@ -33,6 +33,7 @@ export const routes: RouteEntry[] = [
   { path: "/platform/sms", kind: "staff", as: "platform" },
   { path: "/platform/plans", kind: "staff", as: "platform" },
   { path: "/platform/users", kind: "staff", as: "platform" },
+  { path: "/platform/onboard", kind: "staff", as: "platform" },
   { path: "/platform?status=active&plan=full", kind: "staff", as: "platform" },
   { path: "/platform", kind: "staff", as: "support" },
   { path: "/platform/plans", kind: "staff", as: "support" },

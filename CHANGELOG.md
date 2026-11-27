@@ -1,5 +1,26 @@
 # Change log
 
+## P4-M3 Hidden onboarding and setup wizard (Phase 4 steps 4, 5 and 9)
+
+Added
+
+- Super admin, hidden page /platform/onboard (in no menu): creates a company with its plan, cycle, allowed branches, paid until, add-on and Owner, and shows the Owner's one-time set-up link (24 hours, once) with WhatsApp, email and copy buttons (DL-1535 to DL-1539).
+- Setup wizard for a new company's Owner: nine steps, each opening the screen where it is done; progress saved; steps 1 to 3 needed; reopened from Settings until finished. Existing companies never see it (DL-1540 to DL-1543).
+- Map usage per company: already on the company list since step 2 (DL-1544).
+- Waiting for Tier C approval: TC-P4M3-01 to TC-P4M3-04.
+
+## P4-M2 Module switch, plans, branch limits, company states, SMS price (Phase 4 steps 3, 6, 7 and 8)
+
+Added
+
+- Module switch layer: each company's modules come from its plan, its overrides and the Appointments add-on. A module that is off disappears from menus and pages, and its records become read-only (never deleted), enforced in the database for every door (DL-1517 to DL-1519, DL-1531).
+- Super admin, company page: change plan (upgrade now, downgrade from the next billing cycle), billing cycle, module overrides, Appointments add-on, allowed branches, state with reason, paid until, record and reverse payments, SMS credit price, and removal (DL-1523 to DL-1528, DL-1532).
+- Super admin, Plans: edit name, branches included, prices (empty = Not set), offered or not, modules; platform default SMS price (DL-1524, DL-1532).
+- Branch limit: "Your plan allows N branches. Contact HomeDesk to add more." (DL-1522).
+- Company states: read-only companies see a banner and cannot change anything; suspended companies are signed out and their public links stop; hourly automatic moves after paid until; payments bring a company back (DL-1520, DL-1521, DL-1526, DL-1527, DL-1533).
+- Removal: only 7 days after scheduling, with the typed name and a reason; deletes the company's data, sign-ins and files, keeps its billing records and state history (DL-1528, DL-1529, DL-1534).
+- Waiting for Tier C approval: TC-P4M2-01 to TC-P4M2-09.
+
 ## P4-M1 Platform core (Phase 4 steps 1 and 2)
 
 Added

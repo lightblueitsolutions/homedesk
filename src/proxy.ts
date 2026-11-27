@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { routeModule } from "@/core/nav/modules";
 
 // Runs before every page and route (Next.js "proxy"). It keeps the sign-in cookies fresh and sends
 // people to the right place: signed out -> sign-in; waiting for an email code -> code screen;
@@ -40,6 +41,8 @@ type SessionState = {
   status: "live" | "needs_code" | "ended" | "idle" | "unknown";
   ended_reason?: string | null;
   kind?: "staff" | "platform";
+  /** Switchable modules that are off in the company's plan (Phase 4 section 6.4). */
+  modules_off?: string[];
 };
 
 export async function proxy(request: NextRequest) {
@@ -112,6 +115,12 @@ export async function proxy(request: NextRequest) {
   }
   if (s.kind === "staff" && onPlatform) {
     return isApi ? json(403) : redirectTo(request, "/");
+  }
+  // A module that is off in the company's plan: its pages and their actions are closed (the
+  // database also refuses changes to its records).
+  const mod = s.kind === "staff" ? routeModule(path) : null;
+  if (mod && (s.modules_off ?? []).includes(mod)) {
+    return isApi ? json(403) : redirectTo(request, "/?module=off");
   }
   return response;
 }
