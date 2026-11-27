@@ -26,6 +26,9 @@ const PUBLIC = [
   /^\/r\/[A-Za-z0-9_-]{20,64}$/,
   /^\/api\/rate\/[A-Za-z0-9_-]{20,64}$/,
   /^\/api\/cron\/push$/,
+  // Customer location by link (DL-1201): the customer's page and its save (a random code, no sign-in).
+  /^\/l\/[A-Za-z0-9_-]{40,64}$/,
+  /^\/api\/l\/[A-Za-z0-9_-]{40,64}$/,
   /^\/sw\.js$/,
   // AI connector (DL-1007): the connector link and the standard sign-in addresses assistants use.
   // Each checks its own token, code or registration; none of them reads a sign-in cookie, except
