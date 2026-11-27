@@ -2113,6 +2113,76 @@ Decision: Digits only with the country code; a 10-digit Indian mobile gets 91 in
 Decided by: Builder
 Tier: B · Affects: SMS · Supersedes: none
 
+## DL-946 · 23 Nov 2026
+
+Question: Who may make, assign, move and note complaints, and who may read them?
+Decision: People with "Manage complaints" (Owner, Branch Manager and Receptionist by default) in the complaint's branch. A person a complaint is assigned to can also read it and see its history, but cannot change it without the permission. Complaints are never deleted.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-947 · 23 Nov 2026
+
+Question: How does a complaint move?
+Decision: Open, then In progress (optional), then Resolved (the resolution note is required), then Closed. A Resolved or Closed complaint can be Reopened with a reason. Every step, note and hand-over is kept in the complaint's history with who and when.
+Decided by: Builder (section 3.2)
+Tier: B · Affects: complaints · Supersedes: none
+
+## DL-948 · 23 Nov 2026
+
+Question: How is an unsolved complaint passed up?
+Decision: Every five minutes the system checks each open complaint against its company's hours. After the "branch manager" hours it alerts the branch's managers once; after the "Owner" hours it alerts the Owner once. Both show in the bell and as a push. The Owner step cannot come before the manager step. Defaults 24 and 48 hours. A branch with no active manager tells the Owner at the manager step instead.
+Decided by: Builder (section 3.2)
+Tier: B · Affects: complaints, notifications · Supersedes: none
+
+## DL-949 · 23 Nov 2026
+
+Question: What is a redo visit and who can make one?
+Decision: A new job linked to the first one, source "Redo visit", for the same customer and address, with a reason. It starts at New (it skips the pending-lead step) and needs both "Manage complaints" and the right to create jobs. Only a completed, not cancelled job can have one, and only one redo visit of a job can be open at a time. The link and reason never change afterwards.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: money, jobs · Supersedes: none
+
+## DL-950 · 23 Nov 2026
+
+Question: Does a redo visit earn an incentive?
+Decision: Not by default. The company switch "Redo jobs earn incentives" is Off, so no new incentive line is made for a redo visit and it does not count towards anyone's "jobs this month" or "sales this month" tier (also in the incentive calculator's history). A line already made while the switch was On is never taken back by switching it Off (DL-120).
+Decided by: Builder (section 3.2)
+Tier: C · Affects: money, earnings · Supersedes: none
+
+## DL-951 · 23 Nov 2026
+
+Question: Does a redo visit need an invoice?
+Decision: Not by default. The company switch "Redo visits need an invoice" is Off, so a missing invoice no longer stops a redo visit being Completed. The money still has to balance: whatever is owed is paid before Completed, as for every job.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: money · Supersedes: none
+
+## DL-952 · 23 Nov 2026
+
+Question: Who changes the two redo switches?
+Decision: Only the Owner, on the server and in the database, because they decide money rules (incentive, invoice and driver pay for redo visits). The escalation hours and complaint categories can be changed by the Owner or anyone with "Manage settings". The switches change nothing already made; the next change to a job recalculates it.
+Decided by: Builder (section 3.2)
+Tier: C · Affects: money, permissions · Supersedes: none
+
+## DL-953 · 23 Nov 2026
+
+Question: Where do complaint categories come from?
+Decision: A company list (Late, Quality, Staff behaviour, Billing, Other to start with) the company edits in Settings. A category can be switched off but not deleted, so old complaints keep their label; at least one stays in use.
+Decided by: Builder
+Tier: B · Affects: complaints · Supersedes: none
+
+## DL-954 · 23 Nov 2026
+
+Question: Can a complaint be made from a low rating?
+Decision: Yes. On the Ratings screen a rating of two stars or less has a "New complaint" link that opens the form already filled with that job and customer. The complaint remembers the rating. Complaint photos are not built in this step (they need their own table and storage).
+Decided by: Builder
+Tier: B · Affects: complaints, messaging · Supersedes: none
+
+## DL-955 · 23 Nov 2026
+
+Question: What stops a double click making two complaints?
+Decision: Every save carries a one-time request key. The same key a second time returns the first complaint instead of making another.
+Decided by: Builder
+Tier: B · Affects: complaints · Supersedes: none
+
 ## DL-966 · 23 Nov 2026
 
 Question: Who may send an announcement, and to whom (Phase 3 section 11, "Send announcements: Owner yes, branch manager: branch")?
@@ -2399,6 +2469,13 @@ Question: What is the default promised time?
 Decision: 120 minutes after Dispatched (assumption 15), between 5 minutes and 7 days.
 Decided by: Builder
 Tier: B (setting) · Affects: settings · Supersedes: none
+
+## DL-990 · 23 Nov 2026
+
+Question: Is a driver paid for a redo trip?
+Decision: The company chooses (Ibrahim, 23 Nov): the Owner's switch "Pay drivers for redo trips", On by default, so drivers are paid as for any trip. Off: a redo visit makes no driver payout line. It changes nothing already made. Only the Owner changes it.
+Decided by: Ibrahim (chat, 23 Nov: tenant chooses)
+Tier: C · Affects: money, driver pay · Supersedes: DL-950 (open question)
 
 ## DL-1214 · 23 Nov 2026
 

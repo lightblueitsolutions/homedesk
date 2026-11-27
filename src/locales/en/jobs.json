@@ -116,7 +116,8 @@
     "whatsapp": "WhatsApp",
     "field_staff": "Field staff",
     "other": "Other",
-    "quick_entry": "Quick Entry"
+    "quick_entry": "Quick Entry",
+    "redo": "Redo visit"
   },
   "defer": {
     "customer_not_ready": "Customer not ready",

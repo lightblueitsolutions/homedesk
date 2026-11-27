@@ -120,6 +120,7 @@
       "other_workspace": "This rule does not cover the job's workspace.",
       "other_branch": "This rule does not cover the job's branch.",
       "outside_dates": "The job was completed outside this rule's dates.",
+      "redo_visit": "This is a redo visit, and the company pays no incentive on redo visits.",
       "not_found": "No job has this number."
     }
   },
