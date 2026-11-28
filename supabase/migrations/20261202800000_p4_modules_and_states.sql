@@ -660,8 +660,9 @@ language plpgsql security definer
 set search_path = ''
 as $$
 declare
+  v_tables  text[];
+  v_table   text;
   v_users   uuid[];
-  r         record;
   v_pass    integer;
   v_done    bigint;
   v_rows    bigint;
@@ -692,29 +693,28 @@ begin
 
   -- Company tables, in passes: a row another row still points at waits for a later pass. Their
   -- user triggers (append-only rules, guards) are off only inside this transaction.
-  create temp table p4_removal_tables on commit drop as
-    select col.table_name::text as table_name from information_schema.columns col
+  select coalesce(array_agg(col.table_name::text order by col.table_name), '{}') into v_tables
+    from information_schema.columns col
     join pg_catalog.pg_class c on c.relname = col.table_name and c.relkind = 'r'
     join pg_catalog.pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
     where col.table_schema = 'public' and col.column_name = 'tenant_id'
       and col.table_name not in ('tenants', 'tenant_subscriptions', 'subscription_payments',
                                  'tenant_status_history', 'tenant_module_overrides', 'sms_price');
-  for r in select t.table_name from pg_temp.p4_removal_tables t loop
-    execute format('alter table public.%I disable trigger user', r.table_name);
+  foreach v_table in array v_tables loop
+    execute format('alter table public.%I disable trigger user', v_table);
   end loop;
   for v_pass in 1..30 loop
     v_done := 0;
     v_failed := 0;
     v_stuck := '{}';
-    for r in select t.table_name from pg_temp.p4_removal_tables t order by t.table_name
-    loop
+    foreach v_table in array v_tables loop
       begin
-        execute format('delete from public.%I where tenant_id = $1', r.table_name) using p_tenant;
+        execute format('delete from public.%I where tenant_id = $1', v_table) using p_tenant;
         get diagnostics v_rows = row_count;
         v_done := v_done + v_rows;
       exception when foreign_key_violation then
         v_failed := v_failed + 1;
-        v_stuck := v_stuck || r.table_name;
+        v_stuck := v_stuck || v_table;
       end;
     end loop;
     v_total := v_total + v_done;
@@ -729,10 +729,9 @@ begin
   delete from app_auth.credentials where user_id = any (v_users);
   delete from auth.users u where u.id = any (v_users)
     and not exists (select 1 from public.platform_admins pa where pa.user_id = u.id);
-  for r in select t.table_name from pg_temp.p4_removal_tables t loop
-    execute format('alter table public.%I enable trigger user', r.table_name);
+  foreach v_table in array v_tables loop
+    execute format('alter table public.%I enable trigger user', v_table);
   end loop;
-  drop table pg_temp.p4_removal_tables;
   return v_total;
 end;
 $$;
