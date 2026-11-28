@@ -675,22 +675,71 @@ try {
   // Race 18: a double tap sends the same request twice at the same moment.
   const bt18 = await signIn("9877000019", "203.0.113.181");
   const slot18 = (await slotsOn(bt18, day3))[0];
-  const k18 = key();
-  const r18 = await holdOut(
-    submit(bt18, request(day3, slot18, "Race Four", k18)),
-    submit(bt18, request(day3, slot18, "Race Four", k18)),
+  const bk18 = key();
+  const br18 = await holdOut(
+    submit(bt18, request(day3, slot18, "Race Four", bk18)),
+    submit(bt18, request(day3, slot18, "Race Four", bk18)),
   );
-  check(r18.blocked, "the repeated request waits for the first");
+  check(br18.blocked, "the repeated request waits for the first");
   check(
-    r18.aOut === "thanks" && r18.bOut === "thanks",
+    br18.aOut === "thanks" && br18.bOut === "thanks",
     "both answers say thank you (the second is the same request)",
-    `${r18.aOut} / ${r18.bOut}`,
+    `${br18.aOut} / ${br18.bOut}`,
   );
-  const n18 = await one(
+  const bn18 = await one(
     `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.tenant_id = '${tenantA}' and c.mobile like '%9877000019';`,
   );
-  check(n18 === "1", "one job, not two", n18);
+  check(bn18 === "1", "one job, not two", bn18);
 
+  // Offline mode (Phase 3 step 15). A phone sends each change with its own id; the door takes a
+  // lock on that id, so two copies arriving together are answered once; a payment also carries the
+  // id as its one-time key, and two different payments on one bill wait for each other.
+  const field2 = await session("d1c00000-0000-4000-8000-000000000007");
+  const cashModeA = await one(
+    `select id from public.payment_modes where tenant_id = '${tenantA}' and base_key = 'cash';`,
+  );
+  const offlinePay = (job, changeId, amount) =>
+    `select public.offline_action('${field2}'::uuid, '198.51.100.9'::inet, 'sync', '${JSON.stringify(
+      {
+        client_change_id: changeId,
+        owner_staff_id: "d1c00000-0000-4000-8000-000000000007",
+        kind: "payment",
+        job_id: job,
+        changed_offline_at: new Date(Date.now() - 60000).toISOString(),
+        payment_kind: "final",
+        amount,
+        payment_mode_id: cashModeA,
+      },
+    )}'::jsonb)::text;`;
+  const offlinePaid = (job) =>
+    one(
+      `select count(*) || ' ' || coalesce(sum(amount), 0) from public.payments where job_id = '${job}';`,
+    );
+
+  // Race 18: the same offline payment arrives twice at the same moment.
+  const oj1 = await jobId("OF-980001");
+  const k18 = key();
+  const r18 = await hold(offlinePay(oj1, k18, "400"), offlinePay(oj1, k18, "400"));
+  check(r18.blocked, "a second copy of one offline change waits for the first");
+  check(!r18.bErr, "and is then answered from the first's receipt", r18.bErr?.message ?? "");
+  const p18 = await offlinePaid(oj1);
+  check(p18 === "1 400.00", "one payment of 400, never two", p18);
+  const n18 = await one(
+    `select count(*) from public.offline_changes where client_change_id = '${k18}';`,
+  );
+  check(n18 === "1", "one receipt", n18);
+
+  // Race 19: two different offline payments of 700 on a bill of 1,000 arrive together.
+  const oj2 = await jobId("OF-980002");
+  const r19 = await hold(offlinePay(oj2, key(), "700"), offlinePay(oj2, key(), "700"));
+  check(r19.blocked, "a second offline payment on the same bill waits for the first");
+  check(!r19.bErr, "and is answered, not lost", r19.bErr?.message ?? "");
+  const p19 = await offlinePaid(oj2);
+  check(p19 === "1 700.00", "700 is recorded once, never 1,400 on a bill of 1,000", p19);
+  const c19 = await one(
+    `select count(*) from public.offline_conflicts where job_id = '${oj2}' and change_kind = 'payment';`,
+  );
+  check(c19 === "1", "the refused 700 is kept in the conflict log for the manager", c19);
   // DL-1300 to DL-1306: the every-minute background runs never deadlock with a person's save.
   // The CI deadlock (fixtures line 480): the reminder run locked a pending lead, then waited on a
   // staff row the other transaction held; that transaction then pointed a new row at the lead.
