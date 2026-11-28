@@ -7,7 +7,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(85);
+select plan(86);
 
 -- ---------------------------------------------------------------------------
 -- Built-in modes
@@ -19,9 +19,9 @@ select results_eq(
   format($$select base_key, name, is_cash_like, is_active, is_locked
            from public.payment_modes where tenant_id = %L and is_built_in order by sort_order$$, :tenant_a),
   $$values ('cash', 'Cash', true, true, false), ('upi', 'UPI', false, true, false),
-           ('card', 'Card', false, true, false), ('loyalty_points', 'Loyalty Points', false, false, true),
+           ('card', 'Card', false, true, false), ('loyalty_points', 'Loyalty Points', false, false, false),
            ('pay_later', 'Pay Later', false, false, false)$$,
-  'tenant A has the five built-in modes; only Cash is cash-like; Loyalty Points locked off; Pay Later off (step 5 unlocked it)');
+  'tenant A has the five built-in modes; only Cash is cash-like; Loyalty Points and Pay Later off (unlocked by Phase 3 step 3 and Phase 2 step 5)');
 
 select is((select count(*) from public.payment_modes where tenant_id = :tenant_b and is_built_in), 5::bigint,
           'tenant B has the five built-in modes too');
@@ -46,10 +46,10 @@ select throws_ok(
   format($$update public.payment_modes set is_active = true where tenant_id = %L and base_key = 'pay_later'$$, :tenant_a),
   '42501', null, 'not even the table owner can switch Pay Later on outside the Pay Later settings (step 5)');
 -- A later phase's migration (database owner, own connection) is the one way to unlock a mode.
-select is(pg_temp.rows_changed($$update public.payment_modes set is_locked = false
+select is(pg_temp.rows_changed($$update public.payment_modes set is_locked = true
                                  where tenant_id = 'f3000000-0000-4000-8000-000000000000' and base_key = 'loyalty_points'$$),
-          1::bigint, 'a migration can unlock Loyalty Points (how Phase 3 will bring it; Phase 2 step 5 did so for Pay Later)');
-update public.payment_modes set is_locked = true
+          1::bigint, 'a migration can lock or unlock a mode (Phase 3 step 3 unlocked Loyalty Points, Phase 2 step 5 Pay Later)');
+update public.payment_modes set is_locked = false
 where tenant_id = 'f3000000-0000-4000-8000-000000000000' and base_key = 'loyalty_points';
 
 -- ---------------------------------------------------------------------------
@@ -62,13 +62,13 @@ set local role authenticated;
 select is((select count(*) from public.payment_modes), 5::bigint, 'the Owner sees the five modes of their own tenant only');
 
 select throws_ok($$update public.payment_modes set is_active = true where base_key = 'loyalty_points'$$,
-  null, null, 'the Owner cannot switch Loyalty Points on in Phase 1');
+  null, null, 'the Owner cannot switch Loyalty Points on here: only the loyalty settings switch does (Phase 3)');
 select throws_ok($$update public.payment_modes set is_active = true where base_key = 'pay_later'$$,
   null, null, 'the Owner cannot switch Pay Later on here: only the Pay Later settings switch does (step 5)');
 select throws_ok($$update public.payment_modes set is_locked = true where base_key = 'pay_later'$$,
   '42501', null, 'the Owner cannot lock Pay Later again');
-select throws_ok($$update public.payment_modes set is_locked = false where base_key = 'loyalty_points'$$,
-  '42501', null, 'the Owner cannot unlock Loyalty Points');
+select throws_ok($$update public.payment_modes set is_locked = true where base_key = 'loyalty_points'$$,
+  '42501', null, 'the Owner cannot change whether Loyalty Points is locked');
 select throws_ok($$update public.payment_modes set name = 'Online' where base_key = 'upi'$$,
   '42501', null, 'the Owner cannot rename a built-in mode');
 select throws_ok($$update public.payment_modes set is_cash_like = false where base_key = 'cash'$$,
@@ -220,8 +220,10 @@ set local role service_role;
 select throws_ok(format($$update public.payment_modes set is_locked = false, is_active = true
                           where tenant_id = %L and base_key = 'pay_later'$$, :tenant_a),
   '42501', null, 'the server key cannot unlock and switch on Pay Later in one statement');
-select throws_ok(format($$update public.payment_modes set is_locked = false where tenant_id = %L and base_key = 'loyalty_points'$$, :tenant_a),
-  '42501', null, 'the server key cannot unlock Loyalty Points');
+select throws_ok(format($$update public.payment_modes set is_active = true where tenant_id = %L and base_key = 'loyalty_points'$$, :tenant_a),
+  '42501', null, 'the server key cannot switch Loyalty Points on (only the loyalty settings switch does)');
+select throws_ok(format($$update public.payment_modes set is_locked = true where tenant_id = %L and base_key = 'loyalty_points'$$, :tenant_a),
+  '42501', null, 'the server key cannot lock Loyalty Points again');
 select throws_ok(format($$update public.payment_modes set is_active = true where tenant_id = %L and base_key = 'pay_later'$$, :tenant_a),
   null, null, 'the server key cannot switch Pay Later on');
 select throws_ok(format($$update public.payment_modes set is_locked = true, is_active = false where tenant_id = %L and base_key = 'card'$$, :tenant_a),
@@ -239,8 +241,8 @@ select throws_ok($$delete from public.payment_modes where id = 'd1f00000-0000-40
   '42501', null, 'the server key cannot delete even an unused mode without a reason');
 reset role;
 select is((select count(*) from public.payment_modes
-           where (base_key = 'loyalty_points' and (is_active or not is_locked)) or (base_key = 'pay_later' and is_active)),
-          0::bigint, 'Loyalty Points is still locked off and Pay Later still off for every tenant');
+           where base_key in ('loyalty_points', 'pay_later') and (is_active or is_locked)),
+          0::bigint, 'Loyalty Points and Pay Later are still unlocked and off for every tenant');
 
 -- ---------------------------------------------------------------------------
 -- A payment can never be recorded in a locked or switched-off mode (review P7-S1).

@@ -79,8 +79,9 @@ How we guard against it
   then finds it already paid. Two-connection race check.
 - Each points batch has a fixed request key per referral, so it can be
   written once only. Tested: a second completed job pays nothing.
-- Points are added under the same per-customer lock the points step
-  uses for spending.
+- Points are added and taken back under the points step's own
+  per-customer lock (app.points_lock), and taken back with its own
+  reversal (app.points_reverse_batch).
 - No sale, no reward; a cut to zero afterwards reverses the referral
   points (points already spent become a debt) and rejects unsettled
   promoter pay (DL-1414). Tested, also spend first and then cut.

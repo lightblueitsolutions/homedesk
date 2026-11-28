@@ -164,7 +164,7 @@ create policy promoter_pay_lines_select on public.promoter_pay_lines for select 
 -- ===========================================================================
 
 -- A points batch of kind 'referral' for one customer, expiring like earned points. Taken under the
--- same per-customer lock the points step uses, so a batch never lands in the middle of a spend.
+-- points step's own per-customer lock (app.points_lock), so a batch never lands in the middle of a spend.
 -- Idempotent by its request key. Nothing when loyalty is off (DL-1403).
 create or replace function app.referral_points_batch(p_tenant_id uuid, p_branch_id uuid, p_customer_id uuid,
                                                      p_points numeric, p_job_id uuid, p_key uuid) returns boolean
@@ -181,8 +181,7 @@ begin
   if not coalesce(v_set.is_loyalty_on, false) or coalesce(p_points, 0) <= 0 then
     return false;
   end if;
-  v_active := coalesce(app.pay_later_active_customer(p_tenant_id, p_customer_id), p_customer_id);
-  perform pg_advisory_xact_lock(hashtextextended('points:' || p_tenant_id::text || ':' || v_active::text, 0));
+  v_active := app.points_lock(p_tenant_id, p_customer_id);
   v_date := app.money_open_date(p_tenant_id, p_branch_id);
   insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, expires_on, job_id,
                                     business_date, request_key, created_by)
@@ -321,9 +320,7 @@ set search_path = ''
 as $$
 declare
   v_ref    public.referrals;
-  v_job    public.jobs;
   v_batch  public.point_entries;
-  v_left   numeric;
   v_line   public.promoter_pay_lines;
 begin
   if app.money_job_invoice_amount(p_tenant_id, p_job_id) > 0 then
@@ -335,29 +332,18 @@ begin
   if v_ref.id is null then
     return;
   end if;
-  select * into v_job from public.jobs j where j.tenant_id = p_tenant_id and j.id = p_job_id;
   for v_batch in
     select * from public.point_entries e
     where e.tenant_id = p_tenant_id and e.entry_kind = 'referral' and e.batch_id is null
       and e.request_key in (md5('referral-referrer:' || v_ref.id::text)::uuid, md5('referral-new:' || v_ref.id::text)::uuid)
   loop
-    -- The same per-customer lock a spend takes (the family's active record, as the points step does).
-    perform pg_advisory_xact_lock(hashtextextended('points:' || p_tenant_id::text || ':'
-      || coalesce(app.pay_later_active_customer(p_tenant_id, v_batch.customer_id), v_batch.customer_id)::text, 0));
-    -- Everything granted that has not already expired or been taken back. Points the customer spent
-    -- are taken back too: the batch goes below zero, a debt later points pay off (DL-1414, as DL-1032).
-    v_left := v_batch.points - coalesce((select sum(m.points) from public.point_entries m
-                                         where m.tenant_id = p_tenant_id and m.batch_id = v_batch.id
-                                           and m.entry_kind in ('expire', 'reverse')), 0);
-    if v_left > 0 then
-      insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, batch_id, job_id, reason,
-                                        business_date, request_key, created_by)
-      values (p_tenant_id, v_job.branch_id, v_batch.customer_id, 'reverse', v_left, v_batch.id, p_job_id,
-              'Referral taken back: the sale was cut to zero.', app.money_open_date(p_tenant_id, v_job.branch_id),
-              md5('referral-take-back:' || v_batch.id::text)::uuid,
-              (select sp.id from public.staff_profiles sp where sp.tenant_id = p_tenant_id and sp.id = app.current_staff_id()))
-      on conflict (tenant_id, request_key) do nothing;
-    end if;
+    -- The points step's own lock and reversal (DL-1032): everything granted that has not already
+    -- expired or been taken back. Points the customer spent are taken back too, so the balance goes
+    -- below zero, a debt later points pay off (DL-1414). A second cut finds nothing left to take.
+    perform app.points_lock(p_tenant_id, v_batch.customer_id);
+    perform app.points_reverse_batch(p_tenant_id, v_batch.id, null, p_job_id,
+                                     'Referral taken back: the sale was cut to zero.',
+                                     md5('referral-take-back:' || v_batch.id::text)::uuid);
   end loop;
   update public.promoter_pay_lines l
   set status = 'rejected', reject_reason = 'The sale was cut to zero.', decided_at = now(), decided_by = null
