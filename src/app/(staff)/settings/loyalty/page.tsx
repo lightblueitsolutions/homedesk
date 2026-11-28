@@ -6,6 +6,9 @@ import { userClient } from "@/core/auth/supabase";
 import { loadLoyaltySettings } from "@/modules/loyalty/server/data";
 import { saveLoyaltySettings } from "@/modules/loyalty/server/actions";
 import { LoyaltySettingsForm } from "@/modules/loyalty/ui/LoyaltySettingsForm";
+import { loadVipAmount } from "@/modules/vouchers/server/data";
+import { saveVipSettings } from "@/modules/vouchers/server/actions";
+import { VipAmountForm } from "@/modules/vouchers/ui/Vip";
 
 export const metadata: Metadata = {
   title: `${t("loyalty.settings.title")} · ${t("shell.product.name")}`,
@@ -15,9 +18,10 @@ export const metadata: Metadata = {
 export default async function LoyaltySettingsPage() {
   const me = await requireStaff();
   const db = await userClient();
-  const [settings, workspaces] = await Promise.all([
+  const [settings, workspaces, vipAmount] = await Promise.all([
     loadLoyaltySettings(db, me.tenantId),
     db.from("workspaces").select("id, name").eq("tenant_id", me.tenantId).order("name"),
+    loadVipAmount(db, me.tenantId),
   ]);
   return (
     <>
@@ -26,11 +30,14 @@ export default async function LoyaltySettingsPage() {
       {!can(me, "loyalty.manage_settings") || !settings ? (
         <p>{t("loyalty.settings.ownerOnly")}</p>
       ) : (
-        <LoyaltySettingsForm
-          initial={settings}
-          workspaces={(workspaces.data ?? []) as { id: string; name: string }[]}
-          save={saveLoyaltySettings}
-        />
+        <>
+          <LoyaltySettingsForm
+            initial={settings}
+            workspaces={(workspaces.data ?? []) as { id: string; name: string }[]}
+            save={saveLoyaltySettings}
+          />
+          <VipAmountForm initial={vipAmount} save={saveVipSettings} />
+        </>
       )}
     </>
   );

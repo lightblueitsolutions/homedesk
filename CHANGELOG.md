@@ -11,6 +11,17 @@ Added
 - Settings, Company and team, Staff document types (DL-1478).
 - Waiting for Tier C approval: TC-P3M13-01 to TC-P3M13-05.
 
+## P3-M2 Vouchers, coupons, flash sales and VIP (Phase 3 step 4)
+
+Added
+
+- Settings, Vouchers and coupons: % off with a maximum, an amount off or free delivery; minimum bill; workspaces and branches; everyone, VIP, new customers or named customers; staff pick, automatic, a typed code or single-use coupons; start and end; flash-sale days and hours; budget, total uses and uses per customer; who can apply. Coupon codes made in batches and downloaded as a CSV file (DL-982, DL-984, DL-985).
+- Job sheet, Voucher: pick a voucher that fits the job (an automatic one comes already chosen) or type the customer's code, type the bill before discount, and HomeDesk shows the amount to give off in the billing software. One voucher per job; remove it with a reason (DL-942, DL-943, DL-945, DL-983, DL-986).
+- Budgets and limits are never passed, even by two staff at the same moment (DL-944). A cancelled job releases its voucher and frees its coupon code (DL-978).
+- Flash sales follow the company's time zone, counting the end minute (DL-981). A voucher and points on the same job are refused both ways unless the company allows it (DL-980).
+- Customer 360, VIP and VIP since, switched by people with "Set VIP"; automatic VIP every night above the company's 12-month sales amount, set on the Loyalty points page (DL-941, DL-979).
+- Waiting for Tier C approval: TC-P3M2-07 to TC-P3M2-11.
+
 ## P3-M2 Loyalty points (Phase 3 step 3)
 
 Added
