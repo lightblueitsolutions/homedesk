@@ -108,7 +108,10 @@ Area: write guard, session check, my_session, public links
 What changes
 Read-only: everyone reads, nobody changes, a banner says so.
 Suspended or scheduled for removal: everyone is signed out at once
-and cannot sign in; tracking and rating links answer "not found".
+and cannot sign in; tracking, rating and customer location links
+answer "not found". One exception: the Owner of a company scheduled
+for removal can still sign in, sees only the "Download company data"
+screen, and can change nothing (TC-P4M2-09).
 
 What could go wrong
 - A paused company keeps working through an open tab.
@@ -116,7 +119,11 @@ What could go wrong
 How we guard against it
 - The session check itself refuses, so every read rule and door
   stops on the next request. Tested.
+- A server door acting for an ended session cannot write into a
+  paused company either (the guard refuses). Tested.
 - Tested that the other company keeps writing and its links work.
+- Every new public link added later must check app.tenant_paused
+  the same way (rule in DL-1521).
 
 Can it be undone?
 Yes: the Super admin sets Active, or records a payment.
@@ -144,6 +151,12 @@ What could go wrong
 How we guard against it
 - Companies without paid until never move; payments move them back
   at once. Tested.
+- A manual move to Active needs a paid until of today or later, so
+  the hourly run cannot undo it an hour later; a payment brings a
+  company back only when its new paid until is not in the past.
+  Tested with two hourly runs after the move.
+- One company's failure in the hourly run is rolled back on its own
+  and logged; the other companies still move. Tested.
 - A request key makes a double tap count once. Tested.
 - Payments and state history are append-only; every move has a
   reason and who (system or Super admin). Tested.
@@ -210,8 +223,17 @@ Area: remove action, app.p4_remove_tenant_data, file removal run
 What changes
 A company scheduled for removal at least 7 days ago can be removed
 by the Super admin by typing its name and a reason. All its data,
-sign-ins and files are deleted. Its name, billing records and state
-history stay.
+sign-ins and files are deleted, including its activity log and its
+SMS credit ledger. Its name, billing records (subscription,
+payments, SMS prices), state history and the activity entry of the
+removal itself stay.
+
+Before removal, the company's Owner can download everything: while
+the company is scheduled for removal, the Owner (and nobody else,
+never an AI assistant) can still sign in and sees only the "Download
+company data" screen. The download is one file with every row of
+every company table and a list of stored files, read as the Owner.
+Nothing can be changed. Any Owner can also use it from Settings.
 
 What could go wrong
 - The wrong company is removed.
@@ -227,6 +249,12 @@ How we guard against it
 - Triggers are switched off only inside the removal's own
   transaction and back on before it ends; tested afterwards. Any
   failure rolls everything back.
+- If the company's tables are busy, removal waits at most 5 seconds
+  for each lock, then stops with "busy" and changes nothing.
+- The server key cannot call the removal or state steps directly;
+  only the Super admin's door and the hourly run can. Tested.
+- The download gives only the Owner's own company, without link code
+  hashes, device push keys or sign-in codes. Tested.
 
 Can it be undone?
 No. This is the one step that cannot be undone, which is why it

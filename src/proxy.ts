@@ -49,7 +49,11 @@ type SessionState = {
   kind?: "staff" | "platform";
   /** Switchable modules that are off in the company's plan (Phase 4 section 6.4). */
   modules_off?: string[];
+  /** The Owner of a company scheduled for removal: only the full download is left (DL-1529). */
+  export_only?: boolean;
 };
+
+const EXPORT_ONLY = [/^\/export$/, /^\/api\/export\/company$/, /^\/api\/auth\//];
 
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -111,6 +115,10 @@ export async function proxy(request: NextRequest) {
 
   // Live. Keep each kind of person on their own side.
   if (isCodeStep && !isApi) return redirectTo(request, s.kind === "platform" ? "/platform" : "/");
+  // A company scheduled for removal: its Owner may only download the company's data (DL-1529).
+  if (s.export_only && !EXPORT_ONLY.some((r) => r.test(path))) {
+    return isApi ? json(403) : redirectTo(request, "/export");
+  }
   const onPlatform =
     path === "/platform" || path.startsWith("/platform/") || path.startsWith("/api/platform/");
   // The staff account actions route serves the Owner's screens and the super admin's tenant page

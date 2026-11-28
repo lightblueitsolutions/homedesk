@@ -120,6 +120,14 @@ export default async function SettingsHomePage() {
                 description={t("setup.banner")}
               />
             ) : null}
+            {me.isOwner ? (
+              <SettingsLinkRow
+                href="/export"
+                icon="package"
+                label={t("companyExport.settingsLink")}
+                description={t("companyExport.intro")}
+              />
+            ) : null}
             <RailToneSwitch initial={railTone} save={setRailTone} />
             <SettingsLinkRow
               href="/me"

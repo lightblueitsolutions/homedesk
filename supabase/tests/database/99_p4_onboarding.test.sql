@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(31);
+select plan(32);
 
 create function pg_temp.sid() returns uuid language sql as $$
   select (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid $$;
@@ -48,7 +48,7 @@ create temp table good as select jsonb_build_object(
   'request_key', 'bb000000-0000-4000-8000-000000000001', 'legal_name', 'Sunrise Laundry Private Limited',
   'display_name', 'Sunrise Laundry', 'currency_code', 'INR', 'time_zone', 'Asia/Kolkata',
   'phone_country_code', '+91', 'plan_key', 'growth', 'billing_cycle', 'yearly', 'allowed_branches', 2,
-  'paid_until', '2027-11-30', 'owner_name', 'Anitha Menon', 'owner_mobile', '98470 12345',
+  'paid_until', (current_date + 365)::text, 'owner_name', 'Anitha Menon', 'owner_mobile', '98470 12345',
   'owner_email', 'Anitha@Example.com', 'appointments', true) v;
 grant select on good to authenticated;
 
@@ -74,6 +74,8 @@ select is(pg_temp.onboard(:super_admin, (select v || '{"time_zone": "Mars/Base"}
 select is(pg_temp.onboard(:super_admin, (select v || '{"plan_key": "nope"}' from good)) ->> 'outcome', 'plan', 'a real plan is needed');
 select is(pg_temp.onboard(:super_admin, (select v || '{"allowed_branches": 0}' from good)) ->> 'outcome', 'branches', 'at least one branch');
 select is(pg_temp.onboard(:super_admin, (select v - 'paid_until' from good)) ->> 'outcome', 'paid_until', 'paid until is needed');
+select is(pg_temp.onboard(:super_admin, (select v || jsonb_build_object('paid_until', (current_date - 2)::text) from good)) ->> 'outcome',
+          'paid_until', 'paid until cannot be in the past');
 select is(pg_temp.onboard(:super_admin, (select v || '{"owner_mobile": "12"}' from good)) ->> 'outcome', 'owner_mobile', 'a real mobile is needed');
 select is(pg_temp.onboard(:super_admin, (select v || '{"owner_email": "not-an-email"}' from good)) ->> 'outcome', 'owner_email', 'a real email is needed');
 select is((select count(*)::int from public.tenants where legal_name = 'Sunrise Laundry Private Limited'), 0, 'nothing was created by a refused form');
@@ -87,7 +89,7 @@ select is((select r ->> 'outcome' from made), 'ok', 'the Super admin onboards a 
 create temp table t as select (r ->> 'tenant_id')::uuid id, r ->> 'token' token from made;
 select is((select status || '/' || billing_cycle || '/' || allowed_branches || '/' || paid_until || '/' || has_appointments_addon
            from public.tenant_subscriptions where tenant_id = (select id from t)),
-          'active/yearly/2/2027-11-30/true', 'it is Active with the chosen cycle, branches, paid until and add-on');
+          'active/yearly/2/' || (current_date + 365)::text || '/true', 'it is Active with the chosen cycle, branches, paid until and add-on');
 select is((select p.plan_key from public.tenant_subscriptions s join public.plans p on p.id = s.plan_id where s.tenant_id = (select id from t)),
           'growth', 'on the chosen plan');
 select ok((select organisation_id ~ '^[1-9][0-9]{9}$' and display_name = 'Sunrise Laundry' from public.tenants where id = (select id from t)),

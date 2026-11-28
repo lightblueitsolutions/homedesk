@@ -247,6 +247,8 @@ function StateForm(p: TenantControlsProps) {
   const [reason, setReason] = useState("");
   const [paidUntil, setPaidUntil] = useState(p.paidUntil ?? "");
   const [paidReason, setPaidReason] = useState("");
+  // Back to Active needs a paid until of today or later, or the hourly run undoes it (review S2-1).
+  const [activeUntil, setActiveUntil] = useState("");
   if (p.status === "removed") return null;
   return (
     <Box id="ctl-state" title={t("platform.controls.stateTitle")}>
@@ -254,7 +256,9 @@ function StateForm(p: TenantControlsProps) {
         className="platform-form"
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-          void door.send("set_state", { status: to, reason }).then((ok) => ok && setReason(""));
+          const values: Record<string, unknown> = { status: to, reason };
+          if (to === "active" && activeUntil) values.paid_until = activeUntil;
+          void door.send("set_state", values).then((ok) => ok && setReason(""));
         }}
       >
         <Field label={t("platform.controls.moveTo")} id="ctl-state-to">
@@ -277,6 +281,20 @@ function StateForm(p: TenantControlsProps) {
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
+        {to === "active" ? (
+          <Field
+            label={t("platform.controls.activeUntil")}
+            hint={t("platform.controls.activeUntilHint")}
+            id="ctl-state-paid"
+          >
+            <Input
+              id="ctl-state-paid"
+              type="date"
+              value={activeUntil}
+              onChange={(e) => setActiveUntil(e.target.value)}
+            />
+          </Field>
+        ) : null}
         <p className="pc-muted platform-form__wide">{t("platform.controls.stateHint")}</p>
         <div className="platform-form__actions platform-form__wide">
           <Button type="submit" variant="primary" disabled={door.busy || !to}>

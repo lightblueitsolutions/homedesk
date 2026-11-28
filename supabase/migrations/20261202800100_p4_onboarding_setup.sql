@@ -135,7 +135,11 @@ begin
   end if;
   if v_cycle not in ('monthly', 'yearly') then return jsonb_build_object('outcome', 'invalid'); end if;
   if v_branches is null or v_branches < 1 or v_branches > 1000 then return jsonb_build_object('outcome', 'branches'); end if;
-  if v_paid is null then return jsonb_build_object('outcome', 'paid_until'); end if;
+  -- Never in the past in the company's own time zone, or the hourly run would make it read-only at
+  -- once (review nit).
+  if v_paid is null or v_paid < (now() at time zone v_tz)::date then
+    return jsonb_build_object('outcome', 'paid_until');
+  end if;
   if char_length(v_owner) not between 2 and 120 then return jsonb_build_object('outcome', 'owner_name'); end if;
   if v_mobile !~ '^[0-9]{6,15}$' then return jsonb_build_object('outcome', 'owner_mobile'); end if;
   if char_length(v_email) > 254 or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then

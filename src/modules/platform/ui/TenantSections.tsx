@@ -10,7 +10,6 @@ import "./platform-console.css";
 // and payments in step 7, SMS price in step 8), each checked again in the database.
 
 const day = (d: string | null) => (d ? formatShortDate(new Date(`${d}T00:00:00Z`), "UTC") : "-");
-const PLATFORM_CURRENCY = "INR";
 
 export function SubscriptionCard({
   sub,
@@ -95,7 +94,7 @@ export function ModulesCard({ modules }: { modules: ModuleState[] }) {
   );
 }
 
-export function PaymentsCard({ payments }: { payments: PaymentRow[] }) {
+export function PaymentsCard({ payments, currency }: { payments: PaymentRow[]; currency: string }) {
   return (
     <section className="pc-card" aria-labelledby="pay-h">
       <h2 id="pay-h" className="platform-h2">
@@ -109,7 +108,7 @@ export function PaymentsCard({ payments }: { payments: PaymentRow[] }) {
           {payments.map((p) => (
             <li key={p.id} className="pc-list__item">
               <span>
-                <strong>{formatMoney(p.signedAmount, PLATFORM_CURRENCY)}</strong>{" "}
+                <strong>{formatMoney(p.signedAmount, currency)}</strong>{" "}
                 {p.kind === "reversal" ? t("platform.tenant.reversal") : null}
                 <div className="pc-muted">
                   {t("platform.tenant.paymentLine", {
@@ -153,9 +152,9 @@ export function HistoryCard({ history, timeZone }: { history: StatusChange[]; ti
   );
 }
 
-export function SmsPriceCard({ price }: { price: SmsPrice }) {
+export function SmsPriceCard({ price, currency }: { price: SmsPrice; currency: string }) {
   const show = (v: number | null) =>
-    v === null ? t("platform.plans.notSet") : formatMoney(v, PLATFORM_CURRENCY);
+    v === null ? t("platform.plans.notSet") : formatMoney(v, currency);
   return (
     <section className="pc-card" aria-labelledby="smsp-h">
       <h2 id="smsp-h" className="platform-h2">

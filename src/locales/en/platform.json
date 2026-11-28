@@ -284,8 +284,12 @@
       "removed": "This company has been removed.",
       "not_allowed": "Only a super admin can do this.",
       "not_signed_in": "Your session has ended. Sign in again.",
-      "unavailable": "That could not be saved right now. Try again in a minute."
-    }
+      "unavailable": "That could not be saved right now. Try again in a minute.",
+      "paid_until_past": "To make the company Active, give a paid until date of today or later, or record a payment.",
+      "busy": "The company is busy right now, so nothing was removed. Try again in a few minutes, outside busy hours."
+    },
+    "activeUntil": "Paid until (needed when the old date has passed)",
+    "activeUntilHint": "The hourly check would make the company read-only again if this date is in the past."
   },
   "onboard": {
     "title": "Onboard a company",

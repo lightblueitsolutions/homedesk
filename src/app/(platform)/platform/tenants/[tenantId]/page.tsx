@@ -72,7 +72,7 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
     loadStatusHistory(supabase, tenantId),
     loadSmsPrice(supabase, tenantId),
     loadTenantData(supabase, tenantId),
-    superAdmin ? loadPlans(supabase) : Promise.resolve([]),
+    loadPlans(supabase),
   ]);
   const [tenant, settings, orgIds, staff, roles, overview, smsCredits] = await Promise.all([
     supabase
@@ -113,6 +113,9 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
     legal_name: tenant.data.legal_name,
   };
   const tz = s.time_zone;
+  // Billing money is in the company's plan currency (all plans use INR for now).
+  const billingCurrency =
+    plans.find((p) => p.planKey === sub?.planKey)?.currencyCode ?? plans[0]?.currencyCode ?? "INR";
   const when = (iso: string | null) =>
     iso ? `${formatShortDate(new Date(iso), tz)}, ${formatClockTime(new Date(iso), tz)}` : "-";
 
@@ -144,9 +147,9 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
       <div className="pc-grid">
         <SubscriptionCard sub={sub} timeZone={tz} />
         <ModulesCard modules={modules} />
-        <PaymentsCard payments={payments} />
+        <PaymentsCard payments={payments} currency={billingCurrency} />
         <HistoryCard history={history} timeZone={tz} />
-        <SmsPriceCard price={smsPrice} />
+        <SmsPriceCard price={smsPrice} currency={billingCurrency} />
         <TenantDataCard data={tenantData} timeZone={tz} />
       </div>
 
@@ -173,7 +176,7 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
               )
               .map((p) => ({
                 id: p.id,
-                label: `${formatMoney(p.signedAmount, "INR")} · ${p.paidOn} · ${p.method}`,
+                label: `${formatMoney(p.signedAmount, billingCurrency)} · ${p.paidOn} · ${p.method}`,
                 reversible: true,
               }))}
           />

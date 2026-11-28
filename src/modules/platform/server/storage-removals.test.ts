@@ -37,4 +37,50 @@ describe("processCompanyFileRemovals", () => {
       ["platform_storage_removal_done", { p_ids: ["3"], p_error: "down" }],
     ]);
   });
+
+  it("keeps taking full batches until the queue is empty", async () => {
+    const { processCompanyFileRemovals } = await import("./storage-removals");
+    let left = 450;
+    const db = {
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        if (fn !== "platform_storage_removals_due") return { data: null, error: null };
+        const n = Math.min(left, Number(args.p_limit));
+        left -= n;
+        return {
+          data: Array.from({ length: n }, (_, i) => ({
+            id: `${left}-${i}`,
+            bucket: "b",
+            path: `t/${i}`,
+          })),
+          error: null,
+        };
+      },
+      storage: { from: () => ({ remove: async () => ({ error: null }) }) },
+    };
+    expect(await processCompanyFileRemovals(db)).toEqual({ removed: 450, failed: 0 });
+  });
+
+  it("stops when time runs out", async () => {
+    const { processCompanyFileRemovals } = await import("./storage-removals");
+    let t = 0;
+    let batches = 0;
+    const db = {
+      rpc: async (fn: string) => {
+        if (fn !== "platform_storage_removals_due") return { data: null, error: null };
+        batches += 1;
+        t += 30_000;
+        return {
+          data: Array.from({ length: 200 }, (_, i) => ({
+            id: String(i),
+            bucket: "b",
+            path: `t/${i}`,
+          })),
+          error: null,
+        };
+      },
+      storage: { from: () => ({ remove: async () => ({ error: null }) }) },
+    };
+    await processCompanyFileRemovals(db, { now: () => t });
+    expect(batches).toBe(2);
+  });
 });

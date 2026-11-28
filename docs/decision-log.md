@@ -2697,7 +2697,7 @@ Tier: C (TC-P4M2-02) · Affects: every company table · Supersedes: none
 ## DL-1519 · 28 Nov 2026
 
 Question: Who is not guarded?
-Decision: Scheduled runs, sign-in steps and server steps with no person signed in, and platform users. The check starts with auth.uid() so system bulk work pays almost nothing per row (a 600,000-row test insert stays fast). Scheduled runs of a switchable module must check app.module_on themselves: the nightly points expiry (Loyalty) now skips companies with Loyalty off or not Active. Tables that carry a company's own sign-in, notifications, reads and billing (tenant_subscriptions, subscription_payments, tenant_module_overrides, tenant_status_history, sms_price, activity_log, map_usage, document_views, push_subscriptions, notifications, announcement_reads, rating_viewers) are not guarded, so logging and sign-out keep working in read-only.
+Decision: Scheduled runs, sign-in steps and server steps with no person signed in, and platform users. The check starts with auth.uid() so system bulk work pays almost nothing per row (a 600,000-row test insert stays fast). Scheduled runs of a switchable module must check app.module_on themselves: the nightly points expiry (Loyalty) now skips companies with Loyalty off or not Active. Loyalty also covers free delivery entitlements, compensation settings and compensations; urgent_surcharges and promoter_pay_lines join that list in app.p4_table_module when they land. A signed-in person with no live session (a door acting for an ended session) is refused for a paused company. Tables that carry a company's own sign-in, notifications, reads and billing (tenant_subscriptions, subscription_payments, tenant_module_overrides, tenant_status_history, sms_price, activity_log, map_usage, document_views, push_subscriptions, notifications, announcement_reads, rating_viewers) are not guarded, so logging and sign-out keep working in read-only.
 Decided by: Builder
 Tier: C (TC-P4M2-02) · Affects: write guard · Supersedes: none
 
@@ -2711,7 +2711,7 @@ Tier: C (TC-P4M2-05) · Affects: sign-in, sessions · Supersedes: none
 ## DL-1521 · 28 Nov 2026
 
 Question: Do public tracking and rating links work for a paused company?
-Decision: No. The public link functions are wrapped: a link of a suspended, scheduled or removed company answers not_found, the same as a wrong link, so nothing about the company leaks. Read-only companies keep their links.
+Decision: No. The public link functions are wrapped: a link of a suspended, scheduled or removed company answers not_found, the same as a wrong link, so nothing about the company leaks. This covers tracking, rating and customer location links. Rule: every public link added later (booking link, wallet page and any other) must check app.tenant_paused for its company the same way and answer not_found. Read-only companies keep their links.
 Decided by: Builder
 Tier: C (TC-P4M2-05) · Affects: public links · Supersedes: none
 
@@ -2746,7 +2746,7 @@ Tier: C (TC-P4M2-03) · Affects: plans · Supersedes: none
 ## DL-1526 · 28 Nov 2026
 
 Question: When do states change by themselves?
-Decision: Hourly run (app.run_subscription_states, 7 minutes past every hour): Active becomes Read-only the day after paid until; Read-only becomes Suspended 30 days after paid until; Suspended becomes Scheduled for removal after 90 days suspended. A company is never removed by itself. Companies with no paid until set never move.
+Decision: Hourly run (app.run_subscription_states, 7 minutes past every hour): Active becomes Read-only the day after paid until; Read-only becomes Suspended 30 days after paid until; Suspended becomes Scheduled for removal after 90 days suspended. A company is never removed by itself. Companies with no paid until set never move. A manual move to Active needs a paid until of today or later (given with the move, or already on the company), otherwise it is refused with paid_until_past, so the hourly run cannot undo it; a recorded payment brings a company back only when its new paid until is today or later. Each company runs in its own sub-transaction: a failure is rolled back for that company only, written to the database log and its activity log (subscription.states.failed), and tried again next hour.
 Decided by: Builder
 Tier: C (TC-P4M2-06) · Affects: company states · Supersedes: none
 
@@ -2760,16 +2760,16 @@ Tier: C (TC-P4M2-06) · Affects: payments · Supersedes: none
 ## DL-1528 · 28 Nov 2026
 
 Question: What does removal delete and keep?
-Decision: Only a company scheduled for removal at least 7 days ago, with its name typed (any capitals) and a reason. Deleted: every row in every company table, sign-ins, sessions, AI grants and its staff's sign-in accounts; stored files are queued and deleted by the scheduled file run. Kept: the tenants row, subscription with removal date and reason, payments, state history, overrides, SMS prices and the activity entry of the removal itself. The removal step switches off the company tables' own triggers only inside its transaction and switches them back on before it ends; foreign keys stay enforced; any failure rolls everything back. The append-only rules are back on afterwards (tested). Note: this takes a short lock on every company table, so removal should be done outside busy hours.
+Decision: Only a company scheduled for removal at least 7 days ago, with its name typed (any capitals) and a reason. Deleted: every row in every company table, sign-ins, sessions, AI grants and its staff's sign-in accounts; stored files are queued and deleted by the scheduled file run. Kept: the tenants row, subscription with removal date and reason, payments, state history, overrides, SMS prices and the activity entry of the removal itself. The removal step switches off the company tables' own triggers only inside its transaction and switches them back on before it ends; foreign keys stay enforced; any failure rolls everything back. The append-only rules are back on afterwards (tested). The activity log and the SMS credit ledger are company tables and are deleted too. Each table lock is waited for at most 5 seconds; if one is busy the removal stops with outcome busy and changes nothing. The removal, state and guard steps cannot be called with the server key directly. Stored files are removed by the scheduled file run in batches of 200 for up to about 40 seconds per run. Note: this takes a short lock on every company table, so removal should be done outside busy hours.
 Decided by: Builder
 Tier: C (TC-P4M2-09) · Affects: removal · Supersedes: none
 
 ## DL-1529 · 28 Nov 2026
 
 Question: Is a full data download offered to the Owner before removal?
-Decision: Not in this step. The Owner's export screens already exist per module; a one-file company export before removal is a later item and is logged here as waiting.
+Decision: Yes (built after review S2-4). While a company is scheduled for removal, its Owner (built-in Owner role, active, on a screen, never an AI assistant) keeps a live session that only reaches /export and its download; everyone else of that company stays signed out. The download (/api/export/company, also linked from Settings for any Owner) is one NDJSON file: a header, every row of every company table read page by page through Owner-only doors (company_export_tables, company_export_page), and the list of stored files (bucket, path, size). Link code hashes, stored secret ids, device push keys and sign-in codes are left out. Each download is written to the activity log. The write guard refuses every change.
 Decided by: Builder
-Tier: C-adjacent (TC-P4M2-09) · Affects: removal · Supersedes: none
+Tier: C (TC-P4M2-09) · Affects: removal, sign-in exception for the Owner · Supersedes: none
 
 ## DL-1530 · 28 Nov 2026
 

@@ -19,6 +19,8 @@ Added
 - Branch limit: "Your plan allows N branches. Contact HomeDesk to add more." (DL-1522).
 - Company states: read-only companies see a banner and cannot change anything; suspended companies are signed out and their public links stop; hourly automatic moves after paid until; payments bring a company back (DL-1520, DL-1521, DL-1526, DL-1527, DL-1533).
 - Removal: only 7 days after scheduling, with the typed name and a reason; deletes the company's data, sign-ins and files, keeps its billing records and state history (DL-1528, DL-1529, DL-1534).
+- Owner's full download: one file with every company record and the list of stored files, from Settings or (for a company scheduled for removal, the Owner only) the only screen left after sign-in (DL-1529).
+- Review fixes: a manual move to Active needs a paid until of today or later; customer location links stop for paused companies; free delivery and compensations follow Loyalty; the hourly run handles each company on its own; removal stops with "busy" instead of waiting on locks; the server key cannot call removal steps directly; file removal works in batches; onboarding refuses a past paid until; payment money uses the plan currency.
 - Waiting for Tier C approval: TC-P4M2-01 to TC-P4M2-09.
 
 ## P4-M1 Platform core (Phase 4 steps 1 and 2)

@@ -101,7 +101,10 @@ as $$
                      'recurring_incentive_overrides') then 'recurring_orders'
     when p_table in ('loyalty_settings', 'point_entries', 'vouchers', 'voucher_codes', 'voucher_uses',
                      'vip_settings', 'membership_packages', 'customer_memberships', 'membership_entries',
-                     'wallets', 'wallet_entries', 'referrals', 'promoters') then 'loyalty'
+                     'wallets', 'wallet_entries', 'referrals', 'promoters',
+                     -- Free delivery and late compensation are loyalty benefits too (review S2-3).
+                     -- urgent_surcharges and promoter_pay_lines join this list when they land.
+                     'free_delivery_entitlements', 'compensation_settings', 'compensations') then 'loyalty'
     when p_table in ('saved_reports', 'scorecard_settings') then 'insights'
     when p_table in ('appointment_settings', 'appointment_slots') then 'appointments'
   end
@@ -151,7 +154,16 @@ begin
   if current_setting('app.p4_guard_ok', true) = v_key then
     return case when tg_op = 'DELETE' then old else new end;
   end if;
-  if (select app.session_user_id()) is null or (select app.is_platform_user()) then
+  if (select app.session_user_id()) is null then
+    -- A signed-in person with no live session (a door acting for an ended session) never writes
+    -- into a paused company (review S3-1). Sign-in steps run before auth.uid() is set.
+    if app.tenant_paused(v_tenant) then
+      raise exception 'Your company''s HomeDesk subscription is overdue, so HomeDesk is read-only. Contact HomeDesk.'
+        using errcode = '42501', hint = 'company_read_only';
+    end if;
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+  if (select app.is_platform_user()) then
     return case when tg_op = 'DELETE' then old else new end;
   end if;
   if app.tenant_status(v_tenant) <> 'active' then
@@ -217,7 +229,22 @@ as $$
   select p_tenant_id is not null and app.tenant_status(p_tenant_id) in ('suspended', 'scheduled_for_removal', 'removed')
 $$;
 
--- Same as P1 (20261122200000), plus: no live session for a person of a paused company.
+-- The company's active Owner (built-in Owner role). Used by the session check, so it reads the
+-- staff row by user directly (is_owner_person would ask the session check again).
+create or replace function app.p4_is_company_owner(p_user uuid, p_tenant uuid) returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.staff_profiles sp
+    join public.roles r on r.id = sp.role_id and r.tenant_id = sp.tenant_id
+    where sp.user_id = p_user and sp.tenant_id = p_tenant and sp.status = 'active'
+      and r.is_built_in and r.base_key = 'owner')
+$$;
+
+-- Same as P1 (20261122200000), plus: no live session for a person of a paused company, except the
+-- Owner of a company scheduled for removal, on a screen (never an AI assistant), who may still sign
+-- in to download the company's data (review S2-4, DL-1529). The write guard refuses every change.
 create or replace function app.session_user_id() returns uuid
 language sql stable security definer
 set search_path = ''
@@ -231,10 +258,12 @@ as $$
     and s.revoked_at is null
     and (not s.needs_code or s.code_verified_at is not null)
     and s.last_seen_at > now() - make_interval(mins => coalesce(ts.idle_sign_out_minutes, 30) + 2)
-    and (sub.status is null or sub.status in ('active', 'read_only'))
+    and (sub.status is null or sub.status in ('active', 'read_only')
+         or (sub.status = 'scheduled_for_removal' and not coalesce(s.is_ai_connector, false)
+             and app.p4_is_company_owner(s.user_id, s.tenant_id)))
 $$;
 comment on function app.session_user_id() is
-  'The signed-in user''s id, but only while their HomeDesk session is live (not ended, not idle, code entered when needed) and their company is not paused (DL-1520).';
+  'The signed-in user''s id, but only while their HomeDesk session is live (not ended, not idle, code entered when needed) and their company is not paused (DL-1520); the Owner of a company scheduled for removal keeps a download-only session (DL-1529).';
 
 -- Same as P1, plus the company state: a paused company's session reads "ended, company_paused".
 create or replace function public.my_session() returns jsonb
@@ -242,8 +271,10 @@ language plpgsql stable security definer
 set search_path = ''
 as $$
 declare
-  v_s    app_auth.sessions%rowtype;
-  v_idle integer;
+  v_s      app_auth.sessions%rowtype;
+  v_idle   integer;
+  v_paused boolean;
+  v_export boolean;
 begin
   select * into v_s from app_auth.sessions
   where session_id = app.auth_my_session_id() and user_id = auth.uid();
@@ -251,14 +282,19 @@ begin
     return jsonb_build_object('status', 'unknown');
   end if;
   v_idle := coalesce((select ts.idle_sign_out_minutes from public.tenant_settings ts where ts.tenant_id = v_s.tenant_id), 30);
+  -- The Owner of a company scheduled for removal keeps a download-only session (DL-1529).
+  v_export := v_s.tenant_id is not null and app.tenant_status(v_s.tenant_id) = 'scheduled_for_removal'
+              and not coalesce(v_s.is_ai_connector, false) and app.p4_is_company_owner(v_s.user_id, v_s.tenant_id);
+  v_paused := app.tenant_paused(v_s.tenant_id) and not v_export;
   return jsonb_build_object(
     'status', case
       when v_s.revoked_at is not null then 'ended'
-      when app.tenant_paused(v_s.tenant_id) then 'ended'
+      when v_paused then 'ended'
       when v_s.needs_code and v_s.code_verified_at is null then 'needs_code'
       when v_s.last_seen_at <= now() - make_interval(mins => v_idle) then 'idle'
       else 'live' end,
-    'ended_reason', case when v_s.revoked_at is null and app.tenant_paused(v_s.tenant_id) then 'company_paused'
+    'export_only', v_export,
+    'ended_reason', case when v_s.revoked_at is null and v_paused then 'company_paused'
                          else v_s.revoked_reason end,
     'kind', v_s.kind,
     'idle_minutes', v_idle,
@@ -326,6 +362,59 @@ revoke execute on function public.tracking_page(text, inet, boolean), public.rat
   public.submit_rating(text, smallint, smallint, smallint, text) from public, anon, authenticated;
 grant execute on function public.tracking_page(text, inet, boolean), public.rating_page(text),
   public.submit_rating(text, smallint, smallint, smallint, text) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Customer location link: a paused company's link is not found (review S2-2)
+-- ---------------------------------------------------------------------------
+
+create or replace function app.locate_find(p_code text, p_ip inet, out link public.location_requests, out state text)
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_ip inet := case when p_ip is null then null
+                    when family(p_ip) = 6 then network(set_masklen(p_ip, 64))::inet
+                    else host(p_ip)::inet end;
+  v_on boolean;
+begin
+  -- Wrong codes are counted per visitor address, but a real code always works: many phones share
+  -- one mobile network address, and a 256-bit code cannot be guessed anyway (review S4).
+  if p_code is null or p_code !~ '^[A-Za-z0-9_-]{40,64}$' then
+    if v_ip is not null then insert into locate_private.misses (ip_address) values (v_ip); end if;
+    state := 'not_found';
+    return;
+  end if;
+  select * into link from public.location_requests r
+  where r.token_hash = extensions.digest(p_code, 'sha256')
+  for update;
+  if link.id is null then
+    if v_ip is not null then insert into locate_private.misses (ip_address) values (v_ip); end if;
+    state := 'not_found';
+    link := null;
+    return;
+  end if;
+  -- P4 (review S2-2): a paused company's links look like they do not exist, so nothing about the
+  -- company leaks and no point can be saved while it is suspended or being removed.
+  if app.tenant_paused(link.tenant_id) then
+    state := 'not_found';
+    link := null;
+    return;
+  end if;
+  select ts.is_location_link_on into v_on from public.tenant_settings ts where ts.tenant_id = link.tenant_id;
+  if not coalesce(v_on, false) then
+    state := 'off';
+  elsif link.revoked_at is not null or link.expires_at <= now()
+        or exists (select 1 from public.jobs j
+                   where j.tenant_id = link.tenant_id and j.id = link.job_id and j.cancelled_at is not null) then
+    -- A cancelled order's link ends too (review S1).
+    state := 'expired';
+  elsif link.use_count >= link.max_uses then
+    state := 'used';
+  else
+    state := 'ready';
+  end if;
+end;
+$$;
 
 -- Scheduled runs (delay alerts, money and pending-lead reminders) make no bells or phone alerts for a
 -- paused company: nobody there can sign in, and phones should stay quiet (DL-1520).
@@ -439,6 +528,106 @@ create table app.p4_storage_removals (
   unique (bucket, path)
 );
 revoke all on app.p4_storage_removals from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- The Owner's full download (review S2-4, DL-1529)
+-- ---------------------------------------------------------------------------
+
+-- Every company table, by name: public tables with a tenant_id, and the tenants row. Device push keys
+-- and sign-in codes are left out; hashed link codes and stored secret ids are left out by column.
+create or replace function app.p4_export_tables() returns text[]
+language sql stable
+set search_path = ''
+as $$
+  select coalesce(array_agg(c.relname::text order by c.relname), '{}')
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition
+    and (c.relname = 'tenants'
+         or exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped))
+    and c.relname not in ('push_subscriptions', 'sms_otps')
+$$;
+
+create or replace function app.p4_export_owner_tenant() returns uuid
+language plpgsql stable security definer
+set search_path = ''
+as $$
+begin
+  if not (select app.is_owner()) or app.current_tenant_id() is null then
+    raise exception 'Only the Owner can download all company data.' using errcode = '42501';
+  end if;
+  return app.current_tenant_id();
+end;
+$$;
+
+create or replace function public.company_export_tables() returns text[]
+language plpgsql stable security definer
+set search_path = ''
+as $$
+begin
+  perform app.p4_export_owner_tenant();
+  return app.p4_export_tables();
+end;
+$$;
+
+-- One page of one table, in primary key order, as JSON rows. Only the Owner's own company.
+create or replace function public.company_export_page(p_table text, p_offset integer default 0, p_limit integer default 1000)
+returns jsonb
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+  v_tenant uuid := app.p4_export_owner_tenant();
+  v_rel    regclass;
+  v_cols   text;
+  v_order  text;
+  v_rows   jsonb;
+begin
+  if p_table is null or not (p_table = any (app.p4_export_tables())) then
+    return jsonb_build_object('outcome', 'invalid');
+  end if;
+  v_rel := format('public.%I', p_table)::regclass;
+  select string_agg(quote_ident(a.attname), ', ' order by a.attnum) into v_cols
+  from pg_attribute a
+  where a.attrelid = v_rel and a.attnum > 0 and not a.attisdropped and a.attname !~ '(_hash|_secret_id)$';
+  select string_agg(quote_ident(a.attname), ', ' order by array_position(i.indkey::int2[], a.attnum)) into v_order
+  from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey)
+  where i.indrelid = v_rel and i.indisprimary;
+  execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from '
+                 '(select %s from public.%I where %I = $1 order by %s offset $2 limit $3) x',
+                 v_cols, p_table, case when p_table = 'tenants' then 'id' else 'tenant_id' end, coalesce(v_order, 'ctid'))
+    into v_rows
+    using v_tenant, greatest(coalesce(p_offset, 0), 0), least(greatest(coalesce(p_limit, 1000), 1), 2000);
+  return jsonb_build_object('outcome', 'ok', 'rows', v_rows);
+end;
+$$;
+
+-- The company's stored files (bucket, path, size). The file contents stay in storage.
+create or replace function public.company_export_files() returns jsonb
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+  v_tenant uuid := app.p4_export_owner_tenant();
+begin
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('bucket', o.bucket_id, 'path', o.name,
+                                        'size', (o.metadata ->> 'size')::bigint) order by o.bucket_id, o.name)
+    from storage.objects o where o.name like v_tenant::text || '/%'), '[]'::jsonb);
+end;
+$$;
+
+-- Logged once per download.
+create or replace function public.company_export_started() returns void
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  v_tenant uuid := app.p4_export_owner_tenant();
+begin
+  perform app.log_activity(v_tenant, 'company.export.downloaded', 'tenants', v_tenant, null, null,
+                           jsonb_build_object('status', app.tenant_status(v_tenant)));
+end;
+$$;
 
 -- ===========================================================================
 -- 7. The Super admin's door (DL-1523 onward)
@@ -731,6 +920,21 @@ begin
     if v_state = 'scheduled_for_removal' and v_sub.status <> 'suspended' then
       return jsonb_build_object('outcome', 'not_suspended');
     end if;
+    -- Back to Active with "paid until" already past would be undone by the next hourly run
+    -- (review S2-1): the same call must then give a new "paid until" from today on.
+    if v_state = 'active' then
+      begin
+        v_to := (p_values ->> 'paid_until')::date;
+      exception when others then return jsonb_build_object('outcome', 'invalid');
+      end;
+      if v_to is not null then
+        if v_to < app.tenant_today(p_tenant) then return jsonb_build_object('outcome', 'paid_until_past'); end if;
+        update public.tenant_subscriptions set paid_until = v_to, updated_by_user_id = v_me, updated_at = now()
+        where tenant_id = p_tenant;
+      elsif v_sub.paid_until is not null and v_sub.paid_until < app.tenant_today(p_tenant) then
+        return jsonb_build_object('outcome', 'paid_until_past');
+      end if;
+    end if;
     perform app.p4_set_status(p_tenant, v_state, v_reason);
     perform app.log_platform_activity('platform.subscription.state', 'tenant_subscriptions', p_tenant, to_jsonb(v_old),
                                       jsonb_build_object('status', v_state, 'reason', v_reason));
@@ -765,7 +969,9 @@ begin
     -- Recording a payment extends "paid until" and brings a read-only or suspended company back (DL-1527).
     update public.tenant_subscriptions set paid_until = greatest(coalesce(paid_until, v_to), v_to),
       updated_by_user_id = v_me, updated_at = now() where tenant_id = p_tenant;
-    if v_sub.status in ('read_only', 'suspended') then
+    -- Only when the payment reaches today: otherwise the hourly run would move it back (review S2-1).
+    if v_sub.status in ('read_only', 'suspended')
+       and greatest(coalesce(v_sub.paid_until, v_to), v_to) >= app.tenant_today(p_tenant) then
       perform app.p4_set_status(p_tenant, 'active', 'Payment recorded');
     end if;
     perform app.log_platform_activity('platform.subscription.payment', 'subscription_payments', v_id, null,
@@ -818,14 +1024,23 @@ begin
   if p_action = 'remove' then
     v_name := (select t.display_name from public.tenants t where t.id = p_tenant);
     if v_sub.status <> 'scheduled_for_removal' then return jsonb_build_object('outcome', 'not_scheduled'); end if;
-    if v_sub.removal_scheduled_at > now() - interval '7 days' then
+    if v_sub.removal_scheduled_at is null or v_sub.removal_scheduled_at > now() - interval '7 days' then
       return jsonb_build_object('outcome', 'too_early', 'from', v_sub.removal_scheduled_at + interval '7 days');
     end if;
-    if lower(btrim(coalesce(p_values ->> 'confirm_name', ''))) <> lower(btrim(v_name)) then
+    if v_name is null or lower(btrim(coalesce(p_values ->> 'confirm_name', ''))) is distinct from lower(btrim(v_name)) then
       return jsonb_build_object('outcome', 'name_mismatch');
     end if;
     if v_reason is null or char_length(v_reason) < 3 then return jsonb_build_object('outcome', 'reason_needed'); end if;
-    v_count := app.p4_remove_tenant_data(p_tenant);
+    -- Removal takes a short lock on every company table; if a busy table does not free up within
+    -- 5 seconds, nothing is removed and the Super admin tries again (review S3-2).
+    perform set_config('lock_timeout', '5s', true);
+    begin
+      v_count := app.p4_remove_tenant_data(p_tenant);
+    exception when lock_not_available or deadlock_detected then
+      perform set_config('lock_timeout', '0', true);
+      return jsonb_build_object('outcome', 'busy');
+    end;
+    perform set_config('lock_timeout', '0', true);
     perform set_config('app.p4_status_reason', left(v_reason, 300), true);
     update public.tenant_subscriptions set status = 'removed', removed_at = now(), removal_reason = left(v_reason, 300),
       updated_by_user_id = v_me, updated_at = now() where tenant_id = p_tenant;
@@ -851,28 +1066,42 @@ declare
   r       record;
   v_today date;
   v_count integer := 0;
+  v_err   text;
 begin
   for r in select s.* from public.tenant_subscriptions s where s.status <> 'removed' order by s.tenant_id loop
-    v_today := app.tenant_today(r.tenant_id);
-    if v_today is null then continue; end if;
-    -- A downgrade waiting for its date.
-    if r.pending_plan_id is not null and r.pending_plan_from <= v_today then
-      update public.tenant_subscriptions set plan_id = r.pending_plan_id, pending_plan_id = null, pending_plan_from = null,
-        updated_at = now() where tenant_id = r.tenant_id;
-      v_count := v_count + 1;
-    end if;
-    -- Active -> read-only the day after "paid until"; read-only -> suspended 30 days later;
-    -- suspended -> scheduled for removal after 90 days. Removal itself always waits for the Super admin.
-    if r.status = 'active' and r.paid_until is not null and v_today > r.paid_until then
-      perform app.p4_set_status(r.tenant_id, 'read_only', 'Paid until date passed');
-      v_count := v_count + 1;
-    elsif r.status = 'read_only' and r.paid_until is not null and v_today > r.paid_until + 30 then
-      perform app.p4_set_status(r.tenant_id, 'suspended', '30 days after the paid until date');
-      v_count := v_count + 1;
-    elsif r.status = 'suspended' and r.suspended_at is not null and r.suspended_at <= now() - interval '90 days' then
-      perform app.p4_set_status(r.tenant_id, 'scheduled_for_removal', '90 days after suspension');
-      v_count := v_count + 1;
-    end if;
+    -- One company's problem never stops the others (review S3-6): it is rolled back on its own,
+    -- written to the database log and to the company's activity log, and tried again next hour.
+    begin
+      v_today := app.tenant_today(r.tenant_id);
+      if v_today is null then continue; end if;
+      -- A downgrade waiting for its date.
+      if r.pending_plan_id is not null and r.pending_plan_from <= v_today then
+        update public.tenant_subscriptions set plan_id = r.pending_plan_id, pending_plan_id = null, pending_plan_from = null,
+          updated_at = now() where tenant_id = r.tenant_id;
+        v_count := v_count + 1;
+      end if;
+      -- Active -> read-only the day after "paid until"; read-only -> suspended 30 days later;
+      -- suspended -> scheduled for removal after 90 days. Removal itself always waits for the Super admin.
+      if r.status = 'active' and r.paid_until is not null and v_today > r.paid_until then
+        perform app.p4_set_status(r.tenant_id, 'read_only', 'Paid until date passed');
+        v_count := v_count + 1;
+      elsif r.status = 'read_only' and r.paid_until is not null and v_today > r.paid_until + 30 then
+        perform app.p4_set_status(r.tenant_id, 'suspended', '30 days after the paid until date');
+        v_count := v_count + 1;
+      elsif r.status = 'suspended' and r.suspended_at is not null and r.suspended_at <= now() - interval '90 days' then
+        perform app.p4_set_status(r.tenant_id, 'scheduled_for_removal', '90 days after suspension');
+        v_count := v_count + 1;
+      end if;
+    exception when others then
+      get stacked diagnostics v_err = message_text;
+      raise warning 'homedesk-subscription-states: company % failed: %', r.tenant_id, v_err;
+      begin
+        perform app.log_activity(r.tenant_id, 'subscription.states.failed', 'tenant_subscriptions', null, null, null,
+                                 jsonb_build_object('error', left(v_err, 300)));
+      exception when others then
+        null;
+      end;
+    end;
   end loop;
   return v_count;
 end;
@@ -912,16 +1141,28 @@ revoke execute on function app.tenant_status(uuid), app.module_on(uuid, text), a
   app.tg_p4_branch_limit(), app.p4_set_status(uuid, text, text), app.p4_remove_tenant_data(uuid),
   app.p4_next_cycle_start(uuid), app.run_subscription_states()
 from public, anon;
--- Used inside read rules, triggers and the session check, so signed-in people run them; each
--- reveals only the caller's own company state.
+-- Used inside read rules, triggers and the session check, so signed-in people run them. They take
+-- any company id and answer only its state (Active, Read-only and so on) or whether a module is on:
+-- never a name, a person or a record (review S3-3).
 grant execute on function app.tenant_status(uuid), app.module_on(uuid, text), app.tenant_paused(uuid),
   app.p4_table_module(text), app.p4_unguarded_tables(), app.tg_p4_write_guard(), app.tg_p4_branch_limit()
 to authenticated, service_role;
 revoke execute on function app.p4_attach_write_guards(), app.p4_set_status(uuid, text, text),
   app.p4_remove_tenant_data(uuid), app.p4_next_cycle_start(uuid), app.run_subscription_states()
 from authenticated;
-grant execute on function app.p4_set_status(uuid, text, text), app.p4_remove_tenant_data(uuid),
-  app.p4_next_cycle_start(uuid), app.run_subscription_states(), app.p4_attach_write_guards() to service_role;
+-- Removal, state changes and re-attaching the guard run only inside the Super admin's door, the
+-- hourly run and migrations: the server key cannot call them directly (review S3-3).
+revoke execute on function app.p4_set_status(uuid, text, text), app.p4_remove_tenant_data(uuid),
+  app.p4_attach_write_guards() from service_role;
+grant execute on function app.p4_next_cycle_start(uuid), app.run_subscription_states() to service_role;
+
+-- The Owner's full download (DL-1529): the helpers run only inside the doors.
+revoke execute on function app.p4_is_company_owner(uuid, uuid), app.p4_export_tables(), app.p4_export_owner_tenant()
+from public, anon, authenticated, service_role;
+revoke execute on function public.company_export_tables(), public.company_export_page(text, integer, integer),
+  public.company_export_files(), public.company_export_started() from public, anon;
+grant execute on function public.company_export_tables(), public.company_export_page(text, integer, integer),
+  public.company_export_files(), public.company_export_started() to authenticated;
 
 revoke execute on function public.my_company_plan() from public, anon;
 grant execute on function public.my_company_plan() to authenticated;

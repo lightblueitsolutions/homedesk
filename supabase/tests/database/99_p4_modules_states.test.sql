@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(73);
+select plan(94);
 
 create function pg_temp.sid() returns uuid language sql as $$
   select (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid $$;
@@ -102,6 +102,13 @@ select ok(not app.module_on(:tenant_b, 'leads') and not app.module_on(:tenant_b,
 select ok(app.module_on(:tenant_b, 'jobs') and app.module_on(:tenant_b, 'messaging') and app.module_on(:tenant_b, 'access'),
           'on Core, Jobs (Today board and job sheet), Messaging and Access stay on');
 select ok(app.module_on(:tenant_a, 'leads'), 'one company''s plan never changes another''s modules');
+select ok(app.p4_table_module('free_delivery_entitlements') = 'loyalty' and app.p4_table_module('compensation_settings') = 'loyalty'
+          and app.p4_table_module('compensations') = 'loyalty',
+          'free delivery and late compensation follow the Loyalty switch (review S2-3)');
+select ok(not has_function_privilege('service_role', 'app.p4_remove_tenant_data(uuid)', 'execute')
+          and not has_function_privilege('service_role', 'app.p4_set_status(uuid, text, text)', 'execute')
+          and not has_function_privilege('service_role', 'app.p4_attach_write_guards()', 'execute'),
+          'the server key cannot remove a company or change its state directly (review S3-3)');
 
 -- Module off: its records stay readable but cannot be changed (TC-P4M2-02).
 select is(pg_temp.as_door(:b_owner, $$ update public.leads set name = 'Changed' where tenant_id = 'e2000000-0000-4000-8000-000000000000' $$),
@@ -175,6 +182,10 @@ select is(pg_temp.as_user(:a_owner, format($$ insert into public.branches (tenan
 -- ===========================================================================
 
 select is(pg_temp.act('set_state', :tenant_a, '{"status": "read_only"}') ->> 'outcome', 'reason_needed', 'a state change needs a reason');
+reset role;
+insert into public.location_requests (tenant_id, branch_id, token_hash, channel, expires_at)
+values (:tenant_a, :a_branch_parent, extensions.digest('p4PausedLinkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'sha256'), 'copy', now() + interval '1 day'),
+       (:tenant_b, :b_branch, extensions.digest('p4PausedLinkBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB', 'sha256'), 'copy', now() + interval '1 day');
 select is(pg_temp.act('set_state', :tenant_a, '{"status": "read_only", "reason": "Overdue"}') ->> 'outcome', 'ok',
           'the Super admin makes a company read-only');
 select is(pg_temp.as_user(:a_owner, format($$ update public.customers set name = name where tenant_id = %L $$, :tenant_a)),
@@ -197,6 +208,12 @@ select is((select s ->> 'status' || '/' || (s ->> 'ended_reason') from (select p
           'ended/company_paused', 'their screens sign them out with "company paused"');
 select is(public.rating_page('fixture-open-' || :tenant_a) ->> 'state', 'not_found', 'its public rating links stop');
 select isnt(public.rating_page('fixture-open-' || :tenant_b) ->> 'state', 'not_found', 'another company''s links still work');
+select is(public.locate_page('p4PausedLinkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', '198.51.100.90') ->> 'state', 'not_found',
+          'its customer location links answer "not found" too (review S2-2)');
+select isnt(public.locate_page('p4PausedLinkBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB', '198.51.100.90') ->> 'state', 'not_found',
+          'while another company''s location link still works');
+select is(pg_temp.as_door(:a_reception, format($$ update public.jobs set needs_text = needs_text where tenant_id = %L $$, :tenant_a)),
+          'company_read_only', 'a door acting for an ended session cannot change a paused company (review S3-1)');
 select ok(app.notify(:tenant_a, (select id from public.staff_profiles where tenant_id = :tenant_a limit 1), 'test.event') is null
           and app.notify(:tenant_b, (select id from public.staff_profiles where tenant_id = :tenant_b limit 1), 'test.event') is not null,
           'scheduled alerts make no bells for a suspended company, but still do for others');
@@ -231,8 +248,69 @@ update public.tenant_subscriptions set suspended_at = now() - interval '91 days'
 select app.run_subscription_states();
 select is((select status from public.tenant_subscriptions where tenant_id = :tenant_a), 'scheduled_for_removal',
           'after 90 days of suspension it is scheduled for removal, never removed by itself');
-select is(pg_temp.act('set_state', :tenant_a, '{"status": "active", "reason": "Paid in cash"}') ->> 'outcome', 'ok',
-          'the Super admin brings it back');
+
+-- The Owner's full download before removal (review S2-4, DL-1529).
+select is((select s ->> 'status' || '/' || (s ->> 'export_only') from (select pg_temp.session_of(:a_owner) s) x), 'live/true',
+          'the Owner of a company scheduled for removal keeps a download-only session');
+select is((select s ->> 'status' || '/' || (s ->> 'ended_reason') from (select pg_temp.session_of(:a_manager) s) x),
+          'ended/company_paused', 'nobody else of that company does');
+select is(pg_temp.as_user(:a_owner, format($$ update public.customers set name = name where tenant_id = %L $$, :tenant_a)),
+          'company_read_only', 'the Owner can change nothing');
+reset role;
+select pg_temp.login_as(:a_owner);
+select ok((select 'customers' = any (t) and not ('push_subscriptions' = any (t)) and not ('sms_otps' = any (t))
+           from (select public.company_export_tables() t) x),
+          'the download lists every company table, without device push keys or sign-in codes');
+select is((select jsonb_array_length(public.company_export_page('customers', 0, 2000) -> 'rows')
+          )::bigint,
+          (select count(*) from public.customers where tenant_id = :tenant_a),
+          'the Owner downloads every customer of the company');
+select ok((select not exists (select 1 from jsonb_array_elements(public.company_export_page('customers', 0, 2000) -> 'rows') r
+                              where (r ->> 'tenant_id')::uuid <> :tenant_a)),
+          'and nothing of another company');
+select ok((select not exists (select 1 from jsonb_array_elements(public.company_export_page('location_requests', 0, 2000) -> 'rows') r
+                              where r ? 'token_hash')
+                  and jsonb_array_length(public.company_export_page('location_requests', 0, 2000) -> 'rows') > 0),
+          'link code hashes are never in the download');
+select is(public.company_export_page('pg_authid', 0, 10) ->> 'outcome',
+          'invalid', 'only company tables can be asked for');
+select pg_temp.login_as(:b_field);
+select throws_ok('select public.company_export_tables()', '42501', null, 'a person who is not the Owner cannot download');
+select is(pg_temp.as_user(:a_owner, 'select public.company_export_started()'), 'ok', 'starting a download');
+select is((select count(*)::int from public.activity_log where tenant_id = :tenant_a and action = 'company.export.downloaded'), 1,
+          'is written to the activity log');
+select is(pg_temp.act('set_state', :tenant_a, '{"status": "active", "reason": "Paid in cash"}') ->> 'outcome', 'paid_until_past',
+          'Active is refused while paid until is in the past, so the hourly run cannot undo it');
+select is(pg_temp.act('set_state', :tenant_a, jsonb_build_object('status', 'active', 'reason', 'Paid in cash',
+            'paid_until', app.tenant_today(:tenant_a) - 1)) ->> 'outcome', 'paid_until_past',
+          'a new paid until must not be in the past either');
+select is(pg_temp.act('set_state', :tenant_a, jsonb_build_object('status', 'active', 'reason', 'Paid in cash',
+            'paid_until', app.tenant_today(:tenant_a) + 30)) ->> 'outcome', 'ok',
+          'the Super admin brings it back with a new paid until');
+select app.run_subscription_states();
+select app.run_subscription_states();
+select is((select status || '/' || (paid_until = app.tenant_today(:tenant_a) + 30)::text
+             from public.tenant_subscriptions where tenant_id = :tenant_a), 'active/true',
+          'and two hourly runs later it is still Active');
+
+-- One company's failure does not stop the hourly run for the others (review S3-6).
+reset role;
+create temp table sub_before as select tenant_id, paid_until, status from public.tenant_subscriptions where tenant_id in (:tenant_a, :tenant_b);
+update public.tenant_subscriptions set paid_until = app.tenant_today(tenant_id) - 1 where tenant_id in (:tenant_a, :tenant_b);
+create function public.p4_test_fail() returns trigger language plpgsql as $f$
+begin
+  if new.tenant_id = 'e2000000-0000-4000-8000-000000000000' then raise exception 'test failure'; end if;
+  return new;
+end $f$;
+create trigger p4_test_fail before update on public.tenant_subscriptions for each row execute function public.p4_test_fail();
+select app.run_subscription_states();
+select is((select string_agg(status, '/' order by tenant_id) from public.tenant_subscriptions where tenant_id in (:tenant_a, :tenant_b)),
+          'read_only/active', 'one company''s failure leaves it as it was while the others still move');
+select is((select count(*)::int from public.activity_log where tenant_id = :tenant_b and action = 'subscription.states.failed'), 1,
+          'and the failure is written to that company''s activity log');
+drop trigger p4_test_fail on public.tenant_subscriptions;
+drop function public.p4_test_fail();
+update public.tenant_subscriptions s set paid_until = b.paid_until, status = b.status from sub_before b where b.tenant_id = s.tenant_id;
 
 -- ===========================================================================
 -- 5. SMS prices and plans (TC-P4M2-07)
