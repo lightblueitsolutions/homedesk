@@ -10,6 +10,8 @@ import { HistorySwitch } from "@/modules/field/components/HistorySwitch";
 import { PushToggle } from "@/modules/messaging/components/PushToggle";
 import { RailToneSwitch } from "@/core/shell/RailToneSwitch";
 import { setRailTone } from "./actions";
+import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/actions";
+import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
 import "@/modules/access/ui/auth.css";
 
 export const metadata: Metadata = {
@@ -23,9 +25,10 @@ export const metadata: Metadata = {
 export default async function MyProfilePage() {
   const me = await requireStaff();
   const db = await userClient();
-  const [location, profile] = await Promise.all([
+  const [location, profile, photo] = await Promise.all([
     loadHistorySwitches(db, me.tenantId, me.staffId),
     db.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
+    db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
   ]);
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
@@ -51,6 +54,13 @@ export default async function MyProfilePage() {
           ))}
         </dl>
       </Card>
+      <StaffPhotoPanel
+        name={me.fullName}
+        hasPhoto={Boolean(photo.data)}
+        forSelf
+        save={setStaffPhoto}
+        remove={removeStaffPhoto}
+      />
       <Card
         title={t("field.history.consentTitle")}
         subtitle={location.companyKeeps ? undefined : t("field.history.consentCompanyOff")}

@@ -8,6 +8,7 @@ import delayAlertsRegistry from "./delay-alerts/registry";
 import driverPayRegistry from "./driver-pay/registry";
 import earningsRegistry from "./earnings/registry";
 import fieldRegistry from "./field/registry";
+import fieldExtrasRegistry from "./field-extras/registry";
 import incentiveCalculatorRegistry from "./incentive-calculator/registry";
 import insightsRegistry from "./insights/registry";
 import jobsRegistry from "./jobs/registry";
@@ -25,4 +26,4 @@ import staffDocumentsRegistry from "./staff-documents/registry";
 import todayRegistry from "./today/registry";
 import type { ModuleRegistry } from "@/core/nav/types";
 
-export const moduleRegistries: ModuleRegistry[] = [accessRegistry, aiConnectorRegistry, announcementsRegistry, complaintsRegistry, customersRegistry, delayAlertsRegistry, driverPayRegistry, earningsRegistry, fieldRegistry, incentiveCalculatorRegistry, insightsRegistry, jobsRegistry, leadsRegistry, locateRegistry, loyaltyRegistry, messagingRegistry, moneyRegistry, offlineRegistry, paymentModesRegistry, settingsRegistry, shellRegistry, smsRegistry, staffDocumentsRegistry, todayRegistry];
+export const moduleRegistries: ModuleRegistry[] = [accessRegistry, aiConnectorRegistry, announcementsRegistry, complaintsRegistry, customersRegistry, delayAlertsRegistry, driverPayRegistry, earningsRegistry, fieldRegistry, fieldExtrasRegistry, incentiveCalculatorRegistry, insightsRegistry, jobsRegistry, leadsRegistry, locateRegistry, loyaltyRegistry, messagingRegistry, moneyRegistry, offlineRegistry, paymentModesRegistry, settingsRegistry, shellRegistry, smsRegistry, staffDocumentsRegistry, todayRegistry];

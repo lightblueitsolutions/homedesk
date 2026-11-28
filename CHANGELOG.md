@@ -99,6 +99,7 @@ Added
 - Settings, SMS credits (Owner): balance, the 20% warning, "finished" at zero, the credit list and the newest messages with numbers and codes hidden (DL-925).
 - SMS sending through the gateway once it is set up (docs/sms-setup.md); one-time codes with limits for later steps (DL-920, DL-921, DL-923, DL-974). A wrong code try is saved for good even when the action then fails, and a code works only for the customer or job it was sent for (DL-973).
 - Messages whose gateway answer never arrives get their credits back after 15 minutes (DL-975). Screens offer SMS only once the gateway is set up, and a code never reaches a browser (DL-976).
+- Pin code areas per branch (a warning and a reason, never a block), route batch suggestions, a photo checklist per workspace that must be done before an order moves on, and the technician card (a staff picture on the tracking page when driver details are shown) (DL-956 to DL-965).
 - Waiting for Tier C approval: TC-P3M1-01 to TC-P3M1-06.
 
 ## Incentive calculator (Ibrahim's request, 23 Nov 2026)
