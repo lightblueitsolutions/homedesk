@@ -474,6 +474,36 @@ begin
 end;
 $$;
 
+-- Same as P3 vouchers (20261130400000), plus: only companies with Loyalty on and Active (DL-1519).
+create or replace function app.run_auto_vip() returns integer
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_n integer := 0;
+begin
+  perform set_config('app.vip_writer', 'on', true);
+  with sales as (
+    select j.tenant_id, j.customer_id, sum(r.amount) as amount
+    from public.invoice_rows r
+    join public.jobs j on j.tenant_id = r.tenant_id and j.id = r.job_id
+    where j.completed_at is not null and j.cancelled_at is null and j.completed_at > now() - interval '12 months'
+    group by j.tenant_id, j.customer_id
+  ), up as (
+    update public.customers c set is_vip = true, vip_since = now()
+    from sales s
+    join public.vip_settings v on v.tenant_id = s.tenant_id and v.auto_vip_sales_amount is not null
+    where c.tenant_id = s.tenant_id and c.id = s.customer_id and not c.is_vip and c.status = 'active'
+      and s.amount > v.auto_vip_sales_amount
+      and app.module_on(s.tenant_id, 'loyalty') and app.tenant_status(s.tenant_id) = 'active'
+    returning c.id
+  )
+  select count(*) into v_n from up;
+  perform set_config('app.vip_writer', '', true);
+  return v_n;
+end;
+$$;
+
 -- ===========================================================================
 -- 5. Branch limit (DL-1522)
 -- ===========================================================================

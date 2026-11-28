@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(94);
+select plan(95);
 
 create function pg_temp.sid() returns uuid language sql as $$
   select (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid $$;
@@ -136,6 +136,8 @@ select is(pg_temp.as_door(:b_owner, $$ update public.loyalty_settings set earn_p
           'module_off', 'makes its data read-only again');
 select ok(position('app.module_on(b.tenant_id, ''loyalty'')' in pg_get_functiondef('app.run_points_expiry()'::regprocedure)) > 0,
           'the nightly points expiry skips companies with Loyalty off');
+select ok(position('app.module_on(s.tenant_id, ''loyalty'')' in pg_get_functiondef('app.run_auto_vip()'::regprocedure)) > 0,
+          'and so does the nightly auto VIP');
 select is(pg_temp.act('set_override', :tenant_b, '{"module_key": "jobs", "state": "off"}') ->> 'outcome', 'required',
           'a required module can never be overridden off');
 select is((select count(*)::int from public.platform_activity_log where action = 'platform.subscription.override'), 2,
