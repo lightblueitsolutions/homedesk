@@ -2337,8 +2337,6 @@ Decision: Promoters (outside people's names and mobiles): only staff who may rea
 Decided by: Builder
 Tier: C · Affects: permissions · Supersedes: none
 
-> > > > > > > theirs
-
 ## DL-1100 · 23 Nov 2026
 
 Question: Should a company be able to turn the incentive calculator off, and is it on or off to start with?
