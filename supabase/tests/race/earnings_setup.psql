@@ -54,3 +54,5 @@ select pg_temp.login_as(:a_manager);
 
 -- Platform user races (Phase 4 step 2).
 \ir platform_setup.psql
+-- Offline mode races (Phase 3 step 15).
+\ir offline_setup.psql

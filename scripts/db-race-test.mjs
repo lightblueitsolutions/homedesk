@@ -568,6 +568,55 @@ try {
   const last = await verify(rightCode);
   check(last === "too_many_tries", "and the right code is refused after that", last);
 
+  // Offline mode (Phase 3 step 15). A phone sends each change with its own id; the door takes a
+  // lock on that id, so two copies arriving together are answered once; a payment also carries the
+  // id as its one-time key, and two different payments on one bill wait for each other.
+  const field2 = await session("d1c00000-0000-4000-8000-000000000007");
+  const cashModeA = await one(
+    `select id from public.payment_modes where tenant_id = '${tenantA}' and base_key = 'cash';`,
+  );
+  const offlinePay = (job, changeId, amount) =>
+    `select public.offline_action('${field2}'::uuid, '198.51.100.9'::inet, 'sync', '${JSON.stringify(
+      {
+        client_change_id: changeId,
+        owner_staff_id: "d1c00000-0000-4000-8000-000000000007",
+        kind: "payment",
+        job_id: job,
+        changed_offline_at: new Date(Date.now() - 60000).toISOString(),
+        payment_kind: "final",
+        amount,
+        payment_mode_id: cashModeA,
+      },
+    )}'::jsonb)::text;`;
+  const offlinePaid = (job) =>
+    one(
+      `select count(*) || ' ' || coalesce(sum(amount), 0) from public.payments where job_id = '${job}';`,
+    );
+
+  // Race 18: the same offline payment arrives twice at the same moment.
+  const oj1 = await jobId("OF-980001");
+  const k18 = key();
+  const r18 = await hold(offlinePay(oj1, k18, "400"), offlinePay(oj1, k18, "400"));
+  check(r18.blocked, "a second copy of one offline change waits for the first");
+  check(!r18.bErr, "and is then answered from the first's receipt", r18.bErr?.message ?? "");
+  const p18 = await offlinePaid(oj1);
+  check(p18 === "1 400.00", "one payment of 400, never two", p18);
+  const n18 = await one(
+    `select count(*) from public.offline_changes where client_change_id = '${k18}';`,
+  );
+  check(n18 === "1", "one receipt", n18);
+
+  // Race 19: two different offline payments of 700 on a bill of 1,000 arrive together.
+  const oj2 = await jobId("OF-980002");
+  const r19 = await hold(offlinePay(oj2, key(), "700"), offlinePay(oj2, key(), "700"));
+  check(r19.blocked, "a second offline payment on the same bill waits for the first");
+  check(!r19.bErr, "and is answered, not lost", r19.bErr?.message ?? "");
+  const p19 = await offlinePaid(oj2);
+  check(p19 === "1 700.00", "700 is recorded once, never 1,400 on a bill of 1,000", p19);
+  const c19 = await one(
+    `select count(*) from public.offline_conflicts where job_id = '${oj2}' and change_kind = 'payment';`,
+  );
+  check(c19 === "1", "the refused 700 is kept in the conflict log for the manager", c19);
   // DL-1300 to DL-1306: the every-minute background runs never deadlock with a person's save.
   // The CI deadlock (fixtures line 480): the reminder run locked a pending lead, then waited on a
   // staff row the other transaction held; that transaction then pointed a new row at the lead.
@@ -658,32 +707,32 @@ try {
   );
   check(c17 === "pending_not_confirmed", "the lead is cancelled on time all the same", c17);
 
-  // Race 18 (Phase 4): two Super admins switch each other off at the same moment. The second waits,
+  // Race 20 (Phase 4): two Super admins switch each other off at the same moment. The second waits,
   // then finds it is no longer a Super admin, so one active Super admin always remains.
   const sa1 = "5a000000-0000-4000-8000-000000000001";
   const sa2 = "5a000000-0000-4000-8000-0000000000c2";
   const off = (session, target) =>
     `select public.platform_user_action('${session}'::uuid, '198.51.100.9'::inet, 'deactivate', '${target}'::uuid) ->> 'outcome';`;
-  const r18 = await hold(
+  const r20 = await hold(
     off("5a5e0000-0000-4000-8000-000000000001", sa2),
     off("5a5e0000-0000-4000-8000-000000000002", sa1),
   );
-  check(r18.blocked, "the second switch-off waits for the first");
+  check(r20.blocked, "the second switch-off waits for the first");
   check(
-    /42501|Only a HomeDesk super admin/.test(r18.bErr?.message ?? ""),
+    /42501|Only a HomeDesk super admin/.test(r20.bErr?.message ?? ""),
     "and is then refused: its caller is no longer a super admin",
-    r18.bErr?.message ?? "the second switch-off was accepted",
+    r20.bErr?.message ?? "the second switch-off was accepted",
   );
   const active18 = await one(
     `select string_agg(user_id::text, ',') from public.platform_admins where is_active and platform_role = 'super_admin';`,
   );
   check(active18 === sa1, "exactly one super admin is still active", active18);
 
-  // Race 19 (Phase 4): one platform set-up link used twice at the same moment.
+  // Race 21 (Phase 4): one platform set-up link used twice at the same moment.
   const redeem = (pw) =>
     `select public.auth_redeem_platform_link('race-link-0123456789012345678901234567890123', '${pw}', '198.51.100.9'::inet) ->> 'outcome';`;
-  const r19 = await hold(redeem("RaceFirst2026"), redeem("RaceSecond2026"));
-  check(r19.blocked, "the second use of a link waits for the first");
+  const r21 = await hold(redeem("RaceFirst2026"), redeem("RaceSecond2026"));
+  check(r21.blocked, "the second use of a link waits for the first");
   const used19 = await one(
     `select count(*) from app_auth.platform_links where token_hash = app.auth_hash_token('race-link-0123456789012345678901234567890123') and used_at is not null;`,
   );
