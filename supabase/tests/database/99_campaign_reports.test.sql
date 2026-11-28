@@ -74,8 +74,8 @@ select (select branch_id from public.jobs where job_number = 'LS-000001') as b0,
        (select id from public.payments where tenant_id = :tenant_a limit 1) as pay;
 
 -- ======================================================================== the rows
--- One spare job (a copy of PD-900002) so every earn batch has its own job: main allows one earn per job.
-create temp table spare_job on commit drop as select * from public.jobs where job_number = 'PD-900002';
+-- One spare job (a copy of LS-000001) so every earn batch has its own job and every job its own voucher: main allows one of each per job.
+create temp table spare_job on commit drop as select * from public.jobs where job_number = 'LS-000001';
 update spare_job set id = gen_random_uuid(), job_number = 'PD-900003';
 insert into public.jobs select * from spare_job;
 
@@ -131,7 +131,7 @@ select set_config('app.voucher_writer', 'on', true);
 insert into public.voucher_uses (id, tenant_id, branch_id, voucher_id, job_id, customer_id, entry_kind, discount_amount, request_key, created_by)
 select v.id, :tenant_a, fx.b0, 'd1a90000-0000-4000-8000-000000000001', v.job, v.cust, 'use', v.disc, gen_random_uuid(), :a_owner
 from fx, (values
-  ('d1b90000-0000-4000-8000-000000000001'::uuid, (select j_ls from fx), :a_c1::uuid, 20::numeric),
+  ('d1b90000-0000-4000-8000-000000000001'::uuid, (select id from spare_job), :a_c1::uuid, 20::numeric),
   ('d1b90000-0000-4000-8000-000000000002', (select j_pd from fx), :a_c2::uuid, 30),
   ('d1b90000-0000-4000-8000-000000000003', (select j_pl from fx), :a_c3::uuid, 40)
 ) as v(id, job, cust, disc);
@@ -261,7 +261,7 @@ select is((pg_temp.vrow('Spring 10 percent') ->> 'released')::int, 1, 'one use w
 select is((pg_temp.vrow('Spring 10 percent') ->> 'net_uses')::int, 2, 'two net uses');
 select is((pg_temp.vrow('Spring 10 percent') ->> 'discount')::numeric, 50::numeric, 'discount counts the unreleased uses only (20 + 30)');
 select is((pg_temp.vrow('Spring 10 percent') ->> 'customers')::int, 2, 'two customers');
-select is((pg_temp.vrow('Spring 10 percent') ->> 'sales')::numeric, pg_temp.job_sales('LS-000001') + pg_temp.job_sales('PD-000001'),
+select is((pg_temp.vrow('Spring 10 percent') ->> 'sales')::numeric, pg_temp.job_sales('PD-900003') + pg_temp.job_sales('PD-000001'),
   'sales = the recorded sales of the two jobs that kept the offer');
 select is((pg_temp.vrow('Spring 10 percent') ->> 'budget_amount')::numeric, 5000::numeric, 'budget shown');
 select is((pg_temp.vrow('Spring 10 percent') ->> 'discount_to_date')::numeric, 50::numeric, 'discount to date');
@@ -273,9 +273,9 @@ select is((pg_temp.vrow('Fixture coupon') ->> 'codes_used')::int, 1, 'and used, 
 select is((pg_temp.vrow('Idle offer') ->> 'net_uses')::int, 0, 'an offer still running but unused is listed with zeros');
 select is((select (d -> 'totals' ->> 'net_uses')::int from v), 3, 'total net uses');
 select is((select (d -> 'totals' ->> 'discount')::numeric from v), 100::numeric, 'total discount');
-select is((select (d -> 'totals' ->> 'jobs')::int from v), 2, 'two different jobs kept an offer');
-select is((select (d -> 'totals' ->> 'sales')::numeric from v), pg_temp.job_sales('LS-000001') + pg_temp.job_sales('PD-000001'),
-  'a job that took two offers is counted once in the total sales');
+select is((select (d -> 'totals' ->> 'jobs')::int from v), 3, 'three different jobs kept an offer');
+select is((select (d -> 'totals' ->> 'sales')::numeric from v), pg_temp.job_sales('LS-000001') + pg_temp.job_sales('PD-900003') + pg_temp.job_sales('PD-000001'),
+  'total sales add the recorded sales of each job that kept an offer, once');
 select is((select (d -> 'totals' ->> 'customers')::int from v), 2, 'total customers counted once');
 select is(pg_temp.vch(:a_owner, (:today - 90), (:today - 40)) -> 'totals' ->> 'net_uses', '1', 'an earlier period shows the old use');
 select is((select jsonb_array_length(d -> 'by_branch') from v), 2, 'by branch');
@@ -290,7 +290,7 @@ create temp table c as select pg_temp.cmp(:a_owner) as d;
 select is((select (d -> 'offers' -> 'totals' ->> 'net_uses')::int from c), 3, 'campaigns: offers net uses');
 select is((select (d -> 'offers' -> 'totals' ->> 'discount')::numeric from c), 100::numeric, 'offer discount');
 select is((select (r ->> 'discount_percent')::numeric from c, jsonb_array_elements(d -> 'offers' -> 'rows') r where r ->> 'name' = 'Spring 10 percent'),
-  round(50 * 100 / (50 + (pg_temp.job_sales('LS-000001') + pg_temp.job_sales('PD-000001')))::numeric, 1),
+  round(50 * 100 / (50 + (pg_temp.job_sales('PD-900003') + pg_temp.job_sales('PD-000001')))::numeric, 1),
   'discount as a share of the sales before discount');
 select is((select count(*)::int from c, jsonb_array_elements(d -> 'offers' -> 'rows')), 2, 'offers listed: only those used in the period');
 select is((select (r ->> 'leads')::int from c, jsonb_array_elements(d -> 'lead_campaigns' -> 'rows') r where r ->> 'name' = 'Diwali'), 4, 'Diwali: 4 leads');
