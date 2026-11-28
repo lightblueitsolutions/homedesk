@@ -54,3 +54,5 @@ select pg_temp.login_as(:a_manager);
 
 -- Loyalty points races (review B1 of PR 65).
 \ir points_setup.psql
+-- Offline mode races (Phase 3 step 15).
+\ir offline_setup.psql
