@@ -56,3 +56,15 @@ select pg_temp.login_as(:a_manager);
 \ir points_setup.psql
 -- Offline mode races (Phase 3 step 15).
 \ir offline_setup.psql
+
+-- Voucher race (Phase 3 step 4): two open jobs and a 300-off voucher with a budget of 500.
+\set cust_any 'd1d00000-0000-4000-8000-000000000001'
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
+                         stage_id, stage_changed_at, first_entry_by, created_by)
+select :tenant_a, :a_branch_parent, :ws_iv, n, :'cust_any'::uuid, 'phone', current_date, 'Voucher race job',
+       (select s.id from public.workspace_stages s where s.workspace_id = :ws_iv and s.tag = 'new'), now(), :a_owner, :a_owner
+from unnest(array['IV-790011', 'IV-790012']) n;
+insert into public.vouchers (tenant_id, name, kind, value_amount, workspace_ids, branch_ids, how_applied, valid_from,
+                             valid_to, budget_amount, per_customer_limit, created_by)
+values (:tenant_a, 'Race voucher', 'flat_off', 300, array[:ws_iv]::uuid[], array[:a_branch_parent]::uuid[], 'staff_picks',
+        now() - interval '1 hour', now() + interval '1 day', 500, null, :a_owner);

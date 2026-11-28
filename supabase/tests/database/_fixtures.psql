@@ -719,9 +719,11 @@ begin
     returning id into v_voucher;
     insert into public.voucher_codes (tenant_id, voucher_id, code, created_by)
     values (v_t, v_voucher, 'FIX-' || upper(substr(md5(v_t::text), 1, 8)), v_owner) returning id into v_code;
+    perform set_config('app.voucher_writer', 'on', true);
     insert into public.voucher_uses (tenant_id, branch_id, voucher_id, voucher_code_id, job_id, customer_id, entry_kind,
                                      discount_amount, request_key, created_by)
     values (v_t, v_branch, v_voucher, v_code, v_job.id, v_cust, 'use', 50, gen_random_uuid(), v_owner);
+    perform set_config('app.voucher_writer', '', true);
 
     -- Membership: a 5-visit package sold, one visit used.
     insert into public.membership_packages (tenant_id, name, kind, visit_workspace_ids, visits, price_amount, created_by)
