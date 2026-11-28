@@ -2697,7 +2697,7 @@ Tier: C (TC-P4M2-02) · Affects: every company table · Supersedes: none
 ## DL-1519 · 28 Nov 2026
 
 Question: Who is not guarded?
-Decision: Scheduled runs, sign-in steps and server steps with no person signed in, and platform users. The check starts with auth.uid() so system bulk work pays almost nothing per row (a 600,000-row test insert stays fast). Later module crons must check app.module_on themselves before acting for a company. Tables that carry a company's own sign-in, notifications, reads and billing (tenant_subscriptions, subscription_payments, tenant_module_overrides, tenant_status_history, sms_price, activity_log, map_usage, document_views, push_subscriptions, notifications, announcement_reads, rating_viewers) are not guarded, so logging and sign-out keep working in read-only.
+Decision: Scheduled runs, sign-in steps and server steps with no person signed in, and platform users. The check starts with auth.uid() so system bulk work pays almost nothing per row (a 600,000-row test insert stays fast). Scheduled runs of a switchable module must check app.module_on themselves: the nightly points expiry (Loyalty) now skips companies with Loyalty off or not Active. Tables that carry a company's own sign-in, notifications, reads and billing (tenant_subscriptions, subscription_payments, tenant_module_overrides, tenant_status_history, sms_price, activity_log, map_usage, document_views, push_subscriptions, notifications, announcement_reads, rating_viewers) are not guarded, so logging and sign-out keep working in read-only.
 Decided by: Builder
 Tier: C (TC-P4M2-02) · Affects: write guard · Supersedes: none
 

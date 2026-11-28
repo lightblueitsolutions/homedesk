@@ -345,6 +345,46 @@ revoke execute on function app.tg_p4_quiet_paused() from public, anon;
 create trigger p4_quiet_paused before insert on public.notifications
   for each row execute function app.tg_p4_quiet_paused();
 
+-- Scheduled module runs skip companies whose module is off or that are not Active (section 13: hidden
+-- "including scheduled jobs"). Points expiry is the only switchable-module run so far (DL-1519).
+create or replace function app.run_points_expiry() returns integer
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_b record;
+  v_k integer;
+  v_n integer := 0;
+begin
+  for v_b in
+    select b.tenant_id, b.customer_id, b.id
+    from public.point_entries b
+    where b.batch_id is null and b.expires_on is not null and b.expires_on < app.tenant_today(b.tenant_id)
+      -- Phase 4: nothing expires while Loyalty is off for the company or the company is not Active.
+      and app.module_on(b.tenant_id, 'loyalty') and app.tenant_status(b.tenant_id) = 'active'
+      and b.points + coalesce((select sum(x.signed_points) from public.point_entries x
+                               where x.tenant_id = b.tenant_id and x.batch_id = b.id), 0) > 0
+    order by b.tenant_id, b.customer_id
+  loop
+    begin
+      perform app.points_lock(v_b.tenant_id, v_b.customer_id);
+      insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, batch_id, business_date,
+                                        request_key)
+      select v_b.tenant_id, l.branch_id, l.customer_id, 'expire', l.left_points, l.batch_id,
+             app.tenant_today(v_b.tenant_id), md5('expire:' || l.batch_id::text)::uuid
+      from app.points_batches(v_b.tenant_id, v_b.customer_id) l
+      where l.batch_id = v_b.id and l.left_points > 0
+      on conflict do nothing;
+      get diagnostics v_k = row_count;
+      v_n := v_n + v_k;
+    exception when others then
+      raise warning 'Points expiry skipped batch %: %', v_b.id, sqlerrm;
+    end;
+  end loop;
+  return v_n;
+end;
+$$;
+
 -- ===========================================================================
 -- 5. Branch limit (DL-1522)
 -- ===========================================================================
