@@ -1,0 +1,36 @@
+-- Setup for the offline mode race checks (Phase 3 step 15, scripts/db-race-test.mjs). Included at
+-- the end of earnings_setup.psql, so the fixtures and their variables are loaded. It COMMITS: run
+-- it only on a throwaway database.
+
+update public.tenant_settings set is_offline_mode_on = true where tenant_id = :tenant_a;
+
+create function pg_temp.race_offline_job(p_number text) returns uuid
+language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on,
+                           needs_text, stage_id, stage_changed_at, first_entry_by, created_by)
+  select w.tenant_id, 'd1b00000-0000-4000-8000-000000000001', w.id, p_number,
+         (select c.id from public.customers c where c.tenant_id = w.tenant_id order by c.created_at limit 1),
+         'phone', current_date, 'Offline race job',
+         (select s.id from public.workspace_stages s where s.workspace_id = w.id and s.tag = 'new'), now(),
+         'd1c00000-0000-4000-8000-000000000001', 'd1c00000-0000-4000-8000-000000000001'
+  from public.workspaces w where w.id = 'd1a00000-0000-4000-8000-000000000002'
+  returning id into v_id;
+  insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, is_lead_worker, created_by)
+  select j.tenant_id, j.id, 'd1c00000-0000-4000-8000-000000000007', 'assigned', false, j.created_by from public.jobs j where j.id = v_id;
+  insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date,
+                                   request_key, created_by)
+  select j.tenant_id, j.branch_id, j.id, j.id, 'invoice', 'R-' || p_number, 1000, current_date, gen_random_uuid(), j.created_by
+  from public.jobs j where j.id = v_id;
+  return v_id;
+end;
+$$;
+
+-- Race 18: one offline payment sent twice at the same moment (two tabs, or a retry on a weak signal).
+select pg_temp.race_offline_job('OF-980001');
+-- Race 19: two different offline payments of 700 on a bill of 1,000, arriving together.
+select pg_temp.race_offline_job('OF-980002');
+
+-- A live session for field staff 2 (the door acts as them).
+select pg_temp.login_as(:a_field2);
