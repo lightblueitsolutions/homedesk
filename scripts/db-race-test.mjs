@@ -541,6 +541,42 @@ try {
   const n15 = await one(`select count(*) from public.sms_otps where mobile = '919800000016';`);
   check(n15 === "1", "one code is made, not two", n15);
 
+  // Loyalty points (review B1 of PR 65). "Use points" takes the customer's points lock before its
+  // repeat check, so a double tap waits for the first and is answered as a repeat.
+  const ptCustomer = "d1d00000-0000-4000-8000-000000000098";
+  const ptDoor = (sessionId, action, args) =>
+    `select public.points_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const spendSql = (job, points, requestKey) =>
+    ptDoor(manager, "redeem", { job_id: job, points, request_key: requestKey, no_sms: "true" });
+  const ptBalance = () => one(`select app.points_balance('${tenantA}', '${ptCustomer}')::text;`);
+
+  // Race 16: the same "use 30 points" sent twice with one key (a double tap).
+  const sj1 = await jobId("PS-980001");
+  const k16 = key();
+  const r16 = await hold(spendSql(sj1, "30", k16), spendSql(sj1, "30", k16));
+  check(r16.blocked, "a repeated use of points waits for the first one");
+  check(!r16.bErr, "and is then answered as a repeat, not refused", r16.bErr?.message ?? "");
+  const lines16 = await one(
+    `select count(*) || ' ' || coalesce(sum(amount), 0) from public.payments where job_id = '${sj1}' and kind = 'final';`,
+  );
+  check(lines16 === "1 30.00", "the job has one points line of 30", lines16);
+  const bal16 = await ptBalance();
+  check(bal16 === "100.00", "and 30 points are taken, never 60", bal16);
+
+  // Race 17: two uses of 60 points at once for a customer with 100.
+  const r17 = await hold(
+    spendSql(await jobId("PS-980002"), "60", key()),
+    spendSql(await jobId("PS-980003"), "60", key()),
+  );
+  check(r17.blocked, "a second use of points for the same customer waits for the first");
+  check(
+    /points_not_enough/.test(r17.bErr?.message ?? ""),
+    "and is then refused: 60 + 60 is more than 100",
+    r17.bErr?.message ?? "the second use was accepted",
+  );
+  const bal17 = await ptBalance();
+  check(bal17 === "40.00", "the customer has 40 left, never below zero", bal17);
+
   // B1 of PR 57: a wrong try is counted for good. The server checks the code in its own call (it
   // commits), then the step's door runs in another transaction and is undone. Eight rounds: the code
   // dies after 5 wrong tries and even the right code is then refused.
@@ -630,15 +666,15 @@ try {
   const bt16a = await signIn("9877000016", "203.0.113.161");
   const bt16b = await signIn("9877000017", "203.0.113.162");
   const slot16 = (await slotsOn(bt16a, day1))[0];
-  const r16 = await holdOut(
+  const br16 = await holdOut(
     submit(bt16a, request(day1, slot16, "Race One")),
     submit(bt16b, request(day1, slot16, "Race Two")),
   );
-  check(r16.blocked, "a second request for the same slot waits for the first");
+  check(br16.blocked, "a second request for the same slot waits for the first");
   check(
-    r16.aOut === "thanks" && r16.bOut === "slot_full",
+    br16.aOut === "thanks" && br16.bOut === "slot_full",
     "one is booked, the other is told the slot was just taken",
-    `${r16.aOut} / ${r16.bOut}`,
+    `${br16.aOut} / ${br16.bOut}`,
   );
   const n16 = await one(
     `select count(*) from public.appointment_slots where tenant_id = '${tenantA}' and slot_starts_at = '${slot16}' and released_at is null;`,
@@ -657,15 +693,15 @@ try {
     check(st === "thanks", `race 17 set-up request ${i + 1} is accepted`, st);
   }
   const slot17b = (await slotsOn(bt17, day3))[0];
-  const r17 = await holdOut(
+  const br17 = await holdOut(
     submit(bt17, request(day2, slots17[2], "Race Three")),
     submit(bt17, request(day3, slot17b, "Race Three")),
   );
-  check(r17.blocked, "a second request from the same mobile waits for the first");
+  check(br17.blocked, "a second request from the same mobile waits for the first");
   check(
-    r17.aOut === "thanks" && r17.bOut === "limit_reached",
+    br17.aOut === "thanks" && br17.bOut === "limit_reached",
     "the third is accepted and the fourth refused: 3 per mobile per day",
-    `${r17.aOut} / ${r17.bOut}`,
+    `${br17.aOut} / ${br17.bOut}`,
   );
   const n17 = await one(
     `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.tenant_id = '${tenantA}' and c.mobile like '%9877000018';`,

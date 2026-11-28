@@ -38,6 +38,7 @@ export const ERROR_KEYS = [
   "not_signed_in",
   "nothing_due",
   "nothing_in_hand",
+  "points_refund_first",
   "nothing_owed",
   "pay_later_already_paid",
   "pay_later_entry_missing",
