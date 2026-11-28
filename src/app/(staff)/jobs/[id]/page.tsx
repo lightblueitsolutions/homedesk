@@ -52,6 +52,9 @@ import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import { ReferralJobCard } from "@/modules/referrals/components/ReferralJobCard";
 import type { JobReferral } from "@/modules/referrals/model";
 import { cancelReferral, findReferrer, recordReferral } from "../../referrals/actions";
+import { loadJobPanel } from "@/modules/complaints/server/data";
+import { JobComplaintsPanel } from "@/modules/complaints/ui/JobComplaintsPanel";
+import { createRedoVisit } from "@/modules/complaints/server/actions";
 import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
 import { loadJobLocation } from "@/modules/locate/server/data";
 
@@ -84,6 +87,7 @@ export default async function JobSheetPage({
     driverPay,
     timing,
     referral,
+    complaintPanel,
     place,
   ] = await Promise.all([
     loadSheet(db, id),
@@ -97,6 +101,7 @@ export default async function JobSheetPage({
     db.rpc("driver_pay_job", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
     db.rpc("referral_for_job", { p_job_id: id }),
+    loadJobPanel(db, id),
     loadJobLocation(db, id),
   ]);
   if (!sheet) notFound();
@@ -214,6 +219,9 @@ export default async function JobSheetPage({
           timeZone={settings.timeZone}
           actions={{ openTemplate, sendRatingLink, openGoogleReview }}
         />
+      ) : null}
+      {complaintPanel ? (
+        <JobComplaintsPanel data={complaintPanel} createRedo={createRedoVisit} />
       ) : null}
     </div>
   );
