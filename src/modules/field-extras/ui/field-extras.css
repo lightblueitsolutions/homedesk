@@ -1,0 +1,200 @@
+/* Field extras: pin code panel, outside-area warning, photo checklist, route batches, staff picture,
+   technician card. Tokens only; no font family (the app's --font-sans applies). Every row wraps
+   instead of scrolling sideways. Phone variants use big tap targets, one main action. */
+.fx-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.fx-title {
+  margin: 0;
+  font-size: var(--text-lg, 1.125rem);
+}
+.fx-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.fx-errors,
+.fx-needed {
+  margin: 0;
+  color: var(--danger, #b42318);
+  overflow-wrap: anywhere;
+}
+.fx-ok {
+  margin: 0;
+  color: var(--brand, #0a7c4a);
+}
+.fx-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+.fx-row > * {
+  min-width: 0;
+}
+.fx-grow {
+  flex: 1 1 14rem;
+}
+.fx-textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.fx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--surface-muted, var(--surface));
+}
+.fx-chip button {
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  font: inherit;
+}
+.fx-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.fx-item {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.fx-item:first-child {
+  border-top: 0;
+}
+.fx-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.fx-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fx-photos img {
+  display: block;
+  width: 5rem;
+  height: 5rem;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+}
+.fx-photos li {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+.fx-big {
+  display: block;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--brand, #0a7c4a);
+  color: var(--on-brand, #fff);
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--text-lg, 1.125rem);
+  cursor: pointer;
+}
+.fx-big:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.fx-batch {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.fx-batch__jobs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fx-batch__job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.fx-batch__job:first-child {
+  border-top: 0;
+}
+.fx-batch__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fx-avatar {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: var(--surface-muted, var(--surface));
+}
+.fx-avatar--tracking {
+  width: 6rem;
+  height: 6rem;
+}
+.fx-tech {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.fx-tech__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 30rem) {
+  .fx-batch__job {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

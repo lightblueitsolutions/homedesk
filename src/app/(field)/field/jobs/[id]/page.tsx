@@ -13,6 +13,14 @@ import {
   removeOrderFile,
 } from "@/app/(staff)/jobs/order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
+import { loadJobChecklist } from "@/modules/field-extras/server/data";
+import {
+  abandonChecklistPhoto,
+  prepareChecklistPhoto,
+  removeChecklistPhoto,
+} from "@/modules/field-extras/server/actions";
+import { PhotoChecklistPanel } from "@/modules/field-extras/ui/PhotoChecklistPanel";
+import "@/modules/field-extras/ui/field-extras.css";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
 import { loadJobLocation } from "@/modules/locate/server/data";
@@ -32,13 +40,14 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [job, settings, uploads, money, panel, timing, place] = await Promise.all([
+  const [job, settings, uploads, money, panel, timing, checklist, place] = await Promise.all([
     loadFieldJob(db, id),
     loadFieldSettings(db, me.tenantId),
     db.rpc("order_uploads", { p_job_id: id }),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobChecklist(db, me.tenantId, id),
     loadJobLocation(db, id),
   ]);
   if (!job) notFound();
@@ -64,6 +73,18 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       prepareProof={prepareJobFile}
       abandonProof={abandonJobFile}
       collect={collect}
+      checklist={
+        <PhotoChecklistPanel
+          jobId={id}
+          variant="phone"
+          data={checklist}
+          actions={{
+            prepare: prepareChecklistPhoto,
+            abandon: abandonChecklistPhoto,
+            remove: removeChecklistPhoto,
+          }}
+        />
+      }
       uploads={
         <>
           {/* The customer's point with coordinates and Open in Maps (DL-1205). */}
