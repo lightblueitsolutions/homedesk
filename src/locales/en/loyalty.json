@@ -26,7 +26,7 @@
     "months": "Points expire after (months)",
     "monthsHint": "From 1 to 120. Default 12.",
     "withVoucher": "Allow voucher and points on the same job",
-    "withVoucherHint": "Used once vouchers are added.",
+    "withVoucherHint": "Off: a job with a voucher cannot be paid with points, and a job paid with points cannot take a voucher.",
     "fixed": "Using points always needs the customer's 6-digit code by SMS. When no SMS can be sent, a branch manager or the Owner can use them without a code.",
     "save": "Save",
     "saved": "Saved.",
@@ -134,6 +134,7 @@
     "sms_mobile_invalid": "This customer's mobile number cannot get an SMS.",
     "otp_too_many": "Too many codes were sent to this number. Try again in 15 minutes.",
     "otp_wait": "A code was just sent. Wait 30 seconds before asking again.",
-    "mode_inactive": "Loyalty points are switched off."
+    "mode_inactive": "Loyalty points are switched off.",
+    "voucher_points_together": "This job has a voucher. A voucher and points cannot be used on the same job."
   }
 }
