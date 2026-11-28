@@ -30,6 +30,8 @@ insert into append_only values ('recurring_incentive_overrides');
 -- receipts, document views and the SMS credit ledger.
 insert into append_only values ('point_entries'), ('voucher_uses'), ('membership_entries'), ('complaint_updates'),
   ('announcement_reads'), ('document_views'), ('sms_credit_entries');
+-- Offline mode (P3 step 15): one receipt per change a phone sent, kept for good.
+insert into append_only values ('offline_changes');
 
 create temp table app_tables as
   select c.oid, c.relname::text as table_name, c.relrowsecurity as rls

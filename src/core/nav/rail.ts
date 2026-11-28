@@ -54,6 +54,7 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
       "reports-vouchers",
       "reports-campaigns",
       "company-activity",
+      "offline-changes",
       "jobs-recycle-bin",
     ],
   },
@@ -96,5 +97,6 @@ export const RAIL_ICON: Record<string, string> = {
   "reports-vouchers": "Ticket",
   "reports-campaigns": "Target",
   "company-activity": "History",
+  "offline-changes": "CloudOff",
   "jobs-recycle-bin": "Trash2",
 };
