@@ -9,6 +9,7 @@ Added
 - Customer page, Free delivery: give it for chosen workspaces with or without an end date, remove it with a reason; while active, no delivery fee can be charged on covered orders; a notification seven days before it ends (DL-1426, DL-1427, DL-1433, DL-1434).
 - Late deliveries: a compensation is suggested when an order is completed later than promised; approvers approve or decline it on the order page, or it is given at once; points are added to the customer's balance (DL-1428 to DL-1431). When a surcharge comes off a bill paid with points, the points go back to the customer at once (DL-1438).
 - Waiting for Tier C approval: TC-P3M7-01 to TC-P3M7-06.
+
 ## P3-M2 Loyalty points (Phase 3 step 3)
 
 Added
