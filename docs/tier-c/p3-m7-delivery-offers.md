@@ -1,6 +1,6 @@
 # Tier C review cards: free delivery, urgent surcharge and late-delivery compensation (Phase 3 step 7)
 
-Cards from the Phase 3 step 7 thread (P3-M3; Phase 3 section 8 and Tier C list item 7). Decisions: DL-1420 to DL-1439. Independent review (23 Nov 2026): 1 blocker and 6 should-fix items; S1 to S6 are fixed and folded in below as "Review fix"; the blocker (points given back when a surcharge comes off) is fixed in this PR and works in either merge order with PR 65 (DL-1438). Tests: 108 database tests (98_delivery_offers: the door and its refusals, the urgent surcharge on single jobs and trips, free delivery locking the fee, the nightly ending alert, late compensation with points, vouchers, approval and auto-give, reads for two companies, direct changes refused), 3 same-moment race checks (races 30 to 32 in scripts/db-race-test.mjs), the catalogue test extended to the new append-only table, and 12 unit and screen tests.
+Cards from the Phase 3 step 7 thread (P3-M3; Phase 3 section 8 and Tier C list item 7). Decisions: DL-1420 to DL-1440. Independent review (23 Nov 2026): 1 blocker and 6 should-fix items; S1 to S6 are fixed and folded in below as "Review fix"; the blocker (points given back when a surcharge comes off) is fixed in this PR and now calls PR 65's give-back directly (DL-1438). Re-review 2 (28 Nov) found B2, a free-delivery voucher with free delivery blocking a voucher removal or a trip cancel; fixed (DL-1440). Tests: 108 database tests (98_delivery_offers: the door and its refusals, the urgent surcharge on single jobs and trips, free delivery locking the fee, the nightly ending alert, late compensation with points, vouchers, approval and auto-give, reads for two companies, direct changes refused), 3 same-moment race checks (races 30 to 32 in scripts/db-race-test.mjs), the catalogue test extended to the new append-only table, and 12 unit and screen tests.
 
 ```
 TC-P3M7-01  ·  Urgent orders and free delivery: database changes
@@ -99,6 +99,10 @@ free delivery needs a reason and keeps the history. A trip is covered when
 any of its orders is covered. Seven days before free delivery ends, the
 person who gave it and the people in the customer's branch who manage free
 delivery (or the Owners) get one notification.
+Re-review fix (DL-1440): when a free-delivery voucher comes off a bill
+(removed, or its job cancelled) and free delivery covers the order, the
+fee stays off. Before, removing the voucher or cancelling one job of such
+a trip was refused.
 
 What could go wrong
 - Free delivery is given at the same moment a fee is charged, and the
@@ -110,7 +114,8 @@ How we guard against it
 
 Tested
 Database tests for active, ended and removed free delivery, workspaces it
-does not cover, and the nightly alert; race check 32; screen tests.
+does not cover, and the nightly alert; race check 32; screen tests; 14
+tests with free-delivery vouchers (99_offers_vouchers).
 
 Can it be undone?
 Yes. Free delivery can be removed with a reason, and the fee charged again.

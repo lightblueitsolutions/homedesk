@@ -2890,12 +2890,12 @@ Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database'
 Decided by: Builder
 Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
 
-## DL-1438 · 23 Nov 2026 (updated 27 Nov 2026)
+## DL-1438 · 23 Nov 2026 (updated 28 Nov 2026)
 
 Question: Who gives points back when the urgent surcharge is taken off a bill already partly paid with points (review B1 of PR 73)?
-Decision: PR 73 owns it. Migration 20261201200300 adds `urgent_surcharges_points`, an after-insert trigger on `public.urgent_surcharges` for rows that take the mark off; it calls `app.points_give_back_over(job, 'Urgent surcharge taken off: points given back', 'urgent:' || new.id)`. PR 65 (loyalty points) was still not merged on 27 Nov, so the trigger calls the give-back only when that function exists: the two PRs can reach main in either order, and once both are there it always runs. 99_offers_points.test.sql checks it whenever the points step is present (a points payment on an urgent order, then the surcharge taken off: the 50 points come back, nothing is over-paid, and a cash refund of the 50 is refused) and records a skip otherwise. It was run locally with PR 65 merged in: 11 tests pass, the full suite of 8,274 tests passes, and the same test fails when the trigger is switched off. This replaces the earlier plan to hold PR 73 until PR 65 lands. PR 73's race checks are numbered 30 to 32 so they do not clash with PR 65's 16 and 17.
+Decision: PR 73 owns it. Migration 20261201200300 adds `urgent_surcharges_points`, an after-insert trigger on `public.urgent_surcharges` for rows that take the mark off; it calls `app.points_give_back_over(job, 'Urgent surcharge taken off: points given back', 'urgent:' || new.id)`. PR 65 (loyalty points) is on main since 28 Nov, so the trigger calls the give-back directly: if that function is ever renamed or its signature changes, the trigger fails loudly instead of silently giving nothing back (re-review 2, S7). 99_offers_points.test.sql always runs in full (a points payment on an urgent order, then the surcharge taken off: the 50 points come back, nothing is over-paid, and a cash refund of the 50 is refused), and it fails when the trigger is switched off. PR 73's race checks are numbered 30 to 32 so they do not clash with PR 65's 16 and 17.
 Decided by: Builder, after the independent review (Ibrahim asked to finish quickly)
-Tier: C (TC-P3M7-02) · Affects: money, loyalty · Supersedes: the "held until PR 65" plan of 23 Nov
+Tier: C (TC-P3M7-02) · Affects: money, loyalty · Supersedes: the "held until PR 65" plan of 23 Nov and the "either merge order" guard of 27 Nov
 
 ## DL-1439 · 23 Nov 2026
 
@@ -2903,6 +2903,13 @@ Question: Can the urgent surcharge change on a trip once another order of the sa
 Decision: Only as a correction, as for the delivery fee: the person needs "Make money corrections" in the branch and must give a reason. Otherwise it is refused.
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M7-02, TC-P3M7-05) · Affects: money · Supersedes: none
+
+## DL-1440 · 28 Nov 2026
+
+Question: A free-delivery voucher (vouchers step, PR 82) is on a bill and the customer also has free delivery. When the voucher comes off (removed by staff, or released because its job is cancelled), does the delivery fee come back (re-review 2, B2 of PR 73)?
+Decision: No. While free delivery covers a live order of the bill, the fee stays off, as Phase 3 section 8.1 asks. Migration 20261201200400 redefines `app.voucher_fee_back`, keeping every line of PR 82's version, and adds the check (`app.offers_bill_free_delivery`, after the same per-customer free delivery locks the fee trigger takes) before the fee row is put back. Before this, the free delivery trigger refused the fee-back row, so removing the voucher failed, and cancelling one job of a trip that carried the voucher failed too. The voucher use is still released either way. Any later redefinition of `app.voucher_fee_back` must keep this check. Tested in 99_offers_vouchers.test.sql (14 tests), which fails without the change.
+Decided by: Builder, after the independent re-review
+Tier: C (TC-P3M7-03) · Affects: money, vouchers · Supersedes: none
 
 ## DL-1570 · 23 Nov 2026
 

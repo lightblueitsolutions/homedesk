@@ -2,9 +2,9 @@
 -- already paid (partly) with loyalty points gives those points back at once, like a lowered invoice
 -- or delivery fee does in the points step (PR 65, DL-1031). Points never leave as money.
 --
--- The give-back rule (app.points_give_back_over) comes with the points step. This trigger calls it
--- only when it exists, so the two pieces of work can reach main in either order; once both are on
--- main it always runs. 99_offers_points.test.sql checks it whenever the points step is present.
+-- The give-back rule (app.points_give_back_over) comes with the points step (PR 65, on main). It is
+-- called directly, so a rename or a changed signature there fails loudly here instead of silently
+-- stopping the give-back (re-review 2, S7). 99_offers_points.test.sql checks it.
 
 create or replace function app.tg_urgent_surcharges_points() returns trigger
 language plpgsql security definer
@@ -13,12 +13,8 @@ as $$
 declare
   v_job public.jobs;
 begin
-  if to_regprocedure('app.points_give_back_over(public.jobs, text, text)') is null then
-    return null;
-  end if;
   select * into v_job from public.jobs j where j.tenant_id = new.tenant_id and j.id = new.job_id;
-  execute 'select app.points_give_back_over($1, $2, $3)'
-    using v_job, 'Urgent surcharge taken off: points given back', 'urgent:' || new.id::text;
+  perform app.points_give_back_over(v_job, 'Urgent surcharge taken off: points given back', 'urgent:' || new.id::text);
   return null;
 end;
 $$;

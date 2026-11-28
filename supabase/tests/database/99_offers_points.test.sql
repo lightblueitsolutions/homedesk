@@ -1,12 +1,9 @@
 -- Phase 3 step 7, review B1 of PR 73 (DL-1438): taking the urgent surcharge off a bill already paid
--- with loyalty points gives the points back, and the excess can never leave as cash. Needs the
--- points step (PR 65); without it this file only records a skip.
+-- with loyalty points gives the points back, and the excess can never leave as cash. The points step
+-- (PR 65) is on main, so this file always runs in full (re-review 2, S7).
 begin;
 \ir _fixtures.psql
 
-select (to_regprocedure('app.points_give_back_over(public.jobs, text, text)') is not null) as has_points \gset
-
-\if :has_points
 select no_plan();
 
 \set ws_ls '''d1a00000-0000-4000-8000-000000000002'''
@@ -86,11 +83,6 @@ select is(pg_temp.door('money_action', :a_reception, 'record_payment', jsonb_bui
             'payment_mode_id', (select id from public.payment_modes where tenant_id = :tenant_a and base_key = 'cash'))),
           'more_than_paid', 'and the same 50 cannot be refunded as cash');
 update public.sms_templates set is_active = true where event_key = 'otp_points_redeem';
-
-\else
-select plan(1);
-select skip('The points step (PR 65) is not on this branch yet; DL-1438.', 1);
-\endif
 
 select * from finish();
 rollback;
