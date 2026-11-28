@@ -1,0 +1,22 @@
+-- Setup for the loyalty points two-connection race checks (scripts/db-race-test.mjs, review B1 of
+-- PR 65). Included at the end of earnings_setup.psql, after the Pay Later setup (which made
+-- pg_temp.race_door and pg_temp.race_pl_job). It COMMITS: run it only on a throwaway database.
+
+select pg_temp.race_door('points_action', :a_owner, 'save_settings',
+  '{"is_loyalty_on": true, "earn_percent": "1", "no_earn_workspace_ids": [], "is_earn_on_pay_later": true,
+    "expiry_months": 12, "is_voucher_with_points": false, "min_redeem_points": "0"}');
+
+-- A customer with two batches: 30 points ending in 10 days, 100 points ending in 100 days.
+insert into public.customers (id, tenant_id, mobile, name, source)
+values ('d1d00000-0000-4000-8000-000000000098', :tenant_a, '9811100098', 'Points Race Customer', 'phone');
+insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, expires_on, reason, business_date,
+                                  request_key, created_by)
+values (:tenant_a, :a_branch_parent, 'd1d00000-0000-4000-8000-000000000098', 'correction_plus', 30, current_date + 10,
+        'Race batch', current_date, gen_random_uuid(), :a_owner),
+       (:tenant_a, :a_branch_parent, 'd1d00000-0000-4000-8000-000000000098', 'correction_plus', 100, current_date + 100,
+        'Race batch', current_date, gen_random_uuid(), :a_owner);
+
+-- Race 16: the same "use 30 points" sent twice with one key. Race 17: two uses of 60 at once.
+select pg_temp.race_pl_job('PS-980001', 'd1d00000-0000-4000-8000-000000000098', '30');
+select pg_temp.race_pl_job('PS-980002', 'd1d00000-0000-4000-8000-000000000098', '60');
+select pg_temp.race_pl_job('PS-980003', 'd1d00000-0000-4000-8000-000000000098', '60');

@@ -1,4 +1,4 @@
-import { requireStaff } from "@/core/auth/access";
+import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { Customer360 } from "@/modules/customers/components/Customer360";
 import { PayLaterCard } from "@/modules/money/components/PayLater";
@@ -14,6 +14,9 @@ import {
 import { FreeDeliveryCard } from "@/modules/delivery-offers/ui/FreeDeliveryCard";
 import { loadCustomerOffers } from "@/modules/delivery-offers/server/data";
 import { addFreeDelivery, removeFreeDelivery } from "@/modules/delivery-offers/server/actions";
+import { loadPointsCustomer } from "@/modules/loyalty/server/data";
+import { correctPoints } from "@/modules/loyalty/server/actions";
+import { PointsCard } from "@/modules/loyalty/ui/PointsCard";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,6 +25,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       <Customer360 id={id} />
       {isUuid(id) ? <PayLaterSection customerId={id} /> : null}
       {isUuid(id) ? <FreeDeliverySection customerId={id} /> : null}
+      {isUuid(id) ? <PointsSection customerId={id} /> : null}
     </div>
   );
 }
@@ -74,6 +78,39 @@ async function FreeDeliverySection({ customerId }: { customerId: string }) {
       data={data}
       timeZone={settings.timeZone}
       actions={{ add: addFreeDelivery, remove: removeFreeDelivery }}
+    />
+  );
+}
+
+/**
+ * The loyalty points card (Phase 3 section 4.2), for people who read loyalty (the database decides),
+ * shown when loyalty is on or the customer has any points history.
+ */
+async function PointsSection({ customerId }: { customerId: string }) {
+  const me = await requireStaff();
+  const db = await userClient();
+  const [settings, data, loyalty, customer] = await Promise.all([
+    loadMoneySettings(db, me.tenantId),
+    loadPointsCustomer(db, customerId),
+    db.from("loyalty_settings").select("is_loyalty_on").eq("tenant_id", me.tenantId).maybeSingle(),
+    db.from("customers").select("mobile").eq("id", customerId).maybeSingle(),
+  ]);
+  if (!data) return null;
+  if (!loyalty.data?.is_loyalty_on && data.entries.length === 0) return null;
+  const mobile = (customer.data?.mobile as string | null | undefined) ?? null;
+  const { data: tenant } = await db
+    .from("tenant_settings")
+    .select("phone_country_code")
+    .eq("tenant_id", me.tenantId)
+    .maybeSingle();
+  const code = String(tenant?.phone_country_code ?? "").replace(/\D/g, "");
+  return (
+    <PointsCard
+      customerId={customerId}
+      data={data}
+      timeZone={settings.timeZone}
+      whatsAppMobile={mobile ? `${code}${mobile}`.replace(/\D/g, "") : null}
+      correct={can(me, "loyalty.manage_settings") ? correctPoints : null}
     />
   );
 }

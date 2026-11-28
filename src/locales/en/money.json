@@ -255,6 +255,7 @@
     "more_than_in_hand": "That is more than the cash this person holds.",
     "more_than_owed": "That is more than the customer owes on Pay Later.",
     "more_than_paid": "That is more than the customer paid above the bill.",
+    "points_refund_first": "Part of this bill was paid with points. The points go back to the customer first; points are never refunded as money.",
     "no_mobile": "This customer has no mobile number.",
     "not_allowed": "You are not allowed to do this.",
     "not_found": "Not found, or you cannot see it.",

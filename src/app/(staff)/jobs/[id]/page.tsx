@@ -51,6 +51,14 @@ import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import { JobOffersCard } from "@/modules/delivery-offers/ui/JobOffersCard";
 import { loadJobOffers } from "@/modules/delivery-offers/server/data";
 import { decideCompensation, setUrgent } from "@/modules/delivery-offers/server/actions";
+import { loadPointsForJob } from "@/modules/loyalty/server/data";
+import {
+  advanceToPoints,
+  givePointsBack,
+  redeemPoints,
+  sendPointsCode,
+} from "@/modules/loyalty/server/actions";
+import { PointsJobCard } from "@/modules/loyalty/ui/PointsJobCard";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import { loadJobPanel } from "@/modules/complaints/server/data";
 import { JobComplaintsPanel } from "@/modules/complaints/ui/JobComplaintsPanel";
@@ -87,6 +95,7 @@ export default async function JobSheetPage({
     driverPay,
     timing,
     offers,
+    points,
     complaintPanel,
     place,
   ] = await Promise.all([
@@ -101,6 +110,7 @@ export default async function JobSheetPage({
     db.rpc("driver_pay_job", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
     loadJobOffers(db, id),
+    loadPointsForJob(db, id),
     loadJobPanel(db, id),
     loadJobLocation(db, id),
   ]);
@@ -176,6 +186,25 @@ export default async function JobSheetPage({
                   recordPayment,
                   correctPayment,
                   overrideDriverLimit,
+                }}
+              />
+            ) : null}
+            {bill && points ? (
+              <PointsJobCard
+                // A fresh key after each save resets the form to what the database now holds.
+                key={JSON.stringify([bill.totals.balance_due, points])}
+                jobId={id}
+                data={points}
+                due={Number(bill.totals.balance_due)}
+                open={bill.job_status === "open"}
+                actions={{
+                  sendCode: sendPointsCode,
+                  redeem: redeemPoints,
+                  giveBack: can(me, "money.make_correction") ? givePointsBack : null,
+                  advance:
+                    can(me, "money.record_payment") && bill.job_status === "cancelled"
+                      ? advanceToPoints
+                      : null,
                 }}
               />
             ) : null}
