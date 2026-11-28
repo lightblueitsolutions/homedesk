@@ -152,8 +152,8 @@ select is((select is_active from public.payment_modes where tenant_id = :tenant_
   'the Pay Later mode is unlocked but off until the Owner switches Pay Later on');
 select is((select is_locked from public.payment_modes where tenant_id = :tenant_a and base_key = 'pay_later'), false,
   'step 5 unlocked it');
-select is((select is_locked from public.payment_modes where tenant_id = :tenant_a and base_key = 'loyalty_points'), true,
-  'Loyalty Points stays locked (Phase 3)');
+select is((select is_active from public.payment_modes where tenant_id = :tenant_a and base_key = 'loyalty_points'), false,
+  'Loyalty Points stays off until loyalty is switched on (Phase 3 step 3 unlocked it)');
 select is(pg_temp.pl(:a_manager, 'save_settings', '{"is_on": true, "default_limit": "0"}'), 'not_allowed',
   'a branch manager cannot change the Pay Later settings (Owner only, section 7.1)');
 select is(pg_temp.pl(:a_owner, 'save_settings', '{"is_on": "yes", "default_limit": "0"}'), 'value_invalid',
