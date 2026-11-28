@@ -898,7 +898,10 @@ function PayDialog({
 }) {
   const [key] = useState(newKey);
   // Pay Later is only ever a final payment (Phase 2 section 7.2), never an advance or a refund.
-  const modes = panel.modes.filter((m) => kind === "final" || m.base_key !== "pay_later");
+  // Points are used only through "Use points", with the customer's code (Phase 3, DL-931).
+  const modes = panel.modes.filter(
+    (m) => (kind === "final" || m.base_key !== "pay_later") && m.base_key !== "loyalty_points",
+  );
   const cash = modes.find((m) => m.base_key === "cash") ?? modes[0];
   const [modeId, setModeId] = useState(cash?.id ?? "");
   const isPayLater = modes.find((m) => m.id === modeId)?.base_key === "pay_later";
@@ -1031,7 +1034,9 @@ function CorrectPaymentDialog({
 }) {
   const [key] = useState(newKey);
   // A correction up never goes into Pay Later: more on Pay Later is a new final payment.
-  const plusModes = modes.filter((m) => m.base_key !== "pay_later");
+  const plusModes = modes.filter(
+    (m) => m.base_key !== "pay_later" && m.base_key !== "loyalty_points",
+  );
   const [direction, setDirection] = useState<"plus" | "minus">("minus");
   const [modeId, setModeId] = useState(
     plusModes.some((m) => m.id === payment.mode_id) ? payment.mode_id : (plusModes[0]?.id ?? ""),
