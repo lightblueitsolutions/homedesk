@@ -39,6 +39,22 @@ insert into public.tenant_setup (tenant_id, finished_at)
 select t.id, now() from public.tenants t
 on conflict (tenant_id) do nothing;
 
+-- Every company made later gets a finished row too (seeds, tests, scripts); only onboarding turns
+-- its own new company's row back to unfinished.
+create or replace function app.tg_p4_tenant_setup_row() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  insert into public.tenant_setup (tenant_id, finished_at) values (new.id, now())
+  on conflict (tenant_id) do nothing;
+  return new;
+end;
+$$;
+revoke execute on function app.tg_p4_tenant_setup_row() from public, anon, authenticated;
+create trigger tenants_setup_row after insert on public.tenants
+  for each row execute function app.tg_p4_tenant_setup_row();
+
 alter table public.tenant_setup enable row level security;
 revoke all on public.tenant_setup from public, anon, authenticated, service_role;
 grant select on public.tenant_setup to authenticated, service_role;
