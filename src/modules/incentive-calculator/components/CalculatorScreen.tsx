@@ -38,7 +38,9 @@ function useGlide(target: number): number {
     const a = from.current;
     let raf = 0;
     const step = (now: number) => {
-      const p = duration === 0 ? 1 : Math.min(1, (now - start) / duration);
+      // A frame's time can be a little before "start" (it is when the frame began), so keep p
+      // between 0 and 1; a negative p would flash a wrong, even negative, amount.
+      const p = duration === 0 ? 1 : Math.min(1, Math.max(0, (now - start) / duration));
       const v = a + (target - a) * (1 - Math.pow(1 - p, 3));
       from.current = v;
       setShown(v);
