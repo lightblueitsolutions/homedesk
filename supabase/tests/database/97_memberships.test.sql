@@ -492,7 +492,8 @@ select is((select jsonb_array_length(p -> 'memberships') from page), 2, 'the liv
 select is((select array(select jsonb_object_keys(p) order by 1) from page),
   array['company', 'currency', 'expires_at', 'free_delivery_until', 'memberships', 'name', 'pay_later', 'points',
         'prepaid_balance', 'state'], '[6.3] and nothing else');
-select is(public.wallet_shared('x' || substr((select s ->> 'token' from share), 2)) ->> 'state', 'not_found', 'a wrong code finds nothing');
+select is(public.wallet_shared((case when left((select s ->> 'token' from share), 1) = 'x' then 'y' else 'x' end)
+  || substr((select s ->> 'token' from share), 2)) ->> 'state', 'not_found', 'a wrong code finds nothing');
 select is(public.wallet_shared('short') ->> 'state', 'not_found', 'nor a malformed one');
 insert into public.wallet_share_links (tenant_id, customer_id, token_hash, expires_at, request_key, created_by)
 values (:tenant_a, (select c1 from mc), app.auth_hash_token(repeat('e', 43)), now() - interval '1 minute', gen_random_uuid(), :a_owner);
