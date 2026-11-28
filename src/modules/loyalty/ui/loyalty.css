@@ -1,0 +1,94 @@
+/* Loyalty points screens. Phone-first; no horizontal scrolling at any width. */
+.pts-panel {
+  display: grid;
+  gap: var(--space-3, 12px);
+  padding: var(--space-4, 16px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface, transparent);
+  min-width: 0;
+}
+.pts-panel > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pts-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.pts-muted {
+  color: var(--text-muted, inherit);
+  font-size: 0.875rem;
+  margin: 0;
+}
+.pts-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4, 16px);
+  margin: 0;
+}
+.pts-facts dt {
+  font-size: 0.8125rem;
+  color: var(--text-muted, inherit);
+}
+.pts-facts dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pts-negative {
+  color: var(--danger, #b42318);
+}
+.pts-form {
+  display: grid;
+  gap: var(--space-3, 12px);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 640px) {
+  .pts-form--row {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    align-items: end;
+  }
+}
+.pts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+.pts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2, 8px);
+}
+.pts-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  padding: var(--space-2, 8px) 0;
+  border-bottom: 1px solid var(--line);
+}
+.pts-row > * {
+  min-width: 0;
+}
+.pts-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.pts-ok {
+  color: var(--success, inherit);
+  margin: 0;
+}
+.pts-errors p {
+  margin: 0;
+  color: var(--danger, #b42318);
+}
+.pts-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
