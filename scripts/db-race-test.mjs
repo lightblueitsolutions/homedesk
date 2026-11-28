@@ -712,60 +712,60 @@ try {
   const optDoor = (sessionId, action, args) =>
     `select public.sms_options_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
 
-  // Race 18: two cancels with the same checked customer code at the same moment.
-  const rc18 = await jobId("RC-790101");
-  const rcCustomer = await one(`select customer_id from public.jobs where id = '${rc18}';`);
+  // Race 20: two cancels with the same checked customer code at the same moment.
+  const rc20 = await jobId("RC-790101");
+  const rcCustomer = await one(`select customer_id from public.jobs where id = '${rc20}';`);
   const cancelCode = JSON.parse(
     await one(
       `select app.sms_otp_start('${tenantA}', 'cancel', (select mobile from public.customers where id = '${rcCustomer}'),
-         '${key()}', null, '${rc18}', '${rcCustomer}')::text;`,
+         '${key()}', null, '${rc20}', '${rcCustomer}')::text;`,
     ),
   );
   const cancelRight = /([0-9]{6})/.exec(cancelCode.text)[1];
   const checked = await one(
-    `select public.sms_otp_verify('${tenantA}', '${cancelCode.otp_id}', 'cancel', '${cancelRight}', '${rcCustomer}', '${rc18}');`,
+    `select public.sms_otp_verify('${tenantA}', '${cancelCode.otp_id}', 'cancel', '${cancelRight}', '${rcCustomer}', '${rc20}');`,
   );
-  check(checked === "ok", "race 18: the server checks the customer's code", checked);
+  check(checked === "ok", "race 20: the server checks the customer's code", checked);
   const cancelWithCode = optDoor(manager, "cancel_with_code", {
-    job_id: rc18,
+    job_id: rc20,
     otp_id: cancelCode.otp_id,
     reason: "customer_cancelled",
   });
-  const r18 = await hold(cancelWithCode, cancelWithCode);
-  check(r18.blocked, "a second cancel with the same code waits for the first");
+  const r20 = await hold(cancelWithCode, cancelWithCode);
+  check(r20.blocked, "a second cancel with the same code waits for the first");
   check(
-    /otp_used|job_ended/.test(r18.bErr?.message ?? ""),
+    /otp_used|job_ended/.test(r20.bErr?.message ?? ""),
     "and is then refused: the code is used and the job closed",
-    r18.bErr?.message ?? "the second cancel was accepted",
+    r20.bErr?.message ?? "the second cancel was accepted",
   );
-  const n18 = await one(
-    `select count(*) from public.activity_log where record_id = '${rc18}' and action = 'jobs.job.cancel_customer_code';`,
+  const n20 = await one(
+    `select count(*) from public.activity_log where record_id = '${rc20}' and action = 'jobs.job.cancel_customer_code';`,
   );
-  check(n18 === "1", "the job is cancelled once with the code", n18);
+  check(n20 === "1", "the job is cancelled once with the code", n20);
 
-  // Race 19: the same rating link SMS sent twice with one request key (a double click).
-  const rc19 = await jobId("RC-790102");
-  const k19 = key();
-  const before19 = await smsBalance(tenantA);
+  // Race 21: the same rating link SMS sent twice with one request key (a double click).
+  const rc21 = await jobId("RC-790102");
+  const k21 = key();
+  const before21 = await smsBalance(tenantA);
   const ratingSms = optDoor(manager, "rating_sms", {
-    job_id: rc19,
-    request_key: k19,
+    job_id: rc21,
+    request_key: k21,
     link_base: "https://homedesk.example",
   });
-  const r19 = await hold(ratingSms, ratingSms);
-  check(r19.blocked, "a repeated rating SMS waits for the first one");
-  check(!r19.bErr, "and is then answered as a repeat, not refused", r19.bErr?.message ?? "");
-  const n19 = await one(`select count(*) from public.sms_log where request_key = '${k19}';`);
-  check(n19 === "1", "one rating SMS, not two", n19);
-  const live19 = await one(
-    `select count(*) from public.rating_links where job_id = '${rc19}' and revoked_at is null;`,
+  const r21 = await hold(ratingSms, ratingSms);
+  check(r21.blocked, "a repeated rating SMS waits for the first one");
+  check(!r21.bErr, "and is then answered as a repeat, not refused", r21.bErr?.message ?? "");
+  const n21 = await one(`select count(*) from public.sms_log where request_key = '${k21}';`);
+  check(n21 === "1", "one rating SMS, not two", n21);
+  const live21 = await one(
+    `select count(*) from public.rating_links where job_id = '${rc21}' and revoked_at is null;`,
   );
-  check(live19 === "1", "one live rating link: the one texted was not replaced", live19);
-  const after19 = await smsBalance(tenantA);
+  check(live21 === "1", "one live rating link: the one texted was not replaced", live21);
+  const after21 = await smsBalance(tenantA);
   check(
-    Number(before19) - Number(after19) === 1,
+    Number(before21) - Number(after21) === 1,
     "one credit taken, not two",
-    `${before19} -> ${after19}`,
+    `${before21} -> ${after21}`,
   );
 } catch (e) {
   failed += 1;
