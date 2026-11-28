@@ -1,6 +1,6 @@
 # Tier C review cards: Module switch, plans, branch limits, company states, SMS price (Phase 4 steps 3, 6, 7 and 8)
 
-Cards from the second Phase 4 thread (P4-M2; Phase 4 sections 4.3, 6, 7, 8 and 9; Tier C list items 3, 6, 7 and 8): the module switch layer, plan and override changes, branch limits, upgrade and downgrade, the company states with automatic moves and the removal process, subscription payments and SMS prices. Decisions: DL-1517 to DL-1534. Migration: 20261202600000_p4_modules_and_states.sql. Tests: 71 database tests (99_p4_modules_states), unit tests for the navigation filter, company plan reader, price input and company file removals, plus the existing suites run unchanged.
+Cards from the second Phase 4 thread (P4-M2; Phase 4 sections 4.3, 6, 7, 8 and 9; Tier C list items 3, 6, 7 and 8): the module switch layer, plan and override changes, branch limits, upgrade and downgrade, the company states with automatic moves and the removal process, subscription payments and SMS prices. Decisions: DL-1517 to DL-1534. Migration: 20261202800000_p4_modules_and_states.sql. Tests: 71 database tests (99_p4_modules_states), unit tests for the navigation filter, company plan reader, price input and company file removals, plus the existing suites run unchanged.
 
 ```
 TC-P4M2-01  ·  Module state per company

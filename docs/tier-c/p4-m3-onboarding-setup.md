@@ -1,6 +1,6 @@
 # Tier C review cards: Hidden onboarding and setup wizard (Phase 4 steps 4 and 5)
 
-Cards from P4-M3 (Phase 4 sections 4 and 5; Tier C list item 4). Decisions: DL-1535 to DL-1544. Migration: 20261202600100_p4_onboarding_setup.sql. Tests: 31 database tests (99_p4_onboarding), unit tests for the form checks and wizard model, and a browser test that the hidden page refuses everyone but the Super admin. Step 9 (map usage per company) was already shown in step 2 (DL-1544).
+Cards from P4-M3 (Phase 4 sections 4 and 5; Tier C list item 4). Decisions: DL-1535 to DL-1544. Migration: 20261202800100_p4_onboarding_setup.sql. Tests: 31 database tests (99_p4_onboarding), unit tests for the form checks and wizard model, and a browser test that the hidden page refuses everyone but the Super admin. Step 9 (map usage per company) was already shown in step 2 (DL-1544).
 
 ```
 TC-P4M3-01  ·  Who may onboard a company
