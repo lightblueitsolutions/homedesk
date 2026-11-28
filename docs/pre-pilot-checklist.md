@@ -27,6 +27,11 @@ Things that must be done, by a person or with a paid plan, before the first real
 | Vercel firewall rate limit             | Vercel, Firewall                                       | See docs/supabase-auth-settings.md.                                                           |
 | OpenStreetMap tile policy              | Field module                                           | Check the tile provider's terms before production traffic.                                    |
 
+## Before the first company removal (Phase 4 review, 28 Nov 2026)
+
+- **Company download completeness.** `/api/export/company` streams for at most 60 seconds on the current Vercel plan. A company with a few hundred thousand rows could get a file that stops early (its last line is not `{"type":"end"}`), and the screen does not say so. Before any real company is removed, either confirm the file is complete (per-table row counts checked against the database), or split the download per table. Vercel Pro raises the time limit.
+- **Download-only Owner (for the outside security review).** While a company is scheduled for removal, its Owner keeps a signed-in session limited by the page guard to the download. Through the database API with their own sign-in they can still read anything the Owner could read before; every change to company records is refused. Accepted because the Owner could already read everything; listed so the outside security review checks it.
+
 ## Checked and fine on the hosted sandbox (23 Nov 2026)
 
 - All 25 migrations up to jobs are applied (`supabase_migrations` matches `supabase/migrations`).

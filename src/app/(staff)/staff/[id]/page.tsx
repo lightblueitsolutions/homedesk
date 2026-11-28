@@ -17,6 +17,9 @@ import { saveStaff } from "@/modules/access/server/admin-actions";
 import { StaffForm } from "@/modules/access/ui/admin/StaffForm";
 import { statusKey, statusTone } from "@/modules/access/admin-model";
 import { StaffAccessActions } from "@/modules/access/ui/StaffAccessActions";
+import { userClient } from "@/core/auth/supabase";
+import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/actions";
+import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
 import "@/modules/access/ui/admin/admin.css";
 
 export const dynamic = "force-dynamic";
@@ -67,6 +70,16 @@ export default async function StaffDetailPage({
       ? `${formatShortDate(new Date(iso), basics.timeZone)}, ${formatClockTime(new Date(iso), basics.timeZone)}`
       : "-";
   const sk = statusKey(staff);
+  const photo =
+    manageable && !isSelf
+      ? await (
+          await userClient()
+        )
+          .from("staff_photos")
+          .select("id")
+          .eq("staff_id", staff.id)
+          .maybeSingle()
+      : null;
 
   return (
     <div className="app-stack">
@@ -140,6 +153,16 @@ export default async function StaffDetailPage({
           </Link>
         ) : null}
       </section>
+      {photo ? (
+        <StaffPhotoPanel
+          staffId={staff.id}
+          name={staff.fullName}
+          hasPhoto={Boolean(photo.data)}
+          forSelf={false}
+          save={setStaffPhoto}
+          remove={removeStaffPhoto}
+        />
+      ) : null}
       {manageable && (!isSelf || me.isOwner) ? (
         <StaffForm
           initial={staff}
