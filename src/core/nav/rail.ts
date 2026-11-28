@@ -48,7 +48,13 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
   {
     id: "reports",
     labelKey: "shell.nav.groups.reports",
-    items: ["dashboard", "staff-documents", "company-activity", "jobs-recycle-bin"],
+    items: [
+      "dashboard",
+      "staff-documents",
+      "company-activity",
+      "offline-changes",
+      "jobs-recycle-bin",
+    ],
   },
 ];
 
@@ -87,5 +93,6 @@ export const RAIL_ICON: Record<string, string> = {
   dashboard: "ChartColumn",
   "staff-documents": "FileBadge",
   "company-activity": "History",
+  "offline-changes": "CloudOff",
   "jobs-recycle-bin": "Trash2",
 };
