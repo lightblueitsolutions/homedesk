@@ -2833,3 +2833,31 @@ Question: Where does the unsent queue live if two people share one phone?
 Decision: One queue per phone, each change tagged with its owner and company. Sending, counting and showing only ever use the signed-in person's own changes; the server refuses a change whose owner is not the live session's person.
 Decided by: Builder
 Tier: C (TC-P3M15-05) · Affects: field, access · Supersedes: none
+
+## DL-1720 · 28 Nov 2026
+
+Question: A free-delivery voucher says "give the delivery fee off", but the delivery fee is kept in HomeDesk, not in the billing software. How is it taken off?
+Decision: Applying a free-delivery voucher appends a new delivery fee row with the fee off (amount 0, reason "Free delivery voucher"); the latest row is in force and no fee row is ever changed. While the voucher is on the bill, the fee cannot be set to charge again (remove the voucher first), as section 8.1 does for a free-delivery entitlement. Removing the voucher, or cancelling the job, appends the fee back at the amount it took off. A free-delivery voucher is refused, and cannot be removed, once a job of the bill is Completed (the fee then changes only through a money correction); a cancelled job on such a bill leaves the fee as it is. The fee rows are written by the voucher action even for a role that cannot record money, because they are the voucher's effect.
+Decided by: Builder (independent review B1 of PR 82)
+Tier: C (TC-P3M2-08, TC-P3M2-10) · Affects: money · Supersedes: none
+
+## DL-1721 · 28 Nov 2026
+
+Question: May a connected AI assistant apply a voucher through a role in the voucher's "Who can apply" list?
+Decision: No. The role check refuses an AI assistant's session, matching the Owner check, so the database refuses it whatever door is used (DL-1005).
+Decided by: Builder (independent review S1 of PR 82)
+Tier: C (TC-P3M2-08) · Affects: access · Supersedes: none
+
+## DL-1722 · 28 Nov 2026
+
+Question: The bill before discount is typed by staff. What stops a typed amount that is too high or too low?
+Decision: It is refused when it is less than the invoice already recorded on the bill. A higher typed bill cannot be checked before the invoice is typed; to limit a percentage voucher's cost, set its maximum discount (the form says so). The campaign report compares the discount with invoices for a later check (Phase 3 step 8).
+Decided by: Builder (independent review S2 of PR 82)
+Tier: C (TC-P3M2-08) · Affects: money · Supersedes: none
+
+## DL-1723 · 28 Nov 2026
+
+Question: Making coupon codes writes no row log. How is it traced?
+Decision: One activity log line per batch: "loyalty.voucher.coupons_made" on the voucher, with the number made, by whom and from which visitor address.
+Decided by: Builder (independent review S3 of PR 82)
+Tier: C (TC-P3M2-07) · Affects: audit · Supersedes: none

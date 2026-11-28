@@ -67,6 +67,14 @@ How we guard against it
 - Percent off is held to its maximum, an amount off never passes
   the bill, free delivery equals the bill's delivery fee (DL-945,
   DL-983). Tested.
+- Free delivery also turns the bill's delivery fee off in HomeDesk
+  (a new fee row, amount 0), so the driver and the cash count do
+  not expect it; while the voucher is on, the fee cannot be charged
+  again (DL-1720). Tested.
+- The bill before discount can never be less than the invoice
+  already recorded on the job (DL-1722). Tested.
+- A connected AI assistant never applies a voucher (DL-1721).
+  Tested.
 - Nobody signed in can write a voucher use directly. Tested.
 
 Can it be undone?
@@ -123,6 +131,9 @@ How we guard against it
   exactly; uses and releases are never edited or deleted. Tested.
 - A used code can be freed only by a release through the voucher
   action. Tested.
+- Releasing a free-delivery voucher puts the delivery fee back as a
+  new fee row, unless a job of the bill is already Completed
+  (then a money correction changes the fee) (DL-1720). Tested.
 
 Can it be undone?
 Apply the voucher again while the job is open.

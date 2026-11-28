@@ -42,6 +42,8 @@ export const VOUCHER_ERRORS = [
   "voucher_new_only",
   "voucher_not_for_customer",
   "voucher_below_minimum",
+  "voucher_bill_below_invoice",
+  "voucher_bill_closed",
   "voucher_points_together",
   "voucher_nothing_off",
   "voucher_uses_used_up",

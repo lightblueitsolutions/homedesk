@@ -273,6 +273,7 @@
     "pay_later_switch": "Pay Later is switched on or off in Pay Later settings, not here.",
     "pending_lead": "Confirm the lead first.",
     "reason_required": "Give the reason.",
+    "voucher_free_delivery": "A free delivery voucher is on this job. Remove the voucher first to charge delivery.",
     "reference_invalid": "The reference is too long.",
     "request_key_invalid": "Something went wrong. Try again.",
     "request_key_used": "This was already saved by someone else. Refresh the page.",

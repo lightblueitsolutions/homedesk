@@ -259,6 +259,9 @@ select is(pg_temp.vo(:a_owner, 'make_coupons', jsonb_build_object('voucher_id', 
   'coupon_count_invalid', 'at most 1,000 at a time');
 select is(pg_temp.vo_do(:a_owner, 'make_coupons', jsonb_build_object('voucher_id', pg_temp.vid('Coupon 200'), 'count', '3')) ->> 'made',
   '3', 'the Owner makes 3 single-use codes');
+select is((select (a.new_values ->> 'count') from public.activity_log a where a.tenant_id = :tenant_a
+           and a.action = 'loyalty.voucher.coupons_made' and a.record_id = pg_temp.vid('Coupon 200')), '3',
+  'making codes is in the activity log: who, how many (TC-P3M2-07)');
 select ok((select bool_and(code ~ '^[A-HJ-NP-Z2-9]{8}$') from public.voucher_codes where voucher_id = pg_temp.vid('Coupon 200')),
   'of 8 easy-to-read letters and digits');
 create temp table cc as select code from public.voucher_codes where voucher_id = pg_temp.vid('Coupon 200') order by code limit 1;
@@ -355,6 +358,39 @@ select pg_temp.m(:a_manager, 'set_delivery_fee', jsonb_build_object('job_id', pg
   'amount', '60', 'request_key', pg_temp.k()));
 select is(pg_temp.vo_do(:a_manager, 'apply', pg_temp.apply('LS-980115', 'Free delivery')) ->> 'discount', '60.00',
   'with a 60 delivery fee it is 60 off');
+select is((select delivery_fee_amount from app.money_bill_totals(:tenant_a, pg_temp.job('LS-980115'))), 0.00::numeric,
+  'and the delivery fee on the bill is now off, so nobody collects it (DL-1720)');
+select is((select reason from public.delivery_fees where job_id = pg_temp.job('LS-980115') order by created_at desc limit 1),
+  'Free delivery voucher', 'as a new fee row; the 60 row is kept');
+select is(pg_temp.m(:a_manager, 'set_delivery_fee', jsonb_build_object('job_id', pg_temp.job('LS-980115'), 'is_customer_paying', true,
+  'amount', '80', 'reason', 'Far away', 'request_key', pg_temp.k())), 'voucher_free_delivery',
+  'while the voucher is on, the fee cannot be charged again');
+select is(pg_temp.vo(:a_manager, 'remove', jsonb_build_object('job_id', pg_temp.job('LS-980115'), 'reason', 'Not eligible',
+  'request_key', pg_temp.k())), 'ok', 'the manager removes the free delivery voucher');
+select is((select delivery_fee_amount from app.money_bill_totals(:tenant_a, pg_temp.job('LS-980115'))), 60.00::numeric,
+  'and the 60 fee is due again');
+select is((select count(*) from public.delivery_fees where job_id = pg_temp.job('LS-980115')), 3::bigint,
+  'fee rows only ever added: 60, off, 60 back');
+select is(pg_temp.vo(:a_manager, 'apply', pg_temp.apply('LS-980115', 'Free delivery')), 'ok', 'applied again');
+select pg_temp.cancel('LS-980115');
+select is((select is_customer_paying from public.delivery_fees where job_id = pg_temp.job('LS-980115')
+           order by created_at desc, id desc limit 1), true, 'cancelling the job releases it and puts the fee row back');
+
+-- The bill before discount (S2): never below the invoice already recorded (DL-1722).
+select pg_temp.new_job('LS-980117', :cust3, '1000');
+select pg_temp.m(:a_manager, 'add_invoice_row', jsonb_build_object('job_id', pg_temp.job('LS-980117'), 'invoice_number', 'INV-9801',
+  'amount', '900', 'request_key', pg_temp.k()));
+select is(pg_temp.vo(:a_manager, 'apply', pg_temp.apply('LS-980117', 'Small', '800')), 'voucher_bill_below_invoice',
+  'a typed bill below the recorded invoice is refused');
+
+-- An AI assistant's session never applies a voucher by role (S1, DL-1005).
+select pg_temp.login_as(:a_manager);
+select ok(app.voucher_may_apply((select v from public.vouchers v where v.name = 'Small')), 'the manager may apply it');
+update app_auth.sessions set is_ai_connector = true
+where session_id = (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid;
+select ok(not app.voucher_may_apply((select v from public.vouchers v where v.name = 'Small')),
+  'the same manager through an AI assistant may not');
+select set_config('request.jwt.claims', '', true);
 
 -- ======================================================================== reads
 select pg_temp.new_job('LS-980116', :cust3, '1000');

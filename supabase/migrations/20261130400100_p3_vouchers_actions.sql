@@ -230,6 +230,9 @@ begin
       v_made := v_made + 1;
     end if;
   end loop;
+  -- Coupon codes have no row log; one line per batch says who made how many (card TC-P3M2-07).
+  perform app.log_activity(v_v.tenant_id, 'loyalty.voucher.coupons_made', 'vouchers', v_v.id, null, null,
+                           jsonb_build_object('count', v_made));
   return jsonb_build_object('made', v_made);
 end;
 $$;
@@ -295,7 +298,7 @@ begin
 end;
 $$;
 
--- May the caller apply this voucher? The Owner always; otherwise the caller's role must be in its
+-- May the caller apply this voucher? The Owner always (is_owner already refuses an AI session); otherwise the caller's role must be in its
 -- "Who can apply" list (section 16a "Apply vouchers: per voucher").
 create or replace function app.voucher_may_apply(p_v public.vouchers) returns boolean
 language sql stable security definer
@@ -304,6 +307,18 @@ as $$
   select coalesce(app.is_owner(), false)
       or exists (select 1 from public.staff_profiles sp where sp.tenant_id = p_v.tenant_id and sp.id = app.current_staff_id()
                  and sp.role_id = any (p_v.apply_role_ids))
+         -- An AI assistant's session never applies vouchers, whatever the role (DL-1005).
+         and not app.session_is_ai_connector()
+$$;
+
+-- Is a job of this job's bill (the job, or its trip) Completed?
+create or replace function app.voucher_bill_closed(p_job public.jobs) returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.jobs j where j.tenant_id = p_job.tenant_id
+                 and (j.id = coalesce(p_job.trip_id, p_job.id) or j.trip_id = coalesce(p_job.trip_id, p_job.id))
+                 and j.completed_at is not null)
 $$;
 
 -- The discount for a bill amount typed before discount: % off (capped by the maximum), flat off (never
@@ -385,6 +400,11 @@ begin
   if v_why is not null then
     perform app.jobs_fail(v_why, 'This voucher cannot be used on this job now.');
   end if;
+  select * into v_fees from app.money_bill_totals(v_job.tenant_id, coalesce(v_job.trip_id, v_job.id));
+  -- The bill before discount can never be less than the invoices already typed on it (DL-1722).
+  if v_bill < v_fees.invoice_amount then
+    perform app.jobs_fail('voucher_bill_below_invoice', 'The bill before discount is less than the invoice already recorded.');
+  end if;
   if v_bill < v_v.min_invoice_amount then
     perform app.jobs_fail('voucher_below_minimum', 'The bill is below this voucher''s minimum.');
   end if;
@@ -393,7 +413,9 @@ begin
     perform app.jobs_fail('voucher_points_together', 'Points were used on this job. A voucher and points cannot be used on the same job.');
   end if;
 
-  select * into v_fees from app.money_bill_totals(v_job.tenant_id, coalesce(v_job.trip_id, v_job.id));
+  if v_v.kind = 'free_delivery' and app.voucher_bill_closed(v_job) then
+    perform app.jobs_fail('voucher_bill_closed', 'A job on this bill is Completed. Change the delivery fee with a money correction.');
+  end if;
   v_disc := app.voucher_discount(v_v, v_bill, v_fees.delivery_fee_amount);
   if v_disc <= 0 then
     perform app.jobs_fail('voucher_nothing_off', 'This voucher gives nothing off this bill.');
@@ -420,6 +442,9 @@ begin
   returning id into v_id;
   if v_code.id is not null then
     update public.voucher_codes set used_at = now() where tenant_id = v_code.tenant_id and id = v_code.id;
+  end if;
+  if v_v.kind = 'free_delivery' then
+    perform app.voucher_fee_off(v_job, v_id, v_caller.staff_id);
   end if;
   perform set_config('app.voucher_writer', '', true);
   return jsonb_build_object('use_id', v_id, 'discount', v_disc, 'name', v_v.name, 'kind', v_v.kind, 'repeat', false);
@@ -458,6 +483,9 @@ begin
   select * into v_v from public.vouchers v where v.tenant_id = v_use.tenant_id and v.id = v_use.voucher_id for update;
   if not (app.voucher_may_apply(v_v) or coalesce(app.has_permission('loyalty.manage_vouchers'), false)) then
     perform app.jobs_fail('voucher_not_allowed', 'Your role cannot remove this voucher.', '42501');
+  end if;
+  if v_v.kind = 'free_delivery' and app.voucher_bill_closed(v_job) then
+    perform app.jobs_fail('voucher_bill_closed', 'A job on this bill is Completed. Change the delivery fee with a money correction.');
   end if;
   return jsonb_build_object('release_id', app.voucher_release_use(v_use, v_reason, v_key));
 end;
@@ -559,7 +587,7 @@ revoke execute on function
   app.voucher_switch(jsonb), app.voucher_make_coupons(jsonb), app.voucher_open_now(public.vouchers),
   app.voucher_fits_job(public.vouchers, public.jobs), app.voucher_may_apply(public.vouchers),
   app.voucher_discount(public.vouchers, numeric, numeric), app.voucher_apply(jsonb), app.voucher_remove(jsonb),
-  app.vip_set(jsonb), app.vip_save_settings(jsonb)
+  app.vip_set(jsonb), app.vip_save_settings(jsonb), app.voucher_bill_closed(public.jobs)
 from public, anon, authenticated;
 grant execute on all functions in schema app to service_role;
 

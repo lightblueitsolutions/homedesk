@@ -171,6 +171,86 @@ as $$
   order by u.created_at desc limit 1
 $$;
 
+-- Free delivery (DL-1720): the delivery fee is a HomeDesk record (Phase 1 section 9.2), not a line in
+-- the billing software, so a free-delivery voucher turns the bill's fee off here. It appends a new fee
+-- row (amount 0); the latest row is in force and no row is ever changed. Releasing the voucher appends
+-- the fee back. Its time is the clock time, never before the row it follows, so it is the latest row
+-- even inside one transaction.
+create or replace function app.voucher_fee_off(p_job public.jobs, p_use_id uuid, p_staff_id uuid) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_bill uuid := coalesce(p_job.trip_id, p_job.id);
+  v_cur  public.delivery_fees;
+begin
+  perform app.money_lock_branch(p_job.branch_id);
+  select * into v_cur from public.delivery_fees f
+  where f.tenant_id = p_job.tenant_id and f.bill_id = v_bill order by f.created_at desc, f.id desc limit 1;
+  insert into public.delivery_fees (tenant_id, branch_id, job_id, bill_id, is_customer_paying, amount, reason,
+                                    business_date, request_key, created_at, created_by)
+  values (p_job.tenant_id, p_job.branch_id, p_job.id, v_bill, false, 0, 'Free delivery voucher',
+          app.money_open_date(p_job.tenant_id, p_job.branch_id), md5(p_use_id::text || ':fee-off')::uuid,
+          greatest(clock_timestamp(), coalesce(v_cur.created_at + interval '1 microsecond', clock_timestamp())), p_staff_id);
+end;
+$$;
+
+-- Puts the fee back when a free-delivery voucher is released: the fee the voucher took off. Not when a
+-- job of the bill is already Completed (the bill is closed; a money correction changes it), and not
+-- when someone has set a fee again since.
+create or replace function app.voucher_fee_back(p_use public.voucher_uses) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_job  public.jobs;
+  v_bill uuid;
+  v_cur  public.delivery_fees;
+begin
+  select * into v_job from public.jobs j where j.tenant_id = p_use.tenant_id and j.id = p_use.job_id;
+  v_bill := coalesce(v_job.trip_id, v_job.id);
+  if exists (select 1 from public.jobs j where j.tenant_id = v_job.tenant_id and (j.id = v_bill or j.trip_id = v_bill)
+                                          and j.completed_at is not null) then
+    return;
+  end if;
+  perform app.money_lock_branch(v_job.branch_id);
+  select * into v_cur from public.delivery_fees f
+  where f.tenant_id = v_job.tenant_id and f.bill_id = v_bill order by f.created_at desc, f.id desc limit 1;
+  if v_cur.id is null or v_cur.is_customer_paying then
+    return;
+  end if;
+  insert into public.delivery_fees (tenant_id, branch_id, job_id, bill_id, is_customer_paying, amount, reason,
+                                    business_date, request_key, created_at, created_by)
+  values (v_job.tenant_id, v_job.branch_id, v_job.id, v_bill, true, p_use.discount_amount, 'Free delivery voucher removed',
+          app.money_open_date(v_job.tenant_id, v_job.branch_id), md5(p_use.id::text || ':fee-back')::uuid,
+          greatest(clock_timestamp(), v_cur.created_at + interval '1 microsecond'),
+          coalesce(case when app.current_tenant_id() = p_use.tenant_id then app.current_staff_id() end, p_use.created_by));
+end;
+$$;
+
+-- While a free-delivery voucher is on a bill, its delivery fee stays off (as section 8.1 does for a
+-- free-delivery entitlement): remove the voucher first to charge delivery.
+create or replace function app.tg_delivery_fees_voucher() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if current_setting('app.voucher_writer', true) is distinct from 'on' and exists (
+       select 1 from public.jobs j
+       join public.voucher_uses u on u.tenant_id = j.tenant_id and u.job_id = j.id and u.entry_kind = 'use'
+       join public.vouchers v on v.tenant_id = u.tenant_id and v.id = u.voucher_id and v.kind = 'free_delivery'
+       where j.tenant_id = new.tenant_id and coalesce(j.trip_id, j.id) = new.bill_id
+         and not exists (select 1 from public.voucher_uses r where r.tenant_id = u.tenant_id and r.releases_use_id = u.id)) then
+    raise exception 'A free delivery voucher is on this job. Remove the voucher first to charge delivery.'
+      using errcode = '23514', hint = 'voucher_free_delivery';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger delivery_fees_voucher before insert on public.delivery_fees
+  for each row when (new.is_customer_paying) execute function app.tg_delivery_fees_voucher();
+
 -- Releases a live use (with the writer flag on): the use, its budget and its coupon code come back.
 create or replace function app.voucher_release_use(p_use public.voucher_uses, p_reason text, p_key uuid) returns uuid
 language plpgsql security definer
@@ -189,6 +269,10 @@ begin
   if p_use.voucher_code_id is not null then
     update public.voucher_codes set used_at = null
     where tenant_id = p_use.tenant_id and id = p_use.voucher_code_id;
+  end if;
+  if exists (select 1 from public.vouchers v where v.tenant_id = p_use.tenant_id and v.id = p_use.voucher_id
+                                              and v.kind = 'free_delivery') then
+    perform app.voucher_fee_back(p_use);
   end if;
   perform set_config('app.voucher_writer', '', true);
   return v_id;
@@ -311,14 +395,15 @@ select cron.schedule('homedesk-auto-vip', '50 19 * * *', $$select app.run_auto_v
 revoke execute on function
   app.customer_is_vip(uuid, uuid), app.voucher_totals(uuid, uuid, uuid[]), app.voucher_live_use(uuid, uuid),
   app.voucher_release_use(public.voucher_uses, text, uuid), app.points_paid_on_bill(uuid, uuid),
-  app.voucher_on_bill(uuid, uuid), app.run_auto_vip()
+  app.voucher_on_bill(uuid, uuid), app.run_auto_vip(), app.voucher_fee_off(public.jobs, uuid, uuid),
+  app.voucher_fee_back(public.voucher_uses)
 from public, anon, authenticated;
 revoke execute on function
   app.tg_customers_vip_guard(), app.tg_customers_vip_insert(), app.tg_vouchers_defaults(), app.tg_voucher_uses_check(),
-  app.tg_jobs_voucher_cancel(), app.tg_payments_points_voucher()
+  app.tg_jobs_voucher_cancel(), app.tg_payments_points_voucher(), app.tg_delivery_fees_voucher()
 from public, anon;
 grant execute on function
   app.tg_customers_vip_guard(), app.tg_customers_vip_insert(), app.tg_vouchers_defaults(), app.tg_voucher_uses_check(),
-  app.tg_jobs_voucher_cancel(), app.tg_payments_points_voucher()
+  app.tg_jobs_voucher_cancel(), app.tg_payments_points_voucher(), app.tg_delivery_fees_voucher()
 to authenticated, service_role;
 grant execute on all functions in schema app to service_role;
