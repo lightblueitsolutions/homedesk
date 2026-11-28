@@ -11,6 +11,7 @@ import {
   canChangeCashLike,
   canDelete,
   canRename,
+  isLoyaltyMode,
   isPayLaterMode,
   nameError,
   normaliseName,
@@ -180,10 +181,14 @@ export function PaymentModesScreen({
                           ? t("paymentModes.field.lockedHint")
                           : isPayLaterMode(m)
                             ? t("paymentModes.field.payLaterHint")
-                            : undefined
+                            : isLoyaltyMode(m)
+                              ? t("paymentModes.field.loyaltyHint")
+                              : undefined
                       }
                       checked={m.isActive}
-                      disabled={!canManage || pending || m.isLocked || isPayLaterMode(m)}
+                      disabled={
+                        !canManage || pending || m.isLocked || isPayLaterMode(m) || isLoyaltyMode(m)
+                      }
                       onChange={(next) =>
                         submit(() => actions.setActive({ id: m.id, isActive: next }))
                       }
