@@ -774,8 +774,12 @@ begin
     values (v_t, v_ann, v_owner, v_owner);
 
     insert into public.branch_pincodes (tenant_id, branch_id, pin_code, created_by) values (v_t, v_branch, '682001', v_owner);
-    insert into public.photo_checklist_items (tenant_id, workspace_id, label, stage_id, created_by)
-    values (v_t, v_ws, 'After', v_stage, v_owner);
+    -- Switched off so the fixture does not stop other tests completing the fixture order (step 11 turns
+    -- it on in its own test file).
+    insert into public.photo_checklist_items (tenant_id, workspace_id, label, stage_id, is_active, created_by)
+    values (v_t, v_ws, 'After', v_stage, false, v_owner);
+    insert into public.staff_photos (tenant_id, staff_id, mime_type, image, created_by)
+    values (v_t, v_owner, 'image/jpeg', '\xffd8ff'::bytea || decode(repeat('00', 200), 'hex'), v_owner);
 
     insert into public.staff_documents (tenant_id, staff_id, document_type_id, storage_path, expires_on, created_by)
     values (v_t, v_owner, v_doc_type, v_t::text || '/staff/' || v_owner::text || '/fixture.pdf', current_date + 400, v_owner)

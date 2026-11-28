@@ -4,6 +4,7 @@ import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { customersViewer } from "@/modules/customers/server/viewer";
 import { loadContext } from "@/modules/jobs/server/data";
+import { checkEntryArea, logOutsideArea } from "@/modules/field-extras/server/actions";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
 import { loadCalendars } from "@/modules/branch-hours/server/data";
 import { createEntry, listPeople } from "../actions";
@@ -73,6 +74,9 @@ export default async function NewEntryPage({
       setPaymentChoices={setPaymentChoices}
       calendars={calendars}
       referral={referralsOn ? { find: findReferrer, record: recordReferral } : undefined}
+      checkArea={checkEntryArea}
+      logOutsideArea={logOutsideArea}
+
       locate={{ on: locateOn, countryCode: ctx.settings.countryCode }}
     />
   );

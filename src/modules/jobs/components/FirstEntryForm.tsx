@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, Input, PageHeader, Select, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
@@ -34,6 +34,8 @@ import {
 import { closedReason, type BranchCalendar } from "@/modules/branch-hours/model";
 import { ClosedDayNote } from "@/modules/branch-hours/ui/BranchHoursPanel";
 import { DuplicateWarning } from "./DuplicateWarning";
+import { OutsideAreaWarning } from "@/modules/field-extras/ui/OutsideAreaWarning";
+import type { FieldExtrasResult, PinState } from "@/modules/field-extras/model";
 import { ErrorList } from "./ErrorList";
 import { ReferredByPicker } from "@/modules/referrals/components/ReferredByPicker";
 import type { ReferrerMatch } from "@/modules/referrals/model";
@@ -112,6 +114,18 @@ export function FirstEntryForm(props: {
       referrerId: string;
     }) => Promise<{ ok: boolean }>;
   };
+  /** Is the address inside the branch's served pin codes? "outside" asks for a reason (Phase 3 section 12). */
+  checkArea?: (input: {
+    branchId: string;
+    addressId: string | null;
+    pinCode: string;
+  }) => Promise<{ state: PinState; pin: string | null }>;
+  /** Keeps that reason in the new orders' history. */
+  logOutsideArea?: (input: {
+    jobIds: string[];
+    pinCode: string;
+    reason: string;
+  }) => Promise<FieldExtrasResult<{ logged: number }>>;
   /** Customer location by link (DL-1202): the company switch and its phone country code. */
   locate?: { on: boolean; countryCode: string };
 }) {
@@ -135,6 +149,8 @@ function EntryForm({
   setPaymentChoices,
   calendars,
   referral,
+  checkArea,
+  logOutsideArea,
   locate,
 }: Parameters<typeof FirstEntryForm>[0]) {
   const router = useRouter();
@@ -165,6 +181,9 @@ function EntryForm({
   const [busy, setBusy] = useState(false);
   const [tripWarning, setTripWarning] = useState(false);
   const [duplicates, setDuplicates] = useState<DuplicateJob[] | null>(null);
+  // Outside the branch's served pin codes: the pin code, and the reason given to go on (DL-957).
+  const [outside, setOutside] = useState<string | null>(null);
+  const areaReason = useRef<{ pin: string; reason: string } | null>(null);
   const [showProblems, setShowProblems] = useState(false);
   /** How the customer pays: null follows the workspace default (DL-850). */
   const [advance, setAdvance] = useState<boolean | null>(null);
@@ -176,7 +195,6 @@ function EntryForm({
   const [locationLink, setLocationLink] = useState("");
   /** The location link sent during this entry, tied to its orders once saved (DL-1202). */
   const [locateRequest, setLocateRequest] = useState<string | null>(null);
-
   // Workspaces not offered at the chosen branch are switched off.
   const changeBranch = (id: string) => {
     setBranchId(id);
@@ -186,7 +204,6 @@ function EntryForm({
       c.filter((w) => workspaces.some((x) => x.id === w && x.branchIds.includes(id))),
     );
   };
-
   // A found customer's default address is chosen; a new number starts a new address.
   const found = (next: CustomerCard | null) => {
     setCard(next);
@@ -199,7 +216,6 @@ function EntryForm({
         .then(setPeople)
         .catch(() => setPeople([]));
   };
-
   const chosenWs = offered.filter((w) => chosen.includes(w.id));
   // How the customer pays: the person's choice, else the chosen workspaces' default (DL-850).
   // Untouched, each order follows its own workspace. When the chosen workspaces disagree, show no
@@ -232,7 +248,6 @@ function EntryForm({
       : null;
   // "Send location link" needs a link sent before saving (DL-1202).
   const locateProblem = kind === "location_link" && !locateRequest;
-
   const payload = (): EntryPayload => ({
     branchId,
     workspaceIds: chosen,
@@ -265,7 +280,6 @@ function EntryForm({
     locationKind: kind ?? "none",
     locationLink: kind === "map_link" ? linkTyped || null : null,
   });
-
   const send = async (duplicateReason: string | null = null) => {
     setTripWarning(false);
     setBusy(true);
@@ -279,6 +293,14 @@ function EntryForm({
       return;
     }
     setDuplicates(null);
+    if (areaReason.current && logOutsideArea && r.data.jobs.length) {
+      // The reason is kept in each new order's history; a failure here never undoes the orders.
+      await logOutsideArea({
+        jobIds: r.data.jobs.map((j) => j.id),
+        pinCode: areaReason.current.pin,
+        reason: areaReason.current.reason,
+      }).catch(() => null);
+    }
     // A changed choice is saved on the orders; the database skips any order already paid that
     // way, so a workspace default is never copied needlessly (DL-852).
     // It is one save for all the orders; if it is refused, the job sheet says so (review S1).
@@ -317,7 +339,6 @@ function EntryForm({
     else if (r.data.next) router.push(r.data.next);
     else if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
   };
-
   const save = () => {
     setShowProblems(true);
     if (
@@ -332,9 +353,33 @@ function EntryForm({
     )
       return;
     if (chosen.length > 1) setTripWarning(true);
-    else void send();
+    else void gate();
   };
-
+  // Before saving: outside the served area asks for a reason (a warning, never a block).
+  const gate = async () => {
+    if (checkArea) {
+      setBusy(true);
+      const area = await checkArea({
+        branchId,
+        addressId: usingNewAddress ? null : addressId || null,
+        pinCode: usingNewAddress ? address.pin_code : "",
+      }).catch(() => null);
+      setBusy(false);
+      // A reason given for another pin code, branch or address no longer counts.
+      if (
+        areaReason.current &&
+        !(area?.state === "outside" && area.pin === areaReason.current.pin)
+      ) {
+        areaReason.current = null;
+      }
+      if (area?.state === "outside" && area.pin && !areaReason.current) {
+        setTripWarning(false);
+        setOutside(area.pin);
+        return;
+      }
+    }
+    void send();
+  };
   return (
     <div className="app-stack jobs-entry">
       <PageHeader title={t("jobs.entry.title")} breadcrumbs={[t("jobs.nav.group")]} />
@@ -687,7 +732,19 @@ function EntryForm({
         <TripWarning
           count={chosen.length}
           onBack={() => setTripWarning(false)}
-          onContinue={() => void send()}
+          onContinue={() => void gate()}
+        />
+      ) : null}
+      {outside ? (
+        <OutsideAreaWarning
+          pin={outside}
+          busy={busy}
+          onBack={() => setOutside(null)}
+          onContinue={(reason) => {
+            areaReason.current = { pin: outside, reason };
+            setOutside(null);
+            void send();
+          }}
         />
       ) : null}
     </div>

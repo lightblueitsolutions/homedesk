@@ -2379,6 +2379,76 @@ Decision: No SMS: the document says banner and bell only, so no credits are used
 Decided by: Builder
 Tier: B · Affects: left menu, SMS · Supersedes: none
 
+## DL-956 · 23 Nov 2026
+
+Question: What happens when an address is outside a branch's pin code list?
+Decision: The first-entry form warns and asks for a reason; the job can still be created and the reason is logged (jobs.service_area.outside). An empty list means no check. The lead and follow-up convert pages get the same check. The database writes the history entry when the order is made (reason "No reason given"), and the reason the person types is added right after, so an outside order is never missing from the history. The history entry says only that the order is outside the area and why; the pin code itself is never written to the activity log (Phase 1 rule), tested by removing the customer and searching the log.
+Decided by: Builder
+Tier: C · Affects: service area · Supersedes: none
+
+## DL-957 · 23 Nov 2026
+
+Question: Who keeps the pin code list, and how big can it be?
+Decision: The Owner or the branch manager, at most 300 codes, typed or read from a CSV. Removals are logged.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-958 · 23 Nov 2026
+
+Question: Which stages can need checklist photos?
+Decision: Any visible stage of the same workspace except new, verification, on_hold and cancelled. Moving forward into or past that stage needs the photos; moving back, to on hold or to cancelled does not. An item added after an order had already reached that stage never applies to that order (it could no longer be a real before photo), so adding an item does not block orders in progress.
+Decided by: Builder
+Tier: C · Affects: compliance data · Supersedes: none
+
+## DL-959 · 23 Nov 2026
+
+Question: Limits for the checklist?
+Decision: At most 12 active items per workspace, 3 photos per item, jpeg, png, webp or heic, 5 MB each (the same limits as job photos, not the workspace's order upload cap). Removing a photo needs a reason; removing the last needed photo of a finished job is refused.
+Decided by: Builder
+Tier: C · Affects: compliance data · Supersedes: none
+
+## DL-960 · 23 Nov 2026
+
+Question: How are route batches formed? (ASSUMED)
+Decision: Ready jobs join the first batch where every located job is within 3 km, with fewer than 8 jobs; jobs without coordinates match by pin code. It is only a suggestion; the dispatcher still assigns each job.
+Decided by: Builder · to confirm with Ibrahim
+Tier: B · Affects: dispatch · Supersedes: none
+
+## DL-961 · 23 Nov 2026
+
+Question: Where are checklist photos stored?
+Decision: In the attachments bucket under the job's folder with purpose checklist_photo, so the existing upload rules and limits apply and no storage function is redefined.
+Decided by: Builder
+Tier: C · Affects: storage · Supersedes: none
+
+## DL-962 · 23 Nov 2026
+
+Question: Where are staff pictures stored?
+Decision: In the staff_photos table (at most 100 KB, resized on the phone to a 320 px square JPEG). The image column is not readable by normal reads; it is served through link-checked routes. Only people who can see the staff record can read the picture. Removing a picture deletes it (logged); a new one overwrites the old.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-963 · 23 Nov 2026
+
+Question: When does the customer see the technician's picture?
+Decision: Only on the tracking page, and only when the company shows driver details. Otherwise no name and no picture.
+Decided by: Builder
+Tier: C · Affects: public page · Supersedes: none
+
+## DL-964 · 23 Nov 2026
+
+Question: Who can set a staff picture?
+Decision: The person themselves, the Owner, or a person with staff management who can see that staff record (shares a branch they can see) and whose role is not elevated.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-965 · 23 Nov 2026
+
+Question: Where do the new screens live?
+Decision: Settings has a Photo checklist page; the Work menu gets Route batches (needs the dispatch permission; dispatching a batch records the fixed reason "Same route batch" for the vehicle check from the second order on, and the screen says "One vehicle will carry these N orders" before Dispatch); the pin list sits on each branch page.
+Decided by: Builder
+Tier: B · Affects: menu · Supersedes: none
+
 ## DL-973 · 23 Nov 2026
 
 Question: How is a one-time code checked so that a failed action cannot undo a wrong try (review B1 and S3 of PR 57)?
