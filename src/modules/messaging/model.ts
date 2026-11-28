@@ -161,6 +161,10 @@ export const PUSH_EVENTS = [
   "money.cash_overdue",
   "money.driver_cash_over_limit",
   "messaging.low_rating",
+  "messaging.sms_credits_low",
+  "jobs.complaint_assigned",
+  "jobs.complaint_escalated_bm",
+  "jobs.complaint_escalated_ow",
 ] as const;
 
 /** The language key for a rating link that can no longer be used. */
