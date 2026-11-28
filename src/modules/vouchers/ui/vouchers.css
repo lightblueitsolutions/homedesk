@@ -1,0 +1,131 @@
+/* Vouchers, coupons and VIP screens. Phone-first; no horizontal scrolling at any width. */
+.vch-panel {
+  display: grid;
+  gap: var(--space-3, 12px);
+  padding: var(--space-4, 16px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface, transparent);
+  min-width: 0;
+}
+.vch-panel > *,
+.vch-form > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vch-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.vch-muted {
+  color: var(--text-muted, inherit);
+  font-size: 0.875rem;
+  margin: 0;
+}
+.vch-form {
+  display: grid;
+  gap: var(--space-3, 12px);
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 640px) {
+  .vch-form--row {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    align-items: end;
+  }
+}
+.vch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  align-items: center;
+}
+.vch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3, 12px);
+}
+.vch-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+.vch-row > * {
+  min-width: 0;
+}
+.vch-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.vch-give {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.vch-ok {
+  color: var(--success, inherit);
+  margin: 0;
+}
+.vch-errors p {
+  margin: 0;
+  color: var(--danger, #b42318);
+}
+.vch-group {
+  display: grid;
+  gap: var(--space-1, 4px);
+  min-width: 0;
+}
+.vch-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.vch-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.vch-seg__btn {
+  font: inherit;
+  min-height: 40px;
+  padding: 0 var(--space-3, 12px);
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.vch-seg__btn:last-child {
+  border-right: 0;
+}
+.vch-seg__btn[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 600;
+}
+.vch-seg__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.vch-textarea {
+  font: inherit;
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-2, 8px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-sizing: border-box;
+}

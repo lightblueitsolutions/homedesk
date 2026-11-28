@@ -63,6 +63,9 @@ import {
   sendPointsCode,
 } from "@/modules/loyalty/server/actions";
 import { PointsJobCard } from "@/modules/loyalty/ui/PointsJobCard";
+import { loadVouchersForJob } from "@/modules/vouchers/server/data";
+import { applyVoucher, removeVoucher } from "@/modules/vouchers/server/actions";
+import { VoucherJobCard } from "@/modules/vouchers/ui/VoucherJobCard";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import { loadSmsOptions } from "@/modules/sms-options/server/data";
 import {
@@ -109,6 +112,7 @@ export default async function JobSheetPage({
     complaintPanel,
     place,
     smsOptions,
+    vouchers,
   ] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
@@ -126,6 +130,7 @@ export default async function JobSheetPage({
     loadJobLocation(db, id),
     // What can go by SMS now (Phase 3 section 14): switches, credits, gateway, registered texts.
     loadSmsOptions(db),
+    loadVouchersForJob(db, id),
   ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
@@ -207,6 +212,16 @@ export default async function JobSheetPage({
                   correctPayment,
                   overrideDriverLimit,
                 }}
+              />
+            ) : null}
+            {vouchers ? (
+              <VoucherJobCard
+                // A fresh key after each save resets the form to what the database now holds.
+                key={JSON.stringify(vouchers)}
+                jobId={id}
+                data={vouchers}
+                currency={money.currency}
+                actions={{ apply: applyVoucher, remove: removeVoucher }}
               />
             ) : null}
             {bill && points ? (

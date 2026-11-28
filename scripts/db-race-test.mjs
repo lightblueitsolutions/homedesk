@@ -576,6 +576,30 @@ try {
   );
   const bal17 = await ptBalance();
   check(bal17 === "40.00", "the customer has 40 left, never below zero", bal17);
+  // Phase 3 step 4: two applies of a 300-off voucher with a budget of 500, at the same moment. The
+  // voucher's row is locked by the first, so the second waits, sees 300 given and is refused.
+  const vouchersDoor = (sessionId, action, args) =>
+    `select public.vouchers_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const raceVoucher = await one(`select id from public.vouchers where name = 'Race voucher';`);
+  const applyOn = async (num) =>
+    vouchersDoor(manager, "apply", {
+      job_id: await jobId(num),
+      voucher_id: raceVoucher,
+      bill_amount: "1000",
+      request_key: key(),
+    });
+  const rVoucher = await hold(await applyOn("IV-790011"), await applyOn("IV-790012"));
+  check(rVoucher.blocked, "a second voucher apply waits for the first on the same voucher");
+  check(
+    /voucher_budget_used_up/.test(rVoucher.bErr?.message ?? "") ||
+      /voucher_budget_used_up/.test(rVoucher.bErr?.hint ?? ""),
+    "and is refused: 300 + 300 is over the budget of 500",
+    rVoucher.bErr?.message ?? "no error",
+  );
+  const givenV = await one(
+    `select coalesce(sum(discount_amount), 0)::text from public.voucher_uses where voucher_id = '${raceVoucher}';`,
+  );
+  check(givenV === "300.00", "the voucher has given 300, never 600", givenV);
 
   // B1 of PR 57: a wrong try is counted for good. The server checks the code in its own call (it
   // commits), then the step's door runs in another transaction and is undone. Eight rounds: the code
