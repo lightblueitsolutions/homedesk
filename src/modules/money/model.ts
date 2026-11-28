@@ -52,6 +52,7 @@ export const ERROR_KEYS = [
   "pay_later_switch",
   "pending_lead",
   "reason_required",
+  "voucher_free_delivery",
   "reference_invalid",
   "request_key_invalid",
   "request_key_used",
