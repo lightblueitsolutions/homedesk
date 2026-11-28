@@ -45,6 +45,17 @@ Fixed
 
 - The demo jobs and demo incentive lines in the seed now use the company's date, not the database's UTC date, so the Today board checks no longer fail every evening after 6:30 PM UTC (DL-1307).
 
+## P3-M15 Offline mode for field screens (Phase 3 step 15)
+
+Added
+
+- Settings, Field, Offline mode (Owner, off by default) (DL-1571).
+- Field phones keep today's own open jobs and, without a connection, can start and complete them, record payments, and add the proof note and proof photos; nothing else (DL-1570, DL-1578, DL-1587).
+- An offline bar on the field screens and an offline screen at /offline that opens without a connection, with the waiting changes and what happened to sent ones; out-of-date saved jobs are said plainly (DL-1577, DL-1583).
+- Waiting changes are sent in order when back online through one server-only door that checks every rule again; a resend is recognised by its id; a payment can never be doubled (DL-1572, DL-1573, DL-1575, DL-1585).
+- The latest change wins; the change that lost, and any offline payment the money rules refuse, is kept in "Offline changes to review" (Reports and history) for the Owner or branch manager (DL-1574, DL-1582).
+- Sign-out sends what it can, then removes saved jobs from the phone; unsent changes stay only for their own person (DL-1579, DL-1589).
+
 ## P1-M9 Background runs and people's saves never deadlock
 
 Fixed
