@@ -6,6 +6,8 @@ import { AnnouncementBanner } from "@/modules/announcements/components/Announcem
 import { DEFAULT_TIME_ZONE } from "@/core/dates";
 import { userClient } from "@/core/auth/supabase";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
+import { OfflineBar } from "@/modules/offline/components/OfflineBar";
+import { abandonJobFile, prepareJobFile } from "@/app/(staff)/jobs/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,8 @@ export default async function FieldLayout({ children }: { children: ReactNode })
         </>
       }
     >
+      {/* Offline mode (Phase 3 section 15): the bar, the saved jobs and sending what waits. */}
+      <OfflineBar photos={{ prepare: prepareJobFile, abandon: abandonJobFile }} />
       <AnnouncementBanner
         timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
         listPath="/field/announcements"

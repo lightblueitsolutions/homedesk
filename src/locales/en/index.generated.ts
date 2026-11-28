@@ -17,6 +17,7 @@ import leads from "./leads.json";
 import locate from "./locate.json";
 import messaging from "./messaging.json";
 import money from "./money.json";
+import offline from "./offline.json";
 import paymentModes from "./paymentModes.json";
 import platform from "./platform.json";
 import settings from "./settings.json";
@@ -25,4 +26,4 @@ import sms from "./sms.json";
 import smsOptions from "./smsOptions.json";
 import today from "./today.json";
 
-export const en = { "access": access, "aiConnector": aiConnector, "announcements": announcements, "branchHours": branchHours, "complaints": complaints, "core": core, "customers": customers, "delayAlerts": delayAlerts, "driverPay": driverPay, "earnings": earnings, "field": field, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "locate": locate, "messaging": messaging, "money": money, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "sms": sms, "smsOptions": smsOptions, "today": today } as const;
+export const en = { "access": access, "aiConnector": aiConnector, "announcements": announcements, "branchHours": branchHours, "complaints": complaints, "core": core, "customers": customers, "delayAlerts": delayAlerts, "driverPay": driverPay, "earnings": earnings, "field": field, "incentiveCalculator": incentiveCalculator, "insights": insights, "jobs": jobs, "leads": leads, "locate": locate, "messaging": messaging, "money": money, "offline": offline, "paymentModes": paymentModes, "platform": platform, "settings": settings, "shell": shell, "sms": sms, "smsOptions": smsOptions, "today": today } as const;
