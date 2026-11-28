@@ -44,6 +44,7 @@ export function FieldJobView({
   prepareProof,
   abandonProof,
   uploads,
+  checklist,
   collect,
 }: {
   job: FieldJobData;
@@ -56,6 +57,7 @@ export function FieldJobView({
   abandonProof: (attachmentId: string) => Promise<unknown>;
   /** The order photo or file the workspace asks for (P1-M8, DL-400). */
   uploads?: ReactNode;
+  checklist?: ReactNode;
   /**
    * Pay on delivery (DL-856): Complete opens "Collect payment and complete", where the person
    * enters the bill if it is missing and takes the money in one or more modes, in one save.
@@ -401,6 +403,7 @@ export function FieldJobView({
         ) : null}
 
         {uploads}
+        {checklist}
 
         {collect && collecting ? (
           <CollectDialog
