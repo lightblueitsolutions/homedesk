@@ -51,6 +51,13 @@ import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import { JobOffersCard } from "@/modules/delivery-offers/ui/JobOffersCard";
 import { loadJobOffers } from "@/modules/delivery-offers/server/data";
 import { decideCompensation, setUrgent } from "@/modules/delivery-offers/server/actions";
+import { loadJobChecklist } from "@/modules/field-extras/server/data";
+import {
+  abandonChecklistPhoto,
+  prepareChecklistPhoto,
+  removeChecklistPhoto,
+} from "@/modules/field-extras/server/actions";
+import { PhotoChecklistPanel } from "@/modules/field-extras/ui/PhotoChecklistPanel";
 import { loadPointsForJob } from "@/modules/loyalty/server/data";
 import {
   advanceToPoints,
@@ -95,6 +102,7 @@ export default async function JobSheetPage({
     driverPay,
     timing,
     offers,
+    checklist,
     points,
     complaintPanel,
     place,
@@ -110,6 +118,7 @@ export default async function JobSheetPage({
     db.rpc("driver_pay_job", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
     loadJobOffers(db, id),
+    loadJobChecklist(db, me.tenantId, id),
     loadPointsForJob(db, id),
     loadJobPanel(db, id),
     loadJobLocation(db, id),
@@ -157,6 +166,17 @@ export default async function JobSheetPage({
               }}
             />
           </>
+        }
+        checklist={
+          <PhotoChecklistPanel
+            jobId={id}
+            data={checklist}
+            actions={{
+              prepare: prepareChecklistPhoto,
+              abandon: abandonChecklistPhoto,
+              remove: removeChecklistPhoto,
+            }}
+          />
         }
         money={
           <>

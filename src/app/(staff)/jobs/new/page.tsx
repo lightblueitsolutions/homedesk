@@ -4,6 +4,7 @@ import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { customersViewer } from "@/modules/customers/server/viewer";
 import { loadContext } from "@/modules/jobs/server/data";
+import { checkEntryArea, logOutsideArea } from "@/modules/field-extras/server/actions";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
 import { freeDeliveryFor, setUrgent } from "@/modules/delivery-offers/server/actions";
 import { loadCalendars } from "@/modules/branch-hours/server/data";
@@ -65,6 +66,9 @@ export default async function NewEntryPage({
       setUrgent={setUrgent}
       freeDeliveryFor={freeDeliveryFor}
       calendars={calendars}
+      checkArea={checkEntryArea}
+      logOutsideArea={logOutsideArea}
+
       locate={{ on: locateOn, countryCode: ctx.settings.countryCode }}
     />
   );

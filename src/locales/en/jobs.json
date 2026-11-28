@@ -311,6 +311,8 @@
     "balance_due": "Collect the balance due before completing.",
     "driver_cash_limit": "This external driver holds more cash than the company limit. A branch manager can allow it with a reason.",
     "upload_needed": "Add the order photo or file first.",
+    "checklist_needed": "Take the photos on the checklist first.",
+    "checklist_last_needed": "This order needs this photo. Take the new one first, then remove this one.",
     "upload_off": "This workspace does not ask for files on this order.",
     "upload_limit": "This order already has the most files allowed.",
     "upload_last_needed": "This order needs this file. Add the new one first, then remove this one.",

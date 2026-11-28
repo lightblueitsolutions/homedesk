@@ -136,7 +136,14 @@ export interface TrackingData {
     is_stale?: boolean;
   } | null;
   others?: number;
-  driver?: { name: string; phone: string | null; vehicle_number: string | null } | null;
+  driver?: {
+    name: string;
+    phone: string | null;
+    vehicle_number: string | null;
+    /** Technician card (Phase 3 section 12): the person's role and whether a picture exists. */
+    role?: string | null;
+    has_photo?: boolean;
+  } | null;
 }
 
 export type FieldResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
@@ -170,6 +177,7 @@ export const FIELD_ERROR_KEYS = [
   "team_not_allowed",
   "transport_required",
   "upload_needed",
+  "checklist_needed",
   "value_invalid",
   "vehicle_clash",
   "verification_required",

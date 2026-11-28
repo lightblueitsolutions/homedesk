@@ -64,6 +64,7 @@ export const ERROR_KEYS = [
   "mobile_pending",
   "proof_needed",
   "upload_needed",
+  "checklist_needed",
   "verification_required",
   "verification_not_approved",
   "cancel_pending",

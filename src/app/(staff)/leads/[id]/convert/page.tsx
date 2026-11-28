@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { checkEntryArea, logOutsideArea } from "@/modules/field-extras/server/actions";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
 import { freeDeliveryFor, setUrgent } from "@/modules/delivery-offers/server/actions";
 import { isOpen, isUuid } from "@/modules/leads/model";
@@ -55,6 +56,8 @@ export default async function ConvertLeadPage({ params }: { params: Promise<{ id
         listPeople={listPeople}
         setUrgent={setUrgent}
         freeDeliveryFor={freeDeliveryFor}
+        checkArea={checkEntryArea}
+        logOutsideArea={logOutsideArea}
       />
     </>
   );

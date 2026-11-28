@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { t } from "@/core/i18n";
 import type { TrackingData } from "../model";
 import { LiveMap } from "./LiveMap";
+import { TechnicianCard } from "@/modules/field-extras/ui/TechnicianCard";
 import "./field.css";
 
 const REFRESH_MS = 20_000;
@@ -106,12 +107,13 @@ export function TrackingView({ code, initial }: { code: string; initial: Trackin
         {live && data.driver ? (
           <section className="field-section">
             <h2 className="field-section__title">{t("field.tracking.driver")}</h2>
-            <p className="field-big">{data.driver.name}</p>
-            {data.driver.vehicle_number ? (
-              <p className="field-hint">
-                {t("field.tracking.vehicle", { number: data.driver.vehicle_number })}
-              </p>
-            ) : null}
+            <TechnicianCard
+              code={code}
+              name={data.driver.name}
+              role={data.driver.role}
+              vehicleNumber={data.driver.vehicle_number}
+              hasPhoto={data.driver.has_photo}
+            />
             {data.driver.phone ? (
               <div className="field-buttons">
                 <a className="field-button" href={`tel:${data.driver.phone}`}>
