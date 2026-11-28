@@ -66,7 +66,8 @@ export function CollectDialog({
   withNote?: boolean;
 }) {
   const money = (n: number | string) => formatMoney(n, currency);
-  const modes = panel.modes;
+  // Points are used only through "Use points", with the customer's code (Phase 3, DL-931).
+  const modes = panel.modes.filter((m) => m.base_key !== "loyalty_points");
   const firstMode = modes.find((m) => m.is_cash_like)?.id ?? modes[0]?.id ?? "";
   const balance = Number(payment.balance_due);
   const [invoiceNumber, setInvoiceNumber] = useState("");
