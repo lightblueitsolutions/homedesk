@@ -331,7 +331,8 @@ declare
   v_until  timestamptz := now() + interval '7 days';
 begin
   select * into v_caller from app.jobs_caller();
-  if not app.can_read_loyalty() then
+  -- An AI assistant's session never makes a share link (defence in depth, as for vouchers DL-1721).
+  if not app.can_read_loyalty() or app.session_is_ai_connector() then
     perform app.jobs_fail('not_allowed', 'You cannot share a customer''s wallet.', '42501');
   end if;
   select * into v_cust from public.customers c

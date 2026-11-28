@@ -3015,3 +3015,10 @@ Question: Making coupon codes writes no row log. How is it traced?
 Decision: One activity log line per batch: "loyalty.voucher.coupons_made" on the voucher, with the number made, by whom and from which visitor address.
 Decided by: Builder (independent review S3 of PR 82)
 Tier: C (TC-P3M2-07) · Affects: audit · Supersedes: none
+
+## DL-1730 · 28 Nov 2026
+
+Question: A bill was paid from a prepaid package, the package then ended, and afterwards the job is cancelled (or the invoice is cut, the delivery fee lowered, or the prepaid line corrected down). Where does that money go?
+Decision: Not back to the ended package: it could not be spent there and the nightly run would expire it, so the customer would lose money they had already spent on a service that never happened. The bill stays over-paid and the desk refunds that part as money, as for any other payment. A manual minus correction of the part spent from an ended package is refused with "Refund the money instead". While the package is still live, the money goes back to it as before. Assumption pending Ibrahim's confirmation; the alternative is to put it on another live package of the same customer and refund as money only when there is none.
+Decided by: Builder (independent review B1 of PR 84), for Ibrahim to confirm
+Tier: C (TC-P3M2-13) · Affects: money · Supersedes: none

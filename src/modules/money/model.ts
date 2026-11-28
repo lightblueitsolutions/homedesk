@@ -15,6 +15,7 @@ export const ERROR_KEYS = [
   "collector_invalid",
   "correct_original",
   "correction_too_large",
+  "prepaid_package_ended",
   "date_invalid",
   "day_closed",
   "day_not_started",

@@ -433,6 +433,50 @@ select lives_ok('select app.run_membership_expiry()', 'running it again ...');
 select is((select count(*)::int from public.membership_entries where membership_id = (select id from mold)), 1,
   '... writes nothing twice');
 
+-- ======================================================================== given back after the end (DL-1730)
+-- Prepaid money given back after its package has ended is never put back on that package (it could
+-- not be spent and would expire): the bill stays over-paid and is refunded as money.
+create temp table mc3 as
+  with a as (insert into public.customers (tenant_id, mobile, name, source)
+             values (:tenant_a, '9811100073', 'Third Member', 'phone') returning id)
+  select id from a;
+select is(pg_temp.ms(:a_reception, 'sell', pg_temp.sale((select id from mc3), 'Wallet 1000', jsonb_build_array(pg_temp.line('cash', '900')))),
+  'ok', 'a third customer buys 1,000 prepaid');
+select pg_temp.new_job('LS-975020', (select id from mc3), '300');
+select pg_temp.new_job('LS-975021', (select id from mc3), '200');
+select pg_temp.new_job('LS-975022', (select id from mc3), '100');
+select pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975020', 'final', 'prepaid_balance', '300'));
+select pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975021', 'final', 'prepaid_balance', '200'));
+select pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975022', 'final', 'prepaid_balance', '100'));
+select is(pg_temp.prepaid((select id from mc3)), 400.00::numeric, '600 paid from the balance on three bills');
+-- Test setup: the package's dates moved into the past, as if it was sold 40 days ago and ended yesterday.
+set constraints all immediate;
+alter table public.customer_memberships disable trigger customer_memberships_frozen;
+alter table public.customer_memberships disable trigger customer_memberships_writer;
+update public.customer_memberships set starts_on = current_date - 40, ends_on = current_date - 1
+where customer_id = (select id from mc3);
+alter table public.customer_memberships enable trigger customer_memberships_frozen;
+alter table public.customer_memberships enable trigger customer_memberships_writer;
+select pg_temp.login_as(:a_owner);
+select public.cancel_job(pg_temp.job('LS-975020'), 'customer_cancelled', 'Customer cancelled');
+select is((select count(*)::int from public.wallet_entries where customer_id = (select id from mc3) and entry_kind = 'prepaid_return'),
+  0, 'a job cancelled after the end date puts nothing back on the ended package');
+select is(pg_temp.due('LS-975020'), -300.00::numeric, 'the bill stays over-paid by 300');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975020', 'refund', 'cash', '300', '{"reason": "Cancelled"}')),
+  'ok', 'so the customer gets the 300 back as money');
+select is(pg_temp.m(:a_manager, 'correct_invoice_row', jsonb_build_object(
+  'row_id', (select id from public.invoice_rows where job_id = pg_temp.job('LS-975021') and row_kind = 'invoice'),
+  'direction', 'minus', 'amount', '50', 'reason', 'Wrong price', 'request_key', pg_temp.k())), 'ok',
+  'an invoice cut after the end date');
+select is(pg_temp.due('LS-975021'), -50.00::numeric, 'leaves 50 over-paid, not on the ended package');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975021', 'refund', 'cash', '50', '{"reason": "Price cut"}')),
+  'ok', 'and it is refunded as money');
+select is(pg_temp.m(:a_manager, 'correct_payment', jsonb_build_object(
+  'payment_id', (select id from public.payments where job_id = pg_temp.job('LS-975022') and kind = 'final'),
+  'direction', 'minus', 'amount', '100', 'reason', 'Wrong amount', 'request_key', pg_temp.k())), 'prepaid_package_ended',
+  'a minus correction of a line from an ended package is refused: refund the money instead');
+select is(pg_temp.prepaid((select id from mc3)), 400.00::numeric, 'the ended package''s balance is unchanged throughout');
+
 -- ======================================================================== the shared wallet (DL-995)
 create temp table share as select pg_temp.ms_do(:a_reception, 'share_wallet',
   jsonb_build_object('customer_id', (select c1 from mc), 'request_key', pg_temp.k())) as s;

@@ -236,6 +236,7 @@
     "collector_invalid": "Choose someone on the job, yourself at the desk, or the job's external driver.",
     "correct_original": "Correct the original payment line, not a correction.",
     "correction_too_large": "The correction is more than the amount it corrects.",
+    "prepaid_package_ended": "The package this was paid from has ended. Refund the money instead.",
     "date_invalid": "Choose a valid day.",
     "day_closed": "That day is already closed.",
     "day_not_started": "That day has not started yet.",

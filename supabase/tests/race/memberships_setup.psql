@@ -1,0 +1,22 @@
+-- Setup for the prepaid balance two-connection race check (scripts/db-race-test.mjs, review S1 of
+-- PR 84). Included at the end of earnings_setup.psql, after the Pay Later setup (which made
+-- pg_temp.race_door and pg_temp.race_pl_job). It COMMITS: run it only on a throwaway database.
+
+-- A prepaid package (1,000 to spend for 900), sold to one customer.
+insert into public.customers (id, tenant_id, mobile, name, source)
+values ('d1d00000-0000-4000-8000-000000000097', :tenant_a, '9811100097', 'Prepaid Race Customer', 'phone');
+select pg_temp.race_door('memberships_action', :a_owner, 'save_package',
+  jsonb_build_object('name', 'Race wallet', 'kind', 'prepaid_balance', 'prepaid_amount', '1000', 'price', '900',
+                     'valid_days', '365', 'is_active', true));
+select pg_temp.race_door('memberships_action', :a_reception, 'sell',
+  jsonb_build_object('customer_id', 'd1d00000-0000-4000-8000-000000000097',
+                     'package_id', (select id from public.membership_packages where tenant_id = :tenant_a and name = 'Race wallet'),
+                     'branch_id', :a_branch_parent,
+                     'lines', jsonb_build_array(jsonb_build_object(
+                       'payment_mode_id', (select id from public.payment_modes where tenant_id = :tenant_a and base_key = 'cash'),
+                       'amount', '900')),
+                     'request_key', gen_random_uuid()));
+
+-- Two open jobs with 800 bills each.
+select pg_temp.race_pl_job('PP-970001', 'd1d00000-0000-4000-8000-000000000097', '800');
+select pg_temp.race_pl_job('PP-970002', 'd1d00000-0000-4000-8000-000000000097', '800');

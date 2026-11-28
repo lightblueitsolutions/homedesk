@@ -529,6 +529,8 @@ begin
     from public.wallet_entries s
     join public.customer_memberships cm on cm.tenant_id = s.tenant_id and cm.id = s.customer_membership_id
     where s.tenant_id = new.tenant_id and s.payment_id = new.corrects_payment_id and s.entry_kind = 'prepaid_spend'
+      -- Never back into a package that has ended: it could not be spent and would expire (DL-1730).
+      and app.membership_is_live(cm)
     order by cm.ends_on desc, cm.id desc
   loop
     exit when v_need <= 0;
@@ -541,6 +543,13 @@ begin
     v_need := v_need - v_take;
   end loop;
   if v_need > 0 then
+    if exists (select 1 from public.wallet_entries e
+               join public.customer_memberships cm on cm.tenant_id = e.tenant_id and cm.id = e.customer_membership_id
+               where e.tenant_id = new.tenant_id and e.payment_id = new.corrects_payment_id and e.entry_kind = 'prepaid_spend'
+                 and not app.membership_is_live(cm)) then
+      raise exception 'The package this was paid from has ended. Refund the money instead.'
+        using errcode = '23514', hint = 'prepaid_package_ended';
+    end if;
     raise exception 'This gives back more than the prepaid line took.' using errcode = '23514', hint = 'correction_too_large';
   end if;
   return null;
@@ -580,6 +589,24 @@ as $$
                                     and c.kind = 'correction_minus'), 0)
 $$;
 
+-- What of a prepaid line can still go back to a package: its spends from packages that are still
+-- live, less what was already given back to them. The part spent from a package that has since
+-- ended is refunded as money like any other payment (DL-1730).
+create or replace function app.prepaid_line_live_left(p_pay public.payments) returns numeric
+language sql stable security definer
+set search_path = ''
+as $$
+  select greatest(coalesce(sum(s.amount - coalesce((select sum(r.amount) from public.wallet_entries r
+                                                    join public.payments c on c.tenant_id = r.tenant_id and c.id = r.payment_id
+                                                    where r.tenant_id = s.tenant_id and r.entry_kind = 'prepaid_return'
+                                                      and r.customer_membership_id = s.customer_membership_id
+                                                      and c.corrects_payment_id = p_pay.id), 0)), 0), 0)
+  from public.wallet_entries s
+  join public.customer_memberships cm on cm.tenant_id = s.tenant_id and cm.id = s.customer_membership_id
+  where s.tenant_id = p_pay.tenant_id and s.payment_id = p_pay.id and s.entry_kind = 'prepaid_spend'
+    and app.membership_is_live(cm)
+$$;
+
 -- Prepaid money paid on a bill above what its live jobs now come to goes back to the packages,
 -- newest line first, before any money is refunded: when a job is cancelled, and when an invoice
 -- correction or a lower delivery fee leaves the bill over-paid (as for points, DL-1031). A prepaid
@@ -611,7 +638,7 @@ begin
     order by p.created_at desc, p.id desc
   loop
     exit when v_over <= 0;
-    v_take := least(app.prepaid_line_left(v_pay), v_over);
+    v_take := least(app.prepaid_line_left(v_pay), app.prepaid_line_live_left(v_pay), v_over);
     continue when v_take <= 0;
     perform app.money_lock_branch(v_pay.branch_id);
     insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
@@ -696,7 +723,8 @@ begin
   if new.kind <> 'refund' or new.bill_id is null then
     return new;
   end if;
-  select coalesce(sum(app.prepaid_line_left(p)), 0) into v_pre
+  -- Only what can still go back to a live package; an ended package's part refunds as money (DL-1730).
+  select coalesce(sum(least(app.prepaid_line_left(p), app.prepaid_line_live_left(p))), 0) into v_pre
   from public.payments p
   join public.payment_modes m on m.tenant_id = p.tenant_id and m.id = p.payment_mode_id
   where p.tenant_id = new.tenant_id and p.bill_id = new.bill_id and p.kind = 'final' and m.base_key = 'prepaid_balance';
@@ -947,7 +975,7 @@ revoke execute on function
   app.tg_payment_modes_prepaid_guard(), app.tg_payments_membership_sale(), app.tg_customer_memberships_paid(),
   app.tg_customer_memberships_writer(), app.prepaid_left(uuid, uuid), app.membership_is_live(public.customer_memberships),
   app.prepaid_entry_apply(public.wallet_entries, public.wallets), app.prepaid_lock(uuid, uuid), app.tg_payments_prepaid(),
-  app.prepaid_line_left(public.payments), app.prepaid_on_cancel(public.jobs), app.tg_jobs_prepaid_cancel(),
+  app.prepaid_line_left(public.payments), app.prepaid_line_live_left(public.payments), app.prepaid_on_cancel(public.jobs), app.tg_jobs_prepaid_cancel(),
   app.prepaid_give_back_over(public.jobs, text, text), app.tg_invoice_rows_prepaid(), app.tg_delivery_fees_prepaid(),
   app.tg_payments_prepaid_refund(),
   app.membership_visits_left(uuid, uuid), app.membership_visit_on_job(uuid, uuid), app.tg_membership_entries_rules(),

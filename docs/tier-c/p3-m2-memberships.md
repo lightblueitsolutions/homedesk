@@ -49,12 +49,18 @@ What could go wrong
 How we guard against it
 - The customer's wallets are locked in a fixed order (as Pay Later
   does) and the balance of each package is checked on every entry.
-  Tested in one session; no two-at-once check yet for this step.
+  Tested, including two desks paying 800 each from a 1,000 balance
+  at the same moment: the second waits and is refused, 200 stays.
 - The part above the bill goes back to the packages first; a cash
   refund of it is refused. Tested.
+- Money given back after a package has ended never goes back to
+  that package (it could not be spent and would expire): the bill
+  stays over-paid and is refunded as money (DL-1730). Tested for a
+  cancel, an invoice cut and a minus correction.
 
 Can it be undone?
-Yes: a minus correction gives the balance back.
+Yes, while the package is live: a minus correction gives the
+balance back. After it ends, the part is refunded as money.
 
 Recommendation
 Approve.
