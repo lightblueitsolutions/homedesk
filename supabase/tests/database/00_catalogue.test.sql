@@ -34,6 +34,8 @@ insert into append_only values ('point_entries'), ('voucher_uses'), ('membership
   ('announcement_reads'), ('document_views'), ('sms_credit_entries');
 -- Phase 4 (P4 step 1): subscription payments, state history and prices.
 insert into append_only values ('subscription_payments'), ('tenant_status_history'), ('sms_price');
+-- Offline mode (P3 step 15): one receipt per change a phone sent, kept for good.
+insert into append_only values ('offline_changes');
 
 create temp table app_tables as
   select c.oid, c.relname::text as table_name, c.relrowsecurity as rls
