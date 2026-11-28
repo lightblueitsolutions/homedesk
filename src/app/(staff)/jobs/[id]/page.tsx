@@ -48,6 +48,21 @@ import {
 import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
+import { loadJobChecklist } from "@/modules/field-extras/server/data";
+import {
+  abandonChecklistPhoto,
+  prepareChecklistPhoto,
+  removeChecklistPhoto,
+} from "@/modules/field-extras/server/actions";
+import { PhotoChecklistPanel } from "@/modules/field-extras/ui/PhotoChecklistPanel";
+import { loadPointsForJob } from "@/modules/loyalty/server/data";
+import {
+  advanceToPoints,
+  givePointsBack,
+  redeemPoints,
+  sendPointsCode,
+} from "@/modules/loyalty/server/actions";
+import { PointsJobCard } from "@/modules/loyalty/ui/PointsJobCard";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import { loadSmsOptions } from "@/modules/sms-options/server/data";
 import {
@@ -89,6 +104,8 @@ export default async function JobSheetPage({
     categories,
     driverPay,
     timing,
+    checklist,
+    points,
     complaintPanel,
     place,
     smsOptions,
@@ -103,6 +120,8 @@ export default async function JobSheetPage({
     listCancelCategories(),
     db.rpc("driver_pay_job", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobChecklist(db, me.tenantId, id),
+    loadPointsForJob(db, id),
     loadJobPanel(db, id),
     loadJobLocation(db, id),
     // What can go by SMS now (Phase 3 section 14): switches, credits, gateway, registered texts.
@@ -157,6 +176,17 @@ export default async function JobSheetPage({
             />
           </>
         }
+        checklist={
+          <PhotoChecklistPanel
+            jobId={id}
+            data={checklist}
+            actions={{
+              prepare: prepareChecklistPhoto,
+              abandon: abandonChecklistPhoto,
+              remove: removeChecklistPhoto,
+            }}
+          />
+        }
         money={
           <>
             {bill ? (
@@ -176,6 +206,25 @@ export default async function JobSheetPage({
                   recordPayment,
                   correctPayment,
                   overrideDriverLimit,
+                }}
+              />
+            ) : null}
+            {bill && points ? (
+              <PointsJobCard
+                // A fresh key after each save resets the form to what the database now holds.
+                key={JSON.stringify([bill.totals.balance_due, points])}
+                jobId={id}
+                data={points}
+                due={Number(bill.totals.balance_due)}
+                open={bill.job_status === "open"}
+                actions={{
+                  sendCode: sendPointsCode,
+                  redeem: redeemPoints,
+                  giveBack: can(me, "money.make_correction") ? givePointsBack : null,
+                  advance:
+                    can(me, "money.record_payment") && bill.job_status === "cancelled"
+                      ? advanceToPoints
+                      : null,
                 }}
               />
             ) : null}

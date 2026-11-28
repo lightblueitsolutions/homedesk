@@ -12,6 +12,20 @@ Added
 - From the independent review: a mobile is changed without the code only when the SMS gateway is not set up (a failed check never skips it), and every change without a code is logged with why (DL-1560, DL-1561).
 - Waiting for Tier C approval: TC-P3M14-01 to TC-P3M14-04.
 
+## P3-M2 Loyalty points (Phase 3 step 3)
+
+Added
+
+- Settings, Loyalty points: switch, earn percentage, workspaces that do not earn, earning on Pay Later, expiry months or never, minimum points to use. The Loyalty Points payment mode now follows this switch (DL-927).
+- Points are earned when a job is Completed, as a batch with its own expiry (DL-928, DL-936).
+- Job sheet, Loyalty points: use points as part of the final payment with a code sent to the customer's own number; nearest expiry is spent first. When no SMS can be sent, the Owner or a branch manager uses them without a code (DL-931, DL-938, DL-939).
+- Give points back from a points payment line, and a cancelled job gives back every point it was paid with (DL-929, DL-930, DL-932).
+- A cancelled job's advance can be given back as points that never expire, instead of cash (DL-940).
+- A Pay Later write-off takes back the points that the written-off sales earned (DL-933). Nightly expiry (DL-934). Corrections by hand with a reason (DL-935).
+- After the independent review: a doubled "Use points" takes points once, even when both arrive at the same moment (DL-1030); points paid on a bill go back as points, never as cash, when an invoice correction or a lower delivery fee leaves the bill over-paid (DL-1031); a points debt counts until it is repaid (DL-1032); a write-off reverses at the rate points were earned (DL-1033); advance points only on cancelled jobs (DL-1034). Second round: earned points go down in proportion when the invoice is cut after Completed (DL-1035), and a write-off on a bill paid partly in cash takes back only the Pay Later part's points (DL-1033).
+- Customer 360, Points: balance (red below zero), batches, what expires in the next 7 days with a WhatsApp reminder, and the list of movements (DL-937).
+- Waiting for Tier C approval: TC-P3M2-01 to TC-P3M2-06.
+
 ## P3-M4 Complaints, redo visits and escalation (Phase 3 step 10)
 
 Added
@@ -86,6 +100,7 @@ Added
 - Settings, SMS credits (Owner): balance, the 20% warning, "finished" at zero, the credit list and the newest messages with numbers and codes hidden (DL-925).
 - SMS sending through the gateway once it is set up (docs/sms-setup.md); one-time codes with limits for later steps (DL-920, DL-921, DL-923, DL-974). A wrong code try is saved for good even when the action then fails, and a code works only for the customer or job it was sent for (DL-973).
 - Messages whose gateway answer never arrives get their credits back after 15 minutes (DL-975). Screens offer SMS only once the gateway is set up, and a code never reaches a browser (DL-976).
+- Pin code areas per branch (a warning and a reason, never a block), route batch suggestions, a photo checklist per workspace that must be done before an order moves on, and the technician card (a staff picture on the tracking page when driver details are shown) (DL-956 to DL-965).
 - Waiting for Tier C approval: TC-P3M1-01 to TC-P3M1-06.
 
 ## Incentive calculator (Ibrahim's request, 23 Nov 2026)

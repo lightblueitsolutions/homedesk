@@ -97,6 +97,7 @@ export function JobSheetScreen({
   actions,
   money,
   uploads,
+  checklist,
   categories = [],
   collect,
   codeCancel,
@@ -111,6 +112,7 @@ export function JobSheetScreen({
   money?: ReactNode;
   /** The order photo or file the workspace asks for (P1-M8, DL-400). */
   uploads?: ReactNode;
+  checklist?: ReactNode;
   /** The company's cancel reasons. */
   categories?: CancelCategory[];
   /** The last step with money (DL-854); without it, Completed is a plain move. */
@@ -483,6 +485,7 @@ export function JobSheetScreen({
         ) : null}
 
         {uploads}
+        {checklist}
 
         <Panel title={t("jobs.sheet.filesTitle")}>
           {sheet.files.length ? (

@@ -582,8 +582,8 @@ begin
     returning id into v_pl_job;
     -- Run the step 5 Pay Later line check for the payments written so far (it passes), so the
     -- table has no check waiting and its triggers can be switched off for a moment.
-    set constraints public.payments_pay_later_entry immediate;
-    set constraints public.payments_pay_later_entry deferred;
+    set constraints public.payments_pay_later_entry, public.payments_points_entries immediate;
+    set constraints public.payments_pay_later_entry, public.payments_points_entries deferred;
     alter table public.payments disable trigger payments_mode_used;
     alter table public.payments disable trigger payments_activity;
     insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
@@ -597,8 +597,8 @@ begin
     values (v_t, v_branch, v_wallet, v_cust, 'charge', 100, v_pl_job, v_pay, current_date, gen_random_uuid(), v_owner);
     -- Since step 5 a Pay Later payment line is checked against its wallet entry when the change is
     -- saved; run that check now (it passes), so the triggers can be switched back on.
-    set constraints public.payments_pay_later_entry immediate;
-    set constraints public.payments_pay_later_entry deferred;
+    set constraints public.payments_pay_later_entry, public.payments_points_entries immediate;
+    set constraints public.payments_pay_later_entry, public.payments_points_entries deferred;
     alter table public.payments enable trigger payments_mode_used;
     alter table public.payments enable trigger payments_activity;
     update public.tenant_settings set is_pay_later_on = false where tenant_id = v_t;
@@ -768,8 +768,12 @@ begin
     values (v_t, v_ann, v_owner, v_owner);
 
     insert into public.branch_pincodes (tenant_id, branch_id, pin_code, created_by) values (v_t, v_branch, '682001', v_owner);
-    insert into public.photo_checklist_items (tenant_id, workspace_id, label, stage_id, created_by)
-    values (v_t, v_ws, 'After', v_stage, v_owner);
+    -- Switched off so the fixture does not stop other tests completing the fixture order (step 11 turns
+    -- it on in its own test file).
+    insert into public.photo_checklist_items (tenant_id, workspace_id, label, stage_id, is_active, created_by)
+    values (v_t, v_ws, 'After', v_stage, false, v_owner);
+    insert into public.staff_photos (tenant_id, staff_id, mime_type, image, created_by)
+    values (v_t, v_owner, 'image/jpeg', '\xffd8ff'::bytea || decode(repeat('00', 200), 'hex'), v_owner);
 
     insert into public.staff_documents (tenant_id, staff_id, document_type_id, storage_path, expires_on, created_by)
     values (v_t, v_owner, v_doc_type, v_t::text || '/staff/' || v_owner::text || '/fixture.pdf', current_date + 400, v_owner)

@@ -281,6 +281,8 @@ export const ERROR_KEYS = [
   "workspace_required",
   // Order uploads (P1-M8, DL-400).
   "upload_needed",
+  "checklist_needed",
+  "checklist_last_needed",
   "upload_off",
   "upload_limit",
   "upload_last_needed",

@@ -2113,6 +2113,153 @@ Decision: Digits only with the country code; a 10-digit Indian mobile gets 91 in
 Decided by: Builder
 Tier: B · Affects: SMS · Supersedes: none
 
+## DL-927 · 23 Nov 2026
+
+Question: Does the Loyalty Points payment mode stay locked?
+Decision: No. It is unlocked and follows the company's loyalty switch: on with loyalty, off without it. It cannot be switched on or off by hand on the payment modes page. Money is never taken in it by an ordinary payment: only Use points, Give points back and Give it back as points write it.
+Decided by: Builder (section 4.1)
+Tier: C · Affects: payment modes, points · Supersedes: none
+
+## DL-928 · 23 Nov 2026
+
+Question: How are points earned?
+Decision: At Completed, the job earns the company's percentage (default 1%) of its invoice amount, less any part paid in points, rounded to 2 decimals, as one batch per job that expires after the company's months (default 12) or never. No points when loyalty is off, the workspace is set not to earn, the mobile number is still pending, or the job is on Pay Later and earning on Pay Later is off.
+Decided by: Builder (section 4.2, assumption 03-2)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-929 · 23 Nov 2026
+
+Question: Can points be given back after loyalty or Pay Later is switched off?
+Decision: Yes. A switched-off mode still takes a minus correction (giving back) but nothing new.
+Decided by: Builder (extends DL-705)
+Tier: C · Affects: payment modes · Supersedes: none
+
+## DL-930 · 23 Nov 2026
+
+Question: How are points given back from a points payment?
+Decision: A minus correction on the points line and a new 'refund' batch for the same points, expiring with the latest batch they were taken from (never if any of them never expired). Needs Make money corrections; not more than is left of the line. If that date has already passed, the given-back points expire the next night (review N4 of PR 65).
+Decided by: Builder
+Tier: C · Affects: points, money · Supersedes: none
+
+## DL-931 · 23 Nov 2026
+
+Question: Who may use points, and what keeps points and payments matched?
+Decision: Use points: full scope in a branch they can see, or own scope on their own job; also Record payments on the job. Every points payment line must have point entries for exactly its amount, for the job's customer, checked when the change is saved, whatever code writes it.
+Decided by: Builder (section 16a)
+Tier: C · Affects: permissions, points, money · Supersedes: none
+
+## DL-932 · 23 Nov 2026
+
+Question: What happens to points when a job is cancelled?
+Decision: Points paid on the cancelled job above what its bill now owes are given back as a refund batch. Section 4.2 also says a job cancelled after Completed reverses its earned points, but HomeDesk never lets a Completed job be cancelled (Phase 1 rule), so that case cannot happen; a wrong Completed job is fixed with a points correction. Waiting for Ibrahim to confirm.
+Decided by: Builder; waiting for Ibrahim
+Tier: C · Affects: points, jobs · Supersedes: none
+
+## DL-933 · 23 Nov 2026
+
+Question: What does a Pay Later write-off do to points?
+Decision: It takes back the earning percentage of the written-off amount from that customer's batches earned on Pay Later jobs, newest first, never more than they earned. If they were already spent the balance goes below zero (shown in red).
+Decided by: Builder (section 4.2 Reversal)
+Tier: C · Affects: points, Pay Later · Supersedes: none
+
+## DL-934 · 23 Nov 2026
+
+Question: When do points expire?
+Decision: Every night at 01:10 India time, each batch past its expiry date gets an expiry entry for what is left of it. Batches that never expire are skipped.
+Decided by: Builder (section 4.2)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-935 · 23 Nov 2026
+
+Question: Can points be added or taken away by hand?
+Decision: Yes, with Manage loyalty settings and a reason: a plus correction is a new batch with the company's normal expiry, a minus correction spends from batches like a use.
+Decided by: Builder
+Tier: C · Affects: points · Supersedes: none
+
+## DL-936 · 23 Nov 2026
+
+Question: Whose points are they after two customer records are merged?
+Decision: The whole family of merged records shares one balance; nothing is moved or edited.
+Decided by: Builder (Phase 2 merge rule)
+Tier: C · Affects: points, customers · Supersedes: none
+
+## DL-937 · 23 Nov 2026
+
+Question: Who reads a customer's points?
+Decision: Staff who see every customer, use points with full scope, sell memberships, or manage loyalty settings or vouchers see the balance, batches and movements on Customer 360. The job sheet shows only what can be used on that job and a masked mobile.
+Decided by: Builder (section 16a)
+Tier: C · Affects: permissions, points · Supersedes: none
+
+## DL-938 · 23 Nov 2026
+
+Question: How is the customer's code used for points?
+Decision: Send code sends a 6-digit code to the customer's own number on record. The typed code is checked first in its own step (so a wrong try counts even if the payment then fails), then used once for that job and customer (DL-973). Without SMS (no credits, no registered text, or the gateway not set up) the Owner or a branch manager uses points without a code, recorded as such (assumption 03-4).
+Decided by: Builder
+Tier: C · Affects: points, SMS · Supersedes: none
+
+## DL-939 · 23 Nov 2026
+
+Question: How much can be used?
+Decision: At least the company's minimum, at most what the customer has and what the bill still owes, only as part of the final payment, spent nearest expiry first.
+Decided by: Builder (section 4.2, 4.3)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-940 · 23 Nov 2026
+
+Question: What are advance points?
+Decision: On a cancelled job with money paid above its bill (its advance), staff who record payments can give that money back as points instead of cash, with a reason. They never expire. The bill shows a refund in Loyalty Points.
+Decided by: Builder (assumption 03-3)
+Tier: C · Affects: points, money · Supersedes: none
+
+## DL-1030 · 23 Nov 2026
+
+Question: What stops a doubled "Use points" (a double tap or a network retry) from taking points twice (review B1 of PR 65)?
+Decision: Every points action takes the customer's points lock first and checks for a repeat after it, so a second copy of the same request waits for the first and is answered with its result. A request the money door answers as a repeat takes nothing. And when a change is saved, every point entry that names a payment line is checked again: a points line must move exactly its own amount, so no code path can take points twice for one line. Two-at-once checks 16 and 17 prove both.
+Decided by: Builder (independent review of PR 65)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-1031 · 23 Nov 2026
+
+Question: Can points paid on a bill come back as cash, or as never-expiring points (review B2 of PR 65)?
+Decision: No. When an invoice correction or a lower delivery fee leaves a bill paid above its total, the points paid on it go back to the customer first, newest line first, as when a job is cancelled. A refund of a bill still partly paid with points (in cash, any mode, or as advance points) is refused for anything more than what was paid above the bill in money. So the customer who paid 400 in cash and 300 in points on a bill later cut by 400 gets the 300 points back first, then 100 can be refunded in cash.
+Decided by: Builder (independent review of PR 65; section 4.2 makes points a payment mode, never a cash balance)
+Tier: C · Affects: points, money refunds · Supersedes: none
+
+## DL-1032 · 23 Nov 2026
+
+Question: Does a points debt expire (review B3 of PR 65)?
+Decision: No. A batch reversed after it was spent stays below zero, and counts against what the customer can spend for as long as it is below zero, whatever its own expiry date. What can be spent and the balance shown in red always agree when the balance is below zero.
+Decided by: Builder (section 4.2 Reversal)
+Tier: C · Affects: points · Supersedes: none
+
+## DL-1033 · 23 Nov 2026
+
+Question: How many points does a Pay Later write-off take back (review S2 and S6 of PR 65)?
+Decision: At the rate each batch was earned, not today's percentage, and on the sale the points were earned on, not the Pay Later charge alone: a batch that earned E points on a sale of S loses E × written-off money / S. A bill of 2,000 paid 1,000 in cash and 1,000 on Pay Later earns 20 points; writing off the 1,000 takes back 10, and the 10 earned on the cash half stay. Each earn batch keeps the sale it was earned on. The written-off money is matched to the customer's Pay Later bills newest first, each up to what of its charge is not already covered by earlier reversals. Supersedes the "times the company's earn percentage" part of DL-933.
+Decided by: Builder (independent review of PR 65, two rounds)
+Tier: C · Affects: points, Pay Later · Supersedes: DL-933 (rate only)
+
+## DL-1034 · 23 Nov 2026
+
+Question: When can an advance become points (review S1 of PR 65)?
+Decision: Only on a cancelled job, and only the part paid in money: points paid on the bill go back as points first (DL-1031), never as new never-expiring points. The other refund rules (who records payments, reason, not more than was paid above the bill) are unchanged.
+Decided by: Builder (TC-P3M2-04 as written; assumption 03-3)
+Tier: C · Affects: points, money · Supersedes: DL-940 (narrows it)
+
+## DL-1035 · 23 Nov 2026
+
+Question: Do earned points follow an invoice correction made after Completed (review S4 and B4 of PR 65)?
+Decision: A cut does, in proportion. When the invoice of a Completed job is cut, its earned points go down by the same share of the sale they were earned on (a sale of 100,000 that earned 1,000 points and is cut by 99,900 keeps 1 point). So refunding the cut never leaves the customer with points for money they got back. Points already spent leave the balance below zero (DL-1032). An increase earns nothing more; the Owner adds points by hand with a reason if wanted. Points paid on the bill (spent, not earned) follow any correction as before (DL-1031). For Ibrahim to confirm the "increase earns nothing" part.
+Decided by: Builder (independent re-review of PR 65 refused accepting this as a risk)
+Tier: C · Affects: points · Supersedes: the first wording of this entry (no change on a correction)
+
+## DL-1036 · 23 Nov 2026
+
+Question: Where can field staff use points, and how does the nightly expiry behave at scale (review S3 and S5 of PR 65)?
+Decision: Field staff with "Use points" on their own jobs use them from the job sheet of a job assigned to them, never another job; the field screens have no points button of their own in this step. The nightly expiry looks only at batches that still have points left, skips (and warns about) one failing batch instead of stopping every company, and counts the entries it writes.
+Decided by: Builder (spec 16a: field staff, own jobs)
+Tier: C · Affects: points, field screens · Supersedes: none
+
 ## DL-946 · 23 Nov 2026
 
 Question: Who may make, assign, move and note complaints, and who may read them?
@@ -2231,6 +2378,76 @@ Question: Does an announcement send an SMS, and where does it sit in the menu?
 Decision: No SMS: the document says banner and bell only, so no credits are used. The flash sale of step 4 can send an announcement to staff by calling the same door. One menu row, "Announcements", in Daily work, for everyone (everyone reads what is addressed to them; the form and the read lists show only for those who may send). Because it needs no permission, the short menu a field person gets from the shell is now Home, Field work and Announcements; the menu test expects that.
 Decided by: Builder
 Tier: B · Affects: left menu, SMS · Supersedes: none
+
+## DL-956 · 23 Nov 2026
+
+Question: What happens when an address is outside a branch's pin code list?
+Decision: The first-entry form warns and asks for a reason; the job can still be created and the reason is logged (jobs.service_area.outside). An empty list means no check. The lead and follow-up convert pages get the same check. The database writes the history entry when the order is made (reason "No reason given"), and the reason the person types is added right after, so an outside order is never missing from the history. The history entry says only that the order is outside the area and why; the pin code itself is never written to the activity log (Phase 1 rule), tested by removing the customer and searching the log.
+Decided by: Builder
+Tier: C · Affects: service area · Supersedes: none
+
+## DL-957 · 23 Nov 2026
+
+Question: Who keeps the pin code list, and how big can it be?
+Decision: The Owner or the branch manager, at most 300 codes, typed or read from a CSV. Removals are logged.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-958 · 23 Nov 2026
+
+Question: Which stages can need checklist photos?
+Decision: Any visible stage of the same workspace except new, verification, on_hold and cancelled. Moving forward into or past that stage needs the photos; moving back, to on hold or to cancelled does not. An item added after an order had already reached that stage never applies to that order (it could no longer be a real before photo), so adding an item does not block orders in progress.
+Decided by: Builder
+Tier: C · Affects: compliance data · Supersedes: none
+
+## DL-959 · 23 Nov 2026
+
+Question: Limits for the checklist?
+Decision: At most 12 active items per workspace, 3 photos per item, jpeg, png, webp or heic, 5 MB each (the same limits as job photos, not the workspace's order upload cap). Removing a photo needs a reason; removing the last needed photo of a finished job is refused.
+Decided by: Builder
+Tier: C · Affects: compliance data · Supersedes: none
+
+## DL-960 · 23 Nov 2026
+
+Question: How are route batches formed? (ASSUMED)
+Decision: Ready jobs join the first batch where every located job is within 3 km, with fewer than 8 jobs; jobs without coordinates match by pin code. It is only a suggestion; the dispatcher still assigns each job.
+Decided by: Builder · to confirm with Ibrahim
+Tier: B · Affects: dispatch · Supersedes: none
+
+## DL-961 · 23 Nov 2026
+
+Question: Where are checklist photos stored?
+Decision: In the attachments bucket under the job's folder with purpose checklist_photo, so the existing upload rules and limits apply and no storage function is redefined.
+Decided by: Builder
+Tier: C · Affects: storage · Supersedes: none
+
+## DL-962 · 23 Nov 2026
+
+Question: Where are staff pictures stored?
+Decision: In the staff_photos table (at most 100 KB, resized on the phone to a 320 px square JPEG). The image column is not readable by normal reads; it is served through link-checked routes. Only people who can see the staff record can read the picture. Removing a picture deletes it (logged); a new one overwrites the old.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-963 · 23 Nov 2026
+
+Question: When does the customer see the technician's picture?
+Decision: Only on the tracking page, and only when the company shows driver details. Otherwise no name and no picture.
+Decided by: Builder
+Tier: C · Affects: public page · Supersedes: none
+
+## DL-964 · 23 Nov 2026
+
+Question: Who can set a staff picture?
+Decision: The person themselves, the Owner, or a person with staff management who can see that staff record (shares a branch they can see) and whose role is not elevated.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-965 · 23 Nov 2026
+
+Question: Where do the new screens live?
+Decision: Settings has a Photo checklist page; the Work menu gets Route batches (needs the dispatch permission; dispatching a batch records the fixed reason "Same route batch" for the vehicle check from the second order on, and the screen says "One vehicle will carry these N orders" before Dispatch); the pin list sits on each branch page.
+Decided by: Builder
+Tier: B · Affects: menu · Supersedes: none
 
 ## DL-973 · 23 Nov 2026
 
