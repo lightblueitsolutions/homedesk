@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { postJson } from "./post";
+import { prepareSignOut } from "@/modules/offline/sync";
 
 const WARN_SECONDS = 60;
 const HEARTBEAT_EVERY_MS = 60_000;
@@ -42,6 +43,8 @@ export function IdleWatcher({
     async (reason: "idle" | "signed_out") => {
       if (ending.current) return;
       ending.current = true;
+      // Offline mode: send what waits, then remove saved jobs from this phone (DL-1579).
+      await prepareSignOut();
       await postJson("/api/auth/sign-out", { reason });
       window.location.replace(`${signInPath}?reason=${reason}`);
     },

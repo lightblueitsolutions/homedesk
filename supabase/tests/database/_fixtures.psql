@@ -784,6 +784,11 @@ begin
                                           winning_value, changed_offline_at, synced_at, created_by)
     values (v_t, v_branch, v_job.id, gen_random_uuid(), 'note', '{"note": "old"}', '{"note": "new"}', now() - interval '1 hour',
             now(), v_owner);
+    -- Offline mode (P3 step 15): one receipt of a change a phone sent.
+    insert into public.offline_changes (tenant_id, branch_id, job_id, client_change_id, change_kind, payload,
+                                        changed_offline_at, synced_at, outcome, created_by)
+    values (v_t, v_branch, v_job.id, gen_random_uuid(), 'note', '{"note": "new"}', now() - interval '1 hour', now(),
+            'applied', v_owner);
   end loop;
 end;
 $$;

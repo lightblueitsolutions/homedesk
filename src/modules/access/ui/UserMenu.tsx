@@ -4,6 +4,7 @@ import { LogOut, UserRound } from "lucide-react";
 import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { postJson } from "./post";
+import { prepareSignOut } from "@/modules/offline/sync";
 
 /** Top-bar account controls: My profile and Sign out. */
 export function UserMenu({
@@ -16,6 +17,8 @@ export function UserMenu({
   signInPath: string;
 }) {
   async function signOut() {
+    // Offline mode: send what waits, then remove saved jobs from this phone (DL-1579).
+    await prepareSignOut();
     await postJson("/api/auth/sign-out", { reason: "signed_out" });
     window.location.replace(`${signInPath}?reason=signed_out`);
   }
