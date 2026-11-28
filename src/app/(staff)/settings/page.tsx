@@ -36,6 +36,7 @@ const ORDER = [
   "settings-uploads",
   "messaging-lead-sound",
   "settings-delay-alerts",
+  "complaints-settings",
   "settings-transport",
   "settings-vehicles",
   "settings-drivers",
