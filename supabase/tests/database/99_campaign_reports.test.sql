@@ -74,6 +74,11 @@ select (select branch_id from public.jobs where job_number = 'LS-000001') as b0,
        (select id from public.payments where tenant_id = :tenant_a limit 1) as pay;
 
 -- ======================================================================== the rows
+-- One spare job (a copy of PD-900002) so every earn batch has its own job: main allows one earn per job.
+create temp table spare_job on commit drop as select * from public.jobs where job_number = 'PD-900002';
+update spare_job set id = gen_random_uuid(), job_number = 'PD-900003';
+insert into public.jobs select * from spare_job;
+
 -- Points, tenant A, branch b0 (the fixture already holds one 25-point batch earned today):
 --   batch B1 100 earned 5 days ago, expires in 20 days; 30 used and 10 expired from it
 --   batch B2  40 earned 3 days ago, expires in 45 days; 5 given back and 2 taken by a correction
@@ -81,7 +86,9 @@ select (select branch_id from public.jobs where job_number = 'LS-000001') as b0,
 --   batch B3  50 earned 60 days ago (outside the default 30 days), expires in 85 days
 insert into public.point_entries (id, tenant_id, branch_id, customer_id, entry_kind, points, expires_on, job_id, payment_id,
                                   batch_id, reason, business_date, request_key, created_by)
-select v.id, :tenant_a, fx.b0, :a_c1, v.kind, v.points, v.expires_on, case when v.kind in ('earn', 'reverse') then fx.j_ls end,
+select v.id, :tenant_a, fx.b0, :a_c1, v.kind, v.points, v.expires_on, case v.id when 'd1900000-0000-4000-8000-000000000001'::uuid then fx.j_pd
+                 when 'd1900000-0000-4000-8000-000000000002'::uuid then fx.j_pl2
+                 when 'd1900000-0000-4000-8000-000000000004'::uuid then (select id from spare_job) end,
        case when v.kind = 'redeem' then fx.pay end, v.batch_id,
        case when v.kind like 'correction%' then 'test' end, v.day, gen_random_uuid(), :a_owner
 from fx, (values
