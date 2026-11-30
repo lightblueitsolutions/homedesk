@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(95);
+select plan(98);
 
 create function pg_temp.sid() returns uuid language sql as $$
   select (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid $$;
@@ -194,6 +194,8 @@ select is(pg_temp.as_user(:a_owner, format($$ update public.customers set name =
           'company_read_only', 'a read-only company''s Owner cannot change anything');
 select is(pg_temp.as_door(:a_reception, format($$ update public.jobs set needs_text = needs_text where tenant_id = %L $$, :tenant_a)),
           'company_read_only', 'nor can its staff');
+select is(pg_temp.as_door(:a_reception, format($$ insert into public.jobs (tenant_id) values (%L) $$, :tenant_a)),
+          'company_read_only', 'a read-only company cannot create a job (Phase 4 acceptance)');
 select ok(pg_temp.count_as(:a_owner, $$ select count(*) from public.customers $$) > 0, 'but they still read everything');
 select is(pg_temp.session_of(:a_owner) ->> 'status', 'live',
           'and stay signed in');
@@ -210,6 +212,16 @@ select is((select s ->> 'status' || '/' || (s ->> 'ended_reason') from (select p
           'ended/company_paused', 'their screens sign them out with "company paused"');
 select is(public.rating_page('fixture-open-' || :tenant_a) ->> 'state', 'not_found', 'its public rating links stop');
 select isnt(public.rating_page('fixture-open-' || :tenant_b) ->> 'state', 'not_found', 'another company''s links still work');
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.tracking_links set revoked_at = null where token_hash in
+  (extensions.digest('fixture-link-LS-000001', 'sha256'), extensions.digest('fixture-link-TD-000001', 'sha256'));
+select is((select public.tracking_page('fixture-link-' || j.job_number) ->> 'state' from public.jobs j
+           where j.tenant_id = :tenant_a and j.job_number in ('LS-000001', 'TD-000001')), 'not_found',
+          'its public tracking links stop too (Phase 4 acceptance)');
+select isnt((select public.tracking_page('fixture-link-' || j.job_number) ->> 'state' from public.jobs j
+             where j.tenant_id = :tenant_b and j.job_number in ('LS-000001', 'TD-000001')), 'not_found',
+          'while another company''s tracking link still answers');
 select is(public.locate_page('p4PausedLinkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', '198.51.100.90') ->> 'state', 'not_found',
           'its customer location links answer "not found" too (review S2-2)');
 select isnt(public.locate_page('p4PausedLinkBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB', '198.51.100.90') ->> 'state', 'not_found',

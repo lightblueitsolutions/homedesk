@@ -3246,3 +3246,17 @@ Question: Making coupon codes writes no row log. How is it traced?
 Decision: One activity log line per batch: "loyalty.voucher.coupons_made" on the voucher, with the number made, by whom and from which visitor address.
 Decided by: Builder (independent review S3 of PR 82)
 Tier: C (TC-P3M2-07) · Affects: audit · Supersedes: none
+
+## DL-1545 · 30 Nov 2026
+
+Question: What does Phase 4 wait on that the builder cannot do?
+Decision: Logged as waiting for Ibrahim, nothing else is blocked: (1) GitHub Actions refuses to start CI jobs ("recent account payments have failed or your spending limit needs to be increased", seen 28 Nov 01:51 UTC and again 30 Nov 20:37 UTC), so PR 75 cannot show green checks until billing is fixed; all checks pass locally. (2) Tier C sign-off for TC-P4M1-01..08, TC-P4M2-01..09 and TC-P4M3-01..04; the sign-in and permission cards (Support role, paused companies, the Owner's download-only session) need his own decision card. (3) The outside security review (step 10, freelancer he hires); the brief is docs/acceptance/phase-4.md. (4) Vercel Pro before a real company is removed (the company download can stop at the Hobby 60-second limit). (5) The go-live gate (step 11): 30 days of the demo company and his sign-off.
+Decided by: Builder
+Tier: B · Affects: Phase 4 completion · Supersedes: none
+
+## DL-1546 · 30 Nov 2026
+
+Question: The earnings speed test failed in the Phase 4 regression run. Is it a Phase 4 fault?
+Decision: No. `89_earnings_speed` test 4 creates completed jobs spread over the past hours and expects them all in "this month" in the company's time zone; run at 02:25 IST on 1 Dec, part of them fell in November. Nothing in Phase 4 touches it. Not skipped or changed here; the test should anchor its jobs inside the current month. Logged for the earnings owner.
+Decided by: Builder
+Tier: A · Affects: tests · Supersedes: none
