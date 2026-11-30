@@ -3033,7 +3033,7 @@ Tier: C (TC-P3M5-01) · Affects: field, jobs, files · Supersedes: none
 ## DL-1701 · 28 Nov 2026
 
 Question: Which photos count as "job photos and proof photos"?
-Decision: Files on a job with purpose job photo or proof of delivery. Customer photos, verification photos (for example a prescription checked at the verification stage) and order uploads are NOT removed, because section 16 does not name them and removal cannot be undone. For Ibrahim to confirm whether verification photos and order uploads should also be removed after the limit (assumption 99 item 3 is still open).
+Decision: Files on a job with purpose job photo, photo checklist photo (step 11, DL-961; review S2 of step 16) or proof of delivery. Customer photos, verification photos (for example a prescription checked at the verification stage) and order uploads are NOT removed, because section 16 does not name them and removal cannot be undone. For Ibrahim to confirm whether verification photos and order uploads should also be removed after the limit (assumption 99 item 3 is still open). Also for Ibrahim: proof photos are removed by age even if a Pay Later amount or a complaint is still open on the job (review N5).
 Decided by: Builder (for Ibrahim to confirm)
 Tier: C (TC-P3M5-01) · Affects: jobs, files · Supersedes: none
 
@@ -3106,3 +3106,10 @@ Question: Does the clean-up ever touch money, points, the activity log or staff 
 Decision: Never. It writes only to attachments (erase), file removals (queue), location points (delete), the activity log (append) and retention settings (last run). Tested: payments, point entries, staff documents and customer photos are unchanged by a run.
 Decided by: Builder (Phase 3 section 16)
 Tier: C (TC-P3M5-05) · Affects: money, loyalty, staff documents · Supersedes: none
+
+## DL-1712 · 30 Nov 2026
+
+Question: The storage clean-up removed at most 200 files a day for all companies, oldest first. Retention can queue far more, and a customer's removal (DL-053) would wait behind it. What changes?
+Decision: The scheduled file removal runs batches of 200 one after another until the queue is empty, only failed files are left, or 40 seconds have passed. A customer's removal (queued by a person) is always taken before photos queued by the nightly clean-up. The summary line per company stays even when nothing was removed, so the Owner can see the run happened.
+Decided by: Builder (review S1, N3 of step 16)
+Tier: C (TC-P3M5-01) · Affects: files · Supersedes: none

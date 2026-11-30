@@ -96,6 +96,20 @@ select pg_temp.file((select a_done from j), 'job_photo', interval '13 months') a
        pg_temp.file((select a_done from j), 'order_upload', interval '13 months') as old_upload,
        pg_temp.file((select a_open from j), 'job_photo', interval '13 months') as open_job_photo,
        pg_temp.file((select b_done from j), 'job_photo', interval '13 months') as b_old_photo;
+-- A checklist photo (step 11) is a job photo too (review S2).
+insert into public.photo_checklist_items (tenant_id, workspace_id, label, stage_id)
+select j2.tenant_id, j2.workspace_id, 'Before', j2.stage_id from public.jobs j2 where j2.id = (select a_done from j);
+create temp table f5 as
+with a as (
+  insert into public.attachments (tenant_id, customer_id, job_id, purpose, checklist_item_id, storage_path, file_name,
+                                  mime_type, size_bytes, created_at)
+  select j2.tenant_id, j2.customer_id, j2.id, 'checklist_photo',
+         (select i.id from public.photo_checklist_items i where i.tenant_id = j2.tenant_id and i.label = 'Before'),
+         j2.tenant_id || '/customers/' || j2.customer_id || '/jobs/' || j2.id || '/' || gen_random_uuid() || '.jpg',
+         'photo.jpg', 'image/jpeg', 1000, now() - interval '13 months'
+  from public.jobs j2 where j2.id = (select a_done from j)
+  returning id)
+select id as checklist from a;
 -- An old photo already in the recycle bin is erased too.
 update public.attachments set deleted_at = now() - interval '1 month', delete_reason = 'Blurred'
 where id = (select new_photo from f);
@@ -124,6 +138,16 @@ select ok(pg_temp.erased((select old_photo from f)) and pg_temp.queued((select o
 select ok(pg_temp.erased((select old_proof from f)) and pg_temp.queued((select old_proof from f)),
           'an old proof photo of an ended job is erased and queued');
 select ok(pg_temp.erased((select binned from f2)), 'an old photo already in the recycle bin is erased too');
+select ok(pg_temp.erased((select checklist from f5)) and pg_temp.queued((select checklist from f5)),
+          'an old checklist photo of an ended job is erased and queued (review S2)');
+-- A customer's removal (DL-053) is taken from the queue before retention's photos (review S1).
+insert into public.file_removals (tenant_id, attachment_id, customer_id, storage_path, created_by)
+select a.tenant_id, a.id, a.customer_id, a.storage_path || '.anon', (select sp.id from public.staff_profiles sp
+                                                                     where sp.tenant_id = a.tenant_id limit 1)
+from public.attachments a where a.id = (select old_verify from f);
+select is((select r.storage_path from public.open_file_removals(null, 1) r), (select a.storage_path || '.anon'
+           from public.attachments a where a.id = (select old_verify from f)),
+          'a customer''s file removal comes first, before the older retention photos');
 select ok(not pg_temp.erased((select new_photo from f)), 'a photo younger than the limit is kept');
 select ok(not pg_temp.erased((select old_verify from f)), 'verification photos are never erased by the clean-up');
 select ok(not pg_temp.erased((select old_upload from f)), 'order uploads are never erased by the clean-up');
@@ -148,7 +172,7 @@ select ok((select count(*) from public.activity_log) > (select log from counts_b
 -- The summary.
 select is((select new_values ->> 'photos_erased' from public.activity_log
            where tenant_id = :tenant_a and action = 'platform.retention.run' order by created_at desc, id desc limit 1),
-          '3', 'company A''s summary counts its erased photos');
+          '4', 'company A''s summary counts its erased photos (job, proof, checklist, binned)');
 select is((select new_values ->> 'location_rows_deleted' from public.activity_log
            where tenant_id = :tenant_a and action = 'platform.retention.run' order by created_at desc, id desc limit 1),
           '1', 'and its deleted location rows');

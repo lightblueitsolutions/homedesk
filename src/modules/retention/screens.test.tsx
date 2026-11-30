@@ -73,7 +73,7 @@ describe("retention screen", () => {
     await waitFor(() => expect(preview).toHaveBeenCalledOnce());
     expect(save).not.toHaveBeenCalled();
     expect(await screen.findByText("Remove older photos?")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Save and remove tonight" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save and remove at the next clean-up" }));
     await waitFor(() =>
       expect(save).toHaveBeenCalledWith({ photoMonths: 6, locationHistoryDays: 30 }),
     );

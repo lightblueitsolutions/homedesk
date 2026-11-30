@@ -8,11 +8,13 @@ Phase list item: Phase 3, Tier C item 12; section 16
 Area: Destructive operation (files)
 
 What changes
-Every night, job photos and proof-of-delivery photos older than the
-company's limit (default 12 months) are erased, on Completed or
-Cancelled jobs only. The record keeps no name and the file is queued
+Every night, job photos, photo checklist photos and proof-of-delivery
+photos older than the company's limit (default 12 months) are erased,
+on Completed or Cancelled jobs only. The record keeps no name and the file is queued
 for removal from storage in the same change, then removed by the
-existing nightly file removal, which confirms it is really gone.
+existing nightly file removal, which confirms it is really gone. That
+removal runs batches until the queue is empty (up to 40 seconds a
+night), always taking a customer's removal first (DL-1712).
 
 What could go wrong
 - A photo the company still needs is removed.

@@ -6,6 +6,11 @@ import { processFileRemovals, type SupabaseLike } from "@/modules/customers/data
 // Scheduled job (vercel.json): retries every stored file still waiting to be deleted after a
 // customer's details were removed (DL-053). Only Vercel's scheduler, which sends CRON_SECRET, may
 // call it. Uses the server key because no one is signed in; it touches only queued files.
+// Vercel stops a function after maxDuration seconds; the loop stops well before that.
+export const maxDuration = 60;
+const TIME_BUDGET_MS = 40_000;
+const MAX_ROUNDS = 25;
+
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const sent = request.headers.get("authorization") ?? "";
@@ -16,8 +21,23 @@ export async function GET(request: Request) {
     !timingSafeEqual(Buffer.from(sent), Buffer.from(want))
   )
     return reply({ error: "forbidden" }, 403);
-  const waiting = await processFileRemovals(serverKeyClient() as unknown as SupabaseLike, null);
+  // One batch is 200 files. The nightly retention clean-up can queue many more, so batches run one
+  // after another until the queue is empty, only failures are left, or the time budget is used
+  // (review S1 of step 16). Customer removals (DL-053) are always taken first.
+  const client = serverKeyClient() as unknown as SupabaseLike;
+  const started = Date.now();
+  let rounds = 0;
+  let waiting: Awaited<ReturnType<typeof processFileRemovals>> = [];
+  do {
+    waiting = await processFileRemovals(client, null);
+    rounds += 1;
+  } while (
+    waiting.some((w) => w.status !== "failed") &&
+    rounds < MAX_ROUNDS &&
+    Date.now() - started < TIME_BUDGET_MS
+  );
   return reply({
+    rounds,
     waiting: waiting.length,
     failed: waiting.filter((w) => w.status === "failed").length,
   });

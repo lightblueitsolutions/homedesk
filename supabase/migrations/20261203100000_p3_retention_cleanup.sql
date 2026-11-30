@@ -11,11 +11,13 @@
 --      company can shorten this, never lengthen it past 30 days, because staff consented to 30 days
 --      of history (Phase 1 section 8.4; DL-1703).
 --   3. Writes one summary line per company to the activity log (counts only, never coordinates or
---      file paths) and stamps last_run_at (DL-1705).
+--      file paths) and stamps last_run_at (DL-1705). Each erased photo also leaves the attachments
+--      table's own row log entries (paths hidden), as every attachment change does.
 --
 -- Never touched by this run (section 16): invoice attachments, money records, points, the activity
 -- log, staff documents. Customer photos, verification photos and order uploads are kept too: the
--- section names job photos and proof photos only (DL-1701, for Ibrahim to confirm).
+-- section names job photos and proof photos only; checklist photos (step 11) are job photos too
+-- (DL-1701, for Ibrahim to confirm).
 --
 -- A failure in one company is recorded for that company and the run goes on with the next one, so
 -- one bad row never stops the clean-up of every other company (Playbook: scheduled jobs log every
@@ -71,11 +73,11 @@ begin
     select a.id from public.attachments a
     join public.jobs j on j.tenant_id = a.tenant_id and j.id = a.job_id
     where a.tenant_id = p_tenant_id
-      and a.purpose in ('job_photo', 'proof_of_delivery')
+      and a.purpose in ('job_photo', 'proof_of_delivery', 'checklist_photo')
       and a.erased_at is null
       and a.created_at < p_before
       and (j.completed_at is not null or j.cancelled_at is not null)
-    for update of a skip locked
+    for no key update of a skip locked
   ), erased as (
     update public.attachments f set file_name = null, erased_at = now()
     from old where f.tenant_id = p_tenant_id and f.id = old.id
@@ -157,7 +159,7 @@ end;
 $$;
 
 comment on function app.run_retention_cleanup(timestamptz) is
-  'Nightly: erases ended jobs'' old job and proof photos (queued for storage removal) and deletes old location rows, per company limits; one activity-log summary per company. Safe to repeat.';
+  'Nightly: erases ended jobs'' old job, checklist and proof photos (queued for storage removal) and deletes old location rows, per company limits; one activity-log summary per company. Safe to repeat.';
 
 -- The Phase 1 name stays for anything that still calls it: it now runs the whole clean-up and
 -- returns the number of location rows deleted.
@@ -220,7 +222,7 @@ as $$
   select jsonb_build_object(
     'photos', (select count(*) from public.attachments a
                join public.jobs j on j.tenant_id = a.tenant_id and j.id = a.job_id
-               where a.tenant_id = p_tenant_id and a.purpose in ('job_photo', 'proof_of_delivery')
+               where a.tenant_id = p_tenant_id and a.purpose in ('job_photo', 'proof_of_delivery', 'checklist_photo')
                  and a.erased_at is null and a.created_at < p_now - make_interval(months => p_photo_months)
                  and (j.completed_at is not null or j.cancelled_at is not null)),
     'location_rows', (select count(*) from public.location_points p
@@ -276,3 +278,36 @@ revoke execute on function app.retention_whole(jsonb, text, integer, integer, te
   app.retention_counts(uuid, smallint, smallint, timestamptz) from public, anon, authenticated;
 revoke execute on function public.retention_action(uuid, inet, text, jsonb) from public, anon, authenticated;
 grant execute on function public.retention_action(uuid, inet, text, jsonb) to service_role;
+
+-- ===========================================================================
+-- File removal queue order (review S1): a customer's removal (DL-053) comes before retention's
+-- photos, which are queued by the database itself (no person). Same function as Phase 1 otherwise.
+-- ===========================================================================
+
+create or replace function public.open_file_removals(p_customer_id uuid default null, p_limit integer default 100)
+returns table (id uuid, customer_id uuid, storage_path text, status text, attempts integer, last_error text,
+               last_attempt_at timestamptz)
+language plpgsql stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_tenant uuid := app.current_tenant_id();
+  -- The server's scheduled job (server key) or the database itself; never a signed-in user.
+  v_server boolean := not app.invoker_is_untrusted();
+begin
+  if not v_server and (v_tenant is null or not app.has_permission('customers.anonymise')) then
+    raise exception 'You cannot remove personal details.' using errcode = '42501';
+  end if;
+  return query
+    select r.id, r.customer_id, r.storage_path, r.status, r.attempts, r.last_error, r.last_attempt_at
+    from public.file_removals r
+    where r.status <> 'removed'
+      and (v_server or r.tenant_id = v_tenant)
+      and (p_customer_id is null or r.customer_id = p_customer_id
+           or r.customer_id in (select c.id from public.customers c
+                                where c.tenant_id = r.tenant_id and c.merged_into_customer_id = p_customer_id))
+    order by (r.created_by is null), r.created_at, r.id
+    limit least(greatest(coalesce(p_limit, 100), 1), 500);
+end;
+$$;

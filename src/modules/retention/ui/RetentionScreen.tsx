@@ -24,7 +24,7 @@ const fmt = (n: number) => n.toLocaleString("en-IN");
 
 /**
  * Retention clean-up (Phase 3 section 16): the Owner sets how long job and proof photos and staff
- * location history are kept. Shortening a limit first shows what tonight's run would remove and
+ * location history are kept. Shortening a limit first shows what the next nightly run would remove and
  * asks once, because removed photos cannot be brought back.
  */
 export function RetentionScreen({
