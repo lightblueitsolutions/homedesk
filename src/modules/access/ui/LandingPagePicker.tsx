@@ -36,6 +36,7 @@ export function LandingPagePicker({
       <Field label={t("shell.landing.label")} hint={t("shell.landing.hint")}>
         <Select
           value={value}
+          aria-label={t("shell.landing.label")}
           disabled={state === "busy"}
           options={[{ value: "", label: t("shell.landing.usual") }, ...options]}
           onChange={(e) => void change(e.target.value)}
