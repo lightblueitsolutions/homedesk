@@ -1,3 +1,5 @@
+import { companyPlan } from "@/core/auth/company-plan";
+import { withoutOffModules } from "@/core/nav/modules";
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { PageHeader } from "@/core/ui";
@@ -12,6 +14,7 @@ import {
   type SettingsHomeSection,
 } from "@/modules/settings/components/SettingsHome";
 import { setRailTone } from "../me/actions";
+import { loadSetup } from "@/modules/setup/server/data";
 
 export const metadata: Metadata = {
   title: `${t("settings.home.title")} · ${t("shell.product.name")}`,
@@ -69,8 +72,12 @@ export default async function SettingsHomePage() {
     const i = ORDER.indexOf(id);
     return i === -1 ? ORDER.length : i;
   };
+  const plan = await companyPlan();
   const items = settingsItems(
-    moduleRegistries.flatMap((r) => r.nav),
+    withoutOffModules(
+      moduleRegistries.flatMap((r) => r.nav),
+      plan?.modulesOff ?? [],
+    ),
     access,
   ).sort((a, b) => rank(a.id) - rank(b.id));
   const sections: SettingsHomeSection[] = settingsSections(items).map((s) => ({
@@ -95,6 +102,8 @@ export default async function SettingsHomePage() {
     .maybeSingle();
   const railTone =
     (profile as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
+  // The Owner reopens the setup wizard from here until it is finished (Phase 4 section 5).
+  const setupOpen = me.isOwner && !(await loadSetup(db, me.tenantId)).finished;
 
   return (
     <div className="app-stack">
@@ -104,6 +113,22 @@ export default async function SettingsHomePage() {
         sections={sections}
         preferences={
           <>
+            {setupOpen ? (
+              <SettingsLinkRow
+                href="/setup"
+                icon="settings"
+                label={t("setup.settingsLink")}
+                description={t("setup.banner")}
+              />
+            ) : null}
+            {me.isOwner ? (
+              <SettingsLinkRow
+                href="/export"
+                icon="package"
+                label={t("companyExport.settingsLink")}
+                description={t("companyExport.intro")}
+              />
+            ) : null}
             <RailToneSwitch initial={railTone} save={setRailTone} />
             <SettingsLinkRow
               href="/me"

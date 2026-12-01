@@ -1,0 +1,257 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { Button, Field, Input, Select, Toggle } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { errorKey, postJson } from "@/modules/access/ui/post";
+import { COUNTRIES, onboardProblems, type CountryCode, type OnboardForm } from "../model";
+import "./platform-console.css";
+
+interface PlanOption {
+  planKey: string;
+  name: string;
+  branchesIncluded: number | null;
+}
+
+interface Made {
+  link: string | null;
+  company: string;
+  ownerName: string;
+  ownerMobile: string;
+  ownerEmail: string;
+  phoneCode: string;
+  tenantId: string;
+}
+
+const newKey = () => crypto.randomUUID();
+
+/** The one-time link, shown once, with WhatsApp and email buttons (section 4.2). */
+function Result({ made }: { made: Made }) {
+  const [copied, setCopied] = useState(false);
+  if (!made.link) {
+    return (
+      <div className="pc-link-box" role="status">
+        <span>{t("platform.onboard.repeat")}</span>
+        <a className="platform-back" href={`/platform/tenants/${made.tenantId}`}>
+          {t("platform.onboard.openCompany")}
+        </a>
+      </div>
+    );
+  }
+  const text = t("platform.onboard.message", {
+    name: made.ownerName,
+    company: made.company,
+    link: made.link,
+  });
+  const wa = `https://wa.me/${made.phoneCode.replace(/\D/g, "")}${made.ownerMobile}?text=${encodeURIComponent(text)}`;
+  const mail = `mailto:${encodeURIComponent(made.ownerEmail)}?subject=${encodeURIComponent(
+    t("platform.onboard.mailSubject", { company: made.company }),
+  )}&body=${encodeURIComponent(text)}`;
+  return (
+    <div className="pc-link-box" role="status">
+      <span>{t("platform.onboard.done", { company: made.company })}</span>
+      <span>{made.link}</span>
+      <p className="pc-muted">{t("platform.onboard.linkHint")}</p>
+      <div className="pc-actions">
+        <a className="platform-back" href={wa} target="_blank" rel="noopener noreferrer">
+          {t("platform.onboard.sendWhatsApp")}
+        </a>
+        <a className="platform-back" href={mail}>
+          {t("platform.onboard.sendEmail")}
+        </a>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            void navigator.clipboard?.writeText(made.link ?? "").then(() => setCopied(true));
+          }}
+        >
+          {copied ? t("platform.users.copied") : t("platform.users.copy")}
+        </Button>
+        <a className="platform-back" href={`/platform/tenants/${made.tenantId}`}>
+          {t("platform.onboard.openCompany")}
+        </a>
+      </div>
+    </div>
+  );
+}
+
+export function OnboardScreen({ plans }: { plans: PlanOption[] }) {
+  const firstPlan = plans.find((p) => p.planKey === "core") ?? plans[0];
+  const [f, setF] = useState<OnboardForm>({
+    legalName: "",
+    displayName: "",
+    country: "IN",
+    currency: "INR",
+    timeZone: "Asia/Kolkata",
+    planKey: firstPlan?.planKey ?? "",
+    billingCycle: "monthly",
+    allowedBranches: String(firstPlan?.branchesIncluded ?? 1),
+    paidUntil: "",
+    ownerName: "",
+    ownerMobile: "",
+    ownerEmail: "",
+    appointments: false,
+  });
+  const [key, setKey] = useState(newKey);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [made, setMade] = useState<Made | null>(null);
+  const country = COUNTRIES.find((c) => c.code === f.country) ?? COUNTRIES[0];
+
+  function setCountry(code: CountryCode) {
+    const c = COUNTRIES.find((x) => x.code === code) ?? COUNTRIES[0];
+    setF({ ...f, country: c.code, currency: c.currency, timeZone: c.timeZone });
+  }
+  function setPlan(planKey: string) {
+    const p = plans.find((x) => x.planKey === planKey);
+    setF({ ...f, planKey, allowedBranches: String(p?.branchesIncluded ?? f.allowedBranches) });
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const problems = onboardProblems(f);
+    if (problems.length) return setError(t(`platform.onboard.errors.${problems[0]}`));
+    setBusy(true);
+    setError(null);
+    const res = await postJson("/api/platform/onboard", {
+      values: {
+        request_key: key,
+        legal_name: f.legalName.trim(),
+        display_name: f.displayName.trim() || f.legalName.trim(),
+        currency_code: f.currency,
+        time_zone: f.timeZone.trim(),
+        phone_country_code: country.phone,
+        plan_key: f.planKey,
+        billing_cycle: f.billingCycle,
+        allowed_branches: Number(f.allowedBranches),
+        paid_until: f.paidUntil,
+        owner_name: f.ownerName.trim(),
+        owner_mobile: f.ownerMobile.replace(/\D/g, ""),
+        owner_email: f.ownerEmail.trim(),
+        appointments: f.appointments,
+      },
+    });
+    setBusy(false);
+    if (!res.ok) return setError(t(`platform.onboard.errors.${errorKey(res.data)}`));
+    setMade({
+      link: typeof res.data.link === "string" ? res.data.link : null,
+      company: String(res.data.company ?? f.displayName ?? f.legalName),
+      ownerName: String(res.data.owner_name ?? f.ownerName),
+      ownerMobile: String(res.data.owner_mobile ?? ""),
+      ownerEmail: String(res.data.owner_email ?? f.ownerEmail),
+      phoneCode: String(res.data.phone_country_code ?? country.phone),
+      tenantId: String(res.data.tenant_id ?? ""),
+    });
+    setKey(newKey());
+  }
+
+  if (made) return <Result made={made} />;
+
+  const text = (
+    k: keyof OnboardForm,
+    label: string,
+    opts: { hint?: string; max?: number; type?: string; mode?: "numeric" | "tel" | "email" } = {},
+  ) => (
+    <Field label={label} hint={opts.hint} id={`ob-${k}`}>
+      <Input
+        id={`ob-${k}`}
+        type={opts.type ?? "text"}
+        inputMode={opts.mode}
+        value={String(f[k])}
+        maxLength={opts.max ?? 160}
+        onChange={(e) => setF({ ...f, [k]: e.target.value })}
+      />
+    </Field>
+  );
+
+  return (
+    <form
+      className="platform-form pc-card"
+      onSubmit={submit}
+      noValidate
+      aria-label={t("platform.onboard.title")}
+    >
+      <h2 className="platform-h2 platform-form__wide">{t("platform.onboard.company")}</h2>
+      {text("legalName", t("platform.onboard.legalName"))}
+      {text("displayName", t("platform.onboard.displayName"), {
+        hint: t("platform.onboard.displayNameHint"),
+      })}
+      <Field label={t("platform.onboard.country")} id="ob-country">
+        <Select
+          id="ob-country"
+          value={f.country}
+          onChange={(e) => setCountry(e.target.value as CountryCode)}
+          options={COUNTRIES.map((c) => ({
+            value: c.code,
+            label: t(`platform.onboard.countries.${c.code}`),
+          }))}
+        />
+      </Field>
+      {text("currency", t("platform.tenant.currency"), {
+        hint: t("platform.tenant.currencyHint"),
+        max: 3,
+      })}
+      {text("timeZone", t("platform.tenant.timeZone"), {
+        hint: t("platform.tenant.timeZoneHint"),
+        max: 64,
+      })}
+
+      <h2 className="platform-h2 platform-form__wide">{t("platform.onboard.subscription")}</h2>
+      <Field label={t("platform.tenants.plan")} id="ob-plan">
+        <Select
+          id="ob-plan"
+          value={f.planKey}
+          onChange={(e) => setPlan(e.target.value)}
+          options={plans.map((p) => ({ value: p.planKey, label: p.name }))}
+        />
+      </Field>
+      <Field label={t("platform.tenant.cycle")} id="ob-cycle">
+        <Select
+          id="ob-cycle"
+          value={f.billingCycle}
+          onChange={(e) => setF({ ...f, billingCycle: e.target.value as "monthly" | "yearly" })}
+          options={(["monthly", "yearly"] as const).map((c) => ({
+            value: c,
+            label: t(`platform.cycle.${c}`),
+          }))}
+        />
+      </Field>
+      {text("allowedBranches", t("platform.tenant.allowedBranches"), { max: 4, mode: "numeric" })}
+      {text("paidUntil", t("platform.tenants.paidUntil"), { type: "date", max: 10 })}
+      <div className="platform-form__wide">
+        <Toggle
+          label={t("platform.tenant.appointments")}
+          hint={t("platform.controls.appointmentsHint")}
+          checked={f.appointments}
+          onChange={(on) => setF({ ...f, appointments: on })}
+        />
+      </div>
+
+      <h2 className="platform-h2 platform-form__wide">{t("platform.onboard.owner")}</h2>
+      {text("ownerName", t("platform.onboard.ownerName"), { max: 120 })}
+      {text("ownerMobile", t("platform.onboard.ownerMobile"), {
+        hint: t("platform.onboard.ownerMobileHint", { code: country.phone }),
+        max: 20,
+        mode: "tel",
+      })}
+      {text("ownerEmail", t("platform.onboard.ownerEmail"), {
+        max: 254,
+        type: "email",
+        mode: "email",
+      })}
+
+      {error ? (
+        <p className="pc-error platform-form__wide" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="platform-form__actions platform-form__wide">
+        <Button type="submit" variant="primary" disabled={busy}>
+          {t("platform.onboard.submit")}
+        </Button>
+      </div>
+    </form>
+  );
+}

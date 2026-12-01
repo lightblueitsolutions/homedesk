@@ -3,7 +3,7 @@ import path from "node:path";
 import { request, type APIRequestContext } from "@playwright/test";
 
 /** Who a browser gate visits a page as. The saved sign-ins are made once by auth.setup.ts. */
-export type Who = "owner" | "staff" | "field" | "platform" | "nobody";
+export type Who = "owner" | "staff" | "field" | "platform" | "support" | "nobody";
 
 export const signedInAs: Record<
   Exclude<Who, "nobody">,
@@ -13,6 +13,7 @@ export const signedInAs: Record<
   staff: { username: "demo.manager", portal: "staff" },
   field: { username: "demo.field1", portal: "staff" },
   platform: { username: "test.admin", portal: "platform" },
+  support: { username: "test.support", portal: "platform" },
 };
 
 export const stateDir = path.join("test-results", ".auth");
@@ -71,6 +72,7 @@ export async function lastCodeFor(email: string): Promise<string> {
 }
 
 export const SUPER_ADMIN_EMAIL = "test.admin@example.invalid";
+export const SUPPORT_EMAIL = "test.support@example.invalid";
 
 /**
  * Signs in through HomeDesk's own route (and the email code for the super admin).
@@ -90,7 +92,7 @@ export async function signIn(
     throw new Error(`Sign-in as ${username} failed: ${res.status()} ${await res.text()}`);
   const { next } = (await res.json()) as { next: string };
   if (next.endsWith("/code")) {
-    const code = await lastCodeFor(SUPER_ADMIN_EMAIL);
+    const code = await lastCodeFor(username === "test.support" ? SUPPORT_EMAIL : SUPER_ADMIN_EMAIL);
     const v = await jar.post("/api/auth/code", { data: { code } });
     if (!v.ok()) throw new Error(`Code for ${username} refused: ${v.status()}`);
   }

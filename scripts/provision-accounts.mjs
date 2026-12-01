@@ -19,7 +19,8 @@
 //
 //   node scripts/provision-accounts.mjs --test-users
 //     Local and CI test databases only (refused for any non-local address): every seeded staff
-//     member of both seed tenants, plus the super admin "test.admin", gets TEST_USER_PASSWORD.
+//     member of both seed tenants, plus the super admin "test.admin" and the Support user
+//     "test.support" (Phase 4), gets TEST_USER_PASSWORD.
 
 import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
@@ -106,7 +107,7 @@ async function provisionStaff(staffId, password, username) {
   return username ?? sp.username;
 }
 
-async function provisionSuperAdmin({ username, email, password, name }) {
+async function provisionSuperAdmin({ username, email, password, name, role = "super_admin" }) {
   const { data: existing, error: findError } = await admin.rpc("auth_platform_user_id", {
     p_username: username,
   });
@@ -123,6 +124,12 @@ async function provisionSuperAdmin({ username, email, password, name }) {
     p_email: email,
   });
   if (error) fail(`Could not set up the super admin (${error.message}).`);
+  // Phase 4: a platform user is a Super admin or a Support user (view only).
+  const { error: roleError } = await admin.rpc("auth_provision_platform_role", {
+    p_user_id: userId,
+    p_role: role,
+  });
+  if (roleError) fail(`Could not set the platform role (${roleError.message}).`);
 }
 
 async function main() {
@@ -144,7 +151,14 @@ async function main() {
       password,
       name: "Test Super Admin",
     });
-    console.log(`Test sign-ins ready: ${staff.length} staff and 1 super admin.`);
+    await provisionSuperAdmin({
+      username: "test.support",
+      email: "test.support@example.invalid",
+      password,
+      name: "Test Support",
+      role: "support",
+    });
+    console.log(`Test sign-ins ready: ${staff.length} staff, 1 super admin and 1 Support user.`);
     return;
   }
 

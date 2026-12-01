@@ -8,6 +8,8 @@ import { NotificationBell } from "@/modules/messaging/components/NotificationBel
 import { AnnouncementBanner } from "@/modules/announcements/components/AnnouncementBanner";
 import { DEFAULT_TIME_ZONE } from "@/core/dates";
 import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
+import { companyPlan } from "@/core/auth/company-plan";
+import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +28,8 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     .select("rail_tone")
     .eq("id", me.staffId)
     .maybeSingle();
+  // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
+  const plan = await companyPlan();
   const railTone =
     (profile as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
   const label = data
@@ -36,6 +40,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
       labelVars={customerLabelVars(label)}
       railTone={railTone}
       menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
+      modulesOff={plan?.modulesOff ?? []}
       account={
         <>
           <NotificationBell />
@@ -44,6 +49,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
         </>
       }
     >
+      <CompanyStatusBanner plan={plan} />
       <AnnouncementBanner
         timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
         listPath="/announcements"
