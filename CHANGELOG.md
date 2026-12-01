@@ -11,6 +11,13 @@ Added
 - A free-delivery voucher coming off a bill that free delivery covers keeps the delivery fee off; removing it or cancelling one job of the trip works (DL-1440).
 - Waiting for Tier C approval: TC-P3M7-01 to TC-P3M7-06.
 
+## Earnings speed test fix (test only)
+
+Fixed
+
+- Database test 89_earnings_speed no longer fails in the first days of a month: its load jobs now always include 1,200 inside the current month. The checks themselves are unchanged (DL-1810).
+- Waiting for Tier C approval: TC-P3M31-01.
+
 ## P3-M2 Vouchers, coupons, flash sales and VIP (Phase 3 step 4)
 
 Added
