@@ -89,11 +89,10 @@ select is((select landing_page from public.staff_profiles where id = :a_receptio
 -- a module that is switched off
 select is(pg_temp.direct_as(:a_owner, $q$select public.set_my_landing_page('leads-mine')$q$), 'ok', 'the Owner picks My leads while Leads is on');
 select is(pg_temp.value_as(:a_owner, $q$select public.my_landing_path()$q$), '/leads', 'and lands there');
-insert into public.tenant_module_overrides (tenant_id, module_key, override_state) values (:tenant_a, 'leads', 'off');
+update public.tenant_module_overrides set override_state = 'off' where tenant_id = :tenant_a and module_key = 'leads';
 select is(pg_temp.value_as(:a_owner, $q$select public.my_landing_path()$q$), null, 'Leads switched off: the choice is ignored');
 select is(pg_temp.value_as(:a_owner, $q$select count(*)::text from public.my_landing_choices() where key = 'leads-mine'$q$), '0', 'and no longer offered');
 select is(pg_temp.direct_as(:a_owner, $q$select public.set_my_landing_page('leads-mine')$q$), '42501', 'and cannot be chosen');
-delete from public.tenant_module_overrides where tenant_id = :tenant_a and module_key = 'leads';
 
 -- owner and other company
 select is(pg_temp.direct_as(:a_owner, $q$select public.set_my_landing_page('dashboard')$q$), 'ok', 'the Owner may choose any office screen');
