@@ -7,6 +7,7 @@ Changed
 - With the Loyalty module off, the Settings rows and pages for loyalty, vouchers and delivery offers are hidden, and so are the offers, voucher and points cards on the job sheet, the free delivery, points and VIP cards on Customer 360, and the urgent and free-delivery parts of first entry (DL-1519).
 - Urgent surcharges follow the Loyalty switch in the database write guard, as planned in DL-1519 (Phase 3 document, module 7).
 - A unit test now fails if a menu row and its page disagree about which switchable module they belong to.
+- Incentive calculator: the sliding amount is timed on the frames' own clock, so it never shows a wrong or negative amount while it moves (this also made one unit test fail now and then on a busy machine).
 
 ## P4-M3 Hidden onboarding and setup wizard (Phase 4 steps 4, 5 and 9)
 
@@ -41,6 +42,17 @@ Added
 - Platform console: a company list with plan, state, branches used of allowed, paid until, SMS credits, map loads this month and filters (DL-1515); each company page with subscription, modules, payments, state history, SMS price and a read-only summary of its data (DL-1510); Plans; Platform users with add, set-up links, role change, switch off and on (DL-1511 to DL-1513).
 - Fixed: the Super admin's staff account buttons on a company page were blocked before reaching the server (DL-1514).
 - Waiting for Tier C approval: TC-P4M1-01 to TC-P4M1-08.
+
+## Staff documents (Phase 3 step 12)
+
+Added
+
+- Staff documents (Reports and history, for the Owner and "View staff documents"): everyone's ID proofs, licences and vehicle papers, soonest expiry first, with totals of expired and expiring, an "Expired or expiring" filter, and one person's documents with an add form (DL-1472, DL-1479).
+- My profile, My documents: every staff member adds their own document from the phone; they see the expiry state, never the number, and cannot open the file (DL-1473).
+- Files in their own private store; opening one is logged first, then works for 60 seconds (DL-1471, DL-1477). Only the Owner removes a document, with a reason; nothing is deleted (DL-1474).
+- The Owner gets a bell notice when a document expires within 30 days (DL-1476).
+- Settings, Company and team, Staff document types (DL-1478).
+- Waiting for Tier C approval: TC-P3M13-01 to TC-P3M13-05.
 
 ## P3-M3 Free delivery, urgent surcharge and late-delivery compensation (Phase 3 step 7)
 

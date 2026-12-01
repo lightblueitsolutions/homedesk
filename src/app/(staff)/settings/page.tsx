@@ -26,6 +26,7 @@ const ORDER = [
   "company-branches",
   "company-staff",
   "company-roles",
+  "settings-staff-document-types",
   "settings-ai-connector",
   "settings-dashboard",
   "settings-workspaces",
