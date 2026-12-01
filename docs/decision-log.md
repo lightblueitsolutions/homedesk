@@ -2931,3 +2931,10 @@ Question: Making coupon codes writes no row log. How is it traced?
 Decision: One activity log line per batch: "loyalty.voucher.coupons_made" on the voucher, with the number made, by whom and from which visitor address.
 Decided by: Builder (independent review S3 of PR 82)
 Tier: C (TC-P3M2-07) · Affects: audit · Supersedes: none
+
+## DL-1810 · 1 Dec 2026
+
+Question: Earnings speed test 4 (the tiered rule reads this month's sales) failed early in every month because its 20,000 load jobs were completed one every 14 minutes back from now, so few fell inside the new month. How is it fixed without weakening it?
+Decision: Test fixture only. The newest 1,200 load jobs are spread between the start of the company's current month (India time, the fixture company's time zone) and now; the rest keep the 14-minute spacing. The assertion (second tier, 9.00), row counts and speed limits are unchanged; no product code changes.
+Decided by: Builder
+Tier: C (TC-P3M31-01) · Affects: tests · Supersedes: none
