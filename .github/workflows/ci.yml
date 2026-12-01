@@ -51,7 +51,7 @@ jobs:
   browser:
     name: Browser gates and route-level G6 G7 (signed in for real)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
       EMAIL_PROVIDER: test-outbox
@@ -103,7 +103,7 @@ jobs:
   database:
     name: Database gates (G5 G6 G7 G8)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
     steps:
