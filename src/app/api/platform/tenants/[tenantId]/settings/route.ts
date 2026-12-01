@@ -1,4 +1,4 @@
-import { getAccess } from "@/core/auth/access";
+import { getAccess, isSuperAdmin } from "@/core/auth/access";
 import { isUuid, reply, readRequest, str } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient } from "@/core/auth/supabase";
@@ -26,7 +26,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ tenantId: 
   if (!isUuid(tenantId)) return reply({ error: "not_found" }, 404);
   const access = await getAccess();
   if (!access) return reply({ error: "signed_out" }, 401);
-  if (access.kind !== "platform") return reply({ error: "forbidden" }, 403);
+  // Super admin only: Support is view only (Phase 4 section 3.1), and the database checks again.
+  if (!isSuperAdmin(access)) return reply({ error: "forbidden" }, 403);
 
   const b = r.body;
   const displayName = str(b.display_name, 160)?.trim();

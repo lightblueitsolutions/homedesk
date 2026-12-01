@@ -501,6 +501,27 @@ select is(public.wallet_shared(repeat('e', 43)) ->> 'state', 'expired', 'a link 
 select is(pg_temp.ms(:a_field1, 'share_wallet', jsonb_build_object('customer_id', (select c1 from mc), 'request_key', pg_temp.k())),
   'not_allowed', 'field staff cannot share a wallet');
 
+-- ======================================================================== Loyalty switched off, company paused (DL-1740)
+-- Test setup: the platform's override row changed directly, as the Super admin's switch would.
+update public.tenant_module_overrides set override_state = 'off' where tenant_id = :tenant_a and module_key = 'loyalty';
+select is(public.wallet_shared((select s ->> 'token' from share)) ->> 'state', 'not_found',
+  'with Loyalty off the shared wallet page shows nothing');
+select is(pg_temp.ms(:a_reception, 'share_wallet', jsonb_build_object('customer_id', (select c1 from mc), 'request_key', pg_temp.k())),
+  'module_off', 'and no new wallet link can be made');
+select ok(app.p4_table_module('wallet_share_links') = 'loyalty' and app.p4_table_module('customer_memberships') = 'loyalty'
+          and app.p4_table_module('membership_entries') = 'loyalty',
+  'wallet links and memberships follow the Loyalty switch');
+select ok(position('app.module_on(cm.tenant_id, ''loyalty'')' in pg_get_functiondef('app.run_membership_expiry()'::regprocedure)) > 0
+          and position('app.tenant_status(cm.tenant_id) = ''active''' in pg_get_functiondef('app.run_membership_expiry()'::regprocedure)) > 0,
+  'the nightly expiry skips companies with Loyalty off or not active');
+update public.tenant_module_overrides set override_state = 'from_plan' where tenant_id = :tenant_a and module_key = 'loyalty';
+select is(public.wallet_shared((select s ->> 'token' from share)) ->> 'state', 'ok', 'switched back on, the page opens again');
+update public.tenant_subscriptions set status = 'suspended' where tenant_id = :tenant_a;
+select is(public.wallet_shared((select s ->> 'token' from share)) ->> 'state', 'not_found', 'a paused company''s wallet page shows nothing');
+update public.tenant_subscriptions set status = 'active' where tenant_id = :tenant_a;
+select ok(not has_function_privilege('service_role', 'app.p4_wallet_shared_inner(text)', 'execute'),
+  'the page''s inner read is reached only through the wrapper');
+
 -- ======================================================================== never edited, reads
 select is(pg_temp.as_role(:a_owner, 'service_role', $$update public.membership_entries set visits = 2$$), '42501',
   'membership movements are never edited');

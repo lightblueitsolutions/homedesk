@@ -34,12 +34,12 @@ function useGlide(target: number): number {
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const duration = reduce ? 0 : 320;
-    const start = performance.now();
+    // Timed from the first frame, on the frames' own clock (it can differ from performance.now()).
+    let start = -1;
     const a = from.current;
     let raf = 0;
     const step = (now: number) => {
-      // A frame's time can be a little before "start" (it is when the frame began), so keep p
-      // between 0 and 1; a negative p would flash a wrong, even negative, amount.
+      if (start < 0) start = now;
       const p = duration === 0 ? 1 : Math.min(1, Math.max(0, (now - start) / duration));
       const v = a + (target - a) * (1 - Math.pow(1 - p, 3));
       from.current = v;

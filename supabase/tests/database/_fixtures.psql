@@ -820,3 +820,25 @@ begin
   end loop;
 end;
 $$;
+
+-- Phase 4 (P4 step 1): a Support user beside the super admin, and a subscription payment, its
+-- reversal and an SMS credit price in both tenants (subscriptions, module overrides and the first
+-- state history row are made by the database with each tenant).
+\set support_user '''5a000000-0000-4000-8000-000000000002'''
+insert into auth.users (id, email) values (:support_user, 'support.user@test.invalid');
+insert into public.platform_admins (user_id, full_name, platform_role) values (:support_user, 'Test Support', 'support');
+insert into public.subscription_payments (id, tenant_id, entry_kind, paid_on, amount, method, reference, period_from,
+                                          period_to, recorded_by_user_id, request_key) values
+  ('d1f40000-0000-4000-8000-000000000001', :tenant_a, 'payment', current_date - 10, 1000.00, 'Bank transfer', 'FIX-A1',
+   current_date - 10, current_date + 20, :super_admin, gen_random_uuid()),
+  ('e2f40000-0000-4000-8000-000000000001', :tenant_b, 'payment', current_date - 10, 500.00, 'UPI', 'FIX-B1',
+   current_date - 10, current_date + 20, :super_admin, gen_random_uuid());
+insert into public.subscription_payments (tenant_id, entry_kind, paid_on, amount, method, period_from, period_to, note,
+                                          reverses_payment_id, recorded_by_user_id, request_key) values
+  (:tenant_a, 'reversal', current_date - 9, 1000.00, 'Bank transfer', current_date - 10, current_date + 20,
+   'Entered twice', 'd1f40000-0000-4000-8000-000000000001', :super_admin, gen_random_uuid()),
+  (:tenant_b, 'reversal', current_date - 9, 500.00, 'UPI', current_date - 10, current_date + 20,
+   'Entered twice', 'e2f40000-0000-4000-8000-000000000001', :super_admin, gen_random_uuid());
+insert into public.sms_price (tenant_id, price_per_credit, note, set_by_user_id, request_key) values
+  (:tenant_a, 0.25, 'Fixture price', :super_admin, gen_random_uuid()),
+  (:tenant_b, 0.30, 'Fixture price', :super_admin, gen_random_uuid());

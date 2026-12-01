@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { moduleOn } from "@/core/auth/company-plan";
 import { customersViewer } from "@/modules/customers/server/viewer";
 import { loadContext } from "@/modules/jobs/server/data";
 import { checkEntryArea, logOutsideArea } from "@/modules/field-extras/server/actions";
@@ -46,6 +47,7 @@ export default async function NewEntryPage({
     ctx.workspaces.some((x) => x.branchIds.includes(b.id)),
   );
   const locateOn = await isLocateOn(await userClient(), me.tenantId);
+  const loyaltyOn = await moduleOn("loyalty");
   const calendars = await loadCalendars(
     await userClient(),
     branches.map((b) => b.id),
@@ -63,8 +65,8 @@ export default async function NewEntryPage({
       submit={createEntry}
       listPeople={listPeople}
       setPaymentChoices={setPaymentChoices}
-      setUrgent={setUrgent}
-      freeDeliveryFor={freeDeliveryFor}
+      setUrgent={loyaltyOn ? setUrgent : undefined}
+      freeDeliveryFor={loyaltyOn ? freeDeliveryFor : undefined}
       calendars={calendars}
       checkArea={checkEntryArea}
       logOutsideArea={logOutsideArea}

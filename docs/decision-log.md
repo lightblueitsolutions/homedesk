@@ -2778,6 +2778,125 @@ Decision: The Owner only, like the other company switches (Pay Later, location h
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
 
+## DL-1500 · 23 Nov 2026
+
+Question: How are the two platform roles (Super admin, Support) stored?
+Decision: The existing platform_admins list gains a role (super_admin or support), who added the person and when they were switched off. A platform user is never deleted: switching off sets the date, ends their sessions and cancels open set-up links. app.is_super_admin() now means "active and Super admin"; app.is_platform_support() and app.is_platform_user() are added beside it.
+Decided by: Builder (Phase 4 section 3.2)
+Tier: C (TC-P4M1-05) · Affects: platform, sign-in · Supersedes: none
+
+## DL-1501 · 23 Nov 2026
+
+Question: Which modules exist for plans, and which can never be switched off?
+Decision: Twelve module keys: tenants, access, customers, jobs, recurring orders, field, money, loyalty, earnings, messaging, leads, insights. Eight are always on (tenants, access, customers, jobs, field, money, earnings, messaging); the database refuses an override that switches one of them off. Appointments stay a separate add-on on the subscription, not a module.
+Decided by: Builder (Phase 4 section 6.1; assumption 04-1)
+Tier: C (TC-P4M1-01) · Affects: platform, module switch layer (step 3) · Supersedes: none
+
+## DL-1502 · 23 Nov 2026
+
+Question: Which modules does each plan include?
+Decision: Core: everything except recurring orders, loyalty, leads and full insights (the Today board and daily job sheet stay, as part of Jobs, assumption 04-1). Growth and Full: every module. Plans are named Core, Growth and Full; a plan key never changes once made.
+Decided by: Builder (Phase 4 section 6.1)
+Tier: C (TC-P4M1-01) · Affects: platform · Supersedes: none
+
+## DL-1503 · 23 Nov 2026
+
+Question: What are the plan prices, branches included and extra branch prices?
+Decision: Not set. The columns exist and are empty; every screen shows "Not set". Waiting for Ibrahim. No placeholder number is stored, so nothing can be charged by mistake.
+Decided by: Waiting for Ibrahim
+Tier: C (TC-P4M1-01) · Affects: platform, plans · Supersedes: none
+
+## DL-1504 · 23 Nov 2026
+
+Question: What subscription does a company that already exists (or is made before onboarding arrives) get?
+Decision: The Full plan, monthly, status Active, "paid until" not set, allowed branches equal to its active branches (at least 1), and one "from plan" override row per module. It is made automatically with the company's settings. Nothing changes for Demo Healthcare.
+Decided by: Builder (keeps today's companies working exactly as before; onboarding in step 4 will choose the plan)
+Tier: C (TC-P4M1-02) · Affects: platform, every tenant · Supersedes: none
+
+## DL-1505 · 23 Nov 2026
+
+Question: How are subscription payments recorded and corrected?
+Decision: Append-only. A payment cannot be edited or deleted; a mistake is corrected with a reversal of the full amount that points at the payment, at most one per payment, of the same company. Each entry keeps method, reference, period covered, note, who recorded it and a request key so a double tap records it once. Amounts are in rupees (platform currency INR).
+Decided by: Builder (Build Brief money rules)
+Tier: C (TC-P4M1-03) · Affects: platform, money · Supersedes: none
+
+## DL-1506 · 23 Nov 2026
+
+Question: How is the history of a company's state kept?
+Decision: Every change of a subscription's state writes a row to tenant_status_history (append-only) with the old and new state, the reason and who (a person or the system). Removed is final: the database refuses any change away from it.
+Decided by: Builder (Phase 4 section 7)
+Tier: C (TC-P4M1-02) · Affects: platform · Supersedes: none
+
+## DL-1507 · 23 Nov 2026
+
+Question: How is the SMS price per company stored, and what is the platform default?
+Decision: Both are append-only lists (newest wins): sms_price per company and sms_price_defaults for the platform. The platform default is not set: waiting for Ibrahim. A company with no own price shows "Uses the default".
+Decided by: Builder; price waiting for Ibrahim
+Tier: C (TC-P4M1-03) · Affects: platform, SMS · Supersedes: none
+
+## DL-1508 · 23 Nov 2026
+
+Question: How does Support see the same tenant data as the Super admin without being able to change it?
+Decision: For every read rule that lets the Super admin read a table, a read-only twin is made for Support by app.p4_mirror_support_reads() (123 rules). Each twin is "is Support AND (the source rule with Super admin read as Support)", so it is false at once for every company user and a stale copy can never keep company staff reading what a later fix took away (independent review B1). The function re-syncs: it drops every twin it made (marked by the policy comment "p4 support twin") and builds them again from the rules as they are now. Support gets no write rule, no server door accepts Support, and the screens hide every button. Any later migration that adds or changes a read rule letting the Super admin in must end with `select app.p4_mirror_support_reads();`. Migrations from PRs merged after this one but numbered before 20261202500000 run after it on the hosted database, so their tables get no twin until a migration numbered after 20261202500100 re-runs the function: the merge routine adds that one-line migration (or runs the check in docs/hosted-sandbox.md) after each such merge. Missing twins fail closed (Support sees less, never more). Tested in 99_p4_platform: twin shape, one twin per rule, no leftover twins, and a tightened rule taking effect for company staff after a re-run.
+Decided by: Builder (Phase 4 section 3.2)
+Tier: C (TC-P4M1-04, TC-P4M1-06) · Affects: every table, platform · Supersedes: none
+
+## DL-1509 · 23 Nov 2026
+
+Question: May Support download or export anything?
+Decision: No. No platform screen offers a download today; the SMS credit top-up, credit corrections, company settings and staff account actions are hidden for Support and refused by the server and the database. The platform SMS texts screen is Super admin only, and the SMS texts table gets no Support read rule.
+Decided by: Builder (Phase 4 section 3.2)
+Tier: C (TC-P4M1-06) · Affects: platform · Supersedes: none
+
+## DL-1510 · 23 Nov 2026
+
+Question: How does the Super admin "open a company to view" it in this step?
+Decision: The company page shows a read-only summary from the company's own data (branches, customer count, newest jobs) next to the subscription, modules, payments, state history and SMS price. Opening the company's own screens as the company is not built in this step (no sign-in as another person); the full view stays on the list for a later step. There is no record of which companies the Super admin looked at (accepted risk, Phase 4 section 3.2).
+Decided by: Builder
+Tier: C (TC-P4M1-04) · Affects: platform · Supersedes: none
+
+## DL-1511 · 23 Nov 2026
+
+Question: How is a new platform user added?
+Decision: The Super admin types name, username, email and role. The server makes a sign-in account with a hidden random address (never the typed email) and the database adds the person and issues a set-up link valid 24 hours (assumption 04-4), stored only as a hash. The link is shown once with Copy and "Send email" (opens the Super admin's own mail app; nothing is sent by HomeDesk until email is set up). A new link cancels the old one. Platform users sign in at /platform/sign-in, separately from companies.
+Decided by: Builder (Phase 4 section 3.2)
+Tier: C (TC-P4M1-08) · Affects: platform, sign-in · Supersedes: none
+
+## DL-1512 · 23 Nov 2026
+
+Question: What stops the platform from losing its last Super admin?
+Decision: Nobody can change their own role or switch themselves off, and the last active Super admin cannot be switched off or made Support. Two Super admins switching each other off at the same moment leaves one (the door locks every active Super admin row in a fixed order first). Tested with two connections.
+Decided by: Builder
+Tier: C (TC-P4M1-05) · Affects: platform · Supersedes: none
+
+## DL-1513 · 23 Nov 2026
+
+Question: Where are platform actions recorded?
+Decision: platform_activity_log, append-only, readable by the Super admin only: who, what, which user or company, the visitor address and when. Adding a person, a new link, role changes, switching off and on, and using a set-up link are recorded.
+Decided by: Builder
+Tier: C (TC-P4M1-08) · Affects: platform · Supersedes: none
+
+## DL-1514 · 23 Nov 2026
+
+Question: The Super admin's staff account buttons (unblock, new link, switch off) on a company page were refused before they reached the server. Fix it?
+Decision: Yes. The page guard sent a platform account away from /api/access/staff/; it now lets platform accounts through, and the route still allows only the Super admin or that company's Owner. Support is refused.
+Decided by: Builder (found while building this step)
+Tier: C (TC-P4M1-07) · Affects: platform, access · Supersedes: none
+
+## DL-1515 · 23 Nov 2026
+
+Question: What does the company list show?
+Decision: Name, legal name and organisation ID, plan and billing cycle, state, branches used of allowed (warning colour when over), paid until, SMS credits, map loads this month (counted in the company's time zone) and created on, with filters by state and plan. The same list for Super admin and Support.
+Decided by: Builder (Phase 4 section 3.2)
+Tier: B (screen) · Affects: platform · Supersedes: none
+
+## DL-1516 · 23 Nov 2026
+
+Question: Which card ids does this work use?
+Decision: TC-P4M1-01 to TC-P4M1-08 (docs/tier-c/p4-m1-platform-core.md).
+Decided by: Builder
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
 ## DL-1490 · 23 Nov 2026
 
 Question: Who sees the three reports and which branches?
@@ -3240,6 +3359,202 @@ Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database'
 Decided by: Builder
 Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
 
+## DL-1517 · 28 Nov 2026
+
+Question: When is a module on for a company?
+Decision: app.module_on(company, module): a required module (Platform, Access, Customers, Jobs, Field, Money, Earnings, Messaging) is always on. Otherwise the company's override wins (on or off); with the override at "from plan", the plan decides. Appointments is the add-on switch on the subscription, not a plan module. A company with no subscription row reads as on, so nothing breaks before onboarding.
+Decided by: Builder
+Tier: C (TC-P4M2-01) · Affects: module switch layer · Supersedes: none
+
+## DL-1518 · 28 Nov 2026
+
+Question: How is a module that is off enforced?
+Decision: One write guard trigger (a0_p4_write_guard) on every company table, attached by app.p4_attach_write_guards() (a re-sync, like the Support twins). For a signed-in company user it refuses create, change and delete in a table of a module that is off (hint module_off). Reading stays, so records are read-only, never deleted (section 6.2). Screens hide the module's menu items and pages (src/core/nav/modules.ts); the proxy answers 403 or sends the person home. Any later migration that adds a company table must end with `select app.p4_attach_write_guards();`.
+Decided by: Builder
+Tier: C (TC-P4M2-02) · Affects: every company table · Supersedes: none
+
+## DL-1519 · 28 Nov 2026
+
+Question: Who is not guarded?
+Decision: Scheduled runs, sign-in steps and server steps with no person signed in, and platform users. The check starts with auth.uid() so system bulk work pays almost nothing per row (a 600,000-row test insert stays fast). Scheduled runs of a switchable module must check app.module_on themselves: the nightly points expiry and auto VIP (Loyalty) now skip companies with Loyalty off or not Active. Loyalty also covers free delivery entitlements, compensation settings, compensations and urgent surcharges (added 1 Dec when PR 73 landed); promoter_pay_lines joins that list in app.p4_table_module when it lands. A signed-in person with no live session (a door acting for an ended session) is refused for a paused company. Tables that carry a company's own sign-in, notifications, reads and billing (tenant_subscriptions, subscription_payments, tenant_module_overrides, tenant_status_history, sms_price, activity_log, map_usage, document_views, push_subscriptions, notifications, announcement_reads, rating_viewers) are not guarded, so logging and sign-out keep working in read-only.
+Decided by: Builder
+Tier: C (TC-P4M2-02) · Affects: write guard · Supersedes: none
+
+## DL-1520 · 28 Nov 2026
+
+Question: What does a paused company look like?
+Decision: Suspended, scheduled for removal and removed companies: app.session_user_id() returns nothing for their people, so every read rule and door refuses at once, and my_session answers ended with reason company_paused, which the screens turn into a sign-out with "Your company's HomeDesk access is paused". Read-only companies stay signed in and see a banner; every change is refused with hint company_read_only.
+Decided by: Builder
+Tier: C (TC-P4M2-05) · Affects: sign-in, sessions · Supersedes: none
+
+## DL-1521 · 28 Nov 2026
+
+Question: Do public tracking and rating links work for a paused company?
+Decision: No. The public link functions are wrapped: a link of a suspended, scheduled or removed company answers not_found, the same as a wrong link, so nothing about the company leaks. This covers tracking, rating and customer location links. Rule: every public link added later (booking link, wallet page and any other) must check app.tenant_paused for its company the same way and answer not_found. Read-only companies keep their links. Booking link (PR 71) done 1 Dec 2026 in migration 20261202800200: app.booking_link_for gives no link for a paused company (not counted as a wrong guess) and app.booking_link_open is false, so its open sessions stop too; appointment slots also need the Appointments add-on (app.module_on, DL-1517). Test 99_p4_booking_states.
+Decided by: Builder
+Tier: C (TC-P4M2-05) · Affects: public links · Supersedes: none
+
+## DL-1522 · 28 Nov 2026
+
+Question: How is the branch limit enforced?
+Decision: A trigger on branches: for a signed-in company person, adding a branch or switching one back on above allowed_branches is refused with "Your plan allows N branches. Contact HomeDesk to add more." (hint branch_limit). The subscription row is locked first, so two people adding at once cannot pass the limit together. Existing seeded companies were given 1000 so nothing changes for them until the Super admin sets a number. The Super admin cannot set a number below the active branches (below_active).
+Decided by: Builder
+Tier: C (TC-P4M2-04) · Affects: branches · Supersedes: none
+
+## DL-1523 · 28 Nov 2026
+
+Question: How does the Super admin change a company?
+Decision: One server-only door, public.platform_tenant_action, reached through /api/platform/subscription/[action]. The route checks Super admin; the database acts as the caller's live session with the visitor address, checks Super admin again, applies every rule and writes the platform activity log. Support and company Owners are refused (tested).
+Decided by: Builder
+Tier: C (TC-P4M2-08) · Affects: platform door · Supersedes: none
+
+## DL-1524 · 28 Nov 2026
+
+Question: What can the Super admin change on a plan?
+Decision: Name, branches included, the four prices (empty = Not set), offered or not, and which non-required modules it holds. A required module can never be switched off in a plan (refused). Every change is logged with the old values. Prices stay Not set until Ibrahim enters them (DL-1508 unchanged).
+Decided by: Builder
+Tier: C (TC-P4M2-07) · Affects: plans · Supersedes: none
+
+## DL-1525 · 28 Nov 2026
+
+Question: When does a plan change take effect?
+Decision: Upgrade (a plan with a higher order): at once. Downgrade: from the first day of the next billing cycle, which is the day after paid until or, with none set, the first day of next month or next year in the company's time zone; the hourly run applies it. Choosing the current plan again cancels a waiting downgrade.
+Decided by: Builder
+Tier: C (TC-P4M2-03) · Affects: plans · Supersedes: none
+
+## DL-1526 · 28 Nov 2026
+
+Question: When do states change by themselves?
+Decision: Hourly run (app.run_subscription_states, 7 minutes past every hour): Active becomes Read-only the day after paid until; Read-only becomes Suspended 30 days after paid until; Suspended becomes Scheduled for removal after 90 days suspended. A company is never removed by itself. Companies with no paid until set never move. A manual move to Active needs a paid until of today or later (given with the move, or already on the company), otherwise it is refused with paid_until_past, so the hourly run cannot undo it; a recorded payment brings a company back only when its new paid until is today or later. Each company runs in its own sub-transaction: a failure is rolled back for that company only, written to the database log and its activity log (subscription.states.failed), and tried again next hour.
+Decided by: Builder
+Tier: C (TC-P4M2-06) · Affects: company states · Supersedes: none
+
+## DL-1527 · 28 Nov 2026
+
+Question: What does recording a payment do?
+Decision: Writes an append-only payment (a double tap records it once, by request key), extends paid until to the end of the period it covers, and brings a read-only or suspended company back to Active with reason "Payment recorded". A mistake is fixed with one reversal (reason needed); a payment can be reversed only once. A reversal does not move paid until back: the Super admin sets paid until by hand, with a reason.
+Decided by: Builder
+Tier: C (TC-P4M2-06) · Affects: payments · Supersedes: none
+
+## DL-1528 · 28 Nov 2026
+
+Question: What does removal delete and keep?
+Decision: Only a company scheduled for removal at least 7 days ago, with its name typed (any capitals) and a reason. Deleted: every row in every company table, sign-ins, sessions, AI grants and its staff's sign-in accounts; stored files are queued and deleted by the scheduled file run. Kept: the tenants row, subscription with removal date and reason, payments, state history, overrides, SMS prices and the activity entry of the removal itself. The removal step switches off the company tables' own triggers only inside its transaction and switches them back on before it ends; foreign keys stay enforced; any failure rolls everything back. The append-only rules are back on afterwards (tested). The activity log and the SMS credit ledger are company tables and are deleted too. Each table lock is waited for at most 5 seconds; if one is busy the removal stops with outcome busy and changes nothing. The removal, state and guard steps cannot be called with the server key directly. Stored files are removed by the scheduled file run in batches of 200 for up to about 40 seconds per run. Note: this takes a short lock on every company table, so removal should be done outside busy hours.
+Decided by: Builder
+Tier: C (TC-P4M2-09) · Affects: removal · Supersedes: none
+
+## DL-1529 · 28 Nov 2026
+
+Question: Is a full data download offered to the Owner before removal?
+Decision: Yes (built after review S2-4). While a company is scheduled for removal, its Owner (built-in Owner role, active, on a screen, never an AI assistant) keeps a live session that only reaches /export and its download; everyone else of that company stays signed out. The download (/api/export/company, also linked from Settings for any Owner) is one NDJSON file: a header, every row of every company table read page by page through Owner-only doors (company_export_tables, company_export_page), and the list of stored files (bucket, path, size). Link code hashes, stored secret ids, device push keys and sign-in codes are left out. Each download is written to the activity log. The write guard refuses every change.
+Decided by: Builder
+Tier: C (TC-P4M2-09) · Affects: removal, sign-in exception for the Owner · Supersedes: none
+
+## DL-1530 · 28 Nov 2026
+
+Question: Does Follow-ups switch off with Leads?
+Decision: No. Follow-ups are part of jobs and customers as well as leads; only the Leads pages and the lead tables are switched off with the Leads module.
+Decided by: Builder
+Tier: B · Affects: navigation · Supersedes: none
+
+## DL-1531 · 28 Nov 2026
+
+Question: Which tables belong to which module?
+Decision: Leads: leads, lead_calls. Recurring orders: recurring_plans, recurring_plan_calls, recurring_plan_changes, recurring_incentive_overrides. Loyalty: loyalty settings, points, vouchers, VIP, memberships, wallets, referrals, promoters. Insights: saved_reports, scorecard_settings. Appointments: appointment_settings, appointment_slots. Every other company table belongs to a required module. The mapping is app.p4_table_module; a new table of a switchable module must be added there.
+Decided by: Builder
+Tier: C (TC-P4M2-02) · Affects: module switch layer · Supersedes: none
+
+## DL-1532 · 28 Nov 2026
+
+Question: How is the SMS price set?
+Decision: Per company (append-only history; newest wins; a double tap counted once) and a platform default, both by the Super admin only, between 0 and 100 per credit. The default stays Not set until Ibrahim enters it.
+Decided by: Builder
+Tier: C (TC-P4M2-07) · Affects: SMS price · Supersedes: none
+
+## DL-1533 · 28 Nov 2026
+
+Question: What do company screens show for a read-only company?
+Decision: A yellow banner on every staff screen: "HomeDesk is read-only" with the reason to contact HomeDesk. Menus for modules that are off are hidden; their addresses answer 403 for data requests or go home with module=off.
+Decided by: Builder
+Tier: B · Affects: staff shell · Supersedes: none
+
+## DL-1534 · 28 Nov 2026
+
+Question: How are stored files of removed companies deleted?
+Decision: The cron route /api/cron/file-removals (already scheduled for customer files) also deletes queued company files in batches of 200 per run and marks each batch done or failed; failed ones are retried up to 20 times.
+Decided by: Builder
+Tier: C (TC-P4M2-09) · Affects: storage · Supersedes: none
+
+## DL-1535 · 28 Nov 2026
+
+Question: How is a company onboarded?
+Decision: On the hidden page /platform/onboard (in no menu; Super admin only; Support and company people are sent away and the route and database refuse them). One server-only door, public.platform_onboard_tenant, acts as the Super admin's live session, checks every field again, creates the company through app.create_tenant (Active, the default settings, roles, payment modes and cancel reasons of 01 section 3.2 through the existing tenant triggers), sets the chosen plan, cycle, allowed branches, paid until and Appointments add-on, adds the Owner without a sign-in, makes the Owner's set-up link and logs it in the platform log.
+Decided by: Builder
+Tier: C (TC-P4M3-01, TC-P4M3-02) · Affects: onboarding · Supersedes: none
+
+## DL-1536 · 28 Nov 2026
+
+Question: What does the Owner's set-up link do?
+Decision: It is the existing Owner set-up link (purpose owner_setup): 24 hours, works once, only its hash stored. The Owner chooses a username and password on it. The Super admin sees it once, with buttons to send it by WhatsApp (wa.me with the country code) or email and a copy button. If it expires, the Super admin makes a new one from the Owner's row on the company page (existing account action).
+Decided by: Builder
+Tier: C (TC-P4M3-03) · Affects: onboarding · Supersedes: none
+
+## DL-1537 · 28 Nov 2026
+
+Question: What is the Owner's username before they choose one?
+Decision: A placeholder owner-<12 characters of the company id>, valid under the username rules and unique; the Owner replaces it on the set-up link.
+Decided by: Builder
+Tier: B · Affects: onboarding · Supersedes: none
+
+## DL-1538 · 28 Nov 2026
+
+Question: What if the Super admin presses Create twice?
+Decision: A request key: the second press returns the same company and makes no second link (the first link was already shown). Tested.
+Decided by: Builder
+Tier: C (TC-P4M3-02) · Affects: onboarding · Supersedes: none
+
+## DL-1539 · 28 Nov 2026
+
+Question: Is the country stored?
+Decision: No. The country fills the currency, time zone and phone code (India: INR, Asia/Kolkata, +91; also UAE, Saudi Arabia, Qatar, Oman, Kuwait, Bahrain, UK, US); the company keeps those three settings, which are what the product uses. The Super admin can change currency and time zone on the form.
+Decided by: Builder
+Tier: B · Affects: onboarding · Supersedes: none
+
+## DL-1540 · 28 Nov 2026
+
+Question: Which companies see the setup wizard?
+Decision: Only companies made by onboarding: they get an unfinished tenant_setup row. Companies that existed before (and seeded test companies, which have no row) count as finished and never see it.
+Decided by: Builder
+Tier: C (TC-P4M3-04) · Affects: setup wizard · Supersedes: none
+
+## DL-1541 · 28 Nov 2026
+
+Question: How does the wizard save progress?
+Decision: public.tenant_setup holds done and skipped steps and the finish time. The Owner marks steps through one server-only door (setup_wizard_mark) acting as the Owner's live session; only the Owner may. Steps 1 to 3 (company, first branch, workspaces) cannot be skipped; branch and workspace need an active one in place; Start using HomeDesk needs steps 1 to 3 done.
+Decided by: Builder
+Tier: C (TC-P4M3-04) · Affects: setup wizard · Supersedes: none
+
+## DL-1542 · 28 Nov 2026
+
+Question: Where is each step done?
+Decision: In the screens that already exist: Company settings, New branch, Workspaces, Payment modes, Transport (and vehicles), New staff, Message templates, Incentive rules. The wizard links to them and the Owner marks each done or skipped, so there is one place for every setting and nothing is built twice. Every step uses a module in every plan, so the plan never hides a wizard step.
+Decided by: Builder
+Tier: B · Affects: setup wizard · Supersedes: none
+
+## DL-1543 · 28 Nov 2026
+
+Question: When does the Owner see the wizard?
+Decision: After the set-up link and first sign-in, the home page sends the Owner to the wizard until it is finished; Settings shows Setup wizard to reopen it until then. Other staff never see it.
+Decided by: Builder
+Tier: B · Affects: setup wizard · Supersedes: none
+
+## DL-1544 · 28 Nov 2026
+
+Question: Map usage (Phase 4 step 9)?
+Decision: Already shown since step 2: the company list shows map loads this month per company from public.map_usage (Phase 2). Nothing more to build for this step; no paid map service is used (OpenStreetMap tiles, DL-1208 still to confirm with Ibrahim).
+Decided by: Builder
+Tier: B · Affects: platform console · Supersedes: none
+
 ## DL-1456 · 23 Nov 2026
 
 Question: Can a customer book a slot outside the booking window, or on another day than the one they asked for? (Review B1 of PR 71.)
@@ -3478,6 +3793,13 @@ Decision: Not back to the ended package: it could not be spent there and the nig
 Decided by: Builder (independent review B1 of PR 84), for Ibrahim to confirm
 Tier: C (TC-P3M2-13) · Affects: money · Supersedes: none
 
+## DL-1740 · 1 Dec 2026
+
+Question: How do membership packages and the prepaid balance behave under the Phase 4 module switch and company states?
+Decision: They belong to Loyalty. The wallet share links table joins the Loyalty tables already listed, so with Loyalty off its records stay readable but cannot be changed (no new wallet link is made). The nightly membership expiry skips companies with Loyalty off or not active, as the points expiry does. The shared wallet page says "not found" when Loyalty is off or the company is paused; it keeps a thin wrapper around an inner read, per the hosted sandbox rules. Settings, Membership packages is hidden when Loyalty is off. Follow-up migration 20261203100100 also reattaches the write guards and Support read twins (rule S1, DL-1508).
+Decided by: Builder (Phase 4 module switch rules, docs/hosted-sandbox.md)
+Tier: B · Affects: loyalty · Supersedes: none
+
 ## DL-1700 · 28 Nov 2026
 
 Question: Which data does the nightly retention clean-up remove (Phase 3 section 16)?
@@ -3568,6 +3890,20 @@ Question: The storage clean-up removed at most 200 files a day for all companies
 Decision: The scheduled file removal runs batches of 200 one after another until the queue is empty, only failed files are left, or 40 seconds have passed. A customer's removal (queued by a person) is always taken before photos queued by the nightly clean-up. The summary line per company stays even when nothing was removed, so the Owner can see the run happened.
 Decided by: Builder (review S1, N3 of step 16)
 Tier: C (TC-P3M5-01) · Affects: files · Supersedes: none
+
+## DL-1545 · 30 Nov 2026
+
+Question: What does Phase 4 wait on that the builder cannot do?
+Decision: Logged as waiting for Ibrahim, nothing else is blocked: (1) GitHub Actions refuses to start CI jobs ("recent account payments have failed or your spending limit needs to be increased", seen 28 Nov 01:51 UTC and again 30 Nov 20:37 UTC), so PR 75 cannot show green checks until billing is fixed; all checks pass locally. (2) Tier C sign-off for TC-P4M1-01..08, TC-P4M2-01..09 and TC-P4M3-01..04; the sign-in and permission cards (Support role, paused companies, the Owner's download-only session) need his own decision card. (3) The outside security review (step 10, freelancer he hires); the brief is docs/acceptance/phase-4.md. (4) Vercel Pro before a real company is removed (the company download can stop at the Hobby 60-second limit). (5) The go-live gate (step 11): 30 days of the demo company and his sign-off.
+Decided by: Builder
+Tier: B · Affects: Phase 4 completion · Supersedes: none
+
+## DL-1546 · 30 Nov 2026
+
+Question: The earnings speed test failed in the Phase 4 regression run. Is it a Phase 4 fault?
+Decision: No. `89_earnings_speed` test 4 creates completed jobs spread over the past hours and expects them all in "this month" in the company's time zone; run at 02:25 IST on 1 Dec, part of them fell in November. Nothing in Phase 4 touches it. Not skipped or changed here. Fixed on main by PR 87 (DL-1810), merged into this branch on 1 Dec.
+Decided by: Builder
+Tier: A · Affects: tests · Supersedes: none
 
 ## DL-1810 · 1 Dec 2026
 
