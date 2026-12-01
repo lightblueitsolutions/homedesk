@@ -1,0 +1,365 @@
+"use client";
+
+import { useState, useSyncExternalStore } from "react";
+import { Button, Field, Input, Toggle, ToggleList } from "@/core/ui";
+import { t } from "@/core/i18n";
+import type { BookingErrorKey, BookingSettings as Settings, BranchBookingSettings } from "../model";
+import {
+  newLinkCode,
+  saveBranchLink,
+  saveCompanySwitches,
+  saveSlotSettings,
+} from "../server/actions";
+import "./booking.css";
+
+function Status({ error, saved }: { error: BookingErrorKey | null; saved: boolean }) {
+  return (
+    <p className="bk-status" role="status" aria-live="polite">
+      {error ? (
+        <span className="bk-error">{t(`booking.errors.${error}`)}</span>
+      ) : saved ? (
+        t("booking.settings.saved")
+      ) : null}
+    </p>
+  );
+}
+
+const noSubscribe = () => () => {};
+const asInt = (v: string) => (/^\d{1,4}$/.test(v) ? Number(v) : NaN);
+
+/**
+ * Booking link and Appointments settings (Phase 3 section 9). The company switches are the
+ * Owner's; each branch's link (on or off, which workspaces, how far ahead, requests per mobile per
+ * day, a new code) and its time slots per workspace are for anyone with "Manage settings" for that
+ * branch. The database checks again.
+ */
+export function BookingSettings({ initial }: { initial: Settings }) {
+  const [linkOn, setLinkOn] = useState(initial.booking_link_on);
+  const [apptOn, setApptOn] = useState(initial.appointments_on);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<BookingErrorKey | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const saveCompany = async (nextLink: boolean, nextAppt: boolean) => {
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    const r = await saveCompanySwitches({ bookingLinkOn: nextLink, appointmentsOn: nextAppt });
+    setBusy(false);
+    if (r.ok) {
+      setLinkOn(nextLink);
+      setApptOn(nextAppt);
+      setSaved(true);
+    } else setError(r.error);
+  };
+
+  return (
+    <div className="bk-settings">
+      <div className="bk-branch">
+        <h2 className="bk-branch__title">{t("booking.settings.companyTitle")}</h2>
+        {!initial.is_owner ? <p className="bk-muted">{t("booking.settings.ownerOnly")}</p> : null}
+        <Toggle
+          checked={linkOn}
+          disabled={!initial.is_owner || busy}
+          onChange={(v) => void saveCompany(v, apptOn)}
+          label={t("booking.settings.linkOn")}
+          hint={t("booking.settings.linkOnHint")}
+        />
+        <Toggle
+          checked={apptOn}
+          disabled={!initial.is_owner || busy}
+          onChange={(v) => void saveCompany(linkOn, v)}
+          label={t("booking.settings.apptOn")}
+          hint={t("booking.settings.apptOnHint")}
+        />
+        <p className="bk-muted">{t("booking.settings.smsNote")}</p>
+        <Status error={error} saved={saved} />
+      </div>
+      {initial.branches.map((b) => (
+        <BranchCard key={b.id} branch={b} appointmentsOn={apptOn} />
+      ))}
+    </div>
+  );
+}
+
+function BranchCard({
+  branch,
+  appointmentsOn,
+}: {
+  branch: BranchBookingSettings;
+  appointmentsOn: boolean;
+}) {
+  const [on, setOn] = useState(branch.link?.is_on ?? false);
+  const [code, setCode] = useState(branch.link?.link_code ?? null);
+  const [wsIds, setWsIds] = useState<string[]>(branch.link?.workspace_ids ?? []);
+  const [ahead, setAhead] = useState(String(branch.link?.booking_ahead_days ?? 14));
+  const [limit, setLimit] = useState(String(branch.link?.daily_limit_per_mobile ?? 3));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<BookingErrorKey | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const origin = useSyncExternalStore(
+    noSubscribe,
+    () => window.location.origin,
+    () => "",
+  );
+
+  const a = asInt(ahead);
+  const l = asInt(limit);
+  const aheadBad = !(a >= 0 && a <= 90);
+  const limitBad = !(l >= 1 && l <= 20);
+  const url = code && origin ? `${origin}/b/${code}` : null;
+
+  const save = async () => {
+    if (aheadBad || limitBad) return;
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    const r = await saveBranchLink({
+      branchId: branch.id,
+      isOn: on,
+      workspaceIds: wsIds,
+      aheadDays: a,
+      dailyLimit: l,
+    });
+    setBusy(false);
+    if (r.ok) {
+      setCode(r.data.link_code);
+      setSaved(true);
+    } else setError(r.error);
+  };
+
+  const renew = async () => {
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    const r = await newLinkCode(branch.id);
+    setBusy(false);
+    if (r.ok) {
+      setCode(r.data.link_code);
+      setSaved(true);
+    } else setError(r.error);
+  };
+
+  const copy = async () => {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <section className="bk-branch" aria-labelledby={`bk-b-${branch.id}`}>
+      <h2 className="bk-branch__title" id={`bk-b-${branch.id}`}>
+        {branch.name}
+      </h2>
+      <Toggle
+        checked={on}
+        disabled={busy}
+        onChange={setOn}
+        label={t("booking.settings.branchOn")}
+        hint={t("booking.settings.branchOnHint")}
+      />
+      <div className="bk-group">
+        <p className="bk-label">{t("booking.settings.workspaces")}</p>
+        <p className="bk-muted">{t("booking.settings.workspacesHint")}</p>
+        <ToggleList
+          items={branch.workspaces.map((w) => ({
+            id: `${branch.id}-${w.id}`,
+            label: w.name,
+            checked: wsIds.includes(w.id),
+            disabled: busy,
+          }))}
+          onChange={(id, next) => {
+            const wsId = id.slice(branch.id.length + 1);
+            setWsIds((cur) =>
+              next ? [...new Set([...cur, wsId])] : cur.filter((x) => x !== wsId),
+            );
+          }}
+          onSetAll={(next) => setWsIds(next ? branch.workspaces.map((w) => w.id) : [])}
+        />
+      </div>
+      <div className="bk-grid">
+        <Field
+          id={`bk-ahead-${branch.id}`}
+          label={t("booking.settings.ahead")}
+          hint={t("booking.settings.aheadHint")}
+          error={aheadBad ? t("booking.settings.aheadBad") : undefined}
+        >
+          <Input
+            id={`bk-ahead-${branch.id}`}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={90}
+            value={ahead}
+            disabled={busy}
+            onChange={(e) => setAhead(e.target.value)}
+          />
+        </Field>
+        <Field
+          id={`bk-limit-${branch.id}`}
+          label={t("booking.settings.limit")}
+          hint={t("booking.settings.limitHint")}
+          error={limitBad ? t("booking.settings.limitBad") : undefined}
+        >
+          <Input
+            id={`bk-limit-${branch.id}`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={20}
+            value={limit}
+            disabled={busy}
+            onChange={(e) => setLimit(e.target.value)}
+          />
+        </Field>
+      </div>
+      <div className="bk-row">
+        <Button
+          type="button"
+          variant="primary"
+          disabled={busy || aheadBad || limitBad}
+          onClick={() => void save()}
+        >
+          {t("booking.settings.save")}
+        </Button>
+      </div>
+      {url ? (
+        <div className="bk-group">
+          <p className="bk-label">{t("booking.settings.linkTitle")}</p>
+          <p className="bk-url">{url}</p>
+          <div className="bk-row">
+            <Button type="button" variant="secondary" onClick={() => void copy()}>
+              {copied ? t("booking.settings.copied") : t("booking.settings.copy")}
+            </Button>
+            <a
+              className="bk-secondary"
+              style={{ width: "auto", minHeight: 40 }}
+              href={`https://wa.me/?text=${encodeURIComponent(url)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("booking.settings.whatsapp")}
+            </a>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => void renew()}>
+              {t("booking.settings.newCode")}
+            </Button>
+          </div>
+          <p className="bk-muted">{t("booking.settings.newCodeHint")}</p>
+        </div>
+      ) : null}
+      <Status error={error} saved={saved} />
+
+      {appointmentsOn ? (
+        <div className="bk-group">
+          <p className="bk-label">{t("booking.settings.slotsTitle")}</p>
+          {branch.workspaces.map((w) => (
+            <SlotRow key={w.id} branchId={branch.id} ws={w} />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function SlotRow({
+  branchId,
+  ws,
+}: {
+  branchId: string;
+  ws: BranchBookingSettings["workspaces"][number];
+}) {
+  const [on, setOn] = useState(ws.is_slots_on ?? false);
+  const [minutes, setMinutes] = useState(String(ws.slot_minutes ?? 60));
+  const [perSlot, setPerSlot] = useState(String(ws.jobs_per_slot ?? 2));
+  const [ahead, setAhead] = useState(String(ws.booking_ahead_days ?? 14));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<BookingErrorKey | null>(null);
+  const [saved, setSaved] = useState(false);
+  const m = asInt(minutes);
+  const p = asInt(perSlot);
+  const a = asInt(ahead);
+  const bad = !(m >= 10 && m <= 480) || !(p >= 1 && p <= 100) || !(a >= 0 && a <= 90);
+
+  const save = async () => {
+    if (bad) return;
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    const r = await saveSlotSettings({
+      branchId,
+      workspaceId: ws.id,
+      isOn: on,
+      slotMinutes: m,
+      jobsPerSlot: p,
+      aheadDays: a,
+    });
+    setBusy(false);
+    if (r.ok) setSaved(true);
+    else setError(r.error);
+  };
+
+  return (
+    <div className="bk-ws">
+      <p className="bk-ws__name">{ws.name}</p>
+      <Toggle
+        checked={on}
+        disabled={busy}
+        onChange={setOn}
+        label={t("booking.settings.useSlots")}
+      />
+      <Field id={`bk-min-${branchId}-${ws.id}`} label={t("booking.settings.slotMinutes")}>
+        <Input
+          id={`bk-min-${branchId}-${ws.id}`}
+          type="number"
+          inputMode="numeric"
+          min={10}
+          max={480}
+          value={minutes}
+          disabled={busy}
+          onChange={(e) => setMinutes(e.target.value)}
+        />
+      </Field>
+      <Field id={`bk-per-${branchId}-${ws.id}`} label={t("booking.settings.jobsPerSlot")}>
+        <Input
+          id={`bk-per-${branchId}-${ws.id}`}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={100}
+          value={perSlot}
+          disabled={busy}
+          onChange={(e) => setPerSlot(e.target.value)}
+        />
+      </Field>
+      <Field id={`bk-sa-${branchId}-${ws.id}`} label={t("booking.settings.ahead")}>
+        <Input
+          id={`bk-sa-${branchId}-${ws.id}`}
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={90}
+          value={ahead}
+          disabled={busy}
+          onChange={(e) => setAhead(e.target.value)}
+        />
+      </Field>
+      <div className="bk-row">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy || bad}
+          onClick={() => void save()}
+        >
+          {t("booking.settings.saveSlots")}
+        </Button>
+      </div>
+      <Status error={bad ? "value_invalid" : error} saved={saved} />
+    </div>
+  );
+}

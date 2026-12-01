@@ -94,6 +94,7 @@
     },
     "jobs": {
       "new_job": "New job in the queue: {job_number}",
+      "booking_request": "New booking-link request: {job_number} ({workspace}). Call the customer and confirm.",
       "pending_lead_waiting": "Pending lead waiting: {job_number} ({workspace}). Call the customer and confirm.",
       "pending_lead_reminder": "Pending lead still waiting after {minutes} min: {job_number} ({workspace}). Call the customer and confirm.",
       "verification_needed": "Verification needed: {job_number}",

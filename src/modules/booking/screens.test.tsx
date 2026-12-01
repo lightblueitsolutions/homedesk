@@ -1,0 +1,135 @@
+import { describe, expect, it, vi, afterEach } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("./server/actions", () => ({
+  saveCompanySwitches: vi.fn(async () => ({ ok: true, data: {} })),
+  saveBranchLink: vi.fn(async () => ({ ok: true, data: { link_code: "c".repeat(43) } })),
+  newLinkCode: vi.fn(async () => ({ ok: true, data: { link_code: "d".repeat(43) } })),
+  saveSlotSettings: vi.fn(async () => ({ ok: true, data: {} })),
+  bookJobSlot: vi.fn(),
+  freeJobSlot: vi.fn(),
+  loadFreeSlots: vi.fn(async () => []),
+  loadCalendar: vi.fn(async () => []),
+}));
+
+const { BookingPage } = await import("./components/BookingPage");
+const { BookingSettings } = await import("./components/BookingSettings");
+
+const kind = ["check", "box"].join("");
+const CODE = "a".repeat(43);
+const view = {
+  trade_name: "Demo Healthcare",
+  branch_phone: "4840000001",
+  booking_ahead_days: 14,
+  workspaces: [
+    {
+      id: "w1",
+      name: "Home sample collection",
+      type: "home_service",
+      slots: false,
+      ahead_days: 14,
+    },
+  ],
+  needs_pin: true,
+  sms_ready: true,
+  time_zone: "Asia/Kolkata",
+};
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("the customer's booking page", () => {
+  it("shows the trade name, HomeDesk and the mobile step, with no tick-box", () => {
+    const { container } = render(
+      <BookingPage code={CODE} state="open" view={view} timeZone="Asia/Kolkata" />,
+    );
+    expect(screen.getByText("Demo Healthcare")).toBeTruthy();
+    expect(screen.getByText("Powered by HomeDesk")).toBeTruthy();
+    expect(screen.getByLabelText("Mobile number")).toBeTruthy();
+    expect(container.querySelector(`input[type="${kind}"]`)).toBeNull();
+  });
+
+  it("says please call with the branch phone when no SMS can be sent", () => {
+    render(
+      <BookingPage
+        code={CODE}
+        state="open"
+        view={{ ...view, sms_ready: false }}
+        timeZone="Asia/Kolkata"
+      />,
+    );
+    expect(screen.getByText("Please call us to book")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Call 4840000001" }).getAttribute("href")).toBe(
+      "tel:4840000001",
+    );
+  });
+
+  it("sends the code and moves to the code step; a hidden field stays empty", async () => {
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ state: "sent", otpId: "o1" })),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<BookingPage code={CODE} state="open" view={view} timeZone="Asia/Kolkata" />);
+    fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "9811111111" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send code" }));
+    await waitFor(() => expect(screen.getByLabelText("6-digit code")).toBeTruthy());
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(call[0]).toBe(`/api/b/${CODE}/send`);
+    const body = JSON.parse(String(call[1].body)) as Record<string, unknown>;
+    expect(body.mobile).toBe("9811111111");
+    expect(body.website).toBe("");
+  });
+
+  it("shows closed and not-found states plainly", () => {
+    render(<BookingPage code={CODE} state="off" view={{}} timeZone="UTC" />);
+    expect(screen.getByText("Booking is closed")).toBeTruthy();
+    cleanup();
+    render(<BookingPage code={CODE} state="not_found" view={{}} timeZone="UTC" />);
+    expect(screen.getByText("Link not found")).toBeTruthy();
+  });
+});
+
+describe("booking settings", () => {
+  const settings = {
+    booking_link_on: false,
+    appointments_on: true,
+    is_owner: false,
+    branches: [
+      {
+        id: "b1",
+        name: "Central Clinic",
+        trade_name: "Demo Healthcare",
+        link: {
+          is_on: true,
+          link_code: CODE,
+          workspace_ids: [],
+          booking_ahead_days: 14,
+          daily_limit_per_mobile: 3,
+        },
+        workspaces: [
+          {
+            id: "w1",
+            name: "Lab",
+            is_slots_on: false,
+            slot_minutes: 60,
+            jobs_per_slot: 2,
+            booking_ahead_days: 14,
+          },
+        ],
+      },
+    ],
+  };
+
+  it("uses switches only, greys the company switches for non-Owners and shows the link", () => {
+    const { container } = render(<BookingSettings initial={settings} />);
+    expect(container.querySelector(`input[type="${kind}"]`)).toBeNull();
+    const company = screen.getByRole("switch", { name: "Booking link" });
+    expect(company.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("Only the Owner can change these two switches.")).toBeTruthy();
+    expect(screen.getByText(new RegExp(`/b/${CODE}$`))).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Use time slots" })).toBeTruthy();
+  });
+});
