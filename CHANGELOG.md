@@ -13,6 +13,17 @@ Changed
 
 - Nothing existing. No new permission and no money write.
 
+## P3-M9 Booking link and Appointments add-on (Phase 3 step 9)
+
+Added
+
+- Each branch's booking link (/b/<link>): customers prove their number with a code by SMS, then request a visit or delivery; Book again from their last requests, saved addresses, current location, pin-code check (DL-1441, DL-1446, DL-1447, DL-1455).
+- Limits against misuse: per address, per link and per mobile per day, a hidden robot field (DL-1442, DL-1443). Before SMS is set up the link shows "Please call us to book" and sends nothing (DL-1448).
+- Requests become jobs with source "Booking link" and no first-entry person, or pending leads where the workspace uses them; the branch is notified (DL-1444 to DL-1446).
+- Appointments add-on: time slots per workspace per branch, an Appointments week view, and an Appointment panel on the job sheet; cancelling a job frees its slot (DL-1449, DL-1452).
+- Settings, Orders, Booking link and appointments: company switches (Owner), each branch's link, copy and WhatsApp share, a new link, slot settings (DL-1450).
+- Waiting for Tier C approval: TC-P3M9-01 to TC-P3M9-06.
+
 ## Staff documents (Phase 3 step 12)
 
 Added
