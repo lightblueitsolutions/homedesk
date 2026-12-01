@@ -53,13 +53,17 @@ select :tenant_a,
        case when g % 5 = 0 then :a_branch_child::uuid else :a_branch_parent::uuid end,
        w.id, w.job_number_prefix || '-' || lpad((600000 + g)::text, 6, '0'),
        'd1d00000-0000-4000-8000-000000000001', 'phone', current_date, 'Earnings load job',
-       pg_temp.stage(w.id, 'completed'), now() - make_interval(mins => g * 14),
-       now() - make_interval(mins => g * 14), :a_owner,
+       pg_temp.stage(w.id, 'completed'), l.done_at, l.done_at, :a_owner,
        case when g % 2 = 0 then :a_reception::uuid else :a_owner::uuid end,
        case when g % 2 = 0 then :a_reception::uuid else :a_owner::uuid end,
-       now() - make_interval(mins => g * 14 + 30)
+       l.done_at - interval '30 minutes'
 from generate_series(1, 20000) g
-join public.workspaces w on w.id = (array[:ws_pd, :ws_ls, :ws_iv]::uuid[])[1 + g % 3];
+join public.workspaces w on w.id = (array[:ws_pd, :ws_ls, :ws_iv]::uuid[])[1 + g % 3]
+-- The newest 2,000 never fall before the start of this month (India time), so the month always holds several
+-- hundred jobs, also on the first days of a month.
+cross join lateral (select greatest(now() - make_interval(mins => g * 14),
+                                    case when g <= 2000 then date_trunc('month', now() at time zone 'Asia/Kolkata')
+                                                            at time zone 'Asia/Kolkata' end) as done_at) l;
 
 create temp table load_jobs as
 select j.id, j.branch_id, j.workspace_id, j.completed_at, row_number() over (order by j.job_number) as n
