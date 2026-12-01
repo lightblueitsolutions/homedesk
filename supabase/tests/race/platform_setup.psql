@@ -1,0 +1,23 @@
+-- Setup for the platform user races (scripts/db-race-test.mjs, Phase 4 step 2). Included at the end
+-- of earnings_setup.psql, so the fixtures (one Super admin, one Support user) are loaded. It COMMITS:
+-- run it only on a throwaway database.
+
+-- A second Super admin, with sign-in rows for both, and a live session each (code entered).
+insert into auth.users (id, email) values
+  ('5a000000-0000-4000-8000-0000000000c2', 'p.' || repeat('c', 32) || '@login.homedesk.invalid');
+insert into public.platform_admins (user_id, full_name, platform_role)
+values ('5a000000-0000-4000-8000-0000000000c2', 'Race Super Admin', 'super_admin');
+insert into app_auth.platform_logins (user_id, username, email) values
+  (:super_admin, 'race.admin1', 'race1@example.invalid'),
+  ('5a000000-0000-4000-8000-0000000000c2', 'race.admin2', 'race2@example.invalid'),
+  (:support_user, 'race.support', 'race3@example.invalid');
+insert into app_auth.sessions (session_id, user_id, kind, needs_code, code_verified_at) values
+  ('5a5e0000-0000-4000-8000-000000000001', :super_admin, 'platform', true, now()),
+  ('5a5e0000-0000-4000-8000-000000000002', '5a000000-0000-4000-8000-0000000000c2', 'platform', true, now());
+
+-- A set-up link for the Support user, to be used twice at once (token "race-link-…", hashed).
+insert into app_auth.credentials (user_id, login_email)
+values (:support_user, 'p.' || repeat('d', 32) || '@login.homedesk.invalid');
+insert into app_auth.platform_links (user_id, token_hash, issued_by_user_id, expires_at)
+values (:support_user, app.auth_hash_token('race-link-0123456789012345678901234567890123'), :super_admin,
+        now() + interval '1 hour');

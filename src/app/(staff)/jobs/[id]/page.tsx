@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { moduleOn } from "@/core/auth/company-plan";
 import { isUuid } from "@/modules/jobs/model";
 import { loadSettings, loadSheet } from "@/modules/jobs/server/data";
 import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
@@ -124,6 +125,7 @@ export default async function JobSheetPage({
     complaintPanel,
     place,
     vouchers,
+    loyaltyOn,
   ] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
@@ -143,6 +145,7 @@ export default async function JobSheetPage({
     loadJobPanel(db, id),
     loadJobLocation(db, id),
     loadVouchersForJob(db, id),
+    moduleOn("loyalty"),
   ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
@@ -202,7 +205,8 @@ export default async function JobSheetPage({
         }
         money={
           <>
-            {offers ? (
+            {/* Loyalty and offers parts are left out when the Loyalty module is off (DL-1519). */}
+            {loyaltyOn && offers ? (
               <JobOffersCard
                 data={offers}
                 currency={money.currency}
@@ -231,7 +235,7 @@ export default async function JobSheetPage({
                 }}
               />
             ) : null}
-            {vouchers ? (
+            {loyaltyOn && vouchers ? (
               <VoucherJobCard
                 // A fresh key after each save resets the form to what the database now holds.
                 key={JSON.stringify(vouchers)}
@@ -241,7 +245,7 @@ export default async function JobSheetPage({
                 actions={{ apply: applyVoucher, remove: removeVoucher }}
               />
             ) : null}
-            {bill && points ? (
+            {loyaltyOn && bill && points ? (
               <PointsJobCard
                 // A fresh key after each save resets the form to what the database now holds.
                 key={JSON.stringify([bill.totals.balance_due, points])}

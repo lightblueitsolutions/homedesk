@@ -226,6 +226,11 @@ declare
   v_status   text;
   v_family   uuid[];
 begin
+  -- Phase 4 (DL-1519): with Loyalty off for the company its records are read-only, so the referral
+  -- waits (it is paid when Loyalty is back and a later job is Completed) and never blocks Completed.
+  if not app.module_on(p_job.tenant_id, 'loyalty') then
+    return;
+  end if;
   v_family := app.customer_family_ids(p_job.tenant_id,
                 coalesce(app.pay_later_active_customer(p_job.tenant_id, p_job.customer_id), p_job.customer_id));
   select * into v_ref from public.referrals r
@@ -323,7 +328,8 @@ declare
   v_batch  public.point_entries;
   v_line   public.promoter_pay_lines;
 begin
-  if app.money_job_invoice_amount(p_tenant_id, p_job_id) > 0 then
+  -- Phase 4 (DL-1519): with Loyalty off its records are read-only; a money correction is never blocked.
+  if not app.module_on(p_tenant_id, 'loyalty') or app.money_job_invoice_amount(p_tenant_id, p_job_id) > 0 then
     return;
   end if;
   select * into v_ref from public.referrals r

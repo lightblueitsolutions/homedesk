@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { moduleOn } from "@/core/auth/company-plan";
 import { checkEntryArea, logOutsideArea } from "@/modules/field-extras/server/actions";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
 import { freeDeliveryFor, setUrgent } from "@/modules/delivery-offers/server/actions";
@@ -39,6 +40,7 @@ export default async function ConvertLeadPage({ params }: { params: Promise<{ id
       </p>
     );
   const props = await entryFormProps(me);
+  const loyaltyOn = await moduleOn("loyalty");
   if (!props) return <p className="app-empty">{t("leads.convert.noWorkspaces")}</p>;
   return (
     <>
@@ -54,8 +56,8 @@ export default async function ConvertLeadPage({ params }: { params: Promise<{ id
         initialName={lead.name ?? ""}
         submit={convertLead.bind(null, lead.id)}
         listPeople={listPeople}
-        setUrgent={setUrgent}
-        freeDeliveryFor={freeDeliveryFor}
+        setUrgent={loyaltyOn ? setUrgent : undefined}
+        freeDeliveryFor={loyaltyOn ? freeDeliveryFor : undefined}
         checkArea={checkEntryArea}
         logOutsideArea={logOutsideArea}
       />

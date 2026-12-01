@@ -10,7 +10,53 @@ Added
 - No double pay: a staff promoter who also made the first entry gets promoter pay only; if it is rejected, the first-entry incentive comes back (DL-1404).
 - Settings, Referrals and promoters: the switch (off by default), reward amounts, and the promoters list (staff or outside people; never deleted). A waiting referral can be cancelled with a reason (DL-1408).
 - Review fixes: only a job with a sale pays, and a sale cut to zero takes the reward back; only an existing customer can refer; the search and the job card show a customer only to people who may see that customer (DL-1413 to DL-1417).
+- Phase 4: promoter pay belongs to Loyalty. With Loyalty off or the company not Active, referrals and promoter pay are read-only, and completing a job or correcting a sale is never blocked by a referral (DL-1418).
 - Waiting for Tier C approval: TC-P3M6-01 to TC-P3M6-06.
+
+## P4 module switch: Loyalty screens from Phase 3 step 7 (1 Dec 2026)
+
+Changed
+
+- With the Loyalty module off, the Settings rows and pages for loyalty, vouchers and delivery offers are hidden, and so are the offers, voucher and points cards on the job sheet, the free delivery, points and VIP cards on Customer 360, and the urgent and free-delivery parts of first entry (DL-1519).
+- Urgent surcharges follow the Loyalty switch in the database write guard, as planned in DL-1519 (Phase 3 document, module 7).
+- A unit test now fails if a menu row and its page disagree about which switchable module they belong to.
+- Campaign results and the points and voucher reports (PR 70), with their CSV download, follow the Loyalty switch (Phase 3 module 7).
+- Booking link (PR 71): a paused company's link answers not_found like a wrong code, and its open sessions stop (DL-1521); appointment slots need the Appointments add-on (DL-1517). The Appointments page follows the add-on in the menu and page guard.
+- Incentive calculator: the sliding amount is timed on the frames' own clock, so it never shows a wrong or negative amount while it moves (this also made one unit test fail now and then on a busy machine).
+
+## P4-M3 Hidden onboarding and setup wizard (Phase 4 steps 4, 5 and 9)
+
+Added
+
+- Super admin, hidden page /platform/onboard (in no menu): creates a company with its plan, cycle, allowed branches, paid until, add-on and Owner, and shows the Owner's one-time set-up link (24 hours, once) with WhatsApp, email and copy buttons (DL-1535 to DL-1539).
+- Setup wizard for a new company's Owner: nine steps, each opening the screen where it is done; progress saved; steps 1 to 3 needed; reopened from Settings until finished. Existing companies never see it (DL-1540 to DL-1543).
+- Map usage per company: already on the company list since step 2 (DL-1544).
+- Waiting for Tier C approval: TC-P4M3-01 to TC-P4M3-04.
+
+## P4-M2 Module switch, plans, branch limits, company states, SMS price (Phase 4 steps 3, 6, 7 and 8)
+
+Added
+
+- Module switch layer: each company's modules come from its plan, its overrides and the Appointments add-on. A module that is off disappears from menus and pages, and its records become read-only (never deleted), enforced in the database for every door (DL-1517 to DL-1519, DL-1531).
+- Super admin, company page: change plan (upgrade now, downgrade from the next billing cycle), billing cycle, module overrides, Appointments add-on, allowed branches, state with reason, paid until, record and reverse payments, SMS credit price, and removal (DL-1523 to DL-1528, DL-1532).
+- Super admin, Plans: edit name, branches included, prices (empty = Not set), offered or not, modules; platform default SMS price (DL-1524, DL-1532).
+- Branch limit: "Your plan allows N branches. Contact HomeDesk to add more." (DL-1522).
+- Company states: read-only companies see a banner and cannot change anything; suspended companies are signed out and their public links stop; hourly automatic moves after paid until; payments bring a company back (DL-1520, DL-1521, DL-1526, DL-1527, DL-1533).
+- Removal: only 7 days after scheduling, with the typed name and a reason; deletes the company's data, sign-ins and files, keeps its billing records and state history (DL-1528, DL-1529, DL-1534).
+- Owner's full download: one file with every company record and the list of stored files, from Settings or (for a company scheduled for removal, the Owner only) the only screen left after sign-in (DL-1529).
+- Review fixes: a manual move to Active needs a paid until of today or later; customer location links stop for paused companies; free delivery and compensations follow Loyalty; the hourly run handles each company on its own; removal stops with "busy" instead of waiting on locks; the server key cannot call removal steps directly; file removal works in batches; onboarding refuses a past paid until; payment money uses the plan currency.
+- Waiting for Tier C approval: TC-P4M2-01 to TC-P4M2-09.
+
+## P4-M1 Platform core (Phase 4 steps 1 and 2)
+
+Added
+
+- Plans (Core, Growth, Full) and which modules each includes; prices and branches included are "Not set" until Ibrahim sets them (DL-1501 to DL-1503).
+- Every company has a subscription (plan, cycle, allowed branches, paid until, state, Appointments add-on), module overrides, an append-only state history, append-only subscription payments with full reversals, and append-only SMS prices. Existing companies are on the Full plan, Active, so nothing changes for them (DL-1504 to DL-1507).
+- Two platform roles: Super admin and Support. Support sees everything the Super admin sees and can change nothing (DL-1500, DL-1508, DL-1509).
+- Platform console: a company list with plan, state, branches used of allowed, paid until, SMS credits, map loads this month and filters (DL-1515); each company page with subscription, modules, payments, state history, SMS price and a read-only summary of its data (DL-1510); Plans; Platform users with add, set-up links, role change, switch off and on (DL-1511 to DL-1513).
+- Fixed: the Super admin's staff account buttons on a company page were blocked before reaching the server (DL-1514).
+- Waiting for Tier C approval: TC-P4M1-01 to TC-P4M1-08.
 
 ## P3-M3 Campaign results and reports 17, 18, 28 (Phase 3 step 8)
 

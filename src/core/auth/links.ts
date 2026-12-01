@@ -6,16 +6,39 @@ import {
   normaliseUsername,
   type PasswordProblem,
 } from "./password-policy";
+import { t } from "@/core/i18n";
 import { serverKeyClient } from "./supabase";
 import { passwordChecks } from "./throttle";
 
 export interface LinkInfo {
   valid: boolean;
-  purpose?: "staff_setup" | "password_reset" | "owner_setup";
+  purpose?: "staff_setup" | "password_reset" | "owner_setup" | "platform_setup";
   fullName?: string;
   username?: string;
   company?: string;
   expiresAt?: string;
+}
+
+/** A platform user's set-up link (Phase 4 step 2): same page, its own one-time link table. */
+async function checkPlatformLink(token: string): Promise<LinkInfo> {
+  const { data, error } = await serverKeyClient().rpc("auth_check_platform_link", {
+    p_token: token,
+  });
+  const d = (data ?? {}) as {
+    valid?: boolean;
+    full_name?: string;
+    username?: string;
+    expires_at?: string;
+  };
+  if (error || !d.valid) return { valid: false };
+  return {
+    valid: true,
+    purpose: "platform_setup",
+    fullName: d.full_name,
+    username: d.username,
+    company: t("shell.product.name"),
+    expiresAt: d.expires_at,
+  };
 }
 
 /** Looks at a set-up or reset link without using it. Never reveals anything for a bad link. */
@@ -26,6 +49,7 @@ export async function checkLink(token: string): Promise<LinkInfo> {
     p_username: null,
   });
   if (error || !data) return { valid: false };
+  if (!(data as { valid: boolean }).valid) return checkPlatformLink(token);
   const d = data as {
     valid: boolean;
     purpose?: LinkInfo["purpose"];
@@ -82,7 +106,8 @@ export async function redeemLink(
     login_email?: string | null;
     username_ok?: boolean;
   };
-  if (!d.valid || !d.login_email) return { ok: false, error: "invalid" };
+  if (!d.valid) return redeemPlatformLink(token, password, visitorIp);
+  if (!d.login_email) return { ok: false, error: "invalid" };
   if (d.purpose === "owner_setup") {
     if (!username || !isValidUsername(username)) return { ok: false, error: "username_format" };
     if (!d.username_ok) return { ok: false, error: "username_taken" };
@@ -108,6 +133,32 @@ export async function redeemLink(
   if (
     r.outcome === "username_taken" ||
     r.outcome === "username_format" ||
+    r.outcome === "too_short" ||
+    r.outcome === "too_long" ||
+    r.outcome === "needs_letter" ||
+    r.outcome === "needs_number"
+  )
+    return { ok: false, error: r.outcome };
+  return { ok: false, error: "invalid" };
+}
+
+/** Uses a platform user's set-up link: the database checks it, marks it used and stores the hash. */
+async function redeemPlatformLink(
+  token: string,
+  password: string,
+  visitorIp: string | null,
+): Promise<RedeemLinkResult> {
+  const redeemed = await passwordChecks.run(async () =>
+    serverKeyClient().rpc("auth_redeem_platform_link", {
+      p_token: token,
+      p_password: password,
+      p_ip: visitorIp,
+    }),
+  );
+  if (!redeemed || redeemed.error || !redeemed.data) return { ok: false, error: "unavailable" };
+  const r = redeemed.data as { outcome: string; username?: string };
+  if (r.outcome === "ok") return { ok: true, username: r.username ?? "" };
+  if (
     r.outcome === "too_short" ||
     r.outcome === "too_long" ||
     r.outcome === "needs_letter" ||

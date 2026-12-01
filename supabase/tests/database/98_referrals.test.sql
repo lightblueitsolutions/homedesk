@@ -408,6 +408,44 @@ select is(pg_temp.count_as(:a_reception, 'select count(*) from public.promoter_p
           'a staff promoter reads only their own line');
 select is(jsonb_array_length(pg_temp.read_as(:a_reception, 'select public.promoter_pay_list(null, null, true)') -> 'lines'), 1,
           'and sees it in their own list');
+-- Phase 4 (review M4): promoter pay belongs to Loyalty. With Loyalty switched off, or the company
+-- read-only, nobody approves it; the line waits until the company is back.
+create function pg_temp.platform(p_action text, p_values jsonb) returns text
+language plpgsql as $$
+begin
+  reset role;
+  perform pg_temp.login_as('5a000000-0000-4000-8000-000000000001');
+  return public.platform_tenant_action((current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid,
+                                       '10.1.1.1', p_action, 'd1000000-0000-4000-8000-000000000000', p_values) ->> 'outcome';
+end;
+$$;
+select is(app.p4_table_module('promoter_pay_lines'), 'loyalty', 'promoter pay lines belong to the Loyalty module');
+select pg_temp.customer('9822222290', 'New Customer M4') as c_m4 \gset
+select pg_temp.job('PD-700090', :'c_m4') as j_m4 \gset
+select pg_temp.customer('9822222291', 'New Customer M4b') as c_m4b \gset
+select pg_temp.job('PD-700091', :'c_m4b') as j_m4b \gset
+select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'j_m4', 'referrer_customer_id', :'c_old')), 'ok',
+          'a referral recorded while Loyalty is on');
+select is(pg_temp.platform('set_override', '{"module_key": "loyalty", "state": "off", "reason": "Plan check"}'), 'ok',
+          'the Super admin switches Loyalty off for the company');
+select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'j_m4b', 'referrer_customer_id', :'c_old')),
+          'module_off', 'with Loyalty off, no referral is recorded');
+reset role;
+select set_config('request.jwt.claims', '', false);
+select pg_temp.complete(:'j_m4');
+select is((select status from public.referrals where new_customer_id = :'c_m4'), 'waiting',
+          'with Loyalty off, Completed pays no referral reward: the referral waits');
+select is(pg_temp.door(:a_manager, 'approve', jsonb_build_object('line_ids', jsonb_build_array(:'line6'))),
+          'module_off', 'with Loyalty off, promoter pay cannot be approved');
+select is(pg_temp.platform('set_override', '{"module_key": "loyalty", "state": "from_plan", "reason": "Plan check"}'), 'ok',
+          'Loyalty back from the plan');
+select is(pg_temp.platform('set_state', '{"status": "read_only", "reason": "Overdue"}'), 'ok', 'the company is made read-only');
+select is(pg_temp.door(:a_manager, 'approve', jsonb_build_object('line_ids', jsonb_build_array(:'line6'))),
+          'company_read_only', 'a read-only company cannot approve promoter pay');
+select is(pg_temp.platform('set_state', jsonb_build_object('status', 'active', 'reason', 'Paid in cash',
+                                                           'paid_until', app.tenant_today(:tenant_a) + 30)), 'ok',
+          'the company is active again');
+select is((select status from public.promoter_pay_lines where id = :'line6'), 'pending_approval', 'and the line still waits');
 -- Rejecting the promoter pay gives the first-entry incentive back.
 select is(pg_temp.door(:a_manager, 'reject', jsonb_build_object('line_ids', jsonb_build_array(:'line6'))),
           'reason_required', 'a rejection needs a reason');

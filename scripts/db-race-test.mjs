@@ -973,7 +973,7 @@ try {
     const blocked = await waitsOnLock(bPid);
     await a.send("commit;");
     await bDone;
-    check(blocked, "race 20: the second completion waits for the first reward");
+    check(blocked, "race 22: the second completion waits for the first reward");
     check(!bErr, "and then completes normally", bErr?.message ?? "");
     const pts = await one(
       `select coalesce(sum(points), 0) || ' ' || count(*) from public.point_entries
@@ -987,7 +987,7 @@ try {
     check(st === "rewarded PD-960016", "the referral is paid on the job completed first", st);
   }
 
-  // Race 21: a promoter pay line approved and rejected at the same moment.
+  // Race 23: a promoter pay line approved and rejected at the same moment.
   {
     const owner = await session("d1c00000-0000-4000-8000-000000000001");
     const line = await one(
@@ -995,19 +995,54 @@ try {
     );
     const refDoor = (sessionId, action, args) =>
       `select public.referrals_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
-    const r21 = await hold(
+    const r23 = await hold(
       refDoor(owner, "approve", { line_ids: [line] }),
       refDoor(manager, "reject", { line_ids: [line], reason: "Race" }),
     );
-    check(r21.blocked, "race 21: the rejection waits for the approval");
+    check(r23.blocked, "race 23: the rejection waits for the approval");
     check(
-      /line_status_changed/.test(r21.bErr?.message ?? ""),
+      /line_status_changed/.test(r23.bErr?.message ?? ""),
       "and is then refused: the line was already decided",
-      r21.bErr?.message ?? "both decisions went through",
+      r23.bErr?.message ?? "both decisions went through",
     );
-    const st19 = await one(`select status from public.promoter_pay_lines where id = '${line}';`);
-    check(st19 === "approved", "the line is approved, once", st19);
+    const st23 = await one(`select status from public.promoter_pay_lines where id = '${line}';`);
+    check(st23 === "approved", "the line is approved, once", st23);
   }
+
+  // Race 20 (Phase 4): two Super admins switch each other off at the same moment. The second waits,
+  // then finds it is no longer a Super admin, so one active Super admin always remains.
+  const sa1 = "5a000000-0000-4000-8000-000000000001";
+  const sa2 = "5a000000-0000-4000-8000-0000000000c2";
+  const off = (session, target) =>
+    `select public.platform_user_action('${session}'::uuid, '198.51.100.9'::inet, 'deactivate', '${target}'::uuid) ->> 'outcome';`;
+  const r20 = await hold(
+    off("5a5e0000-0000-4000-8000-000000000001", sa2),
+    off("5a5e0000-0000-4000-8000-000000000002", sa1),
+  );
+  check(r20.blocked, "the second switch-off waits for the first");
+  check(
+    /42501|Only a HomeDesk super admin/.test(r20.bErr?.message ?? ""),
+    "and is then refused: its caller is no longer a super admin",
+    r20.bErr?.message ?? "the second switch-off was accepted",
+  );
+  const active18 = await one(
+    `select string_agg(user_id::text, ',') from public.platform_admins where is_active and platform_role = 'super_admin';`,
+  );
+  check(active18 === sa1, "exactly one super admin is still active", active18);
+
+  // Race 21 (Phase 4): one platform set-up link used twice at the same moment.
+  const redeem = (pw) =>
+    `select public.auth_redeem_platform_link('race-link-0123456789012345678901234567890123', '${pw}', '198.51.100.9'::inet) ->> 'outcome';`;
+  const r21 = await hold(redeem("RaceFirst2026"), redeem("RaceSecond2026"));
+  check(r21.blocked, "the second use of a link waits for the first");
+  const used19 = await one(
+    `select count(*) from app_auth.platform_links where token_hash = app.auth_hash_token('race-link-0123456789012345678901234567890123') and used_at is not null;`,
+  );
+  check(used19 === "1", "the link is used once", used19);
+  const pw19 = await one(
+    `select extensions.crypt('RaceFirst2026', password_hash) = password_hash from app_auth.credentials where user_id = '5a000000-0000-4000-8000-000000000002';`,
+  );
+  check(pw19 === "t", "the first password is the one kept", pw19);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

@@ -8,7 +8,16 @@ import { PasswordInput } from "./PasswordInput";
 import { errorKey, postJson } from "./post";
 
 /** Set-up or reset link: choose a password (and, for the Owner's set-up link, a username). */
-export function LinkForm({ token, chooseUsername }: { token: string; chooseUsername: boolean }) {
+export function LinkForm({
+  token,
+  chooseUsername,
+  signInPath = "/sign-in",
+}: {
+  token: string;
+  chooseUsername: boolean;
+  /** Where to sign in afterwards: staff sign-in, or the platform sign-in for a platform user. */
+  signInPath?: string;
+}) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
@@ -41,7 +50,7 @@ export function LinkForm({ token, chooseUsername }: { token: string; chooseUsern
         <p className="auth-note" role="status">
           {t("access.link.done")}
         </p>
-        <a className="auth-link" href="/sign-in">
+        <a className="auth-link" href={signInPath}>
           {t("access.link.goToSignIn")}
         </a>
       </div>

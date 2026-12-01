@@ -24,12 +24,15 @@ export default async function LinkPage({ params }: { params: Promise<{ token: st
     );
   }
   const owner = info.purpose === "owner_setup";
+  const platform = info.purpose === "platform_setup";
   const title =
     info.purpose === "password_reset"
       ? t("access.link.resetTitle")
       : owner
         ? t("access.link.ownerTitle")
-        : t("access.link.setupTitle");
+        : platform
+          ? t("platform.users.linkTitle")
+          : t("access.link.setupTitle");
   return (
     <AuthFrame
       title={title}
@@ -50,7 +53,11 @@ export default async function LinkPage({ params }: { params: Promise<{ token: st
           })}
         </p>
       ) : null}
-      <LinkForm token={token} chooseUsername={owner} />
+      <LinkForm
+        token={token}
+        chooseUsername={owner}
+        signInPath={platform ? "/platform/sign-in" : "/sign-in"}
+      />
     </AuthFrame>
   );
 }
