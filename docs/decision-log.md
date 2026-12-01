@@ -3761,7 +3761,7 @@ Tier: C (TC-P3M33-03) · Affects: vouchers, cancel · Supersedes: none
 ## DL-1844 · 1 Dec 2026
 
 Question: PR 75 put `wallets` and `wallet_entries` under Loyalty, but on main they hold only the Pay Later balance, so with Loyalty off no Pay Later limit, charge, repayment or write-off could be saved. Which module do they belong to?
-Decision: Money (Pay Later is Phase 2, part of Money, which no plan switches off): `app.p4_table_module` no longer lists them, and the guards are re-attached so they get the plain company-state guard. A wallet entry outside the Pay Later part (the prepaid part of Phase 3 step 5, PR 84) still follows the Loyalty switch through its own trigger `a1_p4_wallet_loyalty_guard` (insert where bucket is not pay_later), which re-attaching the plain guards never removes. Later migrations that redefine `app.p4_table_module` must keep wallets and wallet_entries out of the Loyalty list; a step that settles prepaid money on cancel must open the follow-up permission (DL-1842).
+Decision: Money (Pay Later is Phase 2, part of Money, which no plan switches off): `app.p4_table_module` no longer lists them, and the guards are re-attached so they get the plain company-state guard. A prepaid sale or expiry (the prepaid part of Phase 3 step 5, PR 84) still follows the Loyalty switch through its own trigger `a1_p4_wallet_loyalty_guard` (insert where bucket is not pay_later and the entry is not prepaid_spend or prepaid_return), which re-attaching the plain guards never removes; spending and giving back prepaid money already paid are Money movements (PR 84, DL-1741). Later migrations that redefine `app.p4_table_module` must keep wallets and wallet_entries out of the Loyalty list.
 Decided by: Builder
 Tier: C (TC-P3M33-04) · Affects: Pay Later, prepaid wallet, write guard · Supersedes: DL-1519 (only the two wallet tables)
 
@@ -3775,7 +3775,7 @@ Tier: C (TC-P3M33-05) · Affects: free delivery, delivery fees · Supersedes: no
 ## DL-1846 · 1 Dec 2026
 
 Question: Does anything else change for a company with Loyalty off?
-Decision: No. Its loyalty records stay read-only (spending points, settings, vouchers, free delivery and compensations are refused with "module off"), nothing is deleted, the nightly expiry and auto VIP still skip it, and switching Loyalty back on restores earning, compensation and free delivery. Open pull requests that write loyalty rows from everyday steps must follow the same rule: referrals (PR 77) already skip the reward while Loyalty is off; memberships and prepaid (PR 84) must keep the prepaid part under Loyalty and open the follow-up permission when a cancel gives prepaid money back.
+Decision: No. Its loyalty records stay read-only (spending points, settings, vouchers, free delivery and compensations are refused with "module off"), nothing is deleted, the nightly expiry and auto VIP still skip it, and switching Loyalty back on restores earning, compensation and free delivery. Open pull requests that write loyalty rows from everyday steps must follow the same rule: referrals (PR 77) already skip the reward while Loyalty is off; memberships and prepaid (PR 84) keep prepaid sales under Loyalty and treat spending and giving back prepaid money as Money (DL-1741).
 Decided by: Builder
 Tier: C (TC-P3M33-03) · Affects: loyalty module · Supersedes: none
 

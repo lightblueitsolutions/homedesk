@@ -112,17 +112,17 @@ Customer wallets hold the Pay Later balance, which is part of Money
 (never switched off). PR 75 had filed them under Loyalty, so with
 Loyalty off no Pay Later limit, charge, repayment or write-off could
 be saved. They now follow only the company state guard (Active or
-not). A wallet entry outside the Pay Later part (the prepaid balance
-coming with memberships, PR 84) still follows the Loyalty switch.
+not). A prepaid sale (memberships, PR 84) still follows the Loyalty
+switch; spending or giving back prepaid money already paid does not.
 
 What could go wrong
-- Prepaid money can be spent while Loyalty is off.
+- Prepaid packages can be sold while Loyalty is off.
 - Tables of the referrals and memberships steps (promoter pay lines,
   shared wallet links) lose their Loyalty guard.
 - A later migration puts the wallet tables back under Loyalty.
 - A read-only or suspended company writes Pay Later.
 How we guard against it
-- The prepaid part has its own guard trigger, which re-attaching the
+- Prepaid sales have their own guard trigger, which re-attaching the
   plain guards never removes (tested).
 - The rule is written in the migration, DL-1844 and the hosted
   sandbox notes. This migration holds the one complete list, with

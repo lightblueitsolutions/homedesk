@@ -148,11 +148,13 @@ $$;
 -- wallet_entries get the plain company-state guard.
 select app.p4_attach_write_guards();
 
--- A wallet entry outside the Pay Later part (the prepaid part of Phase 3 step 5) still follows the
--- Loyalty switch. Its own trigger name, so re-attaching the plain guards never removes it.
+-- A prepaid sale or expiry (the prepaid part of Phase 3 step 5) still follows the Loyalty switch.
+-- Spending prepaid money the customer already paid, and giving it back on a cancel or cut, are
+-- Money movements and work whatever the switch (PR 84, DL-1741). Its own trigger name, so
+-- re-attaching the plain guards never removes it.
 drop trigger if exists a1_p4_wallet_loyalty_guard on public.wallet_entries;
 create trigger a1_p4_wallet_loyalty_guard before insert on public.wallet_entries
-  for each row when (new.bucket <> 'pay_later')
+  for each row when (new.bucket <> 'pay_later' and new.entry_kind not in ('prepaid_spend', 'prepaid_return'))
   execute function app.tg_p4_write_guard('loyalty');
 
 -- ===========================================================================

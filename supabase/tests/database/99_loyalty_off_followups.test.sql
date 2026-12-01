@@ -246,8 +246,8 @@ select is((select pay_later_balance_amount from public.wallets where customer_id
 select is(pg_temp.complete(:a_manager, 'LS-990847'), 'ok', 'and the Pay Later job completes');
 select is((select pg_get_triggerdef(t.oid) from pg_trigger t where t.tgrelid = 'public.wallet_entries'::regclass
            and t.tgname = 'a1_p4_wallet_loyalty_guard'),
-          'CREATE TRIGGER a1_p4_wallet_loyalty_guard BEFORE INSERT ON public.wallet_entries FOR EACH ROW WHEN ((new.bucket <> ''pay_later''::text)) EXECUTE FUNCTION app.tg_p4_write_guard(''loyalty'')',
-          'a wallet entry outside the Pay Later part (prepaid) still follows the Loyalty switch');
+          'CREATE TRIGGER a1_p4_wallet_loyalty_guard BEFORE INSERT ON public.wallet_entries FOR EACH ROW WHEN (((new.bucket <> ''pay_later''::text) AND (new.entry_kind <> ALL (ARRAY[''prepaid_spend''::text, ''prepaid_return''::text])))) EXECUTE FUNCTION app.tg_p4_write_guard(''loyalty'')',
+          'a prepaid sale or expiry still follows the Loyalty switch (spending and giving back prepaid money do not, DL-1741)');
 select ok(app.p4_attach_write_guards() > 0
           and exists (select 1 from pg_trigger where tgrelid = 'public.wallet_entries'::regclass and tgname = 'a1_p4_wallet_loyalty_guard'),
           'and re-attaching the guards (later migrations) keeps it');
