@@ -13,7 +13,7 @@ Run on 30 Nov 2026 against PR 75 (Phase 4 steps 1 to 9, with `main` merged in up
 | Unit tests, type check, lint, format, tick-box ban, language, build | all pass (707 unit tests, 28 Nov, no change since)    |
 | Browser gates (`tests/e2e`, incl. platform console and `/export`)   | not run: needs CI or a full local Supabase stack      |
 
-One failure is not Phase 4's: `89_earnings_speed` test 4 (Phase 2 earnings) expects jobs it creates over the last few hours to count as "this month". The run was at 02:25 on 1 Dec in the company's time zone, so some of them fell in November. It passed on 28 Nov and will pass again later in the day; the test should anchor its jobs to the current month (left to the earnings owner, logged in DL-1546).
+One failure is not Phase 4's: `89_earnings_speed` test 4 (Phase 2 earnings) expects jobs it creates over the last few hours to count as "this month". The run was at 02:25 on 1 Dec in the company's time zone, so some of them fell in November. It passed on 28 Nov and will pass again later in the day; PR 87 (DL-1810) has since fixed the test on main, and it is merged here (DL-1546).
 
 ## Phase 4 acceptance checklist (document 04, section 13)
 
