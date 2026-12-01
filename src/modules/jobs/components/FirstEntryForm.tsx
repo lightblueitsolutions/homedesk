@@ -103,6 +103,15 @@ export function FirstEntryForm(props: {
   setPaymentChoices?: (input: { jobIds: string[]; isAdvance: boolean }) => Promise<{ ok: boolean }>;
   /** Closed weekdays and holidays per branch: a closed requested day warns, never blocks. */
   calendars?: BranchCalendar[];
+  /** Marks the orders just saved Urgent (Phase 3 section 8.2), in one save for all of them. */
+  setUrgent?: (input: {
+    jobIds: string[];
+    isUrgent: boolean;
+    reason: string | null;
+    requestKey: string;
+  }) => Promise<{ ok: boolean }>;
+  /** The workspaces with free delivery in force for this mobile (Phase 3 section 8.1). */
+  freeDeliveryFor?: (mobile: string) => Promise<string[]>;
   /** Is the address inside the branch's served pin codes? "outside" asks for a reason (Phase 3 section 12). */
   checkArea?: (input: {
     branchId: string;
@@ -137,6 +146,8 @@ function EntryForm({
   listPeople,
   setPaymentChoices,
   calendars,
+  setUrgent,
+  freeDeliveryFor,
   checkArea,
   logOutsideArea,
   locate,
@@ -179,6 +190,9 @@ function EntryForm({
   const [personRelation, setPersonRelation] = useState("");
   const [locationKind, setLocationKind] = useState<LocationKind | null>(null);
   const [locationLink, setLocationLink] = useState("");
+  const [urgent, setUrgentOn] = useState(false);
+  const [urgentKey] = useState(() => crypto.randomUUID());
+  const [freeWs, setFreeWs] = useState<string[]>([]);
   /** The location link sent during this entry, tied to its orders once saved (DL-1202). */
   const [locateRequest, setLocateRequest] = useState<string | null>(null);
   // Workspaces not offered at the chosen branch are switched off.
@@ -197,6 +211,11 @@ function EntryForm({
     setAddressId(def?.id ?? "");
     setPersonChoice(HOLDER);
     setPeople([]);
+    setFreeWs([]);
+    if (next?.mobile && freeDeliveryFor)
+      void freeDeliveryFor(next.mobile)
+        .then(setFreeWs)
+        .catch(() => setFreeWs([]));
     if (next)
       void listPeople(next.id)
         .then(setPeople)
@@ -298,6 +317,18 @@ function EntryForm({
       }).catch(() => null);
       choiceSaved = Boolean(saved?.ok);
     }
+    // Urgent is one save for all the orders, right after them; if it is refused the job sheet says
+    // so and it can be marked there (DL-1425).
+    let urgentSaved = true;
+    if (urgent && setUrgent && r.data.jobs.length) {
+      const saved = await setUrgent({
+        jobIds: r.data.jobs.map((j) => j.id),
+        isUrgent: true,
+        reason: null,
+        requestKey: urgentKey,
+      }).catch(() => null);
+      urgentSaved = Boolean(saved?.ok);
+    }
     // The location link sent during the entry now belongs to its orders; a point the customer
     // already gave goes on the address. If this fails, the order still saved: a new link can be
     // sent from the job sheet.
@@ -307,6 +338,12 @@ function EntryForm({
         jobIds: r.data.jobs.map((j) => j.id),
       }).catch(() => null);
     const first = r.data.jobs[0];
+    if (!urgentSaved && first) {
+      router.push(
+        `/jobs/${first.id}?created=${r.data.jobs.length}&urgent=not_saved${choiceSaved ? "" : "&payment=not_saved"}`,
+      );
+      return;
+    }
     // A refused payment choice goes to the job sheet, which says so (DL-863); otherwise a lead
     // conversion returns to where it came from.
     if (!choiceSaved && first)
@@ -467,6 +504,24 @@ function EntryForm({
               <PaymentChoice value={isAdvance} onChange={setAdvance} />
               {mixedDefaults ? <p className="money-muted">{t("money.timing.mixed")}</p> : null}
             </div>
+          ) : null}
+          {setUrgent && chosenWs.length ? (
+            <Toggle
+              checked={urgent}
+              onChange={setUrgentOn}
+              label={t("deliveryOffers.entry.urgent")}
+              hint={t("deliveryOffers.entry.urgentHint")}
+            />
+          ) : null}
+          {chosenWs.some((w) => freeWs.includes(w.id)) ? (
+            <p className="money-muted" role="status">
+              {t("deliveryOffers.entry.freeDelivery", {
+                workspaces: chosenWs
+                  .filter((w) => freeWs.includes(w.id))
+                  .map((w) => w.name)
+                  .join(", "),
+              })}
+            </p>
           ) : null}
         </section>
 

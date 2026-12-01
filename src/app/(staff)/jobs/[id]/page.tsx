@@ -48,6 +48,9 @@ import {
 import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
+import { JobOffersCard } from "@/modules/delivery-offers/ui/JobOffersCard";
+import { loadJobOffers } from "@/modules/delivery-offers/server/data";
+import { decideCompensation, setUrgent } from "@/modules/delivery-offers/server/actions";
 import { loadJobChecklist } from "@/modules/field-extras/server/data";
 import {
   abandonChecklistPhoto,
@@ -87,11 +90,11 @@ export default async function JobSheetPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; payment?: string }>;
+  searchParams: Promise<{ created?: string; payment?: string; urgent?: string }>;
 }) {
   const me = await requireStaff();
   const { id } = await params;
-  const { created, payment: paymentFlag } = await searchParams;
+  const { created, payment: paymentFlag, urgent: urgentFlag } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
   const [
@@ -106,6 +109,7 @@ export default async function JobSheetPage({
     driverPay,
     timing,
     appointment,
+    offers,
     checklist,
     points,
     complaintPanel,
@@ -123,6 +127,7 @@ export default async function JobSheetPage({
     db.rpc("driver_pay_job", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
     loadJobAppointment(db, id),
+    loadJobOffers(db, id),
     loadJobChecklist(db, me.tenantId, id),
     loadPointsForJob(db, id),
     loadJobPanel(db, id),
@@ -186,6 +191,14 @@ export default async function JobSheetPage({
         }
         money={
           <>
+            {offers ? (
+              <JobOffersCard
+                data={offers}
+                currency={money.currency}
+                urgentNotSaved={urgentFlag === "not_saved"}
+                actions={{ setUrgent, decideCompensation }}
+              />
+            ) : null}
             {bill ? (
               <PaymentPanel
                 panel={bill}
@@ -193,6 +206,7 @@ export default async function JobSheetPage({
                 timeZone={money.timeZone}
                 payment={payment}
                 choiceNotSaved={paymentFlag === "not_saved"}
+                freeDelivery={offers?.free_delivery ?? false}
                 actions={{
                   setPaymentChoice,
                   addInvoiceRow,

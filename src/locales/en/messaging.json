@@ -122,6 +122,12 @@
       "announcement": "New announcement: {title}",
       "low_rating": "A customer gave a low rating on {job_number}. Open the job to see it.",
       "sms_credits_low": "SMS credits are running low ({balance} left). Ask Light Blue IT Solutions for a top-up."
+    },
+    "customers": {
+      "free_delivery_ending": "Free delivery for {customer} ends on {ends_on}."
+    },
+    "loyalty": {
+      "compensation_waiting": "{job_number} was {minutes} min late. A compensation waits for approval."
     }
   },
   "push": {
