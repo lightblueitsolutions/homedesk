@@ -183,3 +183,5 @@ $$;
 
 create trigger workspaces_delivered_owner before update of is_delivered_column_on on public.workspaces
   for each row execute function app.tg_workspaces_delivered_owner();
+
+revoke execute on function app.tg_workspaces_delivered_owner() from public, anon;
