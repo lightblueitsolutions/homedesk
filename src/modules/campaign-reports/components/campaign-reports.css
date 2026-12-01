@@ -1,0 +1,304 @@
+/* Points, offer and campaign reports. Phone first: everything shrinks (min-width: 0), wraps, and
+   the tables turn into small cards under 760px, so nothing scrolls sideways at any width from a
+   320px phone to a 2560px desktop (requirement 1). */
+
+.cr {
+  min-width: 0;
+}
+.cr .hd-page-head__row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.cr .hd-page-head__row > * {
+  min-width: 0;
+}
+.cr .hd-page-head__actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.cr-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.cr-empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.cr-card-pad {
+  padding: var(--space-4);
+}
+.cr-link {
+  color: var(--brand-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cr-link:hover {
+  text-decoration: underline;
+}
+.cr-link[aria-current="true"] {
+  text-decoration: underline;
+}
+
+/* The three reports side by side. */
+.cr-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.cr-tabs__item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  color: var(--ink-secondary);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.cr-tabs__item[aria-current="page"] {
+  color: var(--brand-strong);
+  border-bottom-color: var(--brand);
+}
+
+/* Period and location. */
+.cr-filters {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.cr-filters__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.cr-filters__form > * {
+  min-width: 0;
+  flex: 1 1 11rem;
+  max-width: 16rem;
+}
+.cr-filters__go {
+  flex: 0 0 auto;
+}
+.cr-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cr-ranges a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Download. */
+.cr-download {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.cr-download:hover {
+  border-color: var(--brand);
+}
+
+/* Figures. */
+.cr-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+.cr-tiles > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cr-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.cr-panel__title {
+  margin: 0;
+  font-size: var(--text-lg, 1.125rem);
+}
+.cr-split {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  min-width: 0;
+}
+.cr-facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.cr-fact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+.cr-fact dt {
+  color: var(--ink-secondary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cr-fact dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tables: a table when there is room, cards when there is not. */
+.cr-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.cr-table th,
+.cr-table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.cr-table th {
+  color: var(--ink-secondary);
+  font-weight: 600;
+  background: var(--surface-sunken);
+}
+.cr-table .cr-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.cr-table tfoot td {
+  font-weight: 700;
+  border-top: 2px solid var(--line-strong);
+}
+
+@media (max-width: 760px) {
+  .cr-table,
+  .cr-table thead,
+  .cr-table tbody,
+  .cr-table tfoot,
+  .cr-table tr,
+  .cr-table td {
+    display: block;
+    width: 100%;
+  }
+  .cr-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .cr-table tr {
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .cr-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-1) 0;
+    border: 0;
+    text-align: right;
+  }
+  .cr-table td::before {
+    content: attr(data-label);
+    flex: 0 1 45%;
+    min-width: 0;
+    color: var(--ink-secondary);
+    font-weight: 600;
+    text-align: left;
+  }
+  .cr-table td.cr-table__first {
+    font-weight: 700;
+  }
+  .cr-table td.cr-table__first::before {
+    content: none;
+  }
+  .cr-table td.cr-num {
+    text-align: right;
+  }
+}
+
+/* The offers table has twelve columns: it becomes cards earlier. */
+@media (max-width: 1280px) {
+  .cr-table--wide,
+  .cr-table--wide thead,
+  .cr-table--wide tbody,
+  .cr-table--wide tfoot,
+  .cr-table--wide tr,
+  .cr-table--wide td {
+    display: block;
+    width: 100%;
+  }
+  .cr-table--wide thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .cr-table--wide tr {
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .cr-table--wide td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-1) 0;
+    border: 0;
+    text-align: right;
+  }
+  .cr-table--wide td::before {
+    content: attr(data-label);
+    flex: 0 1 45%;
+    min-width: 0;
+    color: var(--ink-secondary);
+    font-weight: 600;
+    text-align: left;
+  }
+  .cr-table--wide td.cr-table--wide__first {
+    font-weight: 700;
+  }
+  .cr-table--wide td.cr-table--wide__first::before {
+    content: none;
+  }
+  .cr-table--wide td.cr-num {
+    text-align: right;
+  }
+}

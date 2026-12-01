@@ -19,6 +19,10 @@ export const NAV_ITEM_MODULES: Readonly<Record<string, SwitchableModule>> = {
   "settings-vouchers": "loyalty",
   "settings-delivery-offers": "loyalty",
   appointments: "appointments",
+  // Campaign results and the points and voucher reports are Loyalty & Offers (Phase 3 module 7).
+  "reports-points": "loyalty",
+  "reports-vouchers": "loyalty",
+  "reports-campaigns": "loyalty",
 };
 
 /** Pages and routes that belong to a switchable module (their server actions post to the same address). */
@@ -30,6 +34,11 @@ export const ROUTE_MODULES: ReadonlyArray<readonly [string, SwitchableModule]> =
   ["/settings/vouchers", "loyalty"],
   ["/settings/delivery-offers", "loyalty"],
   ["/appointments", "appointments"],
+  ["/reports/points", "loyalty"],
+  ["/reports/vouchers", "loyalty"],
+  ["/reports/campaigns", "loyalty"],
+  // The CSV download serves only those three reports.
+  ["/reports/download", "loyalty"],
 ];
 
 /** The switchable module a path belongs to, or null. */
