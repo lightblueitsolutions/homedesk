@@ -25,6 +25,10 @@ const PUBLIC = [
   /^\/r\/[A-Za-z0-9_-]{20,64}$/,
   /^\/api\/rate\/[A-Za-z0-9_-]{20,64}$/,
   /^\/api\/cron\/push$/,
+  // Booking link (Phase 3 section 9.1, DL-1441): the customer's page and its five calls (the link
+  // code, then a one-time code by SMS; no staff sign-in).
+  /^\/b\/[A-Za-z0-9_-]{16,64}$/,
+  /^\/api\/b\/[A-Za-z0-9_-]{16,64}\/(send|verify|info|slots|submit)$/,
   // Customer location by link (DL-1201): the customer's page and its save (a random code, no sign-in).
   /^\/l\/[A-Za-z0-9_-]{40,64}$/,
   /^\/api\/l\/[A-Za-z0-9_-]{40,64}$/,
