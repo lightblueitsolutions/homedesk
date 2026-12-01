@@ -2813,6 +2813,118 @@ Decision: TC-P4M1-01 to TC-P4M1-08 (docs/tier-c/p4-m1-platform-core.md).
 Decided by: Builder
 Tier: C (process) · Affects: Tier C check · Supersedes: none
 
+## DL-1440 · 23 Nov 2026
+
+Question: Which card ids, migration numbers and decision range does the booking link use?
+Decision: Cards TC-P3M9-01 to TC-P3M9-06 (docs/tier-c/p3-m9-booking-link.md), migrations 20261201300000 and 20261201300100, decisions DL-1440 to DL-1469.
+Decided by: Builder (coordinator's numbering)
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1441 · 23 Nov 2026
+
+Question: How does a customer with no account prove who they are on the booking link (section 9.1)?
+Decision: A 6-digit code by SMS through the step 2 credit ledger ('otp_booking', one credit). The code is checked in one server call that is saved for good, and used in a second call that opens a 30-minute session. The token is 32 random bytes (43 characters); only its SHA-256 is kept. It sits in an httpOnly, SameSite=Strict cookie limited to that link's own routes. The browser never sees a code, a number or a table.
+Decided by: Builder
+Tier: C (TC-P3M9-02) · Affects: public booking page · Supersedes: none
+
+## DL-1442 · 23 Nov 2026
+
+Question: What limits stop misuse of the public link?
+Decision: Per internet address: 20 wrong links an hour (then even a right link shows "not found"), 5 codes an hour, 20 code checks an hour. Per link: 200 codes a day, then "Please call". Per mobile: the branch's requests per day (1 to 20, default 3), counted before a code is sent too. A hidden robot field. The server also allows 30 calls a minute per address. All counters live in the database so every server copy shares them; old counters are pruned after 2 days.
+Decided by: Builder
+Tier: C (TC-P3M9-03) · Affects: public booking page · Supersedes: none
+
+## DL-1443 · 23 Nov 2026
+
+Question: Use Cloudflare Turnstile or a similar robot check?
+Decision: Not now. It needs an account (a paid or sign-up step not authorised), so the hidden field and the database limits stand in. Listed as a pre-pilot option for Ibrahim.
+Decided by: Builder
+Tier: C (TC-P3M9-03) · Affects: public booking page · Supersedes: none
+
+## DL-1444 · 23 Nov 2026
+
+Question: Who is the first-entry person of a job the customer made on the booking link?
+Decision: Nobody: jobs.first_entry_by may be empty only when the order source is "Booking link" (database check). Every other job still needs one.
+Decided by: Builder
+Tier: C (TC-P3M9-04) · Affects: jobs · Supersedes: none
+
+## DL-1445 · 23 Nov 2026
+
+Question: The order-source list is rebuilt by this step and by PR 61 (redo). How do they not clash?
+Decision: This step's list already holds 'recurring', 'redo' and 'booking_link', so either can land first; whichever lands second must keep every value.
+Decided by: Builder
+Tier: C (TC-P3M9-04) · Affects: jobs · Supersedes: none
+
+## DL-1446 · 23 Nov 2026
+
+Question: What happens to a request?
+Decision: One transaction: the customer (new ones with source "other" and their name), the address (saved, or new with pin-code check), the job (a pending lead if the workspace uses them, else stage "New"; needs text defaults to "Requested through the booking link."), the slot, the history row, the booking request row, and a notification to the branch's watchers. A repeated request key returns the same job. Any failure undoes all of it.
+Decided by: Builder
+Tier: C (TC-P3M9-04) · Affects: jobs, customers · Supersedes: none
+
+## DL-1447 · 23 Nov 2026
+
+Question: How is "Use my current location" saved?
+Decision: As a Google Maps link (https://www.google.com/maps?q=lat,lng) in the address's map link, so the existing address rule fills the map point.
+Decided by: Builder
+Tier: B · Affects: customer addresses · Supersedes: none
+
+## DL-1448 · 23 Nov 2026
+
+Question: What does the page do before SMS is set up?
+Decision: Shows "Please call us to book" with the branch phone. Nothing is queued and no credit is taken until the gateway is set up on the server (docs/sms-setup.md), and also when the company has no credits or no registered text, or the gateway refuses.
+Decided by: Builder
+Tier: C (TC-P3M9-02) · Affects: public booking page · Supersedes: none
+
+## DL-1449 · 23 Nov 2026
+
+Question: How are time slots made and protected?
+Decision: Per workspace per branch: slot length 10 to 480 minutes, 1 to 100 jobs per slot, 0 to 90 days ahead. Slots follow the branch's opening hours; holidays are closed; only future times. Taking a slot locks it, so two requests run one after the other. A cancelled job frees its slot; a freed slot can never be taken back or moved.
+Decided by: Builder
+Tier: C (TC-P3M9-05) · Affects: appointments · Supersedes: none
+
+## DL-1450 · 23 Nov 2026
+
+Question: Who may change what?
+Decision: Company switches: the Owner. Branch link and slot settings: "Manage settings" for that branch. A job's slot: "Create first entry" or "Move stage", for an open job they can see. The Appointments page: "View queue", own branches. Each change goes in the activity log.
+Decided by: Builder
+Tier: C (TC-P3M9-06) · Affects: settings, jobs · Supersedes: none
+
+## DL-1451 · 23 Nov 2026
+
+Question: Section 9.1 step 4 mentions an optional photo. Build it now?
+Decision: Not in this step. Public uploads need their own abuse limits and storage rules; it is left for a follow-up. The page works without it.
+Decided by: Builder
+Tier: B · Affects: public booking page · Supersedes: none
+
+## DL-1452 · 23 Nov 2026
+
+Question: Does the staff first-entry form get a slot picker?
+Decision: No. Staff book or change a slot from the job sheet's Appointment panel. This avoids clashing with the first-entry form changes in PR 63.
+Decided by: Builder
+Tier: B · Affects: first entry, job sheet · Supersedes: none
+
+## DL-1453 · 23 Nov 2026
+
+Question: Hide the Appointments menu when the add-on is off?
+Decision: No; the menu has no feature switches yet. The page explains how to switch the add-on on.
+Decided by: Builder
+Tier: A · Affects: side menu · Supersedes: none
+
+## DL-1454 · 23 Nov 2026
+
+Question: Where do customer sessions and counters live?
+Decision: In a closed schema (booking_private) that only the server's own role can reach, with row rules on as well. "Make a new link" ends every session of the old link.
+Decided by: Builder
+Tier: C (TC-P3M9-01) · Affects: database · Supersedes: none
+
+## DL-1455 · 23 Nov 2026
+
+Question: What does the page show before the code?
+Decision: Only the trade name, branch phone, workspaces (name, type, whether slots are used, days ahead), whether a pin code is needed, whether SMS can go, and the time zone. After the code: the customer's own name, saved addresses, last 3 requests (Book again), the last digits of the number and requests left today. A removed customer is asked to call.
+Decided by: Builder
+Tier: C (TC-P3M9-02) · Affects: public booking page · Supersedes: none
+
 ## DL-1470 · 23 Nov 2026
 
 Question: What does step 12 (staff documents, Phase 3 section 13, Tier C list item 9) build, and on which tables?
@@ -3124,7 +3236,7 @@ Tier: C (TC-P4M2-05) · Affects: sign-in, sessions · Supersedes: none
 ## DL-1521 · 28 Nov 2026
 
 Question: Do public tracking and rating links work for a paused company?
-Decision: No. The public link functions are wrapped: a link of a suspended, scheduled or removed company answers not_found, the same as a wrong link, so nothing about the company leaks. This covers tracking, rating and customer location links. Rule: every public link added later (booking link, wallet page and any other) must check app.tenant_paused for its company the same way and answer not_found. Read-only companies keep their links.
+Decision: No. The public link functions are wrapped: a link of a suspended, scheduled or removed company answers not_found, the same as a wrong link, so nothing about the company leaks. This covers tracking, rating and customer location links. Rule: every public link added later (booking link, wallet page and any other) must check app.tenant_paused for its company the same way and answer not_found. Read-only companies keep their links. Booking link (PR 71) done 1 Dec 2026 in migration 20261202800200: app.booking_link_for gives no link for a paused company (not counted as a wrong guess) and app.booking_link_open is false, so its open sessions stop too; appointment slots also need the Appointments add-on (app.module_on, DL-1517). Test 99_p4_booking_states.
 Decided by: Builder
 Tier: C (TC-P4M2-05) · Affects: public links · Supersedes: none
 
@@ -3288,6 +3400,48 @@ Question: Map usage (Phase 4 step 9)?
 Decision: Already shown since step 2: the company list shows map loads this month per company from public.map_usage (Phase 2). Nothing more to build for this step; no paid map service is used (OpenStreetMap tiles, DL-1208 still to confirm with Ibrahim).
 Decided by: Builder
 Tier: B · Affects: platform console · Supersedes: none
+
+## DL-1456 · 23 Nov 2026
+
+Question: Can a customer book a slot outside the booking window, or on another day than the one they asked for? (Review B1 of PR 71.)
+Decision: No. A request's slot must fall on its requested day, in the company's time zone, so it is also inside the window. The free-slot list answers nothing for a day outside the window. Staff booking from the job sheet is unchanged: it moves the job's date to the slot's day.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-05) · Affects: booking link, appointments · Supersedes: none
+
+## DL-1457 · 23 Nov 2026
+
+Question: How do the per-address limits hold against IPv6, and how many codes may one number get? (Review B2, S4 of PR 71.)
+Decision: An IPv6 address counts by its /64 block, in the database counters and in the server's 30-a-minute throttle. An unknown address is one shared bucket instead of matching everyone. Each number gets at most 6 booking codes a day from any address; after that the answer is "Please call". A spread-out flood can still use up to the link's 200 codes a day. The card says so plainly, and Turnstile (pre-pilot list) is what closes it.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-03) · Affects: booking link · Supersedes: the per-address part of DL-1442
+
+## DL-1458 · 23 Nov 2026
+
+Question: "limit_reached" before the code tells a stranger that a number made bookings today. Change it? (Review S1 of PR 71.)
+Decision: Keep it. Hiding it means sending a code (a credit) only to refuse the request after it, or showing a code screen for a code that never comes. What leaks is only "this number booked today" to someone who already has the number. The per-address limits bound how often anyone can ask.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-03) · Affects: booking link · Supersedes: none
+
+## DL-1459 · 23 Nov 2026
+
+Question: A changed slot length leaves bookings off the new grid. (Review S5 of PR 71.)
+Decision: A live booking counts against every slot it overlaps, both in what is free and in the Appointments calendar.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-05) · Affects: appointments · Supersedes: none
+
+## DL-1460 · 23 Nov 2026
+
+Question: Smaller review items S2, S3, S6 and S7 of PR 71.
+Decision: S2: the card now says what is true. A real link that is off shows "Booking is closed"; the links cannot be guessed. S3: the slot-settings helper gives a signed-in user only their own company. S6: the internet-address column of booking requests is withheld from signed-in users. S7: old counters and ended sessions are cleared by an hourly job (homedesk-booking-cleanup), not only when a code is asked for.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-01, 03) · Affects: booking link · Supersedes: none
+
+## DL-1461 · 23 Nov 2026
+
+Question: The 6-codes-a-day check put the number into the gateway's form before checking that SMS can go at all, so an unserved country or a landline got "failed". (Review B3 of PR 71.)
+Decision: The check runs after "can SMS go" (an unserved country gets "Please call"). The number is put in the gateway's form inside its own guard: a number that cannot get an SMS answers "Enter a valid mobile number". Tested with a landline and a company outside India.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M9-03) · Affects: booking link · Supersedes: none
 
 ## DL-1438 · 23 Nov 2026 (updated 28 Nov 2026)
 
@@ -3498,3 +3652,10 @@ Question: Earnings speed test 4 (the tiered rule reads this month's sales) faile
 Decision: Test fixture only. The newest 1,200 load jobs are spread between the start of the company's current month (India time, the fixture company's time zone) and now; the rest keep the 14-minute spacing. The assertion (second tier, 9.00), row counts and speed limits are unchanged; no product code changes.
 Decided by: Builder
 Tier: C (TC-P3M31-01) · Affects: tests · Supersedes: none
+
+## DL-1820 · 1 Dec 2026
+
+Question: The location link test "a guessed code finds nothing" failed about once in 64 runs, because the guess was "x" plus the real code without its first letter, so it equalled the real code whenever the real code started with "x". How is it fixed without weakening it?
+Decision: Test fixture only. The guess now always swaps the first character for one that differs ("x", or "y" when the real code starts with "x"; both are in the code alphabet), so it is always a wrong code of the right shape. The assertion (not_found) is unchanged; no product code, migration or security rule changes.
+Decided by: Builder
+Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none

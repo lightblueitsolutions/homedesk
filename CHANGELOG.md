@@ -7,6 +7,7 @@ Changed
 - With the Loyalty module off, the Settings rows and pages for loyalty, vouchers and delivery offers are hidden, and so are the offers, voucher and points cards on the job sheet, the free delivery, points and VIP cards on Customer 360, and the urgent and free-delivery parts of first entry (DL-1519).
 - Urgent surcharges follow the Loyalty switch in the database write guard, as planned in DL-1519 (Phase 3 document, module 7).
 - A unit test now fails if a menu row and its page disagree about which switchable module they belong to.
+- Booking link (PR 71): a paused company's link answers not_found like a wrong code, and its open sessions stop (DL-1521); appointment slots need the Appointments add-on (DL-1517). The Appointments page follows the add-on in the menu and page guard.
 - Incentive calculator: the sliding amount is timed on the frames' own clock, so it never shows a wrong or negative amount while it moves (this also made one unit test fail now and then on a busy machine).
 
 ## P4-M3 Hidden onboarding and setup wizard (Phase 4 steps 4, 5 and 9)
@@ -42,6 +43,17 @@ Added
 - Platform console: a company list with plan, state, branches used of allowed, paid until, SMS credits, map loads this month and filters (DL-1515); each company page with subscription, modules, payments, state history, SMS price and a read-only summary of its data (DL-1510); Plans; Platform users with add, set-up links, role change, switch off and on (DL-1511 to DL-1513).
 - Fixed: the Super admin's staff account buttons on a company page were blocked before reaching the server (DL-1514).
 - Waiting for Tier C approval: TC-P4M1-01 to TC-P4M1-08.
+
+## P3-M9 Booking link and Appointments add-on (Phase 3 step 9)
+
+Added
+
+- Each branch's booking link (/b/<link>): customers prove their number with a code by SMS, then request a visit or delivery; Book again from their last requests, saved addresses, current location, pin-code check (DL-1441, DL-1446, DL-1447, DL-1455).
+- Limits against misuse: per address, per link and per mobile per day, a hidden robot field (DL-1442, DL-1443). Before SMS is set up the link shows "Please call us to book" and sends nothing (DL-1448).
+- Requests become jobs with source "Booking link" and no first-entry person, or pending leads where the workspace uses them; the branch is notified (DL-1444 to DL-1446).
+- Appointments add-on: time slots per workspace per branch, an Appointments week view, and an Appointment panel on the job sheet; cancelling a job frees its slot (DL-1449, DL-1452).
+- Settings, Orders, Booking link and appointments: company switches (Owner), each branch's link, copy and WhatsApp share, a new link, slot settings (DL-1450).
+- Waiting for Tier C approval: TC-P3M9-01 to TC-P3M9-06.
 
 ## Staff documents (Phase 3 step 12)
 
