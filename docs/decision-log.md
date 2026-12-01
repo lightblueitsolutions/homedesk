@@ -3729,3 +3729,45 @@ Question: The location link test "a guessed code finds nothing" failed about onc
 Decision: Test fixture only. The guess now always swaps the first character for one that differs ("x", or "y" when the real code starts with "x"; both are in the code alphabet), so it is always a wrong code of the right shape. The assertion (not_found) is unchanged; no product code, migration or security rule changes.
 Decided by: Builder
 Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
+
+## DL-1930 · 1 Dec 2026
+
+Question: Where does a person's landing page live, and how is it kept safe?
+Decision: A fixed list (public.landing_pages, 21 screens) and one nullable column on the person's own profile. A name from the list, never a free address. Saved only through set_my_landing_page for the signed-in person; read through my_landing_path, which returns nothing once the role loses the permission.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: C (TC-P3M41-01, 02) · Affects: schema, permissions · Supersedes: none
+
+## DL-1931 · 1 Dec 2026
+
+Question: Which screens can be chosen?
+Decision: Office: Home, New entry, Workspace home, Today's sheet, Appointments, My leads, Follow-ups, Customers, Complaints, Ratings, Receive cash, Desk statement, Cash overview, Close the day, My earnings, Dashboard, Announcements. Field: Field work, My cash, My earnings, Announcements. Settings and one-off tools are left out. Assumption: the list can grow later in a new migration.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: Builder (assumption) · Affects: landing pages · Supersedes: none
+
+## DL-1932 · 1 Dec 2026
+
+Question: Does the logo or sign-in ever send someone to a screen they cannot open?
+Decision: No. Choosing is refused in the database and the saved choice is checked again each time; a lost permission means the usual home (Home for office staff, Field work for field staff).
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: C (TC-P3M41-02) · Affects: permissions · Supersedes: none
+
+## DL-1933 · 1 Dec 2026
+
+Question: What does Back do?
+Decision: One step back in the browser history; with no history (opened from a link or the home-screen app) it goes to the person's landing page. It sits next to Refresh on the office top bar and beside the logo on the field top bar, with the same large tap target as Refresh.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: Builder · Affects: top bar · Supersedes: none
+
+## DL-1934 · 1 Dec 2026
+
+Question: What does the logo do?
+Decision: Opens the person's landing page: the mark is a link and the whole logo area of the left menu is clickable (office); the mark is a link on the field top bar.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: Builder · Affects: top bar · Supersedes: none
+
+## DL-1935 · 1 Dec 2026
+
+Question: Does sign-in go to the landing page?
+Decision: Yes. After sign-in and after the email code step the person lands on their choice; any failure reading it falls back to the old behaviour. Sign-in security is unchanged.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: C (TC-P3M41-03) · Affects: sign-in · Supersedes: none
