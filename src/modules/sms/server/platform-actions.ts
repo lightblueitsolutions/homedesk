@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getAccess } from "@/core/auth/access";
+import { getAccess, isSuperAdmin } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
@@ -26,6 +26,8 @@ const invalid = <T>(): SmsResult<T> => ({ ok: false, errors: ["value_invalid"] }
 async function call<T>(action: string, args: Record<string, unknown>): Promise<SmsResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "platform") return { ok: false, errors: ["not_signed_in"] };
+  // Support is view only (Phase 4 section 3.1): refused here, and again in the database.
+  if (!isSuperAdmin(me)) return { ok: false, errors: ["not_allowed"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
   const { data, error } = await serverKeyClient().rpc("platform_sms_action", {

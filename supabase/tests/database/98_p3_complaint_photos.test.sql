@@ -6,7 +6,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(41);
+select plan(45);
 
 create function pg_temp.try_as(p_user uuid, p_sql text) returns text
 language plpgsql as $$
@@ -147,6 +147,18 @@ select is(pg_temp.value_as(:b_owner, format($$select count(*) from storage.objec
   '0', 'nor another company''s Owner');
 select is(pg_temp.photos(:b_owner), null::jsonb, 'another company gets nothing from the photo list');
 select is(pg_temp.photos(:a_cashier), null::jsonb, 'a person who cannot see the complaint gets nothing either');
+
+-- ---------------------------------------------------------------- the records (4)
+select is(pg_temp.value_as(:a_manager, format($$select count(*) from public.attachments where storage_path = %L$$, (select one from p))),
+  '1', 'the branch manager reads the photo record');
+select is(pg_temp.value_as(:a_cashier, format($$select count(*) from public.attachments where storage_path = %L$$, (select one from p))),
+  '0', 'a cashier who cannot see the complaint cannot read its photo records (file name, uploader)');
+select is(pg_temp.value_as(:b_owner, format($$select count(*) from public.attachments where storage_path = %L$$, (select one from p))),
+  '0', 'nor another company''s Owner');
+select ok((select pg_get_constraintdef(oid) from pg_constraint where conname = 'attachments_purpose_check')
+          like '%checklist_photo%' and (select pg_get_constraintdef(oid) from pg_constraint where conname = 'attachments_purpose_check')
+          like '%complaint_photo%' and (select pg_get_constraintdef(oid) from pg_constraint where conname = 'attachments_purpose_check')
+          like '%order_upload%', 'the allowed file kinds still include checklist photos and order uploads, plus complaint photos');
 
 -- ---------------------------------------------------------------- direct statements (3)
 select is(pg_temp.try_as(:a_manager, format($$update public.attachments set deleted_at = now(), delete_reason = 'x' where storage_path = %L$$,

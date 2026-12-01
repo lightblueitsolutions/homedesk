@@ -13,6 +13,25 @@ import { StaffAccessActions } from "@/modules/access/ui/StaffAccessActions";
 import { loadCredits } from "@/modules/sms/server/data";
 import { correctCredits, topUpCredits } from "@/modules/sms/server/platform-actions";
 import { CreditsPanel } from "@/modules/sms/ui/CreditsPanel";
+import {
+  loadPayments,
+  loadPlans,
+  loadSmsPrice,
+  loadStatusHistory,
+  loadSubscription,
+  loadTenantData,
+  loadTenantModules,
+} from "@/modules/platform/server/data";
+import {
+  HistoryCard,
+  ModulesCard,
+  PaymentsCard,
+  SmsPriceCard,
+  SubscriptionCard,
+  TenantDataCard,
+} from "@/modules/platform/ui/TenantSections";
+import { TenantControls } from "@/modules/platform/ui/TenantControls";
+import { formatMoney } from "@/modules/money/model";
 
 export const metadata: Metadata = {
   title: `${t("platform.tenants.title")} · ${t("shell.product.name")}`,
@@ -34,13 +53,27 @@ interface Overview {
   link_expires_at: string | null;
 }
 
-/** Super admin: one tenant's settings and every staff member's sign-in, with the account actions. */
+/**
+ * One tenant (Phase 4 section 3.2): subscription, modules, payments, state history, SMS credits and
+ * price, the tenant's own data (read only), settings and every staff member's sign-in. The Super
+ * admin also gets the settings form and the account actions; Support sees the same page read only.
+ */
 export default async function TenantPage({ params }: { params: Promise<{ tenantId: string }> }) {
-  await requirePlatform();
+  const me = await requirePlatform();
+  const superAdmin = me.platformRole === "super_admin";
   const { tenantId } = await params;
   if (!isUuid(tenantId)) notFound();
   const supabase = await userClient();
 
+  const [sub, modules, payments, history, smsPrice, tenantData, plans] = await Promise.all([
+    loadSubscription(supabase, tenantId),
+    loadTenantModules(supabase, tenantId),
+    loadPayments(supabase, tenantId),
+    loadStatusHistory(supabase, tenantId),
+    loadSmsPrice(supabase, tenantId),
+    loadTenantData(supabase, tenantId),
+    loadPlans(supabase),
+  ]);
   const [tenant, settings, orgIds, staff, roles, overview, smsCredits] = await Promise.all([
     supabase
       .from("tenants")
@@ -80,6 +113,9 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
     legal_name: tenant.data.legal_name,
   };
   const tz = s.time_zone;
+  // Billing money is in the company's plan currency (all plans use INR for now).
+  const billingCurrency =
+    plans.find((p) => p.planKey === sub?.planKey)?.currencyCode ?? plans[0]?.currencyCode ?? "INR";
   const when = (iso: string | null) =>
     iso ? `${formatShortDate(new Date(iso), tz)}, ${formatClockTime(new Date(iso), tz)}` : "-";
 
@@ -102,11 +138,79 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
         </dl>
       </header>
 
+      {superAdmin ? null : (
+        <p className="pc-note" role="note">
+          {t("platform.tenant.supportNote")}
+        </p>
+      )}
+
+      <div className="pc-grid">
+        <SubscriptionCard sub={sub} timeZone={tz} />
+        <ModulesCard modules={modules} />
+        <PaymentsCard payments={payments} currency={billingCurrency} />
+        <HistoryCard history={history} timeZone={tz} />
+        <SmsPriceCard price={smsPrice} currency={billingCurrency} />
+        <TenantDataCard data={tenantData} timeZone={tz} />
+      </div>
+
+      {superAdmin && sub ? (
+        <section aria-labelledby="controls-h">
+          <h2 id="controls-h" className="platform-h2">
+            {t("platform.controls.title")}
+          </h2>
+          <TenantControls
+            tenantId={tenantId}
+            tenantName={tenant.data.display_name}
+            planKey={sub.planKey}
+            billingCycle={sub.billingCycle}
+            allowedBranches={sub.allowedBranches}
+            paidUntil={sub.paidUntil}
+            status={sub.status}
+            hasAppointmentsAddon={sub.hasAppointmentsAddon}
+            removalScheduledAt={sub.removalScheduledAt}
+            plans={plans.map((p) => ({ planKey: p.planKey, name: p.name, isActive: p.isActive }))}
+            modules={modules}
+            payments={payments
+              .filter(
+                (p) => p.kind === "payment" && !payments.some((r) => r.reversesPaymentId === p.id),
+              )
+              .map((p) => ({
+                id: p.id,
+                label: `${formatMoney(p.signedAmount, billingCurrency)} · ${p.paidOn} · ${p.method}`,
+                reversible: true,
+              }))}
+          />
+        </section>
+      ) : null}
+
       <section aria-labelledby="settings-h">
         <h2 id="settings-h" className="platform-h2">
           {t("platform.tenant.settingsTitle")}
         </h2>
-        <TenantSettingsForm tenantId={tenantId} initial={values} />
+        {superAdmin ? (
+          <TenantSettingsForm tenantId={tenantId} initial={values} />
+        ) : (
+          <dl className="pc-dl pc-card">
+            <dt>{t("platform.tenant.displayName")}</dt>
+            <dd>{values.display_name}</dd>
+            <dt>{t("platform.tenant.legalName")}</dt>
+            <dd>{values.legal_name}</dd>
+            <dt>{t("platform.tenant.currency")}</dt>
+            <dd>{values.currency_code}</dd>
+            <dt>{t("platform.tenant.timeZone")}</dt>
+            <dd>{values.time_zone}</dd>
+            <dt>{t("platform.tenant.phoneCode")}</dt>
+            <dd>{values.phone_country_code}</dd>
+            <dt>{t("platform.tenant.signInMethod")}</dt>
+            <dd>{t(`platform.tenant.methods.${values.sign_in_method}`)}</dd>
+            <dt>{t("platform.tenant.idleMinutes")}</dt>
+            <dd>{values.idle_sign_out_minutes}</dd>
+            <dt>{t("platform.tenant.ownPassword")}</dt>
+            <dd>
+              {values.is_own_password_change_allowed ? t("core.toggle.on") : t("core.toggle.off")}
+            </dd>
+          </dl>
+        )}
       </section>
 
       <section aria-labelledby="sms-h">
@@ -119,6 +223,7 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
           timeZone={tz}
           topUp={topUpCredits}
           correct={correctCredits}
+          readOnly={!superAdmin}
         />
       </section>
 
@@ -154,17 +259,19 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
                   </div>
                 </div>
                 <div>
-                  <StaffAccessActions
-                    staff={{
-                      id: p.id,
-                      fullName: p.full_name,
-                      status: p.status,
-                      hasSignIn: Boolean(f?.has_sign_in),
-                      mobile: p.mobile,
-                    }}
-                    allowed={["unblock", "disable", "reenable", "sign-out-everywhere", "link"]}
-                    phoneCountryCode={s.phone_country_code}
-                  />
+                  {superAdmin ? (
+                    <StaffAccessActions
+                      staff={{
+                        id: p.id,
+                        fullName: p.full_name,
+                        status: p.status,
+                        hasSignIn: Boolean(f?.has_sign_in),
+                        mobile: p.mobile,
+                      }}
+                      allowed={["unblock", "disable", "reenable", "sign-out-everywhere", "link"]}
+                      phoneCountryCode={s.phone_country_code}
+                    />
+                  ) : null}
                 </div>
               </li>
             );

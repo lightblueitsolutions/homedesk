@@ -16,7 +16,16 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
   {
     id: "work",
     labelKey: "shell.nav.groups.work",
-    items: ["home", "jobs-new", "jobs-home", "today-sheet", "field", "announcements"],
+    items: [
+      "home",
+      "jobs-new",
+      "jobs-home",
+      "today-sheet",
+      "appointments",
+      "field",
+      "field-batches",
+      "announcements",
+    ],
   },
   {
     id: "leads",
@@ -48,7 +57,16 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
   {
     id: "reports",
     labelKey: "shell.nav.groups.reports",
-    items: ["dashboard", "company-activity", "offline-changes", "jobs-recycle-bin"],
+    items: [
+      "dashboard",
+      "reports-points",
+      "reports-vouchers",
+      "reports-campaigns",
+      "staff-documents",
+      "company-activity",
+      "offline-changes",
+      "jobs-recycle-bin",
+    ],
   },
 ];
 
@@ -64,7 +82,9 @@ export const RAIL_ICON: Record<string, string> = {
   "jobs-new": "SquarePlus",
   "jobs-home": "LayoutList",
   "today-sheet": "ClipboardList",
+  appointments: "CalendarDays",
   field: "Truck",
+  "field-batches": "Route",
   announcements: "Megaphone",
   "leads-mine": "Contact",
   "leads-follow-ups": "CalendarClock",
@@ -85,6 +105,10 @@ export const RAIL_ICON: Record<string, string> = {
   "driver-pay-payouts": "Coins",
   "driver-pay-profiles": "IdCard",
   dashboard: "ChartColumn",
+  "reports-points": "Award",
+  "reports-vouchers": "Ticket",
+  "reports-campaigns": "Target",
+  "staff-documents": "FileBadge",
   "company-activity": "History",
   "offline-changes": "CloudOff",
   "jobs-recycle-bin": "Trash2",

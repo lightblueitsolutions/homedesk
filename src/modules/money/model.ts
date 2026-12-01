@@ -52,6 +52,7 @@ export const ERROR_KEYS = [
   "pay_later_switch",
   "pending_lead",
   "reason_required",
+  "voucher_free_delivery",
   "reference_invalid",
   "request_key_invalid",
   "request_key_used",
@@ -64,12 +65,14 @@ export const ERROR_KEYS = [
   "mobile_pending",
   "proof_needed",
   "upload_needed",
+  "checklist_needed",
   "verification_required",
   "verification_not_approved",
   "cancel_pending",
   "stage_invalid",
   "due_changed",
   "invoice_exists",
+  "free_delivery_active",
   "failed",
 ] as const;
 export type MoneyErrorKey = (typeof ERROR_KEYS)[number];

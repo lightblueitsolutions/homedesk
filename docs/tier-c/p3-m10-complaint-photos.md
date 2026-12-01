@@ -1,6 +1,6 @@
 # Tier C review cards: photos on a complaint (Phase 3 step 10 follow-up)
 
-Cards TC-P3M10-07 to 09, the open item of PR 61 ("complaint photos are not built"). Decisions: DL-1320 to DL-1327. Tests: 41 database tests (98_p3_complaint_photos: the door, two-company separation, storage reads, the record-first rule, direct statements refused, the limit, closed is final) and 8 screen and rule tests. Ibrahim's order of 23 Nov 2026 (merge everything, do not wait) approves these cards; the merge thread records that in docs/approvals.
+Cards TC-P3M10-07 to 09, the open item of PR 61 ("complaint photos are not built"). Decisions: DL-1320 to DL-1327. Tests: 45 database tests (98_p3_complaint_photos: the door, two-company separation, storage reads, the record-first rule, direct statements refused, the limit, closed is final) and 8 screen and rule tests. Ibrahim's order of 23 Nov 2026 (merge everything, do not wait) approves these cards; the merge thread records that in docs/approvals.
 
 ```
 TC-P3M10-07  ·  Complaint photos: who may add, see and remove

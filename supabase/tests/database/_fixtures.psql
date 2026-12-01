@@ -719,9 +719,11 @@ begin
     returning id into v_voucher;
     insert into public.voucher_codes (tenant_id, voucher_id, code, created_by)
     values (v_t, v_voucher, 'FIX-' || upper(substr(md5(v_t::text), 1, 8)), v_owner) returning id into v_code;
+    perform set_config('app.voucher_writer', 'on', true);
     insert into public.voucher_uses (tenant_id, branch_id, voucher_id, voucher_code_id, job_id, customer_id, entry_kind,
                                      discount_amount, request_key, created_by)
     values (v_t, v_branch, v_voucher, v_code, v_job.id, v_cust, 'use', 50, gen_random_uuid(), v_owner);
+    perform set_config('app.voucher_writer', '', true);
 
     -- Membership: a 5-visit package sold, one visit used.
     insert into public.membership_packages (tenant_id, name, kind, visit_workspace_ids, visits, price_amount, created_by)
@@ -739,8 +741,17 @@ begin
     insert into public.referrals (tenant_id, branch_id, new_customer_id, referrer_customer_id, first_job_id, created_by)
     values (v_t, v_branch, v_cust, v_cust2, v_job.id, v_owner);
 
-    insert into public.free_delivery_entitlements (tenant_id, customer_id, workspace_ids, reason, created_by)
-    values (v_t, v_cust, array[v_ws], 'Fixture free delivery', v_owner);
+    -- Ended (removed) so it does not lock the delivery fee of the fixture customer in other tests;
+    -- 98_delivery_offers adds live ones (P3 step 7).
+    insert into public.free_delivery_entitlements (tenant_id, customer_id, workspace_ids, reason, removed_at, removed_by,
+                                                   removed_reason, created_by)
+    values (v_t, v_cust, array[v_ws], 'Fixture free delivery', now(), v_owner, 'Fixture ended', v_owner);
+    -- Urgent surcharge (P3 step 7): the fixture job was marked urgent and then not, so no money changes.
+    insert into public.urgent_surcharges (tenant_id, branch_id, job_id, bill_id, is_urgent, amount, business_date, request_key,
+                                          created_at, created_by)
+    values (v_t, v_branch, v_job.id, coalesce(v_job.trip_id, v_job.id), true, 0, current_date, gen_random_uuid(),
+            now() - interval '1 minute', v_owner),
+           (v_t, v_branch, v_job.id, coalesce(v_job.trip_id, v_job.id), false, 0, current_date, gen_random_uuid(), now(), v_owner);
     insert into public.compensations (tenant_id, branch_id, job_id, customer_id, kind, points, late_minutes, created_by)
     values (v_t, v_branch, v_job.id, v_cust, 'points', 20, 35, v_owner);
 
@@ -768,8 +779,12 @@ begin
     values (v_t, v_ann, v_owner, v_owner);
 
     insert into public.branch_pincodes (tenant_id, branch_id, pin_code, created_by) values (v_t, v_branch, '682001', v_owner);
-    insert into public.photo_checklist_items (tenant_id, workspace_id, label, stage_id, created_by)
-    values (v_t, v_ws, 'After', v_stage, v_owner);
+    -- Switched off so the fixture does not stop other tests completing the fixture order (step 11 turns
+    -- it on in its own test file).
+    insert into public.photo_checklist_items (tenant_id, workspace_id, label, stage_id, is_active, created_by)
+    values (v_t, v_ws, 'After', v_stage, false, v_owner);
+    insert into public.staff_photos (tenant_id, staff_id, mime_type, image, created_by)
+    values (v_t, v_owner, 'image/jpeg', '\xffd8ff'::bytea || decode(repeat('00', 200), 'hex'), v_owner);
 
     insert into public.staff_documents (tenant_id, staff_id, document_type_id, storage_path, expires_on, created_by)
     values (v_t, v_owner, v_doc_type, v_t::text || '/staff/' || v_owner::text || '/fixture.pdf', current_date + 400, v_owner)
@@ -788,3 +803,25 @@ begin
   end loop;
 end;
 $$;
+
+-- Phase 4 (P4 step 1): a Support user beside the super admin, and a subscription payment, its
+-- reversal and an SMS credit price in both tenants (subscriptions, module overrides and the first
+-- state history row are made by the database with each tenant).
+\set support_user '''5a000000-0000-4000-8000-000000000002'''
+insert into auth.users (id, email) values (:support_user, 'support.user@test.invalid');
+insert into public.platform_admins (user_id, full_name, platform_role) values (:support_user, 'Test Support', 'support');
+insert into public.subscription_payments (id, tenant_id, entry_kind, paid_on, amount, method, reference, period_from,
+                                          period_to, recorded_by_user_id, request_key) values
+  ('d1f40000-0000-4000-8000-000000000001', :tenant_a, 'payment', current_date - 10, 1000.00, 'Bank transfer', 'FIX-A1',
+   current_date - 10, current_date + 20, :super_admin, gen_random_uuid()),
+  ('e2f40000-0000-4000-8000-000000000001', :tenant_b, 'payment', current_date - 10, 500.00, 'UPI', 'FIX-B1',
+   current_date - 10, current_date + 20, :super_admin, gen_random_uuid());
+insert into public.subscription_payments (tenant_id, entry_kind, paid_on, amount, method, period_from, period_to, note,
+                                          reverses_payment_id, recorded_by_user_id, request_key) values
+  (:tenant_a, 'reversal', current_date - 9, 1000.00, 'Bank transfer', current_date - 10, current_date + 20,
+   'Entered twice', 'd1f40000-0000-4000-8000-000000000001', :super_admin, gen_random_uuid()),
+  (:tenant_b, 'reversal', current_date - 9, 500.00, 'UPI', current_date - 10, current_date + 20,
+   'Entered twice', 'e2f40000-0000-4000-8000-000000000001', :super_admin, gen_random_uuid());
+insert into public.sms_price (tenant_id, price_per_credit, note, set_by_user_id, request_key) values
+  (:tenant_a, 0.25, 'Fixture price', :super_admin, gen_random_uuid()),
+  (:tenant_b, 0.30, 'Fixture price', :super_admin, gen_random_uuid());

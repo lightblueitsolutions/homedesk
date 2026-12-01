@@ -29,7 +29,7 @@ alter table public.attachments drop constraint attachments_purpose_check;
 alter table public.attachments
   add constraint attachments_purpose_check
   check (purpose in ('customer_photo', 'job_photo', 'verification_photo', 'proof_of_delivery', 'order_upload',
-                     'complaint_photo'));
+                     'checklist_photo', 'complaint_photo'));
 alter table public.attachments drop constraint attachments_job_purpose_check;
 alter table public.attachments
   add constraint attachments_job_purpose_check
@@ -55,6 +55,17 @@ begin
   return new;
 end;
 $$;
+
+-- Who may read the photo RECORDS (file name, complaint, uploader): anyone who may see the customer
+-- could read every attachments row of that customer; a complaint photo record is now also hidden
+-- from anyone who cannot see the complaint itself (the complaints read rule, applied through the
+-- complaints table's own row level security). Every other file kind keeps exactly the old rule.
+drop policy attachments_select on public.attachments;
+create policy attachments_select on public.attachments for select to authenticated
+  using ((tenant_id = (select app.current_tenant_id()) and app.can_view_customer(customer_id)
+          and (purpose <> 'complaint_photo'
+               or complaint_id in (select c.id from public.complaints c)))
+         or (select app.is_super_admin()));
 
 -- ---------------------------------------------------------------------------
 -- 2. Who may open a stored complaint photo. Same body as the order uploads migration for customer
