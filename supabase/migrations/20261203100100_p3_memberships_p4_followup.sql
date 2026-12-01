@@ -18,9 +18,10 @@ as $$
                      'recurring_incentive_overrides') then 'recurring_orders'
     when p_table in ('loyalty_settings', 'point_entries', 'vouchers', 'voucher_codes', 'voucher_uses',
                      'vip_settings', 'membership_packages', 'customer_memberships', 'membership_entries',
-                     'wallets', 'wallet_entries', 'wallet_share_links', 'referrals', 'promoters',
+                     'wallets', 'wallet_entries', 'wallet_share_links', 'referrals', 'promoters', 'promoter_pay_lines',
                      -- Free delivery and late compensation are loyalty benefits too (review S2-3).
-                     -- promoter_pay_lines joins this list when it lands.
+                     -- Same list as the referrals follow-up (20261202800300) plus wallet_share_links, so
+                     -- either order of the two migrations leaves both tables under Loyalty.
                      'free_delivery_entitlements', 'compensation_settings', 'compensations', 'urgent_surcharges') then 'loyalty'
     when p_table in ('saved_reports', 'scorecard_settings') then 'insights'
     when p_table in ('appointment_settings', 'appointment_slots') then 'appointments'
