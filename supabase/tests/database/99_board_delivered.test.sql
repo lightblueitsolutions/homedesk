@@ -103,6 +103,15 @@ select is(pg_temp.try_as(:a_owner, format('select public.set_workspace_delivered
 select ok(not has_function_privilege('anon', 'public.set_workspace_delivered_column(uuid, boolean)', 'execute'),
   'nobody signed out can call the switch');
 
+-- A direct update, even by someone allowed to manage settings, cannot change the switch (review B2).
+insert into public.role_permissions (tenant_id, role_id, permission_key, scope)
+select :tenant_a, sp.role_id, 'access.manage_settings', 'full'
+from public.staff_profiles sp where sp.id = :a_reception
+on conflict do nothing;
+select is(pg_temp.try_as(:a_reception, format('update public.workspaces set is_delivered_column_on = false where id = %L', :ws_pd)), '42501',
+  'even with Manage settings, a direct update of the switch is refused');
+select is((select is_delivered_column_on from public.workspaces where id = :ws_pd), true, 'and the switch is unchanged');
+
 -- ---------------------------------------------------------------- the board while the column is on
 select is(pg_temp.numbers(pg_temp.board(:a_reception, :ws_pd), 'delivered_jobs'), array['PD-920003'],
   'the Delivered column holds today''s delivered orders, not older ones');
@@ -129,6 +138,16 @@ select ok((select (j ->> 'delay_started_at')::timestamptz from jsonb_array_eleme
   'the waiting order''s clock started when it entered its stage');
 select is((select j -> 'delay_limit_minutes' from jsonb_array_elements(pg_temp.board(:a_manager, :ws_pd) -> 'delivered_jobs') j
            where j ->> 'job_number' = 'PD-920003'), 'null'::jsonb, 'a delivered order has no delay clock');
+
+-- An order booked for a later day is not late yet (review B3).
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, address_id, order_source,
+                         requested_on, needs_text, stage_id, stage_changed_at, is_deferred, is_number_pending, first_entry_by, created_by, created_at)
+values (:tenant_a, :a_branch_parent, :ws_pd, 'PD-920005', :a_customer, :a_address, 'phone', app.tenant_today(:tenant_a) + 5, 'Booked ahead',
+        pg_temp.stage(:ws_pd, 'new'), now() - interval '50 minutes', false, false, :a_reception, :a_reception, now() - interval '55 minutes');
+select is((select j -> 'delay_started_at' from jsonb_array_elements(pg_temp.board(:a_manager, :ws_pd) -> 'jobs') j
+           where j ->> 'job_number' = 'PD-920005'), 'null'::jsonb, 'an order booked for a later day has no delay clock yet');
+select is((select j -> 'delay_limit_minutes' from jsonb_array_elements(pg_temp.board(:a_manager, :ws_pd) -> 'jobs') j
+           where j ->> 'job_number' = 'PD-920005'), 'null'::jsonb, 'and no delay limit');
 
 -- ---------------------------------------------------------------- the other company
 select is(pg_temp.numbers(pg_temp.board(:b_owner, :ws_pd), 'delivered_jobs'), '{}',

@@ -3747,14 +3747,14 @@ Tier: B · Affects: UX · Supersedes: none
 ## DL-1952 · 1 Dec 2026
 
 Question: Where is the Delivered switch kept, and who changes it?
-Decision: On the workspace itself (new setting, on by default). Only the Owner changes it (database checks it, as the signed-in person); each change is written to the activity log. Switching it off hides the column only: no order is touched, hidden or deleted, and delivered orders stay in lists, search and reports. The switch sits on the board, above the columns, so it does not depend on the workspace settings page another thread is building.
+Decision: On the workspace itself (new setting, on by default). Only the Owner changes it: the database checks it in the switch function and again in a guard on the column itself, so a person with Manage settings cannot change it by another door; each change is written to the activity log. Switching it off hides the column only: no order is touched, hidden or deleted, and delivered orders stay in lists, search and reports. The switch sits on the board, above the columns, so it does not depend on the workspace settings page another thread is building.
 Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
 Tier: C (TC-P3M42-01) · Affects: schema, permissions · Supersedes: none
 
 ## DL-1953 · 1 Dec 2026
 
 Question: How does the board decide an order is Delayed?
-Decision: Using the delay alert limits of the workspace (Phase 2 section 10): an order waiting to go out is delayed when it has been in its stage longer than the dispatch limit; an order that is out is delayed when it has been out longer than the completion limit. Counted in plain clock time on the board; the bell alert counts only the branch's open hours, so the bell can ring a little later than a card turns red. Pending leads, deferred orders and delivered orders are never marked delayed. Delayed cards sort first in their column.
+Decision: Using the delay alert limits of the workspace (Phase 2 section 10): an order waiting to go out is delayed when it has been in its stage longer than the dispatch limit; an order that is out is delayed when it has been out longer than the completion limit. Counted in plain clock time on the board; the bell alert counts only the branch's open hours, so the bell can ring a little later than a card turns red. An order booked for a later day is not marked until its day starts (the clock starts at the later of entering the stage and the booked day), as the bell does; the board's clock restarts when the stage changes, the bell's does not. Pending leads, deferred orders and delivered orders are never marked delayed. Delayed cards sort first in their column.
 Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
 Tier: B · Affects: UX · Supersedes: none
 

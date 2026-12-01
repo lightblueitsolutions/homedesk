@@ -17,8 +17,10 @@ What could go wrong
 - Switching it off is taken to remove delivered orders.
 - The other company's Owner changes this company's board.
 How we guard against it
-- The database checks the Owner as the signed-in person; a manager,
-  a receptionist and the other company's Owner are refused. Tested.
+- The database checks the Owner in the switch and again in a guard on the
+  column itself, so even a person with "Manage settings" cannot change it
+  by another door; a manager, a receptionist and the other company's Owner
+  are refused. Tested.
 - Nothing is deleted or changed on any order; the delivered orders
   stay in lists, search and reports. Tested (both delivered orders
   still there after the switch is off).

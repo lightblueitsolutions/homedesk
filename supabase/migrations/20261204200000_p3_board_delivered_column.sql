@@ -58,7 +58,8 @@ set search_path = ''
 as $$
   with dir as materialized (select d.id, d.full_name from public.staff_directory() d),
   day_start as (
-    select date_trunc('day', now() at time zone ts.time_zone) at time zone ts.time_zone as t
+    select date_trunc('day', now() at time zone ts.time_zone) at time zone ts.time_zone as t,
+           (now() at time zone ts.time_zone)::date as today, ts.time_zone as tz
     from public.tenant_settings ts where ts.tenant_id = (select app.current_tenant_id())
   )
   select coalesce(jsonb_agg(x.o order by x.lead_first desc nulls last, x.done_at desc nulls last,
@@ -80,16 +81,22 @@ as $$
         'assigned_name', asg.full_name,
         'assigned_staff_id', asg.id,
         -- The delay clock, as the delay alerts set it (Phase 2 section 10), counted in plain wall time
-        -- here: not yet sent out, from entering the stage; sent out, from dispatch.
+        -- here: not yet sent out, from entering the stage (or the start of the booked day, if later);
+        -- sent out, from dispatch. An order booked for a later day is not late yet.
         'delay_started_at', case
           when p_delivered or j.is_pending_lead or j.is_deferred or d.id is null then null
           when j.dispatched_at is not null then j.dispatched_at
-          when s.tag in ('new', 'verification', 'ready', 'on_hold') and j.is_at_customer_home then j.stage_changed_at
+          when s.tag in ('new', 'verification', 'ready', 'on_hold') and j.is_at_customer_home
+               and (j.requested_on is null or j.requested_on <= (select today from day_start))
+            then greatest(j.stage_changed_at,
+                          coalesce(j.requested_on::timestamp at time zone (select tz from day_start), '-infinity'::timestamptz))
         end,
         'delay_limit_minutes', case
           when p_delivered or j.is_pending_lead or j.is_deferred or d.id is null then null
           when j.dispatched_at is not null then d.complete_within_minutes
-          when s.tag in ('new', 'verification', 'ready', 'on_hold') and j.is_at_customer_home then d.dispatch_within_minutes
+          when s.tag in ('new', 'verification', 'ready', 'on_hold') and j.is_at_customer_home
+               and (j.requested_on is null or j.requested_on <= (select today from day_start))
+            then d.dispatch_within_minutes
         end
       ) as o,
       case when p_delivered then null else j.is_pending_lead end as lead_first,
@@ -158,3 +165,21 @@ as $$
   )
 $$;
 
+
+-- Only the Owner changes the Delivered switch, whichever door is used (review B2): a person with
+-- "Manage settings" can update other workspace columns, but not this one.
+create or replace function app.tg_workspaces_delivered_owner() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.is_delivered_column_on is distinct from old.is_delivered_column_on
+     and app.is_untrusted() and not app.is_super_admin() and not app.is_owner() then
+    raise exception 'Only the Owner can change the Delivered column.' using errcode = '42501', hint = 'not_allowed';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger workspaces_delivered_owner before update of is_delivered_column_on on public.workspaces
+  for each row execute function app.tg_workspaces_delivered_owner();
