@@ -228,10 +228,35 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
     await expect(fp.getByText(jobNumber)).toBeVisible();
   });
 
-  await test.step("R3: delivered orders are hidden from the board", async () => {
+  await test.step("R3: a delivered order shows in the board's Delivered column, and is hidden when the Owner switches that column off", async () => {
     await page.goto(`/jobs?w=${W.pharmacy}`);
     await expect(page.getByRole("heading", { name: "Pharmacy delivery", level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: jobNumber })).toHaveCount(0);
+    // The Delivered column is on by default: today's delivered order sits in it, with both timers.
+    const delivered = page.locator('.jobs-stage[data-kind="delivered"]');
+    await expect(delivered.getByRole("link", { name: jobNumber })).toHaveCount(1);
+    await expect(delivered.locator(".jobs-card", { hasText: jobNumber })).toContainText(
+      "Since entry",
+    );
+    await expect(delivered.locator(".jobs-card", { hasText: jobNumber })).toContainText(
+      "In this stage",
+    );
+    // It never sits in an open stage column.
+    await expect(
+      page
+        .locator('.jobs-stage:not([data-kind="delivered"])')
+        .getByRole("link", { name: jobNumber }),
+    ).toHaveCount(0);
+    // Switched off (the Owner's switch), the column is hidden but the order is kept.
+    sql(`update public.workspaces set is_delivered_column_on = false where id = '${W.pharmacy}'`);
+    try {
+      await page.goto(`/jobs?w=${W.pharmacy}`);
+      await expect(
+        page.getByRole("heading", { name: "Pharmacy delivery", level: 1 }),
+      ).toBeVisible();
+      await expect(page.getByRole("link", { name: jobNumber })).toHaveCount(0);
+    } finally {
+      sql(`update public.workspaces set is_delivered_column_on = true where id = '${W.pharmacy}'`);
+    }
     expect(
       sql(
         `select s.tag from public.jobs j join public.workspace_stages s on s.id = j.stage_id where j.id = '${jobId}'`,
