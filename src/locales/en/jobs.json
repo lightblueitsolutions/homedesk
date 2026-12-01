@@ -44,7 +44,8 @@
     "cancelRequested": "Cancel requested",
     "deferred": "Call back {date}",
     "trip": "Same trip",
-    "forPerson": "On {name}'s number"
+    "forPerson": "On {name}'s number",
+    "urgent": "Urgent"
   },
   "quick": {
     "title": "Quick Entry",

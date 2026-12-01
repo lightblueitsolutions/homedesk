@@ -111,6 +111,8 @@ describe("bell text", () => {
       "money.driver_cash_over_limit",
       "money.handover_confirmed",
       "messaging.low_rating",
+      "customers.free_delivery_ending",
+      "loyalty.compensation_waiting",
     ];
     for (const e of events) {
       const { key, vars } = bellText({
