@@ -288,6 +288,11 @@ select is(public.booking_send_code((select code from k), '203.0.113.7', '9811111
 update public.branch_hours set is_open = true, opens_at = '09:00', closes_at = '12:00'
 where tenant_id = :tenant_a and branch_id = (select branch_id from k);
 delete from public.branch_holidays where tenant_id = :tenant_a and branch_id = (select branch_id from k);
+-- The shared fixtures book a slot at this hour tomorrow; when the suite runs between about 03:30
+-- and 06:30 UTC that slot falls inside 09:00 to 12:00 here, so free it to keep the checks below
+-- the same at any hour of the day.
+update public.appointment_slots set released_at = now()
+where tenant_id = :tenant_a and released_at is null;
 select is(pg_temp.door(:a_manager, 'save_appointments', jsonb_build_object('branch_id', (select branch_id from k),
           'workspace_id', (select ws_id from k), 'is_slots_on', true, 'slot_minutes', 60, 'jobs_per_slot', 1, 'booking_ahead_days', 7)),
           'not_allowed', 'without "Manage settings" (a branch manager by default) slot settings cannot change');
