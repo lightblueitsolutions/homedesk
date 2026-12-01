@@ -1,9 +1,9 @@
 # Tier C review cards: Workspace board, Delivered column and light menu
 
-Cards from the new board and left menu (Ibrahim's approved prototype, 1 Dec 2026). Decisions: DL-1950 to DL-1957. Migration: 20261204100000_p3_board_delivered_column.sql. Tests: 36 database checks (99_board_delivered), unit tests for the board rules and the menu, and the screen tests of the workspace home.
+Cards from the new board and left menu (Ibrahim's approved prototype, 1 Dec 2026). Decisions: DL-1950 to DL-1957. Migration: 20261204200000_p3_board_delivered_column.sql. Tests: 36 database checks (99_board_delivered), unit tests for the board rules and the menu, and the screen tests of the workspace home.
 
 ```
-TC-P3M41-01  ·  The Delivered column switch
+TC-P3M42-01  ·  The Delivered column switch
 Phase list item: Phase 3 (board), schema and permissions
 Area: workspaces table, public.set_workspace_delivered_column
 
@@ -33,7 +33,7 @@ Approve.
 ```
 
 ```
-TC-P3M41-02  ·  What the board reads
+TC-P3M42-02  ·  What the board reads
 Phase list item: Phase 3 (board), tenant separation
 Area: public.workspace_board, app.board_jobs
 
@@ -61,7 +61,7 @@ Approve.
 ```
 
 ```
-TC-P3M41-03  ·  The light left menu for everyone
+TC-P3M42-03  ·  The light left menu for everyone
 Phase list item: Phase 3 (board), profiles
 Area: staff_profiles.rail_tone
 

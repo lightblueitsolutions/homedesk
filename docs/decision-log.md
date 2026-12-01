@@ -3749,7 +3749,7 @@ Tier: B · Affects: UX · Supersedes: none
 Question: Where is the Delivered switch kept, and who changes it?
 Decision: On the workspace itself (new setting, on by default). Only the Owner changes it (database checks it, as the signed-in person); each change is written to the activity log. Switching it off hides the column only: no order is touched, hidden or deleted, and delivered orders stay in lists, search and reports. The switch sits on the board, above the columns, so it does not depend on the workspace settings page another thread is building.
 Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
-Tier: C (TC-P3M41-01) · Affects: schema, permissions · Supersedes: none
+Tier: C (TC-P3M42-01) · Affects: schema, permissions · Supersedes: none
 
 ## DL-1953 · 1 Dec 2026
 
@@ -3763,7 +3763,7 @@ Tier: B · Affects: UX · Supersedes: none
 Question: What colour is the left menu now?
 Decision: Light for everyone. New people start on light, and the one-time change moves everyone who was on dark to light. Each person can turn "Light left menu" off again on My profile; the dark menu still works. Reason: Ibrahim approved the light menu; hunting for a switch would hide it.
 Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
-Tier: C (TC-P3M41-03) · Affects: profiles · Supersedes: none
+Tier: C (TC-P3M42-03) · Affects: profiles · Supersedes: none
 
 ## DL-1955 · 1 Dec 2026
 

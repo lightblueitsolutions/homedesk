@@ -1,5 +1,5 @@
 -- Workspace board: the Delivered column the Owner can switch off, and the facts on every card
--- (decisions DL-1950 to DL-1957, cards TC-P3M41-01 to 03). Checks: the switch is the Owner's alone and
+-- (decisions DL-1950 to DL-1957, cards TC-P3M42-01 to 03). Checks: the switch is the Owner's alone and
 -- is logged; off hides the column only (no order is touched); the board keeps its old shape for open
 -- work; delivered orders are today's only; the assigned person and delay clock are on each card; the
 -- other company sees and changes nothing.

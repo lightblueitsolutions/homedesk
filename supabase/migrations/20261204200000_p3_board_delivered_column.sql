@@ -1,6 +1,6 @@
 -- Workspace board (Ibrahim, 1 Dec 2026): a Delivered column the Owner can switch off per workspace,
 -- and the facts the new board needs on every card (who it is assigned to, and when a delay clock
--- started). Decisions DL-1950 to DL-1957, cards TC-P3M41-01 to 03.
+-- started). Decisions DL-1950 to DL-1957, cards TC-P3M42-01 to 03.
 --
 -- 1. workspaces.is_delivered_column_on: on by default. Off only hides the column on the board; the
 --    delivered orders stay as they are and remain in lists, search and reports.
