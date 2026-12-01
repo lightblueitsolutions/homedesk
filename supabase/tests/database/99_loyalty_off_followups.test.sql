@@ -120,7 +120,7 @@ select is(pg_temp.door('points_action', :a_owner, 'save_settings', pg_temp.loyal
 select is(pg_temp.door('points_action', :b_owner, 'save_settings', pg_temp.loyalty(:tenant_b)), 'ok', 'company B: loyalty settings on');
 select is(pg_temp.door('offers_action', :a_owner, 'save_settings', jsonb_build_object('workspace_id', :ws_ls,
             'promised_minutes', '5', 'compensation_kind', 'points', 'compensation_points', '20', 'needs_approval', false,
-            'urgent_surcharge_amount', '0')), 'ok', 'company A: 20 points when later than 5 minutes, given at once');
+            'urgent_surcharge_amount', '50')), 'ok', 'company A: 20 points when later than 5 minutes, given at once; urgent adds 50');
 insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, expires_on, reason, business_date,
                                   request_key, created_by)
 values (:tenant_a, :a_branch_parent, pg_temp.cust('9811100842'), 'correction_plus', 500, current_date + 100, 'Test batch',
@@ -161,6 +161,10 @@ select is(pg_temp.door('offers_action', :a_manager, 'add_free_delivery', jsonb_b
 select is(pg_temp.door('money_action', :a_manager, 'set_delivery_fee', jsonb_build_object('job_id', pg_temp.job('LS-990844'),
             'amount', '40', 'is_customer_paying', true, 'request_key', pg_temp.k())), 'free_delivery_active',
           'while Loyalty is on, free delivery refuses a delivery fee');
+-- LS-990853: marked urgent (bill 400 + 50).
+select pg_temp.new_job(:tenant_a, 'LS-990853', pg_temp.cust('9811100841'), '400');
+select is(pg_temp.door('offers_action', :a_reception, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-990853'),
+            'is_urgent', true, 'request_key', pg_temp.k())), 'ok', 'LS-990853 is marked urgent');
 -- Pay Later on for company A.
 select is(pg_temp.door('pay_later_action', :a_owner, 'save_settings', '{"is_on": true, "default_limit": "5000"}'), 'ok',
           'Pay Later is on');
@@ -216,6 +220,20 @@ select is((select sum(points) from public.point_entries where job_id = pg_temp.j
 select is(pg_temp.cancel(:a_manager, 'LS-990844'), 'ok', 'a job with a voucher can be cancelled while Loyalty is off');
 select is((select count(*) from public.voucher_uses where job_id = pg_temp.job('LS-990844') and entry_kind = 'release'), 1::bigint,
           'and the voucher is released');
+
+-- An urgent surcharge made while Loyalty was on can be taken off while it is off (DL-1847).
+select is(pg_temp.due('LS-990853'), 450.00::numeric, '(the job carries a 50 urgent surcharge: 450)');
+select is(pg_temp.door('offers_action', :a_manager, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-990853'),
+            'is_urgent', false, 'reason', 'Customer can wait', 'request_key', pg_temp.k())), 'ok',
+          'the manager takes the urgent surcharge off while Loyalty is off');
+select is(pg_temp.due('LS-990853'), 400.00::numeric, 'and the bill is 400 again');
+select is(pg_temp.door('offers_action', :a_manager, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-990853'),
+            'is_urgent', true, 'request_key', pg_temp.k())), 'module_off', 'but marking a job urgent stays refused');
+select is(pg_temp.door('offers_action', :a_reception, 'set_urgent', jsonb_build_object('job_id', pg_temp.job('LS-990853'),
+            'is_urgent', false, 'reason', 'x', 'request_key', pg_temp.k())), 'ok',
+          '(nothing to take off now: answered without a change)');
+select is(app.p4_table_module('promoter_pay_lines'), 'loyalty', 'promoter pay lines (referrals) follow Loyalty');
+select is(app.p4_table_module('wallet_share_links'), 'loyalty', 'shared prepaid wallet links (memberships) follow Loyalty');
 
 -- TC-P3M33-04: Pay Later is part of Money, not Loyalty (DL-1844).
 select pg_temp.new_job(:tenant_a, 'LS-990847', pg_temp.cust('9811100841'), '600');

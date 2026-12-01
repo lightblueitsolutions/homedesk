@@ -8,6 +8,7 @@ Fixed
 - Pay Later works whatever the Loyalty switch: customer wallets follow Money, not Loyalty. The prepaid part of a wallet still follows Loyalty (DL-1844).
 - Cancelling a job paid partly with points or carrying a voucher, and cutting an invoice paid with points, work while Loyalty is off; points and vouchers already given are settled as before (DL-1842, DL-1843).
 - Free delivery is paused while Loyalty is off, so delivery can be charged; it comes back when Loyalty is on (DL-1845).
+- An urgent surcharge can be taken off a job while Loyalty is off; marking a job urgent stays refused (DL-1847).
 - Waiting for Tier C approval: TC-P3M33-01 to TC-P3M33-05.
 
 ## P4 module switch: Loyalty screens from Phase 3 step 7 (1 Dec 2026)

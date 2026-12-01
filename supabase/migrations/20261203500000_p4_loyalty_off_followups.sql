@@ -3,7 +3,7 @@
 -- points or carrying a voucher, cut an invoice paid with points, or use Pay Later at all: each of
 -- these writes a loyalty row from inside an everyday step, and the module write guard refused it
 -- (module_off). Tier C (points, money, permissions). Cards TC-P3M33-01 to TC-P3M33-05;
--- decisions DL-1840 to DL-1846.
+-- decisions DL-1840 to DL-1847.
 --
 --   * Loyalty adds nothing new while it is off: no points earned at Completed (DL-1840), no late
 --     compensation (DL-1841), free delivery not in force (DL-1845).
@@ -120,9 +120,10 @@ $$;
 -- 3. Customer wallets belong to Money (DL-1844)
 -- ===========================================================================
 
--- Same as 20261202800000 without wallets and wallet_entries: the wallet holds the Pay Later
--- balance, and Pay Later is part of Money, which no plan switches off. Later migrations that
--- redefine this function must keep wallets and wallet_entries out of the Loyalty list.
+-- Same as 20261202800000 without wallets and wallet_entries (the wallet holds the Pay Later
+-- balance, and Pay Later is part of Money, which no plan switches off), and with the Loyalty tables
+-- of the open referrals and memberships steps. This is the complete list: later migrations must
+-- not restate it without wallets and wallet_entries left out.
 create or replace function app.p4_table_module(p_table text) returns text
 language sql immutable
 set search_path = ''
@@ -133,9 +134,10 @@ as $$
                      'recurring_incentive_overrides') then 'recurring_orders'
     when p_table in ('loyalty_settings', 'point_entries', 'vouchers', 'voucher_codes', 'voucher_uses',
                      'vip_settings', 'membership_packages', 'customer_memberships', 'membership_entries',
-                     'referrals', 'promoters',
+                     'referrals', 'promoters', 'promoter_pay_lines', 'wallet_share_links',
                      -- Free delivery and late compensation are loyalty benefits too (review S2-3).
-                     -- promoter_pay_lines joins this list when it lands.
+                     -- promoter_pay_lines (PR 77) and wallet_share_links (PR 84) are listed ahead of
+                     -- their tables; this is the one complete list (review B1 of PR 91).
                      'free_delivery_entitlements', 'compensation_settings', 'compensations', 'urgent_surcharges') then 'loyalty'
     when p_table in ('saved_reports', 'scorecard_settings') then 'insights'
     when p_table in ('appointment_settings', 'appointment_slots') then 'appointments'
@@ -283,6 +285,29 @@ begin
 end;
 $$;
 
+-- Taking an urgent surcharge off a job is a money correction in the customer's favour (DL-1424), so
+-- it stays possible while Loyalty is off; marking a job urgent stays refused (DL-1847). The earlier
+-- function is kept as offers_set_urgent_core; its rights checks (money rights, reason) are unchanged.
+alter function app.offers_set_urgent(jsonb) rename to offers_set_urgent_core;
+
+create or replace function app.offers_set_urgent(p jsonb) returns jsonb
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_before text;
+  v_out    jsonb;
+begin
+  if jsonb_typeof(p -> 'is_urgent') = 'boolean' and not (p ->> 'is_urgent')::boolean then
+    v_before := app.loyalty_followup_begin();
+    v_out := app.offers_set_urgent_core(p);
+    perform app.loyalty_followup_end(v_before);
+    return v_out;
+  end if;
+  return app.offers_set_urgent_core(p);
+end;
+$$;
+
 -- Same as 20261130400000, with the follow-up permission: a cancelled job releases its voucher even
 -- while Loyalty is off. Releasing a voucher from the Vouchers screen stays refused while it is off.
 create or replace function app.tg_jobs_voucher_cancel() returns trigger
@@ -317,6 +342,9 @@ revoke execute on function
   app.points_reverse_batch_core(uuid, uuid, numeric, uuid, text, uuid),
   app.points_reverse_batch(uuid, uuid, numeric, uuid, text, uuid)
 from public, anon, authenticated;
+revoke execute on function app.offers_set_urgent_core(jsonb), app.offers_set_urgent(jsonb)
+from public, anon, authenticated, service_role;
+grant execute on function app.offers_set_urgent(jsonb) to service_role;
 grant execute on function app.points_earn_for_job(public.jobs), app.points_give_back_over(public.jobs, text, text),
   app.points_reverse_batch(uuid, uuid, numeric, uuid, text, uuid)
 to service_role;

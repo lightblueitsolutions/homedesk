@@ -3778,3 +3778,10 @@ Question: Does anything else change for a company with Loyalty off?
 Decision: No. Its loyalty records stay read-only (spending points, settings, vouchers, free delivery and compensations are refused with "module off"), nothing is deleted, the nightly expiry and auto VIP still skip it, and switching Loyalty back on restores earning, compensation and free delivery. Open pull requests that write loyalty rows from everyday steps must follow the same rule: referrals (PR 77) already skip the reward while Loyalty is off; memberships and prepaid (PR 84) must keep the prepaid part under Loyalty and open the follow-up permission when a cancel gives prepaid money back.
 Decided by: Builder
 Tier: C (TC-P3M33-03) · Affects: loyalty module · Supersedes: none
+
+## DL-1847 · 1 Dec 2026
+
+Question: While Loyalty is off, can an urgent surcharge added earlier be taken off a job (independent review S1 of PR 91: it was refused, so the bill stayed 450 instead of 400)?
+Decision: Yes. Taking a surcharge off is a money correction in the customer's favour (DL-1424): `app.offers_set_urgent` opens the follow-up permission (DL-1842) only when the request is "not urgent"; its money-rights and reason checks are unchanged (earlier function kept as `offers_set_urgent_core`). Marking a job urgent stays refused while Loyalty is off. Also (review B1 of PR 91): `app.p4_table_module` in this migration is the one complete list, including `promoter_pay_lines` (PR 77) and `wallet_share_links` (PR 84) ahead of their tables; PRs 77 and 84 no longer restate it.
+Decided by: Builder (independent review of PR 91)
+Tier: C (TC-P3M33-03) · Affects: urgent surcharge, write guard module list · Supersedes: none

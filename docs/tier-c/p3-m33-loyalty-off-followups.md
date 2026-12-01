@@ -1,6 +1,6 @@
 # Tier C review cards: Everyday work while Loyalty is switched off (fix to Phase 4 step 3)
 
-Bug on main from PR 75 (module switch): a company whose Loyalty module is off by plan or override, while its own loyalty settings are still on, could not complete any job. Checking further, the same guard also stopped Pay Later completely, cancelling a job paid partly with points or carrying a voucher, and cutting an invoice paid with points. Decisions: DL-1840 to DL-1846. Migration: 20261203500000_p4_loyalty_off_followups.sql. Tests: 64 database tests (99_loyalty_off_followups), plus every existing database suite run unchanged.
+Bug on main from PR 75 (module switch): a company whose Loyalty module is off by plan or override, while its own loyalty settings are still on, could not complete any job. Checking further, the same guard also stopped Pay Later completely, cancelling a job paid partly with points or carrying a voucher, and cutting an invoice paid with points. Decisions: DL-1840 to DL-1847. Migration: 20261203500000_p4_loyalty_off_followups.sql. Tests: 72 database tests (99_loyalty_off_followups), plus every existing database suite run unchanged.
 
 ```
 TC-P3M33-01  ·  Jobs complete while Loyalty is off; no points earned
@@ -68,7 +68,8 @@ While Loyalty is off, everyday steps can still settle loyalty records
 made earlier: points paid on a bill go back when the job is cancelled,
 its invoice is cut or its fee lowered; earned points are taken back
 when an invoice is cut after Completed or Pay Later is written off; a
-cancelled job releases its voucher. Only these database steps get a
+cancelled job releases its voucher; an urgent surcharge can be taken
+off (marking urgent stays refused). Only these database steps get a
 short "follow-up permission"; the Loyalty screens stay refused.
 
 What could go wrong
@@ -86,7 +87,8 @@ How we guard against it
   cutting a 500 bill (200 points, 300 cash) by 250 gives the 200
   points back (never as cash); cutting a completed 1,000 invoice by
   half takes back half its earned points (5 of 10); the voucher is
-  released. Spending points, saving settings, applying a voucher and
+  released; an urgent surcharge of 50 comes off (bill 450 to 400).
+  Spending points, saving settings, applying a voucher and
   giving free delivery are still refused with "module off".
 
 Can it be undone?
@@ -115,13 +117,17 @@ coming with memberships, PR 84) still follows the Loyalty switch.
 
 What could go wrong
 - Prepaid money can be spent while Loyalty is off.
+- Tables of the referrals and memberships steps (promoter pay lines,
+  shared wallet links) lose their Loyalty guard.
 - A later migration puts the wallet tables back under Loyalty.
 - A read-only or suspended company writes Pay Later.
 How we guard against it
 - The prepaid part has its own guard trigger, which re-attaching the
   plain guards never removes (tested).
 - The rule is written in the migration, DL-1844 and the hosted
-  sandbox notes.
+  sandbox notes. This migration holds the one complete list, with
+  those two tables named ahead (tested); the other steps no longer
+  restate it.
 - The company state guard is unchanged and still applies to wallets.
 - Tested: with Loyalty off, a limit is set, a 600 bill goes on Pay
   Later (customer owes 600) and the job completes.
