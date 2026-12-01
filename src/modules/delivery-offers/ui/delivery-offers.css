@@ -1,0 +1,104 @@
+/* Free delivery, urgent surcharge and late-delivery compensation. Tokens only; no font family
+   here (the app's --font-sans applies). Rows wrap instead of scrolling sideways. */
+.dof-screen,
+.dof-card,
+.dof-head,
+.dof-form {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dof-screen {
+  gap: var(--space-4);
+}
+.dof-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.dof-card {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.dof-card__title {
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.dof-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.dof-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dof-errors {
+  color: var(--danger);
+}
+.dof-errors p {
+  margin: 0;
+}
+.dof-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dof-group {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.dof-label {
+  font-weight: 600;
+}
+.dof-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.dof-seg__btn {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dof-seg__btn[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  font-weight: 600;
+}
+.dof-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dof-item {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.dof-item__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.dof-urgent {
+  color: var(--danger);
+  font-weight: 600;
+}

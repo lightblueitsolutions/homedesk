@@ -11,6 +11,9 @@ import {
   setPayLaterLimit,
   writeOffPayLater,
 } from "../../money/actions";
+import { FreeDeliveryCard } from "@/modules/delivery-offers/ui/FreeDeliveryCard";
+import { loadCustomerOffers } from "@/modules/delivery-offers/server/data";
+import { addFreeDelivery, removeFreeDelivery } from "@/modules/delivery-offers/server/actions";
 import { loadPointsCustomer } from "@/modules/loyalty/server/data";
 import { correctPoints } from "@/modules/loyalty/server/actions";
 import { PointsCard } from "@/modules/loyalty/ui/PointsCard";
@@ -24,6 +27,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
     <div className="app-stack">
       <Customer360 id={id} />
       {isUuid(id) ? <PayLaterSection customerId={id} /> : null}
+      {isUuid(id) ? <FreeDeliverySection customerId={id} /> : null}
       {isUuid(id) ? <PointsSection customerId={id} /> : null}
       {isUuid(id) ? <VipSection customerId={id} /> : null}
     </div>
@@ -56,6 +60,28 @@ async function PayLaterSection({ customerId }: { customerId: string }) {
         writeOff: writeOffPayLater,
         remind: openPayLaterReminder,
       }}
+    />
+  );
+}
+
+/**
+ * Free delivery (Phase 3 section 8.1): shown when the customer has any, or to people who may give
+ * it (the database decides what this person sees).
+ */
+async function FreeDeliverySection({ customerId }: { customerId: string }) {
+  const me = await requireStaff();
+  const db = await userClient();
+  const [settings, data] = await Promise.all([
+    loadMoneySettings(db, me.tenantId),
+    loadCustomerOffers(db, customerId),
+  ]);
+  if (!data || (!data.can_manage && data.entitlements.length === 0)) return null;
+  return (
+    <FreeDeliveryCard
+      customerId={customerId}
+      data={data}
+      timeZone={settings.timeZone}
+      actions={{ add: addFreeDelivery, remove: removeFreeDelivery }}
     />
   );
 }
