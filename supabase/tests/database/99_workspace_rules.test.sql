@@ -5,7 +5,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(49);
+select plan(55);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 \set ws_lab '''d1a00000-0000-4000-8000-000000000002'''
@@ -278,6 +278,33 @@ select ok((select cancelled_at is not null from public.jobs where id = (select i
           'a pending lead is cancelled at its workspace''s own time');
 select ok((select cancelled_at is null from public.jobs where id = (select lab from pl)),
           'a workspace without its own time keeps the company time');
+
+-- ---------------------------------------------------------------- 8. the pipeline order and the payment stage (review B1, N1)
+
+update public.workspaces set is_field_payment_allowed = false where id = :ws_inj;
+insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role)
+values (:tenant_a, (select one from j), :a_field1, 'assigned');
+select is(pg_temp.value_as(:a_field1, format($$select public.money_job_panel(%L) -> 'can' ->> 'final'$$, (select one from j))),
+          'false', 'in a desk-only workspace the job panel does not offer the field person to collect');
+update public.workspaces set is_field_payment_allowed = true where id = :ws_inj;
+
+select is(pg_temp.try_as(:a_manager, format($$update public.workspace_stages set sort_order = 999990 where id = %L$$,
+                                           pg_temp.stage(:ws_inj, 'Ready'))),
+          '42501', 'a manager cannot move the payment stage past the others');
+select is(pg_temp.try_as(:a_manager, format($$select public.reorder_workspace_stages(%L, array[%L, %L, %L, %L, %L]::uuid[])$$, :ws_inj,
+                                           pg_temp.stage(:ws_inj, 'Waiting'), pg_temp.stage(:ws_inj, 'Ready'), pg_temp.stage(:ws_inj, 'Packed'),
+                                           pg_temp.stage(:ws_inj, 'Dispatched'), pg_temp.stage(:ws_inj, 'Started'))),
+          '42501', 'nor re-order a stage from after payment to before it');
+select is(pg_temp.try_as(:a_manager, format($$select public.reorder_workspace_stages(%L, array[%L, %L, %L, %L, %L]::uuid[])$$, :ws_inj,
+                                           pg_temp.stage(:ws_inj, 'Ready'), pg_temp.stage(:ws_inj, 'Packed'), pg_temp.stage(:ws_inj, 'Waiting'),
+                                           pg_temp.stage(:ws_inj, 'Started'), pg_temp.stage(:ws_inj, 'Dispatched'))),
+          'ok', 'a manager still re-orders stages on the same side of the payment stage');
+select is((select array_agg(name order by sort_order)::text from public.workspace_stages where workspace_id = :ws_inj and sort_order between 1 and 999998),
+          '{Ready,Packed,Waiting,Started,Dispatched}', 'and the order is saved');
+select is(pg_temp.try_as(:a_owner, format($$select public.reorder_workspace_stages(%L, array[%L, %L, %L, %L, %L]::uuid[])$$, :ws_inj,
+                                         pg_temp.stage(:ws_inj, 'Packed'), pg_temp.stage(:ws_inj, 'Ready'), pg_temp.stage(:ws_inj, 'Waiting'),
+                                         pg_temp.stage(:ws_inj, 'Dispatched'), pg_temp.stage(:ws_inj, 'Started'))),
+          'ok', 'the Owner may move a stage across the payment stage');
 
 select * from finish();
 rollback;

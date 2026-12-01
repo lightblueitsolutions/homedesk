@@ -1,8 +1,8 @@
 # P3-M40 Tier C review cards: workspace pipeline, payment stage and rules
 
 Cards from the "Build workspaces with pipelines and rules" thread (Ibrahim, 1 Dec 2026). Not merged.
-Decisions: DL-1900 to DL-1907. Migration: 20261204000000_p3_workspace_rules.sql.
-Tests: 49 database tests in 99_workspace_rules (two companies, Owner-only rules, every move path,
+Decisions: DL-1900 to DL-1909 (DL-1908 and DL-1909 are fixes from the independent review). Migration: 20261204000000_p3_workspace_rules.sql.
+Tests: 55 database tests in 99_workspace_rules (two companies, Owner-only rules, every move path,
 Pay Later, field cash, completion rule, auto-cancel time), settings server tests (Owner-only
 columns refused for a settings manager), 5 screen tests for the workspace page. All earlier
 database tests still pass with the migration applied (61 files, plus catalogue, separation and permissions).
@@ -29,9 +29,11 @@ How we guard against it
 - Row rules keep each company to its own workspaces; tested with two
   companies.
 - The payment stage must be a stage of the same workspace and company.
+- A manager cannot re-order the pipeline across the payment stage (that
+  would move stages from "after payment" to "before"); only the Owner can.
 
 Tested
-99_workspace_rules items 1 to 20; settings server test "the Owner only".
+99_workspace_rules items 1 to 20 and 51 to 55; settings server test "the Owner only".
 
 Can it be undone?
 Yes. Setting a rule back to "Same as company" or "Completed" restores
@@ -76,9 +78,10 @@ Can it be undone?
 Yes. Set "Collect payment at" back to Completed.
 
 Recommendation
-Approve. Note for Ibrahim: Dispatch counts as moving past Ready, so a
+Approve. Notes for Ibrahim: Dispatch counts as moving past Ready, so a
 workspace that collects at Ready cannot dispatch unpaid orders. That is the
-point of an earlier payment stage.
+point of an earlier payment stage. Orders on one trip share one bill, so the
+whole trip must be paid before any of its orders passes its payment stage.
 
 Try it
 Settings, Workspaces, a workspace, Payment: collect at Ready. Make an
@@ -94,7 +97,9 @@ What changes
 A switch per workspace, on by default. Off means payment there is taken at
 the desk only. Field staff and external drivers cannot hold money for those
 orders (advance or final, including Pay Later from the phone); the desk
-records it as its own. The phone no longer offers "Collect payment" there.
+records it as its own. The phone and the job panel no longer offer
+"Collect payment" to them there. Loyalty points and refunds stay allowed.
+Someone on the job team counts as field staff for that job.
 The role permission "Record payments" (DL-013) is unchanged; this only takes
 away.
 
@@ -107,7 +112,7 @@ How we guard against it
   payment allowed, switched back on works again. Refunds are untouched.
 
 Tested
-99_workspace_rules items 32 to 40.
+99_workspace_rules items 32 to 40 and 50.
 
 Can it be undone?
 Yes. Switch it back on.

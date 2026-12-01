@@ -58,7 +58,7 @@ export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonl
     "pending_sound_volume",
     "is_active",
     "sort_order",
-    // Owner only (DL-1905): checked below and again by the database.
+    // Owner only here (DL-1905); the database also allows the Super admin, who never uses this door.
     "payment_collect_stage_id",
     "completion_rule",
     "is_field_payment_allowed",

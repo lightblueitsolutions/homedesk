@@ -3785,3 +3785,17 @@ Question: Where are a workspace's pipeline, payment and rules set?
 Decision: One page per workspace (Settings, Workspaces, click the name) with four tabs: Basics (name, type, prefix, active), Pipeline (its stages: add, rename, reorder, show or hide; the payment stage is marked), Payment (collect at, field staff may take payment, paid in advance by default) and Rules (who may complete, pending leads with reminders and auto-cancel time, verification). The workspace list and the Stages page stay as they were, so nothing anyone learned moves.
 Decided by: Builder
 Tier: B · Affects: settings screens · Supersedes: none
+
+## DL-1908 · 1 Dec 2026
+
+Question: The independent review of PR 95 found (B1) that a manager with "Manage settings" could re-order the pipeline so stages moved from after the payment stage to before it, quietly undoing the Owner's rule; and (S1) that the payment check uses the whole bill, which for a trip is shared by its orders.
+Decision: B1: only the Owner (or Super admin) may move any stage across the payment stage, or move the payment stage past others; the database checks it once per statement of every re-order. Re-ordering stages on the same side stays open to Manage settings. S1: kept as one rule: orders on one trip share one bill (DL-073), so an order cannot pass its payment stage until the trip's bill is settled. Said on the Payment tab and on card TC-P3M40-02.
+Decided by: Builder (review fixes)
+Tier: C (TC-P3M40-01, TC-P3M40-02) · Affects: settings, jobs, money · Supersedes: none
+
+## DL-1909 · 1 Dec 2026
+
+Question: Review N1 and N2: in a desk-only workspace the job panel still offered the field person to collect, and loyalty points redeemed by someone on the job were refused.
+Decision: The job panel no longer offers collecting to a field person in a desk-only workspace. Loyalty points are not money anyone holds, so they stay allowed. A person on the job team counts as field staff for that job even if they work at the desk; they record nothing as desk cash there (by design, said on card TC-P3M40-03). Refunds are untouched.
+Decided by: Builder (review fixes)
+Tier: C (TC-P3M40-03) · Affects: money · Supersedes: none

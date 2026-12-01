@@ -1,4 +1,4 @@
--- Workspace payment stage and workspace rules (DL-1900 to DL-1909). Tier C: schema, permissions
+-- Workspace payment stage and workspace rules (DL-1900 to DL-1909; DL-1908 and DL-1909 from the review). Tier C: schema, permissions
 -- (Owner-only rules) and money (the stage at which payment is collected). Cards TC-P3M40-01..05.
 --
 -- Ibrahim (1 Dec 2026): "tenant should be able to add new workspace. workspace type is Product
@@ -224,6 +224,50 @@ $$;
 
 create trigger workspace_stages_payment_stage before update of is_hidden on public.workspace_stages
   for each row execute function app.tg_workspace_stages_payment_stage();
+
+-- Review B1 (DL-1908): re-ordering the pipeline must not quietly move stages across the payment
+-- stage, which would change what is "before" and "after" payment without the Owner. Anyone else
+-- with Manage settings may still re-order stages on either side of it. Checked once per statement
+-- (the screen's re-order changes every own stage in one statement), comparing each stage's side of
+-- the payment stage before and after. Not security definer, so app.is_untrusted() sees the person.
+create or replace function app.tg_workspace_stages_payment_order() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if not app.is_untrusted() or coalesce(app.is_owner() or app.is_super_admin(), false) then
+    return null;
+  end if;
+  if exists (
+    with ws as (
+      select w.id as workspace_id, w.payment_collect_stage_id as pay_id
+      from public.workspaces w
+      where w.payment_collect_stage_id is not null
+        and w.id in (select n.workspace_id from new_rows n)
+    ),
+    st as (
+      select s.workspace_id, s.id,
+             coalesce(o.sort_order, s.sort_order) as old_sort, s.sort_order as new_sort
+      from public.workspace_stages s
+      join ws on ws.workspace_id = s.workspace_id
+      left join old_rows o on o.id = s.id
+    )
+    select 1
+    from st
+    join ws on ws.workspace_id = st.workspace_id
+    join st p on p.id = ws.pay_id
+    where st.id <> ws.pay_id
+      and (st.old_sort < p.old_sort) <> (st.new_sort < p.new_sort)
+  ) then
+    raise exception 'Only the Owner can move stages across the stage where payment is collected.' using errcode = '42501';
+  end if;
+  return null;
+end;
+$$;
+
+create trigger workspace_stages_payment_order after update on public.workspace_stages
+  referencing old table as old_rows new table as new_rows
+  for each statement execute function app.tg_workspace_stages_payment_order();
 
 -- ---------------------------------------------------------------------------
 -- 5. Functions that read "only the assigned field person", the field cash rule and the
@@ -529,10 +573,13 @@ begin
       'record', app.money_may_record(v_job),
       'correct', app.has_permission('money.make_correction') and app.can_see_branch(v_job.branch_id),
       'final', app.money_may_record(v_job)
-               and not (v_only and app.money_job_has_field_person(v_job) and not app.is_assigned_to_job(v_job.id)),
+               and not (v_only and app.money_job_has_field_person(v_job) and not app.is_assigned_to_job(v_job.id))
+               -- DL-1903 (review N1): a desk-only workspace does not offer collecting to its field people.
+               and not (app.field_on_team(v_job) and not app.workspace_field_payment_allowed(v_job.tenant_id, v_job.workspace_id)),
       -- DL-098: the same rule for an advance.
       'advance', app.money_may_record(v_job)
-                 and not (v_only and app.money_job_has_field_person(v_job) and not app.is_assigned_to_job(v_job.id)),
+                 and not (v_only and app.money_job_has_field_person(v_job) and not app.is_assigned_to_job(v_job.id))
+                 and not (app.field_on_team(v_job) and not app.workspace_field_payment_allowed(v_job.tenant_id, v_job.workspace_id)),
       'override_driver_limit', v_manager and v_job.completed_at is null and v_job.cancelled_at is null,
       'edit_number', case when v_job.completed_at is null then app.money_may_record(v_job) and v_job.cancelled_at is null
                           else app.jobs_can_edit(v_job) end)
@@ -754,7 +801,9 @@ begin
   v_collector := app.money_collector(v_job, p_args);
   -- DL-1903: a workspace can take payment at the desk only. Then money held by someone on the job
   -- (field cash) or by an external driver is refused; the desk records it as its own.
+  -- Loyalty points are not money anyone holds, so they stay allowed (review N2, DL-1909).
   if v_kind in ('advance', 'final') and (v_collector.driver_id is not null or not coalesce(v_collector.is_desk, false))
+     and coalesce(v_mode.base_key, '') <> 'loyalty_points'
      and not app.workspace_field_payment_allowed(v_job.tenant_id, v_job.workspace_id) then
     perform app.jobs_fail('field_payment_off', 'In this workspace payment is taken at the desk, not by field staff.', '42501');
   end if;
@@ -897,7 +946,7 @@ $$;
 revoke execute on function app.workspace_assigned_only(uuid, uuid), app.workspace_field_payment_allowed(uuid, uuid),
   app.workspace_payment_stage_json(uuid, uuid), app.last_auto_cancel_moment_ws(uuid, uuid, timestamptz),
   app.payment_stage_blocks(public.jobs, integer), app.tg_jobs_payment_stage_required(),
-  app.tg_workspaces_rules_guard(), app.tg_workspace_stages_payment_stage()
+  app.tg_workspaces_rules_guard(), app.tg_workspace_stages_payment_stage(), app.tg_workspace_stages_payment_order()
 from public, anon, authenticated;
 grant execute on function app.workspace_assigned_only(uuid, uuid), app.workspace_field_payment_allowed(uuid, uuid),
   app.workspace_payment_stage_json(uuid, uuid), app.last_auto_cancel_moment_ws(uuid, uuid, timestamptz),

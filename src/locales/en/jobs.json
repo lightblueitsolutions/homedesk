@@ -231,7 +231,7 @@
   "settings": {
     "title": "Job rules",
     "autoCancelTitle": "Daily cancel of unconfirmed leads",
-    "autoCancelHelp": "Every day at this time, pending leads that nobody confirmed are cancelled with the reason \"Not confirmed in time\". Uses the company's time zone.",
+    "autoCancelHelp": "Every day at this time, pending leads that nobody confirmed are cancelled with the reason \"Not confirmed in time\". Uses the company's time zone. A workspace can set its own time in its Rules.",
     "autoCancelAt": "Time",
     "autoCancelHint": "Type it any way, for example 3 AM, 03:00 or 15:30.",
     "autoCancelReads": "Reads as {time}.",
