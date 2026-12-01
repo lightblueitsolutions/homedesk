@@ -262,8 +262,10 @@ begin
     join ws on ws.workspace_id = st.workspace_id
     join st p on p.id = ws.pay_id
     where st.id <> ws.pay_id
-      and not st.new_hidden and st.new_sort < p.new_sort
-      and (st.is_new or st.old_hidden or st.old_sort >= p.old_sort)
+      -- One rule everywhere (DL-1910): a stage is after payment only when its sort_order is
+      -- strictly greater, so a stage sharing the payment stage's number counts as before it.
+      and not st.new_hidden and st.new_sort <= p.new_sort
+      and (st.is_new or st.old_hidden or st.old_sort > p.old_sort)
   );
 end;
 $$;

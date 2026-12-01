@@ -3799,3 +3799,10 @@ Question: Review N1 and N2: in a desk-only workspace the job panel still offered
 Decision: The job panel no longer offers collecting to a field person in a desk-only workspace. Loyalty points are not money anyone holds, so they stay allowed. A person on the job team counts as field staff for that job even if they work at the desk; they record nothing as desk cash there (by design, said on card TC-P3M40-03). Refunds are untouched.
 Decided by: Builder (review fixes)
 Tier: C (TC-P3M40-03) · Affects: money · Supersedes: none
+
+## DL-1910 · 1 Dec 2026
+
+Question: Review B3: a manager could put a stage at the same position number as the payment stage, and orders could then reach it unpaid.
+Decision: One rule everywhere: a stage is after the payment stage only when its position is strictly later. A stage sharing the payment stage's position counts as before it, so only the Owner can put one there. Tests added for that and for a manager re-ordering while a hidden stage sits before payment.
+Decided by: Builder (review fix)
+Tier: C (TC-P3M40-02) · Affects: workspace stages · Supersedes: none

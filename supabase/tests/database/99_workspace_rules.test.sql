@@ -5,7 +5,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(60);
+select plan(63);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 \set ws_lab '''d1a00000-0000-4000-8000-000000000002'''
@@ -319,6 +319,21 @@ select is(pg_temp.try_as(:a_manager, format($$insert into public.workspace_stage
 select is(pg_temp.try_as(:a_manager, format($$insert into public.workspace_stages (tenant_id, workspace_id, name, tag, colour, sort_order)
                                            values (%L, %L, 'Packed again', 'ready', 'grey', 900000)$$, :tenant_a, :ws_inj)),
           'ok', 'a manager still adds a stage after it, as the screen does');
+
+-- Review B3: a stage sharing the payment stage's position counts as before it.
+select is(pg_temp.try_as(:a_manager, format($$insert into public.workspace_stages (tenant_id, workspace_id, name, tag, colour, sort_order)
+                                           values (%L, %L, 'Tie', 'in_progress', 'grey', %s)$$, :tenant_a, :ws_inj,
+                                           (select sort_order from public.workspace_stages where id = pg_temp.stage(:ws_inj, 'Ready')))),
+          '42501', 'a manager cannot add a stage at the payment stage''s position (review B3)');
+select is(pg_temp.try_as(:a_manager, format($$update public.workspace_stages set sort_order = %s where id = %L$$,
+                                           (select sort_order from public.workspace_stages where id = pg_temp.stage(:ws_inj, 'Ready')),
+                                           pg_temp.stage(:ws_inj, 'Started'))),
+          '42501', 'nor move a later stage onto it (review B3)');
+select is(pg_temp.try_as(:a_manager, format($$select public.reorder_workspace_stages(%L, array[%L, %L, %L, %L, %L, %L, %L]::uuid[])$$, :ws_inj,
+                                           pg_temp.stage(:ws_inj, 'Packed'), pg_temp.stage(:ws_inj, 'Prep'), pg_temp.stage(:ws_inj, 'Ready'),
+                                           pg_temp.stage(:ws_inj, 'Waiting'), pg_temp.stage(:ws_inj, 'Started'), pg_temp.stage(:ws_inj, 'Dispatched'),
+                                           pg_temp.stage(:ws_inj, 'Packed again'))),
+          'ok', 'a manager still re-orders while a hidden stage sits before the payment stage (review N8)');
 
 select * from finish();
 rollback;
