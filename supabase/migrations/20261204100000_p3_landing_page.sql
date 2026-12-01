@@ -164,5 +164,7 @@ begin
 end;
 $$;
 
+revoke execute on function app.tg_staff_profiles_own_choices() from public, anon;
+
 create trigger staff_profiles_own_choices before update on public.staff_profiles
   for each row execute function app.tg_staff_profiles_own_choices();
