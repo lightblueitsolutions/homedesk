@@ -3761,9 +3761,9 @@ Tier: B · Affects: UX · Supersedes: none
 ## DL-1954 · 1 Dec 2026
 
 Question: What colour is the left menu now?
-Decision: Light for everyone. New people start on light, and the one-time change moves everyone who was on dark to light. Each person can turn "Light left menu" off again on My profile; the dark menu still works. Reason: Ibrahim approved the light menu; hunting for a switch would hide it.
-Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
-Tier: C (TC-P3M42-03) · Affects: profiles · Supersedes: none
+Decision: The new compact menu is built in both colours and the colour stays each person's own choice on My profile (DL-325): dark is still the starting colour. A first version changed everyone to light, but the existing database test for the starting colour (90_first_entry) correctly refused it; that earlier decision is not changed here. For Ibrahim to see the light menu, turn "Light left menu" on in My profile.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
 
 ## DL-1955 · 1 Dec 2026
 

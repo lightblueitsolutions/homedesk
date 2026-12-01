@@ -1,5 +1,5 @@
 -- Workspace board: the Delivered column the Owner can switch off, and the facts on every card
--- (decisions DL-1950 to DL-1957, cards TC-P3M42-01 to 03). Checks: the switch is the Owner's alone and
+-- (decisions DL-1950 to DL-1957, cards TC-P3M42-01 and 02). Checks: the switch is the Owner's alone and
 -- is logged; off hides the column only (no order is touched); the board keeps its old shape for open
 -- work; delivered orders are today's only; the assigned person and delay clock are on each card; the
 -- other company sees and changes nothing.
@@ -140,10 +140,10 @@ select is(pg_temp.numbers(pg_temp.board(:a_owner, :ws_b), 'delivered_jobs'), '{}
 select is(pg_temp.try_as(:a_owner, format('select public.set_workspace_delivered_column(%L, false)', :ws_pd)), 'ok',
   'the Owner switches the column off');
 select is((select is_delivered_column_on from public.workspaces where id = :ws_pd), false, 'it is off');
-select is((select count(*)::int from public.activity_log where action = 'workspace.delivered_column' and record_id = :ws_pd), 1,
+select is((select count(*)::int from public.activity_log where action = 'jobs.workspace.delivered_column' and record_id = :ws_pd), 1,
   'the change is in the activity log');
 select is((select new_values ->> 'is_delivered_column_on' from public.activity_log
-           where action = 'workspace.delivered_column' and record_id = :ws_pd), 'false', 'the log keeps the new value');
+           where action = 'jobs.workspace.delivered_column' and record_id = :ws_pd), 'false', 'the log keeps the new value');
 select is(pg_temp.numbers(pg_temp.board(:a_reception, :ws_pd), 'delivered_jobs'), '{}', 'off: the board sends no delivered orders');
 select is((pg_temp.board(:a_reception, :ws_pd) ->> 'is_delivered_column_on')::boolean, false, 'off: the board says so');
 select is((pg_temp.board(:a_reception, :ws_pd) ->> 'completed_today')::int, 1, 'off: today''s delivered count is unchanged');
@@ -151,18 +151,11 @@ select is((select count(*)::int from public.jobs where workspace_id = :ws_pd and
   'off hides the column only: both delivered orders are still kept');
 select is(pg_temp.try_as(:a_owner, format('select public.set_workspace_delivered_column(%L, false)', :ws_pd)), 'ok',
   'switching to the same value again is fine');
-select is((select count(*)::int from public.activity_log where action = 'workspace.delivered_column' and record_id = :ws_pd), 1,
+select is((select count(*)::int from public.activity_log where action = 'jobs.workspace.delivered_column' and record_id = :ws_pd), 1,
   'and writes no second log row');
 select is(pg_temp.try_as(:a_owner, format('select public.set_workspace_delivered_column(%L, true)', :ws_pd)), 'ok',
   'the Owner switches it back on');
 select is(pg_temp.numbers(pg_temp.board(:a_reception, :ws_pd), 'delivered_jobs'), array['PD-920003'], 'on again: today''s delivered order is back');
-
--- ---------------------------------------------------------------- the light menu default
-select is((select column_default from information_schema.columns
-           where table_schema = 'public' and table_name = 'staff_profiles' and column_name = 'rail_tone'),
-  '''light''::text', 'new people start on the light left menu');
-select is((select count(*)::int from public.staff_profiles where rail_tone = 'dark'), 0,
-  'no one starts on the dark menu; each person can switch it on My profile');
 
 select * from finish();
 rollback;

@@ -1,6 +1,6 @@
 # Tier C review cards: Workspace board, Delivered column and light menu
 
-Cards from the new board and left menu (Ibrahim's approved prototype, 1 Dec 2026). Decisions: DL-1950 to DL-1957. Migration: 20261204200000_p3_board_delivered_column.sql. Tests: 36 database checks (99_board_delivered), unit tests for the board rules and the menu, and the screen tests of the workspace home.
+Cards from the new board and left menu (Ibrahim's approved prototype, 1 Dec 2026). Decisions: DL-1950 to DL-1957. Migration: 20261204200000_p3_board_delivered_column.sql. Tests: 32 database checks (99_board_delivered), unit tests for the board rules and the menu, and the screen tests of the workspace home.
 
 ```
 TC-P3M42-01  ·  The Delivered column switch
@@ -55,29 +55,6 @@ How we guard against it
 
 Can it be undone?
 Yes, easily: the previous read can be restored; nothing is stored.
-
-Recommendation
-Approve.
-```
-
-```
-TC-P3M42-03  ·  The light left menu for everyone
-Phase list item: Phase 3 (board), profiles
-Area: staff_profiles.rail_tone
-
-What changes
-The new left menu is light. New people start on light, and everyone who
-was on the dark menu is moved to light once. Anyone can turn "Light left
-menu" off again on My profile.
-
-What could go wrong
-- Someone who chose the dark menu on purpose finds it changed.
-How we guard against it
-- It is one switch on My profile, and the dark menu still works. Only a
-  display choice changes; no role, permission or status is touched.
-
-Can it be undone?
-Yes, easily: one switch per person.
 
 Recommendation
 Approve.

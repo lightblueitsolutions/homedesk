@@ -1,6 +1,6 @@
 -- Workspace board (Ibrahim, 1 Dec 2026): a Delivered column the Owner can switch off per workspace,
 -- and the facts the new board needs on every card (who it is assigned to, and when a delay clock
--- started). Decisions DL-1950 to DL-1957, cards TC-P3M42-01 to 03.
+-- started). Decisions DL-1950 to DL-1957, cards TC-P3M42-01 and 02.
 --
 -- 1. workspaces.is_delivered_column_on: on by default. Off only hides the column on the board; the
 --    delivered orders stay as they are and remain in lists, search and reports.
@@ -39,7 +39,7 @@ begin
   if v_old is distinct from p_on then
     update public.workspaces set is_delivered_column_on = p_on, updated_at = now()
     where tenant_id = v_tenant and id = p_workspace_id;
-    perform app.log_activity(v_tenant, 'workspace.delivered_column', 'workspace', p_workspace_id, null,
+    perform app.log_activity(v_tenant, 'jobs.workspace.delivered_column', 'workspace', p_workspace_id, null,
                              jsonb_build_object('is_delivered_column_on', v_old),
                              jsonb_build_object('is_delivered_column_on', p_on));
   end if;
@@ -158,8 +158,3 @@ as $$
   )
 $$;
 
--- The new left menu is light (Ibrahim, 1 Dec 2026). The colour a person picked on My profile is
--- still theirs to change, but nobody has to find the switch to get the new look: everyone starts on
--- light, and a person who wants the dark menu turns "Light left menu" off again (DL-1954).
-alter table public.staff_profiles alter column rail_tone set default 'light';
-update public.staff_profiles set rail_tone = 'light' where rail_tone = 'dark';
