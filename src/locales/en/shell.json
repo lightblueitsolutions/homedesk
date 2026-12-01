@@ -27,7 +27,9 @@
     "refreshing": "Refreshing",
     "clock": "Current time",
     "search": "Search HomeDesk",
-    "searchPlaceholder": "Search"
+    "searchPlaceholder": "Search",
+    "back": "Back",
+    "logoHome": "Go to my landing page"
   },
   "update": {
     "message": "A new version of HomeDesk is available.",
@@ -73,5 +75,35 @@
     "readOnlyTitle": "Subscription overdue.",
     "readOnlyBody": "HomeDesk is read-only for your company until the subscription is paid. You can look at everything but cannot add or change anything. Contact HomeDesk.",
     "moduleOff": "This part of HomeDesk is not in your company's plan."
+  },
+  "landing": {
+    "title": "Landing page",
+    "label": "Opens when I sign in or tap the logo",
+    "hint": "Choose the screen you start from. The list shows only screens your role may open. This changes it only for you.",
+    "usual": "The usual home",
+    "saved": "Saved.",
+    "failed": "Could not save. Try again.",
+    "pages": {
+      "jobsNew": "New entry",
+      "jobsHome": "Workspace home",
+      "todaySheet": "Today's sheet",
+      "appointments": "Appointments",
+      "leadsMine": "My leads",
+      "followUps": "Follow-ups",
+      "customers": "Customers",
+      "complaints": "Complaints",
+      "ratings": "Ratings",
+      "moneyReceive": "Receive cash",
+      "moneyStatement": "Desk statement",
+      "moneyOverview": "Cash overview",
+      "moneyClose": "Close the day",
+      "earningsMine": "My earnings",
+      "dashboard": "Dashboard",
+      "announcements": "Announcements",
+      "fieldHome": "Field work",
+      "fieldCash": "My cash",
+      "fieldEarnings": "My earnings",
+      "fieldAnnouncements": "Announcements"
+    }
   }
 }

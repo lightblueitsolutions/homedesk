@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Menu, Search, X } from "lucide-react";
 import { Button, Icon } from "@/core/ui";
@@ -11,6 +12,7 @@ import { withoutOffModules } from "@/core/nav/modules";
 import { moduleRegistries } from "@/modules/registry.generated";
 import { Clock } from "./Clock";
 import { RailMenu } from "./RailMenu";
+import { BackButton } from "./BackButton";
 import { RefreshButton } from "./RefreshButton";
 import { railIcon } from "./rail-icons";
 import { UpdateBanner } from "./UpdateBanner";
@@ -80,6 +82,7 @@ export function AppShell({
   modulesOff = NO_MODULES_OFF,
   railCounts,
   railUser,
+  homeHref = "/",
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
@@ -94,6 +97,8 @@ export function AppShell({
   railCounts?: RailCounts;
   /** The signed-in person, shown at the foot of the menu. */
   railUser?: { name: string; role: string };
+  /** The person's own landing page: where the logo and a Back with no history go. */
+  homeHref?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -163,11 +168,27 @@ export function AppShell({
         className="app-rail app-rail--compact"
         data-open={open ? "true" : "false"}
         data-tone={railTone}
+        onClick={(e) => {
+          // The whole logo area (mark and name) opens the person's landing page.
+          const target = e.target as HTMLElement;
+          if (target.closest(".rail-menu__brand") && !target.closest("a")) {
+            setOpen(false);
+            router.push(homeHref);
+          }
+        }}
       >
         <RailMenu
           product={{
             name: t("shell.product.name"),
-            mark: <Image src="/brand/homedesk-mark.svg" alt="" width={26} height={26} />,
+            mark: (
+              <Link
+                href={homeHref}
+                aria-label={t("shell.topbar.logoHome")}
+                onClick={() => setOpen(false)}
+              >
+                <Image src="/brand/homedesk-mark.svg" alt="" width={26} height={26} />
+              </Link>
+            ),
           }}
           groups={groups}
           create={
@@ -240,6 +261,7 @@ export function AppShell({
           </div>
           <div className="app-topbar__end">
             <Clock />
+            <BackButton fallbackHref={homeHref} />
             <RefreshButton />
             {account}
           </div>

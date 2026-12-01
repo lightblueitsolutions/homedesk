@@ -32,6 +32,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
   // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
   const plan = await companyPlan();
   const railCounts = await loadRailCounts(supabase, me.staffId);
+  const { data: landing } = await supabase.rpc("my_landing_path");
   const railTone =
     (profile as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
   const label = data
@@ -43,6 +44,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
       railTone={railTone}
       railCounts={railCounts}
       railUser={{ name: me.fullName, role: me.roleName }}
+      homeHref={typeof landing === "string" ? landing : "/"}
       menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
       modulesOff={plan?.modulesOff ?? []}
       account={

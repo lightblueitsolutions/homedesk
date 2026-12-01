@@ -1,6 +1,7 @@
 import { isCode } from "@/core/auth/password-policy";
 import { reply, readRequest, str } from "@/core/auth/route";
-import { verifySessionCode } from "@/core/auth/sign-in";
+import { chosenLandingPath, verifySessionCode } from "@/core/auth/sign-in";
+import { userClient } from "@/core/auth/supabase";
 import { getAccess } from "@/core/auth/access";
 
 export async function POST(request: Request) {
@@ -11,7 +12,12 @@ export async function POST(request: Request) {
   const outcome = await verifySessionCode(code, r.visitor);
   if (outcome !== "ok") return reply({ error: outcome }, 400);
   const access = await getAccess();
-  const next =
+  const usual =
     access?.kind === "platform" ? "/platform" : access?.landing === "field" ? "/field" : "/";
+  const next = await chosenLandingPath(
+    access?.kind === "platform" ? "platform" : "staff",
+    usual,
+    await userClient(),
+  );
   return reply({ next });
 }
