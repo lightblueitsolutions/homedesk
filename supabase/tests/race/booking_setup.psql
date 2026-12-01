@@ -1,0 +1,21 @@
+-- Setup for the booking link two-connection race checks (scripts/db-race-test.mjs, Phase 3 step 9,
+-- card TC-P3M9-05). Included at the end of earnings_setup.psql, so the fixtures are loaded: company A
+-- has an (off) booking link on its fixture branch. It COMMITS: run it only on a throwaway database.
+
+-- The booking code text, company A's switches and link on (3 requests per mobile per day).
+insert into public.sms_templates (event_key, language, dlt_template_id, body)
+values ('otp_booking', 'en', '1107000000000000009', 'Your code to book is {#var#}. Valid 10 minutes. -HomeDesk')
+on conflict do nothing;
+update public.tenant_settings set is_booking_link_on = true, is_appointments_on = true where tenant_id = :tenant_a;
+update public.booking_links set is_on = true, daily_limit_per_mobile = 3, booking_ahead_days = 7 where tenant_id = :tenant_a;
+update public.workspaces set is_pending_leads_on = false
+where id = (select workspace_ids[1] from public.booking_links where tenant_id = :tenant_a);
+
+-- Open 09:00 to 12:00 every day, no holidays; 60-minute slots of one job each.
+update public.branch_hours set is_open = true, opens_at = '09:00', closes_at = '12:00'
+where tenant_id = :tenant_a and branch_id = (select branch_id from public.booking_links where tenant_id = :tenant_a);
+delete from public.branch_holidays
+where tenant_id = :tenant_a and branch_id = (select branch_id from public.booking_links where tenant_id = :tenant_a);
+update public.appointment_settings s set is_slots_on = true, slot_minutes = 60, jobs_per_slot = 1, booking_ahead_days = 7
+from public.booking_links l
+where l.tenant_id = :tenant_a and s.tenant_id = l.tenant_id and s.branch_id = l.branch_id and s.workspace_id = l.workspace_ids[1];
