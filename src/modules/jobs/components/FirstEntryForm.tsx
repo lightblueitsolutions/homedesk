@@ -114,6 +114,15 @@ export function FirstEntryForm(props: {
       referrerId: string;
     }) => Promise<{ ok: boolean }>;
   };
+  /** Marks the orders just saved Urgent (Phase 3 section 8.2), in one save for all of them. */
+  setUrgent?: (input: {
+    jobIds: string[];
+    isUrgent: boolean;
+    reason: string | null;
+    requestKey: string;
+  }) => Promise<{ ok: boolean }>;
+  /** The workspaces with free delivery in force for this mobile (Phase 3 section 8.1). */
+  freeDeliveryFor?: (mobile: string) => Promise<string[]>;
   /** Is the address inside the branch's served pin codes? "outside" asks for a reason (Phase 3 section 12). */
   checkArea?: (input: {
     branchId: string;
@@ -149,6 +158,8 @@ function EntryForm({
   setPaymentChoices,
   calendars,
   referral,
+  setUrgent,
+  freeDeliveryFor,
   checkArea,
   logOutsideArea,
   locate,
@@ -193,6 +204,9 @@ function EntryForm({
   const [personRelation, setPersonRelation] = useState("");
   const [locationKind, setLocationKind] = useState<LocationKind | null>(null);
   const [locationLink, setLocationLink] = useState("");
+  const [urgent, setUrgentOn] = useState(false);
+  const [urgentKey] = useState(() => crypto.randomUUID());
+  const [freeWs, setFreeWs] = useState<string[]>([]);
   /** The location link sent during this entry, tied to its orders once saved (DL-1202). */
   const [locateRequest, setLocateRequest] = useState<string | null>(null);
   // Workspaces not offered at the chosen branch are switched off.
@@ -211,6 +225,11 @@ function EntryForm({
     setAddressId(def?.id ?? "");
     setPersonChoice(HOLDER);
     setPeople([]);
+    setFreeWs([]);
+    if (next?.mobile && freeDeliveryFor)
+      void freeDeliveryFor(next.mobile)
+        .then(setFreeWs)
+        .catch(() => setFreeWs([]));
     if (next)
       void listPeople(next.id)
         .then(setPeople)
@@ -312,6 +331,18 @@ function EntryForm({
       }).catch(() => null);
       choiceSaved = Boolean(saved?.ok);
     }
+    // Urgent is one save for all the orders, right after them; if it is refused the job sheet says
+    // so and it can be marked there (DL-1425).
+    let urgentSaved = true;
+    if (urgent && setUrgent && r.data.jobs.length) {
+      const saved = await setUrgent({
+        jobIds: r.data.jobs.map((j) => j.id),
+        isUrgent: true,
+        reason: null,
+        requestKey: urgentKey,
+      }).catch(() => null);
+      urgentSaved = Boolean(saved?.ok);
+    }
     // The location link sent during the entry now belongs to its orders; a point the customer
     // already gave goes on the address. If this fails, the order still saved: a new link can be
     // sent from the job sheet.
@@ -330,12 +361,16 @@ function EntryForm({
         .catch(() => null);
       referralSaved = Boolean(saved?.ok);
     }
-    // A refused payment choice goes to the job sheet, which says so (DL-863); otherwise a lead
-    // conversion returns to where it came from.
-    if (!referralSaved && first)
-      router.push(`/jobs/${first.id}?created=${r.data.jobs.length}&referral=not_saved`);
-    else if (!choiceSaved && first)
-      router.push(`/jobs/${first.id}?created=${r.data.jobs.length}&payment=not_saved`);
+    // Anything refused after the orders saved (urgent, referral, payment choice) goes to the job
+    // sheet, which says so for each (DL-863, DL-1425); otherwise a lead conversion returns to
+    // where it came from.
+    const notSaved = [
+      urgentSaved ? "" : "&urgent=not_saved",
+      referralSaved ? "" : "&referral=not_saved",
+      choiceSaved ? "" : "&payment=not_saved",
+    ].join("");
+    if (notSaved && first)
+      router.push(`/jobs/${first.id}?created=${r.data.jobs.length}${notSaved}`);
     else if (r.data.next) router.push(r.data.next);
     else if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
   };
@@ -492,6 +527,24 @@ function EntryForm({
               <PaymentChoice value={isAdvance} onChange={setAdvance} />
               {mixedDefaults ? <p className="money-muted">{t("money.timing.mixed")}</p> : null}
             </div>
+          ) : null}
+          {setUrgent && chosenWs.length ? (
+            <Toggle
+              checked={urgent}
+              onChange={setUrgentOn}
+              label={t("deliveryOffers.entry.urgent")}
+              hint={t("deliveryOffers.entry.urgentHint")}
+            />
+          ) : null}
+          {chosenWs.some((w) => freeWs.includes(w.id)) ? (
+            <p className="money-muted" role="status">
+              {t("deliveryOffers.entry.freeDelivery", {
+                workspaces: chosenWs
+                  .filter((w) => freeWs.includes(w.id))
+                  .map((w) => w.name)
+                  .join(", "),
+              })}
+            </p>
           ) : null}
         </section>
 

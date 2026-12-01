@@ -44,6 +44,8 @@ export interface BoardJob {
   location_kind: LocationKind;
   has_location_link: boolean;
   assigned_name: string | null;
+  /** Urgent (Phase 3 section 8.2): first in its column, in red. */
+  is_urgent?: boolean;
 }
 
 /** How the delivery location came at first entry (DL-321). Fixed once the first entry is done. */
@@ -417,6 +419,11 @@ export interface BoardColumn {
  * Splits the board into the pending leads (oldest first: highest priority) and one column per
  * open stage, in the workspace's own order. Jobs keep the server's order (oldest first).
  */
+const urgentFirst = <T extends { is_urgent?: boolean }>(jobs: T[]): T[] => [
+  ...jobs.filter((j) => j.is_urgent),
+  ...jobs.filter((j) => !j.is_urgent),
+];
+
 export function groupBoard(board: Board): { pending: BoardJob[]; columns: BoardColumn[] } {
   const pending = board.jobs
     .filter((j) => j.is_pending_lead)
@@ -426,7 +433,8 @@ export function groupBoard(board: Board): { pending: BoardJob[]; columns: BoardC
     );
   const columns = board.stages.map((stage) => ({
     stage,
-    jobs: board.jobs.filter((j) => !j.is_pending_lead && j.stage_id === stage.id),
+    // Urgent jobs first (Phase 3 section 8.2), each group oldest first as the server sent them.
+    jobs: urgentFirst(board.jobs.filter((j) => !j.is_pending_lead && j.stage_id === stage.id)),
   }));
   return { pending, columns };
 }

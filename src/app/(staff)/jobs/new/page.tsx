@@ -6,6 +6,7 @@ import { customersViewer } from "@/modules/customers/server/viewer";
 import { loadContext } from "@/modules/jobs/server/data";
 import { checkEntryArea, logOutsideArea } from "@/modules/field-extras/server/actions";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
+import { freeDeliveryFor, setUrgent } from "@/modules/delivery-offers/server/actions";
 import { loadCalendars } from "@/modules/branch-hours/server/data";
 import { createEntry, listPeople } from "../actions";
 import { setPaymentChoices } from "../../money/actions";
@@ -72,6 +73,8 @@ export default async function NewEntryPage({
       submit={createEntry}
       listPeople={listPeople}
       setPaymentChoices={setPaymentChoices}
+      setUrgent={setUrgent}
+      freeDeliveryFor={freeDeliveryFor}
       calendars={calendars}
       referral={referralsOn ? { find: findReferrer, record: recordReferral } : undefined}
       checkArea={checkEntryArea}
