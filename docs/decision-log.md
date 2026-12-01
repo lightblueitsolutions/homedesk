@@ -2694,6 +2694,76 @@ Decision: The Owner only, like the other company switches (Pay Later, location h
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
 
+## DL-1490 · 23 Nov 2026
+
+Question: Who sees the three reports and which branches?
+Decision: Everyone with the existing "View reports" key (the Owner always), for the branches they can see; closed branches stay in. A branch they cannot see gives nothing and the page falls back to all their branches. Cashiers with only "Money reports" do not see them: points and offers are not cash reports, and the menu rows use the same key. No new permission key.
+Decided by: Builder
+Tier: B (reports, read only) · Affects: insights, navigation · Supersedes: none
+
+## DL-1491 · 23 Nov 2026
+
+Question: What do the reports show about customers?
+Decision: Totals only: no customer name, mobile or id anywhere (tests check the JSON). Customer 360 holds a customer's own points. Reads run as definer so a reports person needs no right on the loyalty tables.
+Decided by: Builder
+Tier: B · Affects: insights · Supersedes: none
+
+## DL-1492 · 23 Nov 2026
+
+Question: What do the reports show before their source steps are merged?
+Decision: Each read says has_data. No rows in the source table gives an empty state and zeros, never made-up numbers. The queries run on the existing Phase 3 tables (point_entries, vouchers, voucher_uses, leads, referrals), so they fill in as steps 3, 4 and 6 land. Tests insert rows directly with the voucher writer flag set; if later steps add more writer flags, only the test inserts change.
+Decided by: Builder
+Tier: B · Affects: insights · Supersedes: none
+
+## DL-1493 · 23 Nov 2026
+
+Question: How is report 18 counted?
+Decision: Uses are voucher_uses rows of kind use in the period; a use with a release row counts as released and is left out of net uses, discount, customers and sales. Sales are the recorded sales (invoice rows) of the job; a job that took two offers counts once in the totals. Discount to date and budget are within the person's branches. Coupons show codes made and used. Offers still running but unused are listed with zeros.
+Decided by: Builder
+Tier: B · Affects: insights · Supersedes: none
+
+## DL-1494 · 23 Nov 2026
+
+Question: What is a "campaign" in report 28? The documents give only the name.
+Decision: Three parts, each on its own: offers (vouchers, coupons, flash sales with sales and discount share), lead campaigns (leads grouped by campaign name: leads, became orders, open, closed, conversion, sales) and referrals (waiting, rewarded, cancelled, who referred, sales of first jobs, reward points). Leads with no campaign name are not a campaign.
+Decided by: Builder (assumption, to confirm with Ibrahim)
+Tier: B · Affects: insights · Supersedes: none
+
+## DL-1495 · 23 Nov 2026
+
+Question: How do downloads work before the Phase 2 exporter exists?
+Decision: Phase 2 step 11 (report catalogue, PDF, Excel) is not built, so there was no export pattern. A server door report_export_log checks "Export data" and writes the activity log entry first; then a route builds a CSV from the same read the screen uses. Download buttons show only when the database says can_export. PDF and Excel come with step 11, which should reuse the door. Conflicts with Phase 2 11.2 (PDF, Excel and CSV): CSV only for now.
+Decided by: Builder
+Tier: B (logged export) · Affects: insights · Supersedes: none
+
+## DL-1496 · 23 Nov 2026
+
+Question: Can a typed name run as a spreadsheet formula in a download?
+Decision: No. Text cells starting with = + - @ are prefixed with an apostrophe.
+Decided by: Builder
+Tier: B · Affects: insights · Supersedes: none
+
+## DL-1497 · 23 Nov 2026
+
+Question: Where are the reports in the menu and what do tables do on a phone?
+Decision: Three rows in Reports and history (Points report, Offer usage, Campaign results) plus tabs between them. Tables become cards under 760px (1280px for the 12-column offers table), so nothing scrolls sideways (checked at 320 to 2560px).
+Decided by: Builder
+Tier: B · Affects: navigation · Supersedes: none
+
+## DL-1498 · 23 Nov 2026
+
+Question: Do the per-location lists follow the compare-locations rule? (Review of PR 70, S1)
+Decision: Yes. Per-location points and offer lists, and their download, only for people who may compare locations (Owner, "Compare all locations", managers the Owner allowed); everyone else gets the totals of their own locations. Lists are split by type label and never totalled across types. The company totals in the tiles stay (points are one currency, not a branch comparison).
+Decided by: Builder (independent review)
+Tier: B · Affects: insights · Supersedes: part of DL-1490
+
+## DL-1499 · 23 Nov 2026
+
+Question: What does a branch-limited person see of offers, codes and budgets? (Review of PR 70, B1, S2, S3)
+Decision: Only offers set up for their branches (or used there); codes used counted from uses in their branches; codes made and budget only for Owner or "See all branches". A download is logged after the file is built, with the location, and refused for a location the person cannot see. Per-location points "balance" is renamed "Net to date" with a note, since points earned at one location and used at another can show below zero there.
+Decided by: Builder (independent review)
+Tier: B · Affects: insights · Supersedes: part of DL-1493, DL-1495
+
 ## DL-1440 · 23 Nov 2026
 
 Question: Which card ids, migration numbers and decision range does the booking link use?
