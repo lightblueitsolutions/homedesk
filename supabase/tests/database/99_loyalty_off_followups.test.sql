@@ -168,6 +168,27 @@ select is(pg_temp.door('offers_action', :a_reception, 'set_urgent', jsonb_build_
 -- Pay Later on for company A.
 select is(pg_temp.door('pay_later_action', :a_owner, 'save_settings', '{"is_on": true, "default_limit": "5000"}'), 'ok',
           'Pay Later is on');
+-- LS-990854: 1,000 on Pay Later, completed while Loyalty is on: earns 10 (written off later).
+select pg_temp.new_job(:tenant_a, 'LS-990854', pg_temp.cust('9811100841'), '1000');
+select is(pg_temp.door('money_action', :a_reception, 'record_payment', pg_temp.pay('LS-990854', 'final', 'pay_later', '1000')), 'ok',
+          'LS-990854 goes on Pay Later');
+select is(pg_temp.complete(:a_manager, 'LS-990854'), 'ok', 'and completes');
+select is(pg_temp.earned('LS-990854'), 10.00::numeric, 'earning 10 points');
+-- LS-990855: 100 plus a delivery fee of 30, all paid with 130 points (the fee is waived later).
+select pg_temp.new_job(:tenant_a, 'LS-990855', pg_temp.cust('9811100842'), '100');
+select is(pg_temp.door('money_action', :a_manager, 'set_delivery_fee', jsonb_build_object('job_id', pg_temp.job('LS-990855'),
+            'amount', '30', 'is_customer_paying', true, 'request_key', pg_temp.k())), 'ok', 'a delivery fee of 30');
+-- (One transaction gives both fee rows the same time; the first is moved a minute back so "the
+-- latest fee" is the waiver, as in real use. Same set-up as 97_points.)
+set local session_replication_role = replica;
+update public.delivery_fees set created_at = created_at - interval '1 minute' where job_id = pg_temp.job('LS-990855');
+set local session_replication_role = origin;
+select is(pg_temp.door('points_action', :a_manager, 'redeem', jsonb_build_object('job_id', pg_temp.job('LS-990855'),
+            'points', '130', 'request_key', pg_temp.k())), 'ok', '130 points pay LS-990855');
+-- LS-990856: 200 on Pay Later, still open (cancelled later).
+select pg_temp.new_job(:tenant_a, 'LS-990856', pg_temp.cust('9811100841'), '200');
+select is(pg_temp.door('money_action', :a_reception, 'record_payment', pg_temp.pay('LS-990856', 'final', 'pay_later', '200')), 'ok',
+          'LS-990856 goes on Pay Later');
 
 -- ===========================================================================
 -- Loyalty off for company A (plan override), its loyalty settings still on.
@@ -238,11 +259,11 @@ select is(app.p4_table_module('wallet_share_links'), 'loyalty', 'shared prepaid 
 -- TC-P3M33-04: Pay Later is part of Money, not Loyalty (DL-1844).
 select pg_temp.new_job(:tenant_a, 'LS-990847', pg_temp.cust('9811100841'), '600');
 select is(pg_temp.door('pay_later_action', :a_manager, 'set_limit', jsonb_build_object('customer_id', pg_temp.cust('9811100841'),
-            'limit', '1000')), 'ok', 'a Pay Later limit can be set while Loyalty is off');
+            'limit', '5000')), 'ok', 'a Pay Later limit can be set while Loyalty is off');
 select is(pg_temp.door('money_action', :a_reception, 'record_payment', pg_temp.pay('LS-990847', 'final', 'pay_later', '600')), 'ok',
           'a bill can go on Pay Later while Loyalty is off');
-select is((select pay_later_balance_amount from public.wallets where customer_id = pg_temp.cust('9811100841')), 600.00::numeric(14,2),
-          'the customer owes 600 on Pay Later');
+select is((select pay_later_balance_amount from public.wallets where customer_id = pg_temp.cust('9811100841')), 1800.00::numeric(14,2),
+          'the customer owes 600 more on Pay Later (1,800 with the two earlier bills)');
 select is(pg_temp.complete(:a_manager, 'LS-990847'), 'ok', 'and the Pay Later job completes');
 select is((select pg_get_triggerdef(t.oid) from pg_trigger t where t.tgrelid = 'public.wallet_entries'::regclass
            and t.tgname = 'a1_p4_wallet_loyalty_guard'),
@@ -251,8 +272,47 @@ select is((select pg_get_triggerdef(t.oid) from pg_trigger t where t.tgrelid = '
 select ok(app.p4_attach_write_guards() > 0
           and exists (select 1 from pg_trigger where tgrelid = 'public.wallet_entries'::regclass and tgname = 'a1_p4_wallet_loyalty_guard'),
           'and re-attaching the guards (later migrations) keeps it');
+select is(pg_temp.door('pay_later_action', :a_reception, 'record_settlement', jsonb_build_object('customer_id', pg_temp.cust('9811100841'),
+            'branch_id', :a_branch_parent, 'payment_mode_id', (select id from public.payment_modes where tenant_id = :tenant_a and base_key = 'upi'),
+            'amount', '50', 'request_key', pg_temp.k())), 'ok', 'a Pay Later repayment is recorded while Loyalty is off');
+select is(pg_temp.cancel(:a_manager, 'LS-990856'), 'ok', 'an open Pay Later job can be cancelled while Loyalty is off');
+select is((select count(*) from public.wallet_entries where job_id = pg_temp.job('LS-990856') and entry_kind = 'cancel_reversal'), 1::bigint,
+          'and its Pay Later charge is reversed');
+select is(pg_temp.door('pay_later_action', :a_owner, 'write_off', jsonb_build_object('customer_id', pg_temp.cust('9811100841'),
+            'amount', '1000', 'reason', 'Bad debt', 'request_key', pg_temp.k())), 'ok',
+          'the Owner writes off 1,000 of Pay Later while Loyalty is off');
+select is((select sum(points) from public.point_entries where job_id = pg_temp.job('LS-990854') and entry_kind = 'reverse'),
+          10.00::numeric, 'and the 10 points earned on that Pay Later sale are taken back');
+select is(pg_temp.door('money_action', :a_manager, 'set_delivery_fee', jsonb_build_object('job_id', pg_temp.job('LS-990855'),
+            'is_customer_paying', false, 'reason', 'Fee waived', 'request_key', pg_temp.k())), 'ok',
+          'a delivery fee paid with points can be waived while Loyalty is off');
+select is((select coalesce(sum(points), 0) from public.point_entries where job_id = pg_temp.job('LS-990855') and entry_kind = 'refund'),
+          30.00::numeric, 'and its 30 points go back');
 select is(app.p4_table_module('wallets'), null, 'customer wallets follow Money, which is never switched off');
 select is(app.p4_table_module('wallet_entries'), null, 'and so do wallet entries (the Pay Later part)');
+
+-- Adding a workspace or linking it to a branch while Loyalty (or the Appointments add-on) is off
+-- (DL-1848, review B1: a Core-plan company must finish its setup wizard).
+select pg_temp.login_as(:a_owner);
+select lives_ok($$ insert into public.workspaces (tenant_id, display_name, job_number_prefix)
+                   values ('d1000000-0000-4000-8000-000000000000', 'Loyalty off workspace', 'LW') $$,
+                'the Owner adds a workspace while Loyalty is off');
+select is((select count(*) from public.compensation_settings s join public.workspaces w on w.id = s.workspace_id
+           where w.display_name = 'Loyalty off workspace'), 1::bigint, 'and it gets its empty compensation settings');
+update public.tenant_subscriptions set has_appointments_addon = false where tenant_id = :tenant_a;
+select pg_temp.login_as(:a_owner);
+select lives_ok($$ insert into public.branch_workspaces (tenant_id, branch_id, workspace_id)
+                   select 'd1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', w.id
+                   from public.workspaces w where w.display_name = 'Loyalty off workspace' $$,
+                'and links it to a branch while the Appointments add-on is off');
+select is((select count(*) from public.appointment_settings s join public.workspaces w on w.id = s.workspace_id
+           where w.display_name = 'Loyalty off workspace'), 1::bigint, 'which gets its empty appointment settings');
+select is(pg_temp.door('offers_action', :a_owner, 'save_settings', jsonb_build_object('workspace_id',
+            (select id from public.workspaces where display_name = 'Loyalty off workspace'), 'promised_minutes', '60',
+            'compensation_kind', 'none', 'needs_approval', true, 'urgent_surcharge_amount', '0')), 'module_off',
+          'but those settings cannot be changed while Loyalty is off');
+select is(coalesce(current_setting('app.p4_default_rows', true), ''), '', 'the default-rows permission ends with its step');
+update public.tenant_subscriptions set has_appointments_addon = true where tenant_id = :tenant_a;
 
 -- TC-P3M33-05: free delivery is not in force while Loyalty is off (DL-1845).
 select pg_temp.new_job(:tenant_a, 'LS-990848', pg_temp.cust('9811100843'), '100');
@@ -260,6 +320,12 @@ select is(pg_temp.door('money_action', :a_manager, 'set_delivery_fee', jsonb_bui
             'amount', '40', 'is_customer_paying', true, 'request_key', pg_temp.k())), 'ok',
           'with Loyalty off, a delivery fee can be charged to a free delivery customer');
 select is(pg_temp.due('LS-990848'), 140.00::numeric, 'the fee is on the bill');
+
+select set_config('request.jwt.claims', '', true);
+update public.free_delivery_entitlements set ends_at = now() + interval '3 days' where customer_id = pg_temp.cust('9811100843');
+select is(app.run_free_delivery_alerts(), 0, 'no "free delivery ending" alert while Loyalty is off');
+select is((select ending_alert_at from public.free_delivery_entitlements where customer_id = pg_temp.cust('9811100843')), null,
+          'so the alert is kept for when Loyalty is back on');
 
 -- Loyalty itself stays read-only while it is off (DL-1846).
 select pg_temp.new_job(:tenant_a, 'LS-990852', pg_temp.cust('9811100842'), '100');
@@ -282,6 +348,13 @@ select ok(not has_function_privilege('authenticated', 'app.loyalty_followup_begi
 -- Loyalty back on: earning and compensation come back; two companies stay apart.
 -- ===========================================================================
 
+-- Company B: Loyalty stays on while company A's is off; its job earns as usual.
+select pg_temp.new_job(:tenant_b, 'PD-990851', pg_temp.cust('9811100844'), '700');
+select is(pg_temp.door('money_action', :b_owner, 'record_payment', pg_temp.pay('PD-990851', 'final', 'cash', '700')), 'ok',
+          'company B''s job is paid');
+select is(pg_temp.complete(:b_owner, 'PD-990851'), 'ok', 'company B''s job completes while A''s Loyalty is off');
+select is(pg_temp.earned('PD-990851'), 7.00::numeric, 'and earns its 1% (7 points)');
+
 select is(pg_temp.act('set_override', :tenant_a, '{"module_key": "loyalty", "state": "from_plan"}'), 'ok',
           'the Super admin puts Loyalty back to the plan (Full: on)');
 select pg_temp.new_job(:tenant_a, 'LS-990849', pg_temp.cust('9811100841'), '800');
@@ -297,15 +370,15 @@ select is(pg_temp.door('money_action', :a_manager, 'set_delivery_fee', jsonb_bui
             'amount', '40', 'is_customer_paying', true, 'request_key', pg_temp.k())), 'free_delivery_active',
           'and free delivery is in force again');
 
--- Company B: Loyalty stayed on the whole time; its own job earns, and neither company sees the other's points.
-select pg_temp.new_job(:tenant_b, 'PD-990851', pg_temp.cust('9811100844'), '700');
-select is(pg_temp.door('money_action', :b_owner, 'record_payment', pg_temp.pay('PD-990851', 'final', 'cash', '700')), 'ok',
-          'company B''s job is paid');
-select is(pg_temp.complete(:b_owner, 'PD-990851'), 'ok', 'company B''s job completes');
-select is(pg_temp.earned('PD-990851'), 7.00::numeric, 'and earns its 1% (7 points)');
-select is(pg_temp.act('set_override', :tenant_b, '{"module_key": "loyalty", "state": "off", "reason": "Plan change"}'), 'ok',
-          'Loyalty off for company B');
-select ok(app.module_on(:tenant_a, 'loyalty'), 'never switches it off for company A');
+-- Company B's plan without Loyalty (Core): its jobs complete and earn nothing; A is untouched.
+update public.tenant_subscriptions set plan_id = (select id from public.plans where plan_key = 'core') where tenant_id = :tenant_b;
+select ok(not app.module_on(:tenant_b, 'loyalty') and app.module_on(:tenant_a, 'loyalty'),
+          'Loyalty off for company B by its plan, still on for company A');
+select pg_temp.new_job(:tenant_b, 'PD-990857', pg_temp.cust('9811100844'), '300');
+select is(pg_temp.door('money_action', :b_owner, 'record_payment', pg_temp.pay('PD-990857', 'final', 'cash', '300')), 'ok',
+          'company B''s next job is paid');
+select is(pg_temp.complete(:b_owner, 'PD-990857'), 'ok', 'with Loyalty off by plan, the job completes');
+select is(pg_temp.earned('PD-990857'), 0::numeric, 'and earns nothing');
 select pg_temp.login_as(:b_owner);
 set local role authenticated;
 select is((select count(*) from public.point_entries where tenant_id = :tenant_a), 0::bigint,

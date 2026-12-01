@@ -1,6 +1,6 @@
 # Tier C review cards: Everyday work while Loyalty is switched off (fix to Phase 4 step 3)
 
-Bug on main from PR 75 (module switch): a company whose Loyalty module is off by plan or override, while its own loyalty settings are still on, could not complete any job. Checking further, the same guard also stopped Pay Later completely, cancelling a job paid partly with points or carrying a voucher, and cutting an invoice paid with points. Decisions: DL-1840 to DL-1847. Migration: 20261203500000_p4_loyalty_off_followups.sql. Tests: 72 database tests (99_loyalty_off_followups), plus every existing database suite run unchanged.
+Bug on main from PR 75 (module switch): a company whose Loyalty module is off by plan or override, while its own loyalty settings are still on, could not complete any job. Checking further, the same guard also stopped Pay Later completely, cancelling a job paid partly with points or carrying a voucher, and cutting an invoice paid with points. Decisions: DL-1840 to DL-1848. Migration: 20261203500000_p4_loyalty_off_followups.sql. Tests: 95 database tests (99_loyalty_off_followups), plus every existing database suite run unchanged.
 
 ```
 TC-P3M33-01  ·  Jobs complete while Loyalty is off; no points earned
@@ -17,12 +17,13 @@ What could go wrong
 - Points stop being earned while Loyalty is on.
 - One company's switch affects another company.
 How we guard against it
-- Tested through the real jobs door: Loyalty off, the job completes
-  and earns 0; Loyalty back on, a job of 800 earns 8 (1%).
+- Tested through the real jobs door: Loyalty off (by override, and by
+  a plan without Loyalty), the job completes and earns 0; Loyalty
+  back on, a job of 800 earns 8 (1%).
 - The earlier earning function is called unchanged when Loyalty is
   on (renamed, not copied).
-- Tested with two companies: company B keeps earning while company A
-  is off, and switching B off leaves A on.
+- Tested with two companies: company B earns while company A is off,
+  and B's plan without Loyalty leaves A on.
 
 Can it be undone?
 Yes: a later migration can restore the earlier function. No data is
@@ -78,8 +79,10 @@ What could go wrong
 - The permission stays open for later steps.
 - Points or money end up wrong.
 How we guard against it
-- Nobody outside the database can open the permission (tested: not
-  callable by a signed-in person or the server key). The guard lets
+- Nobody can open the permission through HomeDesk: its functions are
+  not callable by a signed-in person or the server key (tested), and
+  the app's data API reaches only HomeDesk's own public functions,
+  none of which sets it. The guard lets
   a loyalty row through only while it is open and never remembers
   the pass for the rest of the request.
 - Each step closes it again (tested).
@@ -87,7 +90,9 @@ How we guard against it
   cutting a 500 bill (200 points, 300 cash) by 250 gives the 200
   points back (never as cash); cutting a completed 1,000 invoice by
   half takes back half its earned points (5 of 10); the voucher is
-  released; an urgent surcharge of 50 comes off (bill 450 to 400).
+  released; a Pay Later write-off takes back the 10 points earned on
+  that sale; waiving a fee paid with points gives its 30 points back;
+  an urgent surcharge of 50 comes off (bill 450 to 400).
   Spending points, saving settings, applying a voucher and
   giving free delivery are still refused with "module off".
 
@@ -114,6 +119,9 @@ Loyalty off no Pay Later limit, charge, repayment or write-off could
 be saved. They now follow only the company state guard (Active or
 not). A prepaid sale (memberships, PR 84) still follows the Loyalty
 switch; spending or giving back prepaid money already paid does not.
+New workspaces always get their empty Loyalty and Appointments
+settings rows, so a company on a plan without them can add
+workspaces (the setup wizard needs this).
 
 What could go wrong
 - Prepaid packages can be sold while Loyalty is off.
@@ -123,14 +131,21 @@ What could go wrong
 - A read-only or suspended company writes Pay Later.
 How we guard against it
 - Prepaid sales have their own guard trigger, which re-attaching the
-  plain guards never removes (tested).
+  plain guards never removes (its definition is tested here; its
+  effect can only be tested once PR 84 adds prepaid entries).
 - The rule is written in the migration, DL-1844 and the hosted
   sandbox notes. This migration holds the one complete list, with
   those two tables named ahead (tested); the other steps no longer
   restate it.
 - The company state guard is unchanged and still applies to wallets.
 - Tested: with Loyalty off, a limit is set, a 600 bill goes on Pay
-  Later (customer owes 600) and the job completes.
+  Later and the job completes, a repayment is recorded, an open Pay
+  Later job is cancelled (charge reversed) and a balance is written
+  off.
+- Adding a workspace or linking it to a branch while Loyalty or the
+  Appointments add-on is off works again (review B1): its empty
+  default settings rows are always made, and stay read-only while
+  the module is off (DL-1848, tested).
 
 Can it be undone?
 Yes: code only; no data changes.
@@ -149,7 +164,8 @@ While Loyalty is off, free delivery is not in force, so a delivery
 fee can be charged to every customer. Before, the fee stayed locked
 off and the entitlement could not be removed (Loyalty records are
 read-only while off). Entitlements are kept and apply again when
-Loyalty is switched back on.
+Loyalty is switched back on. No "free delivery ending" alert is
+sent while Loyalty is off.
 
 What could go wrong
 - A customer promised free delivery is charged a fee while the

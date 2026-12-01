@@ -3,7 +3,7 @@
 -- points or carrying a voucher, cut an invoice paid with points, or use Pay Later at all: each of
 -- these writes a loyalty row from inside an everyday step, and the module write guard refused it
 -- (module_off). Tier C (points, money, permissions). Cards TC-P3M33-01 to TC-P3M33-05;
--- decisions DL-1840 to DL-1847.
+-- decisions DL-1840 to DL-1848.
 --
 --   * Loyalty adds nothing new while it is off: no points earned at Completed (DL-1840), no late
 --     compensation (DL-1841), free delivery not in force (DL-1845).
@@ -17,7 +17,9 @@
 --     (DL-1844).
 --
 -- Redefines (last versions): app.tg_p4_write_guard and app.p4_table_module (20261202800000),
--- app.tg_jobs_late_compensation and app.offers_free_delivery_active (20261201200100),
+-- app.tg_jobs_late_compensation, app.offers_free_delivery_active and app.run_free_delivery_alerts
+-- (20261201200100), app.tg_p3_workspace_defaults and app.tg_p3_branch_workspace_defaults
+-- (20261128000200),
 -- app.tg_jobs_voucher_cancel (20261130400000). Wraps (renamed to *_core, never copied):
 -- app.points_earn_for_job, app.points_give_back_over, app.points_reverse_batch (20261130000000).
 
@@ -108,11 +110,54 @@ begin
     if tg_argv[0] = 'loyalty' and current_setting('app.loyalty_followup', true) = 'on' then
       return case when tg_op = 'DELETE' then old else new end;
     end if;
+    -- The empty default settings row a new workspace or branch link gets for every module, on or
+    -- off, so the module is ready when it is switched on (DL-1848). Inserts only; never remembered.
+    if tg_op = 'INSERT' and current_setting('app.p4_default_rows', true) = 'on' then
+      return new;
+    end if;
     raise exception 'This part of HomeDesk is not in your company''s plan. Its records can be read but not changed.'
       using errcode = '42501', hint = 'module_off';
   end if;
   perform set_config('app.p4_guard_ok', v_key, true);
   return case when tg_op = 'DELETE' then old else new end;
+end;
+$$;
+
+-- ===========================================================================
+-- 2b. Default settings rows for a new workspace or branch link (DL-1848)
+-- ===========================================================================
+
+-- Same as 20261128000200, with the default-rows permission: adding a workspace (or linking one to a
+-- branch) in a company whose Loyalty module or Appointments add-on is off made its empty default
+-- settings row, which the guard refused, so the workspace could not be added (independent review
+-- B1 of PR 91: a Core-plan company could not finish the setup wizard).
+create or replace function app.tg_p3_workspace_defaults() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_before text := coalesce(current_setting('app.p4_default_rows', true), '');
+begin
+  perform set_config('app.p4_default_rows', 'on', true);
+  insert into public.compensation_settings (tenant_id, workspace_id) values (new.tenant_id, new.id)
+  on conflict (tenant_id, workspace_id) do nothing;
+  perform set_config('app.p4_default_rows', v_before, true);
+  return null;
+end;
+$$;
+
+create or replace function app.tg_p3_branch_workspace_defaults() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_before text := coalesce(current_setting('app.p4_default_rows', true), '');
+begin
+  perform set_config('app.p4_default_rows', 'on', true);
+  insert into public.appointment_settings (tenant_id, branch_id, workspace_id) values (new.tenant_id, new.branch_id, new.workspace_id)
+  on conflict (tenant_id, branch_id, workspace_id) do nothing;
+  perform set_config('app.p4_default_rows', v_before, true);
+  return null;
 end;
 $$;
 
@@ -248,6 +293,50 @@ as $$
      and exists (select 1 from public.free_delivery_entitlements e
                  where e.tenant_id = p_tenant_id and e.customer_id = p_customer_id and e.removed_at is null
                    and p_workspace_id = any (e.workspace_ids) and (e.ends_at is null or e.ends_at > now()))
+$$;
+
+-- Same as 20261201200100, plus: no "free delivery ending" alert while the company's Loyalty module
+-- is off (free delivery is paused then, DL-1845); the alert is kept for when it is back on.
+create or replace function app.run_free_delivery_alerts(p_now timestamptz default now()) returns integer
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  e       record;
+  v_staff uuid;
+  v_n     integer := 0;
+begin
+  for e in
+    select f.*, c.name as customer_name, c.preferred_branch_id
+    from public.free_delivery_entitlements f
+    join public.customers c on c.tenant_id = f.tenant_id and c.id = f.customer_id
+    where f.removed_at is null and f.ending_alert_at is null and f.ends_at is not null
+      and f.ends_at > p_now and f.ends_at <= p_now + interval '7 days'
+      and app.module_on(f.tenant_id, 'loyalty')
+    for update of f skip locked
+  loop
+    for v_staff in
+      select distinct x from (
+        select e.created_by as x where e.created_by is not null
+        union all
+        select s from app.branch_staff_with(e.tenant_id, e.preferred_branch_id, 'customers.manage_free_delivery') s
+        where e.preferred_branch_id is not null
+        union all
+        select sp.id from public.staff_profiles sp join public.roles r on r.id = sp.role_id
+        where e.preferred_branch_id is null and sp.tenant_id = e.tenant_id and r.base_key = 'owner' and sp.status = 'active'
+      ) t
+      where x is not null
+    loop
+      perform app.notify(e.tenant_id, v_staff, 'customers.free_delivery_ending',
+                         jsonb_build_object('customer', coalesce(e.customer_name, ''),
+                                            'ends_on', to_char(e.ends_at at time zone coalesce((select ts.time_zone from public.tenant_settings ts where ts.tenant_id = e.tenant_id), 'UTC'), 'DD Mon YYYY')),
+                         'customers', e.customer_id, '/customers/' || e.customer_id);
+    end loop;
+    update public.free_delivery_entitlements set ending_alert_at = p_now where tenant_id = e.tenant_id and id = e.id;
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end;
 $$;
 
 -- ===========================================================================

@@ -3761,7 +3761,7 @@ Tier: C (TC-P3M33-03) · Affects: vouchers, cancel · Supersedes: none
 ## DL-1844 · 1 Dec 2026
 
 Question: PR 75 put `wallets` and `wallet_entries` under Loyalty, but on main they hold only the Pay Later balance, so with Loyalty off no Pay Later limit, charge, repayment or write-off could be saved. Which module do they belong to?
-Decision: Money (Pay Later is Phase 2, part of Money, which no plan switches off): `app.p4_table_module` no longer lists them, and the guards are re-attached so they get the plain company-state guard. A prepaid sale or expiry (the prepaid part of Phase 3 step 5, PR 84) still follows the Loyalty switch through its own trigger `a1_p4_wallet_loyalty_guard` (insert where bucket is not pay_later and the entry is not prepaid_spend or prepaid_return), which re-attaching the plain guards never removes; spending and giving back prepaid money already paid are Money movements (PR 84, DL-1741). Later migrations that redefine `app.p4_table_module` must keep wallets and wallet_entries out of the Loyalty list.
+Decision: Money (Pay Later is Phase 2, part of Money, which no plan switches off): `app.p4_table_module` no longer lists them, and the guards are re-attached so they get the plain company-state guard. A prepaid sale made by a person (the prepaid part of Phase 3 step 5, PR 84; the nightly expiry is never guarded) still follows the Loyalty switch through its own trigger `a1_p4_wallet_loyalty_guard` (insert where bucket is not pay_later and the entry is not prepaid_spend or prepaid_return), which re-attaching the plain guards never removes; spending and giving back prepaid money already paid are Money movements (PR 84, DL-1741). Later migrations that redefine `app.p4_table_module` must keep wallets and wallet_entries out of the Loyalty list.
 Decided by: Builder
 Tier: C (TC-P3M33-04) · Affects: Pay Later, prepaid wallet, write guard · Supersedes: DL-1519 (only the two wallet tables)
 
@@ -3785,3 +3785,10 @@ Question: While Loyalty is off, can an urgent surcharge added earlier be taken o
 Decision: Yes. Taking a surcharge off is a money correction in the customer's favour (DL-1424): `app.offers_set_urgent` opens the follow-up permission (DL-1842) only when the request is "not urgent"; its money-rights and reason checks are unchanged (earlier function kept as `offers_set_urgent_core`). Marking a job urgent stays refused while Loyalty is off. Also (review B1 of PR 91): `app.p4_table_module` in this migration is the one complete list, including `promoter_pay_lines` (PR 77) and `wallet_share_links` (PR 84) ahead of their tables; PRs 77 and 84 no longer restate it.
 Decided by: Builder (independent review of PR 91)
 Tier: C (TC-P3M33-03) · Affects: urgent surcharge, write guard module list · Supersedes: none
+
+## DL-1848 · 1 Dec 2026
+
+Question: Independent review B1 of PR 91: adding a workspace makes its empty late-compensation settings row (Loyalty) and linking it to a branch makes its empty appointment settings row (Appointments add-on). With either off, the guard refused that row, so the workspace could not be added, and a Core-plan company could not finish the setup wizard. What is allowed?
+Decision: The empty default settings rows made by `app.tg_p3_workspace_defaults` and `app.tg_p3_branch_workspace_defaults` are always made, whatever the module switch, so the module is ready when it is switched on. Those two steps open a transaction-local "default rows" permission (`app.p4_default_rows`) that the guard honours for inserts only, for any module, and never remembers for the statement; the settings themselves stay read-only while the module is off. Also: the nightly "free delivery ending" alert skips companies with Loyalty off (free delivery is paused then, DL-1845) and keeps the alert for when it is back on.
+Decided by: Builder (independent review of PR 91)
+Tier: C (TC-P3M33-04) · Affects: workspaces, setup wizard, write guard, free delivery alerts · Supersedes: none
