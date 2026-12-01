@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { t } from "@/core/i18n";
+import { Card, PageHeader } from "@/core/ui";
+import { requireStaff } from "@/core/auth/access";
+import { userClient } from "@/core/auth/supabase";
+import { loadBookingSettings } from "@/modules/booking/server/data";
+import { BookingSettings } from "@/modules/booking/components/BookingSettings";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: `${t("booking.settings.title")} · ${t("shell.product.name")}`,
+};
+
+/**
+ * Booking link and Appointments (Phase 3 section 9). Everyone with "Manage settings" sees it; the
+ * Owner changes the company switches, and branch links and slots are changed per branch.
+ */
+export default async function BookingLinkSettingsPage() {
+  await requireStaff("access.manage_settings");
+  const data = await loadBookingSettings(await userClient());
+  return (
+    <div className="app-stack">
+      <PageHeader title={t("booking.settings.title")} breadcrumbs={[t("settings.nav.group")]} />
+      <Card subtitle={t("booking.settings.intro")}>
+        {data ? <BookingSettings initial={data} /> : <p>{t("booking.errors.not_allowed")}</p>}
+      </Card>
+    </div>
+  );
+}

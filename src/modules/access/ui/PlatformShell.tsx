@@ -10,7 +10,16 @@ import "@/core/shell/shell.css";
 import "./platform.css";
 
 /** The super admin screens: a plain top bar (no tenant menu), then the page. */
-export function PlatformShell({ children, account }: { children: ReactNode; account: ReactNode }) {
+export function PlatformShell({
+  children,
+  account,
+  nav,
+}: {
+  children: ReactNode;
+  account: ReactNode;
+  /** The console's own links (Tenants, Plans, Platform users, SMS texts) for the signed-in role. */
+  nav?: ReactNode;
+}) {
   return (
     <div className="platform">
       <a className="app-skip" href="#main">
@@ -28,6 +37,7 @@ export function PlatformShell({ children, account }: { children: ReactNode; acco
           {account}
         </span>
       </header>
+      {nav}
       <UpdateBanner />
       <main id="main" className="platform-main">
         {children}

@@ -11,6 +11,8 @@ create temp table allow_list (table_name text primary key);
 insert into allow_list values ('platform_admins'), ('permission_keys'), ('pincode_centres');
 -- Phase 3: the DLT-registered SMS texts are one platform list (DL-902).
 insert into allow_list values ('sms_templates');
+-- Phase 4: plans, plan modules, the platform SMS price and the platform log (DL-1502).
+insert into allow_list values ('plans'), ('plan_modules'), ('sms_price_defaults'), ('platform_activity_log');
 
 -- Append-only tables. Money tables are added here by their modules.
 create temp table append_only (table_name text primary key);
@@ -24,12 +26,16 @@ insert into append_only values ('lead_calls'), ('recurring_plan_changes'), ('rec
   ('wallet_entries'), ('reconciliation_rows');
 -- Payment timing (DL-851): a change of how an order is paid adds a row.
 insert into append_only values ('job_payment_choices');
+-- Urgent surcharge (P3 step 7, DL-1421): a change adds a row.
+insert into append_only values ('urgent_surcharges');
 -- Phase 2 earnings (P2 step 1 for step 7): the leaver override is given once and never changes.
 insert into append_only values ('recurring_incentive_overrides');
 -- Phase 3 schema (P3 step 1): points, voucher uses, membership movements, complaint history, read
 -- receipts, document views and the SMS credit ledger.
 insert into append_only values ('point_entries'), ('voucher_uses'), ('membership_entries'), ('complaint_updates'),
   ('announcement_reads'), ('document_views'), ('sms_credit_entries');
+-- Phase 4 (P4 step 1): subscription payments, state history and prices.
+insert into append_only values ('subscription_payments'), ('tenant_status_history'), ('sms_price');
 -- Offline mode (P3 step 15): one receipt per change a phone sent, kept for good.
 insert into append_only values ('offline_changes');
 

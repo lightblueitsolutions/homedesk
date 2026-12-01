@@ -9,6 +9,8 @@ const REASONS = [
   "too_many_code_tries",
   "signed_out",
   "ended",
+  // Phase 4: the company is suspended, scheduled for removal or removed (DL-1520).
+  "company_paused",
 ];
 
 /** The plain-words note for why someone is back on the sign-in screen. */

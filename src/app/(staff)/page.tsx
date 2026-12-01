@@ -10,6 +10,7 @@ import "@/modules/customers/components/customers.css";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/today/components/today.css";
 import { refreshToday } from "./today/actions";
+import { loadSetup } from "@/modules/setup/server/data";
 
 export const metadata: Metadata = {
   title: `${t("today.board.title")} · ${t("shell.product.name")}`,
@@ -25,6 +26,8 @@ export default async function HomePage({
   const { b } = await searchParams;
   const branchId = isUuid(b) ? b : null;
   const db = await userClient();
+  // A new company's Owner lands in the setup wizard until it is finished (Phase 4 section 5).
+  if (me.isOwner && !(await loadSetup(db, me.tenantId)).finished) redirect("/setup");
   // A branch the person cannot see gives nothing back; fall back to all their branches.
   const board = (await loadToday(db, branchId)) ?? (branchId ? await loadToday(db, null) : null);
   if (!board) return <p className="app-empty">{t("today.board.failed")}</p>;
