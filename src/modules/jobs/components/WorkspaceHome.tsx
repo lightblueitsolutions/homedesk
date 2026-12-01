@@ -304,7 +304,7 @@ export function WorkspaceHome({
 
 function JobCard({ job }: { job: BoardJob }) {
   return (
-    <li className="jobs-card">
+    <li className="jobs-card" data-urgent={job.is_urgent ? "true" : undefined}>
       <div className="jobs-card__head">
         <Link href={`/jobs/${job.id}`} className="jobs-number">
           {job.job_number}
@@ -319,6 +319,11 @@ function JobCard({ job }: { job: BoardJob }) {
         <LiveTimer since={job.stage_changed_at} label={t("jobs.card.inStage")} />
       </div>
       <div className="jobs-card__tags">
+        {job.is_urgent ? (
+          <Badge tone="danger" glyph={<Icon name="bolt" size={12} />}>
+            {t("jobs.card.urgent")}
+          </Badge>
+        ) : null}
         {job.assigned_name ? (
           <Badge tone="neutral" dot={false}>
             {job.assigned_name}
