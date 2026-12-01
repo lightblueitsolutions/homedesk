@@ -142,7 +142,8 @@ export function AppShell({
         data-tone={railTone}
         onClick={(e) => {
           // The whole logo area (mark and name) opens the person's landing page.
-          if ((e.target as HTMLElement).closest(".hd-rail__brand")) {
+          const target = e.target as HTMLElement;
+          if (target.closest(".hd-rail__brand") && !target.closest("a")) {
             setOpen(false);
             router.push(homeHref);
           }

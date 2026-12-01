@@ -12,6 +12,8 @@ insert into allow_list values ('platform_admins'), ('permission_keys'), ('pincod
 -- Phase 3: the DLT-registered SMS texts are one platform list (DL-902).
 insert into allow_list values ('sms_templates');
 -- Phase 4: plans, plan modules, the platform SMS price and the platform log (DL-1502).
+-- Landing pages: one fixed list of screens, the same for every company (DL-1930).
+insert into allow_list values ('landing_pages');
 insert into allow_list values ('plans'), ('plan_modules'), ('sms_price_defaults'), ('platform_activity_log');
 
 -- Append-only tables. Money tables are added here by their modules.

@@ -3754,7 +3754,7 @@ Tier: C (TC-P3M41-02) · Affects: permissions · Supersedes: none
 ## DL-1933 · 1 Dec 2026
 
 Question: What does Back do?
-Decision: One step back in the browser history; with no history (opened from a link or the home-screen app) it goes to the person's landing page. It sits next to Refresh on the office top bar and beside the logo on the field top bar, with the same large tap target as Refresh.
+Decision: One step back in the browser history; with no history (opened from a link or the home-screen app) it goes to the person's landing page. It sits next to Refresh on the office top bar and beside the logo on the field top bar, with the same large tap target as Refresh. Known behaviour: Back can leave the app when the history came from another site, or return to the sign-in page right after signing in (which then redirects).
 Decided by: Builder (Ibrahim's request, 1 Dec 2026)
 Tier: Builder · Affects: top bar · Supersedes: none
 
@@ -3771,3 +3771,10 @@ Question: Does sign-in go to the landing page?
 Decision: Yes. After sign-in and after the email code step the person lands on their choice; any failure reading it falls back to the old behaviour. Sign-in security is unchanged.
 Decided by: Builder (Ibrahim's request, 1 Dec 2026)
 Tier: C (TC-P3M41-03) · Affects: sign-in · Supersedes: none
+
+## DL-1936 · 1 Dec 2026
+
+Question: How is the landing page choice kept from being written by anyone but the person, and how do switched-off modules behave? (review of PR 93)
+Decision: A new trigger on staff profiles refuses direct changes to the landing page and the left menu colour by anyone signed in (including a manager of staff); only the person's own functions change them. landing_pages joins the platform-list allow-list of the catalogue check (one list, the same for every company, read only for signed-in users) and the new foreign key has its index. Each screen can name its module (Leads, Insights, Appointments); a screen of a module that is off is not offered, cannot be chosen, and is ignored if chosen earlier.
+Decided by: Builder (independent review of PR 93)
+Tier: C (TC-P3M41-01, 02) · Affects: schema, permissions · Supersedes: none

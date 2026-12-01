@@ -1,6 +1,6 @@
 # Tier C review cards: Back button, logo link and landing page (Ibrahim, 1 Dec 2026)
 
-Decisions: DL-1930 to DL-1935. Migration: 20261204100000_p3_landing_page.sql. Tests: 26 database tests (99_landing_page), unit tests that keep the list in step with the menu and the database, and screen tests for Back and the logo.
+Decisions: DL-1930 to DL-1935. Migration: 20261204100000_p3_landing_page.sql. Tests: about 40 database tests (99_landing_page), unit tests that keep the list in step with the menu and the database, and screen tests for Back and the logo.
 
 ```
 TC-P3M41-01  ·  A fixed list of landing pages, stored on each person's own profile
@@ -44,11 +44,12 @@ person's own landing choice and nothing else. A second function reads it
 back and returns nothing when the permission has since been taken away.
 
 What could go wrong
-- Someone sets another person's landing page.
+- Someone, including a manager of staff, sets another person's landing page.
 - A person keeps landing on a screen after losing permission to it.
 - A signed-out visitor calls the functions.
 How we guard against it
-- The function acts only on the signed-in person's own profile.
+- The function acts only on the signed-in person's own profile, and a database rule refuses any direct change to the choice (and to the menu colour) by anyone signed in.
+- Screens of a module that is switched off are not offered or used.
 - The choice is re-checked every time it is used; a lost permission means
   the usual home. The page itself still checks permission as before.
 - Signed-out visitors have no right to run either function.

@@ -37,7 +37,9 @@ export async function chosenLandingPath(
 ): Promise<string> {
   if (portal === "platform") return usual;
   const { data } = await db.rpc("my_landing_path");
-  return typeof data === "string" && /^\/[a-z0-9/-]*$/.test(data) ? data : usual;
+  return typeof data === "string" && !data.startsWith("//") && /^\/[a-z0-9/-]*$/.test(data)
+    ? data
+    : usual;
 }
 
 function codePath(portal: Portal): string {

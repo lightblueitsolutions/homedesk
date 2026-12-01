@@ -5,6 +5,7 @@ import { AppShell } from "@/core/shell/AppShell";
 import { FieldShell } from "@/core/shell/FieldShell";
 import { LANDING_PAGES, landingChoices, landingHref } from "@/core/nav/landing";
 import { moduleRegistries } from "@/modules/registry.generated";
+import { NAV_ITEM_MODULES } from "@/core/nav/modules";
 import { t } from "@/core/i18n";
 
 const push = vi.fn();
@@ -31,7 +32,7 @@ describe("landing page list", () => {
   it("matches the database list, key, address, permission and portal", () => {
     for (const p of LANDING_PAGES) {
       const row = new RegExp(
-        `\\('${p.key}',\\s+'${p.portal}',\\s+'${p.href}',\\s+${p.permission ? `'${p.permission}'` : "null"},`,
+        `\\('${p.key}',\\s+'${p.portal}',\\s+'${p.href}',\\s+${p.permission ? `'${p.permission}'` : "null"},\\s+${p.module ? `'${p.module}'` : "null"},`,
       );
       expect(sql, p.key).toMatch(row);
     }
@@ -40,7 +41,9 @@ describe("landing page list", () => {
 
   it("agrees with the left menu on address and permission for every staff screen", () => {
     const items = moduleRegistries.flatMap((r) => r.nav.flatMap((g) => g.items));
+    const modules = NAV_ITEM_MODULES as Record<string, string>;
     for (const p of LANDING_PAGES.filter((x) => x.portal === "staff")) {
+      expect(p.module, `${p.key} module`).toBe(modules[p.key]);
       const item = items.find((i) => i.id === p.key);
       expect(item, p.key).toBeDefined();
       expect(item!.href).toBe(p.href);

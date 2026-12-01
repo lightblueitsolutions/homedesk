@@ -8,6 +8,8 @@ export interface LandingPage {
   portal: "staff" | "field";
   href: string;
   permission?: string;
+  /** The switchable module the screen belongs to; off in the plan means it is not offered. */
+  module?: string;
   /** Language key for the name shown in the picker. */
   labelKey: string;
 }
@@ -40,6 +42,7 @@ export const LANDING_PAGES: readonly LandingPage[] = [
     portal: "staff",
     href: "/appointments",
     permission: "jobs.view_queue",
+    module: "appointments",
     labelKey: "shell.landing.pages.appointments",
   },
   {
@@ -47,6 +50,7 @@ export const LANDING_PAGES: readonly LandingPage[] = [
     portal: "staff",
     href: "/leads",
     permission: "leads.work_own",
+    module: "leads",
     labelKey: "shell.landing.pages.leadsMine",
   },
   {
@@ -117,6 +121,7 @@ export const LANDING_PAGES: readonly LandingPage[] = [
     portal: "staff",
     href: "/dashboard",
     permission: "insights.view_dashboard",
+    module: "insights",
     labelKey: "shell.landing.pages.dashboard",
   },
   {

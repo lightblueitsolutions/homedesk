@@ -18,6 +18,8 @@ create table public.landing_pages (
   portal         text not null check (portal in ('staff', 'field')),
   path           text not null check (path ~ '^/[a-z0-9/-]*$' and path not like '%//%'),
   permission_key text,
+  -- The switchable module the screen belongs to (Phase 4 section 6.4); empty = always on.
+  module_key     text,
   sort_order     integer not null default 100
 );
 
@@ -30,34 +32,35 @@ grant select on public.landing_pages to authenticated;
 grant all on public.landing_pages to service_role;
 create policy landing_pages_select on public.landing_pages for select to authenticated using (true);
 
-insert into public.landing_pages (key, portal, path, permission_key, sort_order) values
-  ('home',                'staff', '/',                  null,                         10),
-  ('jobs-new',            'staff', '/jobs/new',          'jobs.create_first_entry',    20),
-  ('jobs-home',           'staff', '/jobs',              'jobs.view_queue',            30),
-  ('today-sheet',         'staff', '/today/sheet',       'jobs.view_queue',            40),
-  ('appointments',        'staff', '/appointments',      'jobs.view_queue',            50),
-  ('leads-mine',          'staff', '/leads',             'leads.work_own',             60),
-  ('leads-follow-ups',    'staff', '/follow-ups',        'leads.work_own',             70),
-  ('customers-directory', 'staff', '/customers',         'customers.view',             80),
-  ('complaints-list',     'staff', '/complaints',        'jobs.manage_complaints',     90),
-  ('messaging-ratings',   'staff', '/ratings',           'messaging.view_ratings',    100),
-  ('money-receive',       'staff', '/money/receive',     'money.receive_handover',    110),
-  ('money-statement',     'staff', '/money/statement',   'money.receive_handover',    120),
-  ('money-overview',      'staff', '/money/cash',        'money.view_all_cash',       130),
-  ('money-close',         'staff', '/money/close',       'money.close_day',           140),
-  ('earnings-mine',       'staff', '/earnings/mine',     'earnings.view_own',         150),
-  ('dashboard',           'staff', '/dashboard',         'insights.view_dashboard',   160),
-  ('announcements',       'staff', '/announcements',     null,                        170),
-  ('field-home',          'field', '/field',             null,                         10),
-  ('field-cash',          'field', '/field/cash',        null,                         20),
-  ('field-earnings',      'field', '/field/earnings',    'earnings.view_own',          30),
-  ('field-announcements', 'field', '/field/announcements', null,                       40);
+insert into public.landing_pages (key, portal, path, permission_key, module_key, sort_order) values
+  ('home', 'staff', '/', null, null, 10),
+  ('jobs-new', 'staff', '/jobs/new', 'jobs.create_first_entry', null, 20),
+  ('jobs-home', 'staff', '/jobs', 'jobs.view_queue', null, 30),
+  ('today-sheet', 'staff', '/today/sheet', 'jobs.view_queue', null, 40),
+  ('appointments', 'staff', '/appointments', 'jobs.view_queue', 'appointments', 50),
+  ('leads-mine', 'staff', '/leads', 'leads.work_own', 'leads', 60),
+  ('leads-follow-ups', 'staff', '/follow-ups', 'leads.work_own', null, 70),
+  ('customers-directory', 'staff', '/customers', 'customers.view', null, 80),
+  ('complaints-list', 'staff', '/complaints', 'jobs.manage_complaints', null, 90),
+  ('messaging-ratings', 'staff', '/ratings', 'messaging.view_ratings', null, 100),
+  ('money-receive', 'staff', '/money/receive', 'money.receive_handover', null, 110),
+  ('money-statement', 'staff', '/money/statement', 'money.receive_handover', null, 120),
+  ('money-overview', 'staff', '/money/cash', 'money.view_all_cash', null, 130),
+  ('money-close', 'staff', '/money/close', 'money.close_day', null, 140),
+  ('earnings-mine', 'staff', '/earnings/mine', 'earnings.view_own', null, 150),
+  ('dashboard', 'staff', '/dashboard', 'insights.view_dashboard', 'insights', 160),
+  ('announcements', 'staff', '/announcements', null, null, 170),
+  ('field-home', 'field', '/field', null, null, 10),
+  ('field-cash', 'field', '/field/cash', null, null, 20),
+  ('field-earnings', 'field', '/field/earnings', 'earnings.view_own', null, 30),
+  ('field-announcements', 'field', '/field/announcements', null, null, 40);
 
 -- ---------------------------------------------------------------------------
 -- 2. The person's own choice
 -- ---------------------------------------------------------------------------
 
 alter table public.staff_profiles add column landing_page text references public.landing_pages (key);
+create index staff_profiles_landing_page_idx on public.staff_profiles (landing_page);
 comment on column public.staff_profiles.landing_page is
   'The person''s own landing page (a key of landing_pages), or empty for the usual home. Used by the logo and after sign-in.';
 
@@ -89,7 +92,8 @@ begin
   end if;
   v_portal := app.auth_landing(v_staff);
   if v_row.portal <> v_portal
-     or (v_row.permission_key is not null and not app.has_permission(v_row.permission_key)) then
+     or (v_row.permission_key is not null and not app.has_permission(v_row.permission_key))
+     or (v_row.module_key is not null and not app.module_on(app.current_tenant_id(), v_row.module_key)) then
     raise exception 'Your role cannot open that screen.' using errcode = '42501', hint = 'not_permitted';
   end if;
   update public.staff_profiles set landing_page = v_row.key
@@ -115,6 +119,7 @@ as $$
     and sp.tenant_id = app.current_tenant_id()
     and lp.portal = app.auth_landing(sp.id)
     and (lp.permission_key is null or app.has_permission(lp.permission_key))
+    and (lp.module_key is null or app.module_on(sp.tenant_id, lp.module_key))
 $$;
 
 revoke execute on function public.my_landing_path() from public, anon;
@@ -130,8 +135,34 @@ as $$
   where app.current_staff_id() is not null
     and lp.portal = app.auth_landing(app.current_staff_id())
     and (lp.permission_key is null or app.has_permission(lp.permission_key))
+    and (lp.module_key is null or app.module_on(app.current_tenant_id(), lp.module_key))
   order by lp.sort_order
 $$;
 
 revoke execute on function public.my_landing_choices() from public, anon;
 grant execute on function public.my_landing_choices() to authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- 5. Only the person's own function changes these two choices (review of PR 93, S1)
+-- ---------------------------------------------------------------------------
+
+-- Someone with "Manage staff" can update the profiles they see, so the landing page (and the
+-- left menu colour, the same gap since DL-325) are closed to direct updates: they change only
+-- through set_my_landing_page / set_my_rail_tone, which run as the database owner.
+create or replace function app.tg_staff_profiles_own_choices() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if app.is_untrusted() and not app.is_super_admin()
+     and (new.landing_page is distinct from old.landing_page
+          or new.rail_tone is distinct from old.rail_tone) then
+    raise exception 'Each person changes their own landing page and menu colour from My profile.'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger staff_profiles_own_choices before update on public.staff_profiles
+  for each row execute function app.tg_staff_profiles_own_choices();
