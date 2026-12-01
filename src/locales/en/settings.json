@@ -315,7 +315,7 @@
       "rules": "Rules"
     },
     "basicsIntro": "The name staff see, whether orders are deliveries of products or visits to provide a service, and the letters that start every order number.",
-    "pipelineIntro": "The pipeline is the stages an order of this workspace moves through, in order. For a different flow, add another workspace. Only the Owner can move a stage across the stage where payment is collected.",
+    "pipelineIntro": "The pipeline is the stages an order of this workspace moves through, in order. For a different flow, add another workspace. Only the Owner can put a stage before the stage where payment is collected.",
     "paymentIntro": "When and by whom the payment of this workspace's orders is collected.",
     "rulesIntro": "Rules for this workspace. A rule set to \"Same as company\" follows the company setting in Settings, Jobs.",
     "ownerOnly": "Only the Owner can change this.",

@@ -3789,7 +3789,7 @@ Tier: B · Affects: settings screens · Supersedes: none
 ## DL-1908 · 1 Dec 2026
 
 Question: The independent review of PR 95 found (B1) that a manager with "Manage settings" could re-order the pipeline so stages moved from after the payment stage to before it, quietly undoing the Owner's rule; and (S1) that the payment check uses the whole bill, which for a trip is shared by its orders.
-Decision: B1: only the Owner (or Super admin) may move any stage across the payment stage, or move the payment stage past others; the database checks it once per statement of every re-order. Re-ordering stages on the same side stays open to Manage settings. S1: kept as one rule: orders on one trip share one bill (DL-073), so an order cannot pass its payment stage until the trip's bill is settled. Said on the Payment tab and on card TC-P3M40-02.
+Decision: B1 and re-review B2: for anyone but the Owner (or Super admin), no shown stage may newly come to sit before the payment stage: not by re-ordering across it, moving the payment stage, adding a stage in front of it, or showing a hidden stage in front of it. The database checks it once per statement (inserts and updates). Changes that make the rule stricter (a stage moved from before to after payment, hiding a stage), re-ordering on one side, and adding stages after it (as the screen does) stay open to Manage settings. S1: kept as one rule: orders on one trip share one bill (DL-073), so an order cannot pass its payment stage until the trip's bill is settled. Said on the Payment tab and on card TC-P3M40-02.
 Decided by: Builder (review fixes)
 Tier: C (TC-P3M40-01, TC-P3M40-02) · Affects: settings, jobs, money · Supersedes: none
 

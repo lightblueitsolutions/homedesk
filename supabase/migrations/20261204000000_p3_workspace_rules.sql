@@ -225,41 +225,67 @@ $$;
 create trigger workspace_stages_payment_stage before update of is_hidden on public.workspace_stages
   for each row execute function app.tg_workspace_stages_payment_stage();
 
--- Review B1 (DL-1908): re-ordering the pipeline must not quietly move stages across the payment
--- stage, which would change what is "before" and "after" payment without the Owner. Anyone else
--- with Manage settings may still re-order stages on either side of it. Checked once per statement
--- (the screen's re-order changes every own stage in one statement), comparing each stage's side of
--- the payment stage before and after. Not security definer, so app.is_untrusted() sees the person.
-create or replace function app.tg_workspace_stages_payment_order() returns trigger
-language plpgsql
+-- Review B1 and B2 (DL-1908): changing the pipeline must not quietly loosen the Owner's payment
+-- stage. For anyone but the Owner (or Super admin), no shown stage may newly come to sit before the
+-- payment stage: not by re-ordering across it, not by adding a stage in front of it, and not by
+-- showing a hidden stage that sits in front of it. Making the rule stricter (moving a stage from
+-- before to after payment, hiding a stage) and re-ordering on one side stay open to Manage settings.
+-- Checked once per statement (the screen's re-order changes every own stage in one statement),
+-- comparing the shown stages before the payment stage before and after the statement. Not security
+-- definer, so app.is_untrusted() sees the person.
+create or replace function app.payment_order_loosened(p_old jsonb) returns boolean
+language plpgsql stable
 set search_path = ''
 as $$
+-- p_old: the statement's changed rows as they were ({id: {sort, hidden}}); rows missing from it
+-- are unchanged, and a row of the table that is not in it and was inserted is in p_old as null.
 begin
-  if not app.is_untrusted() or coalesce(app.is_owner() or app.is_super_admin(), false) then
-    return null;
-  end if;
-  if exists (
+  return exists (
     with ws as (
       select w.id as workspace_id, w.payment_collect_stage_id as pay_id
       from public.workspaces w
-      where w.payment_collect_stage_id is not null
-        and w.id in (select n.workspace_id from new_rows n)
+      join public.workspace_stages ps on ps.tenant_id = w.tenant_id and ps.id = w.payment_collect_stage_id
+      where ps.tag <> 'completed'
+        and w.id in (select s.workspace_id from public.workspace_stages s where p_old ? s.id::text)
     ),
     st as (
       select s.workspace_id, s.id,
-             coalesce(o.sort_order, s.sort_order) as old_sort, s.sort_order as new_sort
+             p_old ? s.id::text and p_old -> s.id::text = 'null'::jsonb as is_new,
+             coalesce((p_old -> s.id::text ->> 'sort')::integer, s.sort_order) as old_sort,
+             coalesce((p_old -> s.id::text ->> 'hidden')::boolean, s.is_hidden) as old_hidden,
+             s.sort_order as new_sort, s.is_hidden as new_hidden
       from public.workspace_stages s
       join ws on ws.workspace_id = s.workspace_id
-      left join old_rows o on o.id = s.id
     )
     select 1
     from st
     join ws on ws.workspace_id = st.workspace_id
     join st p on p.id = ws.pay_id
     where st.id <> ws.pay_id
-      and (st.old_sort < p.old_sort) <> (st.new_sort < p.new_sort)
-  ) then
-    raise exception 'Only the Owner can move stages across the stage where payment is collected.' using errcode = '42501';
+      and not st.new_hidden and st.new_sort < p.new_sort
+      and (st.is_new or st.old_hidden or st.old_sort >= p.old_sort)
+  );
+end;
+$$;
+
+create or replace function app.tg_workspace_stages_payment_order() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_old jsonb;
+begin
+  if not app.is_untrusted() or coalesce(app.is_owner() or app.is_super_admin(), false) then
+    return null;
+  end if;
+  if tg_op = 'INSERT' then
+    select coalesce(jsonb_object_agg(n.id::text, null::jsonb), '{}') into v_old from new_rows n;
+  else
+    select coalesce(jsonb_object_agg(o.id::text, jsonb_build_object('sort', o.sort_order, 'hidden', o.is_hidden)), '{}')
+    into v_old from old_rows o;
+  end if;
+  if app.payment_order_loosened(v_old) then
+    raise exception 'Only the Owner can put a stage before the stage where payment is collected.' using errcode = '42501';
   end if;
   return null;
 end;
@@ -267,6 +293,9 @@ $$;
 
 create trigger workspace_stages_payment_order after update on public.workspace_stages
   referencing old table as old_rows new table as new_rows
+  for each statement execute function app.tg_workspace_stages_payment_order();
+create trigger workspace_stages_payment_order_insert after insert on public.workspace_stages
+  referencing new table as new_rows
   for each statement execute function app.tg_workspace_stages_payment_order();
 
 -- ---------------------------------------------------------------------------
@@ -948,6 +977,9 @@ revoke execute on function app.workspace_assigned_only(uuid, uuid), app.workspac
   app.payment_stage_blocks(public.jobs, integer), app.tg_jobs_payment_stage_required(),
   app.tg_workspaces_rules_guard(), app.tg_workspace_stages_payment_stage(), app.tg_workspace_stages_payment_order()
 from public, anon, authenticated;
+-- Called inside the pipeline check, which runs as the person; it only reads their own company's rows.
+revoke execute on function app.payment_order_loosened(jsonb) from public, anon;
+grant execute on function app.payment_order_loosened(jsonb) to authenticated, service_role;
 grant execute on function app.workspace_assigned_only(uuid, uuid), app.workspace_field_payment_allowed(uuid, uuid),
   app.workspace_payment_stage_json(uuid, uuid), app.last_auto_cancel_moment_ws(uuid, uuid, timestamptz),
   app.payment_stage_blocks(public.jobs, integer)

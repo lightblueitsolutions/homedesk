@@ -5,7 +5,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(55);
+select plan(60);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 \set ws_lab '''d1a00000-0000-4000-8000-000000000002'''
@@ -305,6 +305,20 @@ select is(pg_temp.try_as(:a_owner, format($$select public.reorder_workspace_stag
                                          pg_temp.stage(:ws_inj, 'Packed'), pg_temp.stage(:ws_inj, 'Ready'), pg_temp.stage(:ws_inj, 'Waiting'),
                                          pg_temp.stage(:ws_inj, 'Dispatched'), pg_temp.stage(:ws_inj, 'Started'))),
           'ok', 'the Owner may move a stage across the payment stage');
+
+select is(pg_temp.try_as(:a_owner, format($$insert into public.workspace_stages (tenant_id, workspace_id, name, tag, colour, sort_order)
+                                         values (%L, %L, 'Prep', 'ready', 'grey', 15)$$, :tenant_a, :ws_inj)),
+          'ok', 'the Owner adds a stage before the payment stage');
+select is(pg_temp.try_as(:a_owner, format($$update public.workspace_stages set is_hidden = true where id = %L$$, pg_temp.stage(:ws_inj, 'Prep'))),
+          'ok', 'and hides it');
+select is(pg_temp.try_as(:a_manager, format($$update public.workspace_stages set is_hidden = false where id = %L$$, pg_temp.stage(:ws_inj, 'Prep'))),
+          '42501', 'a manager cannot show a hidden stage that sits before the payment stage (review B2)');
+select is(pg_temp.try_as(:a_manager, format($$insert into public.workspace_stages (tenant_id, workspace_id, name, tag, colour, sort_order)
+                                           values (%L, %L, 'Working early', 'in_progress', 'grey', 16)$$, :tenant_a, :ws_inj)),
+          '42501', 'nor add a stage before it (review B2)');
+select is(pg_temp.try_as(:a_manager, format($$insert into public.workspace_stages (tenant_id, workspace_id, name, tag, colour, sort_order)
+                                           values (%L, %L, 'Packed again', 'ready', 'grey', 900000)$$, :tenant_a, :ws_inj)),
+          'ok', 'a manager still adds a stage after it, as the screen does');
 
 select * from finish();
 rollback;

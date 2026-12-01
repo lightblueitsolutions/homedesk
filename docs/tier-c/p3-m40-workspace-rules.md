@@ -2,7 +2,7 @@
 
 Cards from the "Build workspaces with pipelines and rules" thread (Ibrahim, 1 Dec 2026). Not merged.
 Decisions: DL-1900 to DL-1909 (DL-1908 and DL-1909 are fixes from the independent review). Migration: 20261204000000_p3_workspace_rules.sql.
-Tests: 55 database tests in 99_workspace_rules (two companies, Owner-only rules, every move path,
+Tests: 60 database tests in 99_workspace_rules (two companies, Owner-only rules, every move path,
 Pay Later, field cash, completion rule, auto-cancel time), settings server tests (Owner-only
 columns refused for a settings manager), 5 screen tests for the workspace page. All earlier
 database tests still pass with the migration applied (61 files, plus catalogue, separation and permissions).
@@ -29,11 +29,12 @@ How we guard against it
 - Row rules keep each company to its own workspaces; tested with two
   companies.
 - The payment stage must be a stage of the same workspace and company.
-- A manager cannot re-order the pipeline across the payment stage (that
-  would move stages from "after payment" to "before"); only the Owner can.
+- A manager cannot put a stage before the payment stage (re-ordering,
+  adding a stage in front of it, or showing a hidden one there); only the
+  Owner can. Adding stages after it, as the screen does, stays open.
 
 Tested
-99_workspace_rules items 1 to 20 and 51 to 55; settings server test "the Owner only".
+99_workspace_rules items 1 to 20 and 51 to 60; settings server test "the Owner only".
 
 Can it be undone?
 Yes. Setting a rule back to "Same as company" or "Completed" restores
