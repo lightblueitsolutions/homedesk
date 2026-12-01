@@ -3729,3 +3729,59 @@ Question: The location link test "a guessed code finds nothing" failed about onc
 Decision: Test fixture only. The guess now always swaps the first character for one that differs ("x", or "y" when the real code starts with "x"; both are in the code alphabet), so it is always a wrong code of the right shape. The assertion (not_found) is unchanged; no product code, migration or security rule changes.
 Decided by: Builder
 Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
+
+## DL-1950 · 1 Dec 2026
+
+Question: What does a board column mean when the workspace has several stages and a Delivered stage?
+Decision: One column per open stage of the workspace's own list, in order; the first stage column is drawn wider (twice the width on wide screens, full width on narrow ones) with a green frame and larger cards, because it holds the first entries. Pending leads keep their own section above, as before (Ibrahim's requirement 3), and no filter ever hides a pending lead. Delivered is a last column.
+Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-1951 · 1 Dec 2026
+
+Question: Which orders does the Delivered column show?
+Decision: Today's delivered orders only (delivered since midnight in the company's time zone), newest first, at most 200. Older delivered orders are not on the board; they stay in lists, search and reports. Reason: an all-time column would grow forever.
+Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-1952 · 1 Dec 2026
+
+Question: Where is the Delivered switch kept, and who changes it?
+Decision: On the workspace itself (new setting, on by default). Only the Owner changes it (database checks it, as the signed-in person); each change is written to the activity log. Switching it off hides the column only: no order is touched, hidden or deleted, and delivered orders stay in lists, search and reports. The switch sits on the board, above the columns, so it does not depend on the workspace settings page another thread is building.
+Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
+Tier: C (TC-P3M41-01) · Affects: schema, permissions · Supersedes: none
+
+## DL-1953 · 1 Dec 2026
+
+Question: How does the board decide an order is Delayed?
+Decision: Using the delay alert limits of the workspace (Phase 2 section 10): an order waiting to go out is delayed when it has been in its stage longer than the dispatch limit; an order that is out is delayed when it has been out longer than the completion limit. Counted in plain clock time on the board; the bell alert counts only the branch's open hours, so the bell can ring a little later than a card turns red. Pending leads, deferred orders and delivered orders are never marked delayed. Delayed cards sort first in their column.
+Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-1954 · 1 Dec 2026
+
+Question: What colour is the left menu now?
+Decision: Light for everyone. New people start on light, and the one-time change moves everyone who was on dark to light. Each person can turn "Light left menu" off again on My profile; the dark menu still works. Reason: Ibrahim approved the light menu; hunting for a switch would hide it.
+Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
+Tier: C (TC-P3M41-03) · Affects: profiles · Supersedes: none
+
+## DL-1955 · 1 Dec 2026
+
+Question: Which numbers does the left menu show?
+Decision: Pending leads on Workspace home (red), my open leads, and open complaints (red). Read as the signed-in person, so a person counts only what they may see; a count that cannot be read is left off. The "New entry" row is replaced by the big "New first entry" button at the top, which shows only to people who may make first entries. Earnings and pay and Reports start folded (never the group that holds the open page). The old menu filter box is gone: the top bar search finds screens and records.
+Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-1956 · 1 Dec 2026
+
+Question: What does "My orders only" mean?
+Decision: Orders where the person is the assigned worker (the board now carries who each order is assigned to). Orders with nobody assigned are not mine. Pending leads are not filtered.
+Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-1957 · 1 Dec 2026
+
+Question: Which screens does the board change touch?
+Decision: The workspace home (board), the left menu and the shell around it. No stage, order, payment or permission rule changed. The board read keeps its old keys (stages, jobs, completed_today) unchanged and adds new ones, so every other reader of it works as before.
+Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
+Tier: B · Affects: scope · Supersedes: none

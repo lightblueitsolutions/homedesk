@@ -1,5 +1,14 @@
 # Change log
 
+## Workspace board and light left menu (1 Dec 2026)
+
+Added
+
+- Workspace home is now a board: one column per stage, the first stage drawn wider because it holds the first entries, a Delivered column last (today's delivered orders), tabs per workspace, and Delayed only and My orders only switches. Every card shows the time since first entry and the time in its stage; delayed cards turn red and sort first (DL-1950 to DL-1953, DL-1956).
+- The Owner can switch the Delivered column off per workspace. It only hides the column; delivered orders stay in lists, search and reports (DL-1952).
+- New light, compact left menu: big "New first entry" button, six folding groups, counts for pending leads, my leads and open complaints, Settings and the signed-in person at the foot. Everyone starts on the light menu; the dark one is still a switch on My profile (DL-1954, DL-1955).
+- Waiting for Tier C approval: TC-P3M41-01 to TC-P3M41-03.
+
 ## P4 module switch: Loyalty screens from Phase 3 step 7 (1 Dec 2026)
 
 Changed

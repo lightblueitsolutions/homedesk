@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Menu, Search, X } from "lucide-react";
-import { Button, Icon, Sidebar } from "@/core/ui";
+import { Button, Icon } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { isSettingsPath, railGroups, settingsItems, type MenuAccess } from "@/core/nav/visible";
 import { withoutOffModules } from "@/core/nav/modules";
 import { moduleRegistries } from "@/modules/registry.generated";
 import { Clock } from "./Clock";
+import { RailMenu } from "./RailMenu";
 import { RefreshButton } from "./RefreshButton";
 import { railIcon } from "./rail-icons";
 import { UpdateBanner } from "./UpdateBanner";
@@ -20,8 +21,11 @@ const SETTINGS_ID = "settings-home";
 
 const NO_MODULES_OFF: readonly string[] = [];
 
-/** A long menu (an owner sees about 20 rows) gets a "filter" box at its top. */
-const RAIL_FILTER_FROM = 12;
+/** The menu row that the big "New first entry" button replaces. */
+const NEW_ENTRY_ID = "jobs-new";
+
+/** What waits on a person, per menu row: a count, painted red when something needs them. */
+export type RailCounts = Record<string, { count: number; alert?: boolean }>;
 
 /**
  * The menu row for the page open now: the longest matching address wins, so /jobs/new lights
@@ -49,6 +53,14 @@ export function activeMenuId(
   return best;
 }
 
+/** Up to two letters for the round badge by the person's name. */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return (
+    parts.length > 1 ? parts[0]![0]! + parts[parts.length - 1]![0]! : (parts[0] ?? "").slice(0, 2)
+  ).toUpperCase();
+}
+
 /** Where the top bar's search box sends the person: the global search page. */
 export function searchHref(query: string): string | null {
   const q = query.trim().slice(0, 100);
@@ -66,6 +78,8 @@ export function AppShell({
   railTone = "dark",
   menuAccess = "all",
   modulesOff = NO_MODULES_OFF,
+  railCounts,
+  railUser,
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
@@ -76,6 +90,10 @@ export function AppShell({
   menuAccess?: MenuAccess;
   /** Modules that are off in the company's plan: their rows are hidden (Phase 4 section 6.4). */
   modulesOff?: readonly string[];
+  /** Counts shown on menu rows (pending leads, open complaints, ...). */
+  railCounts?: RailCounts;
+  /** The signed-in person, shown at the foot of the menu. */
+  railUser?: { name: string; role: string };
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -89,35 +107,45 @@ export function AppShell({
     if (href) router.push(href);
   };
 
-  const { groups, hrefById, settingsNav } = useMemo(() => {
+  const { groups, hrefById, settingsNav, canCreate } = useMemo(() => {
     const hrefs = new Map<string, string>();
     const all = withoutOffModules(
       moduleRegistries.flatMap((r) => r.nav),
       modulesOff,
     );
-    const gs = railGroups(all, menuAccess).map((g) => ({
-      id: g.id,
-      label: t(g.labelKey, labelVars),
-      items: g.items.map((i) => {
-        hrefs.set(i.id, i.href);
-        return {
-          id: i.id,
-          label: t(i.labelKey, labelVars),
-          icon: railIcon(i.id, i.icon),
-        };
-      }),
-    }));
+    const built = railGroups(all, menuAccess);
+    const gs = built
+      .map((g) => ({
+        id: g.id,
+        label: t(g.labelKey, labelVars),
+        items: g.items.map((i) => {
+          hrefs.set(i.id, i.href);
+          return {
+            id: i.id,
+            label: t(i.labelKey, labelVars),
+            icon: railIcon(i.id, i.icon),
+            count: railCounts?.[i.id]?.count,
+            alert: railCounts?.[i.id]?.alert,
+          };
+        }),
+      }))
+      // The big button at the top takes the place of the "New entry" row.
+      .map((g) => ({ ...g, items: g.items.filter((i) => i.id !== NEW_ENTRY_ID) }))
+      .filter((g) => g.items.length > 0);
     hrefs.set(SETTINGS_ID, "/settings");
-    return { groups: gs, hrefById: hrefs, settingsNav: settingsItems(all, menuAccess) };
-  }, [labelVars, menuAccess, modulesOff]);
+    return {
+      groups: gs,
+      hrefById: hrefs,
+      settingsNav: settingsItems(all, menuAccess),
+      canCreate: built.some((g) => g.items.some((i) => i.id === NEW_ENTRY_ID)),
+    };
+  }, [labelVars, menuAccess, modulesOff, railCounts]);
 
   const activeId = useMemo(() => {
     // Every settings screen lights up the one Settings button at the foot of the menu.
     if (isSettingsPath(pathname, settingsNav)) return SETTINGS_ID;
     return activeMenuId(pathname, search, hrefById);
   }, [pathname, search, hrefById, settingsNav]);
-
-  const itemCount = groups.reduce((n, g) => n + g.items.length, 0);
 
   useEffect(() => {
     if (!open) return;
@@ -131,17 +159,48 @@ export function AppShell({
       <a className="app-skip" href="#main">
         {t("shell.nav.skipToContent")}
       </a>
-      <div className="app-rail" data-open={open ? "true" : "false"} data-tone={railTone}>
-        <Sidebar
+      <div
+        className="app-rail app-rail--compact"
+        data-open={open ? "true" : "false"}
+        data-tone={railTone}
+      >
+        <RailMenu
           product={{
             name: t("shell.product.name"),
-            mark: <Image src="/brand/homedesk-mark.svg" alt="" width={28} height={28} />,
+            mark: <Image src="/brand/homedesk-mark.svg" alt="" width={26} height={26} />,
           }}
           groups={groups}
-          searchable={itemCount > RAIL_FILTER_FROM}
-          footerItems={[
-            { id: SETTINGS_ID, label: t("shell.nav.settings"), icon: <Icon name="settings" /> },
+          create={
+            canCreate
+              ? {
+                  label: t("shell.nav.newFirstEntry"),
+                  onClick: () => {
+                    setOpen(false);
+                    router.push(hrefById.get(NEW_ENTRY_ID) ?? "/jobs/new");
+                  },
+                }
+              : undefined
+          }
+          footer={[
+            {
+              id: SETTINGS_ID,
+              label: t("shell.nav.settings"),
+              icon: <Icon name="settings" size={16} />,
+            },
           ]}
+          user={
+            railUser ? (
+              <a className="rail-menu__me" href="/me">
+                <span className="rail-menu__avatar" aria-hidden="true">
+                  {initials(railUser.name)}
+                </span>
+                <span className="rail-menu__who">
+                  <b>{railUser.name}</b>
+                  <small>{railUser.role}</small>
+                </span>
+              </a>
+            ) : undefined
+          }
           activeId={activeId}
           onNavigate={(id) => {
             const href = hrefById.get(id);

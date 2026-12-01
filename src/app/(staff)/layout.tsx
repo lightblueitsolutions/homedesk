@@ -10,6 +10,7 @@ import { DEFAULT_TIME_ZONE } from "@/core/dates";
 import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
 import { companyPlan } from "@/core/auth/company-plan";
 import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
+import { loadRailCounts } from "@/core/shell/rail-counts";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     .maybeSingle();
   // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
   const plan = await companyPlan();
+  const railCounts = await loadRailCounts(supabase, me.staffId);
   const railTone =
     (profile as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
   const label = data
@@ -39,6 +41,8 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     <AppShell
       labelVars={customerLabelVars(label)}
       railTone={railTone}
+      railCounts={railCounts}
+      railUser={{ name: me.fullName, role: me.roleName }}
       menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
       modulesOff={plan?.modulesOff ?? []}
       account={
