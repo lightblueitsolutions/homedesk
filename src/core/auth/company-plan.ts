@@ -36,3 +36,13 @@ export function parseCompanyPlan(data: unknown): CompanyPlan | null {
     modulesOff: Object.keys(modules).filter((k) => modules[k] === false),
   };
 }
+
+/**
+ * Whether a switchable module is on for the signed-in company (Phase 4 section 6.4, DL-1519):
+ * screens leave out its parts when it is off. When the plan cannot be read the parts stay (the
+ * database still refuses changes to the records of a module that is off).
+ */
+export async function moduleOn(module: string): Promise<boolean> {
+  const plan = await companyPlan();
+  return !plan?.modulesOff.includes(module);
+}

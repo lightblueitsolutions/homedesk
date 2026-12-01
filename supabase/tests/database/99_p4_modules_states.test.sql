@@ -103,7 +103,8 @@ select ok(app.module_on(:tenant_b, 'jobs') and app.module_on(:tenant_b, 'messagi
           'on Core, Jobs (Today board and job sheet), Messaging and Access stay on');
 select ok(app.module_on(:tenant_a, 'leads'), 'one company''s plan never changes another''s modules');
 select ok(app.p4_table_module('free_delivery_entitlements') = 'loyalty' and app.p4_table_module('compensation_settings') = 'loyalty'
-          and app.p4_table_module('compensations') = 'loyalty',
+          and app.p4_table_module('compensations') = 'loyalty'
+          and app.p4_table_module('urgent_surcharges') = 'loyalty',
           'free delivery and late compensation follow the Loyalty switch (review S2-3)');
 select ok(not has_function_privilege('service_role', 'app.p4_remove_tenant_data(uuid)', 'execute')
           and not has_function_privilege('service_role', 'app.p4_set_status(uuid, text, text)', 'execute')

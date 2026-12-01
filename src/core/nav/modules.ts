@@ -15,6 +15,9 @@ export const NAV_ITEM_MODULES: Readonly<Record<string, SwitchableModule>> = {
   "leads-all": "leads",
   dashboard: "insights",
   "settings-dashboard": "insights",
+  "settings-loyalty": "loyalty",
+  "settings-vouchers": "loyalty",
+  "settings-delivery-offers": "loyalty",
 };
 
 /** Pages and routes that belong to a switchable module (their server actions post to the same address). */
@@ -22,6 +25,9 @@ export const ROUTE_MODULES: ReadonlyArray<readonly [string, SwitchableModule]> =
   ["/leads", "leads"],
   ["/dashboard", "insights"],
   ["/settings/dashboard", "insights"],
+  ["/settings/loyalty", "loyalty"],
+  ["/settings/vouchers", "loyalty"],
+  ["/settings/delivery-offers", "loyalty"],
 ];
 
 /** The switchable module a path belongs to, or null. */

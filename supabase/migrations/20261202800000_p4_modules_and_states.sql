@@ -103,8 +103,8 @@ as $$
                      'vip_settings', 'membership_packages', 'customer_memberships', 'membership_entries',
                      'wallets', 'wallet_entries', 'referrals', 'promoters',
                      -- Free delivery and late compensation are loyalty benefits too (review S2-3).
-                     -- urgent_surcharges and promoter_pay_lines join this list when they land.
-                     'free_delivery_entitlements', 'compensation_settings', 'compensations') then 'loyalty'
+                     -- promoter_pay_lines joins this list when it lands.
+                     'free_delivery_entitlements', 'compensation_settings', 'compensations', 'urgent_surcharges') then 'loyalty'
     when p_table in ('saved_reports', 'scorecard_settings') then 'insights'
     when p_table in ('appointment_settings', 'appointment_slots') then 'appointments'
   end
