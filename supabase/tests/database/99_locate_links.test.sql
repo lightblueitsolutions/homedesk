@@ -140,9 +140,7 @@ select is(public.locate_page((select d ->> 'code' from t1), :ip::inet) ->> 'bran
   'and shows only the branch trade name');
 select is((select array_agg(k order by k) from jsonb_object_keys(public.locate_page((select d ->> 'code' from t1), :ip::inet)) k),
   array['branch', 'state'], 'the page learns nothing else (no name, number, address or order)');
--- The guess swaps the first character; a real code that already starts with 'x' gets 'y' instead (1 run in 64 flaked).
-select is(pg_temp.page(case when left((select d ->> 'code' from t1), 1) = 'x' then 'y' else 'x' end
-                       || substr((select d ->> 'code' from t1), 2)), 'not_found', 'a guessed code finds nothing');
+select is(pg_temp.page(case when left((select d ->> 'code' from t1), 1) = 'x' then 'y' else 'x' end || substr((select d ->> 'code' from t1), 2)), 'not_found', 'a guessed code finds nothing');
 select is(pg_temp.page('short'), 'not_found', 'a malformed code finds nothing');
 select is(pg_temp.capture((select d ->> 'code' from t1), '{"latitude": 0, "longitude": 0}'), 'invalid',
   'a 0,0 point is refused');
