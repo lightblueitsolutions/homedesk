@@ -11,6 +11,13 @@ Added
 - Settings, Orders, Booking link and appointments: company switches (Owner), each branch's link, copy and WhatsApp share, a new link, slot settings (DL-1450).
 - Waiting for Tier C approval: TC-P3M9-01 to TC-P3M9-06.
 
+## Earnings speed test fix (test only)
+
+Fixed
+
+- Database test 89_earnings_speed no longer fails in the first days of a month: its load jobs now always include 1,200 inside the current month. The checks themselves are unchanged (DL-1810).
+- Waiting for Tier C approval: TC-P3M31-01.
+
 ## P3-M2 Vouchers, coupons, flash sales and VIP (Phase 3 step 4)
 
 Added
