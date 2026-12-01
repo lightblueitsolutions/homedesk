@@ -20,6 +20,13 @@ Added
 - Job sheet, Membership visit: one visit on a Completed covered job, given back with a reason (DL-992). Nightly expiry of unused visits and balances (DL-994).
 - Waiting for Tier C approval: TC-P3M2-12 to TC-P3M2-16.
 
+## Earnings speed test fix (test only)
+
+Fixed
+
+- Database test 89_earnings_speed no longer fails in the first days of a month: its load jobs now always include 1,200 inside the current month. The checks themselves are unchanged (DL-1810).
+- Waiting for Tier C approval: TC-P3M31-01.
+
 ## P3-M2 Vouchers, coupons, flash sales and VIP (Phase 3 step 4)
 
 Added

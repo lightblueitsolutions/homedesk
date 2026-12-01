@@ -3113,3 +3113,10 @@ Question: The storage clean-up removed at most 200 files a day for all companies
 Decision: The scheduled file removal runs batches of 200 one after another until the queue is empty, only failed files are left, or 40 seconds have passed. A customer's removal (queued by a person) is always taken before photos queued by the nightly clean-up. The summary line per company stays even when nothing was removed, so the Owner can see the run happened.
 Decided by: Builder (review S1, N3 of step 16)
 Tier: C (TC-P3M5-01) · Affects: files · Supersedes: none
+
+## DL-1810 · 1 Dec 2026
+
+Question: Earnings speed test 4 (the tiered rule reads this month's sales) failed early in every month because its 20,000 load jobs were completed one every 14 minutes back from now, so few fell inside the new month. How is it fixed without weakening it?
+Decision: Test fixture only. The newest 1,200 load jobs are spread between the start of the company's current month (India time, the fixture company's time zone) and now; the rest keep the 14-minute spacing. The assertion (second tier, 9.00), row counts and speed limits are unchanged; no product code changes.
+Decided by: Builder
+Tier: C (TC-P3M31-01) · Affects: tests · Supersedes: none
