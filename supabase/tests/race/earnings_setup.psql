@@ -54,6 +54,9 @@ select pg_temp.login_as(:a_manager);
 
 -- Referral races (Phase 3 step 6).
 \ir referrals_setup.psql
+-- Booking link races (Phase 3 step 9).
+\ir booking_setup.psql
+
 -- Loyalty points races (review B1 of PR 65).
 \ir points_setup.psql
 -- Offline mode races (Phase 3 step 15).

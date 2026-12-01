@@ -73,6 +73,10 @@ import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import { ReferralJobCard } from "@/modules/referrals/components/ReferralJobCard";
 import type { JobReferral } from "@/modules/referrals/model";
 import { cancelReferral, findReferrer, recordReferral } from "../../referrals/actions";
+import { Card } from "@/core/ui";
+import { JobSlotPanel } from "@/modules/booking/components/JobSlotPanel";
+import { loadJobAppointment } from "@/modules/booking/server/data";
+import { todayIn } from "@/modules/booking/model";
 import { loadJobPanel } from "@/modules/complaints/server/data";
 import { JobComplaintsPanel } from "@/modules/complaints/ui/JobComplaintsPanel";
 import { createRedoVisit } from "@/modules/complaints/server/actions";
@@ -113,6 +117,7 @@ export default async function JobSheetPage({
     driverPay,
     timing,
     referral,
+    appointment,
     offers,
     checklist,
     points,
@@ -131,6 +136,7 @@ export default async function JobSheetPage({
     db.rpc("driver_pay_job", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
     db.rpc("referral_for_job", { p_job_id: id }),
+    loadJobAppointment(db, id),
     loadJobOffers(db, id),
     loadJobChecklist(db, me.tenantId, id),
     loadPointsForJob(db, id),
@@ -295,6 +301,17 @@ export default async function JobSheetPage({
           fileLink,
         }}
       />
+      {appointment?.slots_on ? (
+        // Appointments add-on (Phase 3 section 9.2): the job's time slot.
+        <Card title={t("booking.job.title")}>
+          <JobSlotPanel
+            jobId={id}
+            initial={appointment}
+            today={todayIn(settings.timeZone)}
+            canChange={can(me, "jobs.create_first_entry") || can(me, "jobs.move_stage")}
+          />
+        </Card>
+      ) : null}
       {messages ? (
         <MessagesPanel
           jobId={id}
