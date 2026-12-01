@@ -147,6 +147,11 @@ export default async function StaffDetailPage({
             phoneCountryCode={basics.phoneCountryCode}
           />
         ) : null}
+        {me.isOwner || can(me, "access.view_staff_documents") ? (
+          <Link className="adm-link" href={`/staff-documents?staff=${staff.id}`}>
+            {t("staffDocuments.staffLink")}
+          </Link>
+        ) : null}
         {me.isOwner || can(me, "access.view_activity_log") ? (
           <Link className="adm-link" href={`/activity?record=${staff.id}`}>
             {t("access.admin.staff.history")}
