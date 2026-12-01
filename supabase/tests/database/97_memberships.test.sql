@@ -508,9 +508,18 @@ select is(public.wallet_shared((select s ->> 'token' from share)) ->> 'state', '
   'with Loyalty off the shared wallet page shows nothing');
 select is(pg_temp.ms(:a_reception, 'share_wallet', jsonb_build_object('customer_id', (select c1 from mc), 'request_key', pg_temp.k())),
   'module_off', 'and no new wallet link can be made');
+select pg_temp.new_job('LS-975030', (select c1 from mc), '100');
+select is(pg_temp.m(:a_reception, 'record_payment', pg_temp.pay('LS-975030', 'final', 'prepaid_balance', '100')), 'ok',
+  'DL-1741: prepaid money the customer already paid can still be spent while Loyalty is off');
+select is(pg_temp.prepaid((select c1 from mc)), 300.00::numeric, 'the balance goes down');
+select pg_temp.login_as(:a_owner);
+select public.cancel_job(pg_temp.job('LS-975030'), 'customer_cancelled', 'Customer cancelled');
+select is(pg_temp.prepaid((select c1 from mc)), 400.00::numeric, 'and a cancel gives it back, Loyalty still off');
 select ok(app.p4_table_module('wallet_share_links') = 'loyalty' and app.p4_table_module('customer_memberships') = 'loyalty'
           and app.p4_table_module('membership_entries') = 'loyalty' and app.p4_table_module('promoter_pay_lines') = 'loyalty',
   'wallet links and memberships follow the Loyalty switch');
+select ok(app.p4_table_module('wallets') is null and app.p4_table_module('wallet_entries') is null,
+  'the wallet itself belongs to Money (Pay Later), never switched off (DL-1844)');
 select ok(position('app.module_on(cm.tenant_id, ''loyalty'')' in pg_get_functiondef('app.run_membership_expiry()'::regprocedure)) > 0
           and position('app.tenant_status(cm.tenant_id) = ''active''' in pg_get_functiondef('app.run_membership_expiry()'::regprocedure)) > 0,
   'the nightly expiry skips companies with Loyalty off or not active');

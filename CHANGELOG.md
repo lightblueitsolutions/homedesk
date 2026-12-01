@@ -19,6 +19,7 @@ Added
 - A new built-in payment mode, Prepaid Balance, for the final payment, spent from the package ending first; it goes back on a correction, a cancel or an invoice cut and is never refunded as cash (DL-989, DL-991).
 - Job sheet, Membership visit: one visit on a Completed covered job, given back with a reason (DL-992). Nightly expiry of unused visits and balances (DL-994).
 - With Loyalty switched off, memberships and wallet links are read-only, the nightly expiry skips the company, the shared wallet page shows nothing and the Membership packages setting is hidden; a paused company's wallet page shows nothing (DL-1740).
+- With Loyalty switched off, prepaid money the customer already paid can still be spent on a bill and is still given back on a cancel or bill cut (DL-1741).
 - Waiting for Tier C approval: TC-P3M2-12 to TC-P3M2-16.
 
 ## P4 module switch: Loyalty screens from Phase 3 step 7 (1 Dec 2026)

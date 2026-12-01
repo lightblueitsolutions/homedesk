@@ -3796,9 +3796,16 @@ Tier: C (TC-P3M2-13) · Affects: money · Supersedes: none
 ## DL-1740 · 1 Dec 2026
 
 Question: How do membership packages and the prepaid balance behave under the Phase 4 module switch and company states?
-Decision: They belong to Loyalty. The wallet share links table joins the Loyalty tables already listed, so with Loyalty off its records stay readable but cannot be changed (no new wallet link is made). The nightly membership expiry skips companies with Loyalty off or not active, as the points expiry does. The shared wallet page says "not found" when Loyalty is off or the company is paused; it keeps a thin wrapper around an inner read, per the hosted sandbox rules. Settings, Membership packages is hidden when Loyalty is off. Follow-up migration 20261203100100 also reattaches the write guards and Support read twins (rule S1, DL-1508).
+Decision: They belong to Loyalty. The wallet share links table joins the Loyalty tables (the wallet itself belongs to Money, DL-1844), so with Loyalty off its records stay readable but cannot be changed (no new wallet link is made). The nightly membership expiry skips companies with Loyalty off or not active, as the points expiry does. The shared wallet page says "not found" when Loyalty is off or the company is paused; it keeps a thin wrapper around an inner read, per the hosted sandbox rules. Settings, Membership packages is hidden when Loyalty is off. Follow-up migration 20261203100100 also reattaches the write guards and Support read twins (rule S1, DL-1508).
 Decided by: Builder (Phase 4 module switch rules, docs/hosted-sandbox.md)
 Tier: B · Affects: loyalty · Supersedes: none
+
+## DL-1741 · 1 Dec 2026
+
+Question: With Loyalty switched off, can a customer still spend prepaid balance they already paid for, and does a cancel or bill cut still give it back?
+Decision: Yes to both. The prepaid balance is money the customer already paid, so it stays a payment mode in Money: spending it on a final payment, a minus correction of that line, and the give-back on a cancel, invoice cut or lower delivery fee all work while Loyalty is off. Only Loyalty steps stop: selling or extending a package, using a package visit, sharing the wallet page, and the nightly expiry. Prepaid money cannot expire while Loyalty is off; expiry resumes when it is switched back on. For this, the prepaid wallet guard of the Loyalty-off follow-ups (20261203500000, PR 91) follows Loyalty only for prepaid_credit and prepaid_expire entries. Assumption pending Ibrahim's confirmation. The alternative is to freeze the balance while Loyalty is off and allow only the give-back.
+Decided by: Builder (review of PR 91, S2), for Ibrahim to confirm
+Tier: C (TC-P3M2-13, spending a prepaid balance on a bill) · Affects: money · Supersedes: none
 
 ## DL-1700 · 28 Nov 2026
 

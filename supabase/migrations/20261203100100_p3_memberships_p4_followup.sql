@@ -7,7 +7,10 @@
 --   * the customer's wallet page answers not_found for a paused company or with Loyalty off (DL-1521, rule 4).
 -- Every statement is safe to run again, so a fresh local reset (where Phase 4 runs last) gives the same result.
 
--- 1. Which company tables belong to a switchable module: the Phase 4 list plus wallet_share_links.
+-- 1. Which company tables belong to a switchable module. Kept identical to the list in the Loyalty-off
+--    follow-ups (20261203500000, PR 91), which owns it: wallets and wallet_entries belong to Money
+--    (Pay Later; DL-1844), and promoter_pay_lines and wallet_share_links are Loyalty. Every migration
+--    that redefines this list must carry the same names, so any landing order gives the same result.
 create or replace function app.p4_table_module(p_table text) returns text
 language sql immutable
 set search_path = ''
@@ -18,10 +21,8 @@ as $$
                      'recurring_incentive_overrides') then 'recurring_orders'
     when p_table in ('loyalty_settings', 'point_entries', 'vouchers', 'voucher_codes', 'voucher_uses',
                      'vip_settings', 'membership_packages', 'customer_memberships', 'membership_entries',
-                     'wallets', 'wallet_entries', 'wallet_share_links', 'referrals', 'promoters', 'promoter_pay_lines',
+                     'wallet_share_links', 'referrals', 'promoters', 'promoter_pay_lines',
                      -- Free delivery and late compensation are loyalty benefits too (review S2-3).
-                     -- Same list as the referrals follow-up (20261202800300) plus wallet_share_links, so
-                     -- either order of the two migrations leaves both tables under Loyalty.
                      'free_delivery_entitlements', 'compensation_settings', 'compensations', 'urgent_surcharges') then 'loyalty'
     when p_table in ('saved_reports', 'scorecard_settings') then 'insights'
     when p_table in ('appointment_settings', 'appointment_slots') then 'appointments'
@@ -104,6 +105,10 @@ end;
 $$;
 revoke execute on function public.wallet_shared(text) from public, anon, authenticated;
 grant execute on function public.wallet_shared(text) to service_role;
+
+-- Prepaid money already paid stays usable while Loyalty is off (DL-1741): spending it, correcting that
+-- line and giving it back are Money movements. The prepaid wallet guard in 20261203500000 (PR 91)
+-- follows Loyalty only for prepaid_credit and prepaid_expire entries.
 
 -- 4. Write guards on every company table that has none yet, and Support twins for new read rules.
 select app.p4_attach_write_guards();
