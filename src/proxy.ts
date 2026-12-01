@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { routeModule } from "@/core/nav/modules";
 
 // Runs before every page and route (Next.js "proxy"). It keeps the sign-in cookies fresh and sends
 // people to the right place: signed out -> sign-in; waiting for an email code -> code screen;
@@ -25,6 +26,10 @@ const PUBLIC = [
   /^\/r\/[A-Za-z0-9_-]{20,64}$/,
   /^\/api\/rate\/[A-Za-z0-9_-]{20,64}$/,
   /^\/api\/cron\/push$/,
+  // Booking link (Phase 3 section 9.1, DL-1441): the customer's page and its five calls (the link
+  // code, then a one-time code by SMS; no staff sign-in).
+  /^\/b\/[A-Za-z0-9_-]{16,64}$/,
+  /^\/api\/b\/[A-Za-z0-9_-]{16,64}\/(send|verify|info|slots|submit)$/,
   // Customer location by link (DL-1201): the customer's page and its save (a random code, no sign-in).
   /^\/l\/[A-Za-z0-9_-]{40,64}$/,
   /^\/api\/l\/[A-Za-z0-9_-]{40,64}$/,
@@ -46,7 +51,13 @@ type SessionState = {
   status: "live" | "needs_code" | "ended" | "idle" | "unknown";
   ended_reason?: string | null;
   kind?: "staff" | "platform";
+  /** Switchable modules that are off in the company's plan (Phase 4 section 6.4). */
+  modules_off?: string[];
+  /** The Owner of a company scheduled for removal: only the full download is left (DL-1529). */
+  export_only?: boolean;
 };
+
+const EXPORT_ONLY = [/^\/export$/, /^\/api\/export\/company$/, /^\/api\/auth\//];
 
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -108,13 +119,26 @@ export async function proxy(request: NextRequest) {
 
   // Live. Keep each kind of person on their own side.
   if (isCodeStep && !isApi) return redirectTo(request, s.kind === "platform" ? "/platform" : "/");
+  // A company scheduled for removal: its Owner may only download the company's data (DL-1529).
+  if (s.export_only && !EXPORT_ONLY.some((r) => r.test(path))) {
+    return isApi ? json(403) : redirectTo(request, "/export");
+  }
   const onPlatform =
     path === "/platform" || path.startsWith("/platform/") || path.startsWith("/api/platform/");
-  if (s.kind === "platform" && !onPlatform && !path.startsWith("/api/auth/")) {
+  // The staff account actions route serves the Owner's screens and the super admin's tenant page
+  // (Phase 4 "Owner account actions"); it checks the caller itself and the database checks again.
+  const sharedApi = path.startsWith("/api/access/staff/");
+  if (s.kind === "platform" && !onPlatform && !sharedApi && !path.startsWith("/api/auth/")) {
     return isApi ? json(403) : redirectTo(request, "/platform");
   }
   if (s.kind === "staff" && onPlatform) {
     return isApi ? json(403) : redirectTo(request, "/");
+  }
+  // A module that is off in the company's plan: its pages and their actions are closed (the
+  // database also refuses changes to its records).
+  const mod = s.kind === "staff" ? routeModule(path) : null;
+  if (mod && (s.modules_off ?? []).includes(mod)) {
+    return isApi ? json(403) : redirectTo(request, "/?module=off");
   }
   return response;
 }

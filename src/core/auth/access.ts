@@ -22,10 +22,14 @@ export interface StaffAccess {
   permissions: Record<string, Scope>;
 }
 
+export type PlatformRole = "super_admin" | "support";
+
 export interface PlatformAccess {
   kind: "platform";
   userId: string;
   fullName: string;
+  /** Super admin: everything. Support: view only, no changes, no downloads (Phase 4 section 3.1). */
+  platformRole: PlatformRole;
   idleMinutes: number;
 }
 
@@ -43,6 +47,7 @@ interface RawAccess {
   is_owner?: boolean;
   landing?: "field" | "staff";
   idle_minutes: number;
+  platform_role?: PlatformRole;
   may_change_own_password?: boolean;
   branch_ids?: string[];
   permissions?: Record<string, Scope>;
@@ -62,6 +67,7 @@ export const getAccess = cache(async (): Promise<Access | null> => {
       kind: "platform",
       userId: a.user_id,
       fullName: a.full_name,
+      platformRole: a.platform_role === "super_admin" ? "super_admin" : "support",
       idleMinutes: a.idle_minutes,
     };
   }
@@ -97,9 +103,21 @@ export async function requireStaff(permission?: string): Promise<StaffAccess> {
   return access;
 }
 
-/** For super admin pages. */
+/** True only for a signed-in Super admin (never Support, never staff). */
+export function isSuperAdmin(access: Access | null): access is PlatformAccess {
+  return access?.kind === "platform" && access.platformRole === "super_admin";
+}
+
+/** For platform pages that Super admins and Support may both open (Support sees them read only). */
 export async function requirePlatform(): Promise<PlatformAccess> {
   const access = await getAccess();
   if (!access || access.kind !== "platform") redirect("/platform/sign-in");
+  return access;
+}
+
+/** For platform pages only a Super admin may open: Support is sent back to the tenant list. */
+export async function requireSuperAdmin(): Promise<PlatformAccess> {
+  const access = await requirePlatform();
+  if (access.platformRole !== "super_admin") redirect("/platform");
   return access;
 }

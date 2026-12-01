@@ -89,10 +89,12 @@
     "access": {
       "account_locked": "{staff_name}'s account was locked after too many wrong passwords. Open to unblock.",
       "contact_changed": "Your contact details were changed.",
-      "role_changed": "Your role or branches were changed. Your role is now {role}."
+      "role_changed": "Your role or branches were changed. Your role is now {role}.",
+      "staff_document_expiring": "{type} of {name} expires on {date}. Open to check or replace it."
     },
     "jobs": {
       "new_job": "New job in the queue: {job_number}",
+      "booking_request": "New booking-link request: {job_number} ({workspace}). Call the customer and confirm.",
       "pending_lead_waiting": "Pending lead waiting: {job_number} ({workspace}). Call the customer and confirm.",
       "pending_lead_reminder": "Pending lead still waiting after {minutes} min: {job_number} ({workspace}). Call the customer and confirm.",
       "verification_needed": "Verification needed: {job_number}",

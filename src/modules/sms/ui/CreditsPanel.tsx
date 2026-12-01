@@ -129,12 +129,15 @@ export function CreditsPanel({
   timeZone,
   topUp,
   correct,
+  readOnly = false,
 }: {
   tenantId: string;
   initial: SmsCredits | null;
   timeZone: string;
   topUp: Save;
   correct: Fix;
+  /** Support (Phase 4 section 3.1): balance and ledger only, no top-up or correct controls. */
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const [amount, setAmount] = useState("");
@@ -181,24 +184,26 @@ export function CreditsPanel({
         <Badge tone="warn">{t("sms.state.low")}</Badge>
       ) : null}
 
-      <form
-        className="sms-form"
-        aria-label={t("sms.topUp.title")}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <Field label={t("sms.topUp.credits")} hint={t("sms.topUp.creditsHint")}>
-          <Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </Field>
-        <Field label={t("sms.topUp.note")} hint={t("sms.topUp.noteHint")}>
-          <Input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
-        </Field>
-        <Button type="submit" variant="primary" disabled={busy}>
-          {t("sms.topUp.save")}
-        </Button>
-      </form>
+      {readOnly ? null : (
+        <form
+          className="sms-form"
+          aria-label={t("sms.topUp.title")}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <Field label={t("sms.topUp.credits")} hint={t("sms.topUp.creditsHint")}>
+            <Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </Field>
+          <Field label={t("sms.topUp.note")} hint={t("sms.topUp.noteHint")}>
+            <Input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+          <Button type="submit" variant="primary" disabled={busy}>
+            {t("sms.topUp.save")}
+          </Button>
+        </form>
+      )}
       <SmsErrors errors={errors} />
       {saved ? (
         <p className="sms-ok" role="status">
@@ -210,14 +215,18 @@ export function CreditsPanel({
       <EntryList
         entries={initial.entries}
         timeZone={timeZone}
-        action={(e) => (
-          <CorrectForm
-            tenantId={tenantId}
-            entry={e}
-            correct={correct}
-            onDone={() => router.refresh()}
-          />
-        )}
+        action={
+          readOnly
+            ? undefined
+            : (e) => (
+                <CorrectForm
+                  tenantId={tenantId}
+                  entry={e}
+                  correct={correct}
+                  onDone={() => router.refresh()}
+                />
+              )
+        }
       />
     </div>
   );

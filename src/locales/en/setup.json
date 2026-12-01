@@ -1,0 +1,66 @@
+{
+  "title": "Set up HomeDesk",
+  "intro": "Work through these steps once. Each step opens the screen where it is done; come back here and mark it done. Your progress is saved, and you can reopen this from Settings until you finish.",
+  "open": "Open",
+  "markDone": "Mark done",
+  "skip": "Skip",
+  "finish": "Start using HomeDesk",
+  "summary": "{done} of {total} steps done, {skipped} skipped. Steps 1 to 3 are needed before you start.",
+  "banner": "Finish setting up HomeDesk",
+  "bannerLink": "Continue setup",
+  "settingsLink": "Setup wizard",
+  "state": {
+    "done": "Done",
+    "skipped": "Skipped (defaults kept)",
+    "required": "Needed",
+    "optional": "Optional"
+  },
+  "steps": {
+    "company": {
+      "title": "Company name and customer label",
+      "hint": "The name people see, and what you call your customers."
+    },
+    "branch": {
+      "title": "First branch",
+      "hint": "Name, trade name, type, address, phone and Google review link."
+    },
+    "workspaces": {
+      "title": "Workspaces and stages",
+      "hint": "Pick or create at least one workspace with its type and stages."
+    },
+    "payment_modes": {
+      "title": "Payment modes",
+      "hint": "Switch payment modes on or off, or add your own."
+    },
+    "transport": {
+      "title": "Transport and vehicles",
+      "hint": "How jobs travel, and your vehicles."
+    },
+    "staff": {
+      "title": "Staff",
+      "hint": "Add people with their role and branch; each gets a set-up link."
+    },
+    "templates": {
+      "title": "Message templates",
+      "hint": "Check the default messages to customers."
+    },
+    "incentive": {
+      "title": "Incentive rule",
+      "hint": "Optional: how staff earn incentives, with a preview."
+    },
+    "summary": {
+      "title": "Summary"
+    }
+  },
+  "errors": {
+    "cannot_skip": "Steps 1 to 3 cannot be skipped.",
+    "branch_needed": "Add an active branch first.",
+    "workspace_needed": "Add an active workspace first.",
+    "steps_needed": "Finish steps 1 to 3 first.",
+    "finished": "Setup is already finished.",
+    "invalid": "That could not be saved.",
+    "not_allowed": "Only the Owner can set up the company.",
+    "not_signed_in": "Your session has ended. Sign in again.",
+    "unavailable": "That could not be saved right now. Try again in a minute."
+  }
+}

@@ -77,6 +77,10 @@ const options: CalcOptions = {
   ],
 };
 
+// The amounts glide to their new value over 320 ms; a busy test machine can need more than
+// waitFor's default second to finish the glide, so the final amount gets a longer wait.
+const glide = { timeout: 5000 };
+
 describe("calculator helpers", () => {
   it("adds base pay in whole paise", () => {
     expect(totalPay([0, 0.1, 0.3], 2, "0.2")).toBe(0.5);
@@ -134,7 +138,7 @@ describe("CalculatorScreen", () => {
     const slider = screen.getByLabelText(/Jobs this month/);
     expect((slider as HTMLInputElement).value).toBe("18");
     fireEvent.change(slider, { target: { value: "25" } });
-    await waitFor(() => expect(screen.getByTestId("ic-incentive").textContent).toBe("₹900"));
+    await waitFor(() => expect(screen.getByTestId("ic-incentive").textContent).toBe("₹900"), glide);
     expect(screen.getByText(/top level/)).toBeTruthy();
     expect(container.querySelector(`input[type="${banned}"], [role="${banned}"]`)).toBeNull();
   });
@@ -144,10 +148,12 @@ describe("CalculatorScreen", () => {
     fireEvent.change(screen.getByLabelText(/Jobs this month/), { target: { value: "15" } });
     expect(screen.getByText(/Only 6 more jobs to reach Level 3/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/fixed monthly pay/), { target: { value: "15000" } });
-    await waitFor(() =>
-      expect(screen.getByTestId("ic-total").textContent).toBe(
-        `₹${(15000 + curve[15]!).toLocaleString("en-IN")}`,
-      ),
+    await waitFor(
+      () =>
+        expect(screen.getByTestId("ic-total").textContent).toBe(
+          `₹${(15000 + curve[15]!).toLocaleString("en-IN")}`,
+        ),
+      glide,
     );
     expect(screen.getByText(/Preview only, actual pay depends on approved sales/)).toBeTruthy();
   });
@@ -192,7 +198,7 @@ describe("CalculatorScreen", () => {
       releaseSlow({ ok: true, data: slowMonth });
     });
     fireEvent.change(screen.getByLabelText(/Jobs this month/), { target: { value: "25" } });
-    await waitFor(() => expect(screen.getByTestId("ic-incentive").textContent).toBe("₹900"));
+    await waitFor(() => expect(screen.getByTestId("ic-incentive").textContent).toBe("₹900"), glide);
   });
 
   it("says when there is no plan, or when it is switched off", () => {

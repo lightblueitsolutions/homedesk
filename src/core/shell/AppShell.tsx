@@ -7,6 +7,7 @@ import { Menu, Search, X } from "lucide-react";
 import { Button, Icon, Sidebar } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { isSettingsPath, railGroups, settingsItems, type MenuAccess } from "@/core/nav/visible";
+import { withoutOffModules } from "@/core/nav/modules";
 import { moduleRegistries } from "@/modules/registry.generated";
 import { Clock } from "./Clock";
 import { RefreshButton } from "./RefreshButton";
@@ -16,6 +17,8 @@ import "./shell.css";
 
 /** The single Settings button at the foot of the left menu; it opens the Settings page. */
 const SETTINGS_ID = "settings-home";
+
+const NO_MODULES_OFF: readonly string[] = [];
 
 /** A long menu (an owner sees about 20 rows) gets a "filter" box at its top. */
 const RAIL_FILTER_FROM = 12;
@@ -62,6 +65,7 @@ export function AppShell({
   account,
   railTone = "dark",
   menuAccess = "all",
+  modulesOff = NO_MODULES_OFF,
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
@@ -70,6 +74,8 @@ export function AppShell({
   railTone?: "dark" | "light";
   /** What the person may open: the menu hides the rest (the server still checks every page). */
   menuAccess?: MenuAccess;
+  /** Modules that are off in the company's plan: their rows are hidden (Phase 4 section 6.4). */
+  modulesOff?: readonly string[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -85,7 +91,10 @@ export function AppShell({
 
   const { groups, hrefById, settingsNav } = useMemo(() => {
     const hrefs = new Map<string, string>();
-    const all = moduleRegistries.flatMap((r) => r.nav);
+    const all = withoutOffModules(
+      moduleRegistries.flatMap((r) => r.nav),
+      modulesOff,
+    );
     const gs = railGroups(all, menuAccess).map((g) => ({
       id: g.id,
       label: t(g.labelKey, labelVars),
@@ -100,7 +109,7 @@ export function AppShell({
     }));
     hrefs.set(SETTINGS_ID, "/settings");
     return { groups: gs, hrefById: hrefs, settingsNav: settingsItems(all, menuAccess) };
-  }, [labelVars, menuAccess]);
+  }, [labelVars, menuAccess, modulesOff]);
 
   const activeId = useMemo(() => {
     // Every settings screen lights up the one Settings button at the foot of the menu.

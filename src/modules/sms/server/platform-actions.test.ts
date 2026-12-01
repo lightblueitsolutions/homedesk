@@ -4,11 +4,23 @@ const rpc = vi.fn(async () => ({
   data: { ok: true, data: { entry_id: "e", balance: 5 } },
   error: null,
 }));
-let kind: "platform" | "staff" | null = "platform";
+let kind: "platform" | "support" | "staff" | null = "platform";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("@/core/auth/access", () => ({ getAccess: async () => (kind ? { kind } : null) }));
+// Phase 4: a platform user is a Super admin or a view-only Support user.
+vi.mock("@/core/auth/access", () => ({
+  getAccess: async () =>
+    kind === "support"
+      ? { kind: "platform", platformRole: "support" }
+      : kind === "platform"
+        ? { kind: "platform", platformRole: "super_admin" }
+        : kind
+          ? { kind }
+          : null,
+  isSuperAdmin: (a: { kind?: string; platformRole?: string } | null) =>
+    a?.kind === "platform" && a.platformRole === "super_admin",
+}));
 vi.mock("@/core/auth/request", () => ({ visitorIp: () => "198.18.0.1" }));
 vi.mock("@/core/auth/sign-in", () => ({ currentSessionId: async () => "session" }));
 vi.mock("@/core/auth/supabase", () => ({ serverKeyClient: () => ({ rpc }) }));
@@ -43,6 +55,12 @@ describe("super admin SMS actions", () => {
     });
     kind = null;
     expect((await switchTemplate({ templateId: T, isActive: false })).ok).toBe(false);
+    // Support is view only (Phase 4 section 3.1).
+    kind = "support";
+    expect(await topUpCredits({ tenantId: T, credits: 5, note: "x", requestKey: K })).toEqual({
+      ok: false,
+      errors: ["not_allowed"],
+    });
     expect(rpc).not.toHaveBeenCalled();
   });
 

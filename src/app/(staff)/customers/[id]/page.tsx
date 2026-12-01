@@ -1,5 +1,6 @@
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { moduleOn } from "@/core/auth/company-plan";
 import { Customer360 } from "@/modules/customers/components/Customer360";
 import { PayLaterCard } from "@/modules/money/components/PayLater";
 import { isUuid, type PayLaterCustomer } from "@/modules/money/model";
@@ -23,13 +24,15 @@ import { VipCard } from "@/modules/vouchers/ui/Vip";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // Loyalty parts (free delivery, points, VIP) are left out when the Loyalty module is off (DL-1519).
+  const loyalty = isUuid(id) && (await moduleOn("loyalty"));
   return (
     <div className="app-stack">
       <Customer360 id={id} />
       {isUuid(id) ? <PayLaterSection customerId={id} /> : null}
-      {isUuid(id) ? <FreeDeliverySection customerId={id} /> : null}
-      {isUuid(id) ? <PointsSection customerId={id} /> : null}
-      {isUuid(id) ? <VipSection customerId={id} /> : null}
+      {loyalty ? <FreeDeliverySection customerId={id} /> : null}
+      {loyalty ? <PointsSection customerId={id} /> : null}
+      {loyalty ? <VipSection customerId={id} /> : null}
     </div>
   );
 }
