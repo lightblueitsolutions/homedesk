@@ -12,6 +12,13 @@ Added
 - Review fixes: only a job with a sale pays, and a sale cut to zero takes the reward back; only an existing customer can refer; the search and the job card show a customer only to people who may see that customer (DL-1413 to DL-1417).
 - Waiting for Tier C approval: TC-P3M6-01 to TC-P3M6-06.
 
+## Earnings speed test fix (test only)
+
+Fixed
+
+- Database test 89_earnings_speed no longer fails in the first days of a month: its load jobs now always include 1,200 inside the current month. The checks themselves are unchanged (DL-1810).
+- Waiting for Tier C approval: TC-P3M31-01.
+
 ## P3-M2 Vouchers, coupons, flash sales and VIP (Phase 3 step 4)
 
 Added
