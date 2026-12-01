@@ -53,21 +53,13 @@ select :tenant_a,
        case when g % 5 = 0 then :a_branch_child::uuid else :a_branch_parent::uuid end,
        w.id, w.job_number_prefix || '-' || lpad((600000 + g)::text, 6, '0'),
        'd1d00000-0000-4000-8000-000000000001', 'phone', current_date, 'Earnings load job',
-       pg_temp.stage(w.id, 'completed'), t.done_at, t.done_at, :a_owner,
+       pg_temp.stage(w.id, 'completed'), now() - make_interval(mins => g * 14),
+       now() - make_interval(mins => g * 14), :a_owner,
        case when g % 2 = 0 then :a_reception::uuid else :a_owner::uuid end,
        case when g % 2 = 0 then :a_reception::uuid else :a_owner::uuid end,
-       t.done_at - interval '30 minutes'
+       now() - make_interval(mins => g * 14 + 30)
 from generate_series(1, 20000) g
-join public.workspaces w on w.id = (array[:ws_pd, :ws_ls, :ws_iv]::uuid[])[1 + g % 3]
--- The first 1,200 jobs (400 of them Injection visits) are spread inside the company's current month
--- (India time), so the tiered rule always finds this month's sales well above 50,000, whatever day of the month the suite runs on.
--- The rest are completed every 14 minutes back over the last 200 days.
-cross join lateral (
-  select case when g <= 1200
-              then now() - (now() - (date_trunc('month', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'))
-                           * (g / 1201.0)
-              else now() - make_interval(mins => g * 14) end as done_at
-) t;
+join public.workspaces w on w.id = (array[:ws_pd, :ws_ls, :ws_iv]::uuid[])[1 + g % 3];
 
 create temp table load_jobs as
 select j.id, j.branch_id, j.workspace_id, j.completed_at, row_number() over (order by j.job_number) as n
