@@ -1,4 +1,4 @@
--- Workspace payment stage and workspace rules (DL-1900 to DL-1909; DL-1908 and DL-1909 from the review). Tier C: schema, permissions
+-- Workspace payment stage and workspace rules (DL-1900 to DL-1910; DL-1908 to DL-1910 from the review). Tier C: schema, permissions
 -- (Owner-only rules) and money (the stage at which payment is collected). Cards TC-P3M40-01..05.
 --
 -- Ibrahim (1 Dec 2026): "tenant should be able to add new workspace. workspace type is Product

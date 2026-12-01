@@ -1,7 +1,7 @@
 # P3-M40 Tier C review cards: workspace pipeline, payment stage and rules
 
 Cards from the "Build workspaces with pipelines and rules" thread (Ibrahim, 1 Dec 2026). Not merged.
-Decisions: DL-1900 to DL-1909 (DL-1908 and DL-1909 are fixes from the independent review). Migration: 20261204000000_p3_workspace_rules.sql.
+Decisions: DL-1900 to DL-1910 (DL-1908 to DL-1910 are fixes from the independent review). Migration: 20261204000000_p3_workspace_rules.sql.
 Tests: 60 database tests in 99_workspace_rules (two companies, Owner-only rules, every move path,
 Pay Later, field cash, completion rule, auto-cancel time), settings server tests (Owner-only
 columns refused for a settings manager), 5 screen tests for the workspace page. All earlier
