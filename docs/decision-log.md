@@ -2694,6 +2694,132 @@ Decision: The Owner only, like the other company switches (Pay Later, location h
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
 
+## DL-1420 · 23 Nov 2026
+
+Question: Which ids does Phase 3 step 7 (free delivery, urgent surcharge, late compensation) use?
+Decision: Cards TC-P3M7-01 to TC-P3M7-06, decisions DL-1420 to DL-1439, migrations from 20261201200000.
+Decided by: Builder (coordinator's ranges)
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1421 · 23 Nov 2026
+
+Question: Where is an urgent surcharge kept?
+Decision: In a new append-only record per change (urgent_surcharges): the order, urgent on or off, the amount copied from the workspace setting at that moment, who, when, the reason. The latest record counts. jobs.is_urgent is a copy kept by the database and refused to anyone else.
+Decided by: Builder
+Tier: C (TC-P3M7-01) · Affects: jobs, money · Supersedes: none
+
+## DL-1422 · 23 Nov 2026
+
+Question: How is the surcharge added to a trip bill, and what happens when an order is cancelled?
+Decision: A trip bill adds the latest surcharge of each live order in it. A cancelled order drops its surcharge. An order still waiting for a number keeps it, like its invoice rows and delivery fee (review S3).
+Decided by: Builder
+Tier: C (TC-P3M7-02) · Affects: money · Supersedes: none
+
+## DL-1423 · 23 Nov 2026
+
+Question: Who may mark an order urgent?
+Decision: Marking: anyone who can record money on the order or make first entries in its branch (the same rule as choosing how the customer pays). Taking a surcharge above zero off: only someone who can record money on the order (review S1). Only while the order is open; once another order of the same trip is Completed, see DL-1439.
+Decided by: Builder
+Tier: C (TC-P3M7-05) · Affects: jobs, permissions · Supersedes: none
+
+## DL-1424 · 23 Nov 2026
+
+Question: Does taking the surcharge off need a reason?
+Decision: Yes, when the order carries a surcharge above zero. Turning Urgent off with no surcharge needs none. Both only while the order is open.
+Decided by: Builder
+Tier: C (TC-P3M7-02) · Affects: money · Supersedes: none
+
+## DL-1425 · 23 Nov 2026
+
+Question: How does first entry mark new orders urgent without changing the first-entry rule?
+Decision: First entry saves the orders, then makes a second call to mark them urgent with one request number (as the payment choice already does). If that call fails the order page opens with a note asking to mark it again. The first-entry database rule is not redefined because PR 63 (customer location link) changes it.
+Decided by: Builder
+Tier: B (screen) · Affects: first entry · Supersedes: none
+
+## DL-1426 · 23 Nov 2026
+
+Question: What happens to a delivery fee already charged when free delivery starts?
+Decision: It stays until someone switches it off (money is never edited). From then on a fee cannot be charged on the customer's covered orders; the fee switch starts off and is greyed with a note.
+Decided by: Builder
+Tier: C (TC-P3M7-03) · Affects: money · Supersedes: none
+
+## DL-1427 · 23 Nov 2026
+
+Question: Is a trip covered by free delivery when only some of its orders are?
+Decision: Yes: the trip has one delivery fee, so it is covered when any live order in it is covered for its workspace.
+Decided by: Builder
+Tier: C (TC-P3M7-03) · Affects: money · Supersedes: none
+
+## DL-1428 · 23 Nov 2026
+
+Question: Are points compensation given while loyalty points are switched off?
+Decision: No. No compensation is suggested while points are off, and a points compensation suggested earlier cannot be approved after points are switched off (refused with "loyalty_off"; it can still be declined) (review S4). The settings page says so when Points is chosen.
+Decided by: Builder
+Tier: C (TC-P3M7-04) · Affects: loyalty · Supersedes: none
+
+## DL-1429 · 23 Nov 2026
+
+Question: Which late orders get compensation?
+Decision: Only orders that were dispatched, completed for the first time, not cancelled and not waiting for a number. Late minutes are completed minus dispatched minus the promised time, rounded up; at least 1.
+Decided by: Builder
+Tier: C (TC-P3M7-04) · Affects: loyalty · Supersedes: none
+
+## DL-1430 · 23 Nov 2026
+
+Question: When do compensation points expire?
+Decision: Like earned points: after the company's expiry months. They use the same per-customer lock as the points step (PR 65) so balances stay right.
+Decided by: Builder
+Tier: C (TC-P3M7-04) · Affects: loyalty · Supersedes: none
+
+## DL-1431 · 23 Nov 2026
+
+Question: What does a voucher compensation do before the vouchers step is merged?
+Decision: It is recorded and shown with the voucher's name. Issuing the customer's voucher code comes with step 4; that step should issue codes for compensations already given.
+Decided by: Builder
+Tier: C (TC-P3M7-04) · Affects: loyalty, vouchers · Supersedes: none
+
+## DL-1432 · 23 Nov 2026
+
+Question: Who may change the urgent and late delivery settings?
+Decision: People with Manage loyalty settings, who are also the only people who open the page (Settings, Orders). The screen has a read-only mode for safety, but nobody without the permission reaches it (review S5).
+Decided by: Builder
+Tier: C (TC-P3M7-05) · Affects: settings · Supersedes: none
+
+## DL-1433 · 23 Nov 2026
+
+Question: How is a fee kept out when free delivery is given at the same moment?
+Decision: Giving free delivery and charging a delivery fee both take a lock on the customer, so one waits for the other (race check 18).
+Decided by: Builder
+Tier: C (TC-P3M7-03) · Affects: money · Supersedes: none
+
+## DL-1434 · 23 Nov 2026
+
+Question: Who is told that free delivery is ending?
+Decision: Seven days before it ends, once: the person who gave it, plus the people in the customer's preferred branch who may manage free delivery, or the Owners when the customer has no preferred branch. Nightly at 02:15 UTC.
+Decided by: Builder
+Tier: B (notification) · Affects: customers · Supersedes: none
+
+## DL-1435 · 23 Nov 2026
+
+Question: Where do urgent orders sit on the board?
+Decision: At the top of their column with a red Urgent badge and a red left edge; oldest first within urgent and within the rest. The board rule itself is not redefined; urgent marks come from a separate read.
+Decided by: Builder
+Tier: B (screen) · Affects: jobs board · Supersedes: none
+
+## DL-1436 · 23 Nov 2026
+
+Question: Is the shared bill total rule changed?
+Decision: Yes: app.money_bill_totals adds the urgent surcharge to the grand total; nothing else changed and the columns are the same. No open branch changed it on 23 Nov. Any later change must keep the surcharge line.
+Decided by: Builder
+Tier: C (TC-P3M7-06) · Affects: money · Supersedes: none
+
+## DL-1437 · 23 Nov 2026
+
+Question: What is the default promised time?
+Decision: 120 minutes after Dispatched (assumption 15), between 5 minutes and 7 days.
+Decided by: Builder
+Tier: B (setting) · Affects: settings · Supersedes: none
+
 ## DL-990 · 23 Nov 2026
 
 Question: Is a driver paid for a redo trip?
@@ -2763,6 +2889,27 @@ Question: Why does 88_today fail every evening between 18:30 and 24:00 UTC (test
 Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database's date (`current_date`, UTC), while the product and the test use the company's date (`app.tenant_today`, Asia/Kolkata for Demo Healthcare). From 18:30 UTC the company is already on the next day, so the seed's "today" job looked left over from yesterday. Seeds 05 (demo jobs) and 06 (demo incentive lines and rule start) now use `app.tenant_today` for Demo Healthcare, which is what "today" means everywhere in the product. No assertion changed. Reproduced on main at 20:19 UTC (2 failures) and fixed with this change at the same hour. A full database run inside the window found no other file with the same pattern (the earlier 85_money case was fixed in PR 40). Seed rows already in the hosted sandbox are not touched: the seed only inserts missing rows.
 Decided by: Builder
 Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
+
+## DL-1438 · 23 Nov 2026 (updated 28 Nov 2026)
+
+Question: Who gives points back when the urgent surcharge is taken off a bill already partly paid with points (review B1 of PR 73)?
+Decision: PR 73 owns it. Migration 20261201200300 adds `urgent_surcharges_points`, an after-insert trigger on `public.urgent_surcharges` for rows that take the mark off; it calls `app.points_give_back_over(job, 'Urgent surcharge taken off: points given back', 'urgent:' || new.id)`. PR 65 (loyalty points) is on main since 28 Nov, so the trigger calls the give-back directly: if that function is ever renamed or its signature changes, the trigger fails loudly instead of silently giving nothing back (re-review 2, S7). 99_offers_points.test.sql always runs in full (a points payment on an urgent order, then the surcharge taken off: the 50 points come back, nothing is over-paid, and a cash refund of the 50 is refused), and it fails when the trigger is switched off. PR 73's race checks are numbered 30 to 32 so they do not clash with PR 65's 16 and 17.
+Decided by: Builder, after the independent review (Ibrahim asked to finish quickly)
+Tier: C (TC-P3M7-02) · Affects: money, loyalty · Supersedes: the "held until PR 65" plan of 23 Nov and the "either merge order" guard of 27 Nov
+
+## DL-1439 · 23 Nov 2026
+
+Question: Can the urgent surcharge change on a trip once another order of the same bill is Completed (review S2)?
+Decision: Only as a correction, as for the delivery fee: the person needs "Make money corrections" in the branch and must give a reason. Otherwise it is refused.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M7-02, TC-P3M7-05) · Affects: money · Supersedes: none
+
+## DL-1440 · 28 Nov 2026
+
+Question: A free-delivery voucher (vouchers step, PR 82) is on a bill and the customer also has free delivery. When the voucher comes off (removed by staff, or released because its job is cancelled), does the delivery fee come back (re-review 2, B2 of PR 73)?
+Decision: No. While free delivery covers a live order of the bill, the fee stays off, as Phase 3 section 8.1 asks. Migration 20261201200400 redefines `app.voucher_fee_back`, keeping every line of PR 82's version, and adds the check (`app.offers_bill_free_delivery`, after the same per-customer free delivery locks the fee trigger takes) before the fee row is put back. Before this, the free delivery trigger refused the fee-back row, so removing the voucher failed, and cancelling one job of a trip that carried the voucher failed too. The voucher use is still released either way. Any later redefinition of `app.voucher_fee_back` must keep this check. Tested in 99_offers_vouchers.test.sql (14 tests), which fails without the change.
+Decided by: Builder, after the independent re-review
+Tier: C (TC-P3M7-03) · Affects: money, vouchers · Supersedes: none
 
 ## DL-1570 · 23 Nov 2026
 
