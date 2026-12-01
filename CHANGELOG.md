@@ -44,6 +44,19 @@ Added
 - Fixed: the Super admin's staff account buttons on a company page were blocked before reaching the server (DL-1514).
 - Waiting for Tier C approval: TC-P4M1-01 to TC-P4M1-08.
 
+## P3-M3 Campaign results and reports 17, 18, 28 (Phase 3 step 8)
+
+Added
+
+- Points report (report 17): points issued, redeemed, expired and given back, the balance, what expires in 30, 60 and 90 days, by location and by month. No customer names (DL-1491).
+- Offer usage (report 18): each voucher, coupon and flash sale with uses, uses given back, discount, customers, sales and budget; coupons show codes used (DL-1493).
+- Campaign results (report 28): offers, lead campaigns by name and referrals, each with its own empty state (DL-1494).
+- Download as CSV for people with "Export data"; each download is logged first (DL-1495). Three menu rows in Reports and history.
+
+Changed
+
+- Nothing existing. No new permission and no money write.
+
 ## P3-M9 Booking link and Appointments add-on (Phase 3 step 9)
 
 Added
