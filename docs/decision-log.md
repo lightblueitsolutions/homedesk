@@ -3729,3 +3729,52 @@ Question: The location link test "a guessed code finds nothing" failed about onc
 Decision: Test fixture only. The guess now always swaps the first character for one that differs ("x", or "y" when the real code starts with "x"; both are in the code alphabet), so it is always a wrong code of the right shape. The assertion (not_found) is unchanged; no product code, migration or security rule changes.
 Decided by: Builder
 Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
+
+## DL-1840 · 1 Dec 2026
+
+Question: A company whose Loyalty module is off (plan or override) but whose own loyalty settings are still on could not complete any job: the points earned at Completed were refused by the module write guard (module_off), so completion failed. What happens to earning while Loyalty is off?
+Decision: Nothing is earned while the module is off. `app.points_earn_for_job` returns at once unless `app.module_on(tenant, 'loyalty')`; the earlier function is kept unchanged as `app.points_earn_for_job_core`. A job completed while Loyalty is off never earns later when it comes back on (earning happens only at the first Completed, as before). The company's own loyalty settings are not changed.
+Decided by: Builder (bug found by the referrals thread on main after PR 75)
+Tier: C (TC-P3M33-01) · Affects: points, job completion · Supersedes: none
+
+## DL-1841 · 1 Dec 2026
+
+Question: Is a late delivery compensated while Loyalty is off?
+Decision: No compensation of any kind (points or voucher) is suggested or given while the module is off: it is a Loyalty benefit (review S2-3 of PR 75 put compensations under Loyalty). Without this, a late job could not be completed either. Compensations already given or waiting stay as they are (read-only until Loyalty is back on).
+Decided by: Builder
+Tier: C (TC-P3M33-02) · Affects: late-delivery compensation, job completion · Supersedes: none
+
+## DL-1842 · 1 Dec 2026
+
+Question: While Loyalty is off, may everyday steps still settle loyalty records made before it went off (points paid on a bill when the job is cancelled or the bill is cut or its fee lowered; earned points when the invoice is cut after Completed or the Pay Later balance is written off)?
+Decision: Yes, so money and points stay right and these everyday steps keep working. Those database steps open a short "follow-up permission" (transaction-local setting `app.loyalty_followup`, opened and closed by `app.loyalty_followup_begin/end`, which nobody outside the database can call). The write guard lets a loyalty row through while the module is off only when that permission is open, and never remembers that pass for the rest of the statement. The wrapped steps are `app.points_give_back_over` and `app.points_reverse_batch` (earlier versions kept as `*_core`). The Loyalty screens and doors stay refused (DL-1846). For Ibrahim to confirm: the alternatives were to refuse the cancel or cut (work stops) or to skip the settlement (the customer loses points or keeps points for money refunded).
+Decided by: Builder
+Tier: C (TC-P3M33-03) · Affects: points, cancel, invoice corrections, Pay Later write-off, write guard · Supersedes: none
+
+## DL-1843 · 1 Dec 2026
+
+Question: May a job carrying a voucher be cancelled while Loyalty is off?
+Decision: Yes, and the voucher is released as it always is on cancel (`app.tg_jobs_voucher_cancel` opens the follow-up permission of DL-1842 around the release). Releasing a voucher from the Vouchers screen stays refused while Loyalty is off.
+Decided by: Builder
+Tier: C (TC-P3M33-03) · Affects: vouchers, cancel · Supersedes: none
+
+## DL-1844 · 1 Dec 2026
+
+Question: PR 75 put `wallets` and `wallet_entries` under Loyalty, but on main they hold only the Pay Later balance, so with Loyalty off no Pay Later limit, charge, repayment or write-off could be saved. Which module do they belong to?
+Decision: Money (Pay Later is Phase 2, part of Money, which no plan switches off): `app.p4_table_module` no longer lists them, and the guards are re-attached so they get the plain company-state guard. A wallet entry outside the Pay Later part (the prepaid part of Phase 3 step 5, PR 84) still follows the Loyalty switch through its own trigger `a1_p4_wallet_loyalty_guard` (insert where bucket is not pay_later), which re-attaching the plain guards never removes. Later migrations that redefine `app.p4_table_module` must keep wallets and wallet_entries out of the Loyalty list; a step that settles prepaid money on cancel must open the follow-up permission (DL-1842).
+Decided by: Builder
+Tier: C (TC-P3M33-04) · Affects: Pay Later, prepaid wallet, write guard · Supersedes: DL-1519 (only the two wallet tables)
+
+## DL-1845 · 1 Dec 2026
+
+Question: Is free delivery in force while Loyalty is off?
+Decision: No. `app.offers_free_delivery_active` is true only while the module is on, so a company with Loyalty off can charge delivery to every customer (its entitlements cannot be removed while the module is off, so otherwise the fee stayed locked off with no way out). The entitlements are kept and apply again as they were when Loyalty is switched back on. A free-delivery voucher already put on an open bill keeps that bill's fee off as before. For Ibrahim to confirm.
+Decided by: Builder
+Tier: C (TC-P3M33-05) · Affects: free delivery, delivery fees · Supersedes: none
+
+## DL-1846 · 1 Dec 2026
+
+Question: Does anything else change for a company with Loyalty off?
+Decision: No. Its loyalty records stay read-only (spending points, settings, vouchers, free delivery and compensations are refused with "module off"), nothing is deleted, the nightly expiry and auto VIP still skip it, and switching Loyalty back on restores earning, compensation and free delivery. Open pull requests that write loyalty rows from everyday steps must follow the same rule: referrals (PR 77) already skip the reward while Loyalty is off; memberships and prepaid (PR 84) must keep the prepaid part under Loyalty and open the follow-up permission when a cancel gives prepaid money back.
+Decided by: Builder
+Tier: C (TC-P3M33-03) · Affects: loyalty module · Supersedes: none
