@@ -68,3 +68,6 @@ select pg_temp.login_as(:a_owner);
 
 -- "Collect payment and complete" races (delivery payment modes) share this run.
 \ir payment_timing_setup.psql
+
+-- Free delivery, urgent surcharge and late compensation races (Phase 3 section 8) share this run.
+\ir delivery_offers_setup.psql

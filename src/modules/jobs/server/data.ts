@@ -1,4 +1,5 @@
 import "server-only";
+import { loadUrgentIds } from "@/modules/delivery-offers/server/data";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Board, BranchOption, QuickButton, Sheet, WorkspaceOption } from "../model";
 
@@ -115,7 +116,14 @@ export async function loadBoard(
     p_branch_id: branchId,
   });
   if (error || !data) return null;
-  return data as Board;
+  const board = data as Board;
+  // Urgent jobs (Phase 3 section 8.2) come first and in red: the flag is read from the jobs
+  // themselves, as the signed-in person, so the board read stays unchanged.
+  const urgent = await loadUrgentIds(
+    db,
+    board.jobs.map((j) => j.id),
+  );
+  return { ...board, jobs: board.jobs.map((j) => ({ ...j, is_urgent: urgent.has(j.id) })) };
 }
 
 export async function loadSheet(db: SupabaseClient, jobId: string): Promise<Sheet | null> {

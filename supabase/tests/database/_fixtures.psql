@@ -758,8 +758,17 @@ begin
     insert into public.referrals (tenant_id, branch_id, new_customer_id, referrer_customer_id, first_job_id, created_by)
     values (v_t, v_branch, v_cust, v_cust2, v_job.id, v_owner);
 
-    insert into public.free_delivery_entitlements (tenant_id, customer_id, workspace_ids, reason, created_by)
-    values (v_t, v_cust, array[v_ws], 'Fixture free delivery', v_owner);
+    -- Ended (removed) so it does not lock the delivery fee of the fixture customer in other tests;
+    -- 98_delivery_offers adds live ones (P3 step 7).
+    insert into public.free_delivery_entitlements (tenant_id, customer_id, workspace_ids, reason, removed_at, removed_by,
+                                                   removed_reason, created_by)
+    values (v_t, v_cust, array[v_ws], 'Fixture free delivery', now(), v_owner, 'Fixture ended', v_owner);
+    -- Urgent surcharge (P3 step 7): the fixture job was marked urgent and then not, so no money changes.
+    insert into public.urgent_surcharges (tenant_id, branch_id, job_id, bill_id, is_urgent, amount, business_date, request_key,
+                                          created_at, created_by)
+    values (v_t, v_branch, v_job.id, coalesce(v_job.trip_id, v_job.id), true, 0, current_date, gen_random_uuid(),
+            now() - interval '1 minute', v_owner),
+           (v_t, v_branch, v_job.id, coalesce(v_job.trip_id, v_job.id), false, 0, current_date, gen_random_uuid(), now(), v_owner);
     insert into public.compensations (tenant_id, branch_id, job_id, customer_id, kind, points, late_minutes, created_by)
     values (v_t, v_branch, v_job.id, v_cust, 'points', 20, 35, v_owner);
 

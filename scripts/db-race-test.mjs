@@ -655,6 +655,74 @@ try {
   check(tries === "5", "eight wrong tries with the door undone each time still count: 5", tries);
   const last = await verify(rightCode);
   check(last === "too_many_tries", "and the right code is refused after that", last);
+  // Phase 3 section 8: free delivery, urgent surcharge and late compensation.
+  const offersDoor = (sessionId, action, args) =>
+    `select public.offers_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const manager2 = await session("d1c00000-0000-4000-8000-000000000002");
+
+  // Race 30: two approvers press Approve on the same late-delivery compensation at once.
+  const oj30 = await jobId("DO-990001");
+  const comp30 = await one(`select id from public.compensations where job_id = '${oj30}';`);
+  check(/^[0-9a-f-]{36}$/.test(comp30), "race 30 starts with a compensation waiting", comp30);
+  const r30 = await hold(
+    offersDoor(manager2, "approve_compensation", { compensation_id: comp30 }),
+    offersDoor(owner, "approve_compensation", { compensation_id: comp30 }),
+  );
+  check(r30.blocked, "a second approval of the same compensation waits for the first");
+  check(
+    /already_decided/.test(r30.bErr?.message ?? ""),
+    "and is then refused: already decided",
+    r30.bErr?.message ?? "the second approval was accepted",
+  );
+  const p30 = await one(
+    `select count(*) || ' ' || coalesce(sum(points), 0) from public.point_entries
+     where request_key = md5('compensation:' || '${comp30}')::uuid;`,
+  );
+  check(p30 === "1 20.00", "the customer gets one batch of 20 points, never two", p30);
+
+  // Race 31: two people mark the same job urgent at once, each with their own request key.
+  const oj31 = await jobId("DO-990002");
+  const urgent = (sessionId) =>
+    offersDoor(sessionId, "set_urgent", { job_id: oj31, is_urgent: true, request_key: key() });
+  const r31 = await hold(urgent(reception), urgent(owner));
+  check(r31.blocked, "a second Urgent on the same job waits for the first");
+  check(!r31.bErr, "and is then answered as no change", r31.bErr?.message ?? "");
+  const s31 = await one(
+    `select count(*) || ' ' || sum(amount) from public.urgent_surcharges where job_id = '${oj31}';`,
+  );
+  check(s31 === "1 50.00", "one surcharge of 50 on the job, never two", s31);
+  const t31 = await one(
+    `select t.grand_total_amount from app.money_bill_totals('${tenantA}', '${oj31}') t;`,
+  );
+  check(t31 === "50.00", "the bill adds 50 once", t31);
+
+  // Race 32: free delivery is given to customer 2 while reception charges a fee on their delivery.
+  const oj32 = await jobId("DO-990003");
+  const r32 = await hold(
+    offersDoor(owner, "add_free_delivery", {
+      customer_id: cust2,
+      workspace_ids: ["d1a00000-0000-4000-8000-000000000001"],
+      ends_at: null,
+      reason: "Regular customer",
+      request_key: key(),
+    }),
+    moneyDoor(reception, "set_delivery_fee", {
+      job_id: oj32,
+      is_customer_paying: true,
+      amount: "40",
+      request_key: key(),
+    }),
+  );
+  check(r32.blocked, "a delivery fee charged while free delivery is being given waits for it");
+  check(
+    /free_delivery_active/.test(r32.bErr?.message ?? ""),
+    "and is then refused: free delivery covers the job",
+    r32.bErr?.message ?? "the fee was charged",
+  );
+  const f32 = await one(
+    `select count(*) from public.delivery_fees where job_id = '${oj32}' and is_customer_paying;`,
+  );
+  check(f32 === "0", "no fee is charged on a job with free delivery", f32);
 
   // Offline mode (Phase 3 step 15). A phone sends each change with its own id; the door takes a
   // lock on that id, so two copies arriving together are answered once; a payment also carries the

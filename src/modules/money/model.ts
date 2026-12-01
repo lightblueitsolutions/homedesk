@@ -78,6 +78,7 @@ export const ERROR_KEYS = [
   "stage_invalid",
   "due_changed",
   "invoice_exists",
+  "free_delivery_active",
   "failed",
 ] as const;
 export type MoneyErrorKey = (typeof ERROR_KEYS)[number];
