@@ -327,7 +327,9 @@
     "reason_text_required": "Write the explanation for this reason.",
     "category_name_invalid": "Give the reason a name, up to 60 letters.",
     "category_name_taken": "There is already a reason with this name.",
-    "category_last_active": "Keep at least one reason switched on."
+    "category_last_active": "Keep at least one reason switched on.",
+    "payment_due": "Collect the payment, or put it on Pay Later, before moving this order past its payment stage.",
+    "field_payment_off": "In this workspace payment is taken at the desk, not by field staff."
   },
   "duplicate": {
     "title": "Possible duplicate",

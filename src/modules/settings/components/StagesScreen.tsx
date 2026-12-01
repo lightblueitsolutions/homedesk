@@ -29,12 +29,23 @@ const ownTags: StageTag[] = ["ready", "dispatched", "in_progress", "on_hold"];
  * Stages of one workspace (5.2). Ibrahim: as many stages as the tenant wants, no minimum.
  * New, Completed and Cancelled are always there; Verification follows the workspace switch.
  */
-export function StagesScreen() {
+export function StagesScreen({
+  workspaceId: fixedWorkspaceId,
+  embedded = false,
+  onChanged,
+}: {
+  /** Shows the pipeline of this one workspace (the workspace page), without the picker. */
+  workspaceId?: string;
+  /** Inside the workspace page: no page header of its own. */
+  embedded?: boolean;
+  /** Told after each saved change, so the workspace page can refresh its payment stage choices. */
+  onChanged?: () => void;
+} = {}) {
   const repo = useSettingsRepository();
   const workspaces = useRows<Workspace>("workspaces");
   const [picked, setWorkspaceId] = useState("");
   const active = useMemo(() => workspaces.rows.filter((w) => w.is_active), [workspaces.rows]);
-  const workspaceId = picked || active[0]?.id || "";
+  const workspaceId = fixedWorkspaceId || picked || active[0]?.id || "";
 
   const { rows, loading, error, reload } = useRows<Stage>("workspace_stages", {
     workspace_id: workspaceId || "none",
@@ -55,6 +66,7 @@ export function StagesScreen() {
       await fn();
       setProblem(null);
       await reload();
+      onChanged?.();
     } catch (e) {
       setProblem(saveError(e));
     }
@@ -112,6 +124,9 @@ export function StagesScreen() {
         <>
           <span className="settings-swatch" data-colour={s.colour} aria-hidden="true" />
           {s.name}
+          {workspace?.payment_collect_stage_id === s.id ? (
+            <span className="settings-tag">{t("settings.stages.paymentHere")}</span>
+          ) : null}
         </>
       ),
     },
@@ -186,23 +201,31 @@ export function StagesScreen() {
       state: i === 0 ? ("current" as const) : ("todo" as const),
     }));
 
+  const addButton = (
+    <Button
+      variant="primary"
+      icon={<Icon name="plus" />}
+      disabled={!workspaceId}
+      onClick={() => openForm(null)}
+    >
+      {t("settings.stages.add")}
+    </Button>
+  );
+
   return (
-    <div className="settings-page">
-      <PageHeader
-        title={t("settings.stages.title")}
-        breadcrumbs={[t("settings.breadcrumb")]}
-        actions={
-          <Button
-            variant="primary"
-            icon={<Icon name="plus" />}
-            disabled={!workspaceId}
-            onClick={() => openForm(null)}
-          >
-            {t("settings.stages.add")}
-          </Button>
-        }
-      />
-      <WorkspacePicker workspaces={active} value={workspaceId} onChange={setWorkspaceId} />
+    <div className={embedded ? "settings-section" : "settings-page"}>
+      {embedded ? (
+        <div className="settings-section__bar">{addButton}</div>
+      ) : (
+        <PageHeader
+          title={t("settings.stages.title")}
+          breadcrumbs={[t("settings.breadcrumb")]}
+          actions={addButton}
+        />
+      )}
+      {fixedWorkspaceId ? null : (
+        <WorkspacePicker workspaces={active} value={workspaceId} onChange={setWorkspaceId} />
+      )}
       <p className="settings-note">{t("settings.stages.intro")}</p>
       {workspace?.is_pending_leads_on ? (
         <p className="settings-note">{t("settings.stages.pendingOn")}</p>

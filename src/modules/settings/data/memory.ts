@@ -59,7 +59,13 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
         fail("Unknown placeholder.");
       if (table === "workspace_upload_rules") fail("Upload rules are made with their workspace.");
       if (table === "workspaces") sameWorkspace(store.workspaces, row, null);
-      const created = { is_active: true, sort_order: 0, ...row, id: uid() } as Row;
+      const created = {
+        is_active: true,
+        sort_order: 0,
+        ...(table === "workspaces" ? workspaceRuleDefaults : {}),
+        ...row,
+        id: uid(),
+      } as Row;
       store[table].push(created);
       // Like the database: every new workspace gets its two upload rules, switched off.
       if (table === "workspaces") store.workspace_upload_rules.push(...uploadRulesFor(created.id));
@@ -93,6 +99,13 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
         patch.is_hidden
       )
         fail("This stage cannot be hidden.");
+      // Like the database (DL-1901): the payment stage cannot be hidden.
+      if (
+        table === "workspace_stages" &&
+        patch.is_hidden &&
+        store.workspaces.some((w) => w.payment_collect_stage_id === id)
+      )
+        fail("Payment is collected at this stage. Choose another payment stage first.");
       if (
         table === "message_templates" &&
         typeof patch.message_text === "string" &&
@@ -132,6 +145,14 @@ export function createMemorySettingsRepository(seed?: Partial<Store>): SettingsR
     },
   };
 }
+
+/** The payment and job rules a new workspace starts with: today's behaviour (DL-1901 to DL-1904). */
+const workspaceRuleDefaults = {
+  payment_collect_stage_id: null,
+  completion_rule: "company",
+  is_field_payment_allowed: true,
+  pending_auto_cancel_at: null,
+};
 
 /** Like the database: workspace names (any case) and prefixes are unique within the company. */
 function sameWorkspace(rows: Row[], change: Record<string, unknown>, id: string | null): void {
@@ -196,6 +217,7 @@ export function sampleSettingsStore(): Partial<Store> {
       is_active: true,
       sort_order: 1,
       has_jobs: true,
+      ...workspaceRuleDefaults,
     },
     {
       id: "w2",
@@ -211,6 +233,7 @@ export function sampleSettingsStore(): Partial<Store> {
       pending_sound_volume: 80,
       is_active: true,
       sort_order: 2,
+      ...workspaceRuleDefaults,
     },
   ];
   const stages = workspaces.flatMap((w) => [

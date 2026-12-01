@@ -3,6 +3,7 @@
 // level security and the database rules check it all again (Playbook 10.2). Framework-free so it
 // can be tested without a browser.
 import type { SettingsTable } from "../data/repository";
+import { OWNER_ONLY_WORKSPACE_COLUMNS } from "../types";
 
 export const settingsTables = [
   "workspaces",
@@ -57,6 +58,11 @@ export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonl
     "pending_sound_volume",
     "is_active",
     "sort_order",
+    // Owner only (DL-1905): checked below and again by the database.
+    "payment_collect_stage_id",
+    "completion_rule",
+    "is_field_payment_allowed",
+    "pending_auto_cancel_at",
   ],
   workspace_stages: ["workspace_id", "name", "tag", "colour", "sort_order", "is_hidden"],
   workspace_custom_fields: [
@@ -158,6 +164,14 @@ const isTable = (v: unknown): v is SettingsTable =>
 
 function allowed(who: Who, perm: string): boolean {
   return who.isOwner || perm in who.permissions;
+}
+
+/** The payment and job rules of a workspace are the Owner's (DL-1905); the database checks it too. */
+function touchesOwnerOnly(table: SettingsTable, row: Record<string, unknown>): boolean {
+  return (
+    table === "workspaces" &&
+    OWNER_ONLY_WORKSPACE_COLUMNS.some((c) => Object.prototype.hasOwnProperty.call(row, c))
+  );
 }
 
 /**
@@ -263,6 +277,7 @@ export async function handleSettings(
   if (op === "insert") {
     const row = pick(table, body.row);
     if (!row) return out(400, { error: "bad_request" });
+    if (touchesOwnerOnly(table, row) && !who.isOwner) return out(403, { error: "forbidden" });
     const { data, error } = await db
       .from(table)
       .insert({ ...row, tenant_id: who.tenantId })
@@ -275,6 +290,7 @@ export async function handleSettings(
     const patch = pick(table, body.patch);
     if (!patch || typeof body.id !== "string" || !uuid.test(body.id))
       return out(400, { error: "bad_request" });
+    if (touchesOwnerOnly(table, patch) && !who.isOwner) return out(403, { error: "forbidden" });
     const { data, error } = await db.from(table).update(patch).eq("id", body.id).select().single();
     return error || !data ? failure(error ?? { message: "none" }) : out(200, { row: data });
   }

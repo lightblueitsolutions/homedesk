@@ -4,6 +4,7 @@ import { SettingsProvider } from "./components/SettingsProvider";
 import { createMemorySettingsRepository, sampleSettingsStore } from "./data/memory";
 import { StagesScreen } from "./components/StagesScreen";
 import { WorkspacesScreen } from "./components/WorkspacesScreen";
+import { WorkspaceScreen, clockText, hhmm } from "./components/WorkspaceScreen";
 import { QuickEntryScreen, TransportScreen, VehiclesScreen } from "./components/screens";
 
 const wrap = (ui: React.ReactNode) =>
@@ -138,5 +139,129 @@ describe("settings screens", () => {
     await screen.findByText("KL 07 AB 1234");
     await add("Clone", "kl07-ab1234");
     expect(await screen.findByText(/already exists/)).toBeTruthy();
+  });
+  it("workspace page: payment is collected at a chosen stage, set by the Owner (DL-1901)", async () => {
+    const store = sampleSettingsStore();
+    const { container } = render(
+      <SettingsProvider repository={createMemorySettingsRepository(store)}>
+        <WorkspaceScreen
+          workspaceId="w2"
+          isOwner
+          company={{ autoCancelAt: "03:00:00", isCompletionAssignedOnly: false }}
+        />
+      </SettingsProvider>,
+    );
+    await screen.findByRole("heading", { name: "Home visits" });
+    expect(screen.getAllByText("Service delivery").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("tab", { name: "Payment" }));
+    const at = (await screen.findByLabelText(/Collect payment at/)) as HTMLSelectElement;
+    expect(at.value).toBe("");
+    // Only working stages are offered: not New, Cancelled or hidden ones.
+    const labels = Array.from(at.options).map((o) => o.textContent);
+    expect(labels).toEqual([
+      "Completed (when the order is finished)",
+      "Ready",
+      "Dispatched",
+      "Started",
+    ]);
+    const ready = Array.from(at.options).find((o) => o.textContent === "Ready")!.value;
+    fireEvent.change(at, { target: { value: ready } });
+    await waitFor(() =>
+      expect(store.workspaces!.find((w) => w.id === "w2")?.payment_collect_stage_id).toBe(ready),
+    );
+    await screen.findByText(/Payment is collected at Ready/);
+    fireEvent.click(screen.getByRole("switch", { name: /Field staff may take payment/ }));
+    await waitFor(() =>
+      expect(store.workspaces!.find((w) => w.id === "w2")?.is_field_payment_allowed).toBe(false),
+    );
+    expect(container.querySelectorAll(`input[type=${kind}], [role=${kind}]`).length).toBe(0);
+  });
+
+  it("workspace page: rules follow the company unless the Owner sets them (DL-1902, DL-1904)", async () => {
+    const store = sampleSettingsStore();
+    render(
+      <SettingsProvider repository={createMemorySettingsRepository(store)}>
+        <WorkspaceScreen
+          workspaceId="w1"
+          isOwner
+          company={{ autoCancelAt: "03:00:00", isCompletionAssignedOnly: true }}
+        />
+      </SettingsProvider>,
+    );
+    await screen.findByRole("heading", { name: "Deliveries" });
+    fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
+    const who = (await screen.findByLabelText(/Who may complete orders/)) as HTMLSelectElement;
+    expect(who.selectedOptions[0]?.textContent).toBe(
+      "Same as company (only the assigned field person)",
+    );
+    fireEvent.change(who, { target: { value: "anyone_allowed" } });
+    await waitFor(() =>
+      expect(store.workspaces!.find((w) => w.id === "w1")?.completion_rule).toBe("anyone_allowed"),
+    );
+    const cancel = screen.getByLabelText(/Pending lead auto-cancel time/) as HTMLSelectElement;
+    expect(cancel.selectedOptions[0]?.textContent).toBe("Same as company (3:00 AM)");
+    fireEvent.change(cancel, { target: { value: "own" } });
+    await waitFor(() =>
+      expect(store.workspaces!.find((w) => w.id === "w1")?.pending_auto_cancel_at).toBe("03:00"),
+    );
+    const time = (await screen.findByLabelText("Time for this workspace")) as HTMLInputElement;
+    fireEvent.change(time, { target: { value: "05:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(store.workspaces!.find((w) => w.id === "w1")?.pending_auto_cancel_at).toBe("05:30"),
+    );
+  });
+
+  it("workspace page: someone who is not the Owner sees the rules but cannot change them", async () => {
+    render(
+      <SettingsProvider repository={createMemorySettingsRepository(sampleSettingsStore())}>
+        <WorkspaceScreen
+          workspaceId="w1"
+          isOwner={false}
+          company={{ autoCancelAt: "03:00:00", isCompletionAssignedOnly: false }}
+        />
+      </SettingsProvider>,
+    );
+    await screen.findByRole("heading", { name: "Deliveries" });
+    fireEvent.click(screen.getByRole("tab", { name: "Payment" }));
+    expect(
+      ((await screen.findByLabelText(/Collect payment at/)) as HTMLSelectElement).disabled,
+    ).toBe(true);
+    expect(screen.getByText("Only the Owner can change this.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
+    expect(
+      ((await screen.findByLabelText(/Who may complete orders/)) as HTMLSelectElement).disabled,
+    ).toBe(true);
+  });
+
+  it("workspace page: the pipeline tab shows this workspace's stages only, and marks the payment stage", async () => {
+    const store = sampleSettingsStore();
+    const ready = store.workspace_stages!.find(
+      (s) => s.workspace_id === "w1" && s.name === "Ready",
+    )!;
+    store.workspaces!.find((w) => w.id === "w1")!.payment_collect_stage_id = ready.id;
+    render(
+      <SettingsProvider repository={createMemorySettingsRepository(store)}>
+        <WorkspaceScreen
+          workspaceId="w1"
+          isOwner
+          company={{ autoCancelAt: "03:00:00", isCompletionAssignedOnly: false }}
+        />
+      </SettingsProvider>,
+    );
+    await screen.findByRole("heading", { name: "Deliveries" });
+    fireEvent.click(screen.getByRole("tab", { name: "Pipeline" }));
+    await screen.findByText("Payment collected here");
+    expect(screen.queryByLabelText("Workspace")).toBeNull();
+    expect(screen.getAllByText("Out for delivery").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Started")).toBeNull();
+  });
+
+  it("workspace page: times read plainly", () => {
+    expect(hhmm("03:00:00")).toBe("03:00");
+    expect(hhmm(null)).toBeNull();
+    expect(clockText("03:00")).toBe("3:00 AM");
+    expect(clockText("15:30")).toBe("3:30 PM");
+    expect(clockText("00:05")).toBe("12:05 AM");
   });
 });

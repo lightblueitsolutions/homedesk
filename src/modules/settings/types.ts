@@ -75,6 +75,17 @@ export interface Branch {
   is_active: boolean;
 }
 
+export const completionRules = ["company", "assigned_only", "anyone_allowed"] as const;
+export type CompletionRule = (typeof completionRules)[number];
+
+/** Workspace columns only the Owner may change (DL-1905); the database refuses anyone else. */
+export const OWNER_ONLY_WORKSPACE_COLUMNS = [
+  "payment_collect_stage_id",
+  "completion_rule",
+  "is_field_payment_allowed",
+  "pending_auto_cancel_at",
+] as const;
+
 export interface Workspace {
   id: string;
   display_name: string;
@@ -92,6 +103,14 @@ export interface Workspace {
   pending_sound_volume: number;
   is_active: boolean;
   sort_order: number;
+  /** The stage at which payment is collected; null = at Completed (DL-1901). Owner only. */
+  payment_collect_stage_id: string | null;
+  /** Who may complete: follow the company, only the assigned field person, or anyone allowed (DL-1902). Owner only. */
+  completion_rule: CompletionRule;
+  /** Off: payment is taken at the desk only (DL-1903). Owner only. */
+  is_field_payment_allowed: boolean;
+  /** "HH:MM" or "HH:MM:SS"; null = the company's auto-cancel time (DL-1904). Owner only. */
+  pending_auto_cancel_at: string | null;
   /** Read only, from the server: true once the workspace has a job (type and prefix are then fixed, DL-430). */
   has_jobs?: boolean;
 }
