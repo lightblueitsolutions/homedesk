@@ -106,7 +106,7 @@ describe("back button and logo", () => {
     const link = screen.getByRole("link", { name: "Go to my landing page" });
     expect(link.getAttribute("href")).toBe("/dashboard");
     push.mockClear();
-    const brand = document.querySelector(".hd-rail__brand")!;
+    const brand = document.querySelector(".rail-menu__brand")!;
     fireEvent.click(brand);
     expect(push).toHaveBeenCalledWith("/dashboard");
   });

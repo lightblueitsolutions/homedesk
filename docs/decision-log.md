@@ -3778,6 +3778,7 @@ Question: How is the landing page choice kept from being written by anyone but t
 Decision: A new trigger on staff profiles refuses direct changes to the landing page and the left menu colour by anyone signed in (including a manager of staff); only the person's own functions change them. landing_pages joins the platform-list allow-list of the catalogue check (one list, the same for every company, read only for signed-in users) and the new foreign key has its index. Each screen can name its module (Leads, Insights, Appointments); a screen of a module that is off is not offered, cannot be chosen, and is ignored if chosen earlier.
 Decided by: Builder (independent review of PR 93)
 Tier: C (TC-P3M41-01, 02) · Affects: schema, permissions · Supersedes: none
+
 ## DL-1950 · 1 Dec 2026
 
 Question: What does a board column mean when the workspace has several stages and a Delivered stage?
