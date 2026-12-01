@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
@@ -70,6 +71,11 @@ export default async function MyProfilePage() {
           label={t("field.history.consentLabel")}
           hint={t("field.history.consentHint")}
         />
+      </Card>
+      <Card title={t("staffDocuments.mine.title")} subtitle={t("staffDocuments.mine.linkHint")}>
+        <Link className="adm-link" href="/me/documents">
+          {t("staffDocuments.mine.link")}
+        </Link>
       </Card>
       <Card title={t("shell.railTone.title")}>
         <RailToneSwitch initial={railTone} save={setRailTone} />

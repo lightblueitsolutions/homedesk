@@ -2778,6 +2778,90 @@ Decision: The Owner only, like the other company switches (Pay Later, location h
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
 
+## DL-1470 · 23 Nov 2026
+
+Question: What does step 12 (staff documents, Phase 3 section 13, Tier C list item 9) build, and on which tables?
+Decision: Logic only on the step 1 tables staff_documents, document_views and choice_lists (list "staff_document_type"). This step adds three columns to its own table staff_documents (file type, file size, removal reason) in migration 20261201400000; it changes no other step's table. Cards TC-P3M13-01 to TC-P3M13-05 (TC-P3M12 is taken by the incentive calculator).
+Decided by: Builder
+Tier: C (TC-P3M13-01) · Affects: staff documents · Supersedes: none
+
+## DL-1471 · 23 Nov 2026
+
+Question: Where are the files kept, and how is "every view is logged" made unbreakable?
+Decision: A separate private bucket "staff-documents" (5 MB, photos and PDF), as section 13 asks ("separate private storage area"). The only storage rule lets a person add the one file the database just recorded for them, within an hour, once. Nobody (not even the Owner) can read, replace or delete a file directly. To open a file the server first calls the database door, which writes the view log row and an activity log row and only then returns the path; the server then makes a 60-second read link with the server key. So a read link cannot exist without its log row. The server key is used only on the server, after the database has checked the person.
+Decided by: Builder
+Tier: C (TC-P3M13-02) · Affects: storage, staff documents · Supersedes: none
+
+## DL-1472 · 23 Nov 2026
+
+Question: Who may open, add and correct staff documents? (The coordinator's note suggested "own, manager of their branch, HR permission"; section 13 says "only OW and roles with View staff documents can open them".)
+Decision: Section 13 wins (project rule: phase document over a thread note). The "document desk" is the Owner, or a role with "View staff documents" (not given to anyone by default; the Owner can give it) for staff they can see by the existing staff visibility rule (themselves, staff they created, or staff of their branches; everyone for "All branches"). A non-Owner with the permission never sees or opens an Owner's documents. The desk opens files, sees numbers, adds documents for staff and corrects type, number and expiry. A branch manager without the permission sees nothing.
+Decided by: Builder
+Tier: C (TC-P3M13-03) · Affects: permissions, staff documents · Supersedes: none
+
+## DL-1473 · 23 Nov 2026
+
+Question: Can staff add their own documents, and what do they see? (Section 13 does not say who adds.)
+Decision: Yes: every staff member has "My documents" (from My profile, phone-first) to add their own ID proof, licence or vehicle papers. They see their own list (type, expiry date, state, when added) but not the number and cannot open the file, unless they are the Owner or hold the permission. They cannot change a document after adding it; the desk corrects it.
+Decided by: Builder (assumption; Ibrahim can switch it to "desk only" later)
+Tier: C (TC-P3M13-03) · Affects: staff documents · Supersedes: none
+
+## DL-1474 · 23 Nov 2026
+
+Question: What does "remove" mean for a staff document? (Section 16: staff documents are never deleted by the clean-up "until the Owner removes them".)
+Decision: Only the Owner removes, with a reason. Removal is a mark (when, who, why): the row, its view log and the file stay, nobody can open it any more, and a removed document stays removed. Nothing is hard-deleted. Whether the nightly clean-up (step 16) later erases files the Owner removed is step 16's decision. One exception: the person who started an upload that never finished can clear it away (reason "Upload did not finish").
+Decided by: Builder
+Tier: C (TC-P3M13-04) · Affects: staff documents, retention · Supersedes: none
+
+## DL-1475 · 23 Nov 2026
+
+Question: When does a document count as added?
+Decision: Only when storage holds its file at exactly the recorded size (same rule as order uploads, DL-409). Until then it shows "Upload not finished" to the person who started it, nobody else sees it, it cannot be opened and it gets no expiry notice. A person may have at most 5 unfinished uploads, and a staff member at most 30 documents in use.
+Decided by: Builder
+Tier: C (TC-P3M13-02) · Affects: staff documents · Supersedes: none
+
+## DL-1476 · 23 Nov 2026
+
+Question: How does the expiry alert work ("expiry alert 30 days before to OW")?
+Decision: Every night at 08:00 India time a database job finds documents that expire within 30 days by the company's own date (or have already expired) and were not yet announced, and sends each active Owner one bell notice ("Driving licence of Demo Field One expires on 10 Dec 2026"), linking to that person's documents. Each document is announced once; changing its expiry date arms the notice again. Bell only, no phone push, so the shared push list is unchanged.
+Decided by: Builder
+Tier: C (TC-P3M13-05) · Affects: notifications, staff documents · Supersedes: none
+
+## DL-1477 · 23 Nov 2026
+
+Question: What goes into the activity log?
+Decision: Adding, correcting and removing a document are logged with the number, the file path and the removal reason hidden. Every opening is logged twice: in the document's own view log (who, when, verified visitor address) and in the activity log as "viewed" with the document id only. No personal identifier of the document is ever in the activity log.
+Decided by: Builder
+Tier: C (TC-P3M13-01) · Affects: activity log · Supersedes: none
+
+## DL-1478 · 23 Nov 2026
+
+Question: Who edits the list of document types?
+Decision: The Owner or "Manage settings", on Settings, Company and team, Staff document types. Add, rename, switch on or off (a toggle). A type is never deleted; a switched-off type stays on old documents. At least one type stays on; at most 30 types.
+Decided by: Builder
+Tier: B (settings) · Affects: settings · Supersedes: none
+
+## DL-1479 · 23 Nov 2026
+
+Question: Where are the screens?
+Decision: Left menu, Reports and history, "Staff documents" (Owner and the permission): totals of expired and expiring, everyone's documents soonest expiry first, an "Expired or expiring" filter, and a staff picker that opens one person's documents with the add form. The staff page links to it. My profile links to "My documents" (/me/documents), built phone-first: one column, large controls, one main button.
+Decided by: Builder
+Tier: B (navigation) · Affects: navigation, profile · Supersedes: none
+
+## DL-1480 · 23 Nov 2026
+
+Question: Review B1: the step 1 read rules on staff_documents and document_views let anyone with "View staff documents" read every row of the company directly (numbers, the Owner's documents, the view log with addresses), bypassing DL-1472.
+Decision: Both read rules are replaced in this step's migration: a document row is readable only by the document desk for that staff member (app.staff_doc_is_desk), and a view row only through a document the reader may see; the super admin path is unchanged. Direct-read tests added.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M13-03) · Affects: staff documents, row rules · Supersedes: the step 1 read rules for these two tables (DL-900 schema)
+
+## DL-1481 · 23 Nov 2026
+
+Question: Review S2: should the Owner keep getting expiry notices for staff who have been disabled?
+Decision: No. The nightly run skips disabled staff and does not mark their documents, so a notice goes out if they are enabled again.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M13-05) · Affects: notifications · Supersedes: part of DL-1476
+
 ## DL-1420 · 23 Nov 2026
 
 Question: Which ids does Phase 3 step 7 (free delivery, urgent surcharge, late compensation) use?

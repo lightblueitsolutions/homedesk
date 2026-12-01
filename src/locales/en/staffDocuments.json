@@ -1,0 +1,111 @@
+{
+  "nav": {
+    "list": "Staff documents",
+    "types": "Staff document types",
+    "typesDesc": "The kinds of staff documents people can add, such as ID proof or driving licence."
+  },
+  "fields": {
+    "type": "Document type",
+    "number": "Number",
+    "numberHint": "The number printed on the document, if it has one.",
+    "expiresOn": "Expires on",
+    "expiresHint": "Leave empty if it does not expire. The Owner is told 30 days before.",
+    "file": "Photo or PDF",
+    "fileHint": "Take a clear photo or choose a PDF, up to 5 MB."
+  },
+  "add": {
+    "title": "Add a document",
+    "submit": "Add document",
+    "sending": "Sending…",
+    "saved": "Document added.",
+    "noTypes": "No document types are switched on. Ask the Owner to add one in Settings."
+  },
+  "expiry": {
+    "expired": "Expired",
+    "expiring": "Expires soon",
+    "ok": "Valid",
+    "none": "No expiry"
+  },
+  "list": {
+    "noExpiry": "No expiry date",
+    "added": "Added",
+    "opened": "Opened",
+    "openedTimes": "{count} times",
+    "notFinished": "Upload not finished",
+    "empty": "No documents yet.",
+    "emptyAll": "No staff documents yet.",
+    "noneExpiring": "Nothing has expired or expires in the next 30 days."
+  },
+  "actions": {
+    "open": "Open",
+    "edit": "Correct details",
+    "views": "Who opened it",
+    "remove": "Remove",
+    "clear": "Clear",
+    "save": "Save"
+  },
+  "remove": {
+    "hint": "The document is kept in the records but nobody can open it any more.",
+    "reason": "Why is it removed?",
+    "confirm": "Remove document"
+  },
+  "views": {
+    "loading": "Loading…",
+    "none": "Nobody has opened it yet.",
+    "unknown": "Someone"
+  },
+  "overview": {
+    "title": "Staff documents",
+    "hint": "ID proofs, licences and vehicle papers. Every time a file is opened, it is recorded.",
+    "pickStaff": "Staff member",
+    "everyone": "Everyone",
+    "expired": "Expired",
+    "expiring": "Expire in 30 days",
+    "total": "Documents",
+    "filter": "Show",
+    "showAll": "All documents",
+    "showExpiring": "Expired or expiring",
+    "theirDocuments": "Documents",
+    "notAllowed": "You cannot see this staff member's documents."
+  },
+  "mine": {
+    "title": "My documents",
+    "link": "My documents",
+    "linkHint": "Add your ID proof, licence or vehicle papers.",
+    "hint": "Only the Owner and people the Owner allows can open your documents. Each opening is recorded.",
+    "listTitle": "What I have sent",
+    "empty": "You have not sent any documents yet."
+  },
+  "staffLink": "Documents",
+  "types": {
+    "title": "Staff document types",
+    "hint": "Switch a type off to stop new documents of that type. Documents already added keep it.",
+    "name": "Name",
+    "inUse": "In use",
+    "addTitle": "Add a type",
+    "add": "Add type"
+  },
+  "errors": {
+    "not_signed_in": "Please sign in again.",
+    "not_allowed": "You are not allowed to do this.",
+    "not_found": "This document was not found, or you cannot see it.",
+    "value_invalid": "Check what was entered.",
+    "type_invalid": "Choose a document type from the list.",
+    "number_invalid": "The number can be up to 60 characters.",
+    "date_invalid": "Check the expiry date.",
+    "file_type_invalid": "Choose a photo (JPG, PNG, WEBP or HEIC) or a PDF.",
+    "file_too_big": "The file is larger than 5 MB. Take the photo again at a lower size.",
+    "too_many_pending": "You have unfinished uploads. Clear them first.",
+    "too_many_documents": "This person already has 30 documents. The Owner can remove old ones.",
+    "already_removed": "This document is removed.",
+    "owner_only": "Only the Owner can remove a staff document.",
+    "reason_required": "Say why the document is removed.",
+    "not_stored": "This file has not finished uploading.",
+    "label_invalid": "A type name is 1 to 60 characters.",
+    "label_taken": "This type is already on the list.",
+    "list_full": "The list can hold 30 types.",
+    "last_type": "Keep at least one type switched on.",
+    "upload_failed": "The file could not be sent. Check the connection and try again.",
+    "failed": "Something went wrong. Please try again."
+  }
+}

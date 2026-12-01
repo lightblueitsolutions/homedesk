@@ -20,6 +20,17 @@ Added
 - Job sheet, Membership visit: one visit on a Completed covered job, given back with a reason (DL-992). Nightly expiry of unused visits and balances (DL-994).
 - Waiting for Tier C approval: TC-P3M2-12 to TC-P3M2-16.
 
+## Staff documents (Phase 3 step 12)
+
+Added
+
+- Staff documents (Reports and history, for the Owner and "View staff documents"): everyone's ID proofs, licences and vehicle papers, soonest expiry first, with totals of expired and expiring, an "Expired or expiring" filter, and one person's documents with an add form (DL-1472, DL-1479).
+- My profile, My documents: every staff member adds their own document from the phone; they see the expiry state, never the number, and cannot open the file (DL-1473).
+- Files in their own private store; opening one is logged first, then works for 60 seconds (DL-1471, DL-1477). Only the Owner removes a document, with a reason; nothing is deleted (DL-1474).
+- The Owner gets a bell notice when a document expires within 30 days (DL-1476).
+- Settings, Company and team, Staff document types (DL-1478).
+- Waiting for Tier C approval: TC-P3M13-01 to TC-P3M13-05.
+
 ## P3-M3 Free delivery, urgent surcharge and late-delivery compensation (Phase 3 step 7)
 
 Added
