@@ -3739,7 +3739,7 @@ Tier: not C by content (test file only); the merge gate may still flag it by pat
 
 ## DL-1830 · 3 Dec 2026
 
-Question: Dashboard speed test 4 failed when the checks ran in the first few minutes after midnight India time, because its "completed today" jobs were completed up to 400 seconds before now and so landed on the previous day. How is it fixed without weakening it?
-Decision: Test fixture only. Those completion times are now never earlier than the start of today in India time (the fixture company's time zone). The assertions, row counts and speed limits are unchanged; no product code, migration or security rule changes. Same kind of fix as DL-1810.
+Question: Dashboard speed test 4 and Today board speed test 4 failed when the checks ran in the first few minutes after midnight India time, because its "completed today" jobs were completed up to 400 seconds before now and so landed on the previous day. How is it fixed without weakening it?
+Decision: Test fixture only. In both files (93_dashboard_speed and 89_today_speed) those completion times are now never earlier than the start of today in India time (the fixture company's time zone). The assertions, row counts and speed limits are unchanged; no product code, migration or security rule changes. Same kind of fix as DL-1810.
 Decided by: Builder
 Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
