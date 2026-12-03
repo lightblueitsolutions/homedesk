@@ -2911,6 +2911,20 @@ Decision: Promoter pay lines belong to the Loyalty module, like referrals and pr
 Decided by: Builder (review M4, M5)
 Tier: C (TC-P3M6-03) · Affects: referrals, earnings, write guard · Supersedes: none
 
+## DL-1419 · 3 Dec 2026
+
+Question: Now that vouchers (Phase 3 step 4) are on main, how is a new customer rewarded with a voucher?
+Decision: "Voucher" can be chosen in Settings, Referrals, with one of the company's own vouchers (another company's, or none, is refused). When the referral is rewarded, that voucher is recorded on the referral (fixed at that moment; a later settings change never changes it, and it can never be edited) and shown on the job card as "Voucher given". As with a late-delivery compensation voucher (DL-1431), staff apply the discount on a later bill like any voucher; no code is generated and the voucher's own rules (dates, audience, limits) still apply. The new customer gets either points or a voucher, never both. A sale cut to zero takes back points and promoter pay as before; the voucher record stays as history.
+Decided by: Builder (follow-up agreed with the coordinator, 28 Nov)
+Tier: C (TC-P3M6-07) · Affects: referrals, vouchers · Supersedes: DL-1407
+
+## DL-1462 · 3 Dec 2026
+
+Question: Which vouchers can be the referral reward for the new customer, and what does the job card say after the sale is cut to zero? (Independent review of PR 100, B1 and S1.)
+Decision: Only a voucher the new customer can really use on a later bill: switched on, not ended, not a single-use coupon (no code is issued with the reward), and open to everyone or to VIP customers. "New customers" vouchers (the customer is no longer new once the first job is Completed), "Named customers" vouchers, coupons, and switched-off or ended vouchers are refused on save (voucher_invalid) and left out of the Settings picker. If the chosen voucher was switched off or ended by the time of the reward, no voucher is recorded. When the sale the reward was paid on is cut to zero, the voucher record stays as history (append-only), and the job card says "Voucher taken back: the sale was cut to zero. Do not apply it." instead of "Voucher given".
+Decided by: Builder (review fix)
+Tier: C (TC-P3M6-07) · Affects: referrals, vouchers · Supersedes: none (narrows DL-1419)
+
 ## DL-1500 · 23 Nov 2026
 
 Question: How are the two platform roles (Super admin, Support) stored?

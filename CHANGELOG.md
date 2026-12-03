@@ -43,6 +43,13 @@ Added
 - New light, compact left menu: big "New first entry" button, six folding groups, counts for pending leads, my leads and open complaints, Settings and the signed-in person at the foot. The menu colour stays each person's own choice on My profile ("Light left menu"); the new menu works in both (DL-1954, DL-1955).
 - Waiting for Tier C approval: TC-P3M42-01 and TC-P3M42-02.
 
+## P3-M6 follow-up: voucher reward for the new customer
+
+Added
+
+- Settings, Referrals: "Voucher" is now a reward for the new customer, chosen from the company's vouchers. It is recorded on the referral when it is rewarded and shown on the job card; staff apply it on a later bill like any voucher (DL-1419, replaces DL-1407). Only vouchers switched on, still valid, not single-use coupons, and open to everyone or VIP customers can be chosen; one switched off or ended by the time of the reward is not given; after the sale is cut to zero the job card says the voucher is taken back (DL-1462).
+- Waiting for Tier C approval: TC-P3M6-07.
+
 ## P3-M33 Everyday work while Loyalty is switched off (fix to Phase 4 step 3, 1 Dec 2026)
 
 Fixed
