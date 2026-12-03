@@ -13,26 +13,26 @@
  */
 
 /* ---------- Pages that used to paint their own flat background ---------- */
-.auth,
-.platform,
-.track,
-.msg-rate {
+:root .auth,
+:root .platform,
+:root .track,
+:root .msg-rate {
   background: transparent;
 }
 
 /* ---------- One panel look for every module panel ---------- */
-.cr-panel,
-.cr-filters,
-.bh-panel,
-.sms-panel,
-.sdoc-panel,
-.adm-panel,
-.da-card,
-.insights-filters,
-.pc-card,
-.sh-section,
-.msg-rate__card,
-.auth-card {
+:root .cr-panel,
+:root .cr-filters,
+:root .bh-panel,
+:root .sms-panel,
+:root .sdoc-panel,
+:root .adm-panel,
+:root .da-card,
+:root .insights-filters,
+:root .pc-card,
+:root .sh-section,
+:root .msg-rate__card,
+:root .auth-card {
   border-radius: var(--radius-panel);
   border-color: var(--line);
   box-shadow: var(--shadow-raise);
@@ -41,24 +41,24 @@
     border-color 0.22s;
   animation: look-fade 0.35s var(--ease-out);
 }
-.cr-panel:hover,
-.bh-panel:hover,
-.sms-panel:hover,
-.sdoc-panel:hover,
-.adm-panel:hover,
-.da-card:hover,
-.pc-card:hover,
-.sh-section:hover {
+:root .cr-panel:hover,
+:root .bh-panel:hover,
+:root .sms-panel:hover,
+:root .sdoc-panel:hover,
+:root .adm-panel:hover,
+:root .da-card:hover,
+:root .pc-card:hover,
+:root .sh-section:hover {
   border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
   box-shadow: var(--shadow-pop);
 }
 
 /* Settings areas: the thin green top edge becomes the logo blend. */
-.sh-section {
+:root .sh-section {
   position: relative;
   border-top: 1px solid var(--line);
 }
-.sh-section::before {
+:root .sh-section::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
@@ -67,82 +67,82 @@
   background-size: 280% 100%;
   animation: look-drift 9s ease-in-out infinite;
 }
-.sh-section__icon {
+:root .sh-section__icon {
   transition:
     background 0.2s,
     color 0.2s;
 }
-.sh-section:hover .sh-section__icon {
+:root .sh-section:hover .sh-section__icon {
   background: var(--grad-logo);
   color: var(--on-brand);
 }
-.sh-section__head {
+:root .sh-section__head {
   background: linear-gradient(180deg, var(--brand-tint), transparent);
 }
-.sh-find__input {
+:root .sh-find__input {
   border-radius: 10px;
   border-color: var(--line);
   transition:
     border-color 0.15s,
     box-shadow 0.2s;
 }
-.sh-find__input:hover {
+:root .sh-find__input:hover {
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
 }
-.sh-find__input:focus-visible {
+:root .sh-find__input:focus-visible {
   outline: 0;
   border-color: var(--brand);
   box-shadow: 0 0 0 4px var(--glow);
 }
 
 /* Settings rows: hover paints a green edge at the start, the icon lights, the arrow nudges. */
-.sh-row {
+:root .sh-row {
   transition:
     background-color 0.15s,
     box-shadow 0.2s;
 }
-.sh-row:hover {
+:root .sh-row:hover {
   box-shadow: inset 3px 0 0 var(--brand);
 }
-.sh-row--flat:hover {
+:root .sh-row--flat:hover {
   box-shadow: none;
 }
-.sh-row__icon {
+:root .sh-row__icon {
   transition:
     background 0.2s,
     color 0.2s;
 }
-.sh-row:hover .sh-row__icon {
+:root .sh-row:hover .sh-row__icon {
   background: var(--grad-logo);
   color: var(--on-brand);
 }
-.sh-row__chev {
+:root .sh-row__chev {
   transition:
     transform 0.2s var(--ease-out),
     color 0.2s;
 }
-.sh-row:hover .sh-row__chev {
+:root .sh-row:hover .sh-row__chev {
   transform: translateX(3px);
 }
-.sh-back {
+:root .sh-back {
   border-color: var(--line);
   transition:
     background-color 0.15s,
     border-color 0.15s,
     box-shadow 0.2s;
 }
-.sh-back:hover {
+:root .sh-back:hover {
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
   box-shadow: var(--shadow-pop);
 }
-.sh-empty,
-.cr-empty,
-.sdoc-note {
+:root .sh-empty,
+:root .cr-empty,
+:root .sdoc-note {
   border-radius: var(--radius-panel);
 }
 
 /* Old settings screens that still carry their own hard-coded greys and blues. */
-.settings-nav a {
+:root .settings-nav a {
   border-color: var(--line);
   border-radius: 10px;
   transition:
@@ -150,60 +150,60 @@
     border-color 0.15s,
     color 0.15s;
 }
-.settings-nav a:hover {
+:root .settings-nav a:hover {
   background: var(--surface-hover);
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
 }
-.settings-nav a[aria-current="page"] {
+:root .settings-nav a[aria-current="page"] {
   background: var(--grad-logo);
   background-size: 280% 280%;
   animation: look-drift var(--drift) ease-in-out infinite;
   border-color: transparent;
   color: var(--on-brand);
 }
-.settings-textarea,
-.sms-textarea,
-.msg-rate textarea {
+:root .settings-textarea,
+:root .sms-textarea,
+:root .msg-rate textarea {
   border-color: var(--line);
   border-radius: 10px;
   transition:
     border-color 0.15s,
     box-shadow 0.2s;
 }
-.settings-textarea:focus,
-.sms-textarea:focus,
-.msg-rate textarea:focus {
+:root .settings-textarea:focus,
+:root .sms-textarea:focus,
+:root .msg-rate textarea:focus {
   outline: 0;
   border-color: var(--brand);
   box-shadow: 0 0 0 4px var(--glow);
 }
-.settings-back {
+:root .settings-back {
   color: var(--brand-strong);
 }
-.settings-tag {
+:root .settings-tag {
   background: var(--brand-soft);
   color: var(--brand-strong);
   font-weight: 650;
 }
 
 /* ---------- Reports: filters, tabs, tiles, bars, tables ---------- */
-.insights-filters,
-.cr-filters {
+:root .insights-filters,
+:root .cr-filters {
   background: var(--surface);
 }
-.cr-tabs__item {
+:root .cr-tabs__item {
   border-radius: 8px;
   border-bottom-color: transparent;
   transition:
     background-color 0.15s,
     color 0.2s;
 }
-.cr-tabs__item:hover {
+:root .cr-tabs__item:hover {
   background: var(--surface-hover);
   color: var(--ink);
 }
-.cr-tabs__item[aria-current="page"],
-.cr-tabs__item[aria-current="page"]:hover {
+:root .cr-tabs__item[aria-current="page"],
+:root .cr-tabs__item[aria-current="page"]:hover {
   background: var(--grad-logo);
   background-size: 280% 280%;
   animation: look-drift var(--drift) ease-in-out infinite;
@@ -211,7 +211,7 @@
   border-bottom-color: transparent;
   box-shadow: 0 4px 10px -4px rgba(12, 21, 18, 0.3);
 }
-.cr-download {
+:root .cr-download {
   border-color: var(--line);
   border-radius: 10px;
   transition:
@@ -220,62 +220,62 @@
     border-color 0.15s,
     box-shadow 0.2s;
 }
-.cr-download:hover {
+:root .cr-download:hover {
   background: var(--surface-hover);
   border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
   box-shadow: var(--shadow-pop);
 }
-.cr-download:active {
+:root .cr-download:active {
   transform: scale(0.965);
 }
 
 /* The day / period pickers: a pill that fills with the logo blend when pressed. */
-.insights-seg,
-.adm-seg button {
+:root .insights-seg,
+:root .adm-seg button {
   border-color: var(--line);
 }
-.insights-seg {
+:root .insights-seg {
   border-radius: 11px;
   overflow: hidden;
 }
-.insights-seg__item {
+:root .insights-seg__item {
   transition:
     background-color 0.15s,
     color 0.2s;
 }
-.insights-seg__item + .insights-seg__item {
+:root .insights-seg__item + .insights-seg__item {
   border-left-color: var(--line);
 }
-.insights-seg__item:hover {
+:root .insights-seg__item:hover {
   background: var(--surface-hover);
 }
-.insights-seg__item[aria-pressed="true"],
-.insights-seg__item[aria-pressed="true"]:hover,
-.adm-seg button[aria-pressed="true"] {
+:root .insights-seg__item[aria-pressed="true"],
+:root .insights-seg__item[aria-pressed="true"]:hover,
+:root .adm-seg button[aria-pressed="true"] {
   background: var(--grad-logo);
   background-size: 280% 280%;
   animation: look-drift var(--drift) ease-in-out infinite;
   color: var(--on-brand);
   border-color: transparent;
 }
-.adm-seg button {
+:root .adm-seg button {
   transition:
     background-color 0.15s,
     border-color 0.15s,
     color 0.2s,
     transform 0.12s;
 }
-.adm-seg button:active {
+:root .adm-seg button:active {
   transform: scale(0.965);
 }
 
 /* Number tiles on report pages carry the same lift as the dashboard tiles. */
-.sms-facts > div,
-.cr-tiles > *,
-.insights-tiles > * {
+:root .sms-facts > div,
+:root .cr-tiles > *,
+:root .insights-tiles > * {
   border-radius: var(--radius-panel);
 }
-.sms-facts > div {
+:root .sms-facts > div {
   border-color: var(--line);
   background: var(--surface);
   transition:
@@ -283,86 +283,86 @@
     box-shadow 0.22s var(--ease-out),
     border-color 0.22s;
 }
-.sms-facts > div:hover {
+:root .sms-facts > div:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-pop);
   border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
 }
-.sms-facts dd {
+:root .sms-facts dd {
   animation: look-pop 0.5s var(--ease-out) both;
 }
 
 /* Bars grow in from the start, filled with the logo blend. */
-.insights-bar {
+:root .insights-bar {
   background: var(--surface-sunken);
 }
-.insights-bar__fill {
+:root .insights-bar__fill {
   background: var(--grad-logo);
   background-size: 200% 100%;
   transform-origin: left;
   animation: look-grow 0.7s var(--ease-out) both;
 }
-.insights-row,
-.insights-service,
-.insights-role,
-.sms-row,
-.bh-holiday,
-.bh-day {
+:root .insights-row,
+:root .insights-service,
+:root .insights-role,
+:root .sms-row,
+:root .bh-holiday,
+:root .bh-day {
   transition: background-color 0.15s;
 }
-.insights-row:hover,
-.insights-service:hover,
-.sms-row:hover {
+:root .insights-row:hover,
+:root .insights-service:hover,
+:root .sms-row:hover {
   background: var(--surface-hover);
 }
-.insights-link,
-.cr-link,
-.adm-link,
-.setup__open,
-.aic-link a {
+:root .insights-link,
+:root .cr-link,
+:root .adm-link,
+:root .setup__open,
+:root .aic-link a {
   color: var(--brand-strong);
 }
 
 /* Report tables, same as the product tables. */
-.cr-table th {
+:root .cr-table th {
   background: var(--surface-sunken);
 }
-.cr-table tbody tr {
+:root .cr-table tbody tr {
   transition: background-color 0.15s;
 }
-.cr-table tbody tr:hover {
+:root .cr-table tbody tr:hover {
   background: var(--surface-hover);
 }
 
 /* Notes, errors and warnings: softer corners, the same colours. */
-.insights-error,
-.insights-notice,
-.adm-note,
-.adm-errors,
-.bh-note,
-.bh-errors,
-.bh-closed-warning,
-.sms-alert,
-.sms-errors,
-.sms-ok,
-.sdoc-errors,
-.da-errors,
-.da-note,
-.aic-warn,
-.aic-note,
-.auth-error,
-.auth-note,
-.msg-alert,
-.msg-note,
-.pc-error,
-.pc-ok,
-.pc-note,
-.setup__error {
+:root .insights-error,
+:root .insights-notice,
+:root .adm-note,
+:root .adm-errors,
+:root .bh-note,
+:root .bh-errors,
+:root .bh-closed-warning,
+:root .sms-alert,
+:root .sms-errors,
+:root .sms-ok,
+:root .sdoc-errors,
+:root .da-errors,
+:root .da-note,
+:root .aic-warn,
+:root .aic-note,
+:root .auth-error,
+:root .auth-note,
+:root .msg-alert,
+:root .msg-note,
+:root .pc-error,
+:root .pc-ok,
+:root .pc-note,
+:root .setup__error {
   border-radius: 10px;
 }
 
 /* ---------- Setup wizard ---------- */
-.setup__step {
+:root .setup__step {
   border-radius: var(--radius-panel);
   border-color: var(--line);
   box-shadow: var(--shadow-raise);
@@ -372,16 +372,16 @@
     border-color 0.22s;
   animation: look-pop 0.4s var(--ease-out) both;
 }
-.setup__step:hover {
+:root .setup__step:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-pop);
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
 }
-.setup__step--done {
+:root .setup__step--done {
   border-color: color-mix(in srgb, var(--brand) 60%, var(--line));
   background: linear-gradient(180deg, var(--brand-tint), var(--surface) 60%);
 }
-.setup__num {
+:root .setup__num {
   background: var(--grad-logo);
   background-size: 280% 280%;
   animation: look-drift var(--drift) ease-in-out infinite;
@@ -389,10 +389,10 @@
 }
 
 /* ---------- Lists of rows (staff, roles, branches, documents, delay alerts, console) ---------- */
-.adm-row,
-.platform-row,
-.pc-row,
-.sdoc-row {
+:root .adm-row,
+:root .platform-row,
+:root .pc-row,
+:root .sdoc-row {
   border-radius: 12px;
   border-color: var(--line);
   transition:
@@ -401,60 +401,60 @@
     border-color 0.2s;
   animation: look-pop 0.35s var(--ease-out) both;
 }
-.adm-row:hover,
-.platform-row:hover,
-.pc-row:hover,
-.sdoc-row:hover {
+:root .adm-row:hover,
+:root .platform-row:hover,
+:root .pc-row:hover,
+:root .sdoc-row:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-pop);
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
 }
-.adm-log__row {
+:root .adm-log__row {
   transition: background-color 0.15s;
 }
-.adm-log__row:hover {
+:root .adm-log__row:hover {
   background: var(--surface-hover);
 }
-.adm-link-button {
+:root .adm-link-button {
   border-radius: 10px;
   transition:
     transform 0.12s,
     box-shadow 0.2s,
     filter 0.15s;
 }
-.adm-link-button:active {
+:root .adm-link-button:active {
   transform: scale(0.965);
 }
-.adm-link-button:not(.adm-link-button--secondary) {
+:root .adm-link-button:not(.adm-link-button--secondary) {
   background: var(--grad-logo);
   background-size: 280% 280%;
   animation: look-drift var(--drift) ease-in-out infinite;
   color: var(--on-brand);
 }
-.adm-link-button:not(.adm-link-button--secondary):hover {
+:root .adm-link-button:not(.adm-link-button--secondary):hover {
   filter: brightness(1.04);
   box-shadow: 0 8px 18px -8px rgba(52, 200, 150, 0.6);
 }
-.adm-link-button--secondary {
+:root .adm-link-button--secondary {
   border-color: var(--line);
 }
-.adm-link-button--secondary:hover {
+:root .adm-link-button--secondary:hover {
   background: var(--surface-hover);
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
 }
 
 /* ---------- Super admin console ---------- */
-.platform-top,
-.pc-nav {
+:root .platform-top,
+:root .pc-nav {
   background: color-mix(in srgb, var(--surface-page) 82%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }
-.platform-top {
+:root .platform-top {
   position: relative;
 }
-.platform-top::before {
+:root .platform-top::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
@@ -463,38 +463,38 @@
   background-size: 280% 100%;
   animation: look-drift var(--drift) ease-in-out infinite;
 }
-.pc-nav__link {
+:root .pc-nav__link {
   border-radius: 9px;
   transition:
     background-color 0.15s,
     color 0.2s;
 }
-.pc-nav__link:hover {
+:root .pc-nav__link:hover {
   background: var(--surface-hover);
   color: var(--ink);
 }
-.pc-nav__link[aria-current="page"],
-.pc-nav__link[aria-current="page"]:hover {
+:root .pc-nav__link[aria-current="page"],
+:root .pc-nav__link[aria-current="page"]:hover {
   background: var(--grad-logo);
   background-size: 280% 280%;
   animation: look-drift var(--drift) ease-in-out infinite;
   color: var(--on-brand);
 }
-.platform-brand__tag {
+:root .platform-brand__tag {
   color: var(--brand-strong);
 }
-.pc-head {
+:root .pc-head {
   letter-spacing: 0.02em;
 }
 
 /* ---------- Sign-in and the pages that look like it ---------- */
-.auth-card {
+:root .auth-card {
   border-radius: 18px;
   box-shadow: var(--shadow-modal);
   position: relative;
   animation: look-pop 0.45s var(--ease-out);
 }
-.auth-card::before {
+:root .auth-card::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
@@ -504,32 +504,32 @@
   background-size: 280% 100%;
   animation: look-drift var(--drift) ease-in-out infinite;
 }
-.auth-form input {
+:root .auth-form input {
   border-radius: 10px;
 }
-.auth-link,
-.auth-links a,
-.auth-help a {
+:root .auth-link,
+:root .auth-links a,
+:root .auth-help a {
   color: var(--brand-strong);
 }
-.auth-password__toggle {
+:root .auth-password__toggle {
   transition:
     background-color 0.15s,
     color 0.15s;
 }
-.auth-password__toggle:hover {
+:root .auth-password__toggle:hover {
   background: var(--surface-hover);
   color: var(--ink);
 }
 
 /* ---------- Customer tracking and rating pages ---------- */
-.msg-rate__card {
+:root .msg-rate__card {
   position: relative;
   border-radius: 18px;
   box-shadow: var(--shadow-modal);
   animation: look-pop 0.45s var(--ease-out);
 }
-.msg-rate__card::before {
+:root .msg-rate__card::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
@@ -539,7 +539,7 @@
   background-size: 280% 100%;
   animation: look-drift var(--drift) ease-in-out infinite;
 }
-.msg-star {
+:root .msg-star {
   border-color: var(--line);
   border-radius: 12px;
   transition:
@@ -549,31 +549,31 @@
     color 0.15s,
     box-shadow 0.2s;
 }
-.msg-star:hover {
+:root .msg-star:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-pop);
 }
-.msg-star:active {
+:root .msg-star:active {
   transform: scale(0.94);
 }
-.track-main > * {
+:root .track-main > * {
   animation: look-enter 0.45s var(--ease-out) both;
 }
-.track-branch {
+:root .track-branch {
   letter-spacing: -0.005em;
 }
 
 /* ---------- AI connector and consent ---------- */
-.aic-steps,
-.aic-link,
-.aic-consent,
-.aic-asks,
-.aic-decision {
+:root .aic-steps,
+:root .aic-link,
+:root .aic-consent,
+:root .aic-asks,
+:root .aic-decision {
   border-radius: var(--radius-panel);
 }
-.aic-link code {
+:root .aic-link code {
   border-radius: 8px;
 }
-.aic-status {
+:root .aic-status {
   border-radius: 99px;
 }
