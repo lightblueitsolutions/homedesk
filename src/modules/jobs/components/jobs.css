@@ -840,3 +840,533 @@
   flex: 0 1 auto;
   min-width: 0;
 }
+
+/* ======================================================================================
+   The approved look on the daily work screens (DL-2020 to DL-2022). Restyle only: the same
+   blocks, buttons and order; the prototype's colours, panels, hover lift and press motion.
+   Kept in this file, after the rules above, so it wins whatever order the style files load in
+   (this file loads after the shared look layer, so a rule there alone would lose here).
+   Reduced motion is handled once for every screen at the foot of src/core/ui/look.css.
+   ====================================================================================== */
+.jobs-number {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border-radius: 6px;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+.jobs-number:hover {
+  text-decoration: none;
+  background: var(--brand-soft);
+}
+.jobs-link-button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+  font-weight: 650;
+  transition:
+    transform 0.12s,
+    box-shadow 0.2s,
+    filter 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.jobs-link-button:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 8px 18px -8px rgba(52, 200, 150, 0.6);
+}
+.jobs-link-button:active,
+.jobs-quick__btn:active,
+.jobs-dial:active {
+  transform: scale(0.965);
+}
+.jobs-link-button--quiet {
+  background: var(--surface);
+  animation: none;
+  color: var(--ink);
+  border-color: var(--line);
+}
+.jobs-link-button--quiet:hover {
+  filter: none;
+  box-shadow: none;
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
+
+/* Notices: soft, rounded, arriving with a short drop. */
+.jobs-notice,
+.jobs-errors,
+.jobs-alert,
+.jobs-duplicate {
+  border-radius: 12px;
+  border: 1px solid transparent;
+  animation: look-drop 0.4s var(--ease-out);
+}
+.jobs-notice {
+  border-color: color-mix(in srgb, var(--brand) 35%, transparent);
+  font-weight: 600;
+}
+.jobs-errors {
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+}
+.jobs-alert,
+.jobs-duplicate {
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+}
+
+/* Quick Entry: light chips that lift on hover. */
+.jobs-quick__btn {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-raise);
+  font-weight: 650;
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s,
+    border-color 0.15s,
+    background-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.jobs-quick__btn:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.jobs-quick__btn svg {
+  color: var(--brand-strong);
+}
+
+/* Pending leads: a white panel in a logo-blend frame (the shared rule loses to the old one above). */
+.jobs-pending {
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-panel);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--grad-logo) border-box;
+  background-size:
+    auto,
+    280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  box-shadow:
+    0 0 0 4px var(--brand-tint),
+    var(--shadow-raise);
+}
+.jobs-pending__title {
+  font-size: 1.0625rem;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+}
+.jobs-pending__title svg {
+  color: var(--brand-strong);
+}
+.jobs-pending__count {
+  min-width: 1.75rem;
+  line-height: 1.6;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  background: var(--grad-logo);
+  color: var(--on-brand);
+}
+.jobs-pending__list {
+  gap: var(--space-2);
+}
+.jobs-lead {
+  border-radius: 12px;
+  border-color: var(--line);
+  padding: var(--space-3);
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s,
+    border-color 0.2s;
+  animation: look-pop 0.6s var(--ease-out) both;
+}
+.jobs-lead:hover,
+.jobs-lead:focus-within {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-pop);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
+.jobs-lead[data-urgent="true"] {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.jobs-lead[data-urgent="true"]:hover {
+  box-shadow:
+    inset 3px 0 0 var(--danger),
+    var(--shadow-pop);
+}
+.jobs-lead__rank {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.jobs-lead[data-urgent="true"] .jobs-lead__rank {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.jobs-lead__head {
+  font-size: 1rem;
+}
+.jobs-lead__name {
+  font-weight: 700;
+}
+.jobs-lead__needs {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}
+/* The number to dial: big, and green on hover like the prototype's phone link. */
+.jobs-dial {
+  border-color: transparent;
+  border-radius: 10px;
+  background: transparent;
+  margin-left: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  transition:
+    transform 0.12s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.jobs-dial:hover {
+  background: var(--brand-soft);
+  border-color: color-mix(in srgb, var(--brand) 50%, var(--line));
+  color: var(--brand-strong);
+}
+.jobs-dial svg {
+  color: var(--brand-strong);
+}
+.jobs-dial__number {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent);
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  font-size: 1.375rem;
+}
+
+/* Live timers: heavy tabular figures. */
+.jobs-timer__label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--ink-muted, var(--ink-secondary));
+}
+.jobs-timer__value {
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.jobs-timer--big .jobs-timer__value {
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+/* The board: soft grey-green columns, white cards that lift, timers in small tiles. */
+.jobs-stage {
+  border: 1px solid transparent;
+  border-radius: var(--radius-panel);
+  background: #e9efec;
+  padding: var(--space-2);
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+[data-theme="dark"] .jobs-stage {
+  background: var(--surface-sunken);
+}
+.jobs-stage[data-kind="first"] {
+  padding: var(--space-3);
+  border: 1.5px solid color-mix(in srgb, var(--brand) 55%, var(--line));
+  background: var(--brand-tint);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-tint) 70%, transparent);
+}
+.jobs-stage[data-kind="delivered"] {
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+}
+.jobs-stage__title {
+  align-items: center;
+  padding: var(--space-1) var(--space-1) 0;
+  font-size: 0.8125rem;
+  font-weight: 750;
+}
+.jobs-stage[data-kind="first"] .jobs-stage__title {
+  font-size: 1rem;
+}
+.jobs-stage__count {
+  flex: none;
+  min-width: 1.5rem;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 0.71875rem;
+  font-weight: 750;
+  text-align: center;
+}
+.jobs-stage[data-kind="first"] .jobs-stage__count {
+  background: var(--grad-logo);
+  color: var(--on-brand);
+}
+.jobs-stage__hint {
+  padding: 0 var(--space-1);
+  font-size: 0.75rem;
+}
+.jobs-stage > .jobs-muted {
+  padding: var(--space-2) var(--space-1);
+  font-size: 0.8125rem;
+}
+.jobs-stage__list {
+  gap: 7px;
+}
+.jobs-card {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 9px 10px;
+  font-size: 0.875rem;
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.2s;
+}
+.jobs-stage[data-kind="first"] .jobs-card {
+  padding: var(--space-3);
+  font-size: 0.9375rem;
+}
+.jobs-card:hover,
+.jobs-card:focus-within {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-pop);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+}
+/* Late: a thin red edge inside a light red outline, never a red card. */
+.jobs-card[data-delayed="true"],
+.jobs-card[data-urgent="true"] {
+  background: var(--surface);
+  border-left-width: 1px;
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.jobs-card[data-delayed="true"]:hover,
+.jobs-card[data-urgent="true"]:hover {
+  box-shadow:
+    inset 3px 0 0 var(--danger),
+    var(--shadow-pop);
+}
+.jobs-card__name {
+  font-weight: 700;
+}
+.jobs-card__needs {
+  margin: 2px 0 var(--space-2);
+  font-size: 0.8125rem;
+}
+/* The two live timers as two small tiles side by side. */
+.jobs-card__timers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.jobs-card__timers .jobs-timer {
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: var(--surface-page);
+}
+.jobs-card__timers .jobs-timer__value {
+  font-size: 0.78125rem;
+  color: var(--ink);
+}
+.jobs-card[data-delayed="true"] .jobs-card__timers .jobs-timer:last-child .jobs-timer__value {
+  color: var(--danger);
+}
+
+/* Panels on the job sheet, first entry and settings: the prototype's white panel. */
+.jobs-panel {
+  border-radius: var(--radius-panel);
+  border-color: var(--line);
+  box-shadow: var(--shadow-raise);
+  transition:
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+  animation: look-fade 0.35s var(--ease-out);
+}
+.jobs-panel:hover {
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.jobs-panel__title {
+  font-size: 0.90625rem;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+}
+/* First entry: the panel's green top edge becomes a thin logo-blend line. */
+.jobs-entry .jobs-panel {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+}
+.jobs-entry .jobs-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--grad-logo);
+  background-size: 280% 100%;
+  animation: look-drift 7s ease-in-out infinite;
+}
+.jobs-entry__actions {
+  border-radius: 14px 14px 0 0;
+  background: color-mix(in srgb, var(--surface-page) 82%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top-color: var(--line);
+}
+/* Key and value lists read like the prototype's detail blocks. */
+.jobs-dl {
+  gap: 6px var(--space-4);
+  font-size: 0.875rem;
+}
+.jobs-dl dt {
+  color: var(--ink-muted, var(--ink-secondary));
+}
+.jobs-dl dd {
+  font-weight: 600;
+}
+.jobs-strong-link {
+  border-radius: 6px;
+  transition: background-color 0.15s;
+}
+.jobs-strong-link:hover {
+  background: var(--brand-soft);
+}
+/* The sheet's two big timers as two soft tiles. */
+.jobs-timers-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2);
+}
+.jobs-timers-row .jobs-timer {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-page);
+}
+.jobs-timers-row .jobs-timer__value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+/* History: a timeline with a green dot per step. */
+.jobs-history {
+  position: relative;
+  padding-left: 18px;
+}
+.jobs-history::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 1.5px;
+  background: var(--line);
+}
+.jobs-history li {
+  position: relative;
+  font-size: 0.8125rem;
+}
+.jobs-history li::before {
+  content: "";
+  position: absolute;
+  left: -17px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--brand);
+}
+/* Files, bin rows and cancel reasons: rows that light up under the pointer. */
+.jobs-files li,
+.jobs-bin__row {
+  border-radius: 11px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.jobs-files li:hover,
+.jobs-bin__row:hover {
+  background: var(--surface-hover);
+}
+.jobs-bin__row {
+  border-color: var(--line);
+}
+.jobs-bin__row:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+}
+.order-uploads__needed {
+  color: var(--warn);
+}
+/* First entry borrows the customer form's choice buttons and text box; here they take the
+   prototype's segmented look (a white track, the chosen one in the logo blend). Scoped to this
+   screen so the customer screens keep their own restyle. */
+.jobs-entry .cust-seg {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.jobs-entry .cust-seg__btn {
+  min-height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-weight: 600;
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    transform 0.12s;
+}
+.jobs-entry .cust-seg__btn:hover {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+.jobs-entry .cust-seg__btn:active {
+  transform: scale(0.97);
+}
+.jobs-entry .cust-seg__btn[aria-pressed="true"] {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+  box-shadow: 0 4px 10px -4px rgba(12, 21, 18, 0.3);
+}
+.jobs-home .cust-textarea,
+.jobs-entry .cust-textarea,
+.jobs-sheet .cust-textarea {
+  border-color: var(--line);
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.2s;
+}
+.jobs-home .cust-textarea:focus-visible,
+.jobs-entry .cust-textarea:focus-visible,
+.jobs-sheet .cust-textarea:focus-visible {
+  outline: 0;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--glow);
+}

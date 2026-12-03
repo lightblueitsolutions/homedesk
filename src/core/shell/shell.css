@@ -296,3 +296,34 @@
   border: 1px solid var(--warn);
   overflow-wrap: anywhere;
 }
+
+/* The approved look on the field phone's frame (DL-2027): a frosted top bar under the moving
+   logo line, the page rising in, and a frosted strip under the pinned main action. */
+.field {
+  background: transparent;
+}
+.field-top {
+  position: sticky;
+  background: color-mix(in srgb, var(--surface-page) 82%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom-color: var(--line);
+}
+.field-top::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--grad-logo);
+  background-size: 280% 100%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+}
+.field-content {
+  animation: look-enter 0.42s var(--ease-out);
+}
+.field-bottom {
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top-color: var(--line);
+}
