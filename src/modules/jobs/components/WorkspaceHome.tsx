@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Dialog, Icon, Input, PageHeader, Select, Tabs } from "@/core/ui";
+import { Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
@@ -175,15 +175,8 @@ export function WorkspaceHome({
               ) : null}
             </div>
           }
-          tabs={
-            workspaces.length > 1 ? (
-              <Tabs
-                items={workspaces.map((w) => ({ id: w.id, label: w.name }))}
-                value={workspaceId}
-                onChange={(id) => go(id, branchId)}
-              />
-            ) : undefined
-          }
+          // Each workspace is its own row under Workspace home in the left menu, not a tab here
+          // (Ibrahim, 3 Dec 2026, DL-2001).
         />
 
         {wsBranches.length > 1 ? (

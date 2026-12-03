@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { RailCounts } from "./AppShell";
+import type { MenuWorkspace, RailCounts } from "./AppShell";
 
 /**
  * The small numbers on the left menu: pending leads waiting on the workspace home (red), my open
@@ -32,4 +32,55 @@ export async function loadRailCounts(db: SupabaseClient, staffId: string): Promi
   const c = n(complaints);
   if (c > 0) out["complaints-list"] = { count: c, alert: true };
   return out;
+}
+
+type Row = Record<string, unknown>;
+const rowsOf = (r: PromiseSettledResult<{ data: unknown; error: unknown }>): Row[] =>
+  r.status === "fulfilled" && !r.value.error && Array.isArray(r.value.data)
+    ? (r.value.data as Row[])
+    : [];
+
+/**
+ * The workspaces shown as their own rows under Workspace home (Ibrahim, 3 Dec 2026): the active
+ * ones switched on in at least one of the person's branches, in the company's order (the same
+ * rule as the workspace home), each with its waiting pending leads. Read as the signed-in person;
+ * on any failure the menu simply shows no workspace rows.
+ */
+export async function loadMenuWorkspaces(
+  db: SupabaseClient,
+  branchIds: readonly string[],
+): Promise<MenuWorkspace[]> {
+  const [w, bw, pending] = await Promise.allSettled([
+    db
+      .from("workspaces")
+      .select("id, display_name, sort_order")
+      .eq("is_active", true)
+      .order("sort_order"),
+    db.from("branch_workspaces").select("branch_id, workspace_id").eq("is_enabled", true),
+    db
+      .from("jobs")
+      .select("workspace_id")
+      .eq("is_pending_lead", true)
+      .is("completed_at", null)
+      .is("cancelled_at", null)
+      .limit(1000),
+  ]);
+  const mine = new Set(branchIds);
+  const open = new Set(
+    rowsOf(bw)
+      .filter((l) => mine.has(l.branch_id as string))
+      .map((l) => l.workspace_id as string),
+  );
+  const waiting = new Map<string, number>();
+  for (const j of rowsOf(pending)) {
+    const id = j.workspace_id as string;
+    waiting.set(id, (waiting.get(id) ?? 0) + 1);
+  }
+  return rowsOf(w)
+    .filter((r) => open.has(r.id as string))
+    .map((r) => ({
+      id: r.id as string,
+      name: r.display_name as string,
+      pending: waiting.get(r.id as string) ?? 0,
+    }));
 }
