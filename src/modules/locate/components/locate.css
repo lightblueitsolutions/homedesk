@@ -260,3 +260,144 @@
   color: var(--ink-secondary);
   font-size: 0.875rem;
 }
+
+/* ==========================================================================================
+   The HomeDesk look (UI-M2, DL-2050 to DL-2052). Colours and motion only; no button, field or
+   word changes. Tokens and keyframes come from src/core/ui/look.css; reduced motion is handled
+   there.
+   ========================================================================================== */
+
+.locate-panel {
+  border-color: var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raise);
+  animation: look-fade 0.35s var(--ease-out);
+  transition:
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+}
+.locate-panel:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.locate-panel__title {
+  letter-spacing: -0.005em;
+}
+.locate-got {
+  align-self: flex-start;
+  padding: 2px var(--space-3) 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  animation: look-pop 0.35s var(--ease-out) both;
+}
+.locate-error {
+  animation: look-drop 0.3s var(--ease-out);
+}
+.locate-url {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.locate-url:hover {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  background: var(--brand-tint);
+}
+.locate-open {
+  transition: color 0.15s;
+}
+.locate-open:hover {
+  color: var(--brand-press);
+}
+.locate-history summary {
+  transition: color 0.15s;
+}
+.locate-history summary:hover {
+  color: var(--brand-strong);
+}
+
+/* The map: a rounded frame that lifts a little, and a pin that drops in. */
+.locate-map {
+  border-color: var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raise);
+  transition:
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+}
+.locate-map:hover {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.locate-pin {
+  background: var(--grad-logo);
+  box-shadow:
+    0 6px 14px -4px rgba(17, 128, 92, 0.5),
+    0 0 0 4px var(--glow);
+  animation: locate-drop 0.5s var(--ease-out) both;
+}
+@keyframes locate-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-45deg);
+  }
+}
+
+/* The customer's own page: the green-tinted canvas shows through; one big button in the logo blend. */
+.locate-page {
+  background: transparent;
+  animation: look-enter 0.42s var(--ease-out);
+}
+.locate-page__branch {
+  letter-spacing: -0.005em;
+}
+.locate-page__share {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  transition:
+    transform 0.12s,
+    box-shadow 0.2s,
+    filter 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.locate-page__share:not(:disabled):hover {
+  filter: brightness(1.04);
+  box-shadow: 0 10px 22px -10px rgba(52, 200, 150, 0.7);
+}
+.locate-page__share:not(:disabled):active {
+  transform: scale(0.97);
+}
+.locate-page__share--secondary {
+  background: var(--surface);
+  border-color: var(--line);
+  animation: none;
+}
+.locate-page__share--secondary:not(:disabled):hover {
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow: none;
+}
+.locate-page__input {
+  border-color: var(--line-strong);
+  border-radius: 12px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.2s;
+}
+.locate-page__input:hover {
+  border-color: color-mix(in srgb, var(--line-strong) 50%, var(--line));
+}
+.locate-page__input:focus,
+.locate-page__input:focus-visible {
+  outline: 0;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+.locate-page__fallback {
+  border-top-color: var(--line);
+}

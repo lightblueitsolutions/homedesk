@@ -346,3 +346,229 @@
 .cmp-panel > * {
   min-width: 0;
 }
+
+/* ==========================================================================================
+   The HomeDesk look (UI-M2, DL-2047 to DL-2049). Colours and motion only; no button, field or
+   word changes. Tokens and keyframes come from src/core/ui/look.css; reduced motion is handled
+   there.
+   ========================================================================================== */
+
+.cmp-filters,
+.cmp-panel {
+  border-color: var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raise);
+  animation: look-fade 0.35s var(--ease-out);
+  transition:
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+}
+.cmp-filters:hover,
+.cmp-panel:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.cmp-empty {
+  border-color: var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--brand-tint);
+}
+.cmp-error {
+  border-radius: var(--radius-panel);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+  background: var(--danger-soft);
+  animation: look-drop 0.35s var(--ease-out);
+}
+.cmp-notice {
+  border-radius: var(--radius-panel);
+  animation: look-drop 0.35s var(--ease-out);
+}
+.cmp-h2 {
+  letter-spacing: -0.005em;
+}
+.cmp-link {
+  transition: color 0.15s;
+}
+.cmp-link:hover {
+  color: var(--brand-press);
+}
+
+/* Links that look like buttons. */
+.cmp-button-link {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--line);
+  border-radius: 10px;
+  transition:
+    transform 0.12s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.2s,
+    filter 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.cmp-button-link:hover {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
+.cmp-button-link:active {
+  transform: scale(0.965);
+}
+.cmp-button-link--primary,
+.cmp-button-link--primary:hover {
+  border-color: transparent;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+}
+.cmp-button-link--primary:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 8px 18px -8px rgba(52, 200, 150, 0.6);
+}
+
+/* Complaint cards: a calm row that lifts; high priority gets the thin red edge, escalated is tinted. */
+.cmp-card {
+  border-left-width: 1px;
+  border-left-color: var(--line);
+  border-radius: 12px;
+  box-shadow: inset 3px 0 0 transparent;
+  animation: look-pop 0.4s var(--ease-out) both;
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s var(--ease-out),
+    border-color 0.2s;
+}
+.cmp-cards > li:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.cmp-cards > li:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.cmp-cards > li:nth-child(4) {
+  animation-delay: 0.12s;
+}
+.cmp-cards > li:nth-child(n + 5) {
+  animation-delay: 0.16s;
+}
+.cmp-card:hover,
+.cmp-card:focus-within {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow:
+    inset 3px 0 0 var(--brand),
+    var(--shadow-pop);
+}
+.cmp-card[data-priority="high"] {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.cmp-card[data-priority="high"]:hover,
+.cmp-card[data-priority="high"]:focus-within {
+  box-shadow:
+    inset 3px 0 0 var(--danger),
+    var(--shadow-pop);
+}
+.cmp-card[data-escalated="true"] {
+  background: var(--warn-soft);
+}
+
+/* Forms. */
+.cmp-textarea {
+  border-color: var(--line-strong);
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.2s;
+}
+.cmp-textarea:hover {
+  border-color: color-mix(in srgb, var(--line-strong) 50%, var(--line));
+}
+.cmp-textarea:focus,
+.cmp-textarea:focus-visible {
+  outline: 0;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+.cmp-segment button {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-raise);
+  transition:
+    transform 0.15s var(--ease-out),
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.2s,
+    color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.cmp-segment button:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.cmp-segment button:active {
+  transform: scale(0.97);
+}
+.cmp-segment button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+  box-shadow: 0 6px 14px -6px rgba(52, 200, 150, 0.55);
+}
+.cmp-picks button {
+  border-color: var(--line);
+  border-radius: 10px;
+  transition:
+    transform 0.15s var(--ease-out),
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.cmp-picks button:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.cmp-picks button:active {
+  transform: scale(0.985);
+}
+
+/* One complaint: the timeline gets a dot per entry and a green edge when the pointer rests on it. */
+.cmp-timeline li {
+  position: relative;
+  border-left-color: var(--line-strong);
+  transition: border-color 0.2s;
+}
+.cmp-timeline li::before {
+  content: "";
+  position: absolute;
+  top: 0.45rem;
+  left: -7px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--brand);
+  box-sizing: border-box;
+  transition: transform 0.2s var(--ease-out);
+}
+.cmp-timeline li[data-kind="escalated"]::before {
+  background: var(--warn);
+}
+.cmp-timeline li:hover {
+  border-left-color: var(--brand);
+}
+.cmp-timeline li:hover::before {
+  transform: scale(1.25);
+}
+.cmp-facts dt {
+  font-size: 0.875rem;
+}
+.cmp-row {
+  animation: look-fade 0.3s var(--ease-out);
+}
