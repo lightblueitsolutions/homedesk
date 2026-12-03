@@ -2694,6 +2694,139 @@ Decision: The Owner only, like the other company switches (Pay Later, location h
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
 
+## DL-1400 · 23 Nov 2026
+
+Question: Where is promoter pay recorded (Phase 3 section 7)?
+Decision: In a new ledger, promoter pay lines, one line per referral, for staff and outside promoters alike. It works like incentive lines (Waiting for approval, Approved or Rejected, Settled). A staff promoter sees their own lines under My earnings. HomeDesk records what is owed; the company pays outside HomeDesk.
+Decided by: Builder
+Tier: C (TC-P3M6-03) · Affects: earnings, referrals · Supersedes: none
+
+## DL-1401 · 23 Nov 2026
+
+Question: When is a referral rewarded?
+Decision: Once, when the new customer's FIRST job (any department, not only the job the referral was recorded on) is Completed. The referral keeps the job it was recorded on and gains the job it was paid on.
+Decided by: Builder
+Tier: C (TC-P3M6-02) · Affects: referrals, loyalty · Supersedes: none
+
+## DL-1402 · 23 Nov 2026
+
+Question: Who counts as a new customer, and when can the referral be added?
+Decision: A customer (with their family of linked records) with no completed job and no referral yet. The referral is added at first entry, or on the job sheet until that job is Completed.
+Decided by: Builder
+Tier: C (TC-P3M6-01) · Affects: referrals, first entry · Supersedes: none
+
+## DL-1403 · 23 Nov 2026
+
+Question: What happens to referral points when loyalty is off?
+Decision: Points are written only while loyalty is on; promoter pay still works. Referral points expire like earned points and are added under the same per-customer lock the points step uses.
+Decided by: Builder
+Tier: C (TC-P3M6-02) · Affects: loyalty · Supersedes: none
+
+## DL-1404 · 23 Nov 2026
+
+Question: How is double pay avoided when the staff promoter also made the first entry (assumption 03-6)?
+Decision: Only promoter pay is made. The incentive calculation is wrapped (not copied): for that job and that person, "who earns: first entry" rules do not apply. The first-entry line is taken back with "Promoter pay made instead". If the promoter pay is rejected, the first-entry incentive comes back automatically. No promoter pay amount set: nothing changes.
+Decided by: Builder
+Tier: C (TC-P3M6-05) · Affects: incentives · Supersedes: none
+
+## DL-1405 · 23 Nov 2026
+
+Question: Who approves, rejects and settles promoter pay?
+Decision: The same rules as incentive lines: approve or reject with "Approve incentives" for the branch (or the staff promoter's chosen approver), settle with "Mark incentives settled", the Owner always. Only the Owner decides or settles their own line. Outside promoters' lines always wait for approval; a staff promoter's line follows their own "incentive needs approval".
+Decided by: Builder
+Tier: C (TC-P3M6-04) · Affects: earnings · Supersedes: none
+
+## DL-1406 · 23 Nov 2026
+
+Question: Which promoter pay amount is used?
+Decision: The company's amount at the moment the reward is made. A later change of the setting never changes an existing line. One line per referral (unique).
+Decided by: Builder
+Tier: C (TC-P3M6-03) · Affects: earnings · Supersedes: none
+
+## DL-1407 · 23 Nov 2026
+
+Question: Can the new customer be rewarded with a voucher?
+Decision: Not yet. "Voucher" is shown but greyed, and the database refuses it, until the vouchers step (Phase 3 step 4) lands. "None" and "Points" work now.
+Decided by: Builder
+Tier: B (settings) · Affects: referrals, vouchers · Supersedes: none
+
+## DL-1408 · 23 Nov 2026
+
+Question: Can a referral be undone?
+Decision: A waiting referral can be cancelled, with a reason, by people who manage loyalty settings (the Owner by default). A rewarded or cancelled referral never changes; points are corrected with the points correction.
+Decided by: Builder
+Tier: C (TC-P3M6-01) · Affects: referrals · Supersedes: none
+
+## DL-1409 · 23 Nov 2026
+
+Question: How does the desk find the referrer without exposing the customer list?
+Decision: By exact mobile number only; the answer is a name and whether it is a customer or a promoter, for people who make first entries or read loyalty. No browsing. Promoters are never deleted, only switched off.
+Decided by: Builder
+Tier: C (TC-P3M6-01, TC-P3M6-06) · Affects: referrals, privacy · Supersedes: none
+
+## DL-1410 · 23 Nov 2026
+
+Question: Can a customer refer themself?
+Decision: No: neither as a customer (including linked records of the same family) nor through a promoter with the customer's own mobile number.
+Decided by: Builder
+Tier: C (TC-P3M6-01) · Affects: referrals · Supersedes: none
+
+## DL-1411 · 23 Nov 2026
+
+Question: What if referrals are switched off, or the promoter is switched off, before the new customer's job is Completed?
+Decision: A referral recorded while referrals were on is still rewarded, and an inactive promoter is still paid for a referral already waiting. Switching off only stops new referrals.
+Decided by: Builder
+Tier: C (TC-P3M6-02) · Affects: referrals · Supersedes: none
+
+## DL-1412 · 23 Nov 2026
+
+Question: Which card ids does this work use?
+Decision: TC-P3M6-01 to TC-P3M6-06 (Phase 3, milestone 6).
+Decided by: Builder
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1413 · 24 Nov 2026
+
+Question: Does a job without a sale pay the referral reward? (Review B1: "No invoice" minted points and promoter pay.)
+Decision: No. The reward is paid only on a Completed job with a sale: an invoice amount above zero and a known mobile number (not "number pending"). A job marked "No invoice", or cut to zero before Completed, leaves the referral waiting for the customer's next job.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-02) · Affects: referrals, loyalty, promoter pay · Supersedes: the "any Completed job" part of DL-1401
+
+## DL-1414 · 24 Nov 2026
+
+Question: What happens when the sale of the job a referral was paid on is cut to zero afterwards?
+Decision: The reward is taken back automatically. Each referral points batch is reversed in full, less what already expired; points the customer already spent become a debt (the balance goes below zero and later points pay it off, as the points step does in DL-1032). The take-back uses the points step's own lock and reversal (app.points_lock and app.points_reverse_batch), so a second cut finds nothing left to take. A promoter pay line not yet settled is rejected with "The sale was cut to zero." Promoter pay already settled stays as it is; the Owner settles that outside HomeDesk. The referral stays "rewarded" and is not paid again. A partial cut changes nothing, because the reward is a flat amount: a sale cut to 1 keeps the full reward. Taking back a referral reward is not a protection against a sale cut to a token amount; the Owner reviews such cuts in the activity log.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-02, TC-P3M6-03) · Affects: referrals, loyalty, promoter pay · Supersedes: none
+
+## DL-1415 · 24 Nov 2026
+
+Question: Who counts as an existing customer, and can two new customers refer each other? (Review B3, S2, S3.)
+Decision: An existing customer has a Completed job with a sale (any record of the family). Only an existing customer can refer someone, so two new customers can never refer each other. A new customer has no such job. If a customer had a sale before their referral could be paid (a job completed while the referral was being recorded, or a record merged into an older customer), the referral is cancelled by the system with "Not a new customer" and pays nothing.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-01, TC-P3M6-02) · Affects: referrals · Supersedes: the "new customer" wording of DL-1402
+
+## DL-1416 · 24 Nov 2026
+
+Question: Who sees a customer's name in the "Referred by" search and on the job card? (Review B2, S4.)
+Decision: Only people who may see that customer under the customers read rule ("View customers" full, or their own customers). Field staff with "own customers" find only their own customers by mobile, and see "A customer (name hidden)" on the job card for anyone else. Promoters are found and named for everyone who may record a referral.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-01) · Affects: referrals, privacy · Supersedes: the search part of DL-1409
+
+## DL-1417 · 24 Nov 2026
+
+Question: Smaller points from the review of the referrals step (S1, S5, S6, N1 to N3).
+Decision: (S1) The no-double-pay guard never takes back a first-entry line that is already settled, as PR 61 does for redo visits. (S5) A job paid as promoter pay still counts towards the first-entry person's monthly tier count; the effect is small and the count is redefined by PR 61, so it is not changed here. (S6) Promoter pay stays on its own screen and under My earnings; the monthly earnings reports in Phase 3 step 8 will add it. (N1) After PR 65 lands, the referral points batch should call `app.points_lock` instead of repeating its key. (N2) Changing an outside promoter's mobile later does not re-check old referrals; the change is in the activity log. (N3) Referral points for the new customer are given even in a workspace that does not earn points; they reward the referral, not the sale.
+Decided by: Builder (after the independent review)
+Tier: B · Affects: referrals, incentives, reports · Supersedes: none
+
+## DL-1418 · 1 Dec 2026
+
+Question: How do referrals and promoter pay behave under Phase 4 (module switch and company states)?
+Decision: Promoter pay lines belong to the Loyalty module, like referrals and promoters (added to app.p4_table_module in a follow-up migration, with the write guard and the Support read twin). With Loyalty off, or the company not Active, nobody records a referral or approves, rejects or settles promoter pay; the records stay readable. With Loyalty off, Completed pays no referral reward (the referral waits and is paid on a later Completed job once Loyalty is back) and a sale cut to zero does not take a reward back, so neither ever blocks completing a job or a money correction. Referral races renumbered 22 and 23 (Phase 4 uses 20 and 21).
+Decided by: Builder (review M4, M5)
+Tier: C (TC-P3M6-03) · Affects: referrals, earnings, write guard · Supersedes: none
+
 ## DL-1500 · 23 Nov 2026
 
 Question: How are the two platform roles (Super admin, Support) stored?
@@ -3813,6 +3946,69 @@ Question: Review B3: a manager could put a stage at the same position number as 
 Decision: One rule everywhere: a stage is after the payment stage only when its position is strictly later. A stage sharing the payment stage's position counts as before it, so only the Owner can put one there. Tests added for that and for a manager re-ordering while a hidden stage sits before payment.
 Decided by: Builder (review fix)
 Tier: C (TC-P3M40-02) · Affects: workspace stages · Supersedes: none
+
+## DL-1840 · 1 Dec 2026
+
+Question: A company whose Loyalty module is off (plan or override) but whose own loyalty settings are still on could not complete any job: the points earned at Completed were refused by the module write guard (module_off), so completion failed. What happens to earning while Loyalty is off?
+Decision: Nothing is earned while the module is off. `app.points_earn_for_job` returns at once unless `app.module_on(tenant, 'loyalty')`; the earlier function is kept unchanged as `app.points_earn_for_job_core`. A job completed while Loyalty is off never earns later when it comes back on (earning happens only at the first Completed, as before). The company's own loyalty settings are not changed.
+Decided by: Builder (bug found by the referrals thread on main after PR 75)
+Tier: C (TC-P3M33-01) · Affects: points, job completion · Supersedes: none
+
+## DL-1841 · 1 Dec 2026
+
+Question: Is a late delivery compensated while Loyalty is off?
+Decision: No compensation of any kind (points or voucher) is suggested or given while the module is off: it is a Loyalty benefit (review S2-3 of PR 75 put compensations under Loyalty). Without this, a late job could not be completed either. Compensations already given or waiting stay as they are (read-only until Loyalty is back on).
+Decided by: Builder
+Tier: C (TC-P3M33-02) · Affects: late-delivery compensation, job completion · Supersedes: none
+
+## DL-1842 · 1 Dec 2026
+
+Question: While Loyalty is off, may everyday steps still settle loyalty records made before it went off (points paid on a bill when the job is cancelled or the bill is cut or its fee lowered; earned points when the invoice is cut after Completed or the Pay Later balance is written off)?
+Decision: Yes, so money and points stay right and these everyday steps keep working. Those database steps open a short "follow-up permission" (transaction-local setting `app.loyalty_followup`, opened and closed by `app.loyalty_followup_begin/end`, which nobody outside the database can call). The write guard lets a loyalty row through while the module is off only when that permission is open, and never remembers that pass for the rest of the statement. The wrapped steps are `app.points_give_back_over` and `app.points_reverse_batch` (earlier versions kept as `*_core`). The Loyalty screens and doors stay refused (DL-1846). For Ibrahim to confirm: the alternatives were to refuse the cancel or cut (work stops) or to skip the settlement (the customer loses points or keeps points for money refunded).
+Decided by: Builder
+Tier: C (TC-P3M33-03) · Affects: points, cancel, invoice corrections, Pay Later write-off, write guard · Supersedes: none
+
+## DL-1843 · 1 Dec 2026
+
+Question: May a job carrying a voucher be cancelled while Loyalty is off?
+Decision: Yes, and the voucher is released as it always is on cancel (`app.tg_jobs_voucher_cancel` opens the follow-up permission of DL-1842 around the release). Releasing a voucher from the Vouchers screen stays refused while Loyalty is off.
+Decided by: Builder
+Tier: C (TC-P3M33-03) · Affects: vouchers, cancel · Supersedes: none
+
+## DL-1844 · 1 Dec 2026
+
+Question: PR 75 put `wallets` and `wallet_entries` under Loyalty, but on main they hold only the Pay Later balance, so with Loyalty off no Pay Later limit, charge, repayment or write-off could be saved. Which module do they belong to?
+Decision: Money (Pay Later is Phase 2, part of Money, which no plan switches off): `app.p4_table_module` no longer lists them, and the guards are re-attached so they get the plain company-state guard. A prepaid sale made by a person (the prepaid part of Phase 3 step 5, PR 84; the nightly expiry is never guarded) still follows the Loyalty switch through its own trigger `a1_p4_wallet_loyalty_guard` (insert where bucket is not pay_later and the entry is not prepaid_spend or prepaid_return), which re-attaching the plain guards never removes; spending and giving back prepaid money already paid are Money movements (PR 84, DL-1741). Later migrations that redefine `app.p4_table_module` must keep wallets and wallet_entries out of the Loyalty list.
+Decided by: Builder
+Tier: C (TC-P3M33-04) · Affects: Pay Later, prepaid wallet, write guard · Supersedes: DL-1519 (only the two wallet tables)
+
+## DL-1845 · 1 Dec 2026
+
+Question: Is free delivery in force while Loyalty is off?
+Decision: No. `app.offers_free_delivery_active` is true only while the module is on, so a company with Loyalty off can charge delivery to every customer (its entitlements cannot be removed while the module is off, so otherwise the fee stayed locked off with no way out). The entitlements are kept and apply again as they were when Loyalty is switched back on. A free-delivery voucher already put on an open bill keeps that bill's fee off as before. For Ibrahim to confirm.
+Decided by: Builder
+Tier: C (TC-P3M33-05) · Affects: free delivery, delivery fees · Supersedes: none
+
+## DL-1846 · 1 Dec 2026
+
+Question: Does anything else change for a company with Loyalty off?
+Decision: No. Its loyalty records stay read-only (spending points, settings, vouchers, free delivery and compensations are refused with "module off"), nothing is deleted, the nightly expiry and auto VIP still skip it, and switching Loyalty back on restores earning, compensation and free delivery. Open pull requests that write loyalty rows from everyday steps must follow the same rule: referrals (PR 77) already skip the reward while Loyalty is off; memberships and prepaid (PR 84) keep prepaid sales under Loyalty and treat spending and giving back prepaid money as Money (DL-1741).
+Decided by: Builder
+Tier: C (TC-P3M33-03) · Affects: loyalty module · Supersedes: none
+
+## DL-1847 · 1 Dec 2026
+
+Question: While Loyalty is off, can an urgent surcharge added earlier be taken off a job (independent review S1 of PR 91: it was refused, so the bill stayed 450 instead of 400)?
+Decision: Yes. Taking a surcharge off is a money correction in the customer's favour (DL-1424): `app.offers_set_urgent` opens the follow-up permission (DL-1842) only when the request is "not urgent"; its money-rights and reason checks are unchanged (earlier function kept as `offers_set_urgent_core`). Marking a job urgent stays refused while Loyalty is off. Also (review B1 of PR 91): `app.p4_table_module` in this migration is the one complete list, including `promoter_pay_lines` (PR 77) and `wallet_share_links` (PR 84) ahead of their tables; PRs 77 and 84 no longer restate it.
+Decided by: Builder (independent review of PR 91)
+Tier: C (TC-P3M33-03) · Affects: urgent surcharge, write guard module list · Supersedes: none
+
+## DL-1848 · 1 Dec 2026
+
+Question: Independent review B1 of PR 91: adding a workspace makes its empty late-compensation settings row (Loyalty) and linking it to a branch makes its empty appointment settings row (Appointments add-on). With either off, the guard refused that row, so the workspace could not be added, and a Core-plan company could not finish the setup wizard. What is allowed?
+Decision: The empty default settings rows made by `app.tg_p3_workspace_defaults` and `app.tg_p3_branch_workspace_defaults` are always made, whatever the module switch, so the module is ready when it is switched on. Those two steps open a transaction-local "default rows" permission (`app.p4_default_rows`) that the guard honours for inserts only, for any module, and never remembers for the statement; the settings themselves stay read-only while the module is off. Also: the nightly "free delivery ending" alert skips companies with Loyalty off (free delivery is paused then, DL-1845) and keeps the alert for when it is back on.
+Decided by: Builder (independent review of PR 91)
+Tier: C (TC-P3M33-04) · Affects: workspaces, setup wizard, write guard, free delivery alerts · Supersedes: none
 
 ## DL-1930 · 1 Dec 2026
 
