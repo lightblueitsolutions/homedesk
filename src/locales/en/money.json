@@ -238,6 +238,7 @@
     "collector_invalid": "Choose someone on the job, yourself at the desk, or the job's external driver.",
     "correct_original": "Correct the original payment line, not a correction.",
     "correction_too_large": "The correction is more than the amount it corrects.",
+    "prepaid_package_ended": "The package this was paid from has ended. Refund the money instead.",
     "date_invalid": "Choose a valid day.",
     "day_closed": "That day is already closed.",
     "day_not_started": "That day has not started yet.",
@@ -255,6 +256,11 @@
     "more_than_in_hand": "That is more than the cash this person holds.",
     "more_than_owed": "That is more than the customer owes on Pay Later.",
     "more_than_paid": "That is more than the customer paid above the bill.",
+    "prepaid_final_only": "A prepaid balance pays a final payment only.",
+    "prepaid_no_customer": "This job has no customer, so no prepaid balance can be used.",
+    "prepaid_not_enough": "That is more than the customer's prepaid balance.",
+    "prepaid_refund_first": "Part of this bill was paid from a prepaid balance. That goes back to the balance first; it is never refunded as money.",
+    "membership_sale_fixed": "A membership sale line cannot be corrected.",
     "points_refund_first": "Part of this bill was paid with points. The points go back to the customer first; points are never refunded as money.",
     "no_mobile": "This customer has no mobile number.",
     "not_allowed": "You are not allowed to do this.",
@@ -296,7 +302,9 @@
     "due_changed": "The amount to collect has changed since this window opened. Close it and open it again.",
     "invoice_exists": "Someone has already entered the invoice. Close this window and open it again.",
     "free_delivery_active": "This customer has free delivery, so no delivery fee can be charged.",
-    "failed": "That did not work. Try again."
+    "failed": "That did not work. Try again.",
+    "payment_due": "Collect the payment, or put it on Pay Later, before moving this order past its payment stage.",
+    "field_payment_off": "In this workspace payment is taken at the desk, not by field staff."
   },
   "payLater": {
     "title": "Pay Later",
@@ -403,6 +411,8 @@
     "badgeOnDelivery": "Pay on delivery",
     "changed": "Saved.",
     "notSaved": "The orders were saved, but your payment choice was not. Choose it again here, on each order from this entry.",
-    "mixed": "Each order follows its workspace's setting. Choose here to set all of them."
+    "mixed": "Each order follows its workspace's setting. Choose here to set all of them.",
+    "collectAt": "This workspace collects payment at {stage}. The order cannot move past it until it is paid or on Pay Later.",
+    "deskOnly": "This workspace takes payment at the desk only, not by field staff."
   }
 }

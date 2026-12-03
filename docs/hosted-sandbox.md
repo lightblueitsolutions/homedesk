@@ -56,7 +56,7 @@ Phase 4 steps 3 to 9 (migrations `20261202800000` and `20261202800100`) put a wr
 2. If the new table belongs to a switchable module (Leads, recurring orders, Loyalty, Insights, Appointments), add it to `app.p4_table_module` in that follow-up (redefine the function with the full list).
 3. If it adds a scheduled run for a switchable module, the run must skip companies where `app.module_on(tenant_id, '<module>')` is false or `app.tenant_status(tenant_id) <> 'active'`.
 4. If it adds a public link page (no sign-in), the page must answer `not_found` when `app.tenant_paused(<link's tenant>)` is true (DL-1521).
-5. If it redefines `public.tracking_page`, `public.rating_page`, `public.submit_rating` or `app.locate_find`, keep the paused-company check: the first three are thin wrappers around `app.p4_*_inner`; redefining the original names would remove the check.
+5. If it redefines `public.tracking_page`, `public.rating_page`, `public.submit_rating`, `public.wallet_shared` or `app.locate_find`, keep the paused-company check: the first four are thin wrappers around `app.p4_*_inner`; redefining the original names would remove the check.
 6. Since P3-M33 (DL-1842, DL-1844): `wallets` and `wallet_entries` are **not** in the Loyalty list (Pay Later is Money); keep them out when redefining `app.p4_table_module` with the full list. Prepaid sales made by a person are guarded by their own trigger `a1_p4_wallet_loyalty_guard`; spending and giving back prepaid money are Money (DL-1741). A step that writes a loyalty row from inside an everyday step (a cancel, an invoice cut, a write-off) must skip it while `app.module_on(tenant_id, 'loyalty')` is false if it adds something new, or wrap it in `app.loyalty_followup_begin()` / `app.loyalty_followup_end(...)` if it settles a record made earlier. `promoter_pay_lines` and `wallet_share_links` get their guard only when the migration that creates them runs `select app.p4_attach_write_guards();`. Do not redefine `app.points_earn_for_job`, `app.points_give_back_over` or `app.points_reverse_batch`: they are thin wrappers around `*_core`.
 
 Check on the hosted database after each such merge. No rows means every company table has the guard:
@@ -70,12 +70,12 @@ where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition
   and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'a0_p4_write_guard');
 ```
 
-And this must return three rows, each `true` (the public pages still go through the paused-company wrappers):
+And this must return four rows, each `true` (the public pages still go through the paused-company wrappers):
 
 ```sql
 select p.proname, pg_get_functiondef(p.oid) like '%app.p4\_%\_inner(%' as wrapped
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-where n.nspname = 'public' and p.proname in ('tracking_page', 'rating_page', 'submit_rating');
+where n.nspname = 'public' and p.proname in ('tracking_page', 'rating_page', 'submit_rating', 'wallet_shared');
 ```
 
 Also check that `app.locate_find` still contains `app.tenant_paused`:

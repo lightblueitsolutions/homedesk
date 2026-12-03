@@ -70,6 +70,9 @@ import { PointsJobCard } from "@/modules/loyalty/ui/PointsJobCard";
 import { loadVouchersForJob } from "@/modules/vouchers/server/data";
 import { applyVoucher, removeVoucher } from "@/modules/vouchers/server/actions";
 import { VoucherJobCard } from "@/modules/vouchers/ui/VoucherJobCard";
+import { loadMembershipsForJob } from "@/modules/memberships/server/data";
+import { membershipVisit } from "@/modules/memberships/server/actions";
+import { VisitJobCard } from "@/modules/memberships/ui/VisitJobCard";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import { loadSmsOptions } from "@/modules/sms-options/server/data";
 import {
@@ -132,6 +135,7 @@ export default async function JobSheetPage({
     place,
     smsOptions,
     vouchers,
+    visits,
     loyaltyOn,
   ] = await Promise.all([
     loadSheet(db, id),
@@ -154,6 +158,7 @@ export default async function JobSheetPage({
     // What can go by SMS now (Phase 3 section 14): switches, credits, gateway, registered texts.
     loadSmsOptions(db),
     loadVouchersForJob(db, id),
+    loadMembershipsForJob(db, id),
     moduleOn("loyalty"),
   ]);
   if (!sheet) notFound();
@@ -257,6 +262,15 @@ export default async function JobSheetPage({
                 data={vouchers}
                 currency={money.currency}
                 actions={{ apply: applyVoucher, remove: removeVoucher }}
+              />
+            ) : null}
+            {loyaltyOn && visits ? (
+              <VisitJobCard
+                // A fresh key after each save resets the card to what the database now holds.
+                key={JSON.stringify(visits)}
+                jobId={id}
+                data={visits}
+                visit={membershipVisit}
               />
             ) : null}
             {loyaltyOn && bill && points ? (

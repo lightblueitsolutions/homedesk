@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { t } from "@/core/i18n";
 import {
@@ -135,7 +136,13 @@ export function WorkspacesScreen() {
       header: t("settings.common.name"),
       render: (w) => (
         <div className="settings-inline">
-          <span>{w.display_name}</span>
+          <Link
+            href={`/settings/workspaces/${w.id}`}
+            className="settings-open"
+            title={t("settings.workspaces.open", { name: w.display_name })}
+          >
+            {w.display_name}
+          </Link>
           <Button
             variant="ghost"
             size="sm"
@@ -255,6 +262,7 @@ export function WorkspacesScreen() {
           </>
         }
       />
+      <p className="settings-note">{t("settings.workspaces.openHint")}</p>
       <p className="settings-note">{t("settings.workspaces.pendingHint")}</p>
       <p className="settings-note">{t("settings.workspaces.reminderHint")}</p>
       <p className="settings-note">{t("settings.workspaces.advanceHint")}</p>

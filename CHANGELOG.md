@@ -12,6 +12,28 @@ Added
 - From the independent review: a mobile is changed without the code only when the SMS gateway is not set up (a failed check never skips it), and every change without a code is logged with why (DL-1560, DL-1561).
 - Waiting for Tier C approval: TC-P3M14-01 to TC-P3M14-04.
 
+## P3-M5 Retention clean-up (Phase 3 step 16)
+
+Added
+
+- Every night HomeDesk removes job photos and proof photos older than the company's limit (default 12 months), on completed or cancelled orders only, and staff location history older than its limit (default 30 days, never more than 30) (DL-1700 to DL-1703).
+- Settings, Company, Clean-up of old photos: the Owner sets both limits, can check what would be removed, and is asked once before a shorter limit removes anything (DL-1704, DL-1709).
+- One activity-log summary per company per night, counts only; a failure in one company is recorded and the others still run (DL-1705, DL-1706).
+- Invoices, money records, points, the activity log, staff documents, customer photos, verification photos and order uploads are never removed (DL-1701, DL-1711).
+- Waiting for Tier C approval: TC-P3M5-01 to TC-P3M5-05.
+
+## P3-M2 Membership packages and prepaid balance (Phase 3 step 5)
+
+Added
+
+- Settings, Membership packages: visits, a prepaid balance or both, for a price and a number of days (DL-987, DL-996).
+- Customer 360, Memberships and prepaid balance: sell a package, paid at once in one or more modes (DL-988, DL-999); visits and balance left; the Owner extends with a reason (DL-993); share a 7-day read-only wallet page (DL-995, DL-997).
+- A new built-in payment mode, Prepaid Balance, for the final payment, spent from the package ending first; it goes back on a correction, a cancel or an invoice cut and is never refunded as cash (DL-989, DL-991).
+- Job sheet, Membership visit: one visit on a Completed covered job, given back with a reason (DL-992). Nightly expiry of unused visits and balances (DL-994).
+- With Loyalty switched off, memberships and wallet links are read-only, the nightly expiry skips the company, the shared wallet page shows nothing and the Membership packages setting is hidden; a paused company's wallet page shows nothing (DL-1740).
+- With Loyalty switched off, prepaid money the customer already paid can still be spent on a bill and is still given back on a cancel or bill cut (DL-1741).
+- Waiting for Tier C approval: TC-P3M2-12 to TC-P3M2-16.
+
 ## Workspace board and light left menu (1 Dec 2026)
 
 Added

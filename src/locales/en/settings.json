@@ -55,7 +55,7 @@
   },
   "workspaceTypes": {
     "product_delivery": "Product delivery",
-    "service": "Service"
+    "service": "Service delivery"
   },
   "workspaces": {
     "title": "Workspaces",
@@ -84,7 +84,9 @@
     "applyAllTitle": "How customers pay, for every workspace",
     "applyAllHint": "This sets the default for all workspaces at once. Orders already taken keep their own choice.",
     "applyAllSave": "Apply to all workspaces",
-    "applyAllFailed": "Nothing was changed."
+    "applyAllFailed": "Nothing was changed.",
+    "open": "Open {name}",
+    "openHint": "Open a workspace to set its pipeline, payment and rules."
   },
   "stageTags": {
     "new": "First stage (New)",
@@ -113,7 +115,8 @@
     "shown": "Shown",
     "empty": "No stages yet.",
     "invalid": "Enter a stage name of at least 2 letters.",
-    "duplicate": "A stage with this name already exists in the workspace."
+    "duplicate": "A stage with this name already exists in the workspace.",
+    "paymentHere": "Payment collected here"
   },
   "customFields": {
     "title": "Custom fields",
@@ -301,5 +304,49 @@
       "delayAlertsDesc": "Who is alerted when a home service waits too long to be sent out or finished.",
       "complaintsDesc": "Complaint categories, when unsolved complaints go up to the manager and owner, and how redo visits are paid."
     }
+  },
+  "workspace": {
+    "back": "All workspaces",
+    "notFound": "This workspace was not found.",
+    "tabs": {
+      "basics": "Basics",
+      "pipeline": "Pipeline",
+      "payment": "Payment",
+      "rules": "Rules"
+    },
+    "basicsIntro": "The name staff see, whether orders are deliveries of products or visits to provide a service, and the letters that start every order number.",
+    "pipelineIntro": "The pipeline is the stages an order of this workspace moves through, in order. For a different flow, add another workspace. Only the Owner can put a stage before the stage where payment is collected.",
+    "paymentIntro": "When and by whom the payment of this workspace's orders is collected.",
+    "rulesIntro": "Rules for this workspace. A rule set to \"Same as company\" follows the company setting in Settings, Jobs.",
+    "ownerOnly": "Only the Owner can change this.",
+    "saved": "Saved.",
+    "collectAt": "Collect payment at",
+    "collectAtHint": "An order cannot move past this stage until its invoice is entered (or marked \"No invoice\") and it is fully paid or put on Pay Later. Orders on one trip share one bill, so the whole trip must be paid.",
+    "collectAtCompleted": "Completed (when the order is finished)",
+    "collectAtNote": "Payment is collected at {stage}. Orders cannot move past it while money is owed.",
+    "collectAtHiddenNote": "Hidden stages and On hold stages cannot be chosen.",
+    "advance": "Paid in advance by default",
+    "advanceHint": "On: new orders are paid in advance. Off: paid on delivery. Each order can still be changed.",
+    "fieldPayment": "Field staff may take payment",
+    "fieldPaymentHint": "Off: payment in this workspace is taken at the desk only. Field staff and external drivers cannot take payments here (loyalty points and refunds are still allowed).",
+    "pendingLeads": "Pending leads",
+    "pendingLeadsHint": "On: a new first entry waits as a Pending lead until the department calls and confirms it.",
+    "reminders": "Lead reminders",
+    "verification": "Verification",
+    "verificationHint": "On: every order passes the Verification stage before it moves on.",
+    "completion": "Who may complete orders",
+    "completionHint": "Who may mark an order Completed and take the final payment while someone is on the job.",
+    "completionCompany": "Same as company ({value})",
+    "completionAssigned": "Only the assigned field person",
+    "completionAnyone": "Anyone whose role allows it",
+    "companyAssignedOn": "only the assigned field person",
+    "companyAssignedOff": "anyone whose role allows it",
+    "autoCancel": "Pending lead auto-cancel time",
+    "autoCancelHint": "Pending leads still waiting at this time each day are cancelled.",
+    "autoCancelCompany": "Same as company ({time})",
+    "autoCancelOwn": "A time for this workspace",
+    "autoCancelTime": "Time for this workspace",
+    "save": "Save changes",
+    "active": "Active"
   }
 }
