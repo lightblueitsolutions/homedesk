@@ -3736,3 +3736,10 @@ Question: The location link test "a guessed code finds nothing" failed about onc
 Decision: Test fixture only. The guess now always swaps the first character for one that differs ("x", or "y" when the real code starts with "x"; both are in the code alphabet), so it is always a wrong code of the right shape. The assertion (not_found) is unchanged; no product code, migration or security rule changes.
 Decided by: Builder
 Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
+
+## DL-1830 · 3 Dec 2026
+
+Question: Dashboard speed test 4 failed when the checks ran in the first few minutes after midnight India time, because its "completed today" jobs were completed up to 400 seconds before now and so landed on the previous day. How is it fixed without weakening it?
+Decision: Test fixture only. Those completion times are now never earlier than the start of today in India time (the fixture company's time zone). The assertions, row counts and speed limits are unchanged; no product code, migration or security rule changes. Same kind of fix as DL-1810.
+Decided by: Builder
+Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
