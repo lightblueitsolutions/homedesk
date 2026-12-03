@@ -46,6 +46,11 @@ export interface BoardJob {
   assigned_name: string | null;
   /** Urgent (Phase 3 section 8.2): first in its column, in red. */
   is_urgent?: boolean;
+  /** The person it is assigned to, for "My orders only". Null when nobody is. */
+  assigned_staff_id?: string | null;
+  /** When the delay clock started and its limit in minutes (delay alert settings); null = none. */
+  delay_started_at?: string | null;
+  delay_limit_minutes?: number | null;
 }
 
 /** How the delivery location came at first entry (DL-321). Fixed once the first entry is done. */
@@ -73,6 +78,13 @@ export interface Board {
   stages: BoardStage[];
   jobs: BoardJob[];
   completed_today: number;
+  /** The signed-in person, for "My orders only". */
+  me_staff_id?: string | null;
+  /** The workspace's Delivered column is on (the Owner can switch it off). */
+  is_delivered_column_on?: boolean;
+  /** The Delivered column's stage(s) and today's delivered orders; empty when it is off. */
+  delivered?: BoardStage[];
+  delivered_jobs?: BoardJob[];
 }
 
 export interface WorkspaceOption {
@@ -503,4 +515,61 @@ export function formatDialNumber(mobile: string): string {
 export function telHref(mobile: string, countryCode: string): string {
   const cc = countryCode.replace(/[^\d]/g, "");
   return `tel:+${cc}${mobile.replace(/\D/g, "")}`;
+}
+
+/** The two filters above the board (both off by default). */
+export interface BoardFilters {
+  delayedOnly: boolean;
+  myOnly: boolean;
+}
+
+/** A job is delayed when its clock has run past its limit. Delivered orders never are. */
+export function isDelayed(job: BoardJob, nowMs: number): boolean {
+  if (!job.delay_started_at || !job.delay_limit_minutes) return false;
+  return nowMs - new Date(job.delay_started_at).getTime() >= job.delay_limit_minutes * 60_000;
+}
+
+export interface BoardView {
+  pending: BoardJob[];
+  /** One column per stage in the workspace's own order; the Delivered column last, when on. */
+  columns: Array<BoardColumn & { kind: "first" | "middle" | "delivered" }>;
+  /** How many open orders are delayed (before the filters), for the summary. */
+  delayedCount: number;
+}
+
+/**
+ * What the board shows: the filters applied, the first stage marked (it holds the first entries and
+ * is drawn larger), and the Delivered column added at the end when the workspace has it on.
+ * Delayed first, then urgent, then the order the server sent (oldest first).
+ */
+export function boardView(board: Board, filters: BoardFilters, nowMs: number): BoardView {
+  const mine = (j: BoardJob) =>
+    !filters.myOnly || (!!board.me_staff_id && j.assigned_staff_id === board.me_staff_id);
+  const shown = (j: BoardJob) => mine(j) && (!filters.delayedOnly || isDelayed(j, nowMs));
+  const base = groupBoard(board);
+  const delayFirst = (jobs: BoardJob[]) => [
+    ...jobs.filter((j) => isDelayed(j, nowMs)),
+    ...jobs.filter((j) => !isDelayed(j, nowMs)),
+  ];
+  const columns: BoardView["columns"] = base.columns.map((c, i) => ({
+    stage: c.stage,
+    kind: i === 0 ? "first" : "middle",
+    jobs: delayFirst(c.jobs.filter(shown)),
+  }));
+  if (board.is_delivered_column_on !== false) {
+    for (const stage of board.delivered ?? []) {
+      columns.push({
+        stage,
+        kind: "delivered",
+        // Delivered orders are never delayed, so "Delayed only" leaves this column empty.
+        jobs: (board.delivered_jobs ?? []).filter((j) => j.stage_id === stage.id).filter(shown),
+      });
+    }
+  }
+  return {
+    // Pending leads are never filtered away: a lead must always be seen.
+    pending: base.pending,
+    columns,
+    delayedCount: board.jobs.filter((j) => isDelayed(j, nowMs)).length,
+  };
 }
