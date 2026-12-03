@@ -8,7 +8,9 @@ import { Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
+  boardView,
   groupBoard,
+  isDelayed,
   type Board,
   type BoardJob,
   type BranchOption,
@@ -18,12 +20,17 @@ import {
   type QuickButton,
   type WorkspaceOption,
 } from "../model";
-import { LiveTimer, ServerClock } from "./LiveTimer";
+import { LiveTimer, ServerClock, useServerNow } from "./LiveTimer";
 import { DuplicateWarning } from "./DuplicateWarning";
 import { PendingLeadCard, type PendingLeadActions } from "./PendingLeadCard";
 import { ErrorList } from "./ErrorList";
 
 export interface WorkspaceHomeActions extends PendingLeadActions {
+  /** The Owner switches the Delivered column on or off for this workspace. */
+  setDeliveredColumn?: (input: {
+    workspaceId: string;
+    on: boolean;
+  }) => Promise<{ ok: true; data: undefined } | { ok: false; errors: JobsErrorKey[] }>;
   refresh: (input: { workspaceId: string; branchId: string | null }) => Promise<Board | null>;
   confirm: (
     jobId: string,
@@ -59,6 +66,7 @@ export function WorkspaceHome({
   canCreate,
   canConfirm,
   canCancel = false,
+  canSwitchDelivered = false,
   countryCode = "+91",
   categories = [],
   actions,
@@ -73,6 +81,8 @@ export function WorkspaceHome({
   canCreate: boolean;
   canConfirm: boolean;
   canCancel?: boolean;
+  /** The Owner may switch the Delivered column off for the workspace. */
+  canSwitchDelivered?: boolean;
   countryCode?: string;
   categories?: CancelCategory[];
   actions: WorkspaceHomeActions;
@@ -87,7 +97,7 @@ export function WorkspaceHome({
   const seen = useRef(new Set(initialBoard.jobs.filter((j) => j.is_pending_lead).map((j) => j.id)));
 
   const workspace = workspaces.find((w) => w.id === workspaceId)!;
-  const { pending, columns } = useMemo(() => groupBoard(board), [board]);
+  const { pending } = useMemo(() => groupBoard(board), [board]);
   const wsBranches = branches.filter((b) => workspace.branchIds.includes(b.id));
   const entryBranch = branchId ?? (wsBranches.length === 1 ? wsBranches[0]!.id : null);
   const myButtons = buttons.filter(
@@ -259,30 +269,18 @@ export function WorkspaceHome({
           </section>
         ) : null}
 
-        <div className="jobs-stages">
-          {columns.map((c) => (
-            <section
-              key={c.stage.id}
-              className="jobs-stage"
-              aria-labelledby={`stage-${c.stage.id}`}
-              data-colour={c.stage.colour ?? undefined}
-            >
-              <h2 id={`stage-${c.stage.id}`} className="jobs-stage__title">
-                <span>{c.stage.name}</span>
-                <span className="jobs-stage__count">{c.jobs.length}</span>
-              </h2>
-              {c.jobs.length === 0 ? (
-                <p className="jobs-muted">{t("jobs.home.stageEmpty")}</p>
-              ) : (
-                <ul className="jobs-stage__list">
-                  {c.jobs.map((j) => (
-                    <JobCard key={j.id} job={j} />
-                  ))}
-                </ul>
-              )}
-            </section>
-          ))}
-        </div>
+        <BoardArea
+          board={board}
+          workspaceId={workspaceId}
+          canSwitchDelivered={canSwitchDelivered}
+          onSwitchDelivered={async (on) => {
+            if (!actions.setDeliveredColumn) return;
+            setErrors([]);
+            const r = await actions.setDeliveredColumn({ workspaceId, on });
+            if (!r.ok) setErrors(r.errors);
+            await refresh();
+          }}
+        />
 
         {quick && entryBranch ? (
           <QuickEntryDialog
@@ -302,9 +300,13 @@ export function WorkspaceHome({
   );
 }
 
-function JobCard({ job }: { job: BoardJob }) {
+function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean }) {
   return (
-    <li className="jobs-card" data-urgent={job.is_urgent ? "true" : undefined}>
+    <li
+      className="jobs-card"
+      data-urgent={job.is_urgent ? "true" : undefined}
+      data-delayed={delayed ? "true" : undefined}
+    >
       <div className="jobs-card__head">
         <Link href={`/jobs/${job.id}`} className="jobs-number">
           {job.job_number}
@@ -319,6 +321,11 @@ function JobCard({ job }: { job: BoardJob }) {
         <LiveTimer since={job.stage_changed_at} label={t("jobs.card.inStage")} />
       </div>
       <div className="jobs-card__tags">
+        {delayed ? (
+          <Badge tone="danger" glyph={<Icon name="clock" size={12} />}>
+            {t("jobs.card.delayed")}
+          </Badge>
+        ) : null}
         {job.is_urgent ? (
           <Badge tone="danger" glyph={<Icon name="bolt" size={12} />}>
             {t("jobs.card.urgent")}
@@ -346,6 +353,96 @@ function JobCard({ job }: { job: BoardJob }) {
         ) : null}
       </div>
     </li>
+  );
+}
+
+/**
+ * The workspace board (Ibrahim, 1 Dec 2026): one column per stage in the workspace's own order, the
+ * first stage larger because it holds the first entries, and a Delivered column at the end that the
+ * Owner can switch off. Two filters above it; every card shows both live timers.
+ */
+function BoardArea({
+  board,
+  workspaceId,
+  canSwitchDelivered,
+  onSwitchDelivered,
+}: {
+  board: Board;
+  workspaceId: string;
+  canSwitchDelivered: boolean;
+  onSwitchDelivered: (on: boolean) => Promise<void>;
+}) {
+  const now = useServerNow();
+  const [delayedOnly, setDelayedOnly] = useState(false);
+  const [myOnly, setMyOnly] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const view = useMemo(
+    () => boardView(board, { delayedOnly, myOnly }, now),
+    [board, delayedOnly, myOnly, now],
+  );
+  const deliveredOn = board.is_delivered_column_on !== false;
+  return (
+    <section className="jobs-board" aria-label={t("jobs.board.title")}>
+      <div className="jobs-board__bar">
+        <Toggle
+          id={`delayed-${workspaceId}`}
+          checked={delayedOnly}
+          onChange={setDelayedOnly}
+          label={t("jobs.board.delayedOnly")}
+          hint={t("jobs.board.delayedCount", { count: view.delayedCount })}
+        />
+        <Toggle
+          id={`mine-${workspaceId}`}
+          checked={myOnly}
+          onChange={setMyOnly}
+          label={t("jobs.board.myOnly")}
+        />
+        {canSwitchDelivered ? (
+          <Toggle
+            id={`delivered-${workspaceId}`}
+            checked={deliveredOn}
+            disabled={switching}
+            onChange={(on) => {
+              setSwitching(true);
+              void onSwitchDelivered(on).finally(() => setSwitching(false));
+            }}
+            label={t("jobs.board.showDelivered")}
+            hint={t("jobs.board.showDeliveredHint")}
+          />
+        ) : null}
+      </div>
+      <div className="jobs-stages">
+        {view.columns.map((c) => (
+          <section
+            key={c.stage.id}
+            className="jobs-stage"
+            data-kind={c.kind}
+            aria-labelledby={`stage-${c.stage.id}`}
+            data-colour={c.stage.colour ?? undefined}
+          >
+            <h2 id={`stage-${c.stage.id}`} className="jobs-stage__title">
+              <span>{c.stage.name}</span>
+              <span className="jobs-stage__count">{c.jobs.length}</span>
+            </h2>
+            {c.kind === "first" ? (
+              <p className="jobs-stage__hint">{t("jobs.board.firstHint")}</p>
+            ) : null}
+            {c.kind === "delivered" ? (
+              <p className="jobs-stage__hint">{t("jobs.board.deliveredHint")}</p>
+            ) : null}
+            {c.jobs.length === 0 ? (
+              <p className="jobs-muted">{t("jobs.home.stageEmpty")}</p>
+            ) : (
+              <ul className="jobs-stage__list">
+                {c.jobs.map((j) => (
+                  <JobCard key={j.id} job={j} delayed={isDelayed(j, now)} />
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+    </section>
   );
 }
 

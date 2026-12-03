@@ -523,3 +523,22 @@ export async function saveJobSettings(
   });
   return r.ok ? { ok: true, data: { autoCancelAt: time } } : r;
 }
+
+/**
+ * The Owner switches the Delivered column on or off for one workspace. Off only hides the column on
+ * the board: the delivered orders are kept and stay in lists, search and reports. The database
+ * checks the Owner again, as the person, and writes the activity log.
+ */
+export async function setDeliveredColumn(input: unknown): Promise<JobsResult<undefined>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
+  const a = asRecord(input);
+  if (!a || !isUuid(a.workspaceId) || typeof a.on !== "boolean") return invalid();
+  const { error } = await c.db.rpc("set_workspace_delivered_column", {
+    p_workspace_id: a.workspaceId,
+    p_on: a.on,
+  });
+  if (error) return refuse<undefined>(error);
+  return { ok: true, data: undefined };
+}

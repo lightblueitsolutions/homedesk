@@ -47,7 +47,7 @@ const board: Board = {
   ],
 };
 
-function home(actions = {}) {
+function home(actions = {}, extra: Partial<React.ComponentProps<typeof WorkspaceHome>> = {}) {
   return render(
     <WorkspaceHome
       workspaces={[
@@ -94,6 +94,7 @@ function home(actions = {}) {
         setLocation: vi.fn(async () => ({ ok: true as const, data: undefined })),
         ...actions,
       }}
+      {...extra}
     />,
   );
 }
@@ -116,6 +117,56 @@ describe("workspace home", () => {
     expect(card.textContent).toContain("45m 00s");
     expect(card.textContent).toContain("In this stage");
     expect(card.textContent).toContain("15m 00s");
+  });
+
+  it("enlarges the first stage and shows the Delivered column last, with both timers", () => {
+    const withDelivered: Board = {
+      ...board,
+      me_staff_id: id(1),
+      is_delivered_column_on: true,
+      delivered: [{ id: id(59), name: "Delivered", tag: "completed", colour: null }],
+      delivered_jobs: [job(7, { stage_id: id(59), assigned_staff_id: id(1) })],
+    };
+    home({}, { initialBoard: withDelivered });
+    const first = screen.getByRole("heading", { name: /^New/ }).closest("section")!;
+    expect(first.getAttribute("data-kind")).toBe("first");
+    const delivered = screen.getByRole("heading", { name: /^Delivered/ }).closest("section")!;
+    expect(delivered.getAttribute("data-kind")).toBe("delivered");
+    expect(delivered.textContent).toContain("Since entry");
+    expect(delivered.textContent).toContain("In this stage");
+    const order = [...document.querySelectorAll(".jobs-stage")].map((n) =>
+      n.getAttribute("data-kind"),
+    );
+    expect(order).toEqual(["first", "middle", "delivered"]);
+  });
+
+  it("has Delayed only and My orders only as switches, and only the Owner sees the Delivered switch", () => {
+    home();
+    expect(screen.getByRole("switch", { name: /Delayed only/ })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /My orders only/ })).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: /Delivered column/ })).toBeNull();
+  });
+
+  it("the Owner switches the Delivered column off", async () => {
+    const setDeliveredColumn = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    home({ setDeliveredColumn }, { canSwitchDelivered: true });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("switch", { name: /Delivered column/ }));
+    });
+    expect(setDeliveredColumn).toHaveBeenCalledWith({ workspaceId: id(70), on: false });
+  });
+
+  it("My orders only keeps only the jobs assigned to me", () => {
+    const mine: Board = {
+      ...board,
+      me_staff_id: id(1),
+      jobs: [job(3, { assigned_staff_id: id(1) }), job(4, { assigned_staff_id: id(2) })],
+    };
+    home({}, { initialBoard: mine });
+    expect(screen.getByText("PD-000004")).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: /My orders only/ }));
+    expect(screen.queryByText("PD-000004")).toBeNull();
+    expect(screen.getByText("PD-000003")).toBeTruthy();
   });
 
   it("confirms a lead from the home screen", async () => {

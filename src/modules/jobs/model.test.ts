@@ -9,7 +9,9 @@ import {
   errorKeysFrom,
   formatElapsed,
   formatTimeOfDay,
+  boardView,
   groupBoard,
+  isDelayed,
   parseTimeOfDay,
   stageMoves,
   type Board,
@@ -169,6 +171,84 @@ describe("groupBoard", () => {
       ["New", 0],
       ["Packing", 1],
     ]);
+  });
+});
+
+describe("workspace board view (Ibrahim, 1 Dec 2026)", () => {
+  const NOW = new Date("2026-12-01T12:00:00Z").getTime();
+  const min = (m: number) => new Date(NOW - m * 60_000).toISOString();
+  const board: Board = {
+    server_time: "2026-12-01T12:00:00Z",
+    completed_today: 1,
+    me_staff_id: "me",
+    is_delivered_column_on: true,
+    stages: [
+      { id: "s1", name: "New", tag: "new", colour: null },
+      { id: "s2", name: "Packing", tag: "ready", colour: null },
+    ],
+    delivered: [{ id: "s9", name: "Delivered", tag: "completed", colour: null }],
+    jobs: [
+      job("1", {
+        stage_id: "s1",
+        assigned_staff_id: "me",
+        delay_started_at: min(10),
+        delay_limit_minutes: 30,
+      }),
+      job("2", {
+        stage_id: "s1",
+        assigned_staff_id: "other",
+        delay_started_at: min(45),
+        delay_limit_minutes: 30,
+      }),
+      job("3", {
+        stage_id: "s2",
+        assigned_staff_id: "me",
+        delay_started_at: min(90),
+        delay_limit_minutes: 60,
+      }),
+      job("4", { is_pending_lead: true, stage_id: null }),
+    ],
+    delivered_jobs: [job("5", { stage_id: "s9", assigned_staff_id: "me" })],
+  };
+  const off = { delayedOnly: false, myOnly: false };
+
+  it("a job is delayed only when its clock has run past its limit", () => {
+    expect(isDelayed(board.jobs[0]!, NOW)).toBe(false);
+    expect(isDelayed(board.jobs[1]!, NOW)).toBe(true);
+    expect(isDelayed(board.delivered_jobs![0]!, NOW)).toBe(false);
+  });
+
+  it("marks the first stage and puts the Delivered column last", () => {
+    const v = boardView(board, off, NOW);
+    expect(v.columns.map((c) => [c.stage.name, c.kind, c.jobs.length])).toEqual([
+      ["New", "first", 2],
+      ["Packing", "middle", 1],
+      ["Delivered", "delivered", 1],
+    ]);
+    // Delayed first inside a column.
+    expect(v.columns[0]!.jobs.map((j) => j.id)).toEqual([board.jobs[1]!.id, board.jobs[0]!.id]);
+    expect(v.delayedCount).toBe(2);
+  });
+
+  it("leaves the Delivered column out when the Owner has switched it off", () => {
+    const v = boardView({ ...board, is_delivered_column_on: false, delivered_jobs: [] }, off, NOW);
+    expect(v.columns.map((c) => c.kind)).toEqual(["first", "middle"]);
+  });
+
+  it("Delayed only and My orders only narrow the columns, never the pending leads", () => {
+    const delayed = boardView(board, { delayedOnly: true, myOnly: false }, NOW);
+    expect(delayed.columns.map((c) => c.jobs.length)).toEqual([1, 1, 0]);
+    expect(delayed.pending).toHaveLength(1);
+    const mine = boardView(board, { delayedOnly: false, myOnly: true }, NOW);
+    expect(mine.columns.map((c) => c.jobs.length)).toEqual([1, 1, 1]);
+    const both = boardView(board, { delayedOnly: true, myOnly: true }, NOW);
+    expect(both.columns.map((c) => c.jobs.length)).toEqual([0, 1, 0]);
+    expect(both.pending).toHaveLength(1);
+  });
+
+  it("My orders only shows nothing when the person is unknown", () => {
+    const v = boardView({ ...board, me_staff_id: null }, { delayedOnly: false, myOnly: true }, NOW);
+    expect(v.columns.every((c) => c.jobs.length === 0)).toBe(true);
   });
 });
 
