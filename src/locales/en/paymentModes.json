@@ -11,7 +11,8 @@
     "upi": "UPI",
     "card": "Card",
     "loyalty_points": "Loyalty Points",
-    "pay_later": "Pay Later"
+    "pay_later": "Pay Later",
+    "prepaid_balance": "Prepaid Balance"
   },
   "badge": {
     "builtIn": "Built in",

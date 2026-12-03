@@ -70,6 +70,9 @@ import { PointsJobCard } from "@/modules/loyalty/ui/PointsJobCard";
 import { loadVouchersForJob } from "@/modules/vouchers/server/data";
 import { applyVoucher, removeVoucher } from "@/modules/vouchers/server/actions";
 import { VoucherJobCard } from "@/modules/vouchers/ui/VoucherJobCard";
+import { loadMembershipsForJob } from "@/modules/memberships/server/data";
+import { membershipVisit } from "@/modules/memberships/server/actions";
+import { VisitJobCard } from "@/modules/memberships/ui/VisitJobCard";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import { ReferralJobCard } from "@/modules/referrals/components/ReferralJobCard";
 import type { JobReferral } from "@/modules/referrals/model";
@@ -125,6 +128,7 @@ export default async function JobSheetPage({
     complaintPanel,
     place,
     vouchers,
+    visits,
     loyaltyOn,
   ] = await Promise.all([
     loadSheet(db, id),
@@ -145,6 +149,7 @@ export default async function JobSheetPage({
     loadJobPanel(db, id),
     loadJobLocation(db, id),
     loadVouchersForJob(db, id),
+    loadMembershipsForJob(db, id),
     moduleOn("loyalty"),
   ]);
   if (!sheet) notFound();
@@ -243,6 +248,15 @@ export default async function JobSheetPage({
                 data={vouchers}
                 currency={money.currency}
                 actions={{ apply: applyVoucher, remove: removeVoucher }}
+              />
+            ) : null}
+            {loyaltyOn && visits ? (
+              <VisitJobCard
+                // A fresh key after each save resets the card to what the database now holds.
+                key={JSON.stringify(visits)}
+                jobId={id}
+                data={visits}
+                visit={membershipVisit}
               />
             ) : null}
             {loyaltyOn && bill && points ? (

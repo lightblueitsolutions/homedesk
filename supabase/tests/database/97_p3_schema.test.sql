@@ -7,7 +7,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(57);
+select plan(58);
 
 create function pg_temp.err(p_sql text) returns text
 language plpgsql as $$
@@ -135,8 +135,11 @@ select is(pg_temp.err(format($$ update public.compensation_settings c set worksp
           'compensation settings cannot move to another workspace');
 select is(pg_temp.err(format($$ update public.customer_memberships set visits = 50 where tenant_id = %L $$, :tenant_a)), '42501',
           'a sold membership keeps its visits');
-select is(pg_temp.err(format($$ update public.customer_memberships set ends_on = ends_on + 30 where tenant_id = %L $$, :tenant_a)), 'ok',
-          'a sold membership''s end date can move (Owner extension, step 5)');
+select is(pg_temp.err(format($$ update public.customer_memberships set ends_on = ends_on + 30 where tenant_id = %L $$, :tenant_a)), '42501',
+          'a sold membership''s end date moves only with an extension entry (step 5, DL-993)');
+select is(pg_temp.err(format($$ select set_config('app.membership_extend_writer', 'on', true);
+          update public.customer_memberships set ends_on = ends_on + 30 where tenant_id = %L $$, :tenant_a)), 'ok',
+          'which the Owner''s "Extend" writes (step 5)');
 select is(pg_temp.err(format($$ update public.staff_documents set storage_path = %L || '/x.pdf' where tenant_id = %L $$, :tenant_a, :tenant_a)),
           '42501', 'a staff document''s file path never changes');
 select is(pg_temp.err(format($$ update public.voucher_codes set used_at = now() where tenant_id = %L $$, :tenant_a)), 'ok',

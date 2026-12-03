@@ -601,6 +601,34 @@ try {
   );
   check(givenV === "300.00", "the voucher has given 300, never 600", givenV);
 
+  // Phase 3 step 5 (review S1 of PR 84): two desks pay 800 each from a 1,000 prepaid balance at the
+  // same moment. The customer's wallet row is locked by the first, so the second waits, then sees
+  // 200 left and is refused.
+  const prepaidCustomer = "d1d00000-0000-4000-8000-000000000097";
+  const prepaidMode = await one(
+    `select id from public.payment_modes where tenant_id = '${tenantA}' and base_key = 'prepaid_balance';`,
+  );
+  const prepaidFinal = async (num) =>
+    moneyDoor(reception, "record_payment", {
+      job_id: await jobId(num),
+      kind: "final",
+      amount: "800",
+      payment_mode_id: prepaidMode,
+      request_key: key(),
+    });
+  const rPrepaid = await hold(await prepaidFinal("PP-970001"), await prepaidFinal("PP-970002"));
+  check(rPrepaid.blocked, "a second prepaid payment for the same customer waits for the first");
+  check(
+    /prepaid_not_enough/.test(rPrepaid.bErr?.message ?? "") ||
+      /prepaid_not_enough/.test(rPrepaid.bErr?.hint ?? ""),
+    "and is refused: 800 + 800 is more than 1,000",
+    rPrepaid.bErr?.message ?? "no error",
+  );
+  const prepaidLeft = await one(
+    `select prepaid_balance_amount::text from public.wallets where customer_id = '${prepaidCustomer}';`,
+  );
+  check(prepaidLeft === "200.00", "the customer has 200 left, never below zero", prepaidLeft);
+
   // B1 of PR 57: a wrong try is counted for good. The server checks the code in its own call (it
   // commits), then the step's door runs in another transaction and is undone. Eight rounds: the code
   // dies after 5 wrong tries and even the right code is then refused.

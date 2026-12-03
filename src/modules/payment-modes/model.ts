@@ -1,7 +1,14 @@
 // Payment modes: the rules the screen shows and the server checks before the database checks them
 // again (Phase 1 section 5.5). The database is the final word; these keep messages friendly.
 
-export const BUILT_IN_KEYS = ["cash", "upi", "card", "loyalty_points", "pay_later"] as const;
+export const BUILT_IN_KEYS = [
+  "cash",
+  "upi",
+  "card",
+  "loyalty_points",
+  "pay_later",
+  "prepaid_balance",
+] as const;
 export type BuiltInKey = (typeof BUILT_IN_KEYS)[number];
 
 export const NAME_MAX = 40;

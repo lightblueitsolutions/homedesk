@@ -2344,6 +2344,90 @@ Decision: Only those the person may apply that are open now for this job's works
 Decided by: Builder (section 5.2)
 Tier: C · Affects: vouchers · Supersedes: none
 
+## DL-987 · 24 Nov 2026
+
+Question: Is the prepaid balance a payment mode, and is it cash?
+Decision: Yes, a built-in mode named Prepaid Balance, never cash-like (a balance is not money in a drawer). Every company gets it switched off; it comes on with the company's first prepaid package, and the Owner can switch it off and on in Payment modes after that. A balance already given to a bill can still go back while the mode is off.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: payment modes, prepaid · Supersedes: none
+
+## DL-988 · 24 Nov 2026
+
+Question: How is a membership sale recorded?
+Decision: As money in with no job and no bill: payment lines of kind "membership sale" that name the sold package, taken at the desk by the seller, in modes that are money now (not Pay Later, points or a prepaid balance). The lines must add up to the price (a free package has none). Cash in hand, the desk statement and the day close count them like any payment. A sale line is never corrected; a wrong sale is answered by the Owner (a refund outside HomeDesk and a note) until Ibrahim decides otherwise. For Ibrahim to confirm.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: money, memberships · Supersedes: none
+
+## DL-989 · 24 Nov 2026
+
+Question: Where does the prepaid balance live?
+Decision: On the customer's wallet, as its own bucket next to Pay Later (DL-905), kept per sold package because each package ends on its own date. Entries: credit when sold, spend on a bill, return on a minus correction or a cancel, expire when the package ends. Append-only; the wallet total moves with each entry.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: wallet, prepaid · Supersedes: none
+
+## DL-991 · 24 Nov 2026
+
+Question: How is a prepaid balance spent on a bill?
+Decision: Like points and Pay Later: only for the final payment, by a line in the Prepaid Balance mode, taken from the customer's live packages (and the records merged into them), the one ending first first, never more than is left. A minus correction gives it back to the packages it came from. When a job is cancelled, or an invoice cut or a lower delivery fee leaves the bill paid above its total, the prepaid part above the bill goes back to the packages first; a prepaid balance is never refunded as cash. A tip is never paid from it.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: money, prepaid · Supersedes: none
+
+## DL-992 · 24 Nov 2026
+
+Question: How is a visit used?
+Decision: One visit per job, on a Completed job of a workspace the package covers, for the package's customer, while the package is live and has a visit left. By default from the covered package ending first; the person may pick another. People who record payments on the job can give it back with a reason.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: memberships, jobs · Supersedes: none
+
+## DL-993 · 24 Nov 2026
+
+Question: Can a membership's end date change?
+Decision: Only by "Extend", by the Owner, to a later date within 10 years of the start, with a reason, while the package is still live. Every other change to a sold package is refused; changing a package never changes packages already sold.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: memberships · Supersedes: none
+
+## DL-994 · 24 Nov 2026
+
+Question: What happens when a package ends?
+Decision: The night after its end date (in the company's time zone), its unused visits expire in one entry and whatever prepaid balance is left expires. Nothing is refunded. Safe to run twice.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: memberships, prepaid · Supersedes: none
+
+## DL-995 · 24 Nov 2026
+
+Question: How does a customer see their wallet?
+Decision: "Share wallet" on Customer 360 makes a link valid 7 days to a read-only page; the person sends it themselves (WhatsApp or copy), so nothing leaves the company without them. Only a fingerprint of the code is kept. Anyone who reads loyalty may make one; the Owner sees who shared which wallet.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: customers, privacy · Supersedes: none
+
+## DL-996 · 24 Nov 2026
+
+Question: Who sees and does what?
+Decision: Packages: those with "Manage loyalty settings" make and change them; sellers see the active ones. Selling: "Sell membership" (Owner, branch managers, receptionists by default). Customer 360 card: those who read loyalty. Using or giving back a visit: those who record payments on the job. Extend: the Owner.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-997 · 24 Nov 2026
+
+Question: What does the shared wallet page show?
+Decision: The company's name, the customer's first name, points available and their expiry, the prepaid balance, Pay Later owed and limit (when Pay Later is on), live memberships with visits and balance left, and free delivery until. Nothing else, and nothing can be changed.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: customers, privacy · Supersedes: none
+
+## DL-998 · 24 Nov 2026
+
+Question: Do bills paid from a prepaid balance earn points?
+Decision: Yes, like any other payment: the customer paid money for the package, and the sale itself earns nothing. For Ibrahim to confirm.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: points, prepaid · Supersedes: none
+
+## DL-999 · 24 Nov 2026
+
+Question: Which branch is a sale booked to?
+Decision: The seller's branch, chosen on the form when they work in more than one. The sale counts in that branch's cash and day close.
+Decided by: Builder (Phase 3 section 6)
+Tier: C · Affects: money, branches · Supersedes: none
+
 ## DL-1030 · 23 Nov 2026
 
 Question: What stops a doubled "Use points" (a double tap or a network retry) from taking points twice (review B1 of PR 65)?
@@ -3890,6 +3974,118 @@ Question: Making coupon codes writes no row log. How is it traced?
 Decision: One activity log line per batch: "loyalty.voucher.coupons_made" on the voucher, with the number made, by whom and from which visitor address.
 Decided by: Builder (independent review S3 of PR 82)
 Tier: C (TC-P3M2-07) · Affects: audit · Supersedes: none
+
+## DL-1730 · 28 Nov 2026
+
+Question: A bill was paid from a prepaid package, the package then ended, and afterwards the job is cancelled (or the invoice is cut, the delivery fee lowered, or the prepaid line corrected down). Where does that money go?
+Decision: Not back to the ended package: it could not be spent there and the nightly run would expire it, so the customer would lose money they had already spent on a service that never happened. The bill stays over-paid and the desk refunds that part as money, as for any other payment. A manual minus correction of the part spent from an ended package is refused with "Refund the money instead". While the package is still live, the money goes back to it as before. Note for Ibrahim: the money refunded is the prepaid value spent, which can include the package's bonus (a 1,000 balance bought for 900 refunds up to 1,000). Assumption pending Ibrahim's confirmation; the alternative is to put it on another live package of the same customer and refund as money only when there is none.
+Decided by: Builder (independent review B1 of PR 84), for Ibrahim to confirm
+Tier: C (TC-P3M2-13) · Affects: money · Supersedes: none
+
+## DL-1740 · 1 Dec 2026
+
+Question: How do membership packages and the prepaid balance behave under the Phase 4 module switch and company states?
+Decision: They belong to Loyalty. The wallet share links table joins the Loyalty tables (the wallet itself belongs to Money, DL-1844), so with Loyalty off its records stay readable but cannot be changed (no new wallet link is made). The nightly membership expiry skips companies with Loyalty off or not active, as the points expiry does. The shared wallet page says "not found" when Loyalty is off or the company is paused; it keeps a thin wrapper around an inner read, per the hosted sandbox rules. Settings, Membership packages is hidden when Loyalty is off. Follow-up migration 20261203100100 also reattaches the write guards and Support read twins (rule S1, DL-1508).
+Decided by: Builder (Phase 4 module switch rules, docs/hosted-sandbox.md)
+Tier: B · Affects: loyalty · Supersedes: none
+
+## DL-1741 · 1 Dec 2026
+
+Question: With Loyalty switched off, can a customer still spend prepaid balance they already paid for, and does a cancel or bill cut still give it back?
+Decision: Yes to both. The prepaid balance is money the customer already paid, so it stays a payment mode in Money: spending it on a final payment, a minus correction of that line, and the give-back on a cancel, invoice cut or lower delivery fee all work while Loyalty is off. Only Loyalty steps stop: selling or extending a package, using a package visit, sharing the wallet page, and the nightly expiry. Prepaid money cannot expire while Loyalty is off; expiry resumes when it is switched back on. For this, the prepaid wallet guard of the Loyalty-off follow-ups (20261203500000, PR 91) follows Loyalty only for prepaid_credit and prepaid_expire entries. Assumption pending Ibrahim's confirmation. The alternative is to freeze the balance while Loyalty is off and allow only the give-back.
+Decided by: Builder (review of PR 91, S2), for Ibrahim to confirm
+Tier: C (TC-P3M2-13, spending a prepaid balance on a bill) · Affects: money · Supersedes: none
+
+## DL-1700 · 28 Nov 2026
+
+Question: Which data does the nightly retention clean-up remove (Phase 3 section 16)?
+Decision: Two things only: job photos and proof photos older than the company's photo limit, and staff location rows older than its location limit. Everything else is kept.
+Decided by: Builder (Phase 3 section 16 and settings table)
+Tier: C (TC-P3M5-01) · Affects: field, jobs, files · Supersedes: none
+
+## DL-1701 · 28 Nov 2026
+
+Question: Which photos count as "job photos and proof photos"?
+Decision: Files on a job with purpose job photo, photo checklist photo (step 11, DL-961; review S2 of step 16) or proof of delivery. Customer photos, verification photos (for example a prescription checked at the verification stage) and order uploads are NOT removed, because section 16 does not name them and removal cannot be undone. For Ibrahim to confirm whether verification photos and order uploads should also be removed after the limit (assumption 99 item 3 is still open). Also for Ibrahim: proof photos are removed by age even if a Pay Later amount or a complaint is still open on the job (review N5).
+Decided by: Builder (for Ibrahim to confirm)
+Tier: C (TC-P3M5-01) · Affects: jobs, files · Supersedes: none
+
+## DL-1702 · 28 Nov 2026
+
+Question: Are photos of a job that is still open removed?
+Decision: No. A photo is removed only when its job is Completed or Cancelled, so a long-running order never loses its evidence while it is still being worked on.
+Decided by: Builder
+Tier: C (TC-P3M5-01) · Affects: jobs, files · Supersedes: none
+
+## DL-1703 · 28 Nov 2026
+
+Question: Can a company keep location history longer than 30 days?
+Decision: No. The setting runs from 7 to 30 days (default 30). Staff agreed to at most 30 days of history (Phase 1 section 8.4), so a company may shorten it, never lengthen it. The database refuses more than 30 for every writer. The wider schema range (up to 3,650) is narrowed by this step.
+Decided by: Builder
+Tier: C (TC-P3M5-02) · Affects: field, settings · Supersedes: none
+
+## DL-1704 · 28 Nov 2026
+
+Question: Who sets the clean-up limits?
+Decision: The Owner only, on Settings, Company, Clean-up of old photos. Nobody else sees the screen or the setting (the row is visible to the Owner and the super admin only).
+Decided by: Builder
+Tier: C (TC-P3M5-03) · Affects: settings, permissions · Supersedes: none
+
+## DL-1705 · 28 Nov 2026
+
+Question: What does the run write to the activity log?
+Decision: One line per company per night, platform.retention.run, with counts only (photos erased, location rows deleted, the limits used), written by the system. No file path, name or coordinate is logged. The run stamps last_run_at, which is not logged as a settings change; a change of the limits by the Owner is.
+Decided by: Builder
+Tier: C (TC-P3M5-04) · Affects: activity log · Supersedes: none
+
+## DL-1706 · 28 Nov 2026
+
+Question: What happens when the run fails for one company?
+Decision: That company's step is undone in full and a platform.retention.failed line with the error code is written for it; the run carries on with the next company and reports how many failed. The next night tries again. Only one run can work at a time.
+Decided by: Builder (Playbook: scheduled jobs log every run and report a failed one)
+Tier: C (TC-P3M5-04) · Affects: scheduled jobs · Supersedes: none
+
+## DL-1707 · 28 Nov 2026
+
+Question: How are the photo files themselves removed from storage?
+Decision: Exactly like removing a customer's personal details (DL-053): the record keeps no name and the file is queued in file removals in the same change; the existing nightly file removal deletes the file and confirms it is really gone, retrying until then. A photo already in the recycle bin is erased too, and the recycle bin already refuses to bring back an erased file.
+Decided by: Builder
+Tier: C (TC-P3M5-01) · Affects: files · Supersedes: none
+
+## DL-1708 · 28 Nov 2026
+
+Question: What replaces the Phase 1 nightly location clean-up?
+Decision: One nightly job, homedesk-retention-cleanup at 02:15 UTC (07:45 India), replaces homedesk-location-retention. The Phase 1 function name still works and now runs the whole clean-up. The Phase 1 per-company log line field.location.retention_deleted is replaced by the summary line (DL-1705).
+Decided by: Builder
+Tier: C (TC-P3M5-02) · Affects: field, scheduled jobs · Supersedes: none
+
+## DL-1709 · 28 Nov 2026
+
+Question: How does the Owner know what a shorter limit will remove?
+Decision: The screen has "Check what would be removed". When the Owner shortens a limit and the next run would remove anything, the screen shows the counts and asks once ("Save and remove tonight") before saving. Lengthening a limit saves straight away.
+Decided by: Builder
+Tier: B (screen) · Affects: settings · Supersedes: none
+
+## DL-1710 · 28 Nov 2026
+
+Question: Which card ids does this step use?
+Decision: TC-P3M5-01 to TC-P3M5-05 (Phase 3 milestone M5, hard parts and acceptance; offline mode uses TC-P3M15).
+Decided by: Builder
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1711 · 28 Nov 2026
+
+Question: Does the clean-up ever touch money, points, the activity log or staff documents?
+Decision: Never. It writes only to attachments (erase), file removals (queue), location points (delete), the activity log (append) and retention settings (last run). Tested: payments, point entries, staff documents and customer photos are unchanged by a run.
+Decided by: Builder (Phase 3 section 16)
+Tier: C (TC-P3M5-05) · Affects: money, loyalty, staff documents · Supersedes: none
+
+## DL-1712 · 30 Nov 2026
+
+Question: The storage clean-up removed at most 200 files a day for all companies, oldest first. Retention can queue far more, and a customer's removal (DL-053) would wait behind it. What changes?
+Decision: The scheduled file removal runs batches of 200 one after another until the queue is empty, only failed files are left, or 40 seconds have passed. A customer's removal (queued by a person) is always taken before photos queued by the nightly clean-up. The summary line per company stays even when nothing was removed, so the Owner can see the run happened.
+Decided by: Builder (review S1, N3 of step 16)
+Tier: C (TC-P3M5-01) · Affects: files · Supersedes: none
 
 ## DL-1800 · 1 Dec 2026
 
