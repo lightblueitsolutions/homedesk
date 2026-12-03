@@ -18,6 +18,19 @@ Added
 - New light, compact left menu: big "New first entry" button, six folding groups, counts for pending leads, my leads and open complaints, Settings and the signed-in person at the foot. The menu colour stays each person's own choice on My profile ("Light left menu"); the new menu works in both (DL-1954, DL-1955).
 - Waiting for Tier C approval: TC-P3M42-01 and TC-P3M42-02.
 
+## P3-M6 Referrals and promoter pay (Phase 3 step 6)
+
+Added
+
+- First entry and the job sheet: an optional "Referred by", found by the referrer's exact mobile number (name only, no browsing). Only a new customer can be referred, never by themself (DL-1402, DL-1409, DL-1410).
+- The reward is paid once, when the new customer's first job is Completed: referral points to the referring customer (and the new customer when the company chose Points) that expire like earned points, and a promoter pay line at the company's amount at that moment (DL-1401, DL-1403, DL-1406).
+- Earnings, Promoter pay: approve, reject with a reason, and mark settled, with the same rules as incentive lines. Staff promoters see their own lines under My earnings (DL-1400, DL-1405).
+- No double pay: a staff promoter who also made the first entry gets promoter pay only; if it is rejected, the first-entry incentive comes back (DL-1404).
+- Settings, Referrals and promoters: the switch (off by default), reward amounts, and the promoters list (staff or outside people; never deleted). A waiting referral can be cancelled with a reason (DL-1408).
+- Review fixes: only a job with a sale pays, and a sale cut to zero takes the reward back; only an existing customer can refer; the search and the job card show a customer only to people who may see that customer (DL-1413 to DL-1417).
+- Phase 4: promoter pay belongs to Loyalty. With Loyalty off or the company not Active, referrals and promoter pay are read-only, and completing a job or correcting a sale is never blocked by a referral (DL-1418).
+- Waiting for Tier C approval: TC-P3M6-01 to TC-P3M6-06.
+
 ## P4 module switch: Loyalty screens from Phase 3 step 7 (1 Dec 2026)
 
 Changed
