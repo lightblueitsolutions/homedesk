@@ -1,0 +1,248 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Button, Dialog, Input, PageHeader, RowToggle, Select } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { Field } from "@/modules/customers/components/Field";
+import { formatMoney } from "@/modules/money/model";
+import {
+  LINE_STATUSES,
+  shiftMonth,
+  totalsByStatus,
+  type LineStatus,
+  type PromoterPayLine,
+  type PromoterPayPage,
+  type ReferralResult,
+} from "../model";
+import { LineStatusBadge, ReferralErrors, useAction } from "./shared";
+import "./referrals.css";
+
+export interface PromoterPayActions {
+  load: (input: { month: string; status: LineStatus | null }) => Promise<PromoterPayPage | null>;
+  decide: (input: {
+    ids: string[];
+    approve: boolean;
+    reason?: string;
+  }) => Promise<ReferralResult<{ count: number }>>;
+  settle: (input: { ids: string[]; note?: string }) => Promise<ReferralResult<{ count: number }>>;
+}
+
+type Pending = { kind: "reject" } | { kind: "settle" } | null;
+
+/**
+ * Promoter pay (Phase 3 section 7): what each promoter is owed for a new customer, month by month.
+ * A toggle at the start of a row selects it; people who approve incentives approve or reject, and
+ * people who mark incentives settled say the company paid it. HomeDesk never pays anyone.
+ */
+export function PromoterPayScreen({
+  initial,
+  currency,
+  actions,
+}: {
+  initial: PromoterPayPage | null;
+  currency: string;
+  actions: PromoterPayActions;
+}) {
+  const [page, setPage] = useState(initial);
+  const [status, setStatus] = useState<LineStatus | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [pending, setPending] = useState<Pending>(null);
+  const [text, setText] = useState("");
+  const [done, setDone] = useState<number | null>(null);
+  const act = useAction(false);
+
+  const month = page?.month ?? "";
+  const lines = useMemo(() => page?.lines ?? [], [page]);
+  const totals = totalsByStatus(lines);
+  const picked = lines.filter((l) => selected.has(l.id));
+  const canApprove = picked.length > 0 && picked.every((l) => l.can_decide);
+  const canSettle = picked.length > 0 && picked.every((l) => l.can_settle);
+
+  const reload = async (next: { month: string; status: LineStatus | null }) => {
+    setStatus(next.status);
+    setSelected(new Set());
+    setPage(await actions.load(next).catch(() => null));
+  };
+  const finish = async (r: { count: number } | null) => {
+    if (!r) return;
+    setPending(null);
+    setText("");
+    setDone(r.count);
+    await reload({ month, status });
+  };
+  const toggle = (l: PromoterPayLine, on: boolean) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (on) n.add(l.id);
+      else n.delete(l.id);
+      return n;
+    });
+
+  if (!page) {
+    return (
+      <div className="app-stack ref-screen">
+        <PageHeader title={t("referrals.pay.title")} breadcrumbs={[t("earnings.nav.group")]} />
+        <p className="ref-muted">{t("referrals.pay.notAllowed")}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-stack ref-screen">
+      <PageHeader
+        title={t("referrals.pay.title")}
+        meta={<span className="ref-muted">{t("referrals.pay.subtitle")}</span>}
+        breadcrumbs={[t("earnings.nav.group")]}
+      />
+      <div className="ref-pick">
+        <Button
+          variant="ghost"
+          onClick={() => void reload({ month: shiftMonth(month, -1), status })}
+        >
+          {t("referrals.pay.previous")}
+        </Button>
+        <span className="ref-row__name ref-figure" aria-live="polite">
+          {month}
+        </span>
+        <Button
+          variant="ghost"
+          onClick={() => void reload({ month: shiftMonth(month, 1), status })}
+        >
+          {t("referrals.pay.next")}
+        </Button>
+        <Field label={t("referrals.pay.status")}>
+          <Select
+            value={status ?? ""}
+            onChange={(e) =>
+              void reload({ month, status: (e.target.value || null) as LineStatus | null })
+            }
+            options={[
+              { value: "", label: t("referrals.pay.all") },
+              ...LINE_STATUSES.map((s) => ({ value: s, label: t(`referrals.status.${s}`) })),
+            ]}
+          />
+        </Field>
+      </div>
+
+      <div className="ref-totals">
+        {LINE_STATUSES.map((s) => (
+          <div key={s} className="ref-total">
+            <span className="ref-muted ref-small">{t(`referrals.status.${s}`)}</span>
+            <span className="ref-total__value ref-figure">{formatMoney(totals[s], currency)}</span>
+          </div>
+        ))}
+      </div>
+
+      {lines.length ? (
+        <ul className="ref-list">
+          {lines.map((l) => (
+            <li key={l.id} className="ref-row">
+              {l.can_decide || l.can_settle ? (
+                <RowToggle
+                  checked={selected.has(l.id)}
+                  onChange={(on: boolean) => toggle(l, on)}
+                  rowLabel={t("referrals.pay.select", { name: l.promoter, job: l.job_number })}
+                />
+              ) : null}
+              <div className="ref-row__main">
+                <span className="ref-row__name">{l.promoter}</span>
+                <span className="ref-muted ref-small">
+                  {" · "}
+                  {l.is_staff ? t("referrals.promoters.staff") : t("referrals.promoters.outside")}
+                  {" · "}
+                  <Link href={`/jobs/${l.job_id}`}>{l.job_number}</Link>
+                  {" · "}
+                  {l.earned_on}
+                </span>
+                {l.reject_reason ? (
+                  <p className="ref-muted ref-small">
+                    {t("referrals.pay.rejectedBecause", { reason: l.reject_reason })}
+                  </p>
+                ) : null}
+                {l.settle_note ? <p className="ref-muted ref-small">{l.settle_note}</p> : null}
+              </div>
+              <LineStatusBadge status={l.status} />
+              <span className="ref-row__amount ref-figure">{formatMoney(l.amount, currency)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="ref-muted">{t("referrals.pay.empty")}</p>
+      )}
+
+      <ReferralErrors errors={act.errors} />
+      <div className="ref-actions">
+        <Button
+          variant="primary"
+          disabled={!canApprove || act.busy}
+          onClick={() =>
+            void act.run(() => actions.decide({ ids: [...selected], approve: true })).then(finish)
+          }
+        >
+          {t("referrals.pay.approve")}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={!canApprove || act.busy}
+          onClick={() => setPending({ kind: "reject" })}
+        >
+          {t("referrals.pay.reject")}
+        </Button>
+        <Button
+          variant="secondary"
+          disabled={!canSettle || act.busy}
+          onClick={() => setPending({ kind: "settle" })}
+        >
+          {t("referrals.pay.settle")}
+        </Button>
+        <span role="status" aria-live="polite" className="ref-muted ref-small">
+          {done !== null ? t("referrals.pay.done", { n: String(done) }) : null}
+        </span>
+      </div>
+
+      <Dialog
+        open={pending !== null}
+        title={
+          pending?.kind === "reject"
+            ? t("referrals.pay.rejectTitle")
+            : t("referrals.pay.settleTitle")
+        }
+        onClose={() => setPending(null)}
+        footer={
+          <div className="ref-actions">
+            <Button variant="ghost" onClick={() => setPending(null)}>
+              {t("referrals.common.back")}
+            </Button>
+            <Button
+              variant={pending?.kind === "reject" ? "danger" : "primary"}
+              disabled={act.busy}
+              onClick={() =>
+                void act
+                  .run(() =>
+                    pending?.kind === "reject"
+                      ? actions.decide({ ids: [...selected], approve: false, reason: text })
+                      : actions.settle({ ids: [...selected], note: text }),
+                  )
+                  .then(finish)
+              }
+            >
+              {pending?.kind === "reject" ? t("referrals.pay.reject") : t("referrals.pay.settle")}
+            </Button>
+          </div>
+        }
+      >
+        <Field
+          label={pending?.kind === "reject" ? t("referrals.pay.reason") : t("referrals.pay.note")}
+        >
+          <Input
+            value={text}
+            maxLength={pending?.kind === "reject" ? 300 : 200}
+            onChange={(e) => setText(e.target.value)}
+          />
+        </Field>
+        <ReferralErrors errors={act.errors} />
+      </Dialog>
+    </div>
+  );
+}
