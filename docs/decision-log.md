@@ -3870,6 +3870,13 @@ Decision: Test fixture only. The guess now always swaps the first character for 
 Decided by: Builder
 Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
 
+## DL-1830 · 3 Dec 2026
+
+Question: Dashboard speed test 4, Today board speed test 4 and Today board tests 15, 29 to 33, 59 and 60 failed when the checks ran in the first few minutes after midnight India time, because its "completed today" jobs were completed up to 400 seconds before now and so landed on the previous day. How is it fixed without weakening it?
+Decision: Test fixture only. In all three files (93_dashboard_speed, 89_today_speed and 88_today) the "completed today" and "cancelled today" times are now never earlier than the start of today in India time (the fixture company's time zone). The assertions, row counts and speed limits are unchanged; no product code, migration or security rule changes. Same kind of fix as DL-1810.
+Decided by: Builder
+Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
+
 ## DL-1840 · 1 Dec 2026
 
 Question: A company whose Loyalty module is off (plan or override) but whose own loyalty settings are still on could not complete any job: the points earned at Completed were refused by the module write guard (module_off), so completion failed. What happens to earning while Loyalty is off?
