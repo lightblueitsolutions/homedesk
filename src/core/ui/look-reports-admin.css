@@ -288,7 +288,7 @@
   border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
 }
 :root .sms-facts dd {
-  animation: look-pop 0.5s var(--ease-out) both;
+  animation: look-pop 0.5s var(--ease-out) backwards;
 }
 
 /* Bars grow in from the start, filled with the logo blend. */
@@ -299,7 +299,7 @@
   background: var(--grad-logo);
   background-size: 200% 100%;
   transform-origin: left;
-  animation: look-grow 0.7s var(--ease-out) both;
+  animation: look-grow 0.7s var(--ease-out) backwards;
 }
 :root .insights-row,
 :root .insights-service,
@@ -369,7 +369,7 @@
     transform 0.22s var(--ease-out),
     box-shadow 0.22s var(--ease-out),
     border-color 0.22s;
-  animation: look-pop 0.4s var(--ease-out) both;
+  animation: look-pop 0.4s var(--ease-out) backwards;
 }
 :root .setup__step:hover {
   transform: translateY(-1px);
@@ -398,7 +398,7 @@
     transform 0.22s var(--ease-out),
     box-shadow 0.22s var(--ease-out),
     border-color 0.2s;
-  animation: look-pop 0.35s var(--ease-out) both;
+  animation: look-pop 0.35s var(--ease-out) backwards;
 }
 :root .adm-row:hover,
 :root .platform-row:hover,
@@ -546,7 +546,7 @@
   transform: scale(0.94);
 }
 :root .track-main > * {
-  animation: look-enter 0.45s var(--ease-out) both;
+  animation: look-enter 0.45s var(--ease-out) backwards;
 }
 :root .track-branch {
   letter-spacing: -0.005em;
