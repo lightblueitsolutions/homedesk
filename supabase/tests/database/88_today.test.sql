@@ -75,6 +75,9 @@ language sql as $$ select pg_temp.count_of(p_board, p_key) - pg_temp.count_of((s
 -- ======================================================================== the day's jobs
 -- Seed: PD-900001 (pending lead) and PD-900002 (New), both in the main branch, requested today.
 \set today 'app.tenant_today(''d1000000-0000-4000-8000-000000000000'')'
+-- Start of the company's day (India time). Jobs completed or cancelled "today" below are never dated
+-- before it, so a run in the first minutes after midnight still sees them as today's.
+\set sod 'date_trunc(''day'', now() at time zone ''Asia/Kolkata'') at time zone ''Asia/Kolkata'''
 
 -- The pharmacy workspace gets a Verification stage (the company can add one in settings).
 insert into public.workspace_stages (tenant_id, workspace_id, name, tag, sort_order)
@@ -92,14 +95,15 @@ values
    pg_temp.stage(:ws_pd, 'in_progress'), now() - interval '10 minutes', now() - interval '10 minutes', :a_field1,
    null, null, null, null, null, false, null, null, false, :a_reception, :a_reception, now() - interval '2 hours'),
   (:tenant_a, :a_branch_parent, :ws_pd, 'PD-910003', :a_customer, :a_address, 'phone', :today, 'Delivered this morning',
-   pg_temp.stage(:ws_pd, 'completed'), now() - interval '5 minutes', null, null, now() - interval '5 minutes', :a_owner,
+   pg_temp.stage(:ws_pd, 'completed'), greatest(now() - interval '5 minutes', :sod), null, null,
+   greatest(now() - interval '5 minutes', :sod), :a_owner,
    null, null, null, false, null, null, false, :a_reception, :a_reception, now() - interval '3 hours'),
   (:tenant_a, :a_branch_parent, :ws_pd, 'PD-910004', :a_customer, :a_address, 'phone', :today - 3, 'Delivered days ago',
    pg_temp.stage(:ws_pd, 'completed'), now() - interval '3 days', null, null, now() - interval '3 days', :a_owner,
    null, null, null, false, null, null, false, :a_reception, :a_reception, now() - interval '3 days 2 hours'),
   (:tenant_a, :a_branch_parent, :ws_pd, 'PD-910005', :a_customer, :a_address, 'phone', :today, 'Cancelled today',
-   pg_temp.stage(:ws_pd, 'cancelled'), now() - interval '1 minute', null, null, null, null,
-   now() - interval '1 minute', :a_manager, 'customer_cancelled', false, null, null, false, :a_reception, :a_reception,
+   pg_temp.stage(:ws_pd, 'cancelled'), greatest(now() - interval '1 minute', :sod), null, null, null, null,
+   greatest(now() - interval '1 minute', :sod), :a_manager, 'customer_cancelled', false, null, null, false, :a_reception, :a_reception,
    now() - interval '1 hour'),
   (:tenant_a, :a_branch_child, :ws_ls, 'LS-910006', :a_customer, :a_address, 'phone', :today, 'Call back next week',
    pg_temp.stage(:ws_ls, 'new'), now() - interval '30 minutes', null, null, null, null, null, null, null,
