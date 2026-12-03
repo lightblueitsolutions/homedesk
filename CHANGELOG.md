@@ -1,5 +1,11 @@
 # Change log
 
+## Location link browser test stays correct after 3 AM India time (3 Dec 2026)
+
+Fixed
+
+- The location-link browser tests used the seeded Pending lead, which the 3:00 AM auto-cancel rightly cancels; a run that crossed 21:30 UTC then failed with "You cannot change this order". They now use the seeded confirmed order and run one after the other, because placing a pin ends that order's open links (DL-2100, DL-2101). Test only; no product change.
+
 ## P3-M4 Photos on a complaint (Phase 3 step 10 follow-up)
 
 Added

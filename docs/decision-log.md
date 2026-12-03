@@ -4549,6 +4549,27 @@ Decision: Yes. New people start on the light menu and everyone on dark moves to 
 Decided by: Ibrahim (decision card in the approved-look thread, 3 Dec 2026, cmsg_018iPxArNKZrka8CPzWioQG11S6CTd1xN9uPC4ZJWqj53N)
 Tier: C · Affects: UX, data · Supersedes: DL-325 starting colour (dark), DL-1954 starting colour
 
+## DL-2040 · 3 Dec 2026
+
+Question: How is the approved look carried into leads, customers, complaints, locate, booking and messaging?
+Decision: Each module's own stylesheet gets a closing block that uses the foundation's tokens and motion (look.css): panels with a soft lift on hover, cards that rise in and lift with a thin green edge (thin red edge when late or high priority), pill buttons and tiles with press scale, a ripple where a button is pressed, the logo-blend gradient on primary buttons and chosen options, frames in the logo blend for the call screen and a found customer. No button, field, word or layout changes. No migration.
+Decided by: Ibrahim's order to build the approved look into every screen (project chat, 3 Dec 2026); built by the leads and customers thread.
+Tier: A · Affects: UX · Supersedes: none
+
+## DL-2041 · 3 Dec 2026
+
+Question: How do links and tiles that are not design-system buttons get the press ripple?
+Decision: The motion layer's ripple list (src/core/ui/MotionLayer.tsx) names these module classes too: the link-buttons, outcome tiles, option tiles and customer-facing main buttons of this group. The ripple only decorates; it adds no button and holds no text. Reduced motion turns it off.
+Decided by: Built by the leads and customers thread under DL-2040.
+Tier: A · Affects: UX · Supersedes: none
+
+## DL-2042 · 3 Dec 2026
+
+Question: The pending lead alert and the sound banner are centred with a sideways shift, so a shared arrival animation would make them jump. What do they use?
+Decision: They use their own arrival keyframes that keep the centring, and the alert has a soft breathing ring so it is noticed. Under reduced motion the ring holds still.
+Decided by: Built by the leads and customers thread under DL-2040.
+Tier: A · Affects: UX · Supersedes: none
+
 ## DL-2080 · 3 Dec 2026
 
 Question: How do the reports, settings, admin, sign-in, Super admin console and customer pages get the approved look without touching Tier C files?
@@ -4604,3 +4625,17 @@ Question: How do offline mode, announcements and the field extras look?
 Decision: Offline bars and banners become rounded soft bars; saved jobs look like the field phone's cards. Announcements are white cards with a logo-blend left edge (amber, with an amber halo, when it must be read). Field-extras panels are the shared white panel, pin codes are green chips, the big phone button is the logo-blend bar.
 Decided by: Builder (approved prototype)
 Tier: B · Affects: UX · Supersedes: none
+
+## DL-2100 · 3 Dec 2026
+
+Question: Why did main's browser gates fail two location-link tests (a new link and a pin both answered 403) after tonight's merges?
+Decision: No merge caused it and no permission changed. The tests used the seeded Pending lead PD-900001. The browser gates seed a fresh database, and the run on c8214e6 seeded it at about 21:24 UTC; at 21:30 UTC (3:00 AM in Demo Healthcare's time zone) the every-minute auto-cancel (DL-011) correctly cancelled that lead, and at 21:31 UTC the tests asked to change a cancelled order, which is rightly refused ("You cannot change this order"). Reproduced locally: after the auto-cancel, the old test gets 403 on both calls. The tests now use the seeded confirmed order PD-900002, which the auto-cancel never touches. Every assertion, permission and product rule is unchanged. Any browser run that spans 21:30 UTC hit this; a rerun would have passed.
+Decided by: Claude (cause proven by reproduction; test fixture only)
+Tier: A · Affects: Tests
+
+## DL-2101 · 3 Dec 2026
+
+Question: The two location tests share one order, and placing a pin ends that order's open links (review S1 of PR 63). Can they collide?
+Decision: Yes, when they run at the same time on two workers the pin can end the link the first test just made ("This link has ended"); seen locally. The location tests now run one after the other inside their file. Nothing is skipped or loosened.
+Decided by: Claude
+Tier: A · Affects: Tests
