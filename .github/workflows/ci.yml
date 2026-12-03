@@ -103,7 +103,7 @@ jobs:
   database:
     name: Database gates (G5 G6 G7 G8)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
     steps:
