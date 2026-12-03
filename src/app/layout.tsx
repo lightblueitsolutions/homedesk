@@ -5,6 +5,8 @@ import "@/core/ui/ds/tokens.css";
 import "@/core/ui/ds/bundle.css";
 import "./globals.css";
 import "@/core/ui/brand.css";
+// Group 4 screens (reports, settings, admin, sign-in, console, customer pages), same look.
+import "@/core/ui/look-reports-admin.css";
 // The approved look (3 Dec 2026): loaded last so it only restyles.
 import "@/core/ui/look.css";
 

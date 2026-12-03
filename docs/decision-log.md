@@ -4569,3 +4569,17 @@ Question: The pending lead alert and the sound banner are centred with a sideway
 Decision: They use their own arrival keyframes that keep the centring, and the alert has a soft breathing ring so it is noticed. Under reduced motion the ring holds still.
 Decided by: Built by the leads and customers thread under DL-2040.
 Tier: A · Affects: UX · Supersedes: none
+
+## DL-2080 · 3 Dec 2026
+
+Question: How do the reports, settings, admin, sign-in, Super admin console and customer pages get the approved look without touching Tier C files?
+Decision: One new stylesheet, src/core/ui/look-reports-admin.css, loaded straight after look.css. It only restyles the class names those screens already wear (panels, rows, segmented pickers, setup steps, report tables and bars, sign-in card, console bar, rating and tracking pages). No screen file, button, text, size or behaviour changes. No Tier C file is edited (the access, platform app, export and earnings files stay as they are), so no review card is needed; the Tier C gate lists no touched path.
+Decided by: Claude (assumption within Ibrahim's order of 3 Dec 2026, "build the approved look into every screen, restyle only")
+Tier: A · Affects: UX
+
+## DL-2081 · 3 Dec 2026
+
+Question: What about the sideways-scroll rule for the restyle?
+Decision: The new file sets no width, height, padding, margin, display or overflow on any screen content. It sets position: relative on three panel-like boxes (Settings areas, sign-in card, rating card) only to draw a top edge; the console bars set no position and no blur, so the idle dialog is not trapped. It uses colour, border colour, radius, shadow, background, short transitions and arrival animations. Where an older rule had a thick top edge (Settings areas) it is drawn as an overlay so the box does not grow. Reduced motion is handled by the last block of look.css, which ends every animation and transition.
+Decided by: Claude
+Tier: A · Affects: UX
