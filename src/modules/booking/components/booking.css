@@ -348,7 +348,7 @@
 }
 
 /* ==========================================================================================
-   The HomeDesk look (UI-M2, DL-2053 to DL-2055). Colours and motion only; no button, field or
+   The HomeDesk look (UI-M2, DL-2040 to DL-2042). Colours and motion only; no button, field or
    word changes. Tokens and keyframes come from src/core/ui/look.css; reduced motion is handled
    there.
    ========================================================================================== */
@@ -441,7 +441,7 @@
   transition: color 0.15s;
 }
 .bk-link:hover {
-  color: var(--brand-press);
+  color: var(--brand-strong);
 }
 
 /* Choices of day, time and workspace: tiles that lift, press and light up in the logo blend. */

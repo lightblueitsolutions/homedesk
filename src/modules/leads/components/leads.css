@@ -460,7 +460,7 @@
 }
 
 /* ==========================================================================================
-   The HomeDesk look (UI-M2, DL-2040 to DL-2043). Colours and motion only: no button, field or
+   The HomeDesk look (UI-M2, DL-2040 to DL-2042). Colours and motion only: no button, field or
    word moves or changes here. Tokens and keyframes come from src/core/ui/look.css. Reduced motion
    is handled there for every animation and transition.
    ========================================================================================== */
@@ -528,7 +528,7 @@
   transition: color 0.15s;
 }
 .leads-link:hover {
-  color: var(--brand-press);
+  color: var(--brand-strong);
 }
 
 /* Lead and follow-up cards: a calm row that lifts on hover; a late one gets a thin red edge. */
@@ -578,7 +578,7 @@
     var(--shadow-pop);
 }
 .leads-card__main:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
   border-radius: 8px;
 }
@@ -661,10 +661,10 @@
 .leads-dial:focus-visible {
   transform: translateY(-1px);
   box-shadow: var(--shadow-pop);
-  outline: 0;
 }
 .leads-dial:focus-visible {
-  box-shadow: 0 0 0 4px var(--glow);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .leads-dial:active {
   transform: scale(0.98);

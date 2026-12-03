@@ -262,7 +262,7 @@
 }
 
 /* ==========================================================================================
-   The HomeDesk look (UI-M2, DL-2050 to DL-2052). Colours and motion only; no button, field or
+   The HomeDesk look (UI-M2, DL-2040 to DL-2042). Colours and motion only; no button, field or
    word changes. Tokens and keyframes come from src/core/ui/look.css; reduced motion is handled
    there.
    ========================================================================================== */
@@ -308,7 +308,7 @@
   transition: color 0.15s;
 }
 .locate-open:hover {
-  color: var(--brand-press);
+  color: var(--brand-strong);
 }
 .locate-history summary {
   transition: color 0.15s;

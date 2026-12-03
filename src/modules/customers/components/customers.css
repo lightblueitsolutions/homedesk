@@ -364,7 +364,7 @@
 }
 
 /* ==========================================================================================
-   The HomeDesk look (UI-M2, DL-2044 to DL-2046). Colours and motion only: nothing here moves a
+   The HomeDesk look (UI-M2, DL-2040 to DL-2042). Colours and motion only: nothing here moves a
    button, a field or a word. Tokens and keyframes come from src/core/ui/look.css; reduced motion
    is handled there.
    ========================================================================================== */
@@ -426,7 +426,7 @@ a.cust-phone:hover,
     var(--shadow-pop);
 }
 .cust-card__link:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
   border-radius: 8px;
 }
@@ -453,7 +453,7 @@ a.cust-phone:hover,
 }
 .cust-seg__btn {
   position: relative;
-  min-height: 30px;
+  min-height: 36px;
   border: 0;
   border-right: 0;
   border-radius: 8px;
@@ -480,7 +480,7 @@ a.cust-phone:hover,
   box-shadow: 0 4px 10px -4px rgba(12, 21, 18, 0.3);
 }
 .cust-seg__btn:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
