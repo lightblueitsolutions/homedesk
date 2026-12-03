@@ -12,6 +12,7 @@ import {
   nextStatuses,
   type ComplaintDetail,
   type ComplaintErrorKey,
+  type ComplaintPhotos,
   type ComplaintStatus,
   type ComplaintUpdateRow,
   type ComplaintsResult,
@@ -19,6 +20,7 @@ import {
 } from "../model";
 import { EscalationBadge, PriorityBadge, StatusBadge } from "./ComplaintBadges";
 import { ComplaintsErrors } from "./ComplaintsErrors";
+import { ComplaintPhotosPanel, type PhotoActions } from "./ComplaintPhotosPanel";
 import "./complaints.css";
 
 export interface DetailActions {
@@ -63,11 +65,15 @@ export function ComplaintDetailScreen({
   staff,
   timeZone,
   actions,
+  photos,
+  photoActions,
 }: {
   detail: ComplaintDetail;
   staff: Option[];
   timeZone: string;
   actions: DetailActions;
+  photos?: ComplaintPhotos | null;
+  photoActions?: PhotoActions;
 }) {
   const router = useRouter();
   const c = detail.complaint;
@@ -176,6 +182,15 @@ export function ComplaintDetailScreen({
           </>
         ) : null}
       </Card>
+
+      {photos && photoActions ? (
+        <ComplaintPhotosPanel
+          complaintId={c.id}
+          data={photos}
+          actions={photoActions}
+          closed={closed}
+        />
+      ) : null}
 
       {detail.can_manage ? (
         <Card title={t("complaints.detail.actions")}>

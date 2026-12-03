@@ -164,6 +164,12 @@ export const COMPLAINT_ERRORS = [
   "redo_already_open",
   "workspace_invalid",
   "date_invalid",
+  "file_type_invalid",
+  "file_too_big",
+  "photo_limit",
+  "path_invalid",
+  "complaint_closed",
+  "already_removed",
   "failed",
 ] as const;
 export type ComplaintErrorKey = (typeof COMPLAINT_ERRORS)[number];
@@ -230,4 +236,45 @@ export function newKey(): string {
   const h = (n: number) =>
     Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join("");
   return `${h(8)}-${h(4)}-4${h(3)}-a${h(3)}-${h(12)}`;
+}
+
+// ---------------------------------------------------------------- photos on a complaint (DL-1320)
+
+/** The largest photo, matching the private file store's own limit. */
+export const COMPLAINT_PHOTO_MAX_MB = 5;
+export const COMPLAINT_PHOTO_MAX_BYTES = COMPLAINT_PHOTO_MAX_MB * 1024 * 1024;
+export const COMPLAINT_PHOTO_MAX_COUNT = 6;
+
+/** Accepted photo types and the stored extension (photos only, no PDF). */
+export const COMPLAINT_PHOTO_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/heic": "heic",
+};
+export const COMPLAINT_PHOTO_ACCEPT = Object.keys(COMPLAINT_PHOTO_EXTENSIONS).join(",");
+
+/** The type and size check the screen does before sending (the database checks again). */
+export const isAcceptedPhoto = (mime: string, size: number): boolean =>
+  size > 0 && size <= COMPLAINT_PHOTO_MAX_BYTES && mime in COMPLAINT_PHOTO_EXTENSIONS;
+
+export interface ComplaintPhoto {
+  id: string;
+  file_name: string | null;
+  mime_type: string;
+  size_bytes: number;
+  storage_path: string;
+  at: string;
+  by: string | null;
+  /** False while the record waits for its file (or storage holds another size). */
+  is_stored: boolean;
+  can_remove: boolean;
+}
+
+/** What public.complaint_photos returns for one complaint (no links: the server signs them). */
+export interface ComplaintPhotos {
+  max_photos: number;
+  max_file_mb: number;
+  can_add: boolean;
+  photos: ComplaintPhoto[];
 }
