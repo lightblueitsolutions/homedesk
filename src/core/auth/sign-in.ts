@@ -26,6 +26,22 @@ function landingPath(portal: Portal, landing: string | undefined): string {
   return landing === "field" ? "/field" : "/";
 }
 
+/**
+ * The person's own landing page (DL-1930) when they chose one the database still allows, else the
+ * usual one. Read as the person, with the session just set; any failure keeps the usual page.
+ */
+export async function chosenLandingPath(
+  portal: Portal,
+  usual: string,
+  db: Awaited<ReturnType<typeof userClient>>,
+): Promise<string> {
+  if (portal === "platform") return usual;
+  const { data } = await db.rpc("my_landing_path");
+  return typeof data === "string" && !data.startsWith("//") && /^\/[a-z0-9/-]*$/.test(data)
+    ? data
+    : usual;
+}
+
 function codePath(portal: Portal): string {
   return portal === "platform" ? "/platform/sign-in/code" : "/sign-in/code";
 }
@@ -82,7 +98,9 @@ async function adoptSession(
   if (setError) return { ok: false, error: "unavailable" };
   return {
     ok: true,
-    next: started.needs_code ? codePath(portal) : landingPath(portal, started.landing),
+    next: started.needs_code
+      ? codePath(portal)
+      : await chosenLandingPath(portal, landingPath(portal, started.landing), supabase),
   };
 }
 

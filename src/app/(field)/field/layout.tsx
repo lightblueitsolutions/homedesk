@@ -13,15 +13,14 @@ export const dynamic = "force-dynamic";
 
 export default async function FieldLayout({ children }: { children: ReactNode }) {
   const me = await requireStaff();
-  const { data } = await (
-    await userClient()
-  )
-    .from("tenant_settings")
-    .select("time_zone")
-    .eq("tenant_id", me.tenantId)
-    .maybeSingle();
+  const db = await userClient();
+  const [{ data }, { data: landing }] = await Promise.all([
+    db.from("tenant_settings").select("time_zone").eq("tenant_id", me.tenantId).maybeSingle(),
+    db.rpc("my_landing_path"),
+  ]);
   return (
     <FieldShell
+      homeHref={typeof landing === "string" ? landing : "/field"}
       account={
         <>
           <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
