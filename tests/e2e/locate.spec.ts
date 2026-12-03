@@ -7,9 +7,16 @@ import { storageStateFor } from "./people";
 // uses, switch, separation, permissions, history) is tested in full in the database
 // (99_locate_links); here the real screens and routes do it end to end.
 
-const JOB = "d1e00000-0000-4000-8000-000000000001";
+// The seeded confirmed order (PD-900002). Not the seeded Pending lead (PD-900001): the daily
+// auto-cancel (DL-011, 3:00 AM company time = 21:30 UTC for Demo Healthcare) cancels a pending lead
+// that was seeded before it, and a cancelled order rightly refuses new links and pins (DL-2100).
+const JOB = "d1e00000-0000-4000-8000-000000000002";
 
 test.describe("location by link", () => {
+  // One after the other: both tests work on the same order, and placing a pin ends that order's open
+  // links (review S1), so a pin placed in parallel could end the link the first test just made.
+  test.describe.configure({ mode: "serial" });
+
   test("staff send a link, the customer shares from a phone, the order shows the point", async ({
     browser,
   }) => {

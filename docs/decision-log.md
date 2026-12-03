@@ -4562,3 +4562,17 @@ Question: What about the sideways-scroll rule for the restyle?
 Decision: The new file sets no width, height, padding, margin, display or overflow on any screen content. It sets position: relative on three panel-like boxes (Settings areas, sign-in card, rating card) only to draw a top edge; the console bars set no position and no blur, so the idle dialog is not trapped. It uses colour, border colour, radius, shadow, background, short transitions and arrival animations. Where an older rule had a thick top edge (Settings areas) it is drawn as an overlay so the box does not grow. Reduced motion is handled by the last block of look.css, which ends every animation and transition.
 Decided by: Claude
 Tier: A · Affects: UX
+
+## DL-2100 · 3 Dec 2026
+
+Question: Why did main's browser gates fail two location-link tests (a new link and a pin both answered 403) after tonight's merges?
+Decision: No merge caused it and no permission changed. The tests used the seeded Pending lead PD-900001. The browser gates seed a fresh database, and the run on c8214e6 seeded it at about 21:24 UTC; at 21:30 UTC (3:00 AM in Demo Healthcare's time zone) the every-minute auto-cancel (DL-011) correctly cancelled that lead, and at 21:31 UTC the tests asked to change a cancelled order, which is rightly refused ("You cannot change this order"). Reproduced locally: after the auto-cancel, the old test gets 403 on both calls. The tests now use the seeded confirmed order PD-900002, which the auto-cancel never touches. Every assertion, permission and product rule is unchanged. Any browser run that spans 21:30 UTC hit this; a rerun would have passed.
+Decided by: Claude (cause proven by reproduction; test fixture only)
+Tier: A · Affects: Tests
+
+## DL-2101 · 3 Dec 2026
+
+Question: The two location tests share one order, and placing a pin ends that order's open links (review S1 of PR 63). Can they collide?
+Decision: Yes, when they run at the same time on two workers the pin can end the link the first test just made ("This link has ended"); seen locally. The location tests now run one after the other inside their file. Nothing is skipped or loosened.
+Decided by: Claude
+Tier: A · Affects: Tests
