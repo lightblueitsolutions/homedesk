@@ -45,7 +45,8 @@
     "deferred": "Call back {date}",
     "trip": "Same trip",
     "forPerson": "On {name}'s number",
-    "urgent": "Urgent"
+    "urgent": "Urgent",
+    "delayed": "Delayed"
   },
   "quick": {
     "title": "Quick Entry",
@@ -429,5 +430,15 @@
     "madeWith": "HomeDesk",
     "printedAt": "Printed {time}",
     "onlyDelivery": "Delivery slips are for product delivery workspaces."
+  },
+  "board": {
+    "title": "Orders by stage",
+    "delayedOnly": "Delayed only",
+    "delayedCount": "{count} delayed now",
+    "myOnly": "My orders only",
+    "showDelivered": "Show the Delivered column",
+    "showDeliveredHint": "Off hides the column only. Delivered orders are kept and stay in lists, search and reports.",
+    "firstHint": "First entries wait here.",
+    "deliveredHint": "Delivered today."
   }
 }

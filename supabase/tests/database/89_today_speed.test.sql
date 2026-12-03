@@ -59,7 +59,8 @@ select :tenant_a,
        now() - make_interval(mins => g),
        case when g between 201 and 300 then now() - make_interval(mins => g) end,
        case when g between 201 and 300 then :a_field2::uuid end,
-       case when g between 301 and 400 then now() - make_interval(secs => g)
+       case when g between 301 and 400 then greatest(now() - make_interval(secs => g),
+                                                     date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata')
             when g > 400 then now() - make_interval(mins => g * 14) end,
        case when g > 300 then :a_owner::uuid end,
        :a_reception, :a_reception,

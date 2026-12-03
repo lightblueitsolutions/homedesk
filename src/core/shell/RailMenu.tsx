@@ -1,0 +1,131 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { ChevronDown, Plus } from "lucide-react";
+import { t } from "@/core/i18n";
+import "./rail-menu.css";
+
+/**
+ * The left menu (Ibrahim, 1 Dec 2026): light, compact, in Jobber's sizes. The product name on top,
+ * the one big "New first entry" button, the six groups (each folds away) with a count on the rows
+ * that have something waiting, and Settings and the signed-in person at the bottom. Labels arrive
+ * ready translated; this component holds no text of its own except the fold buttons' words.
+ */
+export interface RailItem {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  /** Shown as a pill when above zero. */
+  count?: number;
+  /** Paints the count red: something is waiting on a person. */
+  alert?: boolean;
+}
+
+export interface RailGroup {
+  id: string;
+  label: string;
+  items: RailItem[];
+}
+
+/** Groups that start folded: the ones a basic user opens least (Earnings and pay, Reports). */
+const FOLDED_AT_START = new Set(["earnings", "reports"]);
+
+export function RailMenu({
+  product,
+  groups,
+  activeId,
+  onNavigate,
+  create,
+  footer,
+  user,
+}: {
+  product: { name: string; mark: ReactNode; sub?: string };
+  groups: RailGroup[];
+  activeId?: string;
+  onNavigate: (id: string) => void;
+  /** The big button at the top. Omitted when the person may not make first entries. */
+  create?: { label: string; onClick: () => void };
+  footer: RailItem[];
+  user?: ReactNode;
+}) {
+  // A group the open page sits in is never folded at the start, so the current row is always seen.
+  const holdsActive = (g: RailGroup) => g.items.some((i) => i.id === activeId);
+  const [folded, setFolded] = useState<Set<string>>(
+    () =>
+      new Set(groups.filter((g) => FOLDED_AT_START.has(g.id) && !holdsActive(g)).map((g) => g.id)),
+  );
+  const toggle = (id: string) =>
+    setFolded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const row = (i: RailItem) => (
+    <li key={i.id}>
+      <button
+        type="button"
+        className="rail-menu__item hd-focusable"
+        data-active={i.id === activeId ? "true" : undefined}
+        aria-current={i.id === activeId ? "page" : undefined}
+        onClick={() => onNavigate(i.id)}
+      >
+        <span className="rail-menu__icon" aria-hidden="true">
+          {i.icon}
+        </span>
+        <span className="rail-menu__label">{i.label}</span>
+        {i.count && i.count > 0 ? (
+          <span className="rail-menu__count" data-alert={i.alert ? "true" : undefined}>
+            {i.count > 99 ? "99+" : i.count}
+          </span>
+        ) : null}
+      </button>
+    </li>
+  );
+
+  return (
+    <nav className="rail-menu" aria-label={t("shell.nav.main")}>
+      <div className="rail-menu__brand">
+        <span className="rail-menu__mark">{product.mark}</span>
+        <span className="rail-menu__name">
+          <b>{product.name}</b>
+          {product.sub ? <small>{product.sub}</small> : null}
+        </span>
+      </div>
+      {create ? (
+        <button type="button" className="rail-menu__create hd-focusable" onClick={create.onClick}>
+          <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
+          <span>{create.label}</span>
+        </button>
+      ) : null}
+      <div className="rail-menu__scroll">
+        {groups.map((g) => {
+          const isFolded = folded.has(g.id);
+          return (
+            <div
+              key={g.id}
+              className="rail-menu__group"
+              data-folded={isFolded ? "true" : undefined}
+            >
+              <button
+                type="button"
+                className="rail-menu__group-head hd-focusable"
+                aria-expanded={!isFolded}
+                onClick={() => toggle(g.id)}
+              >
+                <span>{g.label}</span>
+                <ChevronDown size={12} aria-hidden="true" />
+              </button>
+              {isFolded ? null : <ul className="rail-menu__list">{g.items.map(row)}</ul>}
+            </div>
+          );
+        })}
+      </div>
+      <div className="rail-menu__foot">
+        <ul className="rail-menu__list">{footer.map(row)}</ul>
+        {user ? <div className="rail-menu__user">{user}</div> : null}
+      </div>
+    </nav>
+  );
+}
