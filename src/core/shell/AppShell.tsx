@@ -109,7 +109,7 @@ export function AppShell({
   children,
   labelVars,
   account,
-  railTone = "dark",
+  railTone = "light",
   menuAccess = "all",
   modulesOff = NO_MODULES_OFF,
   railCounts,

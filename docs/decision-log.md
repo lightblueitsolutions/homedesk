@@ -4023,3 +4023,10 @@ Question: What stays the same?
 Decision: Every button, field, switch and their order and behaviour; all screen text (no new words were needed); no schema, money, permission or login change; Inter through --font-sans; toggles only; no sideways scrolling. Drag-and-drop of board cards from the prototype is NOT added: moving an order between stages keeps its existing checks on the job sheet, and adding drag would change behaviour.
 Decided by: Builder (Ibrahim approved the final prototype on 3 Dec 2026 and asked for it to be built into the app: message in the project chat, 3 Dec 2026 19:09 UTC)
 Tier: B · Affects: scope · Supersedes: none
+
+## DL-2007 · 3 Dec 2026
+
+Question: Should everyone's left menu start light, like the prototype?
+Decision: Yes. New people start on the light menu and everyone on dark moves to light once (migration 20261205010000). Each person can still pick dark on My profile. Tier C card TC-P3M43-01. This settles the question left open in DL-2005.
+Decided by: Ibrahim (decision card in the approved-look thread, 3 Dec 2026, cmsg_018iPxArNKZrka8CPzWioQG11S6CTd1xN9uPC4ZJWqj53N)
+Tier: C · Affects: UX, data · Supersedes: DL-325 starting colour (dark), DL-1954 starting colour

@@ -38,7 +38,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
   ]);
   const { data: landing } = await supabase.rpc("my_landing_path");
   const railTone =
-    (profile as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
+    (profile as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
   const label = data
     ? { singular: data.customer_label_singular, plural: data.customer_label_plural }
     : sampleCustomerLabel;

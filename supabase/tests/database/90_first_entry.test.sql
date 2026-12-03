@@ -289,13 +289,15 @@ select throws_ok($q$update public.jobs set cancel_reason = 'category' where canc
   '23514', null, 'a category cancel always names its category');
 
 -- ======================================================================== left menu colour
-select is(pg_temp.direct_as(:a_reception, $q$select public.set_my_rail_tone('light')$q$), 'ok', 'a person picks the light menu');
-select is((select rail_tone from public.staff_profiles where id = :a_reception), 'light', 'it is saved for them');
-select is((select count(*)::int from public.staff_profiles where rail_tone = 'light'), 1, 'and for nobody else');
+-- Everyone starts on the light menu (DL-2007); a person may pick dark for themselves.
+select is((select count(*)::int from public.staff_profiles where rail_tone = 'dark'), 0, 'everyone starts on the light menu');
+select is(pg_temp.direct_as(:a_reception, $q$select public.set_my_rail_tone('dark')$q$), 'ok', 'a person picks the dark menu');
+select is((select rail_tone from public.staff_profiles where id = :a_reception), 'dark', 'it is saved for them');
+select is((select count(*)::int from public.staff_profiles where rail_tone = 'dark'), 1, 'and for nobody else');
 select is(pg_temp.direct_as(:a_reception, $q$select public.set_my_rail_tone('purple')$q$), '22023', 'only dark or light');
-select is(pg_temp.direct_as(:a_reception, $q$update public.staff_profiles set rail_tone = 'light' where id = 'd1c00000-0000-4000-8000-000000000001'$q$),
+select is(pg_temp.direct_as(:a_reception, $q$update public.staff_profiles set rail_tone = 'dark' where id = 'd1c00000-0000-4000-8000-000000000001'$q$),
   'ok', 'a direct update of someone else''s profile');
-select is((select rail_tone from public.staff_profiles where id = :a_owner), 'dark', 'changes nothing');
+select is((select rail_tone from public.staff_profiles where id = :a_owner), 'light', 'changes nothing');
 select ok(not has_function_privilege('anon', 'public.set_my_rail_tone(text)', 'execute'), 'signed-out visitors cannot call it');
 
 -- ======================================================================== review fixes

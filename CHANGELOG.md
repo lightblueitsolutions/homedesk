@@ -7,7 +7,8 @@ Changed
 - Every screen now wears the approved prototype look: a green-tinted page, white rounded panels that lift on hover, the logo icon's green-to-lime blend (with dark text) on primary buttons, switches, the open tab and tile tops, a slow colour drift, a ripple on press and a tab thumb that slides. Reduced motion stops all movement (DL-2000, DL-2003).
 - Each workspace is now its own row under Workspace home in the left menu, with its own pending-lead count; the workspace tabs on the workspace home are gone (DL-2001, DL-2002).
 - Late orders on the board get a thin red edge instead of a red card (DL-2004).
-- No button, field, text, rule, schema or permission changed (DL-2006).
+- Everyone's left menu now starts light; each person can still pick dark on My profile (DL-2007). Waiting for Tier C approval: TC-P3M43-01.
+- No button, field, text, rule or permission changed (DL-2006).
 
 ## Workspace board and light left menu (1 Dec 2026)
 
