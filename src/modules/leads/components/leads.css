@@ -458,3 +458,283 @@
 .leads-history__outcome {
   font-weight: 600;
 }
+
+/* ==========================================================================================
+   The HomeDesk look (UI-M2, DL-2040 to DL-2042). Colours and motion only: no button, field or
+   word moves or changes here. Tokens and keyframes come from src/core/ui/look.css. Reduced motion
+   is handled there for every animation and transition.
+   ========================================================================================== */
+
+/* Panels: rounded, a hairline border, a soft lift when the pointer rests on them. */
+.leads-filters,
+.leads-assign,
+.leads-callhead,
+.leads-outcomes {
+  border-color: var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raise);
+  animation: look-fade 0.35s var(--ease-out);
+  transition:
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+}
+.leads-filters:hover,
+.leads-assign:hover,
+.leads-callhead:hover,
+.leads-outcomes:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.leads-assign {
+  background: var(--surface-sunken);
+}
+.leads-empty {
+  border-color: var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--brand-tint);
+}
+.leads-error {
+  border-radius: var(--radius-panel);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+  background: var(--danger-soft);
+  animation: look-drop 0.35s var(--ease-out);
+}
+.leads-notice,
+.leads-note {
+  border-radius: var(--radius-panel);
+  animation: look-drop 0.35s var(--ease-out);
+}
+
+/* Links that look like buttons get the same hover, press and colour as the real buttons. */
+.leads-button-link {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--line);
+  border-radius: 10px;
+  transition:
+    transform 0.12s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.leads-button-link:hover {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
+.leads-button-link:active {
+  transform: scale(0.965);
+}
+.leads-link {
+  transition: color 0.15s;
+}
+.leads-link:hover {
+  color: var(--brand-strong);
+}
+
+/* Lead and follow-up cards: a calm row that lifts on hover; a late one gets a thin red edge. */
+.leads-card {
+  position: relative;
+  border-left-width: 1px;
+  border-left-color: var(--line);
+  border-radius: 12px;
+  box-shadow: inset 3px 0 0 transparent;
+  animation: look-pop 0.4s var(--ease-out) both;
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s var(--ease-out),
+    border-color 0.2s;
+}
+.leads-cards > li:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.leads-cards > li:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.leads-cards > li:nth-child(4) {
+  animation-delay: 0.12s;
+}
+.leads-cards > li:nth-child(5) {
+  animation-delay: 0.16s;
+}
+.leads-cards > li:nth-child(n + 6) {
+  animation-delay: 0.2s;
+}
+.leads-card:hover,
+.leads-card:focus-within {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow:
+    inset 3px 0 0 var(--brand),
+    var(--shadow-pop);
+}
+.leads-card[data-overdue="true"] {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.leads-card[data-overdue="true"]:hover,
+.leads-card[data-overdue="true"]:focus-within {
+  box-shadow:
+    inset 3px 0 0 var(--danger),
+    var(--shadow-pop);
+}
+.leads-card__main:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+/* The number to ring: large, and warms to the brand colour when it is under the finger. */
+.leads-card__mobile {
+  transition:
+    color 0.15s,
+    text-shadow 0.2s;
+}
+.leads-card__mobile:hover,
+.leads-card__mobile:focus-visible {
+  color: var(--brand-strong);
+  text-shadow: 0 0 18px var(--glow);
+}
+.leads-card__customer {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 650;
+}
+.leads-card__go {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  transition:
+    transform 0.12s,
+    box-shadow 0.2s,
+    filter 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.leads-card__go:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 8px 18px -8px rgba(52, 200, 150, 0.6);
+}
+.leads-card__go:active {
+  transform: scale(0.965);
+}
+.leads-overdue {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--danger-soft);
+  font-weight: 650;
+}
+
+/* The call screen: the number is the hero. A frame in the logo blend, a gentle lift on hover. */
+.leads-callhead {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--grad-logo) border-box;
+  background-size:
+    auto,
+    280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  box-shadow: 0 0 0 4px var(--brand-tint);
+}
+.leads-callhead:hover {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 4px var(--brand-tint),
+    var(--shadow-pop);
+}
+.leads-dial {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--brand) 45%, var(--line));
+  border-radius: 14px;
+  background: var(--brand-soft);
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    background-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.leads-dial:hover,
+.leads-dial:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-pop);
+}
+.leads-dial:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.leads-dial:active {
+  transform: scale(0.98);
+}
+.leads-facts dt {
+  font-size: 0.875rem;
+}
+
+/* The outcome choices: pill buttons that lift, press and light up in the logo blend. */
+.leads-outcome {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-raise);
+  transition:
+    transform 0.15s var(--ease-out),
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.2s,
+    color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.leads-outcome:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.leads-outcome:active {
+  transform: scale(0.97);
+}
+.leads-outcome[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+  box-shadow: 0 6px 14px -6px rgba(52, 200, 150, 0.55);
+}
+.leads-outcome--convert {
+  border-color: transparent;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+}
+.leads-outcome--convert:hover {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  filter: brightness(1.04);
+}
+.leads-outcomes__form {
+  animation: look-drop 0.3s var(--ease-out);
+}
+
+/* Forms and call history. */
+.leads-file {
+  border-radius: 10px;
+}
+.leads-problems li {
+  transition: color 0.15s;
+}
+.leads-history__item {
+  border-top-color: var(--line);
+  transition: background-color 0.15s;
+}
+.leads-history__item:hover {
+  background: var(--surface-hover);
+}
+.leads-h2,
+.leads-h3 {
+  letter-spacing: -0.005em;
+}

@@ -420,3 +420,239 @@
   flex: 1 1 12rem;
   min-width: 0;
 }
+
+/* ==========================================================================================
+   The HomeDesk look (UI-M2, DL-2040 to DL-2042). Colours and motion only; no button, field or
+   word changes. Tokens and keyframes come from src/core/ui/look.css; reduced motion is handled
+   there.
+   ========================================================================================== */
+
+.msg-panel {
+  border-color: var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raise);
+  animation: look-fade 0.35s var(--ease-out);
+  transition:
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+}
+.msg-panel:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.msg-panel__title {
+  letter-spacing: -0.005em;
+}
+.msg-note,
+.msg-errors {
+  border-radius: 12px;
+  animation: look-drop 0.3s var(--ease-out);
+}
+.msg-errors {
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line));
+}
+.msg-preview {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.msg-log li {
+  padding: 2px var(--space-2);
+  margin: 0 calc(var(--space-2) * -1);
+  border-radius: 8px;
+  transition: background-color 0.15s;
+}
+.msg-log li:hover {
+  background: var(--surface-hover);
+}
+.msg-wa {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  transition:
+    transform 0.12s,
+    box-shadow 0.2s,
+    filter 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.msg-wa:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 8px 18px -8px rgba(52, 200, 150, 0.6);
+}
+.msg-wa:active {
+  transform: scale(0.965);
+}
+
+/* The bell: a soft hover, a count that pops, a panel that drops from it, unread rows in green. */
+.msg-bell__button {
+  border-radius: 10px;
+  transition:
+    transform 0.12s,
+    background-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.msg-bell__button:active {
+  transform: scale(0.92);
+}
+.msg-bell__count {
+  animation: look-pop 0.4s var(--ease-out) both;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.msg-bell__panel {
+  border-color: var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-modal);
+  transform-origin: top right;
+  animation: look-pop 0.25s var(--ease-out);
+}
+.msg-bell__head {
+  border-bottom-color: var(--line);
+  background: var(--surface-sunken);
+}
+.msg-bell__item {
+  border-bottom-color: var(--line);
+  box-shadow: inset 3px 0 0 transparent;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+.msg-bell__item[data-unread="true"] {
+  background: var(--brand-tint);
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+.msg-bell__item:hover {
+  background: var(--surface-hover);
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+/* The pending lead alert and the sound banner keep their centring while they arrive. A soft ring
+   breathes around the alert so it is noticed; it holds still when motion is reduced. */
+@keyframes msg-alert-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-12px);
+  }
+}
+@keyframes msg-alert-ring {
+  0%,
+  100% {
+    box-shadow:
+      var(--shadow-modal),
+      0 0 0 0 color-mix(in srgb, var(--warn) 35%, transparent);
+  }
+  50% {
+    box-shadow:
+      var(--shadow-modal),
+      0 0 0 6px color-mix(in srgb, var(--warn) 0%, transparent);
+  }
+}
+.msg-alert {
+  border-width: 1.5px;
+  border-radius: var(--radius-panel);
+  animation:
+    msg-alert-in 0.45s var(--ease-out),
+    msg-alert-ring 2.4s ease-in-out 0.5s infinite;
+}
+.msg-sound-banner {
+  border-color: var(--line);
+  border-radius: var(--radius-panel);
+  animation: msg-alert-in 0.4s var(--ease-out);
+}
+.msg-sound-row {
+  animation: look-fade 0.3s var(--ease-out);
+}
+
+/* The customer's rating page: the tinted canvas shows through; stars pop; one big button. */
+.msg-rate {
+  background: transparent;
+  animation: look-enter 0.42s var(--ease-out);
+}
+.msg-rate__card {
+  border-color: var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-pop);
+}
+.msg-rate__brand {
+  letter-spacing: -0.005em;
+}
+.msg-star {
+  border-color: var(--line);
+  border-radius: 12px;
+  transition:
+    transform 0.15s var(--ease-out),
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.msg-star:hover {
+  transform: translateY(-2px) scale(1.04);
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.msg-star:active {
+  transform: scale(0.94);
+}
+.msg-star[aria-pressed="true"],
+.msg-star[data-lit="true"] {
+  border-color: color-mix(in srgb, var(--warn) 60%, var(--line));
+  box-shadow: 0 6px 14px -8px var(--warn);
+}
+.msg-rate textarea {
+  border-color: var(--line-strong);
+  border-radius: 12px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.2s;
+}
+.msg-rate textarea:hover {
+  border-color: color-mix(in srgb, var(--line-strong) 50%, var(--line));
+}
+.msg-rate textarea:focus,
+.msg-rate textarea:focus-visible {
+  outline: 0;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+.msg-rate__submit {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  transition:
+    transform 0.12s,
+    box-shadow 0.2s,
+    filter 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.msg-rate__submit:not(:disabled):hover {
+  filter: brightness(1.04);
+  box-shadow: 0 10px 22px -10px rgba(52, 200, 150, 0.7);
+}
+.msg-rate__submit:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* Ratings list. */
+.msg-list li {
+  border-color: var(--line);
+  border-radius: 12px;
+  box-shadow: inset 3px 0 0 transparent;
+  animation: look-pop 0.4s var(--ease-out) both;
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s var(--ease-out),
+    border-color 0.2s;
+}
+.msg-list li:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow:
+    inset 3px 0 0 var(--brand),
+    var(--shadow-pop);
+}
