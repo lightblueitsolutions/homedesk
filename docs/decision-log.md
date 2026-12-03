@@ -4478,3 +4478,17 @@ Question: Should everyone's left menu start light, like the prototype?
 Decision: Yes. New people start on the light menu and everyone on dark moves to light once (migration 20261205010000). Each person can still pick dark on My profile. Tier C card TC-P3M43-01. This settles the question left open in DL-2005.
 Decided by: Ibrahim (decision card in the approved-look thread, 3 Dec 2026, cmsg_018iPxArNKZrka8CPzWioQG11S6CTd1xN9uPC4ZJWqj53N)
 Tier: C · Affects: UX, data · Supersedes: DL-325 starting colour (dark), DL-1954 starting colour
+
+## DL-2080 · 3 Dec 2026
+
+Question: How do the reports, settings, admin, sign-in, Super admin console and customer pages get the approved look without touching Tier C files?
+Decision: One new stylesheet, src/core/ui/look-reports-admin.css, loaded straight after look.css. It only restyles the class names those screens already wear (panels, rows, segmented pickers, setup steps, report tables and bars, sign-in card, console bar, rating and tracking pages). No screen file, button, text, size or behaviour changes. No Tier C file is edited (the access, platform app, export and earnings files stay as they are), so no review card is needed; the Tier C gate lists no touched path.
+Decided by: Claude (assumption within Ibrahim's order of 3 Dec 2026, "build the approved look into every screen, restyle only")
+Tier: A · Affects: UX
+
+## DL-2081 · 3 Dec 2026
+
+Question: What about the sideways-scroll rule for the restyle?
+Decision: The new file sets no width, height, padding, margin, display or overflow on any screen content. It uses colour, border colour, radius, shadow, background, short transitions and arrival animations. Where an older rule had a thick top edge (Settings areas) it is drawn as an overlay so the box does not grow. Reduced motion is handled by the last block of look.css, which ends every animation and transition.
+Decided by: Claude
+Tier: A · Affects: UX
