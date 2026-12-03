@@ -4584,6 +4584,48 @@ Decision: The new file sets no width, height, padding, margin, display or overfl
 Decided by: Claude
 Tier: A · Affects: UX
 
+## DL-2020 · 3 Dec 2026
+
+Question: Where do the approved-look rules for the daily work screens live?
+Decision: In each screen's own style file, as a clearly marked block after its old rules, not in the shared look layer. Each screen's file loads after the shared layer, so a rule there alone loses wherever the old rule sets the same thing (the pending-leads frame stayed orange this way). Same blocks, buttons, words and order; colours, corners, shadows, hover lift and press only. No migration and no Tier C path.
+Decided by: Builder (Ibrahim's order to build the approved prototype into every screen, 3 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2021 · 3 Dec 2026
+
+Question: How does the workspace home look?
+Decision: As the prototype home and board: pending leads in a white panel inside a slowly moving logo-blend frame, each lead a white row that lifts, the number to dial large and underlined (green on hover, like the prototype's phone link, no box), the big waiting timer heavy; stages as soft grey-green columns with a white count pill (the first stage tinted green with its count in the logo blend); job cards white, lifting on hover, with the two live timers as two small tiles; a late or urgent card has a thin red inner edge, never a red fill. New entry and Quick Entry buttons take the logo blend and the light chip look.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2022 · 3 Dec 2026
+
+Question: How do the job sheet and first entry look?
+Decision: Panels are the prototype's white panels (14px corners, soft shadow, green-edged lift on hover); first entry panels carry a thin logo-blend line on top instead of the solid green edge, and the Save bar is frosted. The sheet's two timers sit in two soft tiles; History is a timeline with a green dot per step. The address-type and location choice buttons on first entry become the prototype's segmented control (chosen one in the logo blend), scoped to first entry so the customer screens keep their own restyle.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2025 · 3 Dec 2026
+
+Question: How does the Today board and daily job sheet look?
+Decision: Pending leads as on the workspace home (logo-blend frame only while leads wait). Stage counts become small number tiles with the logo line on top (a grey line when zero) that lift on hover. Big figures heavy and tabular; tile lines and sheet rows light up under the pointer; Out now rows lift; pins in the logo blend. Paper stays plain: shadows and header tint are switched off for print.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2027 · 3 Dec 2026
+
+Question: How does the field phone look?
+Decision: As the prototype's field phone: big 18px-corner cards that give a little under the thumb, the two timers in two tiles, sections as white cards with small upper-case titles, the live-location section in the logo-blend frame, light 48px buttons that press, and the one main action a tall logo-blend bar on a frosted strip. The frame gets a frosted top bar under the moving logo line and the page rises in. Every tap target stays at least 48px.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2029 · 3 Dec 2026
+
+Question: How do offline mode, announcements and the field extras look?
+Decision: Offline bars and banners become rounded soft bars; saved jobs look like the field phone's cards. Announcements are white cards with a logo-blend left edge (amber, with an amber halo, when it must be read). Field-extras panels are the shared white panel, pin codes are green chips, the big phone button is the logo-blend bar.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
 ## DL-2100 · 3 Dec 2026
 
 Question: Why did main's browser gates fail two location-link tests (a new link and a pin both answered 403) after tonight's merges?

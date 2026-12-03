@@ -380,3 +380,209 @@
   white-space: normal;
   text-align: center;
 }
+
+/* ======================================================================================
+   The approved look on the field phone (DL-2027). Restyle only: the same blocks,
+   buttons and order, still phone-first with 48px tap targets and the one main action pinned at
+   the thumb. Kept after the rules above so it wins whatever order the style files load in.
+   Reduced motion is handled for every screen at the foot of src/core/ui/look.css.
+   ====================================================================================== */
+.field-title {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.field-back {
+  border-radius: 10px;
+  padding-right: var(--space-2);
+  transition:
+    background-color 0.15s,
+    transform 0.12s;
+}
+.field-back:hover {
+  background: var(--brand-soft);
+}
+.field-back:active {
+  transform: scale(0.97);
+}
+
+/* Job cards: big rounded cards that lift on hover and give a little under the thumb. */
+.field-card {
+  border-radius: 18px;
+  border-color: var(--line);
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    border-color 0.2s;
+  animation: look-pop 0.4s var(--ease-out) both;
+  -webkit-tap-highlight-color: transparent;
+}
+.field-card:hover {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.field-card:active {
+  transform: scale(0.985);
+}
+.field-card__number {
+  font-weight: 700;
+}
+.field-card__name {
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+/* The two live timers as two soft tiles. */
+.field-card__timers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.field-card__timers .jobs-timer {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-page);
+  border: 1px solid var(--line);
+}
+.field-card__timers .jobs-timer__value {
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Sections: rounded white cards; the live one in the logo-blend frame. */
+.field-section {
+  border-radius: 18px;
+  border-color: var(--line);
+  box-shadow: var(--shadow-raise);
+  animation: look-fade 0.35s var(--ease-out);
+}
+.field-section--live {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--brand-tint), var(--brand-tint)) padding-box,
+    var(--grad-logo) border-box;
+  background-size:
+    auto,
+    280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+}
+.field-section__title {
+  font-size: 0.71875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted, var(--ink-secondary));
+}
+.field-big {
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+/* Buttons: the prototype's light buttons, big for a thumb, with a press. */
+.field-button {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: var(--shadow-raise);
+  transition:
+    transform 0.12s,
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.field-button:not(:disabled):hover {
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+}
+.field-button:not(:disabled):active {
+  transform: scale(0.965);
+}
+.field-photos img {
+  border-radius: 12px;
+  transition: transform 0.2s var(--ease-out);
+}
+.field-photos img:hover {
+  transform: scale(1.03);
+}
+.field-note {
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  animation: look-drop 0.4s var(--ease-out);
+}
+.field-note--ok {
+  border-color: color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.field-note--warn {
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+}
+.field-note--error {
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+}
+.field-textarea {
+  border-color: var(--line);
+  border-radius: 12px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.2s;
+}
+.field-textarea:focus,
+.field-textarea:focus-visible {
+  outline: 0;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+/* The one main action: a tall logo-blend bar at the thumb, on a frosted strip. */
+.field-actionbar {
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top-color: var(--line);
+}
+.field-main {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+  font-weight: 750;
+  letter-spacing: -0.005em;
+  box-shadow: 0 10px 22px -12px rgba(52, 200, 150, 0.7);
+  transition:
+    transform 0.12s,
+    filter 0.15s,
+    box-shadow 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.field-main:not(:disabled):hover {
+  filter: brightness(1.04);
+}
+.field-main:not(:disabled):active {
+  transform: scale(0.975);
+}
+
+/* Maps and pins. */
+.field-map {
+  border-radius: var(--radius-panel);
+}
+.field-pin--dest {
+  background: var(--grad-logo);
+  box-shadow:
+    0 0 0 4px var(--glow),
+    0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* Dispatch panel (desktop): the shared panel look; the link in a soft box. */
+.dispatch-link {
+  padding: var(--space-2) var(--space-3);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
