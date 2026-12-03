@@ -11,6 +11,7 @@ import {
   createQuickEntry,
   listCancelCategories,
   refreshBoard,
+  setDeliveredColumn,
   setLeadLocation,
 } from "./actions";
 
@@ -49,6 +50,7 @@ export default async function JobsHomePage({
       canCreate={can(me, "jobs.create_first_entry")}
       canConfirm={can(me, "jobs.move_stage")}
       canCancel={can(me, "jobs.cancel")}
+      canSwitchDelivered={me.isOwner}
       countryCode={ctx.settings.countryCode}
       categories={categories}
       actions={{
@@ -57,6 +59,7 @@ export default async function JobsHomePage({
         quickEntry: createQuickEntry,
         cancel: cancelWithCategory,
         setLocation: setLeadLocation,
+        setDeliveredColumn,
       }}
     />
   );

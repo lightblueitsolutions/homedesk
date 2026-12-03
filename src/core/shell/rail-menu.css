@@ -1,0 +1,229 @@
+/* The light, compact left menu. Sizes follow Jobber's: 216px wide, 30px rows, 13px text, 16px icons. */
+.app-rail--compact {
+  width: 216px;
+  background: var(--surface-sunken);
+  border-right: 1px solid var(--line);
+}
+.rail-menu {
+  --rm-bg: var(--surface-sunken);
+  --rm-ink: var(--ink);
+  --rm-ink-muted: var(--ink-secondary);
+  --rm-hover: var(--surface-hover);
+  --rm-on-bg: var(--brand-soft);
+  --rm-on-ink: var(--brand-strong);
+  --rm-line: var(--line);
+  display: flex;
+  flex-direction: column;
+  width: 216px;
+  height: 100dvh;
+  background: var(--rm-bg);
+  color: var(--rm-ink);
+  font-size: 13px;
+  line-height: 18px;
+  min-width: 0;
+}
+.rail-menu__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 8px;
+}
+.rail-menu__mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.rail-menu__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rail-menu__name b {
+  font-size: 14px;
+}
+.rail-menu__name small {
+  color: var(--rm-ink-muted);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-menu__create {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  margin: 4px 10px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--brand-strong);
+  color: var(--on-brand-strong, #fff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rail-menu__create:hover {
+  background: var(--brand-press);
+  color: var(--ink);
+}
+.rail-menu__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 6px 8px;
+}
+.rail-menu__group {
+  margin-top: 6px;
+}
+.rail-menu__group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 8px 3px;
+  border: 0;
+  background: none;
+  color: var(--rm-ink-muted);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.rail-menu__group-head svg {
+  transition: transform 150ms;
+}
+.rail-menu__group[data-folded="true"] .rail-menu__group-head svg {
+  transform: rotate(-90deg);
+}
+.rail-menu__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rail-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--rm-ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.rail-menu__item:hover {
+  background: var(--rm-hover);
+}
+.rail-menu__item[data-active="true"] {
+  background: var(--rm-on-bg);
+  color: var(--rm-on-ink);
+  font-weight: 600;
+}
+.rail-menu__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--rm-ink-muted);
+}
+.rail-menu__icon svg {
+  width: 16px;
+  height: 16px;
+}
+.rail-menu__item[data-active="true"] .rail-menu__icon {
+  color: var(--brand-strong);
+}
+.rail-menu__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-menu__count {
+  flex: none;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--surface-hover);
+  color: var(--rm-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rail-menu__count[data-alert="true"] {
+  background: var(--danger);
+  color: #fff;
+}
+.rail-menu__foot {
+  flex: none;
+  padding: 6px;
+  border-top: 1px solid var(--rm-line);
+}
+.rail-menu__user {
+  padding: 6px 2px 2px;
+  min-width: 0;
+}
+
+.rail-menu__me {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.rail-menu__me:hover {
+  background: var(--rm-hover);
+}
+.rail-menu__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand-strong);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.rail-menu__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rail-menu__who b,
+.rail-menu__who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-menu__who small {
+  color: var(--rm-ink-muted);
+  font-size: 11px;
+}
+
+/* Dark: the person's own choice on My profile. Only the colours change. */
+.app-rail--compact[data-tone="dark"],
+.app-rail--compact[data-tone="dark"] .rail-menu {
+  --rm-bg: #0f1b17;
+  --rm-ink: #e8f2ee;
+  --rm-ink-muted: #9fb3ab;
+  --rm-hover: #1a2c26;
+  --rm-on-bg: #17382d;
+  --rm-on-ink: #4fd9a8;
+  --rm-line: #243a32;
+  background: #0f1b17;
+  border-right-color: #243a32;
+}
