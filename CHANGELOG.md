@@ -1,5 +1,11 @@
 # Change log
 
+## P3-M6 follow-up: voucher reward for the new customer
+
+Added
+
+- Settings, Referrals: "Voucher" is now a reward for the new customer, chosen from the company's vouchers. It is recorded on the referral when it is rewarded and shown on the job card; staff apply it on a later bill like any voucher (DL-1419, replaces DL-1407).
+
 ## P3-M6 Referrals and promoter pay (Phase 3 step 6)
 
 Added

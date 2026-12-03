@@ -2827,6 +2827,13 @@ Decision: Promoter pay lines belong to the Loyalty module, like referrals and pr
 Decided by: Builder (review M4, M5)
 Tier: C (TC-P3M6-03) · Affects: referrals, earnings, write guard · Supersedes: none
 
+## DL-1419 · 3 Dec 2026
+
+Question: Now that vouchers (Phase 3 step 4) are on main, how is a new customer rewarded with a voucher?
+Decision: "Voucher" can be chosen in Settings, Referrals, with one of the company's own vouchers (another company's, or none, is refused). When the referral is rewarded, that voucher is recorded on the referral (fixed at that moment; a later settings change never changes it, and it can never be edited) and shown on the job card as "Voucher given". As with a late-delivery compensation voucher (DL-1431), staff apply the discount on a later bill like any voucher; no code is generated and the voucher's own rules (dates, audience, limits) still apply. The new customer gets either points or a voucher, never both. A sale cut to zero takes back points and promoter pay as before; the voucher record stays as history.
+Decided by: Builder (follow-up agreed with the coordinator, 28 Nov)
+Tier: B (settings) · Affects: referrals, vouchers · Supersedes: DL-1407
+
 ## DL-1500 · 23 Nov 2026
 
 Question: How are the two platform roles (Super admin, Support) stored?

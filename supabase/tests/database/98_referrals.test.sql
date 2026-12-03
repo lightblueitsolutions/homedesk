@@ -164,7 +164,11 @@ select is(pg_temp.door(:a_reception, 'save_settings', '{"is_referrals_on": true,
           'not_allowed', 'only loyalty settings managers change referral settings');
 select is(pg_temp.door(:a_owner, 'save_settings',
           '{"is_referrals_on": true, "referrer_reward_points": "100", "new_customer_reward": "voucher"}'),
-          'voucher_reward_not_ready', 'a voucher reward waits for the vouchers step (DL-1407)');
+          'voucher_invalid', 'a voucher reward needs one of the company''s vouchers (DL-1419)');
+select is(pg_temp.door(:a_owner, 'save_settings',
+          jsonb_build_object('is_referrals_on', true, 'referrer_reward_points', '100', 'new_customer_reward', 'voucher',
+                             'new_customer_voucher_id', (select id from public.vouchers where tenant_id = :tenant_b limit 1))),
+          'voucher_invalid', 'another company''s voucher is refused');
 select is(pg_temp.door(:a_owner, 'save_settings',
           '{"is_referrals_on": true, "referrer_reward_points": "100", "new_customer_reward": "points"}'),
           'new_points_invalid', 'points for the new customer need a number');
@@ -570,6 +574,38 @@ select is(pg_temp.read_as(:a_reception, format('select public.referral_for_job(%
 -- ======================================================================== activity log
 select ok((select count(*) from public.activity_log where tenant_id = :tenant_a and action like 'loyalty.promoter_pay_line%') >= 3,
           'promoter pay lines are in the activity log');
+
+-- ======================================================================== voucher reward (DL-1419)
+select id as v_fix from public.vouchers where tenant_id = :tenant_a and name = 'Fixture coupon' \gset
+select is(pg_temp.door(:a_owner, 'save_settings',
+          jsonb_build_object('is_referrals_on', true, 'referrer_reward_points', '100', 'new_customer_reward', 'voucher',
+                             'new_customer_voucher_id', :'v_fix', 'promoter_pay_amount', '200')),
+          'ok', 'the Owner chooses a voucher for the new customer');
+select is((select row(new_customer_reward, new_customer_voucher_id = :'v_fix', new_customer_reward_points is null)::text
+           from public.loyalty_settings where tenant_id = :tenant_a), '(voucher,t,t)', 'the voucher is saved');
+select pg_temp.customer('9822222280', 'New Customer V') as c_v \gset
+select pg_temp.job('PD-700080', :'c_v') as j_v \gset
+select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'j_v', 'referrer_customer_id', :'c_old')), 'ok',
+          'a referral for the voucher test');
+select is((select new_customer_voucher_id from public.referrals where new_customer_id = :'c_v'), null,
+          'a waiting referral has no voucher yet');
+reset role;
+select set_config('request.jwt.claims', '', false);
+select pg_temp.complete(:'j_v');
+select is((select row(status, new_customer_voucher_id = :'v_fix')::text from public.referrals where new_customer_id = :'c_v'),
+          '(rewarded,t)', 'on the reward the company''s voucher is recorded for the new customer');
+select is(pg_temp.referral_points(:'c_v'), 0::numeric, 'and no points go to the new customer');
+select is((pg_temp.read_as(:a_owner, format('select public.referral_for_job(%L)', :'j_v')) -> 'referral' ->> 'voucher_name'),
+          'Fixture coupon', 'the job card shows the voucher given');
+select is(pg_temp.door(:a_owner, 'save_settings', '{"is_referrals_on": true, "referrer_reward_points": "100",
+          "new_customer_reward": "none"}'), 'ok', 'the company stops giving a voucher');
+select is((select new_customer_voucher_id = :'v_fix' from public.referrals where new_customer_id = :'c_v'), true,
+          'a later settings change never changes a voucher already given');
+select throws_ok(format($$ update public.referrals set new_customer_voucher_id = null where new_customer_id = %L $$, :'c_v'),
+                 '42501', null, 'the voucher given with a referral never changes');
+select throws_ok(format($$ update public.referrals set new_customer_voucher_id = %L
+                           where status = 'waiting' and tenant_id = %L $$, :'v_fix', :tenant_a),
+                 '42501', null, 'nor is one added to a referral that was not rewarded');
 
 select * from finish();
 rollback;

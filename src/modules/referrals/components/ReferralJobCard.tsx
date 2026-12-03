@@ -84,7 +84,10 @@ export function ReferralJobCard({
                   ? t("referrals.job.rewardedOn", {
                       date: formatDate(r.rewarded_at, timeZone),
                       job: r.rewarded_job_number ?? "",
-                    })
+                    }) +
+                    (r.voucher_name
+                      ? ` ${t("referrals.job.voucherGiven", { name: r.voucher_name })}`
+                      : "")
                   : r.status === "waiting"
                     ? t("referrals.job.waitingHint")
                     : (r.cancel_reason ?? "")}

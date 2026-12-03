@@ -10,6 +10,7 @@ import type {
   PromotersPage,
   ReferralResult,
   ReferralSettings,
+  VoucherChoice,
 } from "../model";
 import { ReferralErrors, Segmented, useAction } from "./shared";
 import "./referrals.css";
@@ -20,6 +21,7 @@ export interface ReferralSettingsActions {
     referrerPoints: string;
     newCustomerReward: NewCustomerReward;
     newCustomerPoints: string;
+    newCustomerVoucherId: string | null;
     promoterPay: string;
   }) => Promise<ReferralResult<ReferralSettings>>;
   savePromoter: (input: {
@@ -39,6 +41,7 @@ export interface ReferralSettingsActions {
 export function ReferralSettingsScreen({
   settings,
   promoters,
+  vouchers,
   isLoyaltyOn,
   currency,
   canEdit,
@@ -46,6 +49,7 @@ export function ReferralSettingsScreen({
 }: {
   settings: ReferralSettings;
   promoters: PromotersPage | null;
+  vouchers: VoucherChoice[];
   isLoyaltyOn: boolean;
   currency: string;
   canEdit: boolean;
@@ -53,9 +57,8 @@ export function ReferralSettingsScreen({
 }) {
   const [isOn, setIsOn] = useState(settings.is_referrals_on);
   const [points, setPoints] = useState(String(Number(settings.referrer_reward_points)));
-  const [reward, setReward] = useState<NewCustomerReward>(
-    settings.new_customer_reward === "voucher" ? "none" : settings.new_customer_reward,
-  );
+  const [reward, setReward] = useState<NewCustomerReward>(settings.new_customer_reward);
+  const [voucherId, setVoucherId] = useState(settings.new_customer_voucher_id ?? "");
   const [newPoints, setNewPoints] = useState(
     settings.new_customer_reward_points ? String(Number(settings.new_customer_reward_points)) : "",
   );
@@ -73,6 +76,7 @@ export function ReferralSettingsScreen({
         referrerPoints: points,
         newCustomerReward: reward,
         newCustomerPoints: reward === "points" ? newPoints : "",
+        newCustomerVoucherId: reward === "voucher" ? voucherId : null,
         promoterPay: pay,
       }),
     );
@@ -133,10 +137,29 @@ export function ReferralSettingsScreen({
             options={[
               { value: "none", label: t("referrals.settings.reward.none") },
               { value: "points", label: t("referrals.settings.reward.points") },
-              { value: "voucher", label: t("referrals.settings.reward.voucher"), disabled: true },
+              { value: "voucher", label: t("referrals.settings.reward.voucher") },
             ]}
           />
-          <p className="ref-muted ref-small">{t("referrals.settings.voucherLater")}</p>
+          {reward === "voucher" ? (
+            vouchers.length ? (
+              <Field
+                label={t("referrals.settings.voucher")}
+                hint={t("referrals.settings.voucherHint")}
+              >
+                <Select
+                  value={voucherId}
+                  disabled={!canEdit}
+                  onChange={(e) => setVoucherId(e.target.value)}
+                  options={[
+                    { value: "", label: t("referrals.settings.voucherPick") },
+                    ...vouchers.map((v) => ({ value: v.id, label: v.name })),
+                  ]}
+                />
+              </Field>
+            ) : (
+              <p className="ref-muted ref-small">{t("referrals.settings.noVouchers")}</p>
+            )
+          ) : null}
           {reward === "points" ? (
             <Field label={t("referrals.settings.newPoints")}>
               <Input

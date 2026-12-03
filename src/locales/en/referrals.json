@@ -25,7 +25,10 @@
       "points": "Points",
       "voucher": "Voucher"
     },
-    "voucherLater": "A voucher reward becomes available when vouchers are switched on for HomeDesk.",
+    "voucher": "Voucher for the new customer",
+    "voucherHint": "Recorded on the referral when it is rewarded and shown on the job. Staff apply it on a later bill like any voucher.",
+    "voucherPick": "Choose a voucher",
+    "noVouchers": "There are no vouchers yet. Add one under Settings, Vouchers.",
     "newPoints": "Points to the new customer",
     "noDoublePay": "A staff member who is both the promoter and the person who made the first entry gets only the promoter pay for that job, not the first-entry incentive.",
     "save": "Save referral settings",
@@ -71,6 +74,7 @@
     },
     "waitingHint": "Rewards are given when this customer's first job is Completed.",
     "rewardedOn": "Rewarded on {date} for job {job}.",
+    "voucherGiven": "Voucher given: {name}.",
     "cancel": "Cancel this referral",
     "cancelReason": "Why is it cancelled?",
     "cancelConfirm": "Cancel referral",
@@ -131,7 +135,7 @@
     "referrer_required": "Choose one customer or one promoter.",
     "self_referral": "A customer cannot refer themself.",
     "value_invalid": "Something in the form is not valid.",
-    "voucher_reward_not_ready": "A voucher reward is not available yet.",
+    "voucher_invalid": "Choose one of the company's vouchers.",
     "failed": "That did not work. Try again."
   }
 }

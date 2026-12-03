@@ -64,8 +64,9 @@ department), the referral is paid once. A job with "No invoice" (amount
 - the new customer gets points too, when the company chose "Points";
 - the referral is marked rewarded, with the job it was paid on.
 Points are given only while loyalty is on (promoter pay still works).
-"Voucher" for the new customer is shown but not available until the
-vouchers step lands (DL-1407).
+"Voucher" for the new customer: one of the company's vouchers is
+recorded on the referral when it is rewarded and shown on the job
+card; staff apply it like any voucher (DL-1419, replaces DL-1407).
 
 What could go wrong
 - Two jobs of the same new customer are completed at the same moment
