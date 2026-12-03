@@ -11,6 +11,7 @@ import { freeDeliveryFor, setUrgent } from "@/modules/delivery-offers/server/act
 import { loadCalendars } from "@/modules/branch-hours/server/data";
 import { createEntry, listPeople } from "../actions";
 import { setPaymentChoices } from "../../money/actions";
+import { findReferrer, recordReferral } from "../../referrals/actions";
 import "@/modules/money/components/money.css";
 import { isLocateOn } from "@/modules/locate/server/data";
 
@@ -46,6 +47,15 @@ export default async function NewEntryPage({
   const branches = ctx.branches.filter((b) =>
     ctx.workspaces.some((x) => x.branchIds.includes(b.id)),
   );
+  // "Referred by" shows only while the company has referrals on (Phase 3 section 7).
+  const { data: loyalty } = await (
+    await userClient()
+  )
+    .from("loyalty_settings")
+    .select("is_referrals_on")
+    .eq("tenant_id", me.tenantId)
+    .maybeSingle();
+  const referralsOn = Boolean((loyalty as { is_referrals_on?: boolean } | null)?.is_referrals_on);
   const locateOn = await isLocateOn(await userClient(), me.tenantId);
   const loyaltyOn = await moduleOn("loyalty");
   const calendars = await loadCalendars(
@@ -68,6 +78,7 @@ export default async function NewEntryPage({
       setUrgent={loyaltyOn ? setUrgent : undefined}
       freeDeliveryFor={loyaltyOn ? freeDeliveryFor : undefined}
       calendars={calendars}
+      referral={referralsOn ? { find: findReferrer, record: recordReferral } : undefined}
       checkArea={checkEntryArea}
       logOutsideArea={logOutsideArea}
 
