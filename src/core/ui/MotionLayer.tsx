@@ -3,7 +3,13 @@
 import { useEffect } from "react";
 
 /** Buttons that leave a ripple where they are pressed. */
-const RIPPLE_SELECTOR = ".hd-btn, .rail-menu__create, .rail-menu__item, .hd-tab";
+const RIPPLE_SELECTOR = [
+  ".hd-btn, .rail-menu__create, .rail-menu__item, .hd-tab",
+  // Leads and customers group (UI-M2): buttons and tiles drawn by their own module styles.
+  ".leads-button-link, .leads-card__go, .leads-outcome, .cmp-button-link, .cmp-segment button",
+  ".cust-seg__btn, .cust-pick__btn, .bk-primary, .bk-secondary, .bk-choice, .bk-chip",
+  ".locate-page__share, .msg-wa, .msg-star, .msg-rate__submit",
+].join(", ");
 
 function reducedMotion(): boolean {
   return (
