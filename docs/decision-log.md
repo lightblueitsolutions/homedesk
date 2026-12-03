@@ -3799,3 +3799,52 @@ Question: Independent review B1 of PR 91: adding a workspace makes its empty lat
 Decision: The empty default settings rows made by `app.tg_p3_workspace_defaults` and `app.tg_p3_branch_workspace_defaults` are always made, whatever the module switch, so the module is ready when it is switched on. Those two steps open a transaction-local "default rows" permission (`app.p4_default_rows`) that the guard honours for inserts only, for any module, and never remembers for the statement; the settings themselves stay read-only while the module is off. Also: the nightly "free delivery ending" alert skips companies with Loyalty off (free delivery is paused then, DL-1845) and keeps the alert for when it is back on.
 Decided by: Builder (independent review of PR 91)
 Tier: C (TC-P3M33-04) · Affects: workspaces, setup wizard, write guard, free delivery alerts · Supersedes: none
+
+## DL-1930 · 1 Dec 2026
+
+Question: Where does a person's landing page live, and how is it kept safe?
+Decision: A fixed list (public.landing_pages, 21 screens) and one nullable column on the person's own profile. A name from the list, never a free address. Saved only through set_my_landing_page for the signed-in person; read through my_landing_path, which returns nothing once the role loses the permission.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: C (TC-P3M41-01, 02) · Affects: schema, permissions · Supersedes: none
+
+## DL-1931 · 1 Dec 2026
+
+Question: Which screens can be chosen?
+Decision: Office: Home, New entry, Workspace home, Today's sheet, Appointments, My leads, Follow-ups, Customers, Complaints, Ratings, Receive cash, Desk statement, Cash overview, Close the day, My earnings, Dashboard, Announcements. Field: Field work, My cash, My earnings, Announcements. Settings and one-off tools are left out. Assumption: the list can grow later in a new migration.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: Builder (assumption) · Affects: landing pages · Supersedes: none
+
+## DL-1932 · 1 Dec 2026
+
+Question: Does the logo or sign-in ever send someone to a screen they cannot open?
+Decision: No. Choosing is refused in the database and the saved choice is checked again each time; a lost permission means the usual home (Home for office staff, Field work for field staff).
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: C (TC-P3M41-02) · Affects: permissions · Supersedes: none
+
+## DL-1933 · 1 Dec 2026
+
+Question: What does Back do?
+Decision: One step back in the browser history; with no history (opened from a link or the home-screen app) it goes to the person's landing page. It sits next to Refresh on the office top bar and beside the logo on the field top bar, with the same large tap target as Refresh. Known behaviour: Back can leave the app when the history came from another site, or return to the sign-in page right after signing in (which then redirects).
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: Builder · Affects: top bar · Supersedes: none
+
+## DL-1934 · 1 Dec 2026
+
+Question: What does the logo do?
+Decision: Opens the person's landing page: the mark is a link and the whole logo area of the left menu is clickable (office); the mark is a link on the field top bar.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: Builder · Affects: top bar · Supersedes: none
+
+## DL-1935 · 1 Dec 2026
+
+Question: Does sign-in go to the landing page?
+Decision: Yes. After sign-in and after the email code step the person lands on their choice; any failure reading it falls back to the old behaviour. Sign-in security is unchanged.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: C (TC-P3M41-03) · Affects: sign-in · Supersedes: none
+
+## DL-1936 · 1 Dec 2026
+
+Question: How is the landing page choice kept from being written by anyone but the person, and how do switched-off modules behave? (review of PR 93)
+Decision: A new trigger on staff profiles refuses direct changes to the landing page and the left menu colour by anyone signed in (including a manager of staff); only the person's own functions change them. landing_pages joins the platform-list allow-list of the catalogue check (one list, the same for every company, read only for signed-in users) and the new foreign key has its index. Each screen can name its module (Leads, Insights, Appointments); a screen of a module that is off is not offered, cannot be chosen, and is ignored if chosen earlier.
+Decided by: Builder (independent review of PR 93)
+Tier: C (TC-P3M41-01, 02) · Affects: schema, permissions · Supersedes: none
