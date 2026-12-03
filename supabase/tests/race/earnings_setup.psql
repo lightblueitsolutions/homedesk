@@ -65,6 +65,8 @@ select pg_temp.login_as(:a_manager);
 
 -- Offline mode races (Phase 3 step 15).
 \ir offline_setup.psql
+-- Prepaid balance race (Phase 3 step 5, review S1 of PR 84).
+\ir memberships_setup.psql
 
 -- Voucher race (Phase 3 step 4): two open jobs and a 300-off voucher with a budget of 500.
 \set cust_any 'd1d00000-0000-4000-8000-000000000001'
