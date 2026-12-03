@@ -22,6 +22,15 @@ Added
 - With Loyalty switched off, prepaid money the customer already paid can still be spent on a bill and is still given back on a cancel or bill cut (DL-1741).
 - Waiting for Tier C approval: TC-P3M2-12 to TC-P3M2-16.
 
+## Workspace board and light left menu (1 Dec 2026)
+
+Added
+
+- Workspace home is now a board: one column per stage, the first stage drawn wider because it holds the first entries, a Delivered column last (today's delivered orders), tabs per workspace, and Delayed only and My orders only switches. Every card shows the time since first entry and the time in its stage; delayed cards turn red and sort first (DL-1950 to DL-1953, DL-1956).
+- The Owner can switch the Delivered column off per workspace. It only hides the column; delivered orders stay in lists, search and reports (DL-1952).
+- New light, compact left menu: big "New first entry" button, six folding groups, counts for pending leads, my leads and open complaints, Settings and the signed-in person at the foot. The menu colour stays each person's own choice on My profile ("Light left menu"); the new menu works in both (DL-1954, DL-1955).
+- Waiting for Tier C approval: TC-P3M42-01 and TC-P3M42-02.
+
 ## P3-M33 Everyday work while Loyalty is switched off (fix to Phase 4 step 3, 1 Dec 2026)
 
 Fixed

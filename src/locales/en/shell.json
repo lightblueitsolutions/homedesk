@@ -18,7 +18,9 @@
       "money": "Money",
       "earnings": "Earnings and pay",
       "reports": "Reports and history"
-    }
+    },
+    "main": "Main menu",
+    "newFirstEntry": "New first entry"
   },
   "topbar": {
     "refresh": "Refresh",
