@@ -28,7 +28,8 @@
       "password_changed": "Your password was changed. Sign in with the new password.",
       "too_many_code_tries": "Too many wrong codes. Sign in again to get a new code.",
       "signed_out": "You have signed out.",
-      "ended": "Your session has ended. Sign in again."
+      "ended": "Your session has ended. Sign in again.",
+      "company_paused": "Your company's HomeDesk account is paused. Contact HomeDesk."
     }
   },
   "code": {

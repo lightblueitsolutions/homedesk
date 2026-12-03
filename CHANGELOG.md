@@ -11,6 +11,103 @@ Added
 - Platform SMS texts accept a link place, {#url#}, for the link texts (DL-1553).
 - From the independent review: a mobile is changed without the code only when the SMS gateway is not set up (a failed check never skips it), and every change without a code is logged with why (DL-1560, DL-1561).
 - Waiting for Tier C approval: TC-P3M14-01 to TC-P3M14-04.
+## P4 module switch: Loyalty screens from Phase 3 step 7 (1 Dec 2026)
+
+Changed
+
+- With the Loyalty module off, the Settings rows and pages for loyalty, vouchers and delivery offers are hidden, and so are the offers, voucher and points cards on the job sheet, the free delivery, points and VIP cards on Customer 360, and the urgent and free-delivery parts of first entry (DL-1519).
+- Urgent surcharges follow the Loyalty switch in the database write guard, as planned in DL-1519 (Phase 3 document, module 7).
+- A unit test now fails if a menu row and its page disagree about which switchable module they belong to.
+- Campaign results and the points and voucher reports (PR 70), with their CSV download, follow the Loyalty switch (Phase 3 module 7).
+- Booking link (PR 71): a paused company's link answers not_found like a wrong code, and its open sessions stop (DL-1521); appointment slots need the Appointments add-on (DL-1517). The Appointments page follows the add-on in the menu and page guard.
+- Incentive calculator: the sliding amount is timed on the frames' own clock, so it never shows a wrong or negative amount while it moves (this also made one unit test fail now and then on a busy machine).
+
+## P4-M3 Hidden onboarding and setup wizard (Phase 4 steps 4, 5 and 9)
+
+Added
+
+- Super admin, hidden page /platform/onboard (in no menu): creates a company with its plan, cycle, allowed branches, paid until, add-on and Owner, and shows the Owner's one-time set-up link (24 hours, once) with WhatsApp, email and copy buttons (DL-1535 to DL-1539).
+- Setup wizard for a new company's Owner: nine steps, each opening the screen where it is done; progress saved; steps 1 to 3 needed; reopened from Settings until finished. Existing companies never see it (DL-1540 to DL-1543).
+- Map usage per company: already on the company list since step 2 (DL-1544).
+- Waiting for Tier C approval: TC-P4M3-01 to TC-P4M3-04.
+
+## P4-M2 Module switch, plans, branch limits, company states, SMS price (Phase 4 steps 3, 6, 7 and 8)
+
+Added
+
+- Module switch layer: each company's modules come from its plan, its overrides and the Appointments add-on. A module that is off disappears from menus and pages, and its records become read-only (never deleted), enforced in the database for every door (DL-1517 to DL-1519, DL-1531).
+- Super admin, company page: change plan (upgrade now, downgrade from the next billing cycle), billing cycle, module overrides, Appointments add-on, allowed branches, state with reason, paid until, record and reverse payments, SMS credit price, and removal (DL-1523 to DL-1528, DL-1532).
+- Super admin, Plans: edit name, branches included, prices (empty = Not set), offered or not, modules; platform default SMS price (DL-1524, DL-1532).
+- Branch limit: "Your plan allows N branches. Contact HomeDesk to add more." (DL-1522).
+- Company states: read-only companies see a banner and cannot change anything; suspended companies are signed out and their public links stop; hourly automatic moves after paid until; payments bring a company back (DL-1520, DL-1521, DL-1526, DL-1527, DL-1533).
+- Removal: only 7 days after scheduling, with the typed name and a reason; deletes the company's data, sign-ins and files, keeps its billing records and state history (DL-1528, DL-1529, DL-1534).
+- Owner's full download: one file with every company record and the list of stored files, from Settings or (for a company scheduled for removal, the Owner only) the only screen left after sign-in (DL-1529).
+- Review fixes: a manual move to Active needs a paid until of today or later; customer location links stop for paused companies; free delivery and compensations follow Loyalty; the hourly run handles each company on its own; removal stops with "busy" instead of waiting on locks; the server key cannot call removal steps directly; file removal works in batches; onboarding refuses a past paid until; payment money uses the plan currency.
+- Waiting for Tier C approval: TC-P4M2-01 to TC-P4M2-09.
+
+## P4-M1 Platform core (Phase 4 steps 1 and 2)
+
+Added
+
+- Plans (Core, Growth, Full) and which modules each includes; prices and branches included are "Not set" until Ibrahim sets them (DL-1501 to DL-1503).
+- Every company has a subscription (plan, cycle, allowed branches, paid until, state, Appointments add-on), module overrides, an append-only state history, append-only subscription payments with full reversals, and append-only SMS prices. Existing companies are on the Full plan, Active, so nothing changes for them (DL-1504 to DL-1507).
+- Two platform roles: Super admin and Support. Support sees everything the Super admin sees and can change nothing (DL-1500, DL-1508, DL-1509).
+- Platform console: a company list with plan, state, branches used of allowed, paid until, SMS credits, map loads this month and filters (DL-1515); each company page with subscription, modules, payments, state history, SMS price and a read-only summary of its data (DL-1510); Plans; Platform users with add, set-up links, role change, switch off and on (DL-1511 to DL-1513).
+- Fixed: the Super admin's staff account buttons on a company page were blocked before reaching the server (DL-1514).
+- Waiting for Tier C approval: TC-P4M1-01 to TC-P4M1-08.
+
+## P3-M3 Campaign results and reports 17, 18, 28 (Phase 3 step 8)
+
+Added
+
+- Points report (report 17): points issued, redeemed, expired and given back, the balance, what expires in 30, 60 and 90 days, by location and by month. No customer names (DL-1491).
+- Offer usage (report 18): each voucher, coupon and flash sale with uses, uses given back, discount, customers, sales and budget; coupons show codes used (DL-1493).
+- Campaign results (report 28): offers, lead campaigns by name and referrals, each with its own empty state (DL-1494).
+- Download as CSV for people with "Export data"; each download is logged first (DL-1495). Three menu rows in Reports and history.
+
+Changed
+
+- Nothing existing. No new permission and no money write.
+
+## P3-M9 Booking link and Appointments add-on (Phase 3 step 9)
+
+Added
+
+- Each branch's booking link (/b/<link>): customers prove their number with a code by SMS, then request a visit or delivery; Book again from their last requests, saved addresses, current location, pin-code check (DL-1441, DL-1446, DL-1447, DL-1455).
+- Limits against misuse: per address, per link and per mobile per day, a hidden robot field (DL-1442, DL-1443). Before SMS is set up the link shows "Please call us to book" and sends nothing (DL-1448).
+- Requests become jobs with source "Booking link" and no first-entry person, or pending leads where the workspace uses them; the branch is notified (DL-1444 to DL-1446).
+- Appointments add-on: time slots per workspace per branch, an Appointments week view, and an Appointment panel on the job sheet; cancelling a job frees its slot (DL-1449, DL-1452).
+- Settings, Orders, Booking link and appointments: company switches (Owner), each branch's link, copy and WhatsApp share, a new link, slot settings (DL-1450).
+- Waiting for Tier C approval: TC-P3M9-01 to TC-P3M9-06.
+
+## Staff documents (Phase 3 step 12)
+
+Added
+
+- Staff documents (Reports and history, for the Owner and "View staff documents"): everyone's ID proofs, licences and vehicle papers, soonest expiry first, with totals of expired and expiring, an "Expired or expiring" filter, and one person's documents with an add form (DL-1472, DL-1479).
+- My profile, My documents: every staff member adds their own document from the phone; they see the expiry state, never the number, and cannot open the file (DL-1473).
+- Files in their own private store; opening one is logged first, then works for 60 seconds (DL-1471, DL-1477). Only the Owner removes a document, with a reason; nothing is deleted (DL-1474).
+- The Owner gets a bell notice when a document expires within 30 days (DL-1476).
+- Settings, Company and team, Staff document types (DL-1478).
+- Waiting for Tier C approval: TC-P3M13-01 to TC-P3M13-05.
+
+## P3-M3 Free delivery, urgent surcharge and late-delivery compensation (Phase 3 step 7)
+
+Added
+
+- Settings, Orders, Urgent and late delivery: per workspace, the urgent surcharge, the promised time after Dispatched (default 120 minutes) and the compensation for a late order (none, points or a voucher, with or without approval) (DL-1432, DL-1437).
+- Urgent orders: a switch at first entry and on the order page; the surcharge is added to the bill as its own line; taking it off needs a reason; urgent orders show a red badge at the top of their board column (DL-1421 to DL-1425, DL-1435).
+- Customer page, Free delivery: give it for chosen workspaces with or without an end date, remove it with a reason; while active, no delivery fee can be charged on covered orders; a notification seven days before it ends (DL-1426, DL-1427, DL-1433, DL-1434).
+- Late deliveries: a compensation is suggested when an order is completed later than promised; approvers approve or decline it on the order page, or it is given at once; points are added to the customer's balance (DL-1428 to DL-1431). When a surcharge comes off a bill paid with points, the points go back to the customer at once (DL-1438).
+- A free-delivery voucher coming off a bill that free delivery covers keeps the delivery fee off; removing it or cancelling one job of the trip works (DL-1440).
+- Waiting for Tier C approval: TC-P3M7-01 to TC-P3M7-06.
+
+## Earnings speed test fix (test only)
+
+Fixed
+
+- Database test 89_earnings_speed no longer fails in the first days of a month: its load jobs now always include 1,200 inside the current month. The checks themselves are unchanged (DL-1810).
+- Waiting for Tier C approval: TC-P3M31-01.
 
 ## P3-M2 Vouchers, coupons, flash sales and VIP (Phase 3 step 4)
 

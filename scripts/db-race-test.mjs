@@ -627,6 +627,197 @@ try {
   check(tries === "5", "eight wrong tries with the door undone each time still count: 5", tries);
   const last = await verify(rightCode);
   check(last === "too_many_tries", "and the right code is refused after that", last);
+  // Phase 3 section 8: free delivery, urgent surcharge and late compensation.
+  const offersDoor = (sessionId, action, args) =>
+    `select public.offers_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+  const manager2 = await session("d1c00000-0000-4000-8000-000000000002");
+
+  // Race 30: two approvers press Approve on the same late-delivery compensation at once.
+  const oj30 = await jobId("DO-990001");
+  const comp30 = await one(`select id from public.compensations where job_id = '${oj30}';`);
+  check(/^[0-9a-f-]{36}$/.test(comp30), "race 30 starts with a compensation waiting", comp30);
+  const r30 = await hold(
+    offersDoor(manager2, "approve_compensation", { compensation_id: comp30 }),
+    offersDoor(owner, "approve_compensation", { compensation_id: comp30 }),
+  );
+  check(r30.blocked, "a second approval of the same compensation waits for the first");
+  check(
+    /already_decided/.test(r30.bErr?.message ?? ""),
+    "and is then refused: already decided",
+    r30.bErr?.message ?? "the second approval was accepted",
+  );
+  const p30 = await one(
+    `select count(*) || ' ' || coalesce(sum(points), 0) from public.point_entries
+     where request_key = md5('compensation:' || '${comp30}')::uuid;`,
+  );
+  check(p30 === "1 20.00", "the customer gets one batch of 20 points, never two", p30);
+
+  // Race 31: two people mark the same job urgent at once, each with their own request key.
+  const oj31 = await jobId("DO-990002");
+  const urgent = (sessionId) =>
+    offersDoor(sessionId, "set_urgent", { job_id: oj31, is_urgent: true, request_key: key() });
+  const r31 = await hold(urgent(reception), urgent(owner));
+  check(r31.blocked, "a second Urgent on the same job waits for the first");
+  check(!r31.bErr, "and is then answered as no change", r31.bErr?.message ?? "");
+  const s31 = await one(
+    `select count(*) || ' ' || sum(amount) from public.urgent_surcharges where job_id = '${oj31}';`,
+  );
+  check(s31 === "1 50.00", "one surcharge of 50 on the job, never two", s31);
+  const t31 = await one(
+    `select t.grand_total_amount from app.money_bill_totals('${tenantA}', '${oj31}') t;`,
+  );
+  check(t31 === "50.00", "the bill adds 50 once", t31);
+
+  // Race 32: free delivery is given to customer 2 while reception charges a fee on their delivery.
+  const oj32 = await jobId("DO-990003");
+  const r32 = await hold(
+    offersDoor(owner, "add_free_delivery", {
+      customer_id: cust2,
+      workspace_ids: ["d1a00000-0000-4000-8000-000000000001"],
+      ends_at: null,
+      reason: "Regular customer",
+      request_key: key(),
+    }),
+    moneyDoor(reception, "set_delivery_fee", {
+      job_id: oj32,
+      is_customer_paying: true,
+      amount: "40",
+      request_key: key(),
+    }),
+  );
+  check(r32.blocked, "a delivery fee charged while free delivery is being given waits for it");
+  check(
+    /free_delivery_active/.test(r32.bErr?.message ?? ""),
+    "and is then refused: free delivery covers the job",
+    r32.bErr?.message ?? "the fee was charged",
+  );
+  const f32 = await one(
+    `select count(*) from public.delivery_fees where job_id = '${oj32}' and is_customer_paying;`,
+  );
+  check(f32 === "0", "no fee is charged on a job with free delivery", f32);
+
+  // Phase 3 step 9 (card TC-P3M9-05): the booking link. A request takes a lock on the customer's
+  // number, then one on the slot, so two at once run one after the other.
+  const link = await one(
+    `select link_code from public.booking_links where tenant_id = '${tenantA}';`,
+  );
+  const linkWs = await one(
+    `select workspace_ids[1] from public.booking_links where tenant_id = '${tenantA}';`,
+  );
+  const dayAhead = (n) => one(`select (app.tenant_today('${tenantA}') + ${n})::text;`);
+  const signIn = async (mobile, ip) => {
+    const sent = JSON.parse(
+      await one(
+        `select public.booking_send_code('${link}', '${ip}', '${mobile}', '${key()}')::text;`,
+      ),
+    );
+    const code = /([0-9]{6})/.exec(sent.text ?? "")?.[1];
+    const ok = await one(
+      `select public.booking_verify('${link}', '${ip}', '${sent.otp_id}', '${code}') ->> 'state';`,
+    );
+    if (ok !== "ok") throw new Error(`booking sign-in for ${mobile}: ${sent.state} / ${ok}`);
+    return one(
+      `select public.booking_open_session('${link}', '${ip}', '${sent.otp_id}') ->> 'token';`,
+    );
+  };
+  const slotsOn = async (token, day) =>
+    JSON.parse(
+      await one(
+        `select (public.booking_slots('${token}', '${linkWs}', '${day}') -> 'slots')::text;`,
+      ),
+    ).map((x) => x.starts_at);
+  const submit = (token, req) =>
+    `select public.booking_submit('${token}', '203.0.113.60'::inet, '${JSON.stringify(req)}'::jsonb) ->> 'state';`;
+  const request = (day, slot, name, requestKey = key()) => ({
+    request_key: requestKey,
+    workspace_id: linkWs,
+    requested_on: day,
+    slot_starts_at: slot,
+    name,
+    new_address: { address_text: "7 Race Road", pin_code: "682001" },
+  });
+  /** Like hold(), but returns B's answer: the booking door answers with a state, not an error. */
+  async function holdOut(aSql, bSql) {
+    const bPid = await b.send("select pg_backend_pid();");
+    await a.send("begin;");
+    await a.send("select set_config('role', 'service_role', true);");
+    const aOut = (await a.send(aSql)).split("\n").pop();
+    await b.send("select set_config('role', 'service_role', false);");
+    const bDone = b.send(bSql);
+    const blocked = await waitsOnLock(bPid);
+    await a.send("commit;");
+    const bOut = (await bDone).split("\n").pop();
+    await b.send("reset role;");
+    return { blocked, aOut, bOut };
+  }
+  const day1 = await dayAhead(1);
+  const day2 = await dayAhead(2);
+  const day3 = await dayAhead(3);
+
+  // Race 16: two customers ask for the last place in one slot at the same moment.
+  const bt16a = await signIn("9877000016", "203.0.113.161");
+  const bt16b = await signIn("9877000017", "203.0.113.162");
+  const slot16 = (await slotsOn(bt16a, day1))[0];
+  const br16 = await holdOut(
+    submit(bt16a, request(day1, slot16, "Race One")),
+    submit(bt16b, request(day1, slot16, "Race Two")),
+  );
+  check(br16.blocked, "a second request for the same slot waits for the first");
+  check(
+    br16.aOut === "thanks" && br16.bOut === "slot_full",
+    "one is booked, the other is told the slot was just taken",
+    `${br16.aOut} / ${br16.bOut}`,
+  );
+  const n16 = await one(
+    `select count(*) from public.appointment_slots where tenant_id = '${tenantA}' and slot_starts_at = '${slot16}' and released_at is null;`,
+  );
+  check(n16 === "1", "the slot holds one job, not two", n16);
+  const j16 = await one(
+    `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.tenant_id = '${tenantA}' and c.mobile like '%9877000017';`,
+  );
+  check(j16 === "0", "and the refused request left no job behind", j16);
+
+  // Race 17: the third and fourth request of the day for one mobile at the same moment (3 a day).
+  const bt17 = await signIn("9877000018", "203.0.113.171");
+  const slots17 = await slotsOn(bt17, day2);
+  for (const [i, s] of slots17.slice(0, 2).entries()) {
+    const st = await one(submit(bt17, request(day2, s, "Race Three")));
+    check(st === "thanks", `race 17 set-up request ${i + 1} is accepted`, st);
+  }
+  const slot17b = (await slotsOn(bt17, day3))[0];
+  const br17 = await holdOut(
+    submit(bt17, request(day2, slots17[2], "Race Three")),
+    submit(bt17, request(day3, slot17b, "Race Three")),
+  );
+  check(br17.blocked, "a second request from the same mobile waits for the first");
+  check(
+    br17.aOut === "thanks" && br17.bOut === "limit_reached",
+    "the third is accepted and the fourth refused: 3 per mobile per day",
+    `${br17.aOut} / ${br17.bOut}`,
+  );
+  const n17 = await one(
+    `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.tenant_id = '${tenantA}' and c.mobile like '%9877000018';`,
+  );
+  check(n17 === "3", "three jobs for that mobile, never four", n17);
+
+  // Race 18: a double tap sends the same request twice at the same moment.
+  const bt18 = await signIn("9877000019", "203.0.113.181");
+  const slot18 = (await slotsOn(bt18, day3))[0];
+  const bk18 = key();
+  const br18 = await holdOut(
+    submit(bt18, request(day3, slot18, "Race Four", bk18)),
+    submit(bt18, request(day3, slot18, "Race Four", bk18)),
+  );
+  check(br18.blocked, "the repeated request waits for the first");
+  check(
+    br18.aOut === "thanks" && br18.bOut === "thanks",
+    "both answers say thank you (the second is the same request)",
+    `${br18.aOut} / ${br18.bOut}`,
+  );
+  const bn18 = await one(
+    `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.tenant_id = '${tenantA}' and c.mobile like '%9877000019';`,
+  );
+  check(bn18 === "1", "one job, not two", bn18);
 
   // Offline mode (Phase 3 step 15). A phone sends each change with its own id; the door takes a
   // lock on that id, so two copies arriving together are answered once; a payment also carries the
@@ -767,65 +958,100 @@ try {
   );
   check(c17 === "pending_not_confirmed", "the lead is cancelled on time all the same", c17);
 
+  // Race 20 (Phase 4): two Super admins switch each other off at the same moment. The second waits,
+  // then finds it is no longer a Super admin, so one active Super admin always remains.
+  const sa1 = "5a000000-0000-4000-8000-000000000001";
+  const sa2 = "5a000000-0000-4000-8000-0000000000c2";
+  const off = (session, target) =>
+    `select public.platform_user_action('${session}'::uuid, '198.51.100.9'::inet, 'deactivate', '${target}'::uuid) ->> 'outcome';`;
+  const r20 = await hold(
+    off("5a5e0000-0000-4000-8000-000000000001", sa2),
+    off("5a5e0000-0000-4000-8000-000000000002", sa1),
+  );
+  check(r20.blocked, "the second switch-off waits for the first");
+  check(
+    /42501|Only a HomeDesk super admin/.test(r20.bErr?.message ?? ""),
+    "and is then refused: its caller is no longer a super admin",
+    r20.bErr?.message ?? "the second switch-off was accepted",
+  );
+  const active18 = await one(
+    `select string_agg(user_id::text, ',') from public.platform_admins where is_active and platform_role = 'super_admin';`,
+  );
+  check(active18 === sa1, "exactly one super admin is still active", active18);
+
+  // Race 21 (Phase 4): one platform set-up link used twice at the same moment.
+  const redeem = (pw) =>
+    `select public.auth_redeem_platform_link('race-link-0123456789012345678901234567890123', '${pw}', '198.51.100.9'::inet) ->> 'outcome';`;
+  const r21 = await hold(redeem("RaceFirst2026"), redeem("RaceSecond2026"));
+  check(r21.blocked, "the second use of a link waits for the first");
+  const used19 = await one(
+    `select count(*) from app_auth.platform_links where token_hash = app.auth_hash_token('race-link-0123456789012345678901234567890123') and used_at is not null;`,
+  );
+  check(used19 === "1", "the link is used once", used19);
+  const pw19 = await one(
+    `select extensions.crypt('RaceFirst2026', password_hash) = password_hash from app_auth.credentials where user_id = '5a000000-0000-4000-8000-000000000002';`,
+  );
+  check(pw19 === "t", "the first password is the one kept", pw19);
+
   // Phase 3 step 14: SMS options. The door locks the job (cancel with a code) and the request key
   // (a link SMS), so two at once run one after the other.
   const optDoor = (sessionId, action, args) =>
     `select public.sms_options_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
 
-  // Race 20: two cancels with the same checked customer code at the same moment.
-  const rc20 = await jobId("RC-790101");
-  const rcCustomer = await one(`select customer_id from public.jobs where id = '${rc20}';`);
+  // Race 22: two cancels with the same checked customer code at the same moment.
+  const rc22 = await jobId("RC-790101");
+  const rcCustomer = await one(`select customer_id from public.jobs where id = '${rc22}';`);
   const cancelCode = JSON.parse(
     await one(
       `select app.sms_otp_start('${tenantA}', 'cancel', (select mobile from public.customers where id = '${rcCustomer}'),
-         '${key()}', null, '${rc20}', '${rcCustomer}')::text;`,
+         '${key()}', null, '${rc22}', '${rcCustomer}')::text;`,
     ),
   );
   const cancelRight = /([0-9]{6})/.exec(cancelCode.text)[1];
   const checked = await one(
-    `select public.sms_otp_verify('${tenantA}', '${cancelCode.otp_id}', 'cancel', '${cancelRight}', '${rcCustomer}', '${rc20}');`,
+    `select public.sms_otp_verify('${tenantA}', '${cancelCode.otp_id}', 'cancel', '${cancelRight}', '${rcCustomer}', '${rc22}');`,
   );
-  check(checked === "ok", "race 20: the server checks the customer's code", checked);
+  check(checked === "ok", "race 22: the server checks the customer's code", checked);
   const cancelWithCode = optDoor(manager, "cancel_with_code", {
-    job_id: rc20,
+    job_id: rc22,
     otp_id: cancelCode.otp_id,
     reason: "customer_cancelled",
   });
-  const r20 = await hold(cancelWithCode, cancelWithCode);
-  check(r20.blocked, "a second cancel with the same code waits for the first");
+  const r22 = await hold(cancelWithCode, cancelWithCode);
+  check(r22.blocked, "a second cancel with the same code waits for the first");
   check(
-    /otp_used|job_ended/.test(r20.bErr?.message ?? ""),
+    /otp_used|job_ended/.test(r22.bErr?.message ?? ""),
     "and is then refused: the code is used and the job closed",
-    r20.bErr?.message ?? "the second cancel was accepted",
+    r22.bErr?.message ?? "the second cancel was accepted",
   );
-  const n20 = await one(
-    `select count(*) from public.activity_log where record_id = '${rc20}' and action = 'jobs.job.cancel_customer_code';`,
+  const n22 = await one(
+    `select count(*) from public.activity_log where record_id = '${rc22}' and action = 'jobs.job.cancel_customer_code';`,
   );
-  check(n20 === "1", "the job is cancelled once with the code", n20);
+  check(n22 === "1", "the job is cancelled once with the code", n22);
 
-  // Race 21: the same rating link SMS sent twice with one request key (a double click).
-  const rc21 = await jobId("RC-790102");
-  const k21 = key();
-  const before21 = await smsBalance(tenantA);
+  // Race 23: the same rating link SMS sent twice with one request key (a double click).
+  const rc23 = await jobId("RC-790102");
+  const k23 = key();
+  const before23 = await smsBalance(tenantA);
   const ratingSms = optDoor(manager, "rating_sms", {
-    job_id: rc21,
-    request_key: k21,
+    job_id: rc23,
+    request_key: k23,
     link_base: "https://homedesk.example",
   });
-  const r21 = await hold(ratingSms, ratingSms);
-  check(r21.blocked, "a repeated rating SMS waits for the first one");
-  check(!r21.bErr, "and is then answered as a repeat, not refused", r21.bErr?.message ?? "");
-  const n21 = await one(`select count(*) from public.sms_log where request_key = '${k21}';`);
-  check(n21 === "1", "one rating SMS, not two", n21);
-  const live21 = await one(
-    `select count(*) from public.rating_links where job_id = '${rc21}' and revoked_at is null;`,
+  const r23 = await hold(ratingSms, ratingSms);
+  check(r23.blocked, "a repeated rating SMS waits for the first one");
+  check(!r23.bErr, "and is then answered as a repeat, not refused", r23.bErr?.message ?? "");
+  const n23 = await one(`select count(*) from public.sms_log where request_key = '${k23}';`);
+  check(n23 === "1", "one rating SMS, not two", n23);
+  const live23 = await one(
+    `select count(*) from public.rating_links where job_id = '${rc23}' and revoked_at is null;`,
   );
-  check(live21 === "1", "one live rating link: the one texted was not replaced", live21);
-  const after21 = await smsBalance(tenantA);
+  check(live23 === "1", "one live rating link: the one texted was not replaced", live23);
+  const after23 = await smsBalance(tenantA);
   check(
-    Number(before21) - Number(after21) === 1,
+    Number(before23) - Number(after23) === 1,
     "one credit taken, not two",
-    `${before21} -> ${after21}`,
+    `${before23} -> ${after23}`,
   );
 } catch (e) {
   failed += 1;

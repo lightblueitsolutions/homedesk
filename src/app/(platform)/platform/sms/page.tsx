@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { requirePlatform } from "@/core/auth/access";
+import { requireSuperAdmin } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { loadTemplates } from "@/modules/sms/server/data";
 import { addTemplate, switchTemplate } from "@/modules/sms/server/platform-actions";
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 /** Super admin: the DLT-registered SMS texts (Phase 3 section 3.1). */
 export default async function SmsTextsPage() {
-  await requirePlatform();
+  await requireSuperAdmin();
   const templates = await loadTemplates(await userClient());
   return (
     <>

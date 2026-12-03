@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { moduleOn } from "@/core/auth/company-plan";
 import { isUuid } from "@/modules/jobs/model";
 import { loadSettings, loadSheet } from "@/modules/jobs/server/data";
 import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
@@ -48,6 +49,9 @@ import {
 import { setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
+import { JobOffersCard } from "@/modules/delivery-offers/ui/JobOffersCard";
+import { loadJobOffers } from "@/modules/delivery-offers/server/data";
+import { decideCompensation, setUrgent } from "@/modules/delivery-offers/server/actions";
 import { loadJobChecklist } from "@/modules/field-extras/server/data";
 import {
   abandonChecklistPhoto,
@@ -73,6 +77,10 @@ import {
   sendCancelCode,
   sendRatingSms,
 } from "@/modules/sms-options/server/actions";
+import { Card } from "@/core/ui";
+import { JobSlotPanel } from "@/modules/booking/components/JobSlotPanel";
+import { loadJobAppointment } from "@/modules/booking/server/data";
+import { todayIn } from "@/modules/booking/model";
 import { loadJobPanel } from "@/modules/complaints/server/data";
 import { JobComplaintsPanel } from "@/modules/complaints/ui/JobComplaintsPanel";
 import { createRedoVisit } from "@/modules/complaints/server/actions";
@@ -89,11 +97,11 @@ export default async function JobSheetPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string; payment?: string }>;
+  searchParams: Promise<{ created?: string; payment?: string; urgent?: string }>;
 }) {
   const me = await requireStaff();
   const { id } = await params;
-  const { created, payment: paymentFlag } = await searchParams;
+  const { created, payment: paymentFlag, urgent: urgentFlag } = await searchParams;
   if (!isUuid(id)) notFound();
   const db = await userClient();
   const [
@@ -107,12 +115,15 @@ export default async function JobSheetPage({
     categories,
     driverPay,
     timing,
+    appointment,
+    offers,
     checklist,
     points,
     complaintPanel,
     place,
     smsOptions,
     vouchers,
+    loyaltyOn,
   ] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
@@ -124,6 +135,8 @@ export default async function JobSheetPage({
     listCancelCategories(),
     db.rpc("driver_pay_job", { p_job_id: id }),
     db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobAppointment(db, id),
+    loadJobOffers(db, id),
     loadJobChecklist(db, me.tenantId, id),
     loadPointsForJob(db, id),
     loadJobPanel(db, id),
@@ -131,6 +144,7 @@ export default async function JobSheetPage({
     // What can go by SMS now (Phase 3 section 14): switches, credits, gateway, registered texts.
     loadSmsOptions(db),
     loadVouchersForJob(db, id),
+    moduleOn("loyalty"),
   ]);
   if (!sheet) notFound();
   const bill = (panel.data as JobPanel | null) ?? null;
@@ -194,6 +208,15 @@ export default async function JobSheetPage({
         }
         money={
           <>
+            {/* Loyalty and offers parts are left out when the Loyalty module is off (DL-1519). */}
+            {loyaltyOn && offers ? (
+              <JobOffersCard
+                data={offers}
+                currency={money.currency}
+                urgentNotSaved={urgentFlag === "not_saved"}
+                actions={{ setUrgent, decideCompensation }}
+              />
+            ) : null}
             {bill ? (
               <PaymentPanel
                 panel={bill}
@@ -201,6 +224,7 @@ export default async function JobSheetPage({
                 timeZone={money.timeZone}
                 payment={payment}
                 choiceNotSaved={paymentFlag === "not_saved"}
+                freeDelivery={offers?.free_delivery ?? false}
                 actions={{
                   setPaymentChoice,
                   addInvoiceRow,
@@ -214,7 +238,7 @@ export default async function JobSheetPage({
                 }}
               />
             ) : null}
-            {vouchers ? (
+            {loyaltyOn && vouchers ? (
               <VoucherJobCard
                 // A fresh key after each save resets the form to what the database now holds.
                 key={JSON.stringify(vouchers)}
@@ -224,7 +248,7 @@ export default async function JobSheetPage({
                 actions={{ apply: applyVoucher, remove: removeVoucher }}
               />
             ) : null}
-            {bill && points ? (
+            {loyaltyOn && bill && points ? (
               <PointsJobCard
                 // A fresh key after each save resets the form to what the database now holds.
                 key={JSON.stringify([bill.totals.balance_due, points])}
@@ -275,6 +299,17 @@ export default async function JobSheetPage({
           fileLink,
         }}
       />
+      {appointment?.slots_on ? (
+        // Appointments add-on (Phase 3 section 9.2): the job's time slot.
+        <Card title={t("booking.job.title")}>
+          <JobSlotPanel
+            jobId={id}
+            initial={appointment}
+            today={todayIn(settings.timeZone)}
+            canChange={can(me, "jobs.create_first_entry") || can(me, "jobs.move_stage")}
+          />
+        </Card>
+      ) : null}
       {messages ? (
         <MessagesPanel
           jobId={id}

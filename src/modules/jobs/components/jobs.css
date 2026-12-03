@@ -770,3 +770,8 @@
 .jobs-maplink__open {
   text-decoration: none;
 }
+
+/* Urgent (Phase 3 section 8.2): first in its column, with a red edge and badge. */
+.jobs-card[data-urgent="true"] {
+  border-left: 4px solid var(--danger);
+}
