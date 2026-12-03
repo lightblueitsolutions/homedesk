@@ -59,7 +59,10 @@ select :tenant_a,
        now() - make_interval(mins => g),
        case when g between 201 and 300 then now() - make_interval(mins => g) end,
        case when g between 201 and 300 then :a_field2::uuid end,
-       case when g between 301 and 400 then now() - make_interval(secs => g)
+       -- never before today's midnight in the company's time zone, so a run just after midnight
+       -- still has 100 jobs completed today
+       case when g between 301 and 400 then greatest(now() - make_interval(secs => g),
+                                                     app.tenant_today(:tenant_a)::timestamp at time zone 'Asia/Kolkata')
             when g > 400 then now() - make_interval(mins => g * 14) end,
        case when g > 300 then :a_owner::uuid end,
        :a_reception, :a_reception,
