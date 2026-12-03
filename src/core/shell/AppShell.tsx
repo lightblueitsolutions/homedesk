@@ -16,6 +16,7 @@ import { BackButton } from "./BackButton";
 import { RefreshButton } from "./RefreshButton";
 import { railIcon } from "./rail-icons";
 import { UpdateBanner } from "./UpdateBanner";
+import { MotionLayer } from "@/core/ui/MotionLayer";
 import "./shell.css";
 
 /** The single Settings button at the foot of the left menu; it opens the Settings page. */
@@ -26,8 +27,39 @@ const NO_MODULES_OFF: readonly string[] = [];
 /** The menu row that the big "New first entry" button replaces. */
 const NEW_ENTRY_ID = "jobs-new";
 
+/** The menu row whose workspaces show as rows under it (Ibrahim, 3 Dec 2026). */
+const WORKSPACE_HOME_ID = "jobs-home";
+
+/** The id of the menu row for one workspace under Workspace home. */
+export function workspaceRowId(workspaceId: string): string {
+  return `${WORKSPACE_HOME_ID}:${workspaceId}`;
+}
+
+/**
+ * Which workspace row is lit: only on the workspace home itself (/jobs), where the open workspace
+ * is the one in the address, or the first one when the address names none or one not in the list.
+ */
+export function activeWorkspaceRow(
+  pathname: string,
+  w: string | null | undefined,
+  workspaceIds: readonly string[],
+): string | undefined {
+  if (pathname !== "/jobs" || workspaceIds.length < 2) return undefined;
+  const id = w && workspaceIds.includes(w) ? w : workspaceIds[0]!;
+  return workspaceRowId(id);
+}
+
 /** What waits on a person, per menu row: a count, painted red when something needs them. */
 export type RailCounts = Record<string, { count: number; alert?: boolean }>;
+
+/** One workspace in the left menu, with its own pending-lead count when above zero. */
+export interface MenuWorkspace {
+  id: string;
+  name: string;
+  pending?: number;
+}
+
+const NO_WORKSPACES: readonly MenuWorkspace[] = [];
 
 /**
  * The menu row for the page open now: the longest matching address wins, so /jobs/new lights
@@ -77,12 +109,13 @@ export function AppShell({
   children,
   labelVars,
   account,
-  railTone = "dark",
+  railTone = "light",
   menuAccess = "all",
   modulesOff = NO_MODULES_OFF,
   railCounts,
   railUser,
   homeHref = "/",
+  workspaces = NO_WORKSPACES,
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
@@ -99,6 +132,11 @@ export function AppShell({
   railUser?: { name: string; role: string };
   /** The person's own landing page: where the logo and a Back with no history go. */
   homeHref?: string;
+  /**
+   * The workspaces the person can open, in the company's order. With two or more, each is its own
+   * row under Workspace home instead of a tab on the workspace home (Ibrahim, 3 Dec 2026).
+   */
+  workspaces?: readonly MenuWorkspace[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -112,8 +150,25 @@ export function AppShell({
     if (href) router.push(href);
   };
 
-  const { groups, hrefById, settingsNav, canCreate } = useMemo(() => {
+  const { groups, hrefById, navHref, settingsNav, canCreate } = useMemo(() => {
     const hrefs = new Map<string, string>();
+    // Workspace rows go only where the menu sends a click, never into the "which row is lit"
+    // matching: their addresses carry a query that would outscore /jobs/new and the job sheets.
+    const extra = new Map<string, string>();
+    const workspaceRows =
+      workspaces.length > 1
+        ? workspaces.map((w) => {
+            const id = workspaceRowId(w.id);
+            extra.set(id, `/jobs?w=${encodeURIComponent(w.id)}`);
+            return {
+              id,
+              label: w.name,
+              icon: null,
+              count: w.pending,
+              alert: (w.pending ?? 0) > 0,
+            };
+          })
+        : undefined;
     const all = withoutOffModules(
       moduleRegistries.flatMap((r) => r.nav),
       modulesOff,
@@ -131,6 +186,7 @@ export function AppShell({
             icon: railIcon(i.id, i.icon),
             count: railCounts?.[i.id]?.count,
             alert: railCounts?.[i.id]?.alert,
+            children: i.id === WORKSPACE_HOME_ID ? workspaceRows : undefined,
           };
         }),
       }))
@@ -141,16 +197,22 @@ export function AppShell({
     return {
       groups: gs,
       hrefById: hrefs,
+      navHref: new Map([...hrefs, ...extra]),
       settingsNav: settingsItems(all, menuAccess),
       canCreate: built.some((g) => g.items.some((i) => i.id === NEW_ENTRY_ID)),
     };
-  }, [labelVars, menuAccess, modulesOff, railCounts]);
+  }, [labelVars, menuAccess, modulesOff, railCounts, workspaces]);
 
   const activeId = useMemo(() => {
     // Every settings screen lights up the one Settings button at the foot of the menu.
     if (isSettingsPath(pathname, settingsNav)) return SETTINGS_ID;
-    return activeMenuId(pathname, search, hrefById);
-  }, [pathname, search, hrefById, settingsNav]);
+    const ws = activeWorkspaceRow(
+      pathname,
+      search?.get("w"),
+      workspaces.map((w) => w.id),
+    );
+    return ws ?? activeMenuId(pathname, search, hrefById);
+  }, [pathname, search, hrefById, settingsNav, workspaces]);
 
   useEffect(() => {
     if (!open) return;
@@ -161,6 +223,7 @@ export function AppShell({
 
   return (
     <div className="app">
+      <MotionLayer />
       <a className="app-skip" href="#main">
         {t("shell.nav.skipToContent")}
       </a>
@@ -197,7 +260,7 @@ export function AppShell({
                   label: t("shell.nav.newFirstEntry"),
                   onClick: () => {
                     setOpen(false);
-                    router.push(hrefById.get(NEW_ENTRY_ID) ?? "/jobs/new");
+                    router.push(navHref.get(NEW_ENTRY_ID) ?? "/jobs/new");
                   },
                 }
               : undefined
@@ -224,7 +287,7 @@ export function AppShell({
           }
           activeId={activeId}
           onNavigate={(id) => {
-            const href = hrefById.get(id);
+            const href = navHref.get(id);
             setOpen(false);
             if (href) router.push(href);
           }}

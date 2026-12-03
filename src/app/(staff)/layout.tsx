@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/core/shell/AppShell";
-import { requireStaff } from "@/core/auth/access";
+import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
@@ -10,7 +10,7 @@ import { DEFAULT_TIME_ZONE } from "@/core/dates";
 import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
 import { companyPlan } from "@/core/auth/company-plan";
 import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
-import { loadRailCounts } from "@/core/shell/rail-counts";
+import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +31,14 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     .maybeSingle();
   // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
   const plan = await companyPlan();
-  const railCounts = await loadRailCounts(supabase, me.staffId);
+  const [railCounts, workspaces] = await Promise.all([
+    loadRailCounts(supabase, me.staffId),
+    // The workspaces as rows under Workspace home, for people who may open it.
+    can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
+  ]);
   const { data: landing } = await supabase.rpc("my_landing_path");
   const railTone =
-    (profile as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
+    (profile as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
   const label = data
     ? { singular: data.customer_label_singular, plural: data.customer_label_plural }
     : sampleCustomerLabel;
@@ -43,6 +47,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
       labelVars={customerLabelVars(label)}
       railTone={railTone}
       railCounts={railCounts}
+      workspaces={workspaces}
       railUser={{ name: me.fullName, role: me.roleName }}
       homeHref={typeof landing === "string" ? landing : "/"}
       menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}

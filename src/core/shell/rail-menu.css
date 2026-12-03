@@ -227,3 +227,125 @@
   background: #0f1b17;
   border-right-color: #243a32;
 }
+
+/* ---------- The approved look (3 Dec 2026, DL-2000 to DL-2002) ---------- */
+.app-rail--compact[data-tone="light"],
+.app-rail--compact:not([data-tone]) {
+  background: linear-gradient(180deg, #ffffff, #f3fcf7);
+}
+.app-rail--compact[data-tone="light"] .rail-menu,
+.app-rail--compact:not([data-tone]) .rail-menu {
+  --rm-bg: transparent;
+  --rm-hover: #f1f6f3;
+  --rm-on-bg: linear-gradient(90deg, #d6f6e6, #ecfbe0);
+  --rm-on-ink: var(--ink);
+}
+.rail-menu__create {
+  border-radius: 10px;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+  font-weight: 650;
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.12s,
+    box-shadow 0.2s,
+    filter 0.15s;
+}
+.rail-menu__create:hover {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  color: var(--on-brand);
+  filter: brightness(1.04);
+  box-shadow: 0 8px 18px -8px rgba(52, 200, 150, 0.6);
+}
+.rail-menu__create:active {
+  transform: scale(0.965);
+}
+.rail-menu__item {
+  position: relative;
+  border-radius: 9px;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.rail-menu__icon svg {
+  transition: transform 0.2s var(--ease-out);
+}
+.rail-menu__item:hover .rail-menu__icon svg {
+  transform: translateX(1px) scale(1.08);
+}
+.rail-menu__item[data-active="true"] {
+  background: var(--rm-on-bg);
+  color: var(--rm-on-ink);
+  font-weight: 650;
+}
+/* The lit row's marker on its left edge, in the logo blend. */
+.rail-menu__item[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--grad-logo);
+  background-size: 100% 300%;
+  animation: look-drift 6s ease-in-out infinite;
+}
+.app-rail--compact[data-tone="dark"] .rail-menu__item[data-active="true"] .rail-menu__icon {
+  color: var(--accent);
+}
+.rail-menu__count {
+  border-radius: 99px;
+  font-weight: 700;
+}
+.rail-menu__avatar {
+  background: var(--grad-logo);
+  color: var(--on-brand);
+}
+
+/* Workspaces under Workspace home: the parent opens and folds them; each is its own row. */
+.rail-menu__chev {
+  flex: none;
+  color: var(--rm-ink-muted);
+  transition: transform 0.2s var(--ease-out);
+}
+.rail-menu__parent[data-folded="true"] .rail-menu__chev {
+  transform: rotate(-90deg);
+}
+.rail-menu__item[data-holds-active="true"] {
+  color: var(--rm-ink);
+  font-weight: 600;
+}
+.rail-menu__item[data-holds-active="true"] .rail-menu__icon {
+  color: var(--brand-strong);
+}
+.rail-menu__sub {
+  position: relative;
+  margin: 1px 0 4px 15px;
+  padding-left: 10px;
+  border-left: 1.5px solid var(--rm-line);
+  animation: look-drop 0.25s var(--ease-out);
+}
+.rail-menu__item--sub {
+  height: 28px;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.rail-menu__item--sub[data-active="true"]::before {
+  left: -12px;
+}
+.rail-menu__branch {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rm-line);
+  transition: background-color 0.2s;
+}
+.rail-menu__item--sub[data-active="true"] .rail-menu__branch {
+  background: var(--brand);
+}

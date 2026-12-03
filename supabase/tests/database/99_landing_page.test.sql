@@ -82,7 +82,7 @@ select is(pg_temp.direct_as(:a_reception, $q$update public.staff_profiles set la
   '42501', 'a person cannot write their own choice straight into the table');
 select is(pg_temp.direct_as(:a_owner, $q$update public.staff_profiles set landing_page = 'home' where id = 'd1c00000-0000-4000-8000-000000000003'$q$),
   '42501', 'someone who manages staff cannot set another person''s landing page');
-select is(pg_temp.direct_as(:a_owner, $q$update public.staff_profiles set rail_tone = 'light' where id = 'd1c00000-0000-4000-8000-000000000003'$q$),
+select is(pg_temp.direct_as(:a_owner, $q$update public.staff_profiles set rail_tone = 'dark' where id = 'd1c00000-0000-4000-8000-000000000003'$q$),
   '42501', 'nor their menu colour');
 select is((select landing_page from public.staff_profiles where id = :a_reception), null, 'nothing changed');
 

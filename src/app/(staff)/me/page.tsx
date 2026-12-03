@@ -34,7 +34,7 @@ export default async function MyProfilePage() {
     db.rpc("my_landing_choices"),
   ]);
   const railTone =
-    (profile.data as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
+    (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
   const landing = (profile.data as { landing_page?: string | null } | null)?.landing_page ?? "";
   const options = ((choices.data as { key: string }[] | null) ?? []).flatMap((c) => {
     const page = LANDING_PAGES.find((p) => p.key === c.key);

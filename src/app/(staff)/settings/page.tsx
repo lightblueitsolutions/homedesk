@@ -101,7 +101,7 @@ export default async function SettingsHomePage() {
     .eq("id", me.staffId)
     .maybeSingle();
   const railTone =
-    (profile as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
+    (profile as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
   // The Owner reopens the setup wizard from here until it is finished (Phase 4 section 5).
   const setupOpen = me.isOwner && !(await loadSetup(db, me.tenantId)).finished;
 

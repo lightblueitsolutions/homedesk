@@ -4415,3 +4415,66 @@ Question: Which screens does the board change touch?
 Decision: The workspace home (board), the left menu and the shell around it. No stage, order, payment or permission rule changed. The board read keeps its old keys (stages, jobs, completed_today) unchanged and adds new ones, so every other reader of it works as before.
 Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
 Tier: B · Affects: scope · Supersedes: none
+
+## DL-1830 · 3 Dec 2026
+
+Question: Dashboard speed test 4, Today board speed test 4 and Today board tests 15, 29 to 33, 59 and 60 failed when the checks ran in the first few minutes after midnight India time, because its "completed today" jobs were completed up to 400 seconds before now and so landed on the previous day. How is it fixed without weakening it?
+Decision: Test fixture only. In all three files (93_dashboard_speed, 89_today_speed and 88_today) the "completed today" and "cancelled today" times are now never earlier than the start of today in India time (the fixture company's time zone). The assertions, row counts and speed limits are unchanged; no product code, migration or security rule changes. Same kind of fix as DL-1810.
+Decided by: Builder
+Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
+
+## DL-2000 · 3 Dec 2026
+
+Question: Which look does the whole product use now?
+Decision: The approved prototype (https://claude.ai/artifact/1o8PhEDwSU2o3XQiHuQAMY): green-tinted page with a faint mint glow, white rounded panels, the logo icon's green-to-lime blend on primary buttons, switches that are on, the open tab, the menu marker and tile top lines, dark text on that green, no gloss, and a very slow colour drift. It is one layer (src/core/ui/look.css) loaded last, so it restyles every screen without changing a button, field or order. CONFLICT RESOLVED: the design system said motion only on colour and width and "nothing slides in"; Ibrahim's approval of the prototype and his order for maximum movement win. The design system README is updated.
+Decided by: Builder (Ibrahim approved the final prototype on 3 Dec 2026 and asked for it to be built into the app: message in the project chat, 3 Dec 2026 19:09 UTC)
+Tier: B · Affects: UX · Supersedes: design-system Motion rule
+
+## DL-2001 · 3 Dec 2026
+
+Question: Where do the workspace homes sit?
+Decision: Each workspace is its own row under Workspace home in the left menu (Ibrahim: "a separate dropdown or three options within the left side", not tabs on the workspace home). With two or more workspaces, Workspace home opens and folds them; each row opens /jobs?w=<workspace> and shows its own waiting pending leads in red. With one workspace the row stays a plain link. The tabs on the workspace home are removed. The list is the same as the workspace home's own: active workspaces switched on in at least one of the person's branches, in the company's order; read as the person, and only for people who may open the workspace home.
+Decided by: Builder (Ibrahim approved the final prototype on 3 Dec 2026 and asked for it to be built into the app: message in the project chat, 3 Dec 2026 19:09 UTC)
+Tier: B · Affects: UX · Supersedes: DL-1950 (tabs per workspace)
+
+## DL-2002 · 3 Dec 2026
+
+Question: Which row is lit when a workspace is open?
+Decision: On /jobs the workspace in the address (or the first one, as the page itself does). On other job pages (a job sheet, New entry) the Workspace home row is marked as holding the open page; no single workspace is lit, because the page does not say which one.
+Decided by: Builder (Ibrahim approved the final prototype on 3 Dec 2026 and asked for it to be built into the app: message in the project chat, 3 Dec 2026 19:09 UTC)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2003 · 3 Dec 2026
+
+Question: What moves, and how?
+Decision: Hover lift on panels, tiles, board cards and pending leads; a press and a ripple on buttons and menu rows; one sliding thumb on tab bars; a short rise when a page, dialog, card or lead appears; a pulsing dot for live things; slow logo-colour drift. The ripple and the tab thumb come from one small client helper (MotionLayer) that only decorates: it adds no button, holds no text and changes no behaviour. Reduced motion on the device turns all of it off.
+Decided by: Builder (Ibrahim approved the final prototype on 3 Dec 2026 and asked for it to be built into the app: message in the project chat, 3 Dec 2026 19:09 UTC)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2004 · 3 Dec 2026
+
+Question: How does a late order look on the board?
+Decision: A thin red edge and a red outline on a white card (prototype), not a red card. It still sorts first and still carries the Delayed badge, so colour is not the only signal.
+Decided by: Builder (Ibrahim approved the final prototype on 3 Dec 2026 and asked for it to be built into the app: message in the project chat, 3 Dec 2026 19:09 UTC)
+Tier: B · Affects: UX · Supersedes: DL-1951 colour only
+
+## DL-2005 · 3 Dec 2026
+
+Question: What happens to the left menu colour?
+Decision: Unchanged rule: light or dark stays each person's choice on My profile (DL-1954). The light menu now uses the prototype's white-to-mint fade. Changing everyone's starting colour to light would need a database change, so it is not done here; asked of Ibrahim in the report.
+Decided by: Builder (Ibrahim approved the final prototype on 3 Dec 2026 and asked for it to be built into the app: message in the project chat, 3 Dec 2026 19:09 UTC)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2006 · 3 Dec 2026
+
+Question: What stays the same?
+Decision: Every button, field, switch and their order and behaviour; all screen text (no new words were needed); no schema, money, permission or login change; Inter through --font-sans; toggles only; no sideways scrolling. Drag-and-drop of board cards from the prototype is NOT added: moving an order between stages keeps its existing checks on the job sheet, and adding drag would change behaviour.
+Decided by: Builder (Ibrahim approved the final prototype on 3 Dec 2026 and asked for it to be built into the app: message in the project chat, 3 Dec 2026 19:09 UTC)
+Tier: B · Affects: scope · Supersedes: none
+
+## DL-2007 · 3 Dec 2026
+
+Question: Should everyone's left menu start light, like the prototype?
+Decision: Yes. New people start on the light menu and everyone on dark moves to light once (migration 20261205010000). Each person can still pick dark on My profile. Tier C card TC-P3M43-01. This settles the question left open in DL-2005.
+Decided by: Ibrahim (decision card in the approved-look thread, 3 Dec 2026, cmsg_018iPxArNKZrka8CPzWioQG11S6CTd1xN9uPC4ZJWqj53N)
+Tier: C · Affects: UX, data · Supersedes: DL-325 starting colour (dark), DL-1954 starting colour
