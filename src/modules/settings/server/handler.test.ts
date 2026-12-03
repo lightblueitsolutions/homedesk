@@ -294,4 +294,57 @@ describe("settings door", () => {
       ).status,
     ).toBe(400);
   });
+  it("workspace payment and job rules: the Owner only, a settings manager is refused (DL-1905)", async () => {
+    const settingsManager: Who = {
+      tenantId: "t-1",
+      isOwner: false,
+      permissions: { "access.manage_settings": "full" },
+    };
+    for (const patch of [
+      { payment_collect_stage_id: W },
+      { completion_rule: "assigned_only" },
+      { is_field_payment_allowed: false },
+      { pending_auto_cancel_at: "05:00" },
+    ]) {
+      const { db, calls } = fakeDb();
+      const r = await handleSettings(settingsManager, db, {
+        op: "update",
+        table: "workspaces",
+        id: W,
+        patch,
+      });
+      expect(r.status).toBe(403);
+      expect(calls.some(([k]) => k === "update")).toBe(false);
+      const ins = await handleSettings(settingsManager, db, {
+        op: "insert",
+        table: "workspaces",
+        row: { display_name: "New line", job_number_prefix: "NL", ...patch },
+      });
+      expect(ins.status).toBe(403);
+    }
+    // The same manager still renames a workspace and switches its pending leads.
+    const { db } = fakeDb();
+    expect(
+      (
+        await handleSettings(settingsManager, db, {
+          op: "update",
+          table: "workspaces",
+          id: W,
+          patch: { display_name: "Visits", is_pending_leads_on: true },
+        })
+      ).status,
+    ).toBe(200);
+    // The Owner sets the rules.
+    const o = fakeDb();
+    expect(
+      (
+        await handleSettings(owner, o.db, {
+          op: "update",
+          table: "workspaces",
+          id: W,
+          patch: { payment_collect_stage_id: W, completion_rule: "anyone_allowed" },
+        })
+      ).status,
+    ).toBe(200);
+  });
 });
