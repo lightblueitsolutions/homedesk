@@ -496,12 +496,12 @@
 .earn-seg {
   gap: 3px;
   padding: 3px;
-  border-color: var(--line);
+  border-color: var(--line-strong);
   border-radius: 11px;
   background: var(--surface);
 }
 .earn-seg__btn {
-  min-height: 34px;
+  min-height: 36px;
   border-right: 0;
   border-radius: 8px;
   background: transparent;

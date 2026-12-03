@@ -147,7 +147,7 @@
 
 /* One-of choices: tiles that light up when chosen. */
 .dof-seg__btn {
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--line-strong);
   border-radius: 12px;
   font-weight: 600;
   transition:
@@ -156,10 +156,10 @@
     box-shadow 0.2s var(--ease-out),
     transform 0.12s;
 }
-.dof-seg__btn:hover {
+.dof-seg__btn:not(:disabled):hover {
   border-color: var(--brand);
 }
-.dof-seg__btn:active {
+.dof-seg__btn:not(:disabled):active {
   transform: scale(0.97);
 }
 .dof-seg__btn[aria-pressed="true"] {

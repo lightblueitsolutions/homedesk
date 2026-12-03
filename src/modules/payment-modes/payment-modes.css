@@ -96,7 +96,6 @@
 .pm-row {
   padding: var(--space-3) var(--space-4);
   border-top-color: var(--line);
-  border-radius: 12px;
   transition: background-color 0.15s;
 }
 .pm-row:hover {
