@@ -571,6 +571,7 @@
 }
 .cmp-row {
   animation: look-fade 0.3s var(--ease-out);
+}
 
 /* Photos on a complaint (DL-1320): same look as the job files list. */
 .cmp-photos {
