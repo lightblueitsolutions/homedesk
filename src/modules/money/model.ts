@@ -67,6 +67,9 @@ export const ERROR_KEYS = [
   "upload_needed",
   "checklist_needed",
   "verification_required",
+  // Workspace payment stage and desk-only payment (DL-1901, DL-1903).
+  "payment_due",
+  "field_payment_off",
   "verification_not_approved",
   "cancel_pending",
   "stage_invalid",
@@ -532,6 +535,10 @@ export interface JobPayment {
   needs_invoice: boolean;
   balance_due: number | string;
   paid: number | string;
+  /** The workspace's payment stage (DL-1901); null or missing = at Completed. */
+  collect_stage?: { id: string; name: string } | null;
+  /** False: this workspace takes payment at the desk only (DL-1903). */
+  field_payment_allowed?: boolean;
 }
 
 /** One payment line at the last step: a mode and an amount typed by the person. */

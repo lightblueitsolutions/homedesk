@@ -3870,6 +3870,83 @@ Decision: Test fixture only. The guess now always swaps the first character for 
 Decided by: Builder
 Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
 
+## DL-1900 · 1 Dec 2026
+
+Question: Ibrahim asked that a company can add workspaces (Product delivery or Service delivery) "and add pipelines inside it". One pipeline per workspace, or several?
+Decision: One pipeline per workspace: the pipeline is the workspace's own ordered stages (which already existed). For a different flow the company adds another workspace (up to 10). The board, reports, delay alerts and phones stay as they are.
+Decided by: Ibrahim (decision card, 1 Dec 2026 10:32 UTC, option "One pipeline per workspace")
+Tier: B · Affects: settings, workspaces · Supersedes: none
+
+## DL-1901 · 1 Dec 2026
+
+Question: How does "payment collection at which stage" work?
+Decision: Each workspace has "Collect payment at": Completed (the default, today's behaviour) or one of its working stages (Ready, Dispatched or In progress kinds; not New, Verification, On hold, Cancelled or a hidden stage). An order may move into that stage unpaid, but not to any later stage while money is owed: no invoice and no "No invoice", or a balance due. Pay Later counts as paid (it is a payment mode that clears the balance). Moves to On hold or Cancelled and moves back are never blocked; leaving On hold for a later stage is checked. The check is a database trigger on every stage change (same shape as order uploads, DL-400), so the desk, the phone, offline replays and any later module are all covered. The payment stage cannot be hidden until another is chosen. The job sheet's payment box says where payment is collected.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026); details are the builder's recommendation, listed for him on card TC-P3M40-02
+Tier: C (TC-P3M40-02) · Affects: workspaces, jobs, money · Supersedes: none
+
+## DL-1902 · 1 Dec 2026
+
+Question: Can "Only the assigned field person may complete" (DL-012) differ per workspace?
+Decision: Yes. Each workspace chooses "Same as company" (default), "Only the assigned field person" or "Anyone whose role allows it". Every database function that read the company switch (move stage, field completion, dispatch, record payment, the payment panels) now reads the workspace first, then the company. The DL-075 rule (nobody on the job: the switch-off rule applies) is unchanged.
+Decided by: Builder (Ibrahim's request "set rules for each workspace", 1 Dec 2026)
+Tier: C (TC-P3M40-04) · Affects: workspaces, jobs, money, field · Supersedes: none (extends DL-012)
+
+## DL-1903 · 1 Dec 2026
+
+Question: How is "whether drivers may mark payment" set per workspace, given DL-013 made it a role permission?
+Decision: DL-013 stands. Each workspace adds one switch, "Field staff may take payment" (on by default). Off means payment in that workspace is taken at the desk only: an advance or final payment held by someone on the job (field cash) or by an external driver is refused, including Pay Later entered from the phone; the desk records it as its own. It only takes away, never gives a right the role does not have. Refunds are not affected. The phone is told it cannot collect there.
+Decided by: Builder (Ibrahim's requirement 7 and his 1 Dec request)
+Tier: C (TC-P3M40-03) · Affects: workspaces, money, field · Supersedes: none (narrows DL-013 per workspace)
+
+## DL-1904 · 1 Dec 2026
+
+Question: Can the daily auto-cancel time of pending leads (DL-011) differ per workspace?
+Decision: Yes. Each workspace has "Same as company" (default) or its own time, in the company time zone. The every-minute run uses the workspace time when set; otherwise the company time. Nothing else about the run changes (DL-1301 locking kept).
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: C (TC-P3M40-05) · Affects: workspaces, jobs (auto-cancel) · Supersedes: none (extends DL-011)
+
+## DL-1905 · 1 Dec 2026
+
+Question: Who may change a workspace's payment stage, field payment switch, completion rule and auto-cancel time?
+Decision: The Owner only, as for the company job rules (DL-012). The database refuses anyone else's direct change (a guard trigger; Super admin is also allowed, as for every company table), and the settings server refuses it before the database. People with "Manage settings" still add, rename and switch workspaces; a new workspace they add starts with the company rules. Others see the rules read only with "Only the Owner can change this".
+Decided by: Builder convention (from DL-012)
+Tier: C (TC-P3M40-01) · Affects: permissions, settings · Supersedes: none
+
+## DL-1906 · 1 Dec 2026
+
+Question: Ibrahim calls the types "Product Delivery or Service Delivery". The screens said "Service".
+Decision: Screen text only: "Service" now reads "Service delivery". The stored value stays `service`, so no data, job or message changes.
+Decided by: Builder (Ibrahim's wording, 1 Dec 2026)
+Tier: A · Affects: language files · Supersedes: none
+
+## DL-1907 · 1 Dec 2026
+
+Question: Where are a workspace's pipeline, payment and rules set?
+Decision: One page per workspace (Settings, Workspaces, click the name) with four tabs: Basics (name, type, prefix, active), Pipeline (its stages: add, rename, reorder, show or hide; the payment stage is marked), Payment (collect at, field staff may take payment, paid in advance by default) and Rules (who may complete, pending leads with reminders and auto-cancel time, verification). The workspace list and the Stages page stay as they were, so nothing anyone learned moves.
+Decided by: Builder
+Tier: B · Affects: settings screens · Supersedes: none
+
+## DL-1908 · 1 Dec 2026
+
+Question: The independent review of PR 95 found (B1) that a manager with "Manage settings" could re-order the pipeline so stages moved from after the payment stage to before it, quietly undoing the Owner's rule; and (S1) that the payment check uses the whole bill, which for a trip is shared by its orders.
+Decision: B1 and re-review B2: for anyone but the Owner (or Super admin), no shown stage may newly come to sit before the payment stage: not by re-ordering across it, moving the payment stage, adding a stage in front of it, or showing a hidden stage in front of it. The database checks it once per statement (inserts and updates). Changes that make the rule stricter (a stage moved from before to after payment, hiding a stage), re-ordering on one side, and adding stages after it (as the screen does) stay open to Manage settings. S1: kept as one rule: orders on one trip share one bill (DL-073), so an order cannot pass its payment stage until the trip's bill is settled. Said on the Payment tab and on card TC-P3M40-02.
+Decided by: Builder (review fixes)
+Tier: C (TC-P3M40-01, TC-P3M40-02) · Affects: settings, jobs, money · Supersedes: none
+
+## DL-1909 · 1 Dec 2026
+
+Question: Review N1 and N2: in a desk-only workspace the job panel still offered the field person to collect, and loyalty points redeemed by someone on the job were refused.
+Decision: The job panel no longer offers collecting to a field person in a desk-only workspace. Loyalty points are not money anyone holds, so they stay allowed. A person on the job team counts as field staff for that job even if they work at the desk; they record nothing as desk cash there (by design, said on card TC-P3M40-03). Refunds are untouched.
+Decided by: Builder (review fixes)
+Tier: C (TC-P3M40-03) · Affects: money · Supersedes: none
+
+## DL-1910 · 1 Dec 2026
+
+Question: Review B3: a manager could put a stage at the same position number as the payment stage, and orders could then reach it unpaid.
+Decision: One rule everywhere: a stage is after the payment stage only when its position is strictly later. A stage sharing the payment stage's position counts as before it, so only the Owner can put one there. Tests added for that and for a manager re-ordering while a hidden stage sits before payment.
+Decided by: Builder (review fix)
+Tier: C (TC-P3M40-02) · Affects: workspace stages · Supersedes: none
+
 ## DL-1830 · 3 Dec 2026
 
 Question: Dashboard speed test 4, Today board speed test 4 and Today board tests 15, 29 to 33, 59 and 60 failed when the checks ran in the first few minutes after midnight India time, because its "completed today" jobs were completed up to 400 seconds before now and so landed on the previous day. How is it fixed without weakening it?

@@ -200,6 +200,14 @@ export function PaymentPanel({
           <p className="money-muted">
             {payment.is_advance ? t("money.timing.advanceHint") : t("money.timing.onDeliveryHint")}
           </p>
+          {payment.collect_stage ? (
+            <p className="money-muted">
+              {t("money.timing.collectAt", { stage: payment.collect_stage.name })}
+            </p>
+          ) : null}
+          {payment.field_payment_allowed === false ? (
+            <p className="money-muted">{t("money.timing.deskOnly")}</p>
+          ) : null}
           {choiceNotSaved && !choiceFixed ? (
             <p className="money-errors" role="alert">
               {t("money.timing.notSaved")}

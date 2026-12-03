@@ -179,6 +179,9 @@ export const FIELD_ERROR_KEYS = [
   "upload_needed",
   "checklist_needed",
   "value_invalid",
+  // Workspace payment stage and desk-only payment (DL-1901, DL-1903).
+  "payment_due",
+  "field_payment_off",
   "vehicle_clash",
   "verification_required",
 ] as const;
