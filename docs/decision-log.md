@@ -4478,3 +4478,17 @@ Question: Should everyone's left menu start light, like the prototype?
 Decision: Yes. New people start on the light menu and everyone on dark moves to light once (migration 20261205010000). Each person can still pick dark on My profile. Tier C card TC-P3M43-01. This settles the question left open in DL-2005.
 Decided by: Ibrahim (decision card in the approved-look thread, 3 Dec 2026, cmsg_018iPxArNKZrka8CPzWioQG11S6CTd1xN9uPC4ZJWqj53N)
 Tier: C · Affects: UX, data · Supersedes: DL-325 starting colour (dark), DL-1954 starting colour
+
+## DL-2060 · 3 Dec 2026
+
+Question: How do the money and pay screens take the approved look?
+Decision: Each module adds one "approved look" block at the end of its own stylesheet (money, payment modes, driver pay, earnings, incentive calculator, loyalty, vouchers, memberships and wallet, referrals, delivery offers). Panels get the prototype's rounded white panel with a soft lift on hover; totals become number tiles with the logo line on top; rows get a soft hover; one-of choices become a rounded track with the chosen one in the logo blend, or tiles that light up; the main money button and the calculator link wear the logo blend like every primary button; the code-handover card gets a logo-blend frame; big amounts pop in once. Styles only: no screen file, word, button, field, order, behaviour, database or permission line changes. Count-up numbers and drawn sparklines from the prototype are NOT added, because they need new screen code.
+Decided by: Builder (Ibrahim approved the final prototype on 3 Dec 2026 and asked for it to be built into every screen: message in the project chat, 3 Dec 2026 19:09 UTC)
+Tier: C (visual only, card TC-P3M60-01) · Affects: UX · Supersedes: none
+
+## DL-2061 · 3 Dec 2026
+
+Question: The incentive calculator's big number sat on a dark green panel with light text. Keep it?
+Decision: No. It now sits on the drifting logo blend with dark text, as in the prototype's calculator and every primary button (DL-2001: text on the logo green is dark). The slider, its ticks and the minus and plus buttons are recoloured to dark-on-green to keep them readable. Same layout and controls.
+Decided by: Builder (prototype approved by Ibrahim, 3 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none

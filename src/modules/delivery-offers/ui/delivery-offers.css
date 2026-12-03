@@ -102,3 +102,70 @@
   color: var(--danger);
   font-weight: 600;
 }
+
+/* ---------- The approved look (DL-2060) ----------
+   Visual only: the prototype's panels, rows and choices. No button, field, word or order
+   changes. Animations stop when the device asks for reduced motion (src/core/ui/look.css). */
+.dof-card {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-color: var(--line);
+  border-radius: var(--radius-panel, 14px);
+  background: var(--surface);
+  box-shadow: var(--shadow-raise);
+  transition:
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+  animation: look-fade 0.35s var(--ease-out);
+}
+.dof-card:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.dof-card__title {
+  font-size: 0.9375rem;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+}
+.dof-title {
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.dof-muted {
+  color: var(--ink-muted);
+}
+.dof-item {
+  border-color: var(--line);
+  border-radius: 12px;
+  transition:
+    background-color 0.15s,
+    border-color 0.2s;
+}
+.dof-item:hover {
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+}
+
+/* One-of choices: tiles that light up when chosen. */
+.dof-seg__btn {
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  font-weight: 600;
+  transition:
+    border-color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    transform 0.12s;
+}
+.dof-seg__btn:hover {
+  border-color: var(--brand);
+}
+.dof-seg__btn:active {
+  transform: scale(0.97);
+}
+.dof-seg__btn[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-weight: 700;
+  box-shadow: 0 0 0 4px var(--glow);
+}

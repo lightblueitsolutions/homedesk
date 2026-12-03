@@ -168,3 +168,119 @@
   box-shadow: inset 3px 0 0 var(--brand);
   font-weight: 600;
 }
+
+/* ---------- The approved look (DL-2060) ----------
+   Visual only: the prototype's panels, rows and choices. No button, field, word or order
+   changes. Animations stop when the device asks for reduced motion (src/core/ui/look.css). */
+.ref-errors {
+  border-left: 0;
+  border-radius: 10px;
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.ref-list {
+  border-top: 0;
+}
+.ref-row {
+  padding: var(--space-3) var(--space-2);
+  border-bottom-color: var(--line);
+  border-radius: 10px;
+  transition: background-color 0.15s;
+}
+.ref-row:hover {
+  background: var(--surface-hover);
+}
+.ref-row:last-child {
+  border-bottom: 0;
+}
+.ref-row__name {
+  font-weight: 700;
+}
+.ref-row__amount {
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Totals: number tiles with the logo line on top. */
+.ref-total {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius-panel, 14px);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-raise);
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+}
+.ref-total::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--grad-logo);
+  background-size: 280% 100%;
+  animation: look-drift 7s ease-in-out infinite;
+}
+.ref-total:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-pop);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+}
+.ref-total__value {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  animation: look-pop 0.5s var(--ease-out) both;
+}
+
+/* "Referred by" matches: rounded rows that light up when chosen. */
+.ref-match {
+  border-radius: 10px;
+  transition:
+    border-color 0.2s,
+    background-color 0.15s,
+    box-shadow 0.2s;
+}
+.ref-match:hover {
+  border-color: var(--brand);
+  background: var(--surface-hover);
+}
+.ref-match[aria-pressed="true"] {
+  background: var(--brand-tint);
+  box-shadow:
+    inset 3px 0 0 var(--brand),
+    0 0 0 4px var(--glow);
+}
+
+/* Segmented buttons: a rounded track, the chosen one in the logo blend. */
+.ref-seg {
+  gap: 3px;
+  padding: 3px;
+  border-color: var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.ref-seg__btn {
+  min-height: 34px;
+  border-right: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-weight: 600;
+  transition:
+    background-color 0.15s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.ref-seg__btn:not(:disabled):hover {
+  background: var(--surface-hover);
+}
+.ref-seg__btn[aria-pressed="true"],
+.ref-seg__btn[aria-pressed="true"]:hover {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift, 14s) ease-in-out infinite;
+  color: var(--on-brand);
+  font-weight: 700;
+  box-shadow: 0 4px 10px -4px rgba(12, 21, 18, 0.3);
+}
