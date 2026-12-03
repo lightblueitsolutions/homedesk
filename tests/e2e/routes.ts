@@ -97,6 +97,8 @@ export const routes: RouteEntry[] = [
   { path: "/settings/incentive-calculator", kind: "staff", as: "owner" },
   { path: "/earnings/payment-profiles", kind: "staff", as: "owner" },
   { path: "/earnings/driver-payouts", kind: "staff", as: "owner" },
+  { path: "/earnings/promoter-pay", kind: "staff", as: "owner" },
+  { path: "/settings/referrals", kind: "staff", as: "owner" },
   { path: "/field/driver-pay", kind: "field", as: "field" },
   { path: "/settings/messages", kind: "staff", as: "owner" },
   { path: "/settings/lead-sound", kind: "staff", as: "owner" },
