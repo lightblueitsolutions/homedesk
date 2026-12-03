@@ -1,5 +1,17 @@
 # Change log
 
+## P3-M33 Everyday work while Loyalty is switched off (fix to Phase 4 step 3, 1 Dec 2026)
+
+Fixed
+
+- With the Loyalty module off by plan or override (while the company's own loyalty settings were still on), no job could be marked Completed. Jobs now complete and earn no points while Loyalty is off; late jobs get no compensation (DL-1840, DL-1841).
+- Pay Later works whatever the Loyalty switch: customer wallets follow Money, not Loyalty. The prepaid part of a wallet still follows Loyalty (DL-1844).
+- Cancelling a job paid partly with points or carrying a voucher, and cutting an invoice paid with points, work while Loyalty is off; points and vouchers already given are settled as before (DL-1842, DL-1843).
+- Free delivery is paused while Loyalty is off, so delivery can be charged; it comes back when Loyalty is on (DL-1845).
+- An urgent surcharge can be taken off a job while Loyalty is off; marking a job urgent stays refused (DL-1847).
+- A workspace can be added or linked to a branch while Loyalty or the Appointments add-on is off, so a company on the Core plan can finish its setup wizard; no free delivery ending alerts while Loyalty is off (DL-1848).
+- Waiting for Tier C approval: TC-P3M33-01 to TC-P3M33-05.
+
 ## P3-M6 Referrals and promoter pay (Phase 3 step 6)
 
 Added
