@@ -1,0 +1,69 @@
+/* Retention clean-up settings. Tokens only; no font family here (the app's --font-sans applies). Rows
+   wrap instead of scrolling sideways. */
+.rt-screen {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.rt-head {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.rt-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.rt-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.rt-card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.rt-card__title {
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.rt-limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 20rem));
+  gap: var(--space-3);
+  min-width: 0;
+}
+.rt-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.rt-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  overflow-wrap: anywhere;
+}
+.rt-errors {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--ink);
+}
+.rt-errors p {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .rt-limits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

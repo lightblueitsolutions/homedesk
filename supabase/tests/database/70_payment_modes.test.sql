@@ -20,26 +20,26 @@ select results_eq(
            from public.payment_modes where tenant_id = %L and is_built_in order by sort_order$$, :tenant_a),
   $$values ('cash', 'Cash', true, true, false), ('upi', 'UPI', false, true, false),
            ('card', 'Card', false, true, false), ('loyalty_points', 'Loyalty Points', false, false, false),
-           ('pay_later', 'Pay Later', false, false, false)$$,
-  'tenant A has the five built-in modes; only Cash is cash-like; Loyalty Points and Pay Later off (unlocked by Phase 3 step 3 and Phase 2 step 5)');
+           ('prepaid_balance', 'Prepaid Balance', false, false, false), ('pay_later', 'Pay Later', false, false, false)$$,
+  'tenant A has the six built-in modes; only Cash is cash-like; Loyalty Points, Prepaid Balance and Pay Later off (Phase 3 steps 3 and 5, Phase 2 step 5)');
 
-select is((select count(*) from public.payment_modes where tenant_id = :tenant_b and is_built_in), 5::bigint,
-          'tenant B has the five built-in modes too');
+select is((select count(*) from public.payment_modes where tenant_id = :tenant_b and is_built_in), 6::bigint,
+          'tenant B has the six built-in modes too');
 
 -- A tenant created later gets them at once, and creating them twice does not double them.
 select app.create_tenant('f3000000-0000-4000-8000-000000000000', 'Later Tenant Private Limited', 'Later Tenant');
-select is((select count(*) from public.payment_modes where tenant_id = 'f3000000-0000-4000-8000-000000000000'), 5::bigint,
-          'a new tenant gets the five built-in modes');
+select is((select count(*) from public.payment_modes where tenant_id = 'f3000000-0000-4000-8000-000000000000'), 6::bigint,
+          'a new tenant gets the six built-in modes');
 select lives_ok($$select app.create_builtin_payment_modes('f3000000-0000-4000-8000-000000000000')$$,
                 'creating the built-in modes again is harmless');
-select is((select count(*) from public.payment_modes where tenant_id = 'f3000000-0000-4000-8000-000000000000'), 5::bigint,
+select is((select count(*) from public.payment_modes where tenant_id = 'f3000000-0000-4000-8000-000000000000'), 6::bigint,
           'running it again does not add duplicates');
 
 -- Even a direct tenant insert (super admin path) gets them.
 insert into public.tenants (id, legal_name, display_name)
 values ('f4000000-0000-4000-8000-000000000000', 'Direct Tenant Private Limited', 'Direct Tenant');
-select is((select count(*) from public.payment_modes where tenant_id = 'f4000000-0000-4000-8000-000000000000'), 5::bigint,
-          'a tenant inserted directly also gets the five built-in modes');
+select is((select count(*) from public.payment_modes where tenant_id = 'f4000000-0000-4000-8000-000000000000'), 6::bigint,
+          'a tenant inserted directly also gets the six built-in modes');
 
 -- Locked means locked for everyone: the database itself refuses (server key: see below).
 select throws_ok(
@@ -59,7 +59,7 @@ where tenant_id = 'f3000000-0000-4000-8000-000000000000' and base_key = 'loyalty
 select pg_temp.login_as(:a_owner);
 set local role authenticated;
 
-select is((select count(*) from public.payment_modes), 5::bigint, 'the Owner sees the five modes of their own tenant only');
+select is((select count(*) from public.payment_modes), 6::bigint, 'the Owner sees the six modes of their own tenant only');
 
 select throws_ok($$update public.payment_modes set is_active = true where base_key = 'loyalty_points'$$,
   null, null, 'the Owner cannot switch Loyalty Points on here: only the loyalty settings switch does (Phase 3)');
