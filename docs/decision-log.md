@@ -3898,6 +3898,13 @@ Decision: The scheduled file removal runs batches of 200 one after another until
 Decided by: Builder (review S1, N3 of step 16)
 Tier: C (TC-P3M5-01) · Affects: files · Supersedes: none
 
+## DL-1800 · 1 Dec 2026
+
+Question: The database checks in CI keep timing out at 20 minutes as the test suite grows. What limit should they have?
+Decision: The "Database gates" job in the CI workflow may run for 35 minutes (was 20). No test is skipped, weakened or moved out; only the time limit changes.
+Decided by: Ibrahim, decision card cmsg_018iPxArNKZrka8CPzWioQG15WnEkkHiVwdCVswQbtXuMn (pressed Approve 30 Nov 2026, 20:38 UTC)
+Tier: B (build settings) · Affects: build · Supersedes: none
+
 ## DL-1545 · 30 Nov 2026
 
 Question: What does Phase 4 wait on that the builder cannot do?
