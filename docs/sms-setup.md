@@ -7,15 +7,17 @@ HomeDesk sends one-time codes and a few short texts by SMS (Phase 3 section 3). 
 1. Register the business as a principal entity on an Indian DLT portal (for example Jio, Vodafone Idea or Airtel).
 2. Register a 6-letter sender header (for example HMDESK).
 3. Register each text as a template. Write `{#var#}` where a value goes. A code text has exactly one `{#var#}`. Malayalam needs its own registered text.
+   - The rating link and tracking link texts (Phase 3 section 14) carry the link in DLT's link value type, `{#url#}`, and may have one `{#var#}` for the branch trade name (up to 30 characters). Example: `Rate your visit by {#var#}: {#url#} -HomeDesk`. Whitelist HomeDesk's domain for links on the DLT portal (DL-1553).
 4. Open an account with the SMS gateway (MSG91 is the built-in choice, DL-920) and link the DLT entity and header.
 
 ## 2. Settings on the hosting platform (Vercel, Production)
 
-| Name             | Value                                                            |
-| ---------------- | ---------------------------------------------------------------- |
-| `MSG91_AUTH_KEY` | The gateway's auth key (secret, never in git or chat)            |
-| `SMS_SENDER_ID`  | The 6-letter DLT header                                          |
-| `SMS_PROVIDER`   | Leave empty. Set `none` to stop sending without removing the key |
+| Name                   | Value                                                                                                                                                                             |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MSG91_AUTH_KEY`       | The gateway's auth key (secret, never in git or chat)                                                                                                                             |
+| `SMS_SENDER_ID`        | The 6-letter DLT header                                                                                                                                                           |
+| `SMS_PROVIDER`         | Leave empty. Set `none` to stop sending without removing the key                                                                                                                  |
+| `NEXT_PUBLIC_SITE_URL` | HomeDesk's own https address (for example `https://app.example.in`). Links sent by SMS start with it; until it is set, rating and tracking links are not offered by SMS (DL-1553) |
 
 Check the gateway's current send endpoint against its documentation at setup; the adapter is in `src/modules/sms/server/gateway.ts`.
 
@@ -31,4 +33,5 @@ Check the gateway's current send endpoint against its documentation at setup; th
 - Until `MSG91_AUTH_KEY` and `SMS_SENDER_ID` are set, staff screens are told SMS cannot be sent, so features fall back (points: branch manager approval).
 - A message whose gateway answer never arrives (the server stopped mid-send) is marked failed after 15 minutes and its credits come back.
 - Only Indian mobile numbers are served (the company's country code must be +91).
+- SMS options (Settings, SMS credits and options, Owner): rating link by SMS and tracking link by SMS (off by default), and a code to the new number when a customer's mobile changes (on by default; skipped while SMS cannot be sent). "Needs customer code" for cancelling is chosen under Company settings, Cancellation control (DL-1550 to DL-1556).
 - At zero nothing is sent; staff see "SMS credits finished; use WhatsApp." Each feature falls back as its section says.

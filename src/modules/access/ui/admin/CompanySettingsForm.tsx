@@ -220,6 +220,10 @@ export function CompanySettingsForm({
                   label: t("access.admin.company.cancelAny"),
                 },
                 { value: "needs_approval", label: t("access.admin.company.cancelApproval") },
+                {
+                  value: "needs_customer_code",
+                  label: t("access.admin.company.cancelCustomerCode"),
+                },
               ]}
             />
           </Field>

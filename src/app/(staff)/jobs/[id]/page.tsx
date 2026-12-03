@@ -74,6 +74,12 @@ import { loadMembershipsForJob } from "@/modules/memberships/server/data";
 import { membershipVisit } from "@/modules/memberships/server/actions";
 import { VisitJobCard } from "@/modules/memberships/ui/VisitJobCard";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
+import { loadSmsOptions } from "@/modules/sms-options/server/data";
+import {
+  cancelWithCode,
+  sendCancelCode,
+  sendRatingSms,
+} from "@/modules/sms-options/server/actions";
 import { ReferralJobCard } from "@/modules/referrals/components/ReferralJobCard";
 import type { JobReferral } from "@/modules/referrals/model";
 import { cancelReferral, findReferrer, recordReferral } from "../../referrals/actions";
@@ -127,6 +133,7 @@ export default async function JobSheetPage({
     points,
     complaintPanel,
     place,
+    smsOptions,
     vouchers,
     visits,
     loyaltyOn,
@@ -148,6 +155,8 @@ export default async function JobSheetPage({
     loadPointsForJob(db, id),
     loadJobPanel(db, id),
     loadJobLocation(db, id),
+    // What can go by SMS now (Phase 3 section 14): switches, credits, gateway, registered texts.
+    loadSmsOptions(db),
     loadVouchersForJob(db, id),
     loadMembershipsForJob(db, id),
     moduleOn("loyalty"),
@@ -172,6 +181,11 @@ export default async function JobSheetPage({
         created={Math.min(10, Math.max(0, Number(created) || 0))}
         categories={categories}
         collect={collect}
+        codeCancel={
+          smsOptions.cancelByCode
+            ? { sendCode: sendCancelCode, cancelWithCode, askManager: cancelWithCategory }
+            : null
+        }
         can={{
           move: can(me, "jobs.move_stage"),
           cancel: can(me, "jobs.cancel"),
@@ -336,6 +350,7 @@ export default async function JobSheetPage({
           panel={messages}
           timeZone={settings.timeZone}
           actions={{ openTemplate, sendRatingLink, openGoogleReview }}
+          ratingSms={smsOptions.ratingBySms ? sendRatingSms : null}
         />
       ) : null}
       {complaintPanel ? (
