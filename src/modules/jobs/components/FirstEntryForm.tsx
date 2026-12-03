@@ -37,6 +37,8 @@ import { DuplicateWarning } from "./DuplicateWarning";
 import { OutsideAreaWarning } from "@/modules/field-extras/ui/OutsideAreaWarning";
 import type { FieldExtrasResult, PinState } from "@/modules/field-extras/model";
 import { ErrorList } from "./ErrorList";
+import { ReferredByPicker } from "@/modules/referrals/components/ReferredByPicker";
+import type { ReferrerMatch } from "@/modules/referrals/model";
 import { PaymentChoice } from "@/modules/money/components/CollectDialog";
 
 export interface EntryPayload {
@@ -103,6 +105,15 @@ export function FirstEntryForm(props: {
   setPaymentChoices?: (input: { jobIds: string[]; isAdvance: boolean }) => Promise<{ ok: boolean }>;
   /** Closed weekdays and holidays per branch: a closed requested day warns, never blocks. */
   calendars?: BranchCalendar[];
+  /** "Referred by" (Phase 3 section 7), given only while the company has referrals on. */
+  referral?: {
+    find: (mobile: string) => Promise<ReferrerMatch[]>;
+    record: (input: {
+      jobId: string;
+      kind: ReferrerMatch["kind"];
+      referrerId: string;
+    }) => Promise<{ ok: boolean }>;
+  };
   /** Marks the orders just saved Urgent (Phase 3 section 8.2), in one save for all of them. */
   setUrgent?: (input: {
     jobIds: string[];
@@ -146,6 +157,7 @@ function EntryForm({
   listPeople,
   setPaymentChoices,
   calendars,
+  referral,
   setUrgent,
   freeDeliveryFor,
   checkArea,
@@ -153,6 +165,8 @@ function EntryForm({
   locate,
 }: Parameters<typeof FirstEntryForm>[0]) {
   const router = useRouter();
+  const [referred, setReferred] = useState(false);
+  const [referrer, setReferrer] = useState<ReferrerMatch | null>(null);
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
   const offered = workspaces.filter((w) => w.branchIds.includes(branchId));
   const [chosen, setChosen] = useState<string[]>(
@@ -338,16 +352,25 @@ function EntryForm({
         jobIds: r.data.jobs.map((j) => j.id),
       }).catch(() => null);
     const first = r.data.jobs[0];
-    if (!urgentSaved && first) {
-      router.push(
-        `/jobs/${first.id}?created=${r.data.jobs.length}&urgent=not_saved${choiceSaved ? "" : "&payment=not_saved"}`,
-      );
-      return;
+    // "Referred by" is recorded on the first order once it exists (DL-1402). A refusal does not
+    // undo the order: the job sheet says so and offers to add it there.
+    let referralSaved = true;
+    if (referral && referred && referrer && first) {
+      const saved = await referral
+        .record({ jobId: first.id, kind: referrer.kind, referrerId: referrer.id })
+        .catch(() => null);
+      referralSaved = Boolean(saved?.ok);
     }
-    // A refused payment choice goes to the job sheet, which says so (DL-863); otherwise a lead
-    // conversion returns to where it came from.
-    if (!choiceSaved && first)
-      router.push(`/jobs/${first.id}?created=${r.data.jobs.length}&payment=not_saved`);
+    // Anything refused after the orders saved (urgent, referral, payment choice) goes to the job
+    // sheet, which says so for each (DL-863, DL-1425); otherwise a lead conversion returns to
+    // where it came from.
+    const notSaved = [
+      urgentSaved ? "" : "&urgent=not_saved",
+      referralSaved ? "" : "&referral=not_saved",
+      choiceSaved ? "" : "&payment=not_saved",
+    ].join("");
+    if (notSaved && first)
+      router.push(`/jobs/${first.id}?created=${r.data.jobs.length}${notSaved}`);
     else if (r.data.next) router.push(r.data.next);
     else if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
   };
@@ -720,6 +743,22 @@ function EntryForm({
                 />
               </Field>
             </div>
+          ) : null}
+          {referral ? (
+            <>
+              <Toggle
+                checked={referred}
+                onChange={(on) => {
+                  setReferred(on);
+                  if (!on) setReferrer(null);
+                }}
+                label={t("referrals.job.title")}
+                hint={t("referrals.picker.hint")}
+              />
+              {referred ? (
+                <ReferredByPicker value={referrer} onChange={setReferrer} find={referral.find} />
+              ) : null}
+            </>
           ) : null}
         </section>
 
