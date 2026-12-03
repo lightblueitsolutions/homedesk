@@ -3506,6 +3506,62 @@ Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database'
 Decided by: Builder
 Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
 
+## DL-1320 · 1 Dec 2026
+
+Question: Where are complaint photos stored, and does a complaint need its own file table?
+Decision: No new table. Photos are rows of the existing attachments table (purpose complaint_photo, a new complaint_id column) in the existing private attachments bucket, in the customer's folder: company/customers/customer/complaints/complaint/random-name.type. So the signed 10-minute links, the recycle bin, the activity log and the customer anonymise erase (which finds files by customer) all cover them without a copy. A database check keeps complaint_id set exactly for complaint photos.
+Decided by: Builder (the open item of PR 61)
+Tier: C (schema, personal data) · Affects: attachments, storage · Supersedes: none
+
+## DL-1321 · 1 Dec 2026
+
+Question: What kinds of file, how big, how many?
+Decision: Photos only (JPG, PNG, WebP, HEIC), 5 MB each (the file store's own ceiling), up to 6 per complaint. Records still waiting for their file count against the 6, so the limit cannot be stepped around by recording many at once. These are fixed in the database; unlike order uploads there is no company setting yet (revisit if a company asks).
+Decided by: Builder
+Tier: C · Affects: complaint photos · Supersedes: none
+
+## DL-1322 · 1 Dec 2026
+
+Question: Who may add or remove a photo, and who may see them?
+Decision: Add and remove: a person who manages complaints in the complaint's branch (the same rule as every other complaint change). See the list and open a photo: anyone who may see the complaint (the assignee, the person who made it, or a manager of the branch). The door answers "not found" to anyone who cannot see the complaint. Removal needs a reason (up to 300 characters) and moves the photo to the recycle bin.
+Decided by: Builder
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-1323 · 1 Dec 2026
+
+Question: Can a closed complaint change its photos?
+Decision: No. A closed complaint takes no new photo and loses none, because the photos are part of the record of what was agreed. Reopening it lifts this. This matches how the closing note is kept.
+Decided by: Builder
+Tier: C · Affects: complaint photos · Supersedes: none
+
+## DL-1324 · 1 Dec 2026
+
+Question: May a signed-in person change a complaint photo record with their own statement?
+Decision: No, not even the Owner. The existing guard that stops direct changes to order uploads now covers complaint photos too (one trigger, one list of purposes). Everything goes through the door, which keeps the closed-is-final rule and the verified visitor address in the activity log.
+Decided by: Builder
+Tier: C · Affects: attachments · Supersedes: none
+
+## DL-1325 · 1 Dec 2026
+
+Question: How does the shared file-path rule change?
+Decision: app.can_use_attachment_path gets one new branch for complaint paths (six parts, fourth part "complaints"): same company, the person may see the complaint (the same three conditions as the complaints read rule), and the file is recorded against that very complaint. Customer and job paths are written out exactly as before. As for jobs, the record, not the complaint's current customer, ties a path to the complaint, so a photo stays openable if the customer is later merged.
+Decided by: Builder
+Tier: C · Affects: storage reads · Supersedes: part of the path rule of DL-406
+
+## DL-1326 · 1 Dec 2026
+
+Question: Does a recorded photo count before its file is in storage?
+Decision: No. The list marks a photo "not finished" unless storage holds a file of exactly the recorded size, and offers no View button for it (same rule as order uploads). A person who started an upload that failed has it cleared away at once ("Upload did not finish").
+Decided by: Builder
+Tier: C · Affects: complaint photos · Supersedes: none
+
+## DL-1327 · 1 Dec 2026
+
+Question: Is the customer anonymise erase changed?
+Decision: No. It already erases every file record of the customer and queues the stored file for removal; complaint photo records carry the customer id, so they are included. Tested: the record carries customer and complaint. The anonymise tests themselves are unchanged and pass.
+Decided by: Builder
+Tier: C · Affects: customer privacy · Supersedes: none
+
 ## DL-1550 · 23 Nov 2026
 
 Question: Which SMS options does Phase 3 step 14 build?
@@ -4164,6 +4220,20 @@ Decision: Test fixture only. The guess now always swaps the first character for 
 Decided by: Builder
 Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
 
+## DL-1328 · 1 Dec 2026
+
+Question: Does the retention clean-up clear complaint photos?
+Decision: No. Complaint photos are kept until the customer's personal details are removed (anonymise), which erases them with the customer's other files. They are evidence of what was complained about and agreed, so they outlast the clean-up of job, proof of delivery and checklist photos. If the company later wants a time limit, it is a new retention rule with its own card; today the clean-up's list (job_photo, proof_of_delivery, checklist_photo) does not include them.
+Decided by: Builder (review of PR 81, S2)
+Tier: C · Affects: retention, personal data · Supersedes: none
+
+## DL-1329 · 1 Dec 2026
+
+Question: Who may read a complaint photo's record (file name, complaint, uploader), not only the file?
+Decision: Only people who may see the complaint. The attachments read rule keeps its old form for every other file kind, and for a complaint photo adds "and the complaint is visible to this person" (the complaints table's own row level security). A cashier who can see the customer but not the complaint can no longer learn that the complaint has photos or what they are called (review of PR 81, S1).
+Decided by: Builder
+Tier: C · Affects: attachments read rule · Supersedes: none
+
 ## DL-1900 · 1 Dec 2026
 
 Question: Ibrahim asked that a company can add workspaces (Product delivery or Service delivery) "and add pipelines inside it". One pipeline per workspace, or several?
@@ -4492,3 +4562,17 @@ Question: The incentive calculator's big number sat on a dark green panel with l
 Decision: No. It now sits on the drifting logo blend with dark text, as in the prototype's calculator and every primary button (DL-2001: text on the logo green is dark). The slider, its ticks and the minus and plus buttons are recoloured to dark-on-green to keep them readable. Same layout and controls.
 Decided by: Builder (prototype approved by Ibrahim, 3 Dec 2026)
 Tier: B · Affects: UX · Supersedes: none
+
+## DL-2080 · 3 Dec 2026
+
+Question: How do the reports, settings, admin, sign-in, Super admin console and customer pages get the approved look without touching Tier C files?
+Decision: One new stylesheet, src/core/ui/look-reports-admin.css, loaded straight after look.css. It only restyles the class names those screens already wear (panels, rows, segmented pickers, setup steps, report tables and bars, sign-in card, console bar, rating and tracking pages). No screen file, button, text, size or behaviour changes. No Tier C file is edited (the access, platform app, export and earnings files stay as they are), so no review card is needed; the Tier C gate lists no touched path.
+Decided by: Claude (assumption within Ibrahim's order of 3 Dec 2026, "build the approved look into every screen, restyle only")
+Tier: A · Affects: UX
+
+## DL-2081 · 3 Dec 2026
+
+Question: What about the sideways-scroll rule for the restyle?
+Decision: The new file sets no width, height, padding, margin, display or overflow on any screen content. It sets position: relative on three panel-like boxes (Settings areas, sign-in card, rating card) only to draw a top edge; the console bars set no position and no blur, so the idle dialog is not trapped. It uses colour, border colour, radius, shadow, background, short transitions and arrival animations. Where an older rule had a thick top edge (Settings areas) it is drawn as an overlay so the box does not grow. Reduced motion is handled by the last block of look.css, which ends every animation and transition.
+Decided by: Claude
+Tier: A · Affects: UX
