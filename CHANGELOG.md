@@ -1,5 +1,17 @@
 # Change log
 
+## P3-M4 SMS options (Phase 3 step 14)
+
+Added
+
+- Cancellation control: a third choice, "Needs customer code". Staff send the customer a code by SMS and cancel at once with it; without a code the cancellation waits for a manager (DL-1551).
+- Change of a customer's mobile sends a code to the new number while the company's switch is on and SMS can be sent (DL-1552).
+- "Send by SMS" beside "Send rating link" and "Send tracking link", each behind a company switch (off by default). One tap sends one SMS; the link texted keeps working (DL-1553 to DL-1555).
+- Settings, SMS credits and options: three switches for the Owner (DL-1556).
+- Platform SMS texts accept a link place, {#url#}, for the link texts (DL-1553).
+- From the independent review: a mobile is changed without the code only when the SMS gateway is not set up (a failed check never skips it), and every change without a code is logged with why (DL-1560, DL-1561).
+- Waiting for Tier C approval: TC-P3M14-01 to TC-P3M14-04.
+
 ## P3-M5 Retention clean-up (Phase 3 step 16)
 
 Added

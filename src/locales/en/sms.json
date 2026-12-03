@@ -7,9 +7,9 @@
     "finished": "Finished: no SMS can be sent"
   },
   "nav": {
-    "settings": "SMS credits",
+    "settings": "SMS credits and options",
     "platformTexts": "SMS texts",
-    "settingsDesc": "Balance and history of SMS credits for codes and links"
+    "settingsDesc": "SMS credits, and what goes by SMS: rating link, tracking link, mobile change code"
   },
   "topUp": {
     "title": "Add credits",
@@ -56,7 +56,7 @@
     "title": "SMS texts",
     "intro": "Every SMS text must be registered on DLT before it can be sent. Paste each registered text exactly, with its DLT template id. A text never changes: to change one, add the new registered text and it replaces the old one.",
     "addTitle": "Add a registered text",
-    "addHint": "Put {#var#} where each value goes, exactly as registered. A code text has one {#var#}: the code.",
+    "addHint": "Put {#var#} where each value goes, exactly as registered. A code text has one {#var#}: the code. A link text has one {#url#} for the link, and may have one {#var#} for the branch trade name.",
     "event": "Used for",
     "language": "Language",
     "dltId": "DLT template id",
@@ -109,6 +109,7 @@
     "dlt_id_invalid": "Give the DLT template id (digits only).",
     "body_invalid": "Paste the registered text (10 to 640 letters) with {#var#} where each value goes.",
     "body_one_value": "A code text has exactly one {#var#}: the code.",
+    "body_link_value": "A link text has exactly one {#url#} (the link) and at most one {#var#} (the branch trade name).",
     "template_not_found": "This text is not on the list."
   }
 }

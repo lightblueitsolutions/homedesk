@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/core/i18n";
 import { Button, Card, Field, Input, Select, ToggleList } from "@/core/ui";
 import { trackingMessage, whatsappUrl, type DispatchOptions, type FieldErrorKey } from "../model";
+import type { SmsOptionResult } from "@/modules/sms-options/model";
+import { LinkSmsButton } from "@/modules/sms-options/ui/LinkSmsButton";
 import { postField } from "./client";
 import { LiveMap } from "./LiveMap";
 import {
@@ -26,6 +28,7 @@ export function DispatchPanel({
   timeZone,
   countMap,
   driverLimit,
+  trackingSms,
 }: {
   options: DispatchOptions;
   timeZone: string;
@@ -36,6 +39,10 @@ export function DispatchPanel({
     currency: string;
     action: PaymentPanelActions["overrideDriverLimit"];
   } | null;
+  /** "Send by SMS" beside "Send tracking link" (Phase 3 section 14), when the company has it on. */
+  trackingSms?:
+    | ((input: { jobId: string; requestKey: string }) => Promise<SmsOptionResult<{ sent: true }>>)
+    | null;
 }) {
   const router = useRouter();
   const o = options;
@@ -369,6 +376,18 @@ export function DispatchPanel({
                     <Button variant="secondary" onClick={copy}>
                       {t("field.dispatch.copyLink")}
                     </Button>
+                  ) : null}
+                  {trackingSms ? (
+                    <LinkSmsButton
+                      jobId={o.job.id}
+                      kind="tracking"
+                      send={trackingSms}
+                      onSent={() => {
+                        // The SMS made a new link: the one shown here (if any) no longer works.
+                        setLink(null);
+                        router.refresh();
+                      }}
+                    />
                   ) : null}
                 </div>
               ) : null}

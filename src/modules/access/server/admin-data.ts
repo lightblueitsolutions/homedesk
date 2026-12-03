@@ -181,7 +181,7 @@ export interface CompanySettings {
   isContactSharingOn: boolean;
   cashOverdueAfterHours: number;
   externalDriverCashLimitAmount: string;
-  cancellationControl: "any_staff_with_reason" | "needs_approval";
+  cancellationControl: "any_staff_with_reason" | "needs_approval" | "needs_customer_code";
 }
 
 export async function loadCompanySettings(tenantId: string): Promise<CompanySettings | null> {

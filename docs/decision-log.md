@@ -3492,6 +3492,90 @@ Decision: The demo seed gave the demo jobs PD-900001 and PD-900002 the database'
 Decided by: Builder
 Tier: C (seed script) · Affects: demo seed, database tests · Supersedes: none
 
+## DL-1550 · 23 Nov 2026
+
+Question: Which SMS options does Phase 3 step 14 build?
+Decision: All four rows of Phase 3 section 14, not only the three in the step title: (1) Cancellation control gets a third choice, "Needs customer code" (default stays as the company has it); (2) a code to the new number when a customer's mobile changes (company switch, default on, only while SMS can be sent); (3) rating link by SMS (switch, default off); (4) tracking link by SMS (switch, default off). The switches already exist on sms_settings (P3-M1).
+Decided by: Document (03 Phase 3 section 14)
+Tier: C (TC-P3M14-01) · Affects: jobs, customers, messaging, field, settings · Supersedes: none
+
+## DL-1551 · 23 Nov 2026
+
+Question: What does "Needs customer code" do when the customer cannot give a code (not reachable, no credits, gateway not set up)?
+Decision: Without a code a cancellation waits for a manager, exactly as "Needs approval". With the customer's code (sent to the job's customer mobile, checked by the server, used once, for that job only) the person cancels at once, even when a request is already waiting. Managers who approve cancellations cancel at once, as today. A pending lead is cancelled without a code, as with "Needs approval". The code use is written in the activity log. So no order can ever be stuck, and the code replaces the manager's approval, the same fallback Phase 3 uses for points (BM approval when no SMS).
+Decided by: Builder (no document answers it)
+Tier: C (TC-P3M14-01) · Affects: jobs, cancellation · Supersedes: none
+
+## DL-1552 · 23 Nov 2026
+
+Question: When is a code to the new number needed for a change of mobile, and can it be skipped?
+Decision: Needed while the company's switch is on (default on) AND the company can send that SMS now (country served, credits, a registered text) AND the server's gateway is set up. Otherwise the change works as before ("automatic when SMS credits exist", section 14). The code is for that customer and that exact new number. The old direct change (public.change_customer_mobile) is refused with "mobile_code_required" while a code is needed, so it cannot be used to skip the code; the screen goes through the new server-only door. A number that already belongs to another customer is refused before any code is sent (the screen offers Merge, as before).
+Decided by: Document (section 14) and Builder (how)
+Tier: C (TC-P3M14-02) · Affects: customers · Supersedes: none
+
+## DL-1553 · 23 Nov 2026
+
+Question: How does a link fit in a DLT-registered SMS, when a {#var#} value may hold only 30 characters and a link is longer?
+Decision: Link texts use DLT's link value type, {#url#} (up to 200 characters, https only). A rating or tracking text has exactly one {#url#} and at most one {#var#} (the branch trade name, cut to 30 characters); a code text keeps exactly one {#var#} and no link. The super admin's "Add text" checks this. The stored copy of the SMS hides the link with dots (a live link is a key to the rating or tracking page, and those keep only a fingerprint of it, DL-081). Links start with the server's configured site address (NEXT_PUBLIC_SITE_URL, https) only, never the address a visitor's request names; until it is set, link SMS are not offered. Light Blue must whitelist the link's domain on DLT (docs/sms-setup.md).
+Decided by: Builder (assumption: DLT {#url#} type and link whitelisting as in TRAI's 2024 rule; check at DLT registration)
+Tier: C (TC-P3M14-03) · Affects: SMS, messaging, field · Supersedes: the "link texts may have several {#var#}" reading of DL-902
+
+## DL-1554 · 23 Nov 2026
+
+Question: What happens when "Send by SMS" for a link is tapped twice, or twice within a short time?
+Decision: The same tap (one request key) is answered as a repeat before any new link is made, so the link already texted keeps working; two at once wait for each other. A second SMS of the same link kind for the same job within 2 minutes is refused ("just sent"), so a busy screen cannot spend credits twice. Each new SMS makes a new link and switches off the earlier one, as the WhatsApp buttons do (DL-081).
+Decided by: Builder
+Tier: C (TC-P3M14-03) · Affects: messaging, field, SMS credits · Supersedes: none
+
+## DL-1555 · 23 Nov 2026
+
+Question: Who may send a rating or tracking link by SMS?
+Decision: The same people, with the same rules, as the WhatsApp buttons: rating link by anyone who may message the job's customer, once the job is Completed and not yet rated, with ratings switched on (Phase 1 section 11.2); tracking link by the job's dispatchers (or its team when contact sharing is on), once dispatched on its own or started, never with an external driver (Phase 1 section 8). The SMS button sits beside "Send rating link" on the job's Messages panel and beside "Send tracking link" on the dispatch panel. The field phone's own tracking button stays WhatsApp only for now.
+Decided by: Builder
+Tier: C (TC-P3M14-03) · Affects: messaging, field · Supersedes: none
+
+## DL-1556 · 23 Nov 2026
+
+Question: Where are the SMS option switches, and who changes them?
+Decision: Settings, Customers and messages, "SMS credits and options" (/settings/sms): three switches (rating link by SMS, tracking link by SMS, code to the new number), Owner only (checked in the database), each change in the activity log by the table's trigger. "Needs customer code" is the third choice of Cancellation control in Company settings, where the other two already are; the SMS page points to it.
+Decided by: Builder
+Tier: C (TC-P3M14-04) · Affects: settings · Supersedes: none
+
+## DL-1557 · 23 Nov 2026
+
+Question: What does a staff screen learn about SMS options?
+Decision: public.sms_options() gives any signed-in staff member of the company only the switches and whether cancelling asks for a code: no credits or numbers (as DL-925). The server combines it with smsAvailable (gateway set up, credits, registered texts) before offering a button, so a screen never offers an SMS that cannot go.
+Decided by: Builder
+Tier: C (TC-P3M14-04) · Affects: SMS, permissions · Supersedes: none
+
+## DL-1558 · 23 Nov 2026
+
+Question: Are SMS sends shown in the job's Messages log?
+Decision: Yes. message_log gains a channel column (whatsapp by default, sms for an SMS HomeDesk sent). The Messages panel lists them as it lists the WhatsApp ones; showing the channel word on the panel is left for the messaging module (known gap).
+Decided by: Builder
+Tier: C (TC-P3M14-03) · Affects: messaging · Supersedes: none
+
+## DL-1559 · 23 Nov 2026
+
+Question: Which ids does this step use?
+Decision: Migration 20261202100000 (20261202000000 is taken by the cron lock thread), cards TC-P3M14-01 to TC-P3M14-04, decisions DL-1550 to DL-1561.
+Decided by: Builder
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1560 · 24 Nov 2026
+
+Question: Can a mobile change get stuck because the new number cannot receive the code (independent review S2)?
+Decision: No. In a company whose country SMS serves (India), a customer's mobile must already be a 10-digit mobile starting 6 to 9 (Phase 1 phone rule), which is exactly what the SMS rule accepts, so a code can always be sent to a valid new number; a foreign number is refused by the phone rule, as before step 14. Companies in other countries never need a code (SMS is not served there). As a safeguard for a future country whose phone and SMS rules differ, the door changes a valid number that cannot get an SMS without a code, and logs customers.customer.mobile_changed_without_code with why = number_cannot_get_sms.
+Decided by: Builder (review S2)
+Tier: C (TC-P3M14-02) · Affects: customers, SMS · Supersedes: none
+
+## DL-1561 · 24 Nov 2026
+
+Question: When may the server tell the door to change a mobile without the code (independent review S1)?
+Decision: Only when the SMS gateway itself is not set up on the server (no MSG91 keys). Any other "cannot send" answer, including a failed read of the SMS status, is left to the database, which refuses while a code is needed (it knows credits and registered texts itself). Every change without a code is logged with why = sms_not_set_up.
+Decided by: Builder (review S1)
+Tier: C (TC-P3M14-02) · Affects: customers, SMS, security · Supersedes: none
+
 ## DL-1517 · 28 Nov 2026
 
 Question: When is a module on for a company?

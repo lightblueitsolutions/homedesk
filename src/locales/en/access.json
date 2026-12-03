@@ -421,6 +421,7 @@
       "cancellation": "Cancellation control",
       "cancelAny": "Any staff with a reason",
       "cancelApproval": "Needs in-app approval",
+      "cancelCustomerCode": "Needs customer code (SMS); without it, in-app approval",
       "overdue": "Cash overdue after (hours)",
       "overdueHint": "1 to 72. Counted in the branch's opening hours only.",
       "driverLimit": "Pending external-driver cash limit ({currency})",

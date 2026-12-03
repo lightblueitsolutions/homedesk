@@ -43,9 +43,19 @@ describe("sms model", () => {
     expect(templateProblems({ ...ok, body: "Code {#var#} and {#var#}" })).toEqual([
       "body_one_value",
     ]);
+    // Link texts carry the link in one {#url#} and at most one {#var#} (DL-1553).
+    expect(
+      templateProblems({ ...ok, event: "rating_link", body: "Rate {#var#} at {#url#}" }),
+    ).toEqual([]);
     expect(
       templateProblems({ ...ok, event: "rating_link", body: "Rate {#var#} at {#var#}" }),
-    ).toEqual([]);
+    ).toEqual(["body_link_value"]);
+    expect(
+      templateProblems({ ...ok, event: "tracking_link", body: "Track {#url#} and {#url#}" }),
+    ).toEqual(["body_link_value"]);
+    expect(templateProblems({ ...ok, body: "Code {#var#} at {#url#}" })).toEqual([
+      "body_one_value",
+    ]);
     expect(templateProblems({ ...ok, event: "other" })).toContain("value_invalid");
     expect(varCount("{#var#} x {#var#}")).toBe(2);
   });
