@@ -958,6 +958,57 @@ try {
   );
   check(c17 === "pending_not_confirmed", "the lead is cancelled on time all the same", c17);
 
+  // Phase 3 step 6: referrals. The reward locks the referral row, so two jobs of one new customer
+  // completed at the same moment pay the referring customer once.
+  const completeSql = (num) =>
+    `update public.jobs set completed_at = now(), completed_by = 'd1c00000-0000-4000-8000-000000000002',
+       stage_id = (select s.id from public.workspace_stages s where s.workspace_id = jobs.workspace_id and s.tag = 'completed')
+     where job_number = '${num}';`;
+  {
+    const bPid = await b.send("select pg_backend_pid();");
+    await a.send("begin;");
+    await a.send(completeSql("PD-960016"));
+    let bErr = null;
+    const bDone = b.send(completeSql("PD-960017")).catch((e) => (bErr = e));
+    const blocked = await waitsOnLock(bPid);
+    await a.send("commit;");
+    await bDone;
+    check(blocked, "race 22: the second completion waits for the first reward");
+    check(!bErr, "and then completes normally", bErr?.message ?? "");
+    const pts = await one(
+      `select coalesce(sum(points), 0) || ' ' || count(*) from public.point_entries
+       where entry_kind = 'referral' and customer_id = (select id from public.customers where mobile = '9866000017');`,
+    );
+    check(pts === "100.00 1", "the referring customer gets 100 points once, never twice", pts);
+    const st = await one(
+      `select status || ' ' || (select job_number from public.jobs where id = rewarded_job_id) from public.referrals
+       where new_customer_id = (select id from public.customers where mobile = '9866000016');`,
+    );
+    check(st === "rewarded PD-960016", "the referral is paid on the job completed first", st);
+  }
+
+  // Race 23: a promoter pay line approved and rejected at the same moment.
+  {
+    const owner = await session("d1c00000-0000-4000-8000-000000000001");
+    const line = await one(
+      `select l.id from public.promoter_pay_lines l join public.jobs j on j.id = l.job_id where j.job_number = 'PD-960018';`,
+    );
+    const refDoor = (sessionId, action, args) =>
+      `select public.referrals_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
+    const r23 = await hold(
+      refDoor(owner, "approve", { line_ids: [line] }),
+      refDoor(manager, "reject", { line_ids: [line], reason: "Race" }),
+    );
+    check(r23.blocked, "race 23: the rejection waits for the approval");
+    check(
+      /line_status_changed/.test(r23.bErr?.message ?? ""),
+      "and is then refused: the line was already decided",
+      r23.bErr?.message ?? "both decisions went through",
+    );
+    const st23 = await one(`select status from public.promoter_pay_lines where id = '${line}';`);
+    check(st23 === "approved", "the line is approved, once", st23);
+  }
+
   // Race 20 (Phase 4): two Super admins switch each other off at the same moment. The second waits,
   // then finds it is no longer a Super admin, so one active Super admin always remains.
   const sa1 = "5a000000-0000-4000-8000-000000000001";
@@ -998,60 +1049,60 @@ try {
   const optDoor = (sessionId, action, args) =>
     `select public.sms_options_action('${sessionId}'::uuid, '198.51.100.9'::inet, '${action}', '${JSON.stringify(args)}'::jsonb) is not null;`;
 
-  // Race 22: two cancels with the same checked customer code at the same moment.
-  const rc22 = await jobId("RC-790101");
-  const rcCustomer = await one(`select customer_id from public.jobs where id = '${rc22}';`);
+  // Race 24: two cancels with the same checked customer code at the same moment.
+  const rc24 = await jobId("RC-790101");
+  const rcCustomer = await one(`select customer_id from public.jobs where id = '${rc24}';`);
   const cancelCode = JSON.parse(
     await one(
       `select app.sms_otp_start('${tenantA}', 'cancel', (select mobile from public.customers where id = '${rcCustomer}'),
-         '${key()}', null, '${rc22}', '${rcCustomer}')::text;`,
+         '${key()}', null, '${rc24}', '${rcCustomer}')::text;`,
     ),
   );
   const cancelRight = /([0-9]{6})/.exec(cancelCode.text)[1];
   const checked = await one(
-    `select public.sms_otp_verify('${tenantA}', '${cancelCode.otp_id}', 'cancel', '${cancelRight}', '${rcCustomer}', '${rc22}');`,
+    `select public.sms_otp_verify('${tenantA}', '${cancelCode.otp_id}', 'cancel', '${cancelRight}', '${rcCustomer}', '${rc24}');`,
   );
-  check(checked === "ok", "race 22: the server checks the customer's code", checked);
+  check(checked === "ok", "race 24: the server checks the customer's code", checked);
   const cancelWithCode = optDoor(manager, "cancel_with_code", {
-    job_id: rc22,
+    job_id: rc24,
     otp_id: cancelCode.otp_id,
     reason: "customer_cancelled",
   });
-  const r22 = await hold(cancelWithCode, cancelWithCode);
-  check(r22.blocked, "a second cancel with the same code waits for the first");
+  const r24 = await hold(cancelWithCode, cancelWithCode);
+  check(r24.blocked, "a second cancel with the same code waits for the first");
   check(
-    /otp_used|job_ended/.test(r22.bErr?.message ?? ""),
+    /otp_used|job_ended/.test(r24.bErr?.message ?? ""),
     "and is then refused: the code is used and the job closed",
-    r22.bErr?.message ?? "the second cancel was accepted",
+    r24.bErr?.message ?? "the second cancel was accepted",
   );
-  const n22 = await one(
-    `select count(*) from public.activity_log where record_id = '${rc22}' and action = 'jobs.job.cancel_customer_code';`,
+  const n24 = await one(
+    `select count(*) from public.activity_log where record_id = '${rc24}' and action = 'jobs.job.cancel_customer_code';`,
   );
-  check(n22 === "1", "the job is cancelled once with the code", n22);
+  check(n24 === "1", "the job is cancelled once with the code", n24);
 
-  // Race 23: the same rating link SMS sent twice with one request key (a double click).
-  const rc23 = await jobId("RC-790102");
-  const k23 = key();
-  const before23 = await smsBalance(tenantA);
+  // Race 25: the same rating link SMS sent twice with one request key (a double click).
+  const rc25 = await jobId("RC-790102");
+  const k25 = key();
+  const before25 = await smsBalance(tenantA);
   const ratingSms = optDoor(manager, "rating_sms", {
-    job_id: rc23,
-    request_key: k23,
+    job_id: rc25,
+    request_key: k25,
     link_base: "https://homedesk.example",
   });
-  const r23 = await hold(ratingSms, ratingSms);
-  check(r23.blocked, "a repeated rating SMS waits for the first one");
-  check(!r23.bErr, "and is then answered as a repeat, not refused", r23.bErr?.message ?? "");
-  const n23 = await one(`select count(*) from public.sms_log where request_key = '${k23}';`);
-  check(n23 === "1", "one rating SMS, not two", n23);
-  const live23 = await one(
-    `select count(*) from public.rating_links where job_id = '${rc23}' and revoked_at is null;`,
+  const r25 = await hold(ratingSms, ratingSms);
+  check(r25.blocked, "a repeated rating SMS waits for the first one");
+  check(!r25.bErr, "and is then answered as a repeat, not refused", r25.bErr?.message ?? "");
+  const n25 = await one(`select count(*) from public.sms_log where request_key = '${k25}';`);
+  check(n25 === "1", "one rating SMS, not two", n25);
+  const live25 = await one(
+    `select count(*) from public.rating_links where job_id = '${rc25}' and revoked_at is null;`,
   );
-  check(live23 === "1", "one live rating link: the one texted was not replaced", live23);
-  const after23 = await smsBalance(tenantA);
+  check(live25 === "1", "one live rating link: the one texted was not replaced", live25);
+  const after25 = await smsBalance(tenantA);
   check(
-    Number(before23) - Number(after23) === 1,
+    Number(before25) - Number(after25) === 1,
     "one credit taken, not two",
-    `${before23} -> ${after23}`,
+    `${before25} -> ${after25}`,
   );
 } catch (e) {
   failed += 1;

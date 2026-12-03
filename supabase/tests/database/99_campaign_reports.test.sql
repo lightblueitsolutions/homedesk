@@ -164,8 +164,10 @@ select :tenant_a, fx.b0, :a_owner, '9700010009', 'No campaign', 'other', 'new', 
 
 -- Referrals: the fixture one (waiting, customer 2 referred customer 1, first job LS-000001) and a
 -- promoter one (rewarded, customer 3, first job PD-000001).
-insert into public.referrals (tenant_id, branch_id, new_customer_id, promoter_id, first_job_id, status, rewarded_at, created_by)
-select :tenant_a, fx.b0, :a_c3, (select id from public.promoters where tenant_id = :tenant_a), fx.j_pd, 'rewarded', now(), :a_owner from fx;
+insert into public.referrals (tenant_id, branch_id, new_customer_id, promoter_id, first_job_id, status, rewarded_at,
+                              rewarded_job_id, created_by)
+select :tenant_a, fx.b0, :a_c3, (select id from public.promoters where tenant_id = :tenant_a), fx.j_pd, 'rewarded', now(),
+       fx.j_pd, :a_owner from fx;
 insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, expires_on, business_date, request_key, created_by)
 select :tenant_a, fx.b0, :a_c2, 'referral', 100, (:today + 365), (:today - 1), gen_random_uuid(), :a_owner from fx;
 

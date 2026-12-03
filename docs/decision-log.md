@@ -2694,6 +2694,139 @@ Decision: The Owner only, like the other company switches (Pay Later, location h
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M12-03) · Affects: settings, earnings · Supersedes: the "rule managers change it" part of DL-1100
 
+## DL-1400 · 23 Nov 2026
+
+Question: Where is promoter pay recorded (Phase 3 section 7)?
+Decision: In a new ledger, promoter pay lines, one line per referral, for staff and outside promoters alike. It works like incentive lines (Waiting for approval, Approved or Rejected, Settled). A staff promoter sees their own lines under My earnings. HomeDesk records what is owed; the company pays outside HomeDesk.
+Decided by: Builder
+Tier: C (TC-P3M6-03) · Affects: earnings, referrals · Supersedes: none
+
+## DL-1401 · 23 Nov 2026
+
+Question: When is a referral rewarded?
+Decision: Once, when the new customer's FIRST job (any department, not only the job the referral was recorded on) is Completed. The referral keeps the job it was recorded on and gains the job it was paid on.
+Decided by: Builder
+Tier: C (TC-P3M6-02) · Affects: referrals, loyalty · Supersedes: none
+
+## DL-1402 · 23 Nov 2026
+
+Question: Who counts as a new customer, and when can the referral be added?
+Decision: A customer (with their family of linked records) with no completed job and no referral yet. The referral is added at first entry, or on the job sheet until that job is Completed.
+Decided by: Builder
+Tier: C (TC-P3M6-01) · Affects: referrals, first entry · Supersedes: none
+
+## DL-1403 · 23 Nov 2026
+
+Question: What happens to referral points when loyalty is off?
+Decision: Points are written only while loyalty is on; promoter pay still works. Referral points expire like earned points and are added under the same per-customer lock the points step uses.
+Decided by: Builder
+Tier: C (TC-P3M6-02) · Affects: loyalty · Supersedes: none
+
+## DL-1404 · 23 Nov 2026
+
+Question: How is double pay avoided when the staff promoter also made the first entry (assumption 03-6)?
+Decision: Only promoter pay is made. The incentive calculation is wrapped (not copied): for that job and that person, "who earns: first entry" rules do not apply. The first-entry line is taken back with "Promoter pay made instead". If the promoter pay is rejected, the first-entry incentive comes back automatically. No promoter pay amount set: nothing changes.
+Decided by: Builder
+Tier: C (TC-P3M6-05) · Affects: incentives · Supersedes: none
+
+## DL-1405 · 23 Nov 2026
+
+Question: Who approves, rejects and settles promoter pay?
+Decision: The same rules as incentive lines: approve or reject with "Approve incentives" for the branch (or the staff promoter's chosen approver), settle with "Mark incentives settled", the Owner always. Only the Owner decides or settles their own line. Outside promoters' lines always wait for approval; a staff promoter's line follows their own "incentive needs approval".
+Decided by: Builder
+Tier: C (TC-P3M6-04) · Affects: earnings · Supersedes: none
+
+## DL-1406 · 23 Nov 2026
+
+Question: Which promoter pay amount is used?
+Decision: The company's amount at the moment the reward is made. A later change of the setting never changes an existing line. One line per referral (unique).
+Decided by: Builder
+Tier: C (TC-P3M6-03) · Affects: earnings · Supersedes: none
+
+## DL-1407 · 23 Nov 2026
+
+Question: Can the new customer be rewarded with a voucher?
+Decision: Not yet. "Voucher" is shown but greyed, and the database refuses it, until the vouchers step (Phase 3 step 4) lands. "None" and "Points" work now.
+Decided by: Builder
+Tier: B (settings) · Affects: referrals, vouchers · Supersedes: none
+
+## DL-1408 · 23 Nov 2026
+
+Question: Can a referral be undone?
+Decision: A waiting referral can be cancelled, with a reason, by people who manage loyalty settings (the Owner by default). A rewarded or cancelled referral never changes; points are corrected with the points correction.
+Decided by: Builder
+Tier: C (TC-P3M6-01) · Affects: referrals · Supersedes: none
+
+## DL-1409 · 23 Nov 2026
+
+Question: How does the desk find the referrer without exposing the customer list?
+Decision: By exact mobile number only; the answer is a name and whether it is a customer or a promoter, for people who make first entries or read loyalty. No browsing. Promoters are never deleted, only switched off.
+Decided by: Builder
+Tier: C (TC-P3M6-01, TC-P3M6-06) · Affects: referrals, privacy · Supersedes: none
+
+## DL-1410 · 23 Nov 2026
+
+Question: Can a customer refer themself?
+Decision: No: neither as a customer (including linked records of the same family) nor through a promoter with the customer's own mobile number.
+Decided by: Builder
+Tier: C (TC-P3M6-01) · Affects: referrals · Supersedes: none
+
+## DL-1411 · 23 Nov 2026
+
+Question: What if referrals are switched off, or the promoter is switched off, before the new customer's job is Completed?
+Decision: A referral recorded while referrals were on is still rewarded, and an inactive promoter is still paid for a referral already waiting. Switching off only stops new referrals.
+Decided by: Builder
+Tier: C (TC-P3M6-02) · Affects: referrals · Supersedes: none
+
+## DL-1412 · 23 Nov 2026
+
+Question: Which card ids does this work use?
+Decision: TC-P3M6-01 to TC-P3M6-06 (Phase 3, milestone 6).
+Decided by: Builder
+Tier: C (process) · Affects: Tier C check · Supersedes: none
+
+## DL-1413 · 24 Nov 2026
+
+Question: Does a job without a sale pay the referral reward? (Review B1: "No invoice" minted points and promoter pay.)
+Decision: No. The reward is paid only on a Completed job with a sale: an invoice amount above zero and a known mobile number (not "number pending"). A job marked "No invoice", or cut to zero before Completed, leaves the referral waiting for the customer's next job.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-02) · Affects: referrals, loyalty, promoter pay · Supersedes: the "any Completed job" part of DL-1401
+
+## DL-1414 · 24 Nov 2026
+
+Question: What happens when the sale of the job a referral was paid on is cut to zero afterwards?
+Decision: The reward is taken back automatically. Each referral points batch is reversed in full, less what already expired; points the customer already spent become a debt (the balance goes below zero and later points pay it off, as the points step does in DL-1032). The take-back uses the points step's own lock and reversal (app.points_lock and app.points_reverse_batch), so a second cut finds nothing left to take. A promoter pay line not yet settled is rejected with "The sale was cut to zero." Promoter pay already settled stays as it is; the Owner settles that outside HomeDesk. The referral stays "rewarded" and is not paid again. A partial cut changes nothing, because the reward is a flat amount: a sale cut to 1 keeps the full reward. Taking back a referral reward is not a protection against a sale cut to a token amount; the Owner reviews such cuts in the activity log.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-02, TC-P3M6-03) · Affects: referrals, loyalty, promoter pay · Supersedes: none
+
+## DL-1415 · 24 Nov 2026
+
+Question: Who counts as an existing customer, and can two new customers refer each other? (Review B3, S2, S3.)
+Decision: An existing customer has a Completed job with a sale (any record of the family). Only an existing customer can refer someone, so two new customers can never refer each other. A new customer has no such job. If a customer had a sale before their referral could be paid (a job completed while the referral was being recorded, or a record merged into an older customer), the referral is cancelled by the system with "Not a new customer" and pays nothing.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-01, TC-P3M6-02) · Affects: referrals · Supersedes: the "new customer" wording of DL-1402
+
+## DL-1416 · 24 Nov 2026
+
+Question: Who sees a customer's name in the "Referred by" search and on the job card? (Review B2, S4.)
+Decision: Only people who may see that customer under the customers read rule ("View customers" full, or their own customers). Field staff with "own customers" find only their own customers by mobile, and see "A customer (name hidden)" on the job card for anyone else. Promoters are found and named for everyone who may record a referral.
+Decided by: Builder (after the independent review)
+Tier: C (TC-P3M6-01) · Affects: referrals, privacy · Supersedes: the search part of DL-1409
+
+## DL-1417 · 24 Nov 2026
+
+Question: Smaller points from the review of the referrals step (S1, S5, S6, N1 to N3).
+Decision: (S1) The no-double-pay guard never takes back a first-entry line that is already settled, as PR 61 does for redo visits. (S5) A job paid as promoter pay still counts towards the first-entry person's monthly tier count; the effect is small and the count is redefined by PR 61, so it is not changed here. (S6) Promoter pay stays on its own screen and under My earnings; the monthly earnings reports in Phase 3 step 8 will add it. (N1) After PR 65 lands, the referral points batch should call `app.points_lock` instead of repeating its key. (N2) Changing an outside promoter's mobile later does not re-check old referrals; the change is in the activity log. (N3) Referral points for the new customer are given even in a workspace that does not earn points; they reward the referral, not the sale.
+Decided by: Builder (after the independent review)
+Tier: B · Affects: referrals, incentives, reports · Supersedes: none
+
+## DL-1418 · 1 Dec 2026
+
+Question: How do referrals and promoter pay behave under Phase 4 (module switch and company states)?
+Decision: Promoter pay lines belong to the Loyalty module, like referrals and promoters (added to app.p4_table_module in a follow-up migration, with the write guard and the Support read twin). With Loyalty off, or the company not Active, nobody records a referral or approves, rejects or settles promoter pay; the records stay readable. With Loyalty off, Completed pays no referral reward (the referral waits and is paid on a later Completed job once Loyalty is back) and a sale cut to zero does not take a reward back, so neither ever blocks completing a job or a money correction. Referral races renumbered 22 and 23 (Phase 4 uses 20 and 21).
+Decided by: Builder (review M4, M5)
+Tier: C (TC-P3M6-03) · Affects: referrals, earnings, write guard · Supersedes: none
+
 ## DL-1500 · 23 Nov 2026
 
 Question: How are the two platform roles (Super admin, Support) stored?
@@ -3820,3 +3953,52 @@ Question: The location link test "a guessed code finds nothing" failed about onc
 Decision: Test fixture only. The guess now always swaps the first character for one that differs ("x", or "y" when the real code starts with "x"; both are in the code alphabet), so it is always a wrong code of the right shape. The assertion (not_found) is unchanged; no product code, migration or security rule changes.
 Decided by: Builder
 Tier: not C by content (test file only); the merge gate may still flag it by path · Affects: tests · Supersedes: none
+
+## DL-1930 · 1 Dec 2026
+
+Question: Where does a person's landing page live, and how is it kept safe?
+Decision: A fixed list (public.landing_pages, 21 screens) and one nullable column on the person's own profile. A name from the list, never a free address. Saved only through set_my_landing_page for the signed-in person; read through my_landing_path, which returns nothing once the role loses the permission.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: C (TC-P3M41-01, 02) · Affects: schema, permissions · Supersedes: none
+
+## DL-1931 · 1 Dec 2026
+
+Question: Which screens can be chosen?
+Decision: Office: Home, New entry, Workspace home, Today's sheet, Appointments, My leads, Follow-ups, Customers, Complaints, Ratings, Receive cash, Desk statement, Cash overview, Close the day, My earnings, Dashboard, Announcements. Field: Field work, My cash, My earnings, Announcements. Settings and one-off tools are left out. Assumption: the list can grow later in a new migration.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: Builder (assumption) · Affects: landing pages · Supersedes: none
+
+## DL-1932 · 1 Dec 2026
+
+Question: Does the logo or sign-in ever send someone to a screen they cannot open?
+Decision: No. Choosing is refused in the database and the saved choice is checked again each time; a lost permission means the usual home (Home for office staff, Field work for field staff).
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: C (TC-P3M41-02) · Affects: permissions · Supersedes: none
+
+## DL-1933 · 1 Dec 2026
+
+Question: What does Back do?
+Decision: One step back in the browser history; with no history (opened from a link or the home-screen app) it goes to the person's landing page. It sits next to Refresh on the office top bar and beside the logo on the field top bar, with the same large tap target as Refresh. Known behaviour: Back can leave the app when the history came from another site, or return to the sign-in page right after signing in (which then redirects).
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: Builder · Affects: top bar · Supersedes: none
+
+## DL-1934 · 1 Dec 2026
+
+Question: What does the logo do?
+Decision: Opens the person's landing page: the mark is a link and the whole logo area of the left menu is clickable (office); the mark is a link on the field top bar.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: Builder · Affects: top bar · Supersedes: none
+
+## DL-1935 · 1 Dec 2026
+
+Question: Does sign-in go to the landing page?
+Decision: Yes. After sign-in and after the email code step the person lands on their choice; any failure reading it falls back to the old behaviour. Sign-in security is unchanged.
+Decided by: Builder (Ibrahim's request, 1 Dec 2026)
+Tier: C (TC-P3M41-03) · Affects: sign-in · Supersedes: none
+
+## DL-1936 · 1 Dec 2026
+
+Question: How is the landing page choice kept from being written by anyone but the person, and how do switched-off modules behave? (review of PR 93)
+Decision: A new trigger on staff profiles refuses direct changes to the landing page and the left menu colour by anyone signed in (including a manager of staff); only the person's own functions change them. landing_pages joins the platform-list allow-list of the catalogue check (one list, the same for every company, read only for signed-in users) and the new foreign key has its index. Each screen can name its module (Leads, Insights, Appointments); a screen of a module that is off is not offered, cannot be chosen, and is ignored if chosen earlier.
+Decided by: Builder (independent review of PR 93)
+Tier: C (TC-P3M41-01, 02) · Affects: schema, permissions · Supersedes: none

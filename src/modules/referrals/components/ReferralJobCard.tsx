@@ -1,0 +1,165 @@
+"use client";
+
+import { useState } from "react";
+import { Badge, Button, Card, Input } from "@/core/ui";
+import { t } from "@/core/i18n";
+import { Field } from "@/modules/customers/components/Field";
+import { formatDate } from "@/modules/customers/components/format";
+import type { JobReferral, ReferralResult, ReferrerMatch } from "../model";
+import { ReferredByPicker } from "./ReferredByPicker";
+import { ReferralErrors, useAction } from "./shared";
+import "./referrals.css";
+
+export interface ReferralJobActions {
+  find: (mobile: string) => Promise<ReferrerMatch[]>;
+  record: (input: {
+    jobId: string;
+    kind: ReferrerMatch["kind"];
+    referrerId: string;
+  }) => Promise<ReferralResult<{ id: string; status: string }>>;
+  cancel: (input: {
+    referralId: string;
+    reason: string;
+  }) => Promise<ReferralResult<{ id: string }>>;
+}
+
+/**
+ * "Referred by" on the job: who referred this customer and whether the reward is paid; before the
+ * job is Completed, people who may change the job can add it if first entry missed it.
+ */
+export function ReferralJobCard({
+  jobId,
+  data,
+  notSaved,
+  timeZone,
+  actions,
+}: {
+  jobId: string;
+  data: JobReferral;
+  /** First entry could not save the referral: say so, and offer to add it here. */
+  notSaved?: boolean;
+  timeZone: string;
+  actions: ReferralJobActions;
+}) {
+  const [pick, setPick] = useState<ReferrerMatch | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState("");
+  const act = useAction();
+  const r = data.referral;
+
+  if (!r && !data.can_record) return null;
+
+  return (
+    <Card title={t("referrals.job.title")}>
+      <div className="ref-stack">
+        {notSaved && !r ? (
+          <p className="ref-errors" role="alert">
+            {t("referrals.job.notSaved")}
+          </p>
+        ) : null}
+        {r ? (
+          <>
+            <p>
+              <span className="ref-row__name">
+                {r.name === null
+                  ? t("referrals.job.nameHidden")
+                  : r.name || t("referrals.picker.noName")}
+              </span>
+              <span className="ref-muted ref-small">
+                {" · "}
+                {t(`referrals.picker.kind.${r.kind}`)}
+              </span>
+            </p>
+            <p>
+              <Badge
+                tone={
+                  r.status === "rewarded" ? "brand" : r.status === "waiting" ? "warn" : "neutral"
+                }
+              >
+                {t(`referrals.job.status.${r.status}`)}
+              </Badge>{" "}
+              <span className="ref-muted ref-small">
+                {r.status === "rewarded"
+                  ? t("referrals.job.rewardedOn", {
+                      date: formatDate(r.rewarded_at, timeZone),
+                      job: r.rewarded_job_number ?? "",
+                    })
+                  : r.status === "waiting"
+                    ? t("referrals.job.waitingHint")
+                    : (r.cancel_reason ?? "")}
+              </span>
+            </p>
+            {data.can_cancel && !cancelling ? (
+              <div className="ref-actions">
+                <Button variant="ghost" size="sm" onClick={() => setCancelling(true)}>
+                  {t("referrals.job.cancel")}
+                </Button>
+              </div>
+            ) : null}
+            {cancelling ? (
+              <>
+                <Field label={t("referrals.job.cancelReason")}>
+                  <Input
+                    value={reason}
+                    maxLength={300}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </Field>
+                <div className="ref-actions">
+                  <Button variant="ghost" onClick={() => setCancelling(false)}>
+                    {t("referrals.common.back")}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    disabled={act.busy}
+                    onClick={() =>
+                      void act
+                        .run(() => actions.cancel({ referralId: r.id, reason }))
+                        .then((ok) => ok && setCancelling(false))
+                    }
+                  >
+                    {t("referrals.job.cancelConfirm")}
+                  </Button>
+                </div>
+              </>
+            ) : null}
+          </>
+        ) : !adding ? (
+          <div className="ref-actions">
+            <Button variant="secondary" onClick={() => setAdding(true)}>
+              {t("referrals.job.add")}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <ReferredByPicker
+              value={pick}
+              onChange={setPick}
+              find={actions.find}
+              disabled={act.busy}
+            />
+            <div className="ref-actions">
+              <Button variant="ghost" onClick={() => setAdding(false)}>
+                {t("referrals.common.back")}
+              </Button>
+              <Button
+                variant="primary"
+                disabled={!pick || act.busy}
+                onClick={() =>
+                  pick &&
+                  void act
+                    .run(() => actions.record({ jobId, kind: pick.kind, referrerId: pick.id }))
+                    .then((ok) => ok && setAdding(false))
+                }
+              >
+                {t("referrals.job.save")}
+              </Button>
+            </div>
+          </>
+        )}
+        <ReferralErrors errors={act.errors} />
+      </div>
+    </Card>
+  );
+}

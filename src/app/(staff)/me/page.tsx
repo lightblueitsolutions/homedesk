@@ -8,8 +8,10 @@ import { ProfilePasswordForm } from "@/modules/access/ui/ProfilePasswordForm";
 import { loadHistorySwitches } from "@/modules/field/server/data";
 import { HistorySwitch } from "@/modules/field/components/HistorySwitch";
 import { PushToggle } from "@/modules/messaging/components/PushToggle";
+import { LANDING_PAGES } from "@/core/nav/landing";
 import { RailToneSwitch } from "@/core/shell/RailToneSwitch";
-import { setRailTone } from "./actions";
+import { LandingPagePicker } from "@/modules/access/ui/LandingPagePicker";
+import { setLandingPage, setRailTone } from "./actions";
 import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/actions";
 import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
 import "@/modules/access/ui/auth.css";
@@ -25,13 +27,19 @@ export const metadata: Metadata = {
 export default async function MyProfilePage() {
   const me = await requireStaff();
   const db = await userClient();
-  const [location, profile, photo] = await Promise.all([
+  const [location, profile, photo, choices] = await Promise.all([
     loadHistorySwitches(db, me.tenantId, me.staffId),
-    db.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
+    db.from("staff_profiles").select("rail_tone, landing_page").eq("id", me.staffId).maybeSingle(),
     db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
+    db.rpc("my_landing_choices"),
   ]);
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
+  const landing = (profile.data as { landing_page?: string | null } | null)?.landing_page ?? "";
+  const options = ((choices.data as { key: string }[] | null) ?? []).flatMap((c) => {
+    const page = LANDING_PAGES.find((p) => p.key === c.key);
+    return page ? [{ value: page.key, label: t(page.labelKey) }] : [];
+  });
   const facts: [string, string][] = [
     [t("access.profile.name"), me.fullName],
     [t("access.profile.username"), me.username],
@@ -76,6 +84,13 @@ export default async function MyProfilePage() {
         <Link className="adm-link" href="/me/documents">
           {t("staffDocuments.mine.link")}
         </Link>
+      </Card>
+      <Card title={t("shell.landing.title")}>
+        <LandingPagePicker
+          initial={options.some((o) => o.value === landing) ? landing : ""}
+          options={options}
+          save={setLandingPage}
+        />
       </Card>
       <Card title={t("shell.railTone.title")}>
         <RailToneSwitch initial={railTone} save={setRailTone} />
