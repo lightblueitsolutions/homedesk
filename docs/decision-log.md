@@ -4563,6 +4563,27 @@ Decision: No. It now sits on the drifting logo blend with dark text, as in the p
 Decided by: Builder (prototype approved by Ibrahim, 3 Dec 2026)
 Tier: B · Affects: UX · Supersedes: none
 
+## DL-2040 · 3 Dec 2026
+
+Question: How is the approved look carried into leads, customers, complaints, locate, booking and messaging?
+Decision: Each module's own stylesheet gets a closing block that uses the foundation's tokens and motion (look.css): panels with a soft lift on hover, cards that rise in and lift with a thin green edge (thin red edge when late or high priority), pill buttons and tiles with press scale, a ripple where a button is pressed, the logo-blend gradient on primary buttons and chosen options, frames in the logo blend for the call screen and a found customer. No button, field, word or layout changes. No migration.
+Decided by: Ibrahim's order to build the approved look into every screen (project chat, 3 Dec 2026); built by the leads and customers thread.
+Tier: A · Affects: UX · Supersedes: none
+
+## DL-2041 · 3 Dec 2026
+
+Question: How do links and tiles that are not design-system buttons get the press ripple?
+Decision: The motion layer's ripple list (src/core/ui/MotionLayer.tsx) names these module classes too: the link-buttons, outcome tiles, option tiles and customer-facing main buttons of this group. The ripple only decorates; it adds no button and holds no text. Reduced motion turns it off.
+Decided by: Built by the leads and customers thread under DL-2040.
+Tier: A · Affects: UX · Supersedes: none
+
+## DL-2042 · 3 Dec 2026
+
+Question: The pending lead alert and the sound banner are centred with a sideways shift, so a shared arrival animation would make them jump. What do they use?
+Decision: They use their own arrival keyframes that keep the centring, and the alert has a soft breathing ring so it is noticed. Under reduced motion the ring holds still.
+Decided by: Built by the leads and customers thread under DL-2040.
+Tier: A · Affects: UX · Supersedes: none
+
 ## DL-2080 · 3 Dec 2026
 
 Question: How do the reports, settings, admin, sign-in, Super admin console and customer pages get the approved look without touching Tier C files?
