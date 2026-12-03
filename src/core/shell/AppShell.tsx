@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Menu, Search, X } from "lucide-react";
 import { Button, Icon, Sidebar } from "@/core/ui";
@@ -10,6 +11,7 @@ import { isSettingsPath, railGroups, settingsItems, type MenuAccess } from "@/co
 import { withoutOffModules } from "@/core/nav/modules";
 import { moduleRegistries } from "@/modules/registry.generated";
 import { Clock } from "./Clock";
+import { BackButton } from "./BackButton";
 import { RefreshButton } from "./RefreshButton";
 import { railIcon } from "./rail-icons";
 import { UpdateBanner } from "./UpdateBanner";
@@ -66,6 +68,7 @@ export function AppShell({
   railTone = "dark",
   menuAccess = "all",
   modulesOff = NO_MODULES_OFF,
+  homeHref = "/",
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
@@ -76,6 +79,8 @@ export function AppShell({
   menuAccess?: MenuAccess;
   /** Modules that are off in the company's plan: their rows are hidden (Phase 4 section 6.4). */
   modulesOff?: readonly string[];
+  /** The person's own landing page: where the logo and a Back with no history go. */
+  homeHref?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -131,11 +136,31 @@ export function AppShell({
       <a className="app-skip" href="#main">
         {t("shell.nav.skipToContent")}
       </a>
-      <div className="app-rail" data-open={open ? "true" : "false"} data-tone={railTone}>
+      <div
+        className="app-rail"
+        data-open={open ? "true" : "false"}
+        data-tone={railTone}
+        onClick={(e) => {
+          // The whole logo area (mark and name) opens the person's landing page.
+          const target = e.target as HTMLElement;
+          if (target.closest(".hd-rail__brand") && !target.closest("a")) {
+            setOpen(false);
+            router.push(homeHref);
+          }
+        }}
+      >
         <Sidebar
           product={{
             name: t("shell.product.name"),
-            mark: <Image src="/brand/homedesk-mark.svg" alt="" width={28} height={28} />,
+            mark: (
+              <Link
+                href={homeHref}
+                aria-label={t("shell.topbar.logoHome")}
+                onClick={() => setOpen(false)}
+              >
+                <Image src="/brand/homedesk-mark.svg" alt="" width={28} height={28} />
+              </Link>
+            ),
           }}
           groups={groups}
           searchable={itemCount > RAIL_FILTER_FROM}
@@ -181,6 +206,7 @@ export function AppShell({
           </div>
           <div className="app-topbar__end">
             <Clock />
+            <BackButton fallbackHref={homeHref} />
             <RefreshButton />
             {account}
           </div>

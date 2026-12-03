@@ -30,6 +30,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     .maybeSingle();
   // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
   const plan = await companyPlan();
+  const { data: landing } = await supabase.rpc("my_landing_path");
   const railTone =
     (profile as { rail_tone?: string } | null)?.rail_tone === "light" ? "light" : "dark";
   const label = data
@@ -39,6 +40,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     <AppShell
       labelVars={customerLabelVars(label)}
       railTone={railTone}
+      homeHref={typeof landing === "string" ? landing : "/"}
       menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
       modulesOff={plan?.modulesOff ?? []}
       account={
