@@ -4,10 +4,14 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { ComplaintDetailScreen } from "@/modules/complaints/ui/ComplaintDetailScreen";
-import { loadComplaint, loadOptions } from "@/modules/complaints/server/data";
+import { loadComplaint, loadOptions, loadPhotos } from "@/modules/complaints/server/data";
 import {
+  abandonComplaintPhoto,
   addComplaintNote,
   assignComplaint,
+  complaintPhotoLink,
+  prepareComplaintPhoto,
+  removeComplaintPhoto,
   setComplaintStatus,
 } from "@/modules/complaints/server/actions";
 import { isUuid } from "@/modules/complaints/model";
@@ -27,9 +31,10 @@ export default async function ComplaintPage({ params }: { params: Promise<{ id: 
   const db = await userClient();
   const detail = await loadComplaint(db, id);
   if (!detail) notFound();
-  const [options, settings] = await Promise.all([
+  const [options, settings, photos] = await Promise.all([
     detail.can_manage ? loadOptions(db, detail.complaint.branch_id) : Promise.resolve(null),
     loadSettings(db, me.tenantId),
+    loadPhotos(db, id),
   ]);
   return (
     <ComplaintDetailScreen
@@ -40,6 +45,13 @@ export default async function ComplaintPage({ params }: { params: Promise<{ id: 
         setStatus: setComplaintStatus,
         addNote: addComplaintNote,
         assign: assignComplaint,
+      }}
+      photos={photos}
+      photoActions={{
+        prepare: prepareComplaintPhoto,
+        abandon: abandonComplaintPhoto,
+        remove: removeComplaintPhoto,
+        link: complaintPhotoLink,
       }}
     />
   );
