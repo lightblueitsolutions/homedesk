@@ -8,6 +8,16 @@ Added
 - Photos sit in the private file store in the customer's folder, open only through 10-minute links, and are erased with the customer's other files when the customer's personal details are removed.
 - Waiting for Tier C approval: TC-P3M10-07 to TC-P3M10-09.
 
+## The approved look, foundation (3 Dec 2026)
+
+Changed
+
+- Every screen now wears the approved prototype look: a green-tinted page, white rounded panels that lift on hover, the logo icon's green-to-lime blend (with dark text) on primary buttons, switches, the open tab and tile tops, a slow colour drift, a ripple on press and a tab thumb that slides. Reduced motion stops all movement (DL-2000, DL-2003).
+- Each workspace is now its own row under Workspace home in the left menu, with its own pending-lead count; the workspace tabs on the workspace home are gone (DL-2001, DL-2002).
+- Late orders on the board get a thin red edge instead of a red card (DL-2004).
+- Everyone's left menu now starts light; each person can still pick dark on My profile (DL-2007). Waiting for Tier C approval: TC-P3M43-01.
+- No button, field, text, rule or permission changed (DL-2006).
+
 ## P3-M4 SMS options (Phase 3 step 14)
 
 Added
@@ -50,6 +60,13 @@ Added
 - The Owner can switch the Delivered column off per workspace. It only hides the column; delivered orders stay in lists, search and reports (DL-1952).
 - New light, compact left menu: big "New first entry" button, six folding groups, counts for pending leads, my leads and open complaints, Settings and the signed-in person at the foot. The menu colour stays each person's own choice on My profile ("Light left menu"); the new menu works in both (DL-1954, DL-1955).
 - Waiting for Tier C approval: TC-P3M42-01 and TC-P3M42-02.
+
+## P3-M6 follow-up: voucher reward for the new customer
+
+Added
+
+- Settings, Referrals: "Voucher" is now a reward for the new customer, chosen from the company's vouchers. It is recorded on the referral when it is rewarded and shown on the job card; staff apply it on a later bill like any voucher (DL-1419, replaces DL-1407). Only vouchers switched on, still valid, not single-use coupons, and open to everyone or VIP customers can be chosen; one switched off or ended by the time of the reward is not given; after the sale is cut to zero the job card says the voucher is taken back (DL-1462).
+- Waiting for Tier C approval: TC-P3M6-07.
 
 ## P3-M33 Everyday work while Loyalty is switched off (fix to Phase 4 step 3, 1 Dec 2026)
 

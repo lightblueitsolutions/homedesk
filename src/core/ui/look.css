@@ -1,0 +1,532 @@
+/*
+ * The HomeDesk look (Ibrahim approved the prototype on 3 Dec 2026, DL-2000 to DL-2009).
+ *
+ * Loaded last, after the design-system bundle, globals and the brand layer, so it only restyles:
+ * no screen's buttons, fields or order change here. Colours come from the logo icon only (its
+ * green to its lime), text on that green is dark, there is no gloss, and the colour drifts very
+ * slowly. Movement is short and on hover, press and arrival; anyone whose device asks for reduced
+ * motion gets the same colours standing still (bottom of this file).
+ */
+
+/* ---------- Tokens ---------- */
+:root,
+[data-theme="light"] {
+  --surface-page: #f5fbf8;
+  --surface-sunken: #ecf5f0;
+  --surface-hover: #eefaf4;
+  --line: #dfece6;
+  --brand-soft: #d9f6e9;
+  --brand-tint: #f1fcf6;
+  --bg-glow: #d9f7e8;
+  --bg-glow-2: #effbdf;
+  --shadow-raise: 0 1px 2px rgba(12, 21, 18, 0.05), 0 1px 1px rgba(12, 21, 18, 0.03);
+  --shadow-pop: 0 10px 26px -8px rgba(17, 128, 92, 0.22), 0 2px 6px rgba(12, 21, 18, 0.04);
+  --shadow-modal: 0 24px 60px -12px rgba(12, 21, 18, 0.28);
+}
+:root {
+  /* The logo icon's own blend: its green to its lime. */
+  --grad-logo: linear-gradient(135deg, #34c896 0%, #69d883 50%, #9ee870 100%);
+  --glow: rgba(52, 200, 150, 0.28);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* One full drift between the two logo colours. Slow on purpose (Ibrahim, 3 Dec). */
+  --drift: 14s;
+  --radius-panel: 14px;
+}
+[data-theme="dark"] {
+  --bg-glow: transparent;
+  --bg-glow-2: transparent;
+  --brand-tint: #0e1f19;
+  --glow: rgba(52, 200, 150, 0.22);
+}
+
+@keyframes look-drift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+@keyframes look-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes look-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@keyframes look-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+}
+@keyframes look-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes look-ripple {
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+@keyframes look-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.5;
+  }
+  80%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+@keyframes look-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The logo blend, drifting. Any element can wear it with this class. */
+.look-grad {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+}
+
+/* ---------- Page ---------- */
+body {
+  background:
+    radial-gradient(1100px 420px at 78% -120px, var(--bg-glow), transparent 70%),
+    radial-gradient(800px 360px at 0% 0%, var(--bg-glow-2), transparent 70%) no-repeat,
+    var(--surface-page);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+.app {
+  background: transparent;
+}
+::selection {
+  background: var(--brand-soft);
+}
+
+/* Each page arrives with a short rise. */
+.app-content {
+  animation: look-enter 0.42s var(--ease-out);
+}
+
+/* ---------- Top bar ---------- */
+.app-topbar {
+  border-top: 0;
+  background: color-mix(in srgb, var(--surface-page) 82%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+.app-topbar::before {
+  /* The thin brand line along the top, now in the logo blend. */
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--grad-logo);
+  background-size: 280% 100%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+}
+.app-search__input {
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.2s;
+}
+.app-search__input:hover {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
+.app-search__input:focus-visible {
+  outline: 0;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+.app-clock {
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.app-update {
+  background: linear-gradient(90deg, var(--brand-soft), var(--accent-soft), var(--brand-soft));
+  background-size: 250% 100%;
+  border-bottom: 1px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  animation:
+    look-drop 0.5s var(--ease-out),
+    look-drift 10s ease-in-out infinite;
+}
+
+/* ---------- Buttons ---------- */
+.hd-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  transition:
+    transform 0.12s,
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.2s,
+    filter 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.hd-btn:not([disabled]):active {
+  transform: scale(0.965);
+}
+.hd-btn--sm {
+  border-radius: 8px;
+}
+.hd-btn--lg {
+  border-radius: 12px;
+}
+.hd-btn--primary {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+}
+.hd-btn--primary:not([disabled]):hover {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  filter: brightness(1.04);
+  box-shadow: 0 8px 18px -8px rgba(52, 200, 150, 0.6);
+}
+.hd-btn--secondary {
+  border-color: var(--line);
+}
+.hd-btn--secondary:not([disabled]):hover,
+.hd-btn--ghost:not([disabled]):hover {
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
+.hd-btn--danger:not([disabled]):hover {
+  box-shadow: 0 8px 18px -10px var(--danger);
+}
+/* The ripple a press leaves (added by the motion layer). */
+.look-ripple {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  background: currentColor;
+  opacity: 0.22;
+  pointer-events: none;
+  animation: look-ripple 0.55s ease-out;
+}
+
+/* ---------- Badges ---------- */
+.hd-badge {
+  font-weight: 650;
+}
+.hd-badge--count {
+  background: var(--grad-logo);
+  color: var(--on-brand);
+}
+
+/* ---------- Panels and number tiles ---------- */
+.hd-card {
+  border-radius: var(--radius-panel);
+  border-color: var(--line);
+  box-shadow: var(--shadow-raise);
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+  animation: look-fade 0.35s var(--ease-out);
+}
+/* The old thin green top edge gives way to the lift on hover. */
+.hd-card:has(> .hd-card__head) {
+  border-top: 1px solid var(--line);
+}
+.hd-card:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.hd-card__title {
+  letter-spacing: -0.005em;
+}
+.hd-stat {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+}
+.hd-stat::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--grad-logo);
+  background-size: 280% 100%;
+  animation: look-drift 7s ease-in-out infinite;
+}
+.hd-stat:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-pop);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+}
+.hd-stat__value {
+  animation: look-pop 0.5s var(--ease-out) both;
+}
+
+/* ---------- Page header ---------- */
+.hd-page-head::after {
+  background: var(--grad-logo);
+  background-size: 280% 100%;
+  animation:
+    look-grow 0.6s var(--ease-out) both,
+    look-drift var(--drift) ease-in-out infinite;
+  transform-origin: left;
+}
+
+/* ---------- Tabs: a sliding thumb in the logo blend ---------- */
+.hd-tabs {
+  position: relative;
+  background: var(--surface);
+  border-color: var(--line);
+  border-radius: 11px;
+  padding: 3px;
+}
+.hd-tab {
+  position: relative;
+  z-index: 1;
+  font-weight: 600;
+  transition: color 0.2s;
+}
+.hd-tab:hover {
+  background: transparent;
+  color: var(--ink);
+}
+.hd-tab--active,
+.hd-tab--active:hover {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+  box-shadow: 0 4px 10px -4px rgba(12, 21, 18, 0.3);
+}
+/* When the motion layer has measured the open tab, a single thumb slides between tabs instead. */
+.hd-tabs[data-look-thumb="true"] .hd-tab--active {
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+.hd-tabs[data-look-thumb="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: var(--look-thumb-x, 0);
+  top: var(--look-thumb-y, 3px);
+  width: var(--look-thumb-w, 0);
+  height: var(--look-thumb-h, 0);
+  border-radius: 8px;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  box-shadow: 0 4px 10px -4px rgba(12, 21, 18, 0.3);
+  transition:
+    left 0.3s var(--ease-out),
+    top 0.3s var(--ease-out),
+    width 0.3s var(--ease-out);
+}
+
+/* ---------- Fields ---------- */
+.hd-input,
+.hd-select,
+textarea.hd-input {
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.2s,
+    background-color 0.15s;
+}
+.hd-input:hover,
+.hd-select:hover {
+  border-color: color-mix(in srgb, var(--line-strong) 50%, var(--line));
+}
+.hd-input:focus,
+.hd-select:focus,
+.hd-input:focus-visible,
+.hd-select:focus-visible {
+  outline: 0;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+/* ---------- Tables ---------- */
+.hd-table-wrap {
+  border-radius: var(--radius-panel);
+}
+.hd-table thead th {
+  background: var(--surface-sunken);
+}
+.hd-table tbody tr {
+  transition: background-color 0.15s;
+}
+.hd-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+.hd-table__row--click {
+  position: relative;
+}
+.hd-table__row--click:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+/* ---------- Dialogs ---------- */
+.hd-dialog-scrim {
+  animation: look-fade 0.25s ease-out;
+  backdrop-filter: blur(2px);
+}
+.hd-dialog {
+  border-radius: 18px;
+  box-shadow: var(--shadow-modal);
+  animation: look-pop 0.28s var(--ease-out);
+}
+
+/* ---------- Stage track ---------- */
+.hd-stage__bar--done {
+  background: var(--grad-logo);
+  background-size: 200% 100%;
+}
+
+/* ---------- Live dot (used beside anything live) ---------- */
+.look-dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.look-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: inherit;
+  opacity: 0.35;
+  animation: look-ping 1.8s var(--ease-out) infinite;
+}
+.look-dot[data-tone="danger"] {
+  background: var(--danger);
+}
+
+/* ---------- Toggles: logo blend when on, a springy thumb ---------- */
+.hd-toggle[data-state="on"] .hd-toggle__track {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+}
+.hd-toggle__thumb {
+  transition:
+    transform 0.28s var(--ease-out),
+    width 0.2s var(--ease-out);
+}
+.hd-toggle:not(:disabled):active .hd-toggle__thumb {
+  width: 28px;
+}
+.hd-toggle[data-state="on"]:not(:disabled):active .hd-toggle__thumb {
+  transform: translateX(14px);
+}
+
+/* ---------- Workspace board (Kanban) ---------- */
+.jobs-stage {
+  border-radius: var(--radius-panel);
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+.jobs-card {
+  border-radius: 12px;
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.2s;
+  animation: look-pop 0.35s var(--ease-out) both;
+}
+.jobs-card:hover,
+.jobs-card:focus-within {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-pop);
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+}
+/* A late order: a thin red edge and a red outline, not a red card (prototype, 3 Dec). */
+.jobs-card[data-delayed="true"] {
+  background: var(--surface);
+  border-left-width: 1px;
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.jobs-card[data-delayed="true"]:hover {
+  box-shadow:
+    inset 3px 0 0 var(--danger),
+    var(--shadow-pop);
+}
+.jobs-stage__count {
+  border-radius: 99px;
+}
+
+/* ---------- Pending leads: a frame in the logo blend, cards that rise in ---------- */
+.jobs-pending {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--grad-logo) border-box;
+  background-size:
+    auto,
+    280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  box-shadow: 0 0 0 4px var(--brand-tint);
+}
+.jobs-pending__count {
+  background: var(--grad-logo);
+  color: var(--on-brand);
+}
+.jobs-lead {
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s,
+    border-color 0.2s;
+  animation: look-pop 0.6s var(--ease-out) both;
+}
+.jobs-lead:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-pop);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
+
+/* ---------- Reduced motion: same colours, nothing moves ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .look-ripple {
+    display: none;
+  }
+}

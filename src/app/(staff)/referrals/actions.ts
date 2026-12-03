@@ -59,16 +59,23 @@ export async function saveReferralSettings(
   if (points === null || points === "") return { ok: false, errors: ["points_invalid"] };
   if (newPoints === null) return { ok: false, errors: ["new_points_invalid"] };
   if (pay === null) return { ok: false, errors: ["amount_invalid"] };
-  if (a.newCustomerReward !== "none" && a.newCustomerReward !== "points") {
-    return a.newCustomerReward === "voucher"
-      ? { ok: false, errors: ["voucher_reward_not_ready"] }
-      : invalid();
+  if (
+    a.newCustomerReward !== "none" &&
+    a.newCustomerReward !== "points" &&
+    a.newCustomerReward !== "voucher"
+  ) {
+    return invalid();
+  }
+  const voucherId = a.newCustomerReward === "voucher" ? a.newCustomerVoucherId : null;
+  if (a.newCustomerReward === "voucher" && !isUuid(voucherId)) {
+    return { ok: false, errors: ["voucher_invalid"] };
   }
   return door<ReferralSettings>("save_settings", {
     is_referrals_on: a.isOn,
     referrer_reward_points: points,
     new_customer_reward: a.newCustomerReward,
     new_customer_reward_points: newPoints,
+    new_customer_voucher_id: voucherId,
     promoter_pay_amount: pay,
   });
 }

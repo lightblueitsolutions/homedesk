@@ -19,6 +19,11 @@ export interface RailItem {
   count?: number;
   /** Paints the count red: something is waiting on a person. */
   alert?: boolean;
+  /**
+   * Rows shown under this one, indented: the company's workspaces under Workspace home (Ibrahim,
+   * 3 Dec 2026). With two or more, the row itself only opens and folds them.
+   */
+  children?: RailItem[];
 }
 
 export interface RailGroup {
@@ -49,7 +54,8 @@ export function RailMenu({
   user?: ReactNode;
 }) {
   // A group the open page sits in is never folded at the start, so the current row is always seen.
-  const holdsActive = (g: RailGroup) => g.items.some((i) => i.id === activeId);
+  const holdsActive = (g: RailGroup) =>
+    g.items.some((i) => i.id === activeId || i.children?.some((k) => k.id === activeId));
   const [folded, setFolded] = useState<Set<string>>(
     () =>
       new Set(groups.filter((g) => FOLDED_AT_START.has(g.id) && !holdsActive(g)).map((g) => g.id)),
@@ -62,18 +68,25 @@ export function RailMenu({
       return next;
     });
 
-  const row = (i: RailItem) => (
+  const [subFolded, setSubFolded] = useState<Set<string>>(() => new Set());
+  const toggleSub = (id: string) =>
+    setSubFolded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const subRow = (i: RailItem) => (
     <li key={i.id}>
       <button
         type="button"
-        className="rail-menu__item hd-focusable"
+        className="rail-menu__item rail-menu__item--sub hd-focusable"
         data-active={i.id === activeId ? "true" : undefined}
         aria-current={i.id === activeId ? "page" : undefined}
         onClick={() => onNavigate(i.id)}
       >
-        <span className="rail-menu__icon" aria-hidden="true">
-          {i.icon}
-        </span>
+        <span className="rail-menu__branch" aria-hidden="true" />
         <span className="rail-menu__label">{i.label}</span>
         {i.count && i.count > 0 ? (
           <span className="rail-menu__count" data-alert={i.alert ? "true" : undefined}>
@@ -83,6 +96,59 @@ export function RailMenu({
       </button>
     </li>
   );
+
+  const parentRow = (i: RailItem, kids: RailItem[]) => {
+    const isFolded = subFolded.has(i.id);
+    const holds = i.id === activeId || kids.some((k) => k.id === activeId);
+    return (
+      <li key={i.id} className="rail-menu__parent" data-folded={isFolded ? "true" : undefined}>
+        <button
+          type="button"
+          className="rail-menu__item hd-focusable"
+          data-holds-active={holds ? "true" : undefined}
+          aria-expanded={!isFolded}
+          onClick={() => toggleSub(i.id)}
+        >
+          <span className="rail-menu__icon" aria-hidden="true">
+            {i.icon}
+          </span>
+          <span className="rail-menu__label">{i.label}</span>
+          {i.count && i.count > 0 ? (
+            <span className="rail-menu__count" data-alert={i.alert ? "true" : undefined}>
+              {i.count > 99 ? "99+" : i.count}
+            </span>
+          ) : null}
+          <ChevronDown size={12} className="rail-menu__chev" aria-hidden="true" />
+        </button>
+        {isFolded ? null : <ul className="rail-menu__list rail-menu__sub">{kids.map(subRow)}</ul>}
+      </li>
+    );
+  };
+
+  const row = (i: RailItem) =>
+    i.children && i.children.length > 1 ? (
+      parentRow(i, i.children)
+    ) : (
+      <li key={i.id}>
+        <button
+          type="button"
+          className="rail-menu__item hd-focusable"
+          data-active={i.id === activeId ? "true" : undefined}
+          aria-current={i.id === activeId ? "page" : undefined}
+          onClick={() => onNavigate(i.id)}
+        >
+          <span className="rail-menu__icon" aria-hidden="true">
+            {i.icon}
+          </span>
+          <span className="rail-menu__label">{i.label}</span>
+          {i.count && i.count > 0 ? (
+            <span className="rail-menu__count" data-alert={i.alert ? "true" : undefined}>
+              {i.count > 99 ? "99+" : i.count}
+            </span>
+          ) : null}
+        </button>
+      </li>
+    );
 
   return (
     <nav className="rail-menu" aria-label={t("shell.nav.main")}>

@@ -5,6 +5,8 @@ import "@/core/ui/ds/tokens.css";
 import "@/core/ui/ds/bundle.css";
 import "./globals.css";
 import "@/core/ui/brand.css";
+// The approved look (3 Dec 2026): loaded last so it only restyles.
+import "@/core/ui/look.css";
 
 export const metadata: Metadata = {
   title: t("shell.product.name"),

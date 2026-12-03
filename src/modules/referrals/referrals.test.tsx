@@ -109,6 +109,7 @@ describe("referral settings", () => {
         referrer_reward_points: "100",
         new_customer_reward: "none" as const,
         new_customer_reward_points: null,
+        new_customer_voucher_id: null,
         promoter_pay_amount: "200",
       }),
     ),
@@ -125,7 +126,7 @@ describe("referral settings", () => {
     ),
   });
 
-  it("saves the switch and amounts; the voucher choice is not offered yet", async () => {
+  it("saves the switch and amounts", async () => {
     const a = actions();
     const { container } = render(
       <ReferralSettingsScreen
@@ -134,9 +135,11 @@ describe("referral settings", () => {
           referrer_reward_points: "100.00",
           new_customer_reward: "none",
           new_customer_reward_points: null,
+          new_customer_voucher_id: null,
           promoter_pay_amount: null,
         }}
         promoters={{ promoters: [], staff: [{ id: id(7), name: "Asha" }] }}
+        vouchers={[]}
         isLoyaltyOn
         currency="INR"
         canEdit
@@ -144,7 +147,6 @@ describe("referral settings", () => {
       />,
     );
     noCheckbox(container);
-    expect(screen.getByRole("button", { name: "Voucher" })).toHaveProperty("disabled", true);
     await act(async () => fireEvent.click(screen.getByRole("switch", { name: "Referrals" })));
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Save referral settings" })),
@@ -154,8 +156,70 @@ describe("referral settings", () => {
       referrerPoints: "100",
       newCustomerReward: "none",
       newCustomerPoints: "",
+      newCustomerVoucherId: null,
       promoterPay: "",
     });
+  });
+
+  it("gives the new customer one of the company's vouchers (DL-1419)", async () => {
+    const a = actions();
+    render(
+      <ReferralSettingsScreen
+        settings={{
+          is_referrals_on: true,
+          referrer_reward_points: "100.00",
+          new_customer_reward: "none",
+          new_customer_reward_points: null,
+          new_customer_voucher_id: null,
+          promoter_pay_amount: null,
+        }}
+        promoters={{ promoters: [], staff: [] }}
+        vouchers={[{ id: id(8), name: "Welcome 10% off" }]}
+        isLoyaltyOn
+        currency="INR"
+        canEdit
+        actions={a}
+      />,
+    );
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Voucher" })));
+    await act(async () =>
+      fireEvent.change(screen.getByLabelText("Voucher for the new customer"), {
+        target: { value: id(8) },
+      }),
+    );
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Save referral settings" })),
+    );
+    expect(a.save).toHaveBeenCalledWith({
+      isOn: true,
+      referrerPoints: "100",
+      newCustomerReward: "voucher",
+      newCustomerPoints: "",
+      newCustomerVoucherId: id(8),
+      promoterPay: "",
+    });
+  });
+
+  it("says so when the company has no vouchers yet", async () => {
+    render(
+      <ReferralSettingsScreen
+        settings={{
+          is_referrals_on: true,
+          referrer_reward_points: "100.00",
+          new_customer_reward: "voucher",
+          new_customer_reward_points: null,
+          new_customer_voucher_id: null,
+          promoter_pay_amount: null,
+        }}
+        promoters={{ promoters: [], staff: [] }}
+        vouchers={[]}
+        isLoyaltyOn
+        currency="INR"
+        canEdit
+        actions={actions()}
+      />,
+    );
+    expect(screen.getByText(/There are no vouchers that can be given yet/)).toBeTruthy();
   });
 });
 
@@ -211,6 +275,64 @@ describe("referral job card", () => {
       />,
     );
     expect(screen.getByText("A customer (name hidden)")).toBeTruthy();
+  });
+
+  it("shows the voucher given with a rewarded referral", () => {
+    render(
+      <ReferralJobCard
+        jobId={id(1)}
+        data={{
+          is_referrals_on: true,
+          can_record: false,
+          can_cancel: false,
+          referral: {
+            id: id(9),
+            status: "rewarded",
+            kind: "promoter",
+            name: "Ravi",
+            rewarded_at: "2026-12-01T06:00:00Z",
+            rewarded_job_number: "PD-000123",
+            voucher_name: "Welcome 10% off",
+            cancel_reason: null,
+          },
+        }}
+        timeZone="Asia/Kolkata"
+        actions={actions()}
+      />,
+    );
+    expect(screen.getByText(/Voucher given: Welcome 10% off\./)).toBeTruthy();
+  });
+
+  it("says the voucher is taken back when the sale was cut to zero", () => {
+    render(
+      <ReferralJobCard
+        jobId={id(1)}
+        data={{
+          is_referrals_on: true,
+          can_record: false,
+          can_cancel: false,
+          referral: {
+            id: id(9),
+            status: "rewarded",
+            kind: "promoter",
+            name: "Ravi",
+            rewarded_at: "2026-12-01T06:00:00Z",
+            rewarded_job_number: "PD-000123",
+            voucher_name: "Welcome 10% off",
+            voucher_taken_back: true,
+            cancel_reason: null,
+          },
+        }}
+        timeZone="Asia/Kolkata"
+        actions={actions()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /Voucher taken back: the sale was cut to zero\. Do not apply Welcome 10% off\./,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Voucher given/)).toBeNull();
   });
 
   it("shows nothing when there is no referral and none can be added", () => {

@@ -40,11 +40,11 @@ Three rules keep it that way, and they outrank any screen-level decision:
 
 **Borders and shadows.** Structure comes from borders. A resting panel is `line`; only `StatTile` and the sticky header carry `shadow-raise`; `shadow-pop` is for menus and `shadow-modal` for dialogs. There is no third elevation.
 
-**States.** Hover changes fill only (`surface-hover`, `rail-raised`), never size or shadow. Focus is a 2px solid `focus` ring at `space-0.5` offset — `focus-rail` inside the rail — and it is never removed. Selected rows are `brand-soft`. Disabled is 45% opacity and reserved for a rule the user cannot satisfy; what a role cannot do is hidden, not greyed.
+**States.** Hover changes fill and, on panels, cards and buttons, lifts with a soft shadow (DL-2003). Focus is a 2px solid `focus` ring at `space-0.5` offset — `focus-rail` inside the rail — and it is never removed. Selected rows are `brand-soft`. Disabled is 45% opacity and reserved for a rule the user cannot satisfy; what a role cannot do is hidden, not greyed.
 
 **Layout.** Rail left at `rail-width`, content right, capped at `page-max` — wider screens gain gutter, not column. `PageHeader`, then the content, with `space-6` between sections. Tables run full width; forms run two columns on desktop and one below 720px. Driver, technician and other field screens are single-column with `control-lg` controls throughout.
 
-**Motion.** 120–160ms, ease, on colour and width only. The rail's collapse is the one animation in the product. Nothing bounces, nothing slides in, and nothing moves while a person is reading a number.
+**Motion.** Updated 3 Dec 2026 (DL-2000, DL-2003): Ibrahim approved the prototype look, which overrides the earlier "colour and width only" rule. Panels, cards and number tiles lift 2px with `shadow-pop` on hover; buttons press to 96.5% and leave a ripple; tabs have one thumb that slides; pages, dialogs and new cards rise in once (under half a second); primary buttons, switches that are on, the tab thumb and tile top lines drift slowly between the logo icon's green and lime (`--grad-logo`, 14s). There is no gloss and no sweep of light. Still true: nothing moves while a person is reading a number (live timers and amounts only change their digits), and with reduced motion asked for by the device, every movement stops and the colours stay. The layer is `src/core/ui/look.css` with `src/core/ui/MotionLayer.tsx`.
 
 ## Iconography
 
