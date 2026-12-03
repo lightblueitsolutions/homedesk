@@ -760,10 +760,18 @@
   color: var(--warn);
 }
 @media print {
-  .today-print,
+  .today-print {
+    box-shadow: none;
+    background: #fff;
+  }
   .today-table th,
   .today-table tbody tr:hover {
-    box-shadow: none;
     background: none;
+  }
+  .today-tag {
+    color: #000;
+  }
+  .today-sheet__cut {
+    border-color: #000;
   }
 }

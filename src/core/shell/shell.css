@@ -303,7 +303,6 @@
   background: transparent;
 }
 .field-top {
-  position: sticky;
   background: color-mix(in srgb, var(--surface-page) 82%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);

@@ -986,8 +986,7 @@
     border-color 0.2s;
   animation: look-pop 0.6s var(--ease-out) both;
 }
-.jobs-lead:hover,
-.jobs-lead:focus-within {
+.jobs-lead:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-pop);
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
@@ -995,6 +994,14 @@
 .jobs-lead[data-urgent="true"] {
   border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
   box-shadow: inset 3px 0 0 var(--danger);
+}
+/* A lead's Cancel and Add map link dialogs are drawn inside its card. Any transform on the card
+   (the hover lift or the rise-in, whose last frame stays) would trap the dialog's backdrop inside
+   the card, so a card holding an open dialog never moves. */
+.jobs-lead:has(.hd-dialog-scrim),
+.jobs-lead:has(.hd-dialog-scrim):hover {
+  transform: none;
+  animation: none;
 }
 .jobs-lead[data-urgent="true"]:hover {
   box-shadow:
@@ -1049,7 +1056,6 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   text-decoration-color: color-mix(in srgb, var(--ink) 30%, transparent);
-  font-family: var(--font-figures);
   font-variant-numeric: tabular-nums;
   font-weight: 750;
   font-size: 1.375rem;
@@ -1329,7 +1335,7 @@
   background: var(--surface);
 }
 .jobs-entry .cust-seg__btn {
-  min-height: 32px;
+  min-height: 36px;
   border: 0;
   border-radius: 8px;
   background: transparent;
