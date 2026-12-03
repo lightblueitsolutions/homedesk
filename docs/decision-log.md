@@ -4489,6 +4489,6 @@ Tier: A · Affects: UX
 ## DL-2081 · 3 Dec 2026
 
 Question: What about the sideways-scroll rule for the restyle?
-Decision: The new file sets no width, height, padding, margin, display or overflow on any screen content. It uses colour, border colour, radius, shadow, background, short transitions and arrival animations. Where an older rule had a thick top edge (Settings areas) it is drawn as an overlay so the box does not grow. Reduced motion is handled by the last block of look.css, which ends every animation and transition.
+Decision: The new file sets no width, height, padding, margin, display or overflow on any screen content. It sets position: relative on three panel-like boxes (Settings areas, sign-in card, rating card) only to draw a top edge; the console bars set no position and no blur, so the idle dialog is not trapped. It uses colour, border colour, radius, shadow, background, short transitions and arrival animations. Where an older rule had a thick top edge (Settings areas) it is drawn as an overlay so the box does not grow. Reduced motion is handled by the last block of look.css, which ends every animation and transition.
 Decided by: Claude
 Tier: A · Affects: UX

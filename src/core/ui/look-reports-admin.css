@@ -236,7 +236,6 @@
 }
 :root .insights-seg {
   border-radius: 11px;
-  overflow: hidden;
 }
 :root .insights-seg__item {
   transition:
@@ -446,22 +445,12 @@
 /* ---------- Super admin console ---------- */
 :root .platform-top,
 :root .pc-nav {
-  background: color-mix(in srgb, var(--surface-page) 82%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* The brand line is a background layer, not a pseudo-element, and nothing here makes the bar a
+     containing block, so the idle dialog keeps filling the screen. */
+  background:
+    var(--grad-logo) top / 280% 3px no-repeat,
+    color-mix(in srgb, var(--surface-page) 82%, transparent);
   border-bottom: 1px solid var(--line);
-}
-:root .platform-top {
-  position: relative;
-}
-:root .platform-top::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--grad-logo);
-  background-size: 280% 100%;
-  animation: look-drift var(--drift) ease-in-out infinite;
 }
 :root .pc-nav__link {
   border-radius: 9px;
