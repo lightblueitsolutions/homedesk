@@ -2834,6 +2834,13 @@ Decision: "Voucher" can be chosen in Settings, Referrals, with one of the compan
 Decided by: Builder (follow-up agreed with the coordinator, 28 Nov)
 Tier: C (TC-P3M6-07) · Affects: referrals, vouchers · Supersedes: DL-1407
 
+## DL-1462 · 3 Dec 2026
+
+Question: Which vouchers can be the referral reward for the new customer, and what does the job card say after the sale is cut to zero? (Independent review of PR 100, B1 and S1.)
+Decision: Only a voucher the new customer can really use on a later bill: switched on, not ended, not a single-use coupon (no code is issued with the reward), and open to everyone or to VIP customers. "New customers" vouchers (the customer is no longer new once the first job is Completed), "Named customers" vouchers, coupons, and switched-off or ended vouchers are refused on save (voucher_invalid) and left out of the Settings picker. If the chosen voucher was switched off or ended by the time of the reward, no voucher is recorded. When the sale the reward was paid on is cut to zero, the voucher record stays as history (append-only), and the job card says "Voucher taken back: the sale was cut to zero. Do not apply it." instead of "Voucher given".
+Decided by: Builder (review fix)
+Tier: C (TC-P3M6-07) · Affects: referrals, vouchers · Supersedes: none (narrows DL-1419)
+
 ## DL-1500 · 23 Nov 2026
 
 Question: How are the two platform roles (Super admin, Support) stored?

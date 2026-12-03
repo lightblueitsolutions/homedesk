@@ -26,9 +26,9 @@
       "voucher": "Voucher"
     },
     "voucher": "Voucher for the new customer",
-    "voucherHint": "Recorded on the referral when it is rewarded and shown on the job. Staff apply it on a later bill like any voucher.",
+    "voucherHint": "Recorded on the referral when it is rewarded and shown on the job. Staff apply it on a later bill like any voucher. Only vouchers that are switched on, still valid, not single-use coupons, and open to everyone or VIP customers can be chosen.",
     "voucherPick": "Choose a voucher",
-    "noVouchers": "There are no vouchers yet. Add one under Settings, Vouchers.",
+    "noVouchers": "There are no vouchers that can be given yet. Add one under Settings, Vouchers that is switched on, open to everyone or VIP customers, and not a single-use coupon.",
     "newPoints": "Points to the new customer",
     "noDoublePay": "A staff member who is both the promoter and the person who made the first entry gets only the promoter pay for that job, not the first-entry incentive.",
     "save": "Save referral settings",
@@ -75,6 +75,7 @@
     "waitingHint": "Rewards are given when this customer's first job is Completed.",
     "rewardedOn": "Rewarded on {date} for job {job}.",
     "voucherGiven": "Voucher given: {name}.",
+    "voucherTakenBack": "Voucher taken back: the sale was cut to zero. Do not apply {name}.",
     "cancel": "Cancel this referral",
     "cancelReason": "Why is it cancelled?",
     "cancelConfirm": "Cancel referral",
@@ -135,7 +136,7 @@
     "referrer_required": "Choose one customer or one promoter.",
     "self_referral": "A customer cannot refer themself.",
     "value_invalid": "Something in the form is not valid.",
-    "voucher_invalid": "Choose one of the company's vouchers.",
+    "voucher_invalid": "Choose a voucher that is switched on, still valid, not a single-use coupon, and open to everyone or VIP customers.",
     "failed": "That did not work. Try again."
   }
 }

@@ -3,11 +3,24 @@
 -- is recorded as given when the referral is rewarded and shown on the job; the discount itself is
 -- applied by staff like any voucher.
 
--- The company's chosen voucher must be one of its own vouchers.
-alter table public.loyalty_settings
-  add constraint loyalty_settings_new_customer_voucher_fk
-  foreign key (tenant_id, new_customer_voucher_id) references public.vouchers (tenant_id, id) on delete restrict;
-create index loyalty_settings_new_customer_voucher_idx on public.loyalty_settings (tenant_id, new_customer_voucher_id);
+-- The company's chosen voucher is already tied to its own vouchers by the step 3 schema
+-- (loyalty_settings foreign key and index on tenant_id, new_customer_voucher_id).
+
+-- A voucher the new customer can really use on a later bill (review B1, DL-1462): switched on, not
+-- ended, not a single-use coupon (no code is issued with the reward), and open to everyone or to VIP
+-- customers ("New customers" always refuses after the first completed job; "Named" needs the
+-- customer added by hand).
+create or replace function app.referral_voucher_usable(p_tenant_id uuid, p_voucher_id uuid) returns boolean
+language sql stable
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.vouchers v
+    where v.tenant_id = p_tenant_id and v.id = p_voucher_id
+      and v.is_active and v.valid_to > now() and not v.is_coupon and v.audience in ('everyone', 'vip'));
+$$;
+revoke execute on function app.referral_voucher_usable(uuid, uuid) from public, anon, authenticated;
+grant execute on function app.referral_voucher_usable(uuid, uuid) to service_role;
 
 -- The voucher given with a reward, fixed at that moment (a later settings change never changes it).
 alter table public.referrals add column new_customer_voucher_id uuid;
@@ -25,7 +38,10 @@ set search_path = ''
 as $$
 begin
   if old.status = 'waiting' and new.status = 'rewarded' then
-    select case when s.new_customer_reward = 'voucher' then s.new_customer_voucher_id end
+    -- Nothing is recorded when the chosen voucher was switched off or ended since it was chosen.
+    select case when s.new_customer_reward = 'voucher'
+                 and app.referral_voucher_usable(new.tenant_id, s.new_customer_voucher_id)
+                then s.new_customer_voucher_id end
     into new.new_customer_voucher_id
     from public.loyalty_settings s where s.tenant_id = new.tenant_id;
   elsif new.new_customer_voucher_id is distinct from old.new_customer_voucher_id then
@@ -78,9 +94,9 @@ begin
     exception when others then
       v_voucher := null;
     end;
-    select v.id into v_voucher from public.vouchers v where v.tenant_id = v_caller.tenant_id and v.id = v_voucher;
-    if v_voucher is null then
-      perform app.jobs_fail('voucher_invalid', 'Choose one of the company''s vouchers.');
+    if v_voucher is null or not app.referral_voucher_usable(v_caller.tenant_id, v_voucher) then
+      perform app.jobs_fail('voucher_invalid', 'Choose one of the company''s vouchers that is switched on, still valid, '
+                            'not a single-use coupon, and open to everyone or to VIP customers.');
     end if;
   end if;
   if v_reward = 'points' and (v_new_pts is null or v_new_pts <= 0 or v_new_pts > 1000000) then
@@ -148,6 +164,10 @@ begin
       'rewarded_job_number', (select j.job_number from public.jobs j where j.tenant_id = v_tenant and j.id = v_ref.rewarded_job_id),
       'voucher_name', (select v.name from public.vouchers v
                        where v.tenant_id = v_tenant and v.id = v_ref.new_customer_voucher_id),
+      -- The sale it was given on was cut to zero (DL-1414): the voucher stays as history, but staff
+      -- are told not to apply it (review S1).
+      'voucher_taken_back', v_ref.new_customer_voucher_id is not null
+                            and app.money_job_invoice_amount(v_tenant, v_ref.rewarded_job_id) <= 0,
       'cancel_reason', case when app.has_permission('loyalty.manage_settings') then v_ref.cancel_reason end) end);
 end;
 $$;

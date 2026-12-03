@@ -233,27 +233,42 @@ Approve.
 ```
 
 ```
-TC-P3M6-07  ·  Voucher reward for the new customer (follow-up, DL-1419)
+TC-P3M6-07  ·  Voucher reward for the new customer (follow-up, DL-1419, DL-1462)
 Phase list item: 6
 Area: Loyalty (vouchers), settings
 
 What changes
 Settings, Referrals: "Voucher" can now be chosen as the new customer's
-reward, from the company's own vouchers. When the referral is rewarded,
-that voucher is recorded on the referral and shown on the job card as
-"Voucher given". Staff apply it on a later bill like any voucher (the
-same as a late-delivery compensation voucher, DL-1431). No code is
-generated; the voucher's own dates, audience and limits still apply.
-The new customer gets points or a voucher, never both.
+reward. Only a voucher the new customer can really use on a later bill
+can be chosen: switched on, still valid, not a single-use coupon, and
+open to everyone or to VIP customers (DL-1462). When the referral is
+rewarded, that voucher is recorded on the referral and shown on the job
+card as "Voucher given". Staff apply it on a later bill like any voucher
+(the same as a late-delivery compensation voucher, DL-1431). No code is
+generated; the voucher's own dates and limits still apply. The new
+customer gets points or a voucher, never both.
 
 What could go wrong
+- The voucher given is one the customer can never use: "New customers"
+  only (the customer is no longer new after the first job), a
+  single-use coupon (no code is issued), "Named customers", or one
+  switched off or ended. Staff would read "Voucher given" for a
+  discount the bill refuses.
+- The sale is cut to zero later and staff still apply the voucher.
 - Another company's voucher is chosen.
 - The voucher on a rewarded referral is changed later, or a voucher is
   put on a referral that was never rewarded.
 - Changing the settings changes vouchers already given.
 How we guard against it
-- The database accepts only the company's own voucher (and a foreign
-  key ties it to the company). Tested.
+- The database accepts only a usable voucher of the company's own
+  (switched on, not ended, not a coupon, everyone or VIP), and the
+  Settings picker lists only those. Each refused kind is tested.
+- If the chosen voucher was switched off or ended by the time of the
+  reward, nothing is recorded. Tested.
+- After a cut to zero the record stays as history, and the job card
+  says "Voucher taken back: the sale was cut to zero. Do not apply it."
+  Tested.
+- A foreign key ties the voucher to the company. Tested.
 - A trigger fills the voucher only on the rewarding update and refuses
   any other change. Tested.
 - The voucher is fixed on the referral at the moment of the reward.

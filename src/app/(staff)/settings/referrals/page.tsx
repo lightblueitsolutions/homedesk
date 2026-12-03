@@ -27,7 +27,17 @@ export default async function ReferralSettingsPage() {
       .eq("tenant_id", me.tenantId)
       .maybeSingle(),
     db.rpc("promoters_list"),
-    db.from("vouchers").select("id, name").eq("tenant_id", me.tenantId).order("name"),
+    // Only vouchers the new customer can really use on a later bill (DL-1462); the database checks
+    // the same on save.
+    db
+      .from("vouchers")
+      .select("id, name")
+      .eq("tenant_id", me.tenantId)
+      .eq("is_active", true)
+      .eq("is_coupon", false)
+      .in("audience", ["everyone", "vip"])
+      .gt("valid_to", new Date().toISOString())
+      .order("name"),
   ]);
   const s = (row.data as (ReferralSettings & { is_loyalty_on: boolean }) | null) ?? null;
   return (

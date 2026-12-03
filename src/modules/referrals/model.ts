@@ -120,6 +120,8 @@ export interface JobReferral {
     rewarded_at: string | null;
     rewarded_job_number: string | null;
     voucher_name?: string | null;
+    /** The sale the voucher was given on was cut to zero: do not apply it (DL-1414). */
+    voucher_taken_back?: boolean;
     cancel_reason: string | null;
   } | null;
 }

@@ -219,7 +219,7 @@ describe("referral settings", () => {
         actions={actions()}
       />,
     );
-    expect(screen.getByText(/There are no vouchers yet/)).toBeTruthy();
+    expect(screen.getByText(/There are no vouchers that can be given yet/)).toBeTruthy();
   });
 });
 
@@ -301,6 +301,38 @@ describe("referral job card", () => {
       />,
     );
     expect(screen.getByText(/Voucher given: Welcome 10% off\./)).toBeTruthy();
+  });
+
+  it("says the voucher is taken back when the sale was cut to zero", () => {
+    render(
+      <ReferralJobCard
+        jobId={id(1)}
+        data={{
+          is_referrals_on: true,
+          can_record: false,
+          can_cancel: false,
+          referral: {
+            id: id(9),
+            status: "rewarded",
+            kind: "promoter",
+            name: "Ravi",
+            rewarded_at: "2026-12-01T06:00:00Z",
+            rewarded_job_number: "PD-000123",
+            voucher_name: "Welcome 10% off",
+            voucher_taken_back: true,
+            cancel_reason: null,
+          },
+        }}
+        timeZone="Asia/Kolkata"
+        actions={actions()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /Voucher taken back: the sale was cut to zero\. Do not apply Welcome 10% off\./,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Voucher given/)).toBeNull();
   });
 
   it("shows nothing when there is no referral and none can be added", () => {

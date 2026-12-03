@@ -86,7 +86,12 @@ export function ReferralJobCard({
                       job: r.rewarded_job_number ?? "",
                     }) +
                     (r.voucher_name
-                      ? ` ${t("referrals.job.voucherGiven", { name: r.voucher_name })}`
+                      ? ` ${t(
+                          r.voucher_taken_back
+                            ? "referrals.job.voucherTakenBack"
+                            : "referrals.job.voucherGiven",
+                          { name: r.voucher_name },
+                        )}`
                       : "")
                   : r.status === "waiting"
                     ? t("referrals.job.waitingHint")

@@ -575,12 +575,51 @@ select is(pg_temp.read_as(:a_reception, format('select public.referral_for_job(%
 select ok((select count(*) from public.activity_log where tenant_id = :tenant_a and action like 'loyalty.promoter_pay_line%') >= 3,
           'promoter pay lines are in the activity log');
 
--- ======================================================================== voucher reward (DL-1419)
-select id as v_fix from public.vouchers where tenant_id = :tenant_a and name = 'Fixture coupon' \gset
+-- ======================================================================== voucher reward (DL-1419, DL-1462)
+-- Vouchers made from the fixture coupon: one the new customer can use, and the kinds that would be
+-- refused on a later bill (review B1).
+reset role;
+select set_config('request.jwt.claims', '', false);
+create function pg_temp.voucher_like(p_name text, p_coupon boolean, p_audience text, p_active boolean, p_ended boolean)
+returns uuid language sql as $$
+  insert into public.vouchers (tenant_id, name, kind, value_amount, workspace_ids, branch_ids, audience, how_applied,
+                               is_coupon, valid_from, valid_to, apply_role_ids, is_active, created_by)
+  select tenant_id, p_name, kind, value_amount, workspace_ids, branch_ids, p_audience, 'staff_picks', false,
+         now() - interval '10 days', case when p_ended then now() - interval '1 day' else now() + interval '30 days' end,
+         apply_role_ids, p_active, created_by
+  from public.vouchers where tenant_id = 'd1000000-0000-4000-8000-000000000000' and name = 'Fixture coupon'
+  returning id;
+$$;
+select id as v_coupon from public.vouchers where tenant_id = :tenant_a and name = 'Fixture coupon' \gset
+select pg_temp.voucher_like('Referral welcome', false, 'everyone', true, false) as v_fix \gset
+select pg_temp.voucher_like('Referral VIP', false, 'vip', true, false) as v_vip \gset
+select pg_temp.voucher_like('Referral new only', false, 'new_customers', true, false) as v_newonly \gset
+select pg_temp.voucher_like('Referral named', false, 'named', true, false) as v_named \gset
+select pg_temp.voucher_like('Referral off', false, 'everyone', false, false) as v_off \gset
+select pg_temp.voucher_like('Referral ended', false, 'everyone', true, true) as v_ended \gset
+
+select is(pg_temp.door(:a_owner, 'save_settings', jsonb_build_object('is_referrals_on', true, 'referrer_reward_points', '100',
+          'new_customer_reward', 'voucher', 'new_customer_voucher_id', :'v_coupon')),
+          'voucher_invalid', 'a single-use coupon is refused: no code is issued with the reward (DL-1462)');
+select is(pg_temp.door(:a_owner, 'save_settings', jsonb_build_object('is_referrals_on', true, 'referrer_reward_points', '100',
+          'new_customer_reward', 'voucher', 'new_customer_voucher_id', :'v_newonly')),
+          'voucher_invalid', 'a "New customers" voucher is refused: the customer is no longer new on the next bill');
+select is(pg_temp.door(:a_owner, 'save_settings', jsonb_build_object('is_referrals_on', true, 'referrer_reward_points', '100',
+          'new_customer_reward', 'voucher', 'new_customer_voucher_id', :'v_named')),
+          'voucher_invalid', 'a "Named customers" voucher is refused');
+select is(pg_temp.door(:a_owner, 'save_settings', jsonb_build_object('is_referrals_on', true, 'referrer_reward_points', '100',
+          'new_customer_reward', 'voucher', 'new_customer_voucher_id', :'v_off')),
+          'voucher_invalid', 'a switched-off voucher is refused');
+select is(pg_temp.door(:a_owner, 'save_settings', jsonb_build_object('is_referrals_on', true, 'referrer_reward_points', '100',
+          'new_customer_reward', 'voucher', 'new_customer_voucher_id', :'v_ended')),
+          'voucher_invalid', 'an ended voucher is refused');
+select is(pg_temp.door(:a_owner, 'save_settings', jsonb_build_object('is_referrals_on', true, 'referrer_reward_points', '100',
+          'new_customer_reward', 'voucher', 'new_customer_voucher_id', :'v_vip')),
+          'ok', 'a VIP customers voucher can be chosen');
 select is(pg_temp.door(:a_owner, 'save_settings',
           jsonb_build_object('is_referrals_on', true, 'referrer_reward_points', '100', 'new_customer_reward', 'voucher',
                              'new_customer_voucher_id', :'v_fix', 'promoter_pay_amount', '200')),
-          'ok', 'the Owner chooses a voucher for the new customer');
+          'ok', 'the Owner chooses a voucher open to everyone for the new customer');
 select is((select row(new_customer_reward, new_customer_voucher_id = :'v_fix', new_customer_reward_points is null)::text
            from public.loyalty_settings where tenant_id = :tenant_a), '(voucher,t,t)', 'the voucher is saved');
 select pg_temp.customer('9822222280', 'New Customer V') as c_v \gset
@@ -596,7 +635,34 @@ select is((select row(status, new_customer_voucher_id = :'v_fix')::text from pub
           '(rewarded,t)', 'on the reward the company''s voucher is recorded for the new customer');
 select is(pg_temp.referral_points(:'c_v'), 0::numeric, 'and no points go to the new customer');
 select is((pg_temp.read_as(:a_owner, format('select public.referral_for_job(%L)', :'j_v')) -> 'referral' ->> 'voucher_name'),
-          'Fixture coupon', 'the job card shows the voucher given');
+          'Referral welcome', 'the job card shows the voucher given');
+select is((pg_temp.read_as(:a_owner, format('select public.referral_for_job(%L)', :'j_v')) -> 'referral' ->> 'voucher_taken_back'),
+          'false', 'and it is not taken back');
+
+-- The chosen voucher is switched off after it was chosen: the next reward records no voucher.
+reset role;
+select set_config('request.jwt.claims', '', false);
+update public.vouchers set is_active = false where id = :'v_fix';
+select pg_temp.customer('9822222281', 'New Customer W') as c_w \gset
+select pg_temp.job('PD-700081', :'c_w') as j_w \gset
+select is(pg_temp.door(:a_reception, 'record', jsonb_build_object('job_id', :'j_w', 'referrer_customer_id', :'c_old')), 'ok',
+          'a second referral while the chosen voucher is switched off');
+reset role;
+select set_config('request.jwt.claims', '', false);
+select pg_temp.complete(:'j_w');
+select is((select row(status, new_customer_voucher_id is null)::text from public.referrals where new_customer_id = :'c_w'),
+          '(rewarded,t)', 'a voucher switched off since it was chosen is not given (DL-1462)');
+update public.vouchers set is_active = true where id = :'v_fix';
+
+-- A sale cut to zero: the voucher stays as history, and the job card says it is taken back (DL-1414).
+select pg_temp.cut_to_zero(:'j_v');
+select is((select new_customer_voucher_id = :'v_fix' from public.referrals where new_customer_id = :'c_v'), true,
+          'a cut to zero keeps the voucher record as history');
+select is((pg_temp.read_as(:a_owner, format('select public.referral_for_job(%L)', :'j_v')) -> 'referral' ->> 'voucher_taken_back'),
+          'true', 'the job card says the voucher is taken back when the sale is cut to zero');
+
+reset role;
+select set_config('request.jwt.claims', '', false);
 select is(pg_temp.door(:a_owner, 'save_settings', '{"is_referrals_on": true, "referrer_reward_points": "100",
           "new_customer_reward": "none"}'), 'ok', 'the company stops giving a voucher');
 select is((select new_customer_voucher_id = :'v_fix' from public.referrals where new_customer_id = :'c_v'), true,
