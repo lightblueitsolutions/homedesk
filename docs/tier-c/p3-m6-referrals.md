@@ -231,3 +231,38 @@ Yes. Settings can be changed back; a promoter can be switched on again.
 Recommendation
 Approve.
 ```
+
+```
+TC-P3M6-07  ·  Voucher reward for the new customer (follow-up, DL-1419)
+Phase list item: 6
+Area: Loyalty (vouchers), settings
+
+What changes
+Settings, Referrals: "Voucher" can now be chosen as the new customer's
+reward, from the company's own vouchers. When the referral is rewarded,
+that voucher is recorded on the referral and shown on the job card as
+"Voucher given". Staff apply it on a later bill like any voucher (the
+same as a late-delivery compensation voucher, DL-1431). No code is
+generated; the voucher's own dates, audience and limits still apply.
+The new customer gets points or a voucher, never both.
+
+What could go wrong
+- Another company's voucher is chosen.
+- The voucher on a rewarded referral is changed later, or a voucher is
+  put on a referral that was never rewarded.
+- Changing the settings changes vouchers already given.
+How we guard against it
+- The database accepts only the company's own voucher (and a foreign
+  key ties it to the company). Tested.
+- A trigger fills the voucher only on the rewarding update and refuses
+  any other change. Tested.
+- The voucher is fixed on the referral at the moment of the reward.
+  Tested.
+
+Can it be undone?
+Yes. The company can switch back to None or Points; vouchers already
+given stay recorded as history.
+
+Recommendation
+Approve.
+```
