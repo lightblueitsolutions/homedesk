@@ -8,3 +8,6 @@ select :tenant_b, 'correction_minus', s.balance_credits - 1,
        (select e.id from public.sms_credit_entries e where e.tenant_id = :tenant_b and e.entry_kind = 'top_up' limit 1),
        'Race check: leave one credit', '5a000000-0000-4000-8000-000000000001', gen_random_uuid()
 from public.sms_settings s where s.tenant_id = :tenant_b;
+
+-- SMS options races (Phase 3 step 14).
+\ir sms_options_setup.psql

@@ -1,0 +1,64 @@
+/* SMS options. Tokens only; no font family here (the app's --font-sans applies). Everything wraps
+   instead of scrolling sideways; buttons are full width on a phone. */
+.smsopt-stack {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.smsopt-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.smsopt-ok {
+  margin: 0;
+  color: var(--success-ink, var(--ink));
+  overflow-wrap: anywhere;
+}
+.smsopt-errors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--danger-ink, var(--danger));
+  overflow-wrap: anywhere;
+}
+.smsopt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  min-width: 0;
+}
+.smsopt-code {
+  max-width: 12rem;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+.smsopt-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.smsopt-panel__title {
+  margin: 0;
+  font-size: var(--text-lg, 1.125rem);
+}
+.smsopt-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .smsopt-actions > * {
+    flex: 1 1 100%;
+  }
+  .smsopt-code {
+    max-width: none;
+  }
+}
