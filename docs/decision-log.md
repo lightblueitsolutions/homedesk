@@ -3358,6 +3358,7 @@ Question: When may the server tell the door to change a mobile without the code 
 Decision: Only when the SMS gateway itself is not set up on the server (no MSG91 keys). Any other "cannot send" answer, including a failed read of the SMS status, is left to the database, which refuses while a code is needed (it knows credits and registered texts itself). Every change without a code is logged with why = sms_not_set_up.
 Decided by: Builder (review S1)
 Tier: C (TC-P3M14-02) · Affects: customers, SMS, security · Supersedes: none
+
 ## DL-1517 · 28 Nov 2026
 
 Question: When is a module on for a company?

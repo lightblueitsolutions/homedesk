@@ -11,6 +11,7 @@ Added
 - Platform SMS texts accept a link place, {#url#}, for the link texts (DL-1553).
 - From the independent review: a mobile is changed without the code only when the SMS gateway is not set up (a failed check never skips it), and every change without a code is logged with why (DL-1560, DL-1561).
 - Waiting for Tier C approval: TC-P3M14-01 to TC-P3M14-04.
+
 ## P4 module switch: Loyalty screens from Phase 3 step 7 (1 Dec 2026)
 
 Changed
