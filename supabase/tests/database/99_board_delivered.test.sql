@@ -58,6 +58,7 @@ language sql as $$
   from jsonb_array_elements(p_board -> p_key) j
 $$;
 
+-- (The two open orders are booked for yesterday so the delay clock never depends on how close to local midnight the test runs.)
 -- Jobs: one waiting in New for 50 minutes (limit 30), one out for delivery, one delivered today, one
 -- delivered 3 days ago. The other company has one delivered today.
 update public.delay_alert_settings set dispatch_within_minutes = 30, complete_within_minutes = 60
@@ -66,10 +67,10 @@ insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, custome
                          requested_on, needs_text, stage_id, stage_changed_at, started_at, dispatched_at, driver_staff_id,
                          completed_at, completed_by, is_deferred, is_number_pending, first_entry_by, created_by, created_at)
 values
-  (:tenant_a, :a_branch_parent, :ws_pd, 'PD-920001', :a_customer, :a_address, 'phone', app.tenant_today(:tenant_a), 'Waiting',
+  (:tenant_a, :a_branch_parent, :ws_pd, 'PD-920001', :a_customer, :a_address, 'phone', app.tenant_today(:tenant_a) - 1, 'Waiting',
    pg_temp.stage(:ws_pd, 'new'), now() - interval '50 minutes', null, null, null, null, null, false, false,
    :a_reception, :a_reception, now() - interval '55 minutes'),
-  (:tenant_a, :a_branch_parent, :ws_pd, 'PD-920002', :a_customer, :a_address, 'phone', app.tenant_today(:tenant_a), 'Out now',
+  (:tenant_a, :a_branch_parent, :ws_pd, 'PD-920002', :a_customer, :a_address, 'phone', app.tenant_today(:tenant_a) - 1, 'Out now',
    pg_temp.stage(:ws_pd, 'in_progress'), now() - interval '90 minutes', now() - interval '90 minutes', now() - interval '90 minutes', :a_field1,
    null, null, false, false, :a_reception, :a_reception, now() - interval '2 hours'),
   (:tenant_a, :a_branch_parent, :ws_pd, 'PD-920003', :a_customer, :a_address, 'phone', app.tenant_today(:tenant_a), 'Delivered today',
