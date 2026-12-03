@@ -346,3 +346,28 @@
 .cmp-panel > * {
   min-width: 0;
 }
+
+/* Photos on a complaint (DL-1320): same look as the job files list. */
+.cmp-photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.cmp-photos li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+.cmp-photos__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cmp-photos__buttons {
+  display: flex;
+  gap: var(--space-2);
+}

@@ -1,5 +1,13 @@
 # Change log
 
+## P3-M4 Photos on a complaint (Phase 3 step 10 follow-up)
+
+Added
+
+- A complaint can carry up to 6 photos (JPG, PNG, WebP or HEIC, 5 MB each). People who manage complaints in the branch add and remove them from the complaint screen; anyone who can see the complaint sees and opens them. A closed complaint takes no new photo and loses none. A photo is removed only with a reason and goes to the recycle bin (DL-1320 to DL-1327).
+- Photos sit in the private file store in the customer's folder, open only through 10-minute links, and are erased with the customer's other files when the customer's personal details are removed.
+- Waiting for Tier C approval: TC-P3M10-07 to TC-P3M10-09.
+
 ## The approved look, foundation (3 Dec 2026)
 
 Changed
