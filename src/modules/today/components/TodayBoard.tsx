@@ -27,7 +27,11 @@ import {
 /** The home page panels and what they need (DL-2140). Left out, the board shows as before. */
 export interface HomeExtras {
   panels: Panels;
-  refresh: (input: { branchId: string | null }) => Promise<Panels | null>;
+  /** The board and the panels in one read; past days' order counts are passed back. */
+  refresh: (input: {
+    branchId: string | null;
+    knownOrders: Panels["orders"];
+  }) => Promise<{ board: Board; panels: Panels } | null>;
   lead: {
     canConfirm: boolean;
     canCancel: boolean;
@@ -65,6 +69,8 @@ export function TodayBoard({
   const [busy, setBusy] = useState(false);
   const [newLeads, setNewLeads] = useState(0);
   const [panels, setPanels] = useState(home?.panels ?? null);
+  const panelsRef = useRef(panels);
+  const asked = useRef(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const lastPending = useRef({
@@ -73,13 +79,23 @@ export function TodayBoard({
   });
 
   const reload = useCallback(async () => {
+    const ticket = ++asked.current;
     setBusy(true);
-    const [next, nextPanels] = await Promise.all([
-      refresh({ branchId }).catch(() => null),
-      home ? home.refresh({ branchId }).catch(() => null) : Promise.resolve(null),
-    ]);
+    let next: Board | null;
+    if (home) {
+      const both = await home
+        .refresh({ branchId, knownOrders: panelsRef.current?.orders ?? null })
+        .catch(() => null);
+      if (both && ticket === asked.current) {
+        panelsRef.current = both.panels;
+        setPanels(both.panels);
+      }
+      next = both?.board ?? null;
+    } else {
+      next = await refresh({ branchId }).catch(() => null);
+    }
+    if (ticket !== asked.current) return; // A newer refresh started: its answer wins.
     setBusy(false);
-    if (nextPanels) setPanels(nextPanels);
     if (!next) return;
     const seen = {
       count: next.pending?.count ?? 0,

@@ -156,7 +156,7 @@ const panels: HomePanels = {
 
 const extras = (over: Partial<HomeExtras> = {}): HomeExtras => ({
   panels,
-  refresh: vi.fn(async () => panels),
+  refresh: vi.fn(async () => ({ board, panels })),
   lead: {
     canConfirm: true,
     canCancel: true,

@@ -33,10 +33,14 @@ export async function loadHomePanels(
   me: StaffAccess,
   branchId: string | null,
   board: TodayBoard,
+  /** The last answer's day counts: on a live refresh only today is counted again. */
+  known: HomePanels["orders"] = null,
 ): Promise<HomePanels> {
   const [boards, orders, announcements] = await Promise.all([
     can(me, "jobs.view_queue") ? loadBoards(db, me, branchId) : Promise.resolve(null),
-    board.can.stages ? loadOrderDays(db, branchId, board) : Promise.resolve(null),
+    board.can.stages
+      ? loadOrderDays(db, me.tenantId, branchId, board, known)
+      : Promise.resolve(null),
     loadMine(db)
       .then((list) =>
         list
@@ -130,22 +134,32 @@ async function loadBoards(
  */
 async function loadOrderDays(
   db: SupabaseClient,
+  tenantId: string,
   branchId: string | null,
   board: TodayBoard,
+  known: HomePanels["orders"],
 ): Promise<Array<{ day: string; count: number }> | null> {
   const days = Array.from({ length: ORDER_DAYS }, (_, i) =>
     shiftDay(board.today, i - (ORDER_DAYS - 1)),
   );
+  // The same branches the Today board counts: the one picked, else all the person's board
+  // branches (the row rules also let in jobs assigned to the person elsewhere, review S1).
+  const branches = branchId ? [branchId] : board.branches.map((b) => b.id);
+  if (!branches.length) return null;
+  // Past days do not change during the day: a refresh reuses them and counts only today.
+  const reuse = known && known.length === ORDER_DAYS && known[0]!.day === days[0];
   const counts = await Promise.all(
-    days.map(async (day) => {
-      let q = db
+    days.map(async (day, i) => {
+      if (reuse && i < ORDER_DAYS - 1) return known[i]!.count;
+      const q = db
         .from("jobs")
         .select("id", { count: "exact", head: true })
         .eq("is_pending_lead", false)
         .is("cancelled_at", null)
+        .eq("tenant_id", tenantId)
+        .in("branch_id", branches)
         .gte("created_at", zonedDayStart(day, board.time_zone).toISOString())
         .lt("created_at", zonedDayStart(shiftDay(day, 1), board.time_zone).toISOString());
-      if (branchId) q = q.eq("branch_id", branchId);
       const { count, error } = await q;
       return error ? null : (count ?? 0);
     }),

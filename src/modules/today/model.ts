@@ -311,7 +311,8 @@ export function zonedDayStart(day: string, timeZone: string): Date {
     );
     return local - ms;
   };
-  // Twice, so a day that starts on a clock change still lands on its first minute.
+  // Twice, so a day whose offset differs from the day before still lands on its first minute. (In
+  // the rare zones that skip midnight itself, the day starts an hour early; none used in India.)
   const first = guess - offsetAt(guess);
   return new Date(guess - offsetAt(first));
 }
@@ -327,7 +328,7 @@ export function isHomeJobDelayed(job: HomeJob, nowMs: number): boolean {
   return !job.is_pending_lead && overdueMs(job, nowMs) >= 0;
 }
 
-/** The share of open orders inside their time limit, as a whole percent; null with none open. */
+/** The share of open orders inside their time limit, in percent to one decimal; null with none open. */
 export function onTimePercent(workspaces: HomeWorkspace[]): number | null {
   const open = workspaces.reduce((n, w) => n + w.open, 0);
   if (open === 0) return null;

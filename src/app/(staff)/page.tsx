@@ -9,7 +9,7 @@ import { TodayBoard } from "@/modules/today/components/TodayBoard";
 import "@/modules/customers/components/customers.css";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/today/components/today.css";
-import { refreshHomePanels, refreshToday } from "./today/actions";
+import { refreshHome, refreshToday } from "./today/actions";
 import { loadHomePanels } from "@/modules/today/server/home";
 import {
   cancelWithCategory,
@@ -55,7 +55,7 @@ export default async function HomePage({
       refresh={refreshToday}
       home={{
         panels,
-        refresh: refreshHomePanels,
+        refresh: refreshHome,
         lead: {
           canConfirm: can(me, "jobs.move_stage"),
           canCancel: can(me, "jobs.cancel"),

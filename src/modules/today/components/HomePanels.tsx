@@ -525,6 +525,10 @@ function FieldPanel({
                     title={p.isLastSeen ? t("today.home.fieldStale") : t("today.outNow.live")}
                   >
                     {t("today.home.fieldJobs", { count: p.jobs })}
+                    <span className="today-sr">
+                      {" "}
+                      {p.isLastSeen ? t("today.home.fieldStale") : t("today.outNow.live")}
+                    </span>
                   </span>
                 </Link>
               </li>
