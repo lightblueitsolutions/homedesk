@@ -4716,3 +4716,31 @@ Question: The short amounts on the scale ("₹50K") came out differently on the 
 Decision: By hand, not by the browser's number and date formatters: Indian units for rupees (K, L, Cr), K/M/B for other currencies, the unit chosen after rounding (99,999 reads ₹1L), currency signs from a fixed table, and day names and months from the language file. The server and the browser now write the same text. Full amounts still use the usual money format.
 Decided by: Builder
 Tier: A · Affects: UX · Supersedes: none
+
+## DL-2120 · 4 Dec 2026
+
+Question: Ibrahim chose the full prototype layout match (part A: the workspace board and New entry). How do pending leads look on the board?
+Decision: Pending leads become a slim strip between the board's filter row and its columns, as in the approved prototype. Each lead is a compact chip: the big live waiting timer first (still 26px, ticking every second), then its priority number, order number, name and the tap-to-call number; underneath, what is needed (one line on a wide chip, two on a narrow one), a small workspace chip, how the location came, the time it was entered and whose number it is. Accept order, Add map link and Cancel stay on every chip with the same permissions and dialogs; on a wide chip they stack on the right. Cancel takes the prototype's quiet button look; the red confirm stays in the cancel dialog. The strip stays above every stage column and oldest first, and is never filtered away. Nothing the old card showed is dropped.
+Decided by: Builder (Ibrahim's choice of full match; approved prototype)
+Tier: B · Affects: UX · Supersedes: the large pending-lead panel layout of DL-2020 (look only)
+
+## DL-2121 · 4 Dec 2026
+
+Question: The board had two switches, Delayed only and My orders only. The prototype shows one single-choice row. What changes?
+Decision: One single-choice row of segmented buttons: All, Delayed only (with the live count of delayed orders) and Mine. They are buttons, never tick-boxes or radio dots. One choice at a time, so "delayed and mine together" is no longer offered; nobody asked for both at once and the prototype has one choice. The filter logic is unchanged (the same boardView rules). The Owner's Delivered column switch stays a toggle on the right of the same row, renamed "Delivered column" as in the prototype, with its explanation kept under it.
+Decided by: Builder (coordinator's brief from Ibrahim's choice; approved prototype)
+Tier: B · Affects: UX · Supersedes: the two filter switches of PR 94
+
+## DL-2122 · 4 Dec 2026
+
+Question: How dense are the board cards?
+Decision: The prototype's card: a small grey order number with the red Delayed and Urgent flags beside it on the top line, the name in bold on one line, what is needed in small grey text (at most two lines), both live timers as two small tiles, and a footer with the assigned person (a two-letter circle and their name), Cancel requested, Call back and Same trip. Every tag, timer and link stays.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2123 · 4 Dec 2026
+
+Question: The prototype numbers New entry's panels 1 to 4. HomeDesk's New entry has Who, Department or service, Address, Location (shown only when an address is needed) and What is needed. How are they numbered?
+Decision: Each panel title gets a numbered step in a small dark circle, counted over the panels on screen: 1 Who, 2 Department or service, 3 Address, 4 Location, 5 What is needed; with no address needed (service at the branch) Location is hidden and What is needed is 4. The order of the panels and every field stay as they are (no layout change asked for). The number is decoration only, so the heading's name for screen readers stays the title.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
