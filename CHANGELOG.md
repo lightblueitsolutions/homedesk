@@ -1,5 +1,9 @@
 # Change log
 
+## The page title in the top bar, search in the left menu (4 Dec 2026)
+
+- On a desktop screen the page's title and its "updated" line now sit in the top bar, as in the approved prototype. The search box moved into the left menu, under the HomeDesk name. Buttons stay where they were, and phones are unchanged (DL-2011).
+
 ## "Still there?" sign-out warning covers the whole screen (4 Dec 2026)
 
 - The warning before an idle sign-out now dims and covers the whole screen, above the left menu, on office, field and console screens, with Stay signed in in reach. It used to be squeezed into the top bar (DL-2010).

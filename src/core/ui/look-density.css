@@ -184,3 +184,35 @@ html body .app-content .today-link-button {
     font-size: 13px;
   }
 }
+
+/* The page's own title line hides on desktop once the top bar shows it (DL-2011). The h1 stays
+   in the page for screen readers; buttons and tabs stay where they are. */
+@media (min-width: 900px) {
+  html body .app-content [data-lifted="true"] .hd-page-head__title,
+  html body .app-content [data-lifted="true"] .hd-page-head__crumbs,
+  html
+    body
+    .app-content
+    [data-lifted="true"]
+    .hd-page-head__meta:not(:has(a, button, input, select, textarea, [tabindex])) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  html body .app-content [data-lifted="true"] .hd-page-head {
+    padding-bottom: 0;
+  }
+  html
+    body
+    .app-content
+    [data-lifted="true"]
+    .hd-page-head:not(:has(.hd-page-head__actions > *)):not(:has(.hd-tabs)) {
+    margin-bottom: calc(-1 * var(--space-4));
+  }
+}

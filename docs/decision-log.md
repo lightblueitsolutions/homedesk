@@ -4668,6 +4668,13 @@ Decision: A small style layer, src/core/ui/dialog-layer.css. While a dialog is o
 Decided by: Builder (review follow-up)
 Tier: B · Affects: UX, Access screens (style only) · Supersedes: none
 
+## DL-2011 · 4 Dec 2026
+
+Question: Ibrahim chose to match the approved prototype fully, with "menu bar on left itself" (5 Dec 2026, 2:16 AM IST; card cmsg_018iPxArNKZrka8CPzWioQG1LV4DWeUCfXQSGzNhhkhJiw, closed as "Match the prototype fully"). How do the page title and the search move?
+Decision: As in the prototype. On desktop (900px and wider) the open page's title, its section name and its status line (with a small green live dot) show in the top bar, left of the clock. The search box moves into the left menu, under the brand and above New first entry, so the menu, the search and New first entry all stay on the left as he asked. How: every page still renders its own page header (so it reads the same before the browser script starts, and to screen readers); once running, the first header on the page puts a copy of its title line in the top bar's slot (hidden from screen readers) and its own title line is visually hidden on desktop, the h1 staying in the page. Page buttons and tabs stay in the page where they were. Below 900px nothing moves: the page keeps its title line and the top bar keeps its buttons; search is in the menu button's menu. Field, console and public pages have no slot, so they are unchanged. No word, permission or rule changes.
+Decided by: Ibrahim (full match, menu on the left); Builder (how)
+Tier: B · Affects: UX · Supersedes: DL-2008 in part (title line position on desktop)
+
 ## DL-2160 · 4 Dec 2026
 
 Question: Ibrahim chose the full prototype layout match (part C: the money overview's daily bar chart and "how customers paid" ring). Where do the figures come from, and does anyone see more than before?
