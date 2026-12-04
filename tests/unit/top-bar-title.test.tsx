@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { liftPageHeader } from "@/core/ui/LiftedPageHeader";
@@ -102,5 +102,61 @@ describe("page title in the top bar", () => {
     const topbar = shell.slice(shell.indexOf('<header className="app-topbar">'));
     expect(topbar).toContain('id="app-topbar-title"');
     expect(topbar.slice(0, topbar.indexOf("</header>"))).not.toContain("app-search");
+  });
+
+  describe("the page's buttons in the top bar from 1200px (DL-2012)", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+    function setWide(wide: boolean) {
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn(() => ({
+          matches: wide,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      );
+    }
+    function renderPage() {
+      render(
+        <>
+          <div id="app-topbar-title" />
+          <div id="app-topbar-actions" data-testid="actions-slot" />
+          <main data-testid="page">
+            <PageHeader
+              title="Pharmacy delivery"
+              actions={
+                <>
+                  <select aria-label="Branch" />
+                  <button>Refresh</button>
+                </>
+              }
+            />
+          </main>
+        </>,
+      );
+    }
+
+    it("moves the real buttons (once, not a copy) into the top bar on a wide screen", () => {
+      setWide(true);
+      renderPage();
+      const slot = screen.getByTestId("actions-slot");
+      const refresh = screen.getByRole("button", { name: "Refresh" });
+      expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1);
+      expect(slot.contains(refresh)).toBe(true);
+      expect(slot.contains(screen.getByRole("combobox", { name: "Branch" }))).toBe(true);
+      expect(slot.closest("[aria-hidden]")).toBeNull();
+      // The page keeps its h1.
+      expect(screen.getByRole("heading", { level: 1, name: "Pharmacy delivery" })).toBeTruthy();
+    });
+
+    it("keeps the buttons in the page when the screen is narrower", () => {
+      setWide(false);
+      renderPage();
+      const refresh = screen.getByRole("button", { name: "Refresh" });
+      expect(screen.getByTestId("page").contains(refresh)).toBe(true);
+      expect(screen.getByTestId("actions-slot").childElementCount).toBe(0);
+    });
   });
 });

@@ -4675,6 +4675,20 @@ Decision: As in the prototype. On desktop (900px and wider) the open page's titl
 Decided by: Ibrahim (full match, menu on the left); Builder (how)
 Tier: B · Affects: UX · Supersedes: DL-2008 in part (title line position on desktop)
 
+## DL-2012 · 5 Dec 2026
+
+Question: After the full match landed, the side-by-side pictures still showed each page's buttons on their own row under the title, where the prototype has them in the top bar (Ibrahim chose the full match; see DL-2011). How do they move without being copied?
+Decision: From 1200px wide, the first page header's own buttons (and any choice a page keeps with them) move into the top bar, between the title and the clock, as in the prototype. They are the real buttons, moved, not copies, so each is pressed and reached once and keeps its permission and action. Narrower than 1200px they stay in the page, as before. Tabs always stay in the page. While page buttons are in the top bar, the clock shows only the time below 1600px (as in the prototype) and the account shows only its icon below 1500px; the name stays at the foot of the left menu and in the icon's tooltip. The top bar title is never narrower than a short word. No word, permission or rule changes. Checked: no sideways scroll at 1100 and 1440px; the shell, accessibility, Today, customers, leads, dashboard, idle-dialog and width checks pass.
+Decided by: Ibrahim (full match); Builder (how)
+Tier: B · Affects: UX · Supersedes: DL-2011 in part (buttons stayed in the page)
+
+## DL-2013 · 5 Dec 2026
+
+Question: The Home and workspace board pages showed the Branch choice as a labelled box on its own row. The prototype has no such row.
+Decision: The Branch choice is now a compact box at the start of the page's buttons (so from 1200px it sits in the top bar), read out as "Branch" by screen readers. It shows only when the person has more than one branch, as before. The money pages keep their Branch box for now: they are a protected area and their layout comes with the money number tiles piece.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
 ## DL-2160 · 4 Dec 2026
 
 Question: Ibrahim chose the full prototype layout match (part C: the money overview's daily bar chart and "how customers paid" ring). Where do the figures come from, and does anyone see more than before?

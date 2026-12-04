@@ -1,5 +1,9 @@
 # Change log
 
+## Page buttons in the top bar (5 Dec 2026)
+
+- On a wide desktop screen (1200px and up) each page's buttons, and the Branch choice on Home and the workspace boards, now sit in the top bar beside the page title, as in the approved prototype. On narrower screens they stay in the page (DL-2012, DL-2013).
+
 ## The page title in the top bar, search in the left menu (4 Dec 2026)
 
 - On a desktop screen the page's title and its "updated" line now sit in the top bar, as in the approved prototype. The search box moved into the left menu, under the HomeDesk name. Buttons stay where they were, and phones are unchanged (DL-2011).

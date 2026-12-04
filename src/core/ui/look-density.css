@@ -216,3 +216,11 @@ html body .app-content .today-link-button {
     margin-bottom: calc(-1 * var(--space-4));
   }
 }
+
+/* Links drawn as buttons keep the prototype's 34px when they move into the top bar (DL-2012). */
+html body .app-topbar .jobs-link-button,
+html body .app-topbar .today-link-button {
+  min-height: 34px;
+  padding: 0 13px;
+  font-size: 13px;
+}

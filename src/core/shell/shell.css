@@ -354,8 +354,10 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+  /* Never narrower than a short word, so a title is never split letter by letter. */
+  min-width: 5.5rem;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 18px;
   line-height: 21px;
   font-weight: 800;
@@ -407,4 +409,58 @@
 .rail-menu__search .app-search__input {
   height: 34px;
   font-size: 13px;
+}
+
+/* ---------- The page's buttons and filters in the top bar, from 1200px (DL-2012) ----------
+   LiftedPageHeader moves the first page header's real buttons here (not a copy), beside the title,
+   as in the prototype. Narrower than 1200px they stay in the page. */
+.app-topbar__page-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-width: 0;
+}
+.app-topbar__page-actions:empty {
+  display: none;
+}
+.app-topbar__actions,
+.app-topbar__actions > * {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.app-topbar__actions .hd-btn,
+.app-topbar__actions a {
+  white-space: nowrap;
+}
+/* A branch or other filter carried with the buttons: one compact box, no label line. */
+.app-topbar__actions .hd-select-wrap {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.app-topbar__actions select {
+  width: auto;
+  height: 34px;
+  max-width: 11rem;
+  font-size: 13px;
+}
+/* With the page's buttons up here, the clock keeps only the time (as in the prototype) and the
+   account only its icon, until the screen is wide enough. The name stays at the foot of the left
+   menu and in the icon's tooltip. */
+@media (max-width: 1599px) {
+  .app-topbar:has(.app-topbar__actions) .app-clock__date {
+    display: none;
+  }
+}
+@media (max-width: 1499px) {
+  .app-topbar:has(.app-topbar__actions) .app-user__name {
+    display: none;
+  }
+}
+@media (max-width: 1199px) {
+  .app-topbar__page-actions {
+    display: none;
+  }
 }

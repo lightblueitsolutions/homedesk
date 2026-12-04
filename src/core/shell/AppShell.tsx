@@ -326,6 +326,8 @@ export function AppShell({
             {/* The open page's title and status line (DL-2011, LiftedPageHeader). */}
             <div id="app-topbar-title" className="app-topbar__title" />
           </div>
+          {/* The open page's buttons and filters, from 1200px (DL-2012, LiftedPageHeader). */}
+          <div id="app-topbar-actions" className="app-topbar__page-actions" />
           <div className="app-topbar__end">
             <Clock />
             <BackButton fallbackHref={homeHref} />

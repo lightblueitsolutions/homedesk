@@ -1246,3 +1246,8 @@
     animation: none;
   }
 }
+/* The branch choice beside the buttons (DL-2013): one compact box, its name read out by label. */
+.today-branch {
+  width: auto;
+  max-width: 14rem;
+}

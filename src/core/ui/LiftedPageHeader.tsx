@@ -18,16 +18,31 @@ import type * as DS from "./ds/types";
  * before the browser script starts and to screen readers. Once the page is running, the first
  * header on the page shows a copy of its title, section name and status line in the top bar's
  * title slot (#app-topbar-title), marked hidden from screen readers, and its own title line is
- * visually hidden on desktop (the h1 stays in the page for screen readers). Buttons and tabs stay
- * in the page, so no button moves. Pages without the office top bar (field, platform, public)
- * have no slot, so nothing changes there.
+ * visually hidden on desktop (the h1 stays in the page for screen readers). From 1200px wide the
+ * header's buttons (and any filter a page puts with them) move into the top bar too, beside the
+ * title, as in the prototype (DL-2012); narrower, they stay in the page. Tabs always stay in the
+ * page. Pages without the office top bar (field, platform, public) have no slot, so nothing
+ * changes there.
  */
 
 const SLOT_ID = "app-topbar-title";
+const ACTIONS_SLOT_ID = "app-topbar-actions";
+/** From this width the top bar has room for the page's buttons beside the title (DL-2012). */
+export const LIFT_ACTIONS_QUERY = "(min-width: 1200px)";
 const hosts = new Set<HTMLElement>();
 const listeners = new Set<() => void>();
 
 const noSubscribe = () => () => {};
+
+const canMatch = () => typeof window.matchMedia === "function";
+
+function subscribeWide(onChange: () => void) {
+  if (!canMatch()) return () => {};
+  const mq = window.matchMedia(LIFT_ACTIONS_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+const isWide = () => canMatch() && window.matchMedia(LIFT_ACTIONS_QUERY).matches;
 
 /** The header that comes first on the page, by position in the page (not by mount order). */
 function firstHost(): HTMLElement | null {
@@ -72,11 +87,19 @@ export function liftPageHeader(Base: ComponentType<DS.PageHeaderProps>) {
       () => document.getElementById(SLOT_ID),
       () => null,
     );
+    const actionsSlot = useSyncExternalStore(
+      noSubscribe,
+      () => document.getElementById(ACTIONS_SLOT_ID),
+      () => null,
+    );
+    const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
     const lifted = first && slot !== null;
+    // The real buttons move (not a copy), so each can be pressed and reached once (DL-2012).
+    const liftActions = lifted && wide && actionsSlot !== null && props.actions != null;
     const crumbs = props.breadcrumbs?.filter(Boolean) ?? [];
     return (
       <div ref={host} className="hd-page-head-host" data-lifted={lifted ? "true" : undefined}>
-        <Base {...props} />
+        <Base {...props} actions={liftActions ? undefined : props.actions} />
         {lifted
           ? createPortal(
               // A copy for the eye only: hidden from screen readers, and inert so a link or button in
@@ -95,6 +118,9 @@ export function liftPageHeader(Base: ComponentType<DS.PageHeaderProps>) {
               </div>,
               slot,
             )
+          : null}
+        {liftActions
+          ? createPortal(<div className="app-topbar__actions">{props.actions}</div>, actionsSlot)
           : null}
       </div>
     );
