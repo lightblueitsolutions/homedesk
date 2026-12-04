@@ -5,7 +5,9 @@ import { Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/u
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatDateTime } from "@/modules/customers/components/format";
+import type { MoneyCharts } from "../charts";
 import { formatMoney, type CashOverview, type MoneyResult } from "../model";
+import { MoneyChartsPanel } from "./MoneyCharts";
 import { AmountField } from "./PaymentPanel";
 import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
 
@@ -20,13 +22,19 @@ export function CashOverviewScreen({
   initial,
   currency,
   timeZone,
+  charts: initialCharts,
+  customerPlural = "Customers",
   actions,
 }: {
   initial: CashOverview;
   currency: string;
   timeZone: string;
+  /** The two pictures (UI part C); left out, the screen shows the figures only, as before. */
+  charts?: MoneyCharts | null;
+  customerPlural?: string;
   actions: {
     load: (branchId: string | null) => Promise<CashOverview | null>;
+    charts?: (branchId: string | null) => Promise<MoneyCharts | null>;
     reverse: (input: {
       handoverId: string;
       amount: string;
@@ -36,13 +44,18 @@ export function CashOverviewScreen({
   };
 }) {
   const [data, setData] = useState(initial);
+  const [charts, setCharts] = useState(initialCharts);
   const [branchId, setBranchId] = useState<string>("");
   const [reverse, setReverse] = useState<Handover | null>(null);
   const money = (n: number) => formatMoney(n, currency);
 
   const reload = async (id: string) => {
-    const next = await actions.load(id || null).catch(() => null);
+    const [next, pictures] = await Promise.all([
+      actions.load(id || null).catch(() => null),
+      actions.charts ? actions.charts(id || null).catch(() => null) : Promise.resolve(undefined),
+    ]);
     if (next) setData(next);
+    if (pictures !== undefined) setCharts(pictures);
   };
 
   const staffTotal = data.staff.reduce((a, s) => a + Number(s.cash_in_hand), 0);
@@ -79,6 +92,14 @@ export function CashOverviewScreen({
         />
         <MoneyLine label={t("money.overview.driverCash")} value={money(driverTotal)} />
       </div>
+
+      {initialCharts !== undefined ? (
+        <MoneyChartsPanel
+          charts={charts ?? null}
+          currency={currency}
+          customerPlural={customerPlural}
+        />
+      ) : null}
 
       <MoneySection title={t("money.overview.staffTitle")}>
         {data.staff.length ? (

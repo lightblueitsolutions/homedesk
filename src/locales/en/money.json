@@ -414,5 +414,23 @@
     "mixed": "Each order follows its workspace's setting. Choose here to set all of them.",
     "collectAt": "This workspace collects payment at {stage}. The order cannot move past it until it is paid or on Pay Later.",
     "deskOnly": "This workspace takes payment at the desk only, not by field staff."
+  },
+  "charts": {
+    "daysTitle": "Each day",
+    "daysSub": "Last {days} days",
+    "cash": "Cash",
+    "otherWays": "Other ways",
+    "total": "Total",
+    "figures": "Figures by day",
+    "figureLine": "Cash {cash} · Other ways {other} · Total {total}",
+    "paidTitle": "How {plural} paid",
+    "recorded": "recorded",
+    "percent": "{n}%",
+    "dayLong": "{weekday}, {day} {month}",
+    "weekdays": "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
+    "months": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
+    "empty": "No payments recorded in the last {days} days.",
+    "partial": "Very many payments: these pictures show the first 20,000 of them.",
+    "unavailable": "The pictures could not be loaded. The figures below are not affected."
   }
 }

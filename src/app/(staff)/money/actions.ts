@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
-import { getAccess, type StaffAccess } from "@/core/auth/access";
+import { can, getAccess, type StaffAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient, userClient } from "@/core/auth/supabase";
@@ -27,6 +27,9 @@ import {
   type ReceiveList,
   type StartedHandover,
 } from "@/modules/money/model";
+import type { MoneyCharts } from "@/modules/money/charts";
+import { loadMoneyCharts } from "@/modules/money/server/charts";
+import { loadMoneySettings } from "@/modules/money/server/data";
 
 // Server actions for the money screens. Same design as the jobs actions (PR 5's one-call pattern):
 // each checks who is signed in and the shape of what the screen sent, then every change goes
@@ -130,6 +133,24 @@ export async function loadDeskStatement(input: unknown): Promise<DeskStatement |
 export async function loadCashOverview(branchId: unknown): Promise<CashOverview | null> {
   if (branchId !== null && branchId !== undefined && !isUuid(branchId)) return null;
   return read<CashOverview>("money_cash_overview", { p_branch_id: branchId ?? null });
+}
+
+/**
+ * The money overview pictures for one branch or all the overview's branches (DL-2160). Same door
+ * as the overview itself: "View all cash" is checked here, the branch list comes from the
+ * overview's own read, and every payment row is read as the person under the table's row rules.
+ */
+export async function loadOverviewCharts(branchId: unknown): Promise<MoneyCharts | null> {
+  if (branchId !== null && branchId !== undefined && !isUuid(branchId)) return null;
+  const c = await ctx();
+  if (!c || !can(c.me, "money.view_all_cash")) return null;
+  const overview = await c.db.rpc("money_cash_overview", { p_branch_id: null });
+  const branches = (overview.data as CashOverview | null)?.branches;
+  if (overview.error || !branches) return null;
+  const ids = branches.map((b) => b.id);
+  if (branchId && !ids.includes(branchId as string)) return null;
+  const settings = await loadMoneySettings(c.db, c.me.tenantId);
+  return loadMoneyCharts(c.db, branchId ? [branchId as string] : ids, settings.timeZone);
 }
 
 export async function loadDayClose(input: unknown): Promise<DayClosePreview | null> {
