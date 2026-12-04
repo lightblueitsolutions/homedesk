@@ -53,7 +53,6 @@ describe("money overview tiles on screen", () => {
         currency="INR"
         customerSingular="Patient"
         customerPlural="Patients"
-        manyBranches={false}
       />,
     );
     expect(labels(container)).toEqual([
@@ -81,7 +80,6 @@ describe("money overview tiles on screen", () => {
         currency="INR"
         customerSingular="Patient"
         customerPlural="Patients"
-        manyBranches
         allBranches
       />,
     );
@@ -97,7 +95,6 @@ describe("money overview tiles on screen", () => {
         currency="INR"
         customerSingular="C"
         customerPlural="Cs"
-        manyBranches={false}
       />,
     );
     expect(labels(container)).toEqual(["Pay Later open"]);
@@ -108,7 +105,6 @@ describe("money overview tiles on screen", () => {
         currency="INR"
         customerSingular="C"
         customerPlural="Cs"
-        manyBranches={false}
       />,
     );
     expect(labels(container)).toEqual(["Recorded", "Pay on delivery", "Advance taken"]);
@@ -119,7 +115,6 @@ describe("money overview tiles on screen", () => {
         currency="INR"
         customerSingular="C"
         customerPlural="Cs"
-        manyBranches={false}
       />,
     );
     expect(container.querySelector(".money-tiles")).toBeNull();
@@ -175,10 +170,9 @@ describe("money overview tiles: limits and edge cases", () => {
         currency="INR"
         customerSingular="C"
         customerPlural="Cs"
-        manyBranches={false}
       />,
     );
-    expect(screen.getByText("Very many payments: may be incomplete")).toBeTruthy();
+    expect(screen.getAllByText("Very many payments: may be incomplete")).toHaveLength(3);
     expect(screen.queryByText(/on November/)).toBeNull();
   });
 
@@ -190,7 +184,6 @@ describe("money overview tiles: limits and edge cases", () => {
         currency="INR"
         customerSingular="C"
         customerPlural="Cs"
-        manyBranches={false}
       />,
     );
     expect(screen.getByText("November to this day: -₹200.00")).toBeTruthy();

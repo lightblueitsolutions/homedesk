@@ -34,7 +34,6 @@ export function MoneyTilesRow({
   currency,
   customerSingular,
   customerPlural,
-  manyBranches,
   allBranches = false,
 }: {
   tiles: MoneyTiles | null | undefined;
@@ -42,8 +41,6 @@ export function MoneyTilesRow({
   currency: string;
   customerSingular: string;
   customerPlural: string;
-  /** The overview covers more than one branch (kept for callers; no longer changes the tile). */
-  manyBranches: boolean;
   /** "All branches" is chosen in the branch picker. */
   allBranches?: boolean;
 }) {
@@ -96,9 +93,11 @@ export function MoneyTilesRow({
         label={t("money.tiles.delivery")}
         value={money(tiles.delivery)}
         note={
-          share === null
-            ? t("money.tiles.noOrders")
-            : t("money.tiles.deliveryShare", { percent: share })
+          tiles.partial
+            ? t("money.tiles.partial")
+            : share === null
+              ? t("money.tiles.noOrders")
+              : t("money.tiles.deliveryShare", { percent: share })
         }
         viz={<MiniBars values={tiles.deliveryDays} label={t("money.tiles.deliveryTrend")} />}
       />,
@@ -145,9 +144,11 @@ export function MoneyTilesRow({
         label={t("money.tiles.advance")}
         value={money(tiles.advance)}
         note={
-          tiles.advanceOrders === 1
-            ? t("money.tiles.advanceOne")
-            : t("money.tiles.advanceMany", { count: tiles.advanceOrders })
+          tiles.partial
+            ? t("money.tiles.partial")
+            : tiles.advanceOrders === 1
+              ? t("money.tiles.advanceOne")
+              : t("money.tiles.advanceMany", { count: tiles.advanceOrders })
         }
         viz={<MiniBars values={tiles.advanceDays} label={t("money.tiles.advanceTrend")} />}
       />,

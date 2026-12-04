@@ -59,16 +59,22 @@ function fakeDb(
         limit: async (n: number) => {
           calls.push({ gt, limit: n, from, to, select });
           if (opts.failOnCall === calls.length) return { data: null, error: { message: "x" } };
+          // Rows in id order inside the asked date range, after the last id read.
+          const dateOf = (k: number) => (opts.date ? opts.date(k) : "2026-12-04");
           const start = gt ? Number(gt.slice(-12)) : 0;
-          const size = Math.min(n, opts.cap ?? n, Math.max(0, total - start));
-          const data = Array.from({ length: size }, (_, i) => ({
-            id: id(start + i + 1),
-            business_date: opts.date ? opts.date(start + i + 1) : "2026-12-04",
+          const ids: number[] = [];
+          for (let k = start + 1; k <= total && ids.length < Math.min(n, opts.cap ?? n); k += 1) {
+            const d = dateOf(k);
+            if ((!from || d >= from) && (!to || d <= to)) ids.push(k);
+          }
+          const data = ids.map((k) => ({
+            id: id(k),
+            business_date: dateOf(k),
             payment_mode_id: "cash",
             is_cash_like: true,
             signed_amount: 1,
             kind: "final",
-            job_id: `j${start + i + 1}`,
+            job_id: `j${k}`,
           }));
           return { data, error: null };
         },
@@ -89,23 +95,25 @@ describe("readPayments (paged read)", () => {
   });
 
   it("still reads to the end when the service returns fewer rows than asked", async () => {
-    const r = await readPayments(fakeDb(2500, { cap: 300 }).db, ["b"], "a", "b");
+    const r = await readPayments(fakeDb(2500, { cap: 300 }).db, ["b"], "2026-11-01", "2026-12-04");
     expect(r?.rows).toHaveLength(2500);
     expect(r?.partial).toBe(false);
   });
 
   it("exactly the limit is complete; one more row is marked partial", async () => {
     const limit = CHART_PAGE * CHART_MAX_PAGES;
-    const exact = await readPayments(fakeDb(limit).db, ["b"], "a", "b");
+    const exact = await readPayments(fakeDb(limit).db, ["b"], "2026-11-01", "2026-12-04");
     expect(exact?.partial).toBe(false);
     expect(exact?.rows).toHaveLength(limit);
-    const over = await readPayments(fakeDb(limit + 1).db, ["b"], "a", "b");
+    const over = await readPayments(fakeDb(limit + 1).db, ["b"], "2026-11-01", "2026-12-04");
     expect(over?.partial).toBe(true);
     expect(over?.rows).toHaveLength(limit);
   });
 
   it("gives up (null) on an error mid-read", async () => {
-    expect(await readPayments(fakeDb(2500, { failOnCall: 2 }).db, ["b"], "a", "b")).toBeNull();
+    expect(
+      await readPayments(fakeDb(2500, { failOnCall: 2 }).db, ["b"], "2026-11-01", "2026-12-04"),
+    ).toBeNull();
   });
 });
 
@@ -126,11 +134,30 @@ describe("loadMoneyCharts (pictures and tiles)", () => {
     expect(c?.tiles?.partial).toBe(false);
   });
 
-  it("marks the tiles partial when their own read is cut", async () => {
+  it("a cut tiles read is marked on the tiles even when the pictures' read is complete", async () => {
     const limit = CHART_PAGE * CHART_MAX_PAGES;
-    const c = await loadMoneyCharts(fakeDb(limit + 1).db, ["b"], "UTC", NOW);
+    // All but 10 rows fall in early November: outside the pictures' 14 days.
+    const c = await loadMoneyCharts(
+      fakeDb(limit + 11, { date: (k) => (k <= limit + 1 ? "2026-11-02" : "2026-12-03") }).db,
+      ["b"],
+      "UTC",
+      NOW,
+    );
     expect(c?.tiles?.partial).toBe(true);
-    expect(c?.partial).toBe(true);
+    expect(c?.partial).toBe(false);
+    expect(c?.total).toBe(10);
+  });
+
+  it("the pictures use their own 14 days, the tiles the two months", async () => {
+    const c = await loadMoneyCharts(
+      fakeDb(6, { date: (k) => (k <= 3 ? "2026-11-02" : "2026-12-03") }).db,
+      ["b"],
+      "UTC",
+      NOW,
+    );
+    expect(c?.total).toBe(3); // pictures: only December rows
+    expect(c?.tiles?.recordedPrev).toBe(3);
+    expect(c?.tiles?.recorded).toBe(3);
   });
 
   it("reads nothing for no branches, and gives up when a read fails", async () => {

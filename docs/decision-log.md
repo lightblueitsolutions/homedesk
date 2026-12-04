@@ -4823,6 +4823,6 @@ Tier: A · Affects: UX · Supersedes: none
 ## DL-2185 · 4 Dec 2026
 
 Question: The tiles need last month and this month, but the pictures only 14 days. Do they share one read and its 20,000-row limit (DL-2164)?
-Decision: No (independent review S1 of PR 115). There are two reads, each with its own limit: the pictures' last 14 days, as before, and the tiles' first day of last month to today. So the pictures are complete exactly as often as before. When the tiles' read is cut, the Recorded tile says "may be incomplete" instead of a comparison with last month, and the note under the pictures says the same. When last month's net was below zero, the tile shows that amount instead of a percentage. Only the Pay Later tile, which is a link, lifts on hover.
+Decision: No (independent review S1 of PR 115). There are two reads, each with its own limit: the pictures' last 14 days, as before, and the tiles' first day of last month to today. So the pictures are complete exactly as often as before. When the tiles' read is cut, Recorded, Pay on delivery and Advance taken each say "may be incomplete" instead of their comparison, and the note under the pictures appears whenever either read is cut. When last month's net was below zero, the tile shows that amount instead of a percentage. Only the Pay Later tile, which is a link, lifts on hover.
 Decided by: Builder (review follow-up)
 Tier: B · Affects: UX, Speed · Supersedes: DL-2180 in part

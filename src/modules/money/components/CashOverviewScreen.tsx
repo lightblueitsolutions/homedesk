@@ -101,7 +101,6 @@ export function CashOverviewScreen({
           currency={currency}
           customerSingular={customerSingular}
           customerPlural={customerPlural}
-          manyBranches={data.branches.length > 1}
           allBranches={data.branches.length > 1 && !branchId}
         />
       ) : null}
