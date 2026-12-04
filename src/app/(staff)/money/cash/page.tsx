@@ -5,8 +5,9 @@ import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { CashOverviewScreen } from "@/modules/money/components/CashOverviewScreen";
 import { loadMoneySettings } from "@/modules/money/server/data";
+import { loadMoneyCharts } from "@/modules/money/server/charts";
 import type { CashOverview } from "@/modules/money/model";
-import { loadCashOverview, reverseHandover } from "../actions";
+import { loadCashOverview, loadOverviewCharts, reverseHandover } from "../actions";
 
 export const metadata: Metadata = {
   title: `${t("money.overview.title")} · ${t("shell.product.name")}`,
@@ -22,12 +23,19 @@ export default async function CashOverviewPage() {
   ]);
   const data = (overview.data as CashOverview | null) ?? null;
   if (!data) notFound();
+  const charts = await loadMoneyCharts(
+    db,
+    data.branches.map((b) => b.id),
+    settings.timeZone,
+  );
   return (
     <CashOverviewScreen
       initial={data}
       currency={settings.currency}
       timeZone={settings.timeZone}
-      actions={{ load: loadCashOverview, reverse: reverseHandover }}
+      charts={charts}
+      customerPlural={settings.customerPlural ?? "Customers"}
+      actions={{ load: loadCashOverview, reverse: reverseHandover, charts: loadOverviewCharts }}
     />
   );
 }
