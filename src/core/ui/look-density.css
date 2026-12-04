@@ -86,6 +86,13 @@ html body .app-content .hd-page-head__actions {
 html body .app-content .hd-page-head > *:not(.hd-page-head__crumbs):not(.hd-page-head__row) {
   grid-column: 1 / -1;
 }
+/* From 900px the status line keeps at least 12rem, so it never shrinks to a column of broken
+   words beside the buttons (review B1 of PR 108); the title and buttons wrap instead. */
+@media (min-width: 900px) {
+  html body .app-content .hd-page-head {
+    grid-template-columns: auto auto minmax(min(12rem, 100%), 1fr) auto;
+  }
+}
 @media (max-width: 899px) {
   html body .app-content .hd-page-head {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -171,7 +178,9 @@ html body .app-content .today-link-button {
   padding: 0 13px;
   font-size: 13px;
 }
-html body .app-content .jobs-quick__btn {
-  min-height: 34px;
-  font-size: 13px;
+@media (min-width: 768px) {
+  html body .app-content .jobs-quick__btn {
+    min-height: 34px;
+    font-size: 13px;
+  }
 }
