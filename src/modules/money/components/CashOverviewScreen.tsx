@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
@@ -45,15 +45,19 @@ export function CashOverviewScreen({
 }) {
   const [data, setData] = useState(initial);
   const [charts, setCharts] = useState(initialCharts);
+  // Only the latest branch choice may land, so a slow earlier answer never shows (review N2).
+  const latest = useRef(0);
   const [branchId, setBranchId] = useState<string>("");
   const [reverse, setReverse] = useState<Handover | null>(null);
   const money = (n: number) => formatMoney(n, currency);
 
   const reload = async (id: string) => {
+    const ticket = ++latest.current;
     const [next, pictures] = await Promise.all([
       actions.load(id || null).catch(() => null),
       actions.charts ? actions.charts(id || null).catch(() => null) : Promise.resolve(undefined),
     ]);
+    if (ticket !== latest.current) return;
     if (next) setData(next);
     if (pictures !== undefined) setCharts(pictures);
   };

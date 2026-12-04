@@ -59,7 +59,9 @@ describe("money overview pictures", () => {
     expect(document.querySelectorAll(".money-bars__col")).toHaveLength(14);
     // The written form lists every day, a refund-only day with its minus.
     fireEvent.click(screen.getByText("Figures by day"));
-    expect(screen.getByText(/Cash ₹0.00 · Other ways -₹100.00 · Total -₹100.00/)).toBeTruthy();
+    expect(screen.getByText(/Cash ₹0.00 · Non-cash -₹100.00 · Total -₹100.00/)).toBeTruthy();
+    // The middle of the ring is the net total, the same as the bars (review S3).
+    expect(ring.querySelector(".money-ring__middle b")!.textContent).toBe("₹4.9K");
   });
 
   it("the plot itself is hidden from screen readers (the figures carry it)", () => {
@@ -76,7 +78,8 @@ describe("money overview pictures", () => {
     const tip = document.querySelector(".money-bars__tip")!;
     expect(tip.textContent).toContain("₹5,000.00");
     expect(tip.textContent).toContain("Fri, 4 Dec");
-    expect(tip.className).toContain("is-end");
+    // Anchored at its own width's share, so the last day's box ends at the plot's right edge.
+    expect((tip as HTMLElement).style.transform).toMatch(/^translateX\(-96\.4/);
   });
 
   it("says so plainly when there is nothing to draw, or the read failed", () => {
@@ -136,5 +139,8 @@ describe("short money and dates (same on server and browser)", () => {
     expect(compactMoney(520000, "INR")).toBe("₹5.2L");
     expect(compactMoney(12000000, "INR")).toBe("₹1.2Cr");
     expect(compactMoney(2500000, "USD")).toBe("$2.5M");
+    expect(compactMoney(99999, "INR")).toBe("₹1L");
+    expect(compactMoney(999, "INR")).toBe("₹1K");
+    expect(compactMoney(1200, "AED")).toBe("AED 1.2K");
   });
 });

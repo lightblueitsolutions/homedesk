@@ -36,14 +36,20 @@ const staff = (permissions: Record<string, string>) => ({
 /** A query builder that records its filters and answers with `rows`. */
 function table(rows: unknown[], seen: Array<[string, unknown[]]>) {
   const q: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "in", "gte", "lte", "order"]) {
+  for (const m of ["select", "eq", "in", "gte", "lte", "gt", "order"]) {
     q[m] = (...args: unknown[]) => {
       seen.push([m, args]);
       return q;
     };
   }
   q.maybeSingle = async () => ({ data: { time_zone: "Asia/Kolkata" }, error: null });
-  q.range = async () => ({ data: rows, error: null });
+  let served = false;
+  q.limit = async () => {
+    seen.push(["limit", []]);
+    const data = served ? [] : rows;
+    served = true;
+    return { data, error: null };
+  };
   q.then = (res: (v: unknown) => unknown) => res({ data: rows, error: null });
   return q;
 }
@@ -90,7 +96,7 @@ describe("loadOverviewCharts (server action)", () => {
     access.current = staff({ "money.view_all_cash": "full" });
     expect(await loadOverviewCharts("not-a-uuid")).toBeNull();
     expect(await loadOverviewCharts(other)).toBeNull();
-    expect(seen.some(([m]) => m === "range")).toBe(false);
+    expect(seen.some(([m]) => m === "limit")).toBe(false);
   });
 
   it("reads the overview's branches as the person, never with the server key", async () => {

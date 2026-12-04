@@ -28,29 +28,37 @@ export async function loadMoneyCharts(
   if (!branchIds.length) return buildMoneyCharts([], [], today);
   const { from, to } = chartWindow(today);
 
-  const modes = await db.from("payment_modes").select("id, name, sort_order, created_at");
+  const modes = await db
+    .from("payment_modes")
+    .select("id, name, sort_order, created_at, first_used_at");
   if (modes.error) return null;
 
+  // Paged by id (keyset), not by offset: a payment recorded while the pages are read cannot shift
+  // rows between pages, and a data service that returns fewer rows per request than asked still
+  // reads to the end (the loop stops on an empty page, not a short one).
   const rows: ChartPaymentRow[] = [];
+  let lastId: string | null = null;
   let partial = false;
   for (let page = 0; ; page += 1) {
+    let q = db
+      .from("payments")
+      .select("id, business_date, payment_mode_id, is_cash_like, signed_amount")
+      .in("branch_id", branchIds)
+      .gte("business_date", from)
+      .lte("business_date", to);
+    if (lastId) q = q.gt("id", lastId);
+    // After the last allowed page, ask for one row only: is there anything left?
+    const size = page >= CHART_MAX_PAGES ? 1 : CHART_PAGE;
+    const { data, error } = await q.order("id", { ascending: true }).limit(size);
+    if (error) return null;
+    const batch = (data ?? []) as Array<ChartPaymentRow & { id: string }>;
+    if (!batch.length) break;
     if (page >= CHART_MAX_PAGES) {
       partial = true;
       break;
     }
-    const start = page * CHART_PAGE;
-    const { data, error } = await db
-      .from("payments")
-      .select("business_date, payment_mode_id, is_cash_like, signed_amount")
-      .in("branch_id", branchIds)
-      .gte("business_date", from)
-      .lte("business_date", to)
-      .order("id", { ascending: true })
-      .range(start, start + CHART_PAGE - 1);
-    if (error) return null;
-    const batch = (data ?? []) as ChartPaymentRow[];
     rows.push(...batch);
-    if (batch.length < CHART_PAGE) break;
+    lastId = batch[batch.length - 1]!.id;
   }
 
   return buildMoneyCharts(rows, (modes.data ?? []) as ChartMode[], today, { partial });

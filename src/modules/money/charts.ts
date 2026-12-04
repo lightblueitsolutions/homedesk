@@ -8,7 +8,7 @@
 
 /** How many days the daily picture shows, ending with the company's today (DL-2161). */
 export const CHART_DAYS = 14;
-/** Slices with their own colour; every later mode folds into "Other ways" (DL-2163). */
+/** Slices with their own colour; every later mode folds into "Other modes" (DL-2163). */
 export const NAMED_SLICES = 3;
 
 export interface ChartPaymentRow {
@@ -23,6 +23,8 @@ export interface ChartMode {
   name: string;
   sort_order: number;
   created_at?: string | null;
+  /** Set once the mode is first used; null for a mode never used. Left out in tests = used. */
+  first_used_at?: string | null;
 }
 
 export interface ChartDay {
@@ -127,36 +129,38 @@ export function buildMoneyCharts(
     d.total = round2(d.cash + d.other);
   }
 
-  // Slices keep the company's own mode order (Settings), never the size order, so a mode keeps its
-  // colour from one day to the next (DL-2163). A mode with nothing left after refunds is left out.
-  const rank = new Map(
-    [...modes]
-      .sort(
-        (a, b) =>
-          a.sort_order - b.sort_order ||
-          String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")) ||
-          a.name.localeCompare(b.name),
-      )
-      .map((m, i) => [m.id, i]),
+  // Colours belong to modes, not to this window's figures (DL-2163): the first three modes in the
+  // company's own order (Settings) that have ever been used keep slots 1 to 3 whatever the 14 days
+  // hold; every other mode shares slot 4 ("Other modes"). A mode with nothing left after refunds
+  // is left out of the ring but keeps its slot.
+  const ordered = [...modes].sort(
+    (a, b) =>
+      a.sort_order - b.sort_order ||
+      String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")) ||
+      a.name.localeCompare(b.name) ||
+      a.id.localeCompare(b.id),
+  );
+  const slotOf = new Map(
+    ordered
+      .filter((m) => m.first_used_at !== null)
+      .slice(0, NAMED_SLICES)
+      .map((m, i) => [m.id, i + 1]),
   );
   const names = new Map(modes.map((m) => [m.id, m.name]));
   const positive = [...byMode.entries()]
     .map(([id, amount]) => ({ id, amount: round2(amount) }))
-    .filter((m) => m.amount > 0)
-    .sort(
-      (a, b) =>
-        (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER) ||
-        a.id.localeCompare(b.id),
-    );
+    .filter((m) => m.amount > 0);
 
-  const named = positive.slice(0, NAMED_SLICES);
-  const rest = positive.slice(NAMED_SLICES);
-  const parts: Array<Omit<ChartSlice, "percent">> = named.map((m, i) => ({
-    key: m.id,
-    name: names.get(m.id) ?? null,
-    amount: m.amount,
-    slot: i + 1,
-  }));
+  const parts: Array<Omit<ChartSlice, "percent">> = positive
+    .filter((m) => slotOf.has(m.id))
+    .map((m) => ({
+      key: m.id,
+      name: names.get(m.id) ?? null,
+      amount: m.amount,
+      slot: slotOf.get(m.id) ?? NAMED_SLICES + 1,
+    }))
+    .sort((x, y) => x.slot - y.slot);
+  const rest = positive.filter((m) => !slotOf.has(m.id));
   if (rest.length) {
     parts.push({
       key: "other",

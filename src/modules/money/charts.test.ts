@@ -76,6 +76,39 @@ describe("money overview pictures: the numbers", () => {
     expect(c.slices.reduce((a, s) => a + s.percent, 0)).toBe(100);
   });
 
+  it("a mode keeps its colour whatever the 14 days hold; never-used modes take no colour (review S1)", () => {
+    const withCash = buildMoneyCharts(
+      [row("2026-12-04", "cash", 10), row("2026-12-04", "upi", 10), row("2026-12-04", "card", 10)],
+      modes,
+      "2026-12-04",
+    );
+    const noCash = buildMoneyCharts(
+      [row("2026-12-04", "upi", 10), row("2026-12-04", "card", 10), row("2026-12-04", "bank", 10)],
+      modes,
+      "2026-12-04",
+    );
+    const slot = (c: ReturnType<typeof buildMoneyCharts>, key: string) =>
+      c.slices.find((s) => s.key === key)?.slot;
+    expect(slot(withCash, "upi")).toBe(2);
+    expect(slot(noCash, "upi")).toBe(2);
+    expect(slot(noCash, "card")).toBe(3);
+    expect(slot(noCash, "other")).toBe(4); // bank folds even though cash took nothing
+    const unused = buildMoneyCharts(
+      [row("2026-12-04", "card", 10), row("2026-12-04", "bank", 10)],
+      [
+        { id: "cash", name: "Cash", sort_order: 1 },
+        { id: "points", name: "Points", sort_order: 2, first_used_at: null },
+        { id: "card", name: "Card", sort_order: 3, first_used_at: "2026-11-01T00:00:00Z" },
+        { id: "bank", name: "Bank", sort_order: 4, first_used_at: "2026-11-01T00:00:00Z" },
+      ],
+      "2026-12-04",
+    );
+    expect(unused.slices.map((s) => [s.key, s.slot])).toEqual([
+      ["card", 2],
+      ["bank", 3],
+    ]);
+  });
+
   it("leaves out a mode whose refunds cancel what it took in", () => {
     const c = buildMoneyCharts(
       [

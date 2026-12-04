@@ -4671,7 +4671,7 @@ Tier: B · Affects: UX, Access screens (style only) · Supersedes: none
 ## DL-2160 · 4 Dec 2026
 
 Question: Ibrahim chose the full prototype layout match (part C: the money overview's daily bar chart and "how customers paid" ring). Where do the figures come from, and does anyone see more than before?
-Decision: From payment rows already recorded, read as the signed-in person through the payments table's own row rules, and narrowed to the branches the cash overview itself covers (its own branch list; the branch picker narrows both together). No new table, column, database function, migration or permission. The page still needs "View all cash and overdue"; the reload action checks that key again on the server and refuses a branch outside the overview before any read. Nothing is written and the server key is never used. The company's word for customers ("Patients") is read with the money settings for the ring's title. Nothing on the overview was removed or moved; the pictures sit between the totals and the staff list, as in the prototype.
+Decision: From payment rows already recorded, read as the signed-in person through the payments table's own row rules, and narrowed to the branches the cash overview itself covers (its own branch list; the branch picker narrows both together). No new table, column, database function, migration or permission. The page still needs "View all cash and overdue"; the reload action checks that key again on the server and refuses a branch outside the overview before any read. Nothing is written and the server key is never used. The company's word for customers ("Patients") is read with the money settings for the ring's title. When the branch picker changes quickly, only the latest choice's answer is shown. Nothing on the overview was removed or moved; the pictures sit between the totals and the staff list, as in the prototype.
 Decided by: Builder (Ibrahim chose the full layout match, card cmsg_018iPxArNKZrka8CPzWioQG1LV4DWeUCfXQSGzNhhkhJiw)
 Tier: C · Affects: Money screens (read only) · Card: TC-P3M61-01 · Supersedes: none
 
@@ -4685,21 +4685,21 @@ Tier: B · Affects: UX · Supersedes: none
 ## DL-2162 · 4 Dec 2026
 
 Question: What is stacked in each day's bar?
-Decision: Money recorded that business day, in two parts: cash-like modes (the same cash-like mark the handover uses) at the base and every other way on top. Refunds and correction lines are taken off the day and mode they were recorded in, as the statement does. A day where refunds outweigh what came in draws empty and its written figures show the minus. Hover shows the day's cash, other ways and total.
+Decision: Money recorded that business day, in two parts: cash-like modes (the same cash-like mark the handover uses) at the base and "Non-cash" on top. Refunds and correction lines are taken off the day and mode they were recorded in, as the statement does. A day where refunds outweigh what came in draws empty and its written figures show the minus. Hover shows the day's cash, non-cash and total; the hover box is anchored so it stays inside the chart at every width. The ring's middle shows the same net total as the bars.
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
 
 ## DL-2163 · 4 Dec 2026
 
 Question: How many slices does the ring have, and in what order?
-Decision: One slice for each of the first three payment modes in the company's own mode order (Settings), and one "Other ways" slice for the rest. Slices follow the mode order, never the size order, so a mode keeps its colour from one day to the next. A mode with nothing left after refunds is left out. Shares are whole numbers that always add up to 100.
+Decision: Colours belong to modes, not to the window's figures: the first three payment modes in the company's own mode order (Settings) that have ever been used keep colours 1 to 3, whatever the 14 days hold; every other mode shares the fourth colour as "Other modes". A mode with nothing in the window, or nothing left after refunds, is left out of the ring but keeps its colour. Slices follow the mode order, never the size order. Shares are whole numbers that always add up to 100. (Independent review S1: the first version gave colours by what took money in the window, so a mode could change colour.)
 Decided by: Builder (charting rule: colour follows the item, at most four colours)
 Tier: B · Affects: UX · Supersedes: none
 
 ## DL-2164 · 4 Dec 2026
 
 Question: How much is read for the pictures?
-Decision: Payment rows of the 14 days, 1,000 at a time, up to 20,000. Past that the pictures say plainly that they show the first 20,000. This fits a branch chain for now; it will not scale to very busy multi-branch companies. Revisit when any company passes about 1,000 payments a day: then a reviewed database read that adds up per day and mode is the better design (a migration, Tier C).
+Decision: Payment rows of the 14 days, 1,000 at a time in id order (each page starts after the last id read, so a payment recorded during the read cannot be counted twice, and a service that returns fewer rows per request still reads to the end), up to 20,000. Past that the pictures say plainly that they show the first 20,000. This fits a branch chain for now; it will not scale to very busy multi-branch companies. Revisit when any company passes about 1,000 payments a day: then a reviewed database read that adds up per day and mode is the better design (a migration, Tier C).
 Decided by: Builder
 Tier: B · Affects: Speed · Supersedes: none
 
@@ -4713,6 +4713,6 @@ Tier: B · Affects: UX, Accessibility · Supersedes: none
 ## DL-2166 · 4 Dec 2026
 
 Question: The short amounts on the scale ("₹50K") came out differently on the server and in the browser, which broke the page's first draw. How are they written?
-Decision: By hand, not by the browser's number and date formatters: Indian units for rupees (K, L, Cr), K/M/B for other currencies, and day names and months from the language file. The server and the browser now write the same text. Full amounts still use the usual money format.
+Decision: By hand, not by the browser's number and date formatters: Indian units for rupees (K, L, Cr), K/M/B for other currencies, the unit chosen after rounding (99,999 reads ₹1L), currency signs from a fixed table, and day names and months from the language file. The server and the browser now write the same text. Full amounts still use the usual money format.
 Decided by: Builder
 Tier: A · Affects: UX · Supersedes: none

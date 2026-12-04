@@ -18,17 +18,9 @@ function dayLong(day: string): string {
   return t("money.charts.dayLong", { weekday, day: d.getUTCDate(), month });
 }
 
-/** The currency's sign, e.g. "₹" (falls back to the code). */
-function currencySign(currency: string): string {
-  try {
-    const part = new Intl.NumberFormat("en-IN", { style: "currency", currency })
-      .formatToParts(0)
-      .find((p) => p.type === "currency");
-    return part?.value ?? currency;
-  } catch {
-    return currency;
-  }
-}
+/** The currency's sign, e.g. "₹"; a fixed table so server and browser always agree. */
+const SIGNS: Record<string, string> = { INR: "₹", USD: "$", EUR: "€", GBP: "£", JPY: "¥" };
+const currencySign = (currency: string) => SIGNS[currency] ?? `${currency} `;
 
 /**
  * Short money for the scale and the ring's middle: "₹46K", "₹4.9L", "₹1.2Cr" (Indian units for
@@ -49,14 +41,19 @@ export function compactMoney(n: number, currency: string): string {
           [1e6, "M"],
           [1e3, "K"],
         ];
-  const unit = units.find(([size]) => v >= size);
-  const body = unit
-    ? `${String(Math.round((v / unit[0]) * 10) / 10)}${unit[1]}`
-    : String(Math.round(v));
+  // Pick the unit from the rounded figure, so 99,999 reads "₹1L", not "₹100K".
+  let body = String(Math.round(v));
+  for (const [size, name] of units) {
+    const r = Math.round((v / size) * 10) / 10;
+    if (r >= 1) {
+      body = `${String(r)}${name}`;
+      break;
+    }
+  }
   return `${sign}${currencySign(currency)}${body}`;
 }
 
-const sliceName = (s: ChartSlice) => s.name ?? t("money.charts.otherWays");
+const sliceName = (s: ChartSlice) => s.name ?? t("money.charts.otherModes");
 
 /**
  * The money overview's two pictures (UI part C): money recorded each day, and how customers paid.
@@ -119,7 +116,7 @@ function DailyBars({ charts, currency }: { charts: MoneyCharts; currency: string
           </span>
           <span>
             <i className="money-chart__sw money-chart__sw--other" aria-hidden="true" />
-            {t("money.charts.otherWays")}
+            {t("money.charts.nonCash")}
           </span>
         </span>
       </div>
@@ -153,10 +150,15 @@ function DailyBars({ charts, currency }: { charts: MoneyCharts; currency: string
               ))}
               {shown && active !== null ? (
                 <div
-                  className={`money-bars__tip${active < 3 ? " is-start" : ""}${
-                    active > days.length - 4 ? " is-end" : ""
-                  }`}
-                  style={{ left: `${((active + 0.5) / days.length) * 100}%` } as CSSProperties}
+                  className="money-bars__tip"
+                  // Anchored at the same share of its own width as the day is of the plot's, so
+                  // the box always stays inside the chart at any width (review S2).
+                  style={
+                    {
+                      left: `${((active + 0.5) / days.length) * 100}%`,
+                      transform: `translateX(-${((active + 0.5) / days.length) * 100}%)`,
+                    } as CSSProperties
+                  }
                 >
                   <b>{dayLong(shown.date)}</b>
                   <span>
@@ -165,7 +167,7 @@ function DailyBars({ charts, currency }: { charts: MoneyCharts; currency: string
                   </span>
                   <span>
                     <i className="money-chart__sw money-chart__sw--other" />
-                    {t("money.charts.otherWays")} <b className="money-num">{money(shown.other)}</b>
+                    {t("money.charts.nonCash")} <b className="money-num">{money(shown.other)}</b>
                   </span>
                   <span>
                     {t("money.charts.total")} <b className="money-num">{money(shown.total)}</b>
@@ -305,7 +307,7 @@ function PaidDonut({
               </g>
             </svg>
             <div className="money-ring__middle">
-              <b className="money-num">{compactMoney(ringTotal, currency)}</b>
+              <b className="money-num">{compactMoney(charts.total, currency)}</b>
               <span>{t("money.charts.recorded")}</span>
             </div>
           </div>

@@ -989,17 +989,7 @@ a.money-submit {
   box-shadow: var(--shadow-pop);
   font-size: 0.75rem;
   color: var(--ink);
-  transform: translateX(-50%);
   pointer-events: none;
-}
-.money-bars__tip.is-start {
-  transform: none;
-  left: 0 !important;
-}
-.money-bars__tip.is-end {
-  transform: none;
-  left: auto !important;
-  right: 0;
 }
 .money-bars__tip span {
   display: flex;
