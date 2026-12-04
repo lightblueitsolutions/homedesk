@@ -431,7 +431,32 @@
     "weekdays": "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
     "months": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
     "empty": "No payments recorded in the last {days} days.",
-    "partial": "Very many payments: these pictures show the first 20,000 of them.",
-    "unavailable": "The pictures could not be loaded. The figures below are not affected."
+    "partial": "Very many payments: the figures and pictures above may be incomplete.",
+    "unavailable": "The pictures could not be loaded. The figures below are not affected.",
+    "monthsLong": "January,February,March,April,May,June,July,August,September,October,November,December"
+  },
+  "tiles": {
+    "title": "This month in numbers",
+    "period": "{month} so far",
+    "periodBranches": "{month} so far · all branches",
+    "recorded": "Recorded",
+    "recordedUp": "+{percent}% on {month}",
+    "recordedDown": "−{percent}% on {month}",
+    "recordedSame": "Same as {month} by this day",
+    "recordedNoPrev": "Nothing recorded in {month} by this day",
+    "recordedTrend": "Recorded each day this month",
+    "delivery": "Pay on delivery",
+    "deliveryShare": "{percent}% of orders",
+    "noOrders": "No orders paid yet",
+    "deliveryTrend": "Paid on delivery each day this month",
+    "payLater": "Pay Later open",
+    "payLaterWho": "{count} {who}",
+    "payLaterOff": "Pay Later is off",
+    "wholeCompany": "{note} · whole company",
+    "limitUsed": "{percent}% of their Pay Later limits in use",
+    "advance": "Advance taken",
+    "advanceOne": "for 1 order",
+    "advanceMany": "for {count} orders",
+    "advanceTrend": "Advances each day this month"
   }
 }

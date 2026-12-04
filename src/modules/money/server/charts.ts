@@ -6,6 +6,7 @@ import {
   type ChartPaymentRow,
   type MoneyCharts,
 } from "../charts";
+import { buildMoneyTiles, tilesFrom } from "../tiles";
 import { todayIn } from "./data";
 
 /** Rows asked for at a time (the data service returns at most 1,000 per request). */
@@ -25,8 +26,12 @@ export async function loadMoneyCharts(
   now = new Date(),
 ): Promise<MoneyCharts | null> {
   const today = todayIn(timeZone, now);
-  if (!branchIds.length) return buildMoneyCharts([], [], today);
-  const { from, to } = chartWindow(today);
+  if (!branchIds.length)
+    return { ...buildMoneyCharts([], [], today), tiles: buildMoneyTiles([], today) };
+  // From the first day of last month: the tiles compare this month with last month (DL-2181);
+  // the pictures use their own last 14 days of the same rows.
+  const { to } = chartWindow(today);
+  const from = tilesFrom(today);
 
   const modes = await db
     .from("payment_modes")
@@ -42,7 +47,9 @@ export async function loadMoneyCharts(
   for (let page = 0; ; page += 1) {
     let q = db
       .from("payments")
-      .select("id, business_date, payment_mode_id, is_cash_like, signed_amount")
+      .select(
+        "id, business_date, payment_mode_id, is_cash_like, signed_amount, job_id, kind, corrects_payment_id",
+      )
       .in("branch_id", branchIds)
       .gte("business_date", from)
       .lte("business_date", to);
@@ -61,5 +68,8 @@ export async function loadMoneyCharts(
     lastId = batch[batch.length - 1]!.id;
   }
 
-  return buildMoneyCharts(rows, (modes.data ?? []) as ChartMode[], today, { partial });
+  return {
+    ...buildMoneyCharts(rows, (modes.data ?? []) as ChartMode[], today, { partial }),
+    tiles: buildMoneyTiles(rows, today),
+  };
 }
