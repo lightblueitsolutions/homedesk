@@ -1,4 +1,4 @@
-// The four number tiles on the money overview (UI part C, DL-2180 to DL-2186): Recorded, Pay on
+// The four number tiles on the money overview (UI part C, DL-2180 to DL-2185): Recorded, Pay on
 // delivery and Advance taken are worked out here from the same payment rows as the pictures
 // (read as the signed-in person, narrowed to the overview's branches). Pay Later open comes from
 // the Pay Later list's own totals. Nothing new is stored; money is only added up.
@@ -28,6 +28,8 @@ export interface MoneyTiles {
   advance: number;
   advanceDays: number[];
   advanceOrders: number;
+  /** True when the read stopped at its row limit: the tiles may show less than all (DL-2185). */
+  partial: boolean;
 }
 
 /** Pay Later totals for the tile: the whole company (Pay Later is not kept per branch). */
@@ -72,7 +74,11 @@ export const tilesFrom = (today: string) => prevMonthStartOf(today);
 type Kind = "advance" | "final" | "refund" | "correction_plus" | "correction_minus";
 
 /** Builds the three payment tiles from the rows of last month's start to today. */
-export function buildMoneyTiles(rows: ChartPaymentRow[], today: string): MoneyTiles {
+export function buildMoneyTiles(
+  rows: ChartPaymentRow[],
+  today: string,
+  opts: { partial?: boolean } = {},
+): MoneyTiles {
   const monthStart = monthStartOf(today);
   const prevStart = prevMonthStartOf(today);
   const prevSameDay = prevSameDayOf(today);
@@ -129,6 +135,7 @@ export function buildMoneyTiles(rows: ChartPaymentRow[], today: string): MoneyTi
     advance: sum(advanceDays),
     advanceDays: advanceDays.map(round2),
     advanceOrders: advanceJobs.size,
+    partial: Boolean(opts.partial),
   };
 }
 

@@ -25,7 +25,7 @@ export function sparkPath(values: number[], width = 120, height = 30): string {
 }
 
 /**
- * The money overview's four number tiles (prototype match, DL-2180 to DL-2186), drawn exactly as
+ * The money overview's four number tiles (prototype match, DL-2180 to DL-2185), drawn exactly as
  * the home page's figures (DL-2140). A tile whose figures the person may not read is left out.
  */
 export function MoneyTilesRow({
@@ -42,7 +42,7 @@ export function MoneyTilesRow({
   currency: string;
   customerSingular: string;
   customerPlural: string;
-  /** The company has more than one branch here (Pay Later is still for the whole company). */
+  /** The overview covers more than one branch (kept for callers; no longer changes the tile). */
   manyBranches: boolean;
   /** "All branches" is chosen in the branch picker. */
   allBranches?: boolean;
@@ -59,16 +59,31 @@ export function MoneyTilesRow({
         label={t("money.tiles.recorded")}
         value={money(tiles.recorded)}
         note={
-          change === null
-            ? t("money.tiles.recordedNoPrev", { month: prev })
-            : change === 0
-              ? t("money.tiles.recordedSame", { month: prev })
-              : t(change > 0 ? "money.tiles.recordedUp" : "money.tiles.recordedDown", {
-                  percent: Math.abs(change),
+          tiles.partial
+            ? t("money.tiles.partial")
+            : tiles.recordedPrev < 0
+              ? t("money.tiles.recordedPrevAmount", {
                   month: prev,
+                  amount: money(tiles.recordedPrev),
                 })
+              : change === null
+                ? t("money.tiles.recordedNoPrev", { month: prev })
+                : change === 0
+                  ? t("money.tiles.recordedSame", { month: prev })
+                  : t(change > 0 ? "money.tiles.recordedUp" : "money.tiles.recordedDown", {
+                      percent: Math.abs(change),
+                      month: prev,
+                    })
         }
-        tone={change && change > 0 ? "up" : change && change < 0 ? "down" : undefined}
+        tone={
+          tiles.partial
+            ? undefined
+            : change && change > 0
+              ? "up"
+              : change && change < 0
+                ? "down"
+                : undefined
+        }
         viz={<Spark values={tiles.recordedDays} label={t("money.tiles.recordedTrend")} />}
       />,
     );
@@ -102,7 +117,9 @@ export function MoneyTilesRow({
         key="paylater"
         label={t("money.tiles.payLater")}
         value={money(payLater.owed)}
-        note={manyBranches ? t("money.tiles.wholeCompany", { note }) : note}
+        // Always named as the whole company: the person may see fewer branches than the company
+        // has, and Pay Later is not kept per branch (review S2 of PR 115).
+        note={t("money.tiles.wholeCompany", { note })}
         tone={payLater.owed > 0 ? "down" : undefined}
         alert={payLater.owed > 0}
         href="/money/pay-later"

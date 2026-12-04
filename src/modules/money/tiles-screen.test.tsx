@@ -65,7 +65,7 @@ describe("money overview tiles on screen", () => {
     expect(screen.getByText("₹1,620.00")).toBeTruthy();
     expect(screen.getByText("+12% on November")).toBeTruthy();
     expect(screen.getByText("50% of orders")).toBeTruthy();
-    expect(screen.getByText("5 patients")).toBeTruthy();
+    expect(screen.getByText("5 patients · whole company")).toBeTruthy();
     expect(screen.getByText("for 1 order")).toBeTruthy();
     expect(screen.getByText("December so far")).toBeTruthy();
     const pl = screen.getByText("₹8,870.00");
@@ -163,5 +163,36 @@ describe("money overview tiles on screen", () => {
     ]) {
       expect(screen.getAllByText(text).length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("money overview tiles: limits and edge cases", () => {
+  it("a cut read says so on Recorded instead of a comparison", () => {
+    render(
+      <MoneyTilesRow
+        tiles={{ ...tiles, partial: true }}
+        payLater={null}
+        currency="INR"
+        customerSingular="C"
+        customerPlural="Cs"
+        manyBranches={false}
+      />,
+    );
+    expect(screen.getByText("Very many payments: may be incomplete")).toBeTruthy();
+    expect(screen.queryByText(/on November/)).toBeNull();
+  });
+
+  it("a negative last month shows its amount, not 'nothing recorded'", () => {
+    render(
+      <MoneyTilesRow
+        tiles={{ ...tiles, recordedPrev: -200 }}
+        payLater={null}
+        currency="INR"
+        customerSingular="C"
+        customerPlural="Cs"
+        manyBranches={false}
+      />,
+    );
+    expect(screen.getByText("November to this day: -₹200.00")).toBeTruthy();
   });
 });

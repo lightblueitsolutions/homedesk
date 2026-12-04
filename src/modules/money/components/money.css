@@ -1157,7 +1157,7 @@ a.money-submit {
   }
 }
 
-/* ---------- Money overview number tiles (prototype match, DL-2180 to DL-2186) ----------
+/* ---------- Money overview number tiles (prototype match, DL-2180 to DL-2185) ----------
  * The same measurements, colours and movement as the home page's four figures (DL-2140,
  * today.css "The four figures"), so both pages read as one product. Four in a row, two from
  * 1180px down, one from 560px down; every track is minmax(0, 1fr), so nothing scrolls sideways.
@@ -1225,7 +1225,7 @@ a.money-submit {
   background-size: 280% 100%;
   animation: look-drift 7s ease-in-out infinite;
 }
-.money-tile:hover {
+a.money-tile:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-pop);
 }
@@ -1359,7 +1359,7 @@ a.money-submit {
   .money-tile {
     transition: none;
   }
-  .money-tile:hover {
+  a.money-tile:hover {
     transform: none;
   }
 }

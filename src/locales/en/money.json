@@ -432,7 +432,7 @@
     "months": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
     "empty": "No payments recorded in the last {days} days.",
     "partial": "Very many payments: the figures and pictures above may be incomplete.",
-    "unavailable": "The pictures could not be loaded. The figures below are not affected.",
+    "unavailable": "This month's figures and the pictures could not be loaded. The cash figures below are not affected.",
     "monthsLong": "January,February,March,April,May,June,July,August,September,October,November,December"
   },
   "tiles": {
@@ -457,6 +457,8 @@
     "advance": "Advance taken",
     "advanceOne": "for 1 order",
     "advanceMany": "for {count} orders",
-    "advanceTrend": "Advances each day this month"
+    "advanceTrend": "Advances each day this month",
+    "partial": "Very many payments: may be incomplete",
+    "recordedPrevAmount": "{month} to this day: {amount}"
   }
 }

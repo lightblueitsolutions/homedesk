@@ -28,22 +28,45 @@ export async function loadMoneyCharts(
   const today = todayIn(timeZone, now);
   if (!branchIds.length)
     return { ...buildMoneyCharts([], [], today), tiles: buildMoneyTiles([], today) };
-  // From the first day of last month: the tiles compare this month with last month (DL-2181);
-  // the pictures use their own last 14 days of the same rows.
-  const { to } = chartWindow(today);
-  const from = tilesFrom(today);
 
   const modes = await db
     .from("payment_modes")
     .select("id, name, sort_order, created_at, first_used_at");
   if (modes.error) return null;
 
-  // Paged by id (keyset), not by offset: a payment recorded while the pages are read cannot shift
-  // rows between pages, and a data service that returns fewer rows per request than asked still
-  // reads to the end (the loop stops on an empty page, not a short one).
+  // Two reads, each with its own row limit (review S1 of PR 115): the pictures' last 14 days, and
+  // the tiles' last month and this month. Sharing one limit over the longer span would make the
+  // pictures incomplete for busy companies sooner than before.
+  const { from, to } = chartWindow(today);
+  const [chartRead, tileRead] = await Promise.all([
+    readPayments(db, branchIds, from, to),
+    readPayments(db, branchIds, tilesFrom(today), to),
+  ]);
+  if (!chartRead || !tileRead) return null;
+
+  return {
+    ...buildMoneyCharts(chartRead.rows, (modes.data ?? []) as ChartMode[], today, {
+      partial: chartRead.partial,
+    }),
+    tiles: buildMoneyTiles(tileRead.rows, today, { partial: tileRead.partial }),
+  };
+}
+
+/**
+ * Payment rows of the branches between two business days, as the signed-in person. Paged by id
+ * (keyset), not by offset: a payment recorded while the pages are read cannot shift rows between
+ * pages, and a data service that returns fewer rows per request than asked still reads to the end
+ * (the loop stops on an empty page, not a short one). Past CHART_MAX_PAGES pages it stops and
+ * says the read is partial.
+ */
+export async function readPayments(
+  db: SupabaseClient,
+  branchIds: string[],
+  from: string,
+  to: string,
+): Promise<{ rows: ChartPaymentRow[]; partial: boolean } | null> {
   const rows: ChartPaymentRow[] = [];
   let lastId: string | null = null;
-  let partial = false;
   for (let page = 0; ; page += 1) {
     let q = db
       .from("payments")
@@ -59,17 +82,9 @@ export async function loadMoneyCharts(
     const { data, error } = await q.order("id", { ascending: true }).limit(size);
     if (error) return null;
     const batch = (data ?? []) as Array<ChartPaymentRow & { id: string }>;
-    if (!batch.length) break;
-    if (page >= CHART_MAX_PAGES) {
-      partial = true;
-      break;
-    }
+    if (!batch.length) return { rows, partial: false };
+    if (page >= CHART_MAX_PAGES) return { rows, partial: true };
     rows.push(...batch);
     lastId = batch[batch.length - 1]!.id;
   }
-
-  return {
-    ...buildMoneyCharts(rows, (modes.data ?? []) as ChartMode[], today, { partial }),
-    tiles: buildMoneyTiles(rows, today),
-  };
 }

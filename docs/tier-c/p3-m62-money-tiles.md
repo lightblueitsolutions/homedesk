@@ -1,6 +1,6 @@
 # Tier C review card: number tiles on the money overview
 
-From the full prototype layout match (Ibrahim chose the full match). Decisions: DL-2180 to DL-2184. Files: `src/modules/money/tiles.ts`, `src/modules/money/charts.ts`, `src/modules/money/server/charts.ts`, `src/modules/money/server/data.ts`, `src/modules/money/components/MoneyTiles.tsx`, `src/modules/money/components/CashOverviewScreen.tsx`, `src/modules/money/components/money.css`, `src/app/(staff)/money/cash/page.tsx`, the money language file and tests.
+From the full prototype layout match (Ibrahim chose the full match). Decisions: DL-2180 to DL-2185. Files: `src/modules/money/tiles.ts`, `src/modules/money/charts.ts`, `src/modules/money/server/charts.ts`, `src/modules/money/server/data.ts`, `src/modules/money/components/MoneyTiles.tsx`, `src/modules/money/components/CashOverviewScreen.tsx`, `src/modules/money/components/money.css`, `src/app/(staff)/money/cash/page.tsx`, the money language file and tests.
 
 ```
 TC-P3M62-01  ·  Four number tiles on the cash overview
