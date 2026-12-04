@@ -272,6 +272,21 @@ export function AppShell({
               icon: <Icon name="settings" size={16} />,
             },
           ]}
+          search={
+            <form className="app-search" role="search" onSubmit={onSearch}>
+              <Search size={16} aria-hidden="true" className="app-search__icon" />
+              <input
+                className="app-search__input"
+                type="search"
+                name="q"
+                value={query}
+                maxLength={100}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("shell.topbar.searchPlaceholder")}
+                aria-label={t("shell.topbar.search")}
+              />
+            </form>
+          }
           user={
             railUser ? (
               <a className="rail-menu__me" href="/me">
@@ -308,19 +323,8 @@ export function AppShell({
                 onClick={() => setOpen((v) => !v)}
               />
             </span>
-            <form className="app-search" role="search" onSubmit={onSearch}>
-              <Search size={16} aria-hidden="true" className="app-search__icon" />
-              <input
-                className="app-search__input"
-                type="search"
-                name="q"
-                value={query}
-                maxLength={100}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("shell.topbar.searchPlaceholder")}
-                aria-label={t("shell.topbar.search")}
-              />
-            </form>
+            {/* The open page's title and status line (DL-2011, LiftedPageHeader). */}
+            <div id="app-topbar-title" className="app-topbar__title" />
           </div>
           <div className="app-topbar__end">
             <Clock />

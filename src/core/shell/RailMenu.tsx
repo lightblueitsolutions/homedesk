@@ -42,6 +42,7 @@ export function RailMenu({
   onNavigate,
   create,
   footer,
+  search,
   user,
 }: {
   product: { name: string; mark: ReactNode; sub?: string };
@@ -51,6 +52,8 @@ export function RailMenu({
   /** The big button at the top. Omitted when the person may not make first entries. */
   create?: { label: string; onClick: () => void };
   footer: RailItem[];
+  /** The search box ("Jump to"), under the brand as in the approved prototype (DL-2011). */
+  search?: ReactNode;
   user?: ReactNode;
 }) {
   // A group the open page sits in is never folded at the start, so the current row is always seen.
@@ -159,6 +162,7 @@ export function RailMenu({
           {product.sub ? <small>{product.sub}</small> : null}
         </span>
       </div>
+      {search ? <div className="rail-menu__search">{search}</div> : null}
       {create ? (
         <button type="button" className="rail-menu__create hd-focusable" onClick={create.onClick}>
           <Plus size={14} strokeWidth={2.4} aria-hidden="true" />

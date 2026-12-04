@@ -5,11 +5,13 @@
 import "./react-global";
 import "./ds/bundle.js";
 import type * as DS from "./ds/types";
+import { liftPageHeader } from "./LiftedPageHeader";
 
 const HD = (globalThis as unknown as { HomeDesk: Record<string, unknown> }).HomeDesk;
 
 export const Sidebar = HD.Sidebar as typeof DS.Sidebar;
-export const PageHeader = HD.PageHeader as typeof DS.PageHeader;
+// The page title also shows in the office top bar (DL-2011).
+export const PageHeader = liftPageHeader(HD.PageHeader as typeof DS.PageHeader);
 export const Button = HD.Button as typeof DS.Button;
 export const Badge = HD.Badge as typeof DS.Badge;
 export const Count = HD.Count as typeof DS.Count;
