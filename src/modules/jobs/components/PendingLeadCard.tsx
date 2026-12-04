@@ -30,7 +30,7 @@ export interface PendingLeadActions {
 }
 
 /**
- * One pending lead on the workspace home (Ibrahim, 23 Nov): who it is for, how long it has waited,
+ * One pending lead on the workspace board's lead strip (Ibrahim, 23 Nov; strip from DL-2120): who it is for, how long it has waited,
  * and the number in large print to dial from any phone while looking at this screen (on a phone,
  * tapping it dials). From here the lead is accepted, cancelled with one of the company's reasons
  * and an explanation, or given its Google Maps link during the call (DL-321).
@@ -50,7 +50,7 @@ export function PendingLeadCard({
 }: {
   job: BoardJob;
   rank: number;
-  /** Shown beside the name where leads of several workspaces share one list (the home page). */
+  /** The workspace the lead waits in, shown as a small chip. */
   workspaceName?: string;
   timeZone: string;
   countryCode: string;
@@ -68,36 +68,40 @@ export function PendingLeadCard({
   const mobile = job.customer_mobile;
   return (
     <li className="jobs-lead" data-urgent={urgent ? "true" : undefined}>
-      <div className="jobs-lead__rank" aria-label={t("jobs.home.priority", { rank })}>
-        {rank}
-      </div>
-      <div className="jobs-lead__body">
-        <div className="jobs-lead__head">
-          <Link href={`/jobs/${job.id}`} className="jobs-number">
-            {job.job_number}
-          </Link>
-          <span className="jobs-lead__name">{name}</span>
-          {workspaceName ? (
-            <Badge tone="neutral" dot={false}>
-              {workspaceName}
-            </Badge>
-          ) : null}
+      {/* A slim chip on the board's lead strip (DL-2120): the big waiting timer first, then who it is
+          and the number to call, then the three actions. Nothing the old card showed is dropped. */}
+      <div className="jobs-lead__inner">
+        <div className="jobs-lead__top">
+          <LiveTimer
+            since={job.entered_at}
+            label={t("jobs.card.waiting")}
+            className="jobs-timer jobs-timer--big"
+          />
+          <div className="jobs-lead__body">
+            <div className="jobs-lead__head">
+              <span className="jobs-lead__rank" aria-label={t("jobs.home.priority", { rank })}>
+                {rank}
+              </span>
+              <Link href={`/jobs/${job.id}`} className="jobs-number">
+                {job.job_number}
+              </Link>
+              <span className="jobs-lead__name">{name}</span>
+            </div>
+            {mobile ? (
+              <a
+                className="jobs-dial hd-focusable"
+                href={telHref(mobile, countryCode)}
+                aria-label={t("jobs.home.dial", { name, number: formatDialNumber(mobile) })}
+              >
+                <Phone size={16} aria-hidden="true" />
+                <span className="jobs-dial__number">{formatDialNumber(mobile)}</span>
+              </a>
+            ) : null}
+          </div>
         </div>
-        {job.holder_name ? (
-          <p className="jobs-muted">{t("jobs.card.forPerson", { name: job.holder_name })}</p>
-        ) : null}
-        {mobile ? (
-          <a
-            className="jobs-dial hd-focusable"
-            href={telHref(mobile, countryCode)}
-            aria-label={t("jobs.home.dial", { name, number: formatDialNumber(mobile) })}
-          >
-            <Phone size={20} aria-hidden="true" />
-            <span className="jobs-dial__number">{formatDialNumber(mobile)}</span>
-          </a>
-        ) : null}
         <p className="jobs-lead__needs">{job.needs_text}</p>
-        <div className="jobs-card__tags">
+        <div className="jobs-lead__meta">
+          {workspaceName ? <span className="jobs-lead__ws">{workspaceName}</span> : null}
           <Badge tone={job.location_kind === "map_link" ? "brand" : "neutral"} dot={false}>
             {t(`jobs.locationKind.${job.location_kind}`)}
           </Badge>
@@ -106,31 +110,31 @@ export function PendingLeadCard({
               time: formatClockTime(new Date(job.entered_at), timeZone),
             })}
           </span>
-        </div>
-      </div>
-      <div className="jobs-lead__side">
-        <LiveTimer
-          since={job.entered_at}
-          label={t("jobs.card.waiting")}
-          className="jobs-timer jobs-timer--big"
-        />
-        <div className="jobs-lead__buttons">
-          {canConfirm ? (
-            <Button variant="primary" icon={<Icon name="check" size={16} />} onClick={onConfirm}>
-              {t("jobs.home.confirm")}
-            </Button>
-          ) : null}
-          {canConfirm && job.location_kind !== "map_link" ? (
-            <Button variant="secondary" onClick={() => setDialog("location")}>
-              {t("jobs.home.addLocation")}
-            </Button>
-          ) : null}
-          {canCancel ? (
-            <Button variant="danger" onClick={() => setDialog("cancel")}>
-              {t("jobs.home.cancelLead")}
-            </Button>
+          {job.holder_name ? (
+            <span className="jobs-muted">
+              {t("jobs.card.forPerson", { name: job.holder_name })}
+            </span>
           ) : null}
         </div>
+        {canConfirm || canCancel ? (
+          <div className="jobs-lead__buttons">
+            {canConfirm ? (
+              <Button variant="primary" icon={<Icon name="check" size={16} />} onClick={onConfirm}>
+                {t("jobs.home.confirm")}
+              </Button>
+            ) : null}
+            {canConfirm && job.location_kind !== "map_link" ? (
+              <Button variant="secondary" onClick={() => setDialog("location")}>
+                {t("jobs.home.addLocation")}
+              </Button>
+            ) : null}
+            {canCancel ? (
+              <Button variant="ghost" onClick={() => setDialog("cancel")}>
+                {t("jobs.home.cancelLead")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
       {dialog === "cancel" ? (
         <CancelDialog

@@ -415,6 +415,9 @@ function EntryForm({
     }
     void send();
   };
+  // Numbered steps like the approved prototype (DL-2123): the Location step shows only when an
+  // address is needed, so "What is needed" is step 4 or 5.
+  const whatStep = needsAddress ? 5 : 4;
   return (
     <div className="app-stack jobs-entry">
       <PageHeader title={t("jobs.entry.title")} breadcrumbs={[t("jobs.nav.group")]} />
@@ -427,7 +430,8 @@ function EntryForm({
       >
         <section className="jobs-panel jobs-panel--half" aria-labelledby="entry-who">
           <h2 id="entry-who" className="jobs-panel__title">
-            {t("jobs.entry.who")}
+            <Step n={1} />
+            <span>{t("jobs.entry.who")}</span>
           </h2>
           {numberPending ? null : (
             <MobileLookup value={mobile} onChange={setMobile} onFound={found} autoFocus />
@@ -498,7 +502,8 @@ function EntryForm({
 
         <section className="jobs-panel jobs-panel--half" aria-labelledby="entry-where">
           <h2 id="entry-where" className="jobs-panel__title">
-            {t("jobs.entry.serviceTitle")}
+            <Step n={2} />
+            <span>{t("jobs.entry.serviceTitle")}</span>
           </h2>
           {branches.length > 1 ? (
             <Field label={t("jobs.entry.branch")} required>
@@ -550,7 +555,8 @@ function EntryForm({
 
         <section className="jobs-panel jobs-panel--half" aria-labelledby="entry-address">
           <h2 id="entry-address" className="jobs-panel__title">
-            {t("jobs.entry.addressTitle")}
+            <Step n={3} />
+            <span>{t("jobs.entry.addressTitle")}</span>
           </h2>
           {hasService ? (
             <Toggle
@@ -589,7 +595,8 @@ function EntryForm({
         {needsAddress ? (
           <section className="jobs-panel jobs-panel--half" aria-labelledby="entry-location">
             <h2 id="entry-location" className="jobs-panel__title">
-              {t("jobs.entry.locationTitle")}
+              <Step n={4} />
+              <span>{t("jobs.entry.locationTitle")}</span>
             </h2>
             <Field
               label={t("jobs.entry.locationKind")}
@@ -661,7 +668,8 @@ function EntryForm({
 
         <section className="jobs-panel" aria-labelledby="entry-what">
           <h2 id="entry-what" className="jobs-panel__title">
-            {t("jobs.entry.what")}
+            <Step n={whatStep} />
+            <span>{t("jobs.entry.what")}</span>
           </h2>
           <Field
             label={t("jobs.entry.needs")}
@@ -837,5 +845,14 @@ function TripWarning({
         </div>
       }
     />
+  );
+}
+
+/** The step number in front of a panel title. Decoration only: the title stays the heading's name. */
+function Step({ n }: { n: number }) {
+  return (
+    <span className="jobs-step" aria-hidden="true">
+      {n}
+    </span>
   );
 }

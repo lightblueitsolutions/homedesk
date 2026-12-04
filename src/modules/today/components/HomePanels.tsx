@@ -159,32 +159,35 @@ function LeadsPanel({
         {leads.length === 0 ? (
           <p className="today-home__empty">{t("today.home.leadsNone")}</p>
         ) : (
-          <ol className="jobs-pending__list today-home__lead-list">
-            {leads.map((l, i) => (
-              <PendingLeadCard
-                key={l.job.id}
-                job={l.job}
-                rank={i + 1}
-                workspaceName={l.workspace_name}
-                timeZone={board.time_zone}
-                countryCode={panels.countryCode}
-                canConfirm={lead.canConfirm}
-                canCancel={lead.canCancel}
-                categories={lead.categories}
-                onConfirm={() => {
-                  void actions
-                    .confirm(l.job.id)
-                    .then((r) =>
-                      r.ok
-                        ? onChanged(t("jobs.home.confirmed", { number: l.job.job_number }))
-                        : onChanged(null, r.errors),
-                    );
-                }}
-                onChanged={(message) => onChanged(message)}
-                actions={actions}
-              />
-            ))}
-          </ol>
+          // The board's own lead chips (DL-2120), styled as on the workspace home.
+          <div className="jobs-home">
+            <ol className="jobs-pending__list today-home__lead-list">
+              {leads.map((l, i) => (
+                <PendingLeadCard
+                  key={l.job.id}
+                  job={l.job}
+                  rank={i + 1}
+                  workspaceName={l.workspace_name}
+                  timeZone={board.time_zone}
+                  countryCode={panels.countryCode}
+                  canConfirm={lead.canConfirm}
+                  canCancel={lead.canCancel}
+                  categories={lead.categories}
+                  onConfirm={() => {
+                    void actions
+                      .confirm(l.job.id)
+                      .then((r) =>
+                        r.ok
+                          ? onChanged(t("jobs.home.confirmed", { number: l.job.job_number }))
+                          : onChanged(null, r.errors),
+                      );
+                  }}
+                  onChanged={(message) => onChanged(message)}
+                  actions={actions}
+                />
+              ))}
+            </ol>
+          </div>
         )}
       </div>
     </section>

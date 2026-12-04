@@ -1214,20 +1214,6 @@
   min-width: 0;
 }
 
-/* Between the two-column layout's start and a wide screen, the lead panel is narrow: the lead's
-   buttons go on their own row under it so the name and number keep their room (review S3). */
-@media (min-width: 1181px) and (max-width: 1500px) {
-  .today-home__leads .jobs-lead {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .today-home__leads .jobs-lead__side {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-  }
-}
 @media (max-width: 1180px) {
   .today-home__grid--main {
     grid-template-columns: minmax(0, 1fr);
