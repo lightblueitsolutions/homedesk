@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
+import { Segmented } from "@/modules/customers/components/Segmented";
 import {
   boardView,
   groupBoard,
@@ -49,6 +50,8 @@ export interface WorkspaceHomeActions extends PendingLeadActions {
 }
 
 const POLL_MS = 15_000;
+
+type BoardFilter = "all" | "delayed" | "mine";
 
 /**
  * The workspace home (Ibrahim's requirements 2 to 5): pending leads first and largest, oldest on
@@ -148,6 +151,45 @@ export function WorkspaceHome({
     await refresh();
   };
 
+  // Pending leads as a slim strip between the board's filters and its columns, like the approved
+  // prototype (DL-2120): still above every stage, oldest first, each with its big live timer.
+  const pendingStrip =
+    workspace.isPendingLeadsOn || pending.length ? (
+      <section className="jobs-pending" aria-labelledby="jobs-pending-title">
+        <h2 id="jobs-pending-title" className="jobs-pending__title">
+          <span className="look-dot" aria-hidden="true" />
+          <span>{t("jobs.home.pendingTitle")}</span>
+          <span className="jobs-pending__count">{pending.length}</span>
+        </h2>
+        {pending.length === 0 ? (
+          <p className="jobs-muted">{t("jobs.home.pendingEmpty")}</p>
+        ) : (
+          <ol className="jobs-pending__list">
+            {pending.map((j, i) => (
+              <PendingLeadCard
+                key={j.id}
+                job={j}
+                rank={i + 1}
+                workspaceName={workspace.name}
+                timeZone={timeZone}
+                countryCode={countryCode}
+                canConfirm={canConfirm}
+                canCancel={canCancel}
+                categories={categories}
+                onConfirm={() => void confirm(j)}
+                onChanged={(message) => {
+                  setErrors([]);
+                  setNotice(message);
+                  void refresh();
+                }}
+                actions={actions}
+              />
+            ))}
+          </ol>
+        )}
+      </section>
+    ) : null;
+
   return (
     <ServerClock serverTime={board.server_time}>
       <div className="app-stack jobs-home">
@@ -227,45 +269,11 @@ export function WorkspaceHome({
           </div>
         ) : null}
 
-        {workspace.isPendingLeadsOn || pending.length ? (
-          <section className="jobs-pending" aria-labelledby="jobs-pending-title">
-            <h2 id="jobs-pending-title" className="jobs-pending__title">
-              <Icon name="alert" size={20} />
-              <span>{t("jobs.home.pendingTitle")}</span>
-              <span className="jobs-pending__count">{pending.length}</span>
-            </h2>
-            {pending.length === 0 ? (
-              <p className="jobs-muted">{t("jobs.home.pendingEmpty")}</p>
-            ) : (
-              <ol className="jobs-pending__list">
-                {pending.map((j, i) => (
-                  <PendingLeadCard
-                    key={j.id}
-                    job={j}
-                    rank={i + 1}
-                    timeZone={timeZone}
-                    countryCode={countryCode}
-                    canConfirm={canConfirm}
-                    canCancel={canCancel}
-                    categories={categories}
-                    onConfirm={() => void confirm(j)}
-                    onChanged={(message) => {
-                      setErrors([]);
-                      setNotice(message);
-                      void refresh();
-                    }}
-                    actions={actions}
-                  />
-                ))}
-              </ol>
-            )}
-          </section>
-        ) : null}
-
         <BoardArea
           board={board}
           workspaceId={workspaceId}
           canSwitchDelivered={canSwitchDelivered}
+          pendingStrip={pendingStrip}
           onSwitchDelivered={async (on) => {
             if (!actions.setDeliveredColumn) return;
             setErrors([]);
@@ -293,7 +301,22 @@ export function WorkspaceHome({
   );
 }
 
+/** Two letters for the staff circle on a card: first letters of the first two words. */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join("");
+}
+
+/**
+ * One order on the board at the prototype's density (DL-2122): number and red flags on a small top
+ * line, the customer's name, what is needed, both live timers as two tiles, and a footer with who
+ * it is assigned to and its other tags.
+ */
 function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean }) {
+  const hasFooter = !!job.assigned_name || job.cancel_requested || job.is_deferred || !!job.trip_id;
   return (
     <li
       className="jobs-card"
@@ -304,47 +327,56 @@ function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean })
         <Link href={`/jobs/${job.id}`} className="jobs-number">
           {job.job_number}
         </Link>
-        <span className="jobs-card__name">
-          {job.is_number_pending ? t("jobs.card.numberPending") : (job.customer_name ?? "")}
-        </span>
+        {delayed || job.is_urgent ? (
+          <span className="jobs-card__flags">
+            {delayed ? (
+              <Badge tone="danger" glyph={<Icon name="clock" size={12} />}>
+                {t("jobs.card.delayed")}
+              </Badge>
+            ) : null}
+            {job.is_urgent ? (
+              <Badge tone="danger" glyph={<Icon name="bolt" size={12} />}>
+                {t("jobs.card.urgent")}
+              </Badge>
+            ) : null}
+          </span>
+        ) : null}
       </div>
+      <p className="jobs-card__name">
+        {job.is_number_pending ? t("jobs.card.numberPending") : (job.customer_name ?? "")}
+      </p>
       <p className="jobs-card__needs">{job.needs_text}</p>
       <div className="jobs-card__timers">
         <LiveTimer since={job.entered_at} label={t("jobs.card.sinceEntry")} />
         <LiveTimer since={job.stage_changed_at} label={t("jobs.card.inStage")} />
       </div>
-      <div className="jobs-card__tags">
-        {delayed ? (
-          <Badge tone="danger" glyph={<Icon name="clock" size={12} />}>
-            {t("jobs.card.delayed")}
-          </Badge>
-        ) : null}
-        {job.is_urgent ? (
-          <Badge tone="danger" glyph={<Icon name="bolt" size={12} />}>
-            {t("jobs.card.urgent")}
-          </Badge>
-        ) : null}
-        {job.assigned_name ? (
-          <Badge tone="neutral" dot={false}>
-            {job.assigned_name}
-          </Badge>
-        ) : null}
-        {job.cancel_requested ? (
-          <Badge tone="danger" glyph={<Icon name="x" size={12} />}>
-            {t("jobs.card.cancelRequested")}
-          </Badge>
-        ) : null}
-        {job.is_deferred ? (
-          <Badge tone="warn" glyph={<Icon name="clock" size={12} />}>
-            {t("jobs.card.deferred", { date: job.call_back_on ?? "" })}
-          </Badge>
-        ) : null}
-        {job.trip_id ? (
-          <Badge tone="info" glyph={<Icon name="truck" size={12} />}>
-            {t("jobs.card.trip")}
-          </Badge>
-        ) : null}
-      </div>
+      {hasFooter ? (
+        <div className="jobs-card__tags">
+          {job.assigned_name ? (
+            <span className="jobs-card__staff">
+              <span className="jobs-card__avatar" aria-hidden="true">
+                {initials(job.assigned_name)}
+              </span>
+              <span className="jobs-card__staff-name">{job.assigned_name}</span>
+            </span>
+          ) : null}
+          {job.cancel_requested ? (
+            <Badge tone="danger" glyph={<Icon name="x" size={12} />}>
+              {t("jobs.card.cancelRequested")}
+            </Badge>
+          ) : null}
+          {job.is_deferred ? (
+            <Badge tone="warn" glyph={<Icon name="clock" size={12} />}>
+              {t("jobs.card.deferred", { date: job.call_back_on ?? "" })}
+            </Badge>
+          ) : null}
+          {job.trip_id ? (
+            <Badge tone="info" glyph={<Icon name="truck" size={12} />}>
+              {t("jobs.card.trip")}
+            </Badge>
+          ) : null}
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -352,43 +384,46 @@ function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean })
 /**
  * The workspace board (Ibrahim, 1 Dec 2026): one column per stage in the workspace's own order, the
  * first stage larger because it holds the first entries, and a Delivered column at the end that the
- * Owner can switch off. Two filters above it; every card shows both live timers.
+ * Owner can switch off. One single-choice filter row above it, then the pending-lead strip; every
+ * card shows both live timers.
  */
 function BoardArea({
   board,
   workspaceId,
   canSwitchDelivered,
+  pendingStrip,
   onSwitchDelivered,
 }: {
   board: Board;
   workspaceId: string;
   canSwitchDelivered: boolean;
+  pendingStrip: ReactNode;
   onSwitchDelivered: (on: boolean) => Promise<void>;
 }) {
   const now = useServerNow();
-  const [delayedOnly, setDelayedOnly] = useState(false);
-  const [myOnly, setMyOnly] = useState(false);
+  // One single-choice row instead of two switches (DL-2121): All, Delayed only or Mine.
+  const [filter, setFilter] = useState<BoardFilter>("all");
   const [switching, setSwitching] = useState(false);
   const view = useMemo(
-    () => boardView(board, { delayedOnly, myOnly }, now),
-    [board, delayedOnly, myOnly, now],
+    () => boardView(board, { delayedOnly: filter === "delayed", myOnly: filter === "mine" }, now),
+    [board, filter, now],
   );
   const deliveredOn = board.is_delivered_column_on !== false;
   return (
     <section className="jobs-board" aria-label={t("jobs.board.title")}>
       <div className="jobs-board__bar">
-        <Toggle
-          id={`delayed-${workspaceId}`}
-          checked={delayedOnly}
-          onChange={setDelayedOnly}
-          label={t("jobs.board.delayedOnly")}
-          hint={t("jobs.board.delayedCount", { count: view.delayedCount })}
-        />
-        <Toggle
-          id={`mine-${workspaceId}`}
-          checked={myOnly}
-          onChange={setMyOnly}
-          label={t("jobs.board.myOnly")}
+        <Segmented<BoardFilter>
+          label={t("jobs.board.filter")}
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: t("jobs.board.all") },
+            {
+              value: "delayed",
+              label: t("jobs.board.delayedOnlyCount", { count: view.delayedCount }),
+            },
+            { value: "mine", label: t("jobs.board.mine") },
+          ]}
         />
         {canSwitchDelivered ? (
           <Toggle
@@ -404,6 +439,7 @@ function BoardArea({
           />
         ) : null}
       </div>
+      {pendingStrip}
       <div className="jobs-stages">
         {view.columns.map((c) => (
           <section
