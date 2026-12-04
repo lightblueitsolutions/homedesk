@@ -796,10 +796,11 @@ a.money-submit {
 .money-charts {
   --money-cash: #0d7351;
   --money-other: #9ee870;
-  --money-s1: #0d7351;
-  --money-s2: #9ee870;
-  --money-s3: #0c1512;
-  --money-s4: #788883;
+  /* The ring has its own colours, so a mode is never drawn in a bar colour (re-review S1b). */
+  --money-s1: #0c1512;
+  --money-s2: #34c896;
+  --money-s3: #788883;
+  --money-s4: #cfe0d8;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
@@ -808,10 +809,10 @@ a.money-submit {
 [data-theme="dark"] .money-charts {
   --money-cash: #34c896;
   --money-other: #e9f1ed;
-  --money-s1: #34c896;
-  --money-s2: #e9f1ed;
-  --money-s3: #9ee870;
-  --money-s4: #6b7d76;
+  --money-s1: #e9f1ed;
+  --money-s2: #34c896;
+  --money-s3: #6b7d76;
+  --money-s4: #2a3833;
 }
 @media (min-width: 1180px) {
   .money-charts {
@@ -864,7 +865,6 @@ a.money-submit {
   height: 10px;
   border-radius: 3px;
 }
-.money-chart__sw--cash,
 .money-chart__bg--1 {
   background: var(--money-s1);
 }
@@ -877,13 +877,13 @@ a.money-submit {
 }
 .money-chart__bg--2 {
   background: var(--money-s2);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
 }
 .money-chart__bg--3 {
   background: var(--money-s3);
 }
 .money-chart__bg--4 {
   background: var(--money-s4);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
 /* Each day: stacked columns, cash at the base. */

@@ -82,6 +82,31 @@ describe("money overview pictures", () => {
     expect((tip as HTMLElement).style.transform).toMatch(/^translateX\(-96\.4/);
   });
 
+  it("draws no ring when refunds outweigh takings in the window", () => {
+    const net = buildMoneyCharts(
+      [
+        {
+          business_date: "2026-12-04",
+          payment_mode_id: "upi",
+          is_cash_like: false,
+          signed_amount: 100,
+        },
+        {
+          business_date: "2026-12-04",
+          payment_mode_id: "cash",
+          is_cash_like: true,
+          signed_amount: -300,
+        },
+      ],
+      modes,
+      "2026-12-04",
+    );
+    const { container } = render(
+      <MoneyChartsPanel charts={net} currency="INR" customerPlural="Customers" />,
+    );
+    expect(container.querySelector(".money-ring")).toBeNull();
+  });
+
   it("says so plainly when there is nothing to draw, or the read failed", () => {
     const empty = buildMoneyCharts([], modes, "2026-12-04");
     const { rerender } = render(

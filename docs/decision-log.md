@@ -4706,7 +4706,7 @@ Tier: B · Affects: Speed · Supersedes: none
 ## DL-2165 · 4 Dec 2026
 
 Question: Which colours do the pictures use, and is anything told by colour alone?
-Decision: The approved prototype's own: logo green (darker step #0d7351 for contrast), lime, ink and quiet grey; on the dark menu theme the lighter steps. Checked with the colour-blind separation checker: every pair of neighbouring colours passes. The lime is pale on white (below 3:1), so each picture has a written form: the ring's legend lists every slice with its amount and share, and "Figures by day" lists each day's cash, other ways and total. The plot itself is hidden from screen readers; the written forms carry it. Movement is a short grow on arrival; reduced motion shows the pictures still.
+Decision: The approved prototype's own, from the logo and ink only. The bars use the darker logo green (#0d7351) for cash and lime for non-cash. The ring has its own four, never a bar colour, so no mode looks like "cash" or "non-cash" by colour (re-review S1b): ink, logo green, quiet grey and pale green-grey (lighter steps on the dark theme). Checked with the colour-blind separation checker: every pair passes. When refunds outweigh takings in the window, the ring shows the empty line instead of a picture. The lime is pale on white (below 3:1), so each picture has a written form: the ring's legend lists every slice with its amount and share, and "Figures by day" lists each day's cash, other ways and total. The plot itself is hidden from screen readers; the written forms carry it. Movement is a short grow on arrival; reduced motion shows the pictures still.
 Decided by: Builder
 Tier: B · Affects: UX, Accessibility · Supersedes: none
 

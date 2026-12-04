@@ -279,7 +279,7 @@ function PaidDonut({
           {t("money.charts.daysSub", { days: charts.days.length })}
         </span>
       </div>
-      {ringTotal > 0 ? (
+      {ringTotal > 0 && charts.total > 0 ? (
         <div className="money-ring">
           <div className="money-ring__figure" aria-hidden="true">
             <svg className="money-ring__svg" width="140" height="140" viewBox="0 0 120 120">
