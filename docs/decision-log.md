@@ -4784,3 +4784,10 @@ Question: The prototype's home has no stage counts, map, sales, ratings or verif
 Decision: No. Nothing is removed: every Today board tile stays, below the new panels, with the permissions it had. The page title row is untouched (the shell's own work hides it on desktop).
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
+
+## DL-2220 · 4 Dec 2026
+
+Question: Why were the filter buttons on the Leads list unstyled, and how is it fixed?
+Decision: The Leads screens use the Segmented and Field parts from the customers module, whose rules live in customers.css, but only leads.css was loaded on those routes. The buttons looked right only when the page was reached after a page that had already loaded customers.css. Leads and Follow-ups now have a layout that loads customers.css, the same way Jobs and Customers do. No rule was copied, no behaviour, permission or database change.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
