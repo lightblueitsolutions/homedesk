@@ -7,6 +7,8 @@ import "./globals.css";
 import "@/core/ui/brand.css";
 // Group 4 screens (reports, settings, admin, sign-in, console, customer pages), same look.
 import "@/core/ui/look-reports-admin.css";
+// Dialogs opened from a top bar cover the whole screen (DL-2010).
+import "@/core/ui/dialog-layer.css";
 // The approved look (3 Dec 2026): loaded last so it only restyles.
 import "@/core/ui/look.css";
 import "@/core/ui/look-density.css";

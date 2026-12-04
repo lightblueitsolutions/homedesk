@@ -1,5 +1,9 @@
 # Change log
 
+## "Still there?" sign-out warning covers the whole screen (4 Dec 2026)
+
+- The warning before an idle sign-out now dims and covers the whole screen, above the left menu, on office, field and console screens, with Stay signed in in reach. It used to be squeezed into the top bar (DL-2010).
+
 ## The approved look, the prototype's measurements (4 Dec 2026)
 
 - Every office screen now uses the prototype's sizes: a one-line page title with the section name beside it, slimmer 34px buttons, tighter spacing between panels, quieter panel titles and a top bar in the page colour (DL-2008).

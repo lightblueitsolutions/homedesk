@@ -1,0 +1,26 @@
+/*
+ * Dialogs opened from inside a top bar cover the whole screen (DL-2010, 4 Dec 2026).
+ *
+ * The idle sign-out dialog ("Still there?") and any other dialog rendered in the account area
+ * live inside the sticky top bar. The design-system scrim is position: absolute, so it filled
+ * only the 52px bar: the title sat above the screen and the page underneath was not dimmed or
+ * blocked (PR 108 review, N1). While a dialog is open in a bar:
+ *   - its scrim is fixed to the whole screen;
+ *   - the bar drops its frosted backdrop-filter, which would otherwise trap fixed children;
+ *   - the bar rises above the left menu and every page layer, so nothing covers the dialog.
+ * Office, field and platform bars alike. Nothing changes while no dialog is open.
+ */
+html body .app-topbar:has(.hd-dialog-scrim),
+html body .field-top:has(.hd-dialog-scrim),
+html body .platform-top:has(.hd-dialog-scrim) {
+  z-index: 1000;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html body .app-topbar .hd-dialog-scrim,
+html body .field-top .hd-dialog-scrim,
+html body .platform-top .hd-dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
