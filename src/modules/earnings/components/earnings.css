@@ -372,3 +372,176 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* ---------- The approved look (DL-2060, TC-P3M60-01) ----------
+   Visual only: the prototype's panels, number tiles, rows and sliding-colour choices on the earnings
+   and driver pay screens. No button, field, word or order changes. Animations stop when the device
+   asks for reduced motion (the rule at the end of src/core/ui/look.css). */
+.earn-panel {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-color: var(--line);
+  border-radius: var(--radius-panel, 14px);
+  box-shadow: var(--shadow-raise);
+  transition:
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+  animation: look-fade 0.35s var(--ease-out);
+}
+.earn-panel:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.earn-section__title {
+  font-size: 0.9375rem;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+}
+.earn-errors {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  border-radius: 10px;
+  background: var(--danger-soft);
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
+/* Totals by status: number tiles with the logo line on top. */
+.earn-total {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel, 14px);
+  background: var(--surface);
+  box-shadow: var(--shadow-raise);
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+}
+.earn-total::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--grad-logo);
+  background-size: 280% 100%;
+  animation: look-drift 7s ease-in-out infinite;
+}
+.earn-total:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-pop);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+}
+.earn-total dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.earn-total dd {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  animation: look-pop 0.5s var(--ease-out) both;
+}
+.earn-unpaid {
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line));
+  border-radius: 12px;
+  background: var(--brand-tint);
+  font-weight: 700;
+}
+.earn-unpaid span:last-child {
+  font-weight: 800;
+}
+
+/* Rows. */
+.earn-item,
+.earn-rule,
+.earn-tier {
+  border-color: var(--line);
+  border-radius: 12px;
+  transition:
+    background-color 0.15s,
+    border-color 0.2s,
+    box-shadow 0.22s var(--ease-out);
+}
+.earn-item:hover,
+.earn-rule:hover {
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+}
+.earn-amount {
+  font-weight: 750;
+}
+.earn-bulk {
+  border-color: var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-pop);
+  animation: look-enter 0.3s var(--ease-out);
+}
+.earn-month__label {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.earn-rule__open {
+  text-underline-offset: 3px;
+}
+.earn-preview {
+  border-radius: var(--radius-panel, 14px);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line-strong));
+  background: var(--brand-tint);
+}
+
+/* Segmented buttons: a rounded track, the chosen one in the logo blend. */
+.earn-seg {
+  gap: 3px;
+  padding: 3px;
+  border-color: var(--line-strong);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.earn-seg__btn {
+  min-height: 36px;
+  border-right: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-weight: 600;
+  transition:
+    background-color 0.15s,
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.earn-seg__btn:not(:disabled):hover {
+  background: var(--surface-hover);
+}
+.earn-seg__btn[aria-pressed="true"],
+.earn-seg__btn[aria-pressed="true"]:hover {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift, 14s) ease-in-out infinite;
+  color: var(--on-brand);
+  font-weight: 700;
+  box-shadow: 0 4px 10px -4px rgba(12, 21, 18, 0.3);
+}
+
+/* Link to the incentive calculator: the logo blend, like the main buttons. */
+.earn-calc-link {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift, 14s) ease-in-out infinite;
+  color: var(--on-brand);
+  transition:
+    transform 0.12s,
+    filter 0.15s,
+    box-shadow 0.2s;
+}
+.earn-calc-link:hover {
+  filter: brightness(1.04);
+  box-shadow: 0 8px 18px -8px rgba(52, 200, 150, 0.6);
+}
+.earn-calc-link:active {
+  transform: scale(0.97);
+}

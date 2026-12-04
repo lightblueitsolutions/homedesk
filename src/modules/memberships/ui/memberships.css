@@ -125,3 +125,53 @@
   color: var(--text-muted, inherit);
   margin: 0;
 }
+
+/* ---------- The approved look (DL-2060) ----------
+   Visual only: the prototype's panels, rows and choices. No button, field, word or order
+   changes. Animations stop when the device asks for reduced motion (src/core/ui/look.css). */
+.mbr-panel {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-color: var(--line);
+  border-radius: var(--radius-panel, 14px);
+  background: var(--surface);
+  box-shadow: var(--shadow-raise);
+  transition:
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+  animation: look-fade 0.35s var(--ease-out);
+}
+.mbr-panel:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.mbr-title {
+  font-size: 0.9375rem;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+}
+.mbr-muted,
+.mbr-facts dt,
+.mbr-wallet__foot {
+  color: var(--ink-muted);
+}
+.mbr-item {
+  border-color: var(--line);
+  border-radius: 12px;
+  transition:
+    background-color 0.15s,
+    border-color 0.2s;
+}
+.mbr-item:hover {
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+}
+.mbr-facts dt {
+  font-weight: 600;
+}
+.mbr-facts dd {
+  font-weight: 750;
+}
+.mbr-wallet__brand {
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}

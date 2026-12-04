@@ -32,3 +32,27 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   min-width: 0;
 }
+
+/* ---------- The approved look (DL-2060) ----------
+   Visual only: the amount owed is the big number, framed like the prototype's tiles. */
+.dp-owed {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line));
+  border-radius: 18px;
+  background: var(--brand-tint);
+}
+.dp-owed::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--grad-logo);
+  background-size: 280% 100%;
+  animation: look-drift 7s ease-in-out infinite;
+}
+.dp-owed__amount {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  animation: look-pop 0.5s var(--ease-out) both;
+}

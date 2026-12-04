@@ -499,3 +499,190 @@
     justify-self: end;
   }
 }
+
+/* ---------- The approved look (DL-2060) ----------
+   Visual only: the prototype's calculator. The big number sits on the drifting logo blend with dark
+   text (like every primary button); panels, chips and fields match the rest of the product. No
+   button, field, word or order changes. Animations stop when the device asks for reduced motion
+   (src/core/ui/look.css). */
+.ic-hero {
+  --ic-ink: var(--on-brand);
+  --ic-ink-soft: color-mix(in srgb, var(--on-brand) 88%, transparent);
+  --ic-ink-faint: color-mix(in srgb, var(--on-brand) 18%, transparent);
+  border-radius: 18px;
+  color: var(--ic-ink);
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift, 14s) ease-in-out infinite;
+  box-shadow: 0 14px 34px -14px rgba(17, 128, 92, 0.55);
+}
+.ic-hero__label,
+.ic-hero__sofar,
+.ic-tick {
+  color: var(--ic-ink-soft);
+}
+.ic-hero__label {
+  font-weight: 600;
+}
+.ic-hero__amount {
+  color: var(--ic-ink);
+  text-shadow: none;
+  letter-spacing: -0.03em;
+  animation: look-pop 0.5s var(--ease-out) both;
+}
+.ic-hero__sub,
+.ic-slider__label {
+  color: color-mix(in srgb, var(--on-brand) 85%, transparent);
+}
+.ic-slider__value {
+  color: var(--ic-ink);
+  font-weight: 800;
+}
+.ic-level {
+  background: var(--on-brand);
+  color: var(--accent);
+}
+.ic-step {
+  border-color: color-mix(in srgb, var(--on-brand) 28%, transparent);
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--ic-ink);
+  transition:
+    background-color 0.15s,
+    transform 0.12s;
+}
+.ic-step:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.55);
+}
+.ic-step:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.ic-step:focus-visible,
+.ic-track input[type="range"]:focus-visible {
+  outline-color: var(--on-brand);
+}
+.ic-track input[type="range"]::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--on-brand) 0%,
+    var(--on-brand) var(--ic-fill),
+    var(--ic-ink-faint) var(--ic-fill)
+  );
+}
+.ic-track input[type="range"]::-moz-range-track {
+  background: var(--ic-ink-faint);
+}
+.ic-track input[type="range"]::-moz-range-progress {
+  background: var(--on-brand);
+}
+.ic-track input[type="range"]::-webkit-slider-thumb {
+  border-color: var(--on-brand);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.4);
+  transition: transform 0.15s var(--ease-out);
+}
+.ic-track input[type="range"]::-moz-range-thumb {
+  border-color: var(--on-brand);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.4);
+}
+.ic-track input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.ic-tick[data-reached="true"] {
+  color: var(--ic-ink);
+}
+
+/* Choices: pills that light up when chosen. */
+.ic-chip {
+  border-width: 1.5px;
+  transition:
+    background-color 0.15s,
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.12s;
+}
+.ic-chip:hover {
+  border-color: var(--brand);
+}
+.ic-chip:active {
+  transform: scale(0.97);
+}
+.ic-chip[aria-pressed="true"] {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+
+/* Panels. */
+.ic-inputs,
+.ic-chart {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--line);
+  border-radius: var(--radius-panel, 14px);
+  box-shadow: var(--shadow-raise);
+  transition:
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s;
+  animation: look-fade 0.35s var(--ease-out);
+}
+.ic-inputs {
+  border-top: 1px solid var(--line);
+}
+.ic-inputs::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--grad-logo);
+  background-size: 280% 100%;
+  animation: look-drift 7s ease-in-out infinite;
+}
+.ic-inputs:hover,
+.ic-chart:hover {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.ic-chart__title {
+  font-size: 0.9375rem;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+}
+.ic-next {
+  border-radius: var(--radius-panel, 14px);
+  animation: look-enter 0.35s var(--ease-out);
+}
+.ic-field input {
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.2s;
+}
+.ic-field input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px var(--glow);
+}
+.ic-total {
+  border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line));
+  border-radius: 12px;
+  background: var(--brand-tint);
+}
+.ic-total__amount {
+  letter-spacing: -0.03em;
+}
+.ic-bar {
+  transition: fill 0.2s;
+}
+.ic-bar--done {
+  fill: color-mix(in srgb, var(--brand) 80%, var(--accent));
+}
+.ic-banner,
+.ic-errors,
+.ic-note {
+  border-radius: 10px;
+}
+.ic-banner {
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+.ic-errors {
+  box-shadow: inset 3px 0 0 var(--danger);
+}

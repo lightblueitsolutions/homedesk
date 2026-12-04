@@ -75,3 +75,36 @@
   display: grid;
   gap: var(--space-4);
 }
+
+/* ---------- The approved look (DL-2060) ----------
+   Visual only: denser rows with a soft hover, rounded notices. No button, field or word changes. */
+.pm-intro {
+  font-size: 0.875rem;
+}
+.pm-notice {
+  border-radius: 10px;
+  box-shadow: inset 3px 0 0 var(--brand);
+  animation: look-drop 0.35s var(--ease-out);
+}
+.pm-notice[data-tone="error"] {
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.pm-list {
+  display: grid;
+  gap: 2px;
+}
+.pm-row {
+  padding: var(--space-3) var(--space-4);
+  border-top-color: var(--line);
+  transition: background-color 0.15s;
+}
+.pm-row:hover {
+  background: var(--surface-hover);
+}
+.pm-row__name {
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+.pm-control__note {
+  color: var(--ink-muted);
+}
