@@ -1,5 +1,11 @@
 # Change log
 
+## The approved look, the prototype's measurements (4 Dec 2026)
+
+- Every office screen now uses the prototype's sizes: a one-line page title with the section name beside it, slimmer 34px buttons, tighter spacing between panels, quieter panel titles and a top bar in the page colour (DL-2008).
+- The workspace board shows its stages as equal columns, so a whole pipeline fits across a laptop screen. Columns still wrap instead of scrolling sideways.
+- Field phone screens keep their large buttons. No button, word or rule changed.
+
 ## Location link browser test stays correct after 3 AM India time (3 Dec 2026)
 
 Fixed

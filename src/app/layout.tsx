@@ -9,6 +9,7 @@ import "@/core/ui/brand.css";
 import "@/core/ui/look-reports-admin.css";
 // The approved look (3 Dec 2026): loaded last so it only restyles.
 import "@/core/ui/look.css";
+import "@/core/ui/look-density.css";
 
 export const metadata: Metadata = {
   title: t("shell.product.name"),
