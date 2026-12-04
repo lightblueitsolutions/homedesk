@@ -3,17 +3,29 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Button, Card, DataTable, Icon, Input, PageHeader, Select, type Column } from "@/core/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  DataTable,
+  Icon,
+  Input,
+  PageHeader,
+  Select,
+  Toggle,
+  type Column,
+} from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { FlagChips } from "./FlagChips";
 import { QuickCreate } from "./QuickCreate";
-import { errorText, formatDate } from "./format";
+import { errorText, formatLastOrder, initials } from "./format";
 import { formatPhone } from "../lib/phone";
 import {
   LAST_JOB_FILTERS,
   SORTS,
   type BranchOption,
+  type CustomerListExtras,
   type CustomerListRow,
   type FlagType,
   type LastJobFilter,
@@ -21,8 +33,14 @@ import {
 } from "../types";
 
 const PAGE = 50;
+const NO_EXTRAS: CustomerListExtras = { points_on: false, members_on: false, rows: [] };
+const figures = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
-/** Customer directory (Phase 1 section 6.1): search by mobile, name or pin code; filters; sort. */
+/**
+ * Customer directory (Phase 1 section 6.1), laid out as the approved prototype (DL-2200): one
+ * search box up front, the other filters behind one "More filters" switch, and the prototype's
+ * columns (name with initials and chips, mobile, area, orders, points, last order).
+ */
 export function CustomerDirectory() {
   const { repo, viewer } = useCustomers();
   const t = useLabelled();
@@ -38,6 +56,11 @@ export function CustomerDirectory() {
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [flagTypes, setFlagTypes] = useState<FlagType[]>([]);
   const [creating, setCreating] = useState(false);
+  const [moreFilters, setMoreFilters] = useState(false);
+  const [loaded, setLoaded] = useState<{ for: CustomerListRow[]; extras: CustomerListExtras }>({
+    for: [],
+    extras: NO_EXTRAS,
+  });
 
   useEffect(() => {
     repo
@@ -72,19 +95,64 @@ export function CustomerDirectory() {
     };
   }, [repo, query, branchId, flagTypeId, lastJob, sort, page]);
 
+  // Orders, points and the Member chip for the rows on screen (one small read per page, DL-2201).
+  // A failure leaves the columns empty; the list itself still works.
+  useEffect(() => {
+    if (!rows || rows.length === 0) return;
+    let live = true;
+    repo
+      .listExtras(rows.map((r) => r.id))
+      .then((e) => live && setLoaded({ for: rows, extras: e ?? NO_EXTRAS }))
+      .catch(() => live && setLoaded({ for: rows, extras: NO_EXTRAS }));
+    return () => {
+      live = false;
+    };
+  }, [repo, rows]);
+
   const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
   const total = rows?.[0]?.total_count ?? 0;
+
+  // Extras belong to the rows they were read for; until the new ones arrive, the old ones stay
+  // (same people, same columns), so the table does not flicker while typing.
+  const extras = rows && rows.length > 0 ? loaded.extras : NO_EXTRAS;
+  const extra = useMemo(() => new Map(extras.rows.map((e) => [e.id, e])), [extras]);
+  const inUse = [branchId !== "", flagTypeId !== "", lastJob !== "any", sort !== "recent"].filter(
+    Boolean,
+  ).length;
+  const area = (r: CustomerListRow) =>
+    r.default_address ? [r.default_address, r.default_pin_code].filter(Boolean).join(" · ") : "";
+  const orders = (r: CustomerListRow) => extra.get(r.id)?.orders;
+  const points = (r: CustomerListRow) => {
+    const p = extra.get(r.id)?.points;
+    return p === null || p === undefined ? "" : figures.format(Number(p));
+  };
+  const memberChip = (r: CustomerListRow) =>
+    extras.members_on && extra.get(r.id)?.is_member ? (
+      <Badge tone="brand" dot={false}>
+        {t("customers.list.member")}
+      </Badge>
+    ) : null;
 
   const columns: Column<CustomerListRow>[] = [
     {
       key: "name",
       header: t("customers.list.colName"),
+      width: "30%",
       render: (r) => (
-        <span className="cust-cell-name">
-          <Link href={`/customers/${r.id}`}>{r.name}</Link>
-          {r.status === "merged" ? (
-            <span className="cust-muted">{t("customers.list.merged")}</span>
-          ) : null}
+        <span className="cust-dir__who">
+          <span className="cust-dir__avatar" aria-hidden="true">
+            {initials(r.name)}
+          </span>
+          <span className="cust-dir__who-text">
+            <Link href={`/customers/${r.id}`} className="cust-dir__name">
+              {r.name}
+            </Link>
+            {memberChip(r)}
+            <FlagChips flags={r.flags} />
+            {r.status === "merged" ? (
+              <span className="cust-muted">{t("customers.list.merged")}</span>
+            ) : null}
+          </span>
         </span>
       ),
     },
@@ -92,28 +160,55 @@ export function CustomerDirectory() {
       key: "mobile",
       header: t("customers.list.colMobile"),
       code: true,
+      width: "128px",
       render: (r) => formatPhone(r.mobile),
     },
     {
-      key: "address",
-      header: t("customers.list.colAddress"),
-      render: (r) =>
-        r.default_address ? `${r.default_address} · ${r.default_pin_code ?? ""}` : "",
+      key: "area",
+      header: t("customers.list.colArea"),
+      render: (r) => (
+        <span className="cust-dir__area" title={area(r) || undefined}>
+          {area(r)}
+        </span>
+      ),
     },
+    ...(branches.length > 1
+      ? [
+          {
+            key: "branch",
+            header: t("customers.list.colBranch"),
+            render: (r: CustomerListRow) => (
+              <span className="cust-dir__area">
+                {branchName.get(r.preferred_branch_id ?? "") ?? ""}
+              </span>
+            ),
+          } satisfies Column<CustomerListRow>,
+        ]
+      : []),
     {
-      key: "flags",
-      header: t("customers.list.colFlags"),
-      render: (r) => <FlagChips flags={r.flags} />,
+      key: "orders",
+      header: t("customers.list.colOrders"),
+      numeric: true,
+      width: "72px",
+      render: (r) => orders(r) ?? "",
     },
-    {
-      key: "branch",
-      header: t("customers.list.colBranch"),
-      render: (r) => branchName.get(r.preferred_branch_id ?? "") ?? "",
-    },
+    ...(extras.points_on
+      ? [
+          {
+            key: "points",
+            header: t("customers.list.colPoints"),
+            numeric: true,
+            width: "80px",
+            render: (r: CustomerListRow) => points(r),
+          } satisfies Column<CustomerListRow>,
+        ]
+      : []),
     {
       key: "lastJob",
-      header: t("customers.list.colLastJob"),
-      render: (r) => formatDate(r.last_job_at) || t("customers.list.never"),
+      header: t("customers.list.colLastOrder"),
+      align: "right",
+      width: "112px",
+      render: (r) => <span className="cust-dir__last">{formatLastOrder(r.last_job_at)}</span>,
     },
   ];
 
@@ -124,42 +219,59 @@ export function CustomerDirectory() {
 
   return (
     <div className="cust-page">
-      <PageHeader
-        title={t("customers.list.title")}
-        breadcrumbs={[t("customers.nav.group")]}
-        actions={
-          <div className="cust-actions">
-            {viewer.permissions.import ? (
-              <Button variant="secondary" onClick={() => router.push("/customers/import")}>
-                {t("customers.list.import")}
-              </Button>
-            ) : null}
-            {viewer.permissions.edit ? (
-              <Button
-                variant="primary"
-                icon={<Icon name="plus" size={16} />}
-                onClick={() => setCreating(true)}
-              >
-                {t("customers.list.add")}
-              </Button>
-            ) : null}
-          </div>
-        }
-      />
+      <PageHeader title={t("customers.list.title")} breadcrumbs={[t("customers.nav.group")]} />
 
-      <Card>
-        <div className="cust-filters">
-          <div className="cust-filters__search">
-            <Field label={t("customers.list.search")} hint={t("customers.list.searchHint")}>
-              <Input
-                type="search"
-                value={query}
-                autoComplete="off"
-                onChange={(e) => reset(() => setQuery(e.target.value))}
-                aria-label={t("customers.list.search")}
-              />
-            </Field>
-          </div>
+      <div className="cust-dir__bar">
+        <p className="cust-dir__count" aria-live="polite">
+          {rows === null
+            ? t("customers.list.loading")
+            : total === 1
+              ? t("customers.list.countOne")
+              : t("customers.list.count", { n: total })}
+        </p>
+        <div className="cust-dir__search">
+          <span className="cust-dir__search-icon" aria-hidden="true">
+            <Icon name="search" size={16} />
+          </span>
+          <Input
+            type="search"
+            value={query}
+            autoComplete="off"
+            placeholder={t("customers.list.searchPlaceholder")}
+            onChange={(e) => reset(() => setQuery(e.target.value))}
+            aria-label={t("customers.list.search")}
+          />
+        </div>
+        <div className="cust-dir__more">
+          <Toggle
+            checked={moreFilters}
+            onChange={setMoreFilters}
+            label={t("customers.list.moreFilters")}
+            hint={
+              !moreFilters && inUse > 0 ? t("customers.list.filtersInUse", { n: inUse }) : undefined
+            }
+          />
+        </div>
+        <div className="cust-actions">
+          {viewer.permissions.import ? (
+            <Button variant="secondary" onClick={() => router.push("/customers/import")}>
+              {t("customers.list.import")}
+            </Button>
+          ) : null}
+          {viewer.permissions.edit ? (
+            <Button
+              variant="primary"
+              icon={<Icon name="plus" size={16} />}
+              onClick={() => setCreating(true)}
+            >
+              {t("customers.list.add")}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {moreFilters ? (
+        <div className="cust-filters cust-dir__filters">
           <Field label={t("customers.list.branch")}>
             <Select
               value={branchId}
@@ -203,7 +315,7 @@ export function CustomerDirectory() {
             />
           </Field>
         </div>
-      </Card>
+      ) : null}
 
       {error ? (
         <p className="cust-error" role="alert">
@@ -212,8 +324,11 @@ export function CustomerDirectory() {
       ) : null}
 
       <Card flush>
-        <div className="cust-table-wide">
+        <div
+          className={`cust-table-wide cust-dir__table${branches.length > 1 ? " cust-dir__table--branch" : ""}`}
+        >
           <DataTable
+            dense
             columns={columns}
             rows={rows ?? []}
             empty={rows === null ? t("customers.list.loading") : t("customers.list.empty")}
@@ -224,13 +339,32 @@ export function CustomerDirectory() {
           {(rows ?? []).map((r) => (
             <li key={r.id} className="cust-card">
               <Link href={`/customers/${r.id}`} className="cust-card__link">
-                <span className="cust-card__name">{r.name}</span>
+                <span className="cust-dir__who">
+                  <span className="cust-dir__avatar" aria-hidden="true">
+                    {initials(r.name)}
+                  </span>
+                  <span className="cust-card__name">{r.name}</span>
+                </span>
                 <span className="cust-card__mobile">{formatPhone(r.mobile)}</span>
               </Link>
-              {r.default_address ? (
-                <span className="cust-muted">{`${r.default_address} · ${r.default_pin_code ?? ""}`}</span>
-              ) : null}
-              <FlagChips flags={r.flags} />
+              {area(r) ? <span className="cust-muted">{area(r)}</span> : null}
+              <span className="cust-dir__chips">
+                {memberChip(r)}
+                <FlagChips flags={r.flags} />
+              </span>
+              <span className="cust-dir__meta">
+                {[
+                  orders(r) !== undefined
+                    ? t("customers.list.ordersCount", { n: orders(r) ?? 0 })
+                    : null,
+                  extras.points_on && points(r)
+                    ? t("customers.list.pointsCount", { n: points(r) })
+                    : null,
+                  t("customers.list.lastOrderOn", { when: formatLastOrder(r.last_job_at) }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
             </li>
           ))}
           {rows !== null && rows.length === 0 ? (

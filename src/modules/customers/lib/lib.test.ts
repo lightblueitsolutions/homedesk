@@ -142,3 +142,16 @@ describe("CSV import", () => {
     expect(csv.split("\r\n")[1]).toBe("12,Bad mobile 0,,,invalidMobile");
   });
 });
+
+describe("directory last order words (DL-2204)", () => {
+  it("counts calendar days in the company's time zone", async () => {
+    const { formatLastOrder, initials } = await import("../components/format");
+    const now = new Date("2026-12-05T06:00:00+05:30");
+    expect(formatLastOrder("2026-12-05T00:10:00+05:30", now)).toBe("Today");
+    expect(formatLastOrder("2026-12-04T23:50:00+05:30", now)).toBe("Yesterday");
+    expect(formatLastOrder("2026-12-02T10:00:00+05:30", now)).toBe("3 days ago");
+    expect(formatLastOrder("2026-11-20T10:00:00+05:30", now)).toBe("20 Nov 2026");
+    expect(formatLastOrder(null, now)).toBe("Never");
+    expect(initials("  Meera   Krishnan Nair ")).toBe("MK");
+  });
+});
