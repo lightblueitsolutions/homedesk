@@ -786,3 +786,373 @@ a.money-submit {
 .money-linklike {
   text-underline-offset: 3px;
 }
+
+/* ---------- Money overview pictures (UI part C, DL-2160 to DL-2166) ----------
+ * Colours are the approved prototype's own (logo green, lime, ink, quiet grey), checked for
+ * colour-blind separation between neighbours (DL-2165). Every picture has a written form beside it
+ * (legend with amounts; "Figures by day"), so nothing is told by colour alone. No sideways
+ * scrolling at any width: every track is minmax(0, ...) and labels wrap or shrink.
+ */
+.money-charts {
+  --money-cash: #0d7351;
+  --money-other: #9ee870;
+  /* The ring has its own colours, so a mode is never drawn in a bar colour (re-review S1b). */
+  --money-s1: #0c1512;
+  --money-s2: #34c896;
+  --money-s3: #788883;
+  --money-s4: #cfe0d8;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+[data-theme="dark"] .money-charts {
+  --money-cash: #34c896;
+  --money-other: #e9f1ed;
+  --money-s1: #e9f1ed;
+  --money-s2: #34c896;
+  --money-s3: #6b7d76;
+  --money-s4: #2a3833;
+}
+@media (min-width: 1180px) {
+  .money-charts {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+}
+.money-charts__note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.money-chart {
+  align-content: start;
+}
+.money-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.money-panel__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+}
+.money-panel__sub {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+.money-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+.money-chart__legend--row {
+  margin-left: auto;
+}
+.money-chart__legend--row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.money-chart__sw {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.money-chart__bg--1 {
+  background: var(--money-s1);
+}
+.money-chart__sw--cash {
+  background: var(--money-cash);
+}
+.money-chart__sw--other {
+  background: var(--money-other);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.money-chart__bg--2 {
+  background: var(--money-s2);
+}
+.money-chart__bg--3 {
+  background: var(--money-s3);
+}
+.money-chart__bg--4 {
+  background: var(--money-s4);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+/* Each day: stacked columns, cash at the base. */
+.money-bars {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 180px auto;
+  column-gap: var(--space-2);
+  min-width: 0;
+}
+.money-bars__scale {
+  position: relative;
+  min-width: 2.6rem;
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.money-bars__scale span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+.money-bars__plot {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(2px, 1vw, 8px);
+  min-width: 0;
+  border-bottom: 1px solid var(--line-strong);
+}
+.money-bars__guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
+}
+.money-bars__col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 100%;
+  min-width: 0;
+  border-radius: 4px 4px 0 0;
+  cursor: default;
+}
+.money-bars__col.is-active {
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+}
+.money-bars__seg {
+  display: block;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  transform-origin: bottom;
+  animation: money-grow 0.6s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+.money-bars__seg.is-base:not(:first-child) {
+  border-radius: 0;
+}
+.money-bars__seg--cash {
+  background: var(--money-cash);
+}
+.money-bars__seg--other {
+  background: var(--money-other);
+}
+.money-bars__days {
+  grid-column: 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(2px, 1vw, 8px);
+  padding-top: 4px;
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 420px) {
+  /* Every other day number on a narrow phone, so the numbers never touch. */
+  .money-bars__days span:nth-child(even) {
+    visibility: hidden;
+  }
+}
+.money-bars__tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: min(220px, 100%);
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  font-size: 0.75rem;
+  color: var(--ink);
+  pointer-events: none;
+}
+.money-bars__tip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.money-bars__tip span b {
+  margin-left: auto;
+  padding-left: var(--space-2);
+}
+.money-num {
+  font-variant-numeric: tabular-nums;
+}
+@keyframes money-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* The written form of the daily picture. */
+.money-chart__figures summary {
+  cursor: pointer;
+  width: max-content;
+  max-width: 100%;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--brand-strong);
+  border-radius: 6px;
+}
+.money-chart__figures summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.money-chart__figure-list {
+  display: grid;
+  gap: 4px;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+}
+.money-chart__figure-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.money-chart__figure-list li > span:last-child {
+  overflow-wrap: anywhere;
+  color: var(--ink-secondary);
+}
+
+/* How customers paid: a ring with its legend. */
+.money-ring {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.money-ring__figure {
+  position: relative;
+  flex: none;
+  width: 140px;
+  height: 140px;
+}
+.money-ring__svg {
+  display: block;
+  animation: look-pop 0.5s var(--ease-out) backwards;
+}
+.money-ring__track,
+.money-ring__seg {
+  fill: none;
+  stroke-width: 14;
+}
+.money-ring__track {
+  stroke: var(--surface-sunken);
+}
+.money-ring__seg {
+  transition: stroke-width 0.2s var(--ease-out);
+}
+.money-ring__seg.is-active {
+  stroke-width: 18;
+}
+.money-chart__ink--1 {
+  stroke: var(--money-s1);
+}
+.money-chart__ink--2 {
+  stroke: var(--money-s2);
+}
+.money-chart__ink--3 {
+  stroke: var(--money-s3);
+}
+.money-chart__ink--4 {
+  stroke: var(--money-s4);
+}
+.money-ring__middle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.money-ring__middle b {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.money-ring__middle span {
+  font-size: 0.68rem;
+  color: var(--ink-muted);
+}
+.money-ring__legend {
+  flex: 1 1 180px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.money-ring__legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "sw name pct"
+    ". amount amount";
+  align-items: center;
+  column-gap: 8px;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+.money-ring__legend li.is-active {
+  background: var(--surface-hover);
+}
+.money-ring__legend .money-chart__sw {
+  grid-area: sw;
+}
+.money-ring__name {
+  grid-area: name;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.money-ring__amount {
+  grid-area: amount;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+.money-ring__pct {
+  grid-area: pct;
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .money-bars__seg,
+  .money-ring__svg {
+    animation: none;
+  }
+  .money-ring__seg {
+    transition: none;
+  }
+}
