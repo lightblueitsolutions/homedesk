@@ -4653,3 +4653,10 @@ Question: The two location tests share one order, and placing a pin ends that or
 Decision: Yes, when they run at the same time on two workers the pin can end the link the first test just made ("This link has ended"); seen locally. The location tests now run one after the other inside their file. Nothing is skipped or loosened.
 Decided by: Claude
 Tier: A · Affects: Tests
+
+## DL-2008 · 4 Dec 2026
+
+Question: Ibrahim says the live app is not as per the approved prototype (4 Dec, 11:21 PM IST). Why, and what changes now?
+Decision: The restyle of 3 Dec brought the prototype's colours and motion but kept every screen's old size and spacing, so the app still read as the old product. A new layer, src/core/ui/look-density.css, loaded after look.css, brings the prototype's measurements to every office screen at once: a one-line page title (20px, with the section name and status line beside it, buttons on the right, no underline), office buttons and link-buttons at 34px with 13px text, tighter gaps between panels (16px) and less space above the title, quieter panel titles (14.5px) with no green top edge on plain panels, a top bar in the page colour without the green line, and workspace board columns of equal width (11.5rem minimum) from 1100px wide so a whole pipeline fits on a laptop screen like the prototype; from that width the first column is no longer double width (it still has its green edge and stays first). Quick first-entry buttons stay 44px below 768px wide, for touch. Field phone screens are untouched (every rule is scoped to .app-content or .app-topbar), so field tap targets stay large. No button, word, order, permission or rule changes; columns still wrap rather than scroll sideways. What still differs needs new building or a layout change and is listed for Ibrahim separately (DL-2009).
+Decided by: Builder (approved prototype; coordinator's fidelity pass)
+Tier: B · Affects: UX · Supersedes: DL-2000 in part (page title underline and top-bar line removed)

@@ -1,0 +1,186 @@
+/*
+ * The approved prototype's measurements (DL-2008, 4 Dec 2026).
+ *
+ * look.css brought the prototype's colours and motion. This layer brings its size and spacing:
+ * a one-line page title, slimmer office buttons, tighter gaps between panels, smaller panel
+ * titles, a top bar in the page colour, and board columns of equal width. It changes no button,
+ * word, order or rule. Field phone screens (.field) keep their large tap targets: every rule
+ * here is scoped to the office frame (.app-content, .app-topbar).
+ *
+ * Route stylesheets load after this file in production, so rules that must beat a module's own
+ * rule start with `html body` (lesson from the PR 102 review).
+ */
+
+/* ---------- Top bar: the page colour, no heavy edge ---------- */
+html body .app-topbar {
+  border-top: 0;
+  background: color-mix(in srgb, var(--surface-page) 88%, var(--surface));
+  box-shadow: none;
+  border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+html body .app-topbar::before {
+  display: none;
+}
+
+/* ---------- Page frame: less empty space above and between panels ---------- */
+html body .app-content {
+  padding-top: var(--space-3);
+}
+html body .app-content .app-stack {
+  gap: var(--space-4);
+}
+
+/* ---------- Page title: one line, like the prototype ----------
+   Title, then the section name and the short status line beside it, buttons on the right. The
+   header's own boxes are flattened into one grid so nothing moves in the page's reading order. */
+html body .app-content .hd-page-head {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  padding-bottom: var(--space-1);
+  border-bottom: 0;
+}
+html body .app-content .hd-page-head::after {
+  display: none;
+}
+html body .app-content .hd-page-head__row,
+html body .app-content .hd-page-head__row > div:not(.hd-page-head__actions) {
+  display: contents;
+}
+html body .app-content .hd-page-head__title {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.015em;
+}
+html body .app-content .hd-page-head__crumbs {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 12.5px;
+}
+html body .app-content .hd-page-head__crumbs b {
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+html body .app-content .hd-page-head__meta {
+  grid-column: 3;
+  grid-row: 1;
+  margin-top: 0;
+  min-width: 0;
+  font-size: 12.5px;
+}
+html body .app-content .hd-page-head__meta:empty {
+  display: none;
+}
+html body .app-content .hd-page-head__actions {
+  grid-column: 4;
+  grid-row: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+/* A header whose row holds only the title and buttons (no section name): the title still sits
+   first, the buttons last. */
+html body .app-content .hd-page-head > *:not(.hd-page-head__crumbs):not(.hd-page-head__row) {
+  grid-column: 1 / -1;
+}
+/* From 900px the status line keeps at least 12rem, so it never shrinks to a column of broken
+   words beside the buttons (review B1 of PR 108); the title and buttons wrap instead. */
+@media (min-width: 900px) {
+  html body .app-content .hd-page-head {
+    grid-template-columns: auto auto minmax(min(12rem, 100%), 1fr) auto;
+  }
+}
+@media (max-width: 899px) {
+  html body .app-content .hd-page-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  html body .app-content .hd-page-head__crumbs {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  html body .app-content .hd-page-head__title {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  html body .app-content .hd-page-head__actions {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  html body .app-content .hd-page-head__meta {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+@media (max-width: 479px) {
+  html body .app-content .hd-page-head__actions {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- Office buttons: the prototype's 34px ---------- */
+html body .app-content .hd-btn:not(.hd-btn--sm):not(.hd-btn--lg),
+html body .app-topbar .hd-btn:not(.hd-btn--sm):not(.hd-btn--lg) {
+  height: 34px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+html body .app-content .hd-btn--icon-only:not(.hd-btn--sm):not(.hd-btn--lg) {
+  width: 34px;
+  padding: 0;
+}
+
+/* ---------- Panels: the prototype's quieter titles ---------- */
+html body .app-content .hd-card__title {
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 750;
+}
+html body .app-content .hd-card__head {
+  padding: 12px 14px 10px;
+}
+html body .app-content .hd-card__body {
+  padding: 14px;
+}
+html body .app-content .hd-card:has(> .hd-card__head) {
+  border-top-width: 1px;
+  border-top-color: var(--line);
+}
+
+/* ---------- Workspace board: equal columns, as many as fit ----------
+   The prototype shows every stage as an equal column. Columns still wrap onto a new row, never
+   scroll sideways. */
+@media (min-width: 1100px) {
+  html body .app-content .jobs-stages {
+    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+    gap: 10px;
+  }
+  html body .app-content .jobs-stage[data-kind="first"] {
+    grid-column: span 1;
+  }
+  html body .app-content .jobs-stage[data-kind="first"] .jobs-stage__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html body .app-content .jobs-stage[data-kind="first"] .jobs-card {
+    padding: 10px 11px;
+    font-size: inherit;
+  }
+}
+
+/* Links drawn as buttons on the office screens take the same 34px. */
+html body .app-content .jobs-link-button,
+html body .app-content .today-link-button {
+  min-height: 34px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+@media (min-width: 768px) {
+  html body .app-content .jobs-quick__btn {
+    min-height: 34px;
+    font-size: 13px;
+  }
+}

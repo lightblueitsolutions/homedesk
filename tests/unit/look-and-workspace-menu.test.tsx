@@ -103,7 +103,14 @@ describe("the approved look", () => {
   it("loads last, uses the logo blend, and stands still for reduced motion", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
     const imports = [...layout.matchAll(/^import "([^"]+\.css)";/gm)].map((m) => m[1]);
-    expect(imports.at(-1)).toBe("@/core/ui/look.css");
+    // The look, then its measurements layer (DL-2008), are the last two stylesheets.
+    expect(imports.slice(-2)).toEqual(["@/core/ui/look.css", "@/core/ui/look-density.css"]);
+    const density = readFileSync("src/core/ui/look-density.css", "utf8");
+    // Field phone screens keep their large tap targets: every density rule stays in the office frame.
+    for (const rule of density.replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]+(?=\{)/g) ?? []) {
+      if (rule.trim().startsWith("@media")) continue;
+      expect(rule).toMatch(/\.app-content|\.app-topbar/);
+    }
     const css = readFileSync("src/core/ui/look.css", "utf8");
     expect(css).toMatch(/--grad-logo:\s*linear-gradient\(135deg, #34c896 0%, #69d883 50%, #9ee870/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
