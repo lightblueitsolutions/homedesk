@@ -4809,7 +4809,7 @@ Tier: C · Affects: Customers (read only) · Card: TC-P3M63-01 · Supersedes: no
 ## DL-2203 · 5 Dec 2026
 
 Question: When do the Points column and the Member chip show?
-Decision: Only for people who may read loyalty (the rule Customer 360's points panel already uses) and only while the company's Loyalty module is on. Points also need the company's loyalty points switched on; it is the same balance as Customer 360 (may be below zero). Member shows when the customer, or a record merged into them, has a membership running today, and only while the company has at least one active membership package (memberships are part of the Loyalty module; there is no separate memberships switch). Anyone else gets no Points column and no chip, never an empty one.
+Decision: Only for people who may read loyalty (the rule Customer 360's points panel already uses) and only while the company's Loyalty module is on. Points also need the company's loyalty points switched on; it is the same balance as Customer 360 (may be below zero). Member shows when the customer, or a record merged into them, has a membership running today, the same as Customer 360, even if the company has since switched its packages off (memberships are part of the Loyalty module; there is no separate memberships switch). Anyone else gets no Points column and no chip, never an empty one.
 Decided by: Builder
 Tier: C · Affects: Loyalty (read only) · Card: TC-P3M63-01 · Supersedes: none
 
@@ -4830,6 +4830,6 @@ Tier: B · Affects: UX · Supersedes: none
 ## DL-2206 · 5 Dec 2026
 
 Question: The prototype's directory has no Branch column. Is it dropped?
-Decision: No: Ibrahim's rule is that nothing is removed. Branch stays as a column when the company has more than one branch (with one branch it says nothing), and the Branch filter stays behind "More filters".
+Decision: No: Ibrahim's rule is that nothing is removed. With more than one branch (with one branch it says nothing), Branch is its own column from 1280px wide; on narrower screens it moves under the area in the same row, and on phones it sits on the card. The Branch filter stays behind "More filters".
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none

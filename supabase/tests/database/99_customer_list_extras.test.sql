@@ -22,14 +22,14 @@ begin
 end;
 $$;
 -- The orders of a customer a person sees under the jobs table's own row rule.
-create function pg_temp.visible_orders(p_user uuid, p_cust uuid) returns int
+create function pg_temp.visible_orders(p_user uuid, p_cust uuid[]) returns int
 language plpgsql as $$
 declare v int;
 begin
   perform pg_temp.login_as(p_user);
   perform set_config('role', 'authenticated', true);
   select count(*) into v from public.jobs j
-  where j.customer_id = p_cust and not j.is_pending_lead and j.cancelled_at is null;
+  where j.customer_id = any (p_cust) and not j.is_pending_lead and j.cancelled_at is null;
   perform set_config('role', 'none', true);
   return v;
 end;
@@ -102,7 +102,7 @@ select throws_ok(format($$select pg_temp.extras(%L, (select array_agg(gen_random
 update public.loyalty_settings set is_loyalty_on = false where tenant_id = :tenant_a;
 create temp table r1 as select pg_temp.extras(:a_owner, array[(select x from ids), (select y from ids)]) as v;
 select is((select v ->> 'points_on' from r1), 'false', 'points stay hidden while loyalty points are off');
-select is((select v ->> 'members_on' from r1), 'true', 'members show: an active package exists');
+select is((select v ->> 'members_on' from r1), 'true', 'members show while Loyalty is on');
 select is((select (pg_temp.row_of(v, (select x from ids)) ->> 'orders')::int from r1), 4,
           'orders: 3 open + 1 on the merged record; no cancelled order, no pending lead');
 select is((select pg_temp.row_of(v, (select x from ids)) -> 'points' from r1), 'null'::jsonb, 'no points figure');
@@ -130,6 +130,24 @@ set local session_replication_role = replica;
 update public.customer_memberships set ends_on = current_date + 10 where package_id = (select pkg from ids);
 set local session_replication_role = origin;
 
+-- A package switched off later does not take the chip from someone whose membership still runs
+-- (Customer 360 still shows them as a member).
+set local session_replication_role = replica;
+update public.membership_packages set is_active = false where tenant_id = :tenant_a;
+set local session_replication_role = origin;
+select is((select pg_temp.row_of(pg_temp.extras(:a_owner, array[(select x from ids)]), (select x from ids)) ->> 'is_member'),
+          'true', 'a running membership keeps the chip after its package is switched off');
+
+-- Anonymised customers are never listed.
+set local session_replication_role = replica;
+create temp table anon_c as select gen_random_uuid() as id;
+grant select on anon_c to authenticated;
+insert into public.customers (id, tenant_id, mobile, name, source, status, anonymised_at)
+select id, :tenant_a, null, 'Removed', 'phone', 'anonymised', now() from anon_c;
+set local session_replication_role = origin;
+select is((select pg_temp.row_of(pg_temp.extras(:a_owner, array[(select id from anon_c)]), (select id from anon_c))),
+          null, 'an anonymised customer gets no row');
+
 -- ---------------------------------------------------------------------------------------------
 -- Who sees what.
 -- ---------------------------------------------------------------------------------------------
@@ -147,8 +165,22 @@ select is((select pg_temp.row_of(v, :cust1::uuid) -> 'points' from r4), 'null'::
 select is((select v ->> 'points_on' from r4), 'false', 'and the Points column stays off for them');
 select is((select pg_temp.row_of(v, :cust1::uuid) -> 'is_member' from r4), 'null'::jsonb, 'no member flag either');
 select is((select (pg_temp.row_of(v, :cust1::uuid) ->> 'orders')::int from r4),
-          pg_temp.visible_orders(:a_field2, :cust1),
+          pg_temp.visible_orders(:a_field2, app.customer_family_ids(:tenant_a, :cust1)),
           'orders count only the orders they may see');
+
+-- People who see every customer but not every branch's orders: their own count, never more.
+select is((select (pg_temp.row_of(pg_temp.extras(:a_cashier, array[(select x from ids)]), (select x from ids)) ->> 'orders')::int),
+          pg_temp.visible_orders(:a_cashier, array[(select x from ids), (select y from ids)]),
+          'cashier: orders match what the jobs rule lets them see');
+select is((select (pg_temp.row_of(pg_temp.extras(:a_verifier, array[(select x from ids)]), (select x from ids)) ->> 'orders')::int),
+          pg_temp.visible_orders(:a_verifier, array[(select x from ids), (select y from ids)]),
+          'verifier: orders match what the jobs rule lets them see');
+select ok(pg_temp.visible_orders(:a_cashier, array[(select x from ids), (select y from ids)]) < 4
+          or pg_temp.visible_orders(:a_verifier, array[(select x from ids), (select y from ids)]) < 4,
+          'the branch-limited case is really tested (someone sees fewer than the owner''s 4)');
+
+-- The platform's Super admin has no company sign-in here: nothing.
+select is(pg_temp.extras(:super_admin, array[(select x from ids)]), null, 'Super admin gets nothing');
 
 -- The other company never sees company A's customers.
 select is((select jsonb_array_length(pg_temp.extras(:b_owner, array[(select x from ids), :cust1::uuid]) -> 'rows')), 0,

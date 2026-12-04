@@ -681,6 +681,16 @@ html .cust-dir__table td:first-child {
     display: none;
   }
 }
+/* ... and shows under the area instead, so every row still says its branch. */
+.cust-dir__area-branch {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+@media (min-width: 1280px) {
+  .cust-dir__area-branch {
+    display: none;
+  }
+}
 .cust-dir__chips {
   display: flex;
   flex-wrap: wrap;

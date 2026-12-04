@@ -57,10 +57,7 @@ export function CustomerDirectory() {
   const [flagTypes, setFlagTypes] = useState<FlagType[]>([]);
   const [creating, setCreating] = useState(false);
   const [moreFilters, setMoreFilters] = useState(false);
-  const [loaded, setLoaded] = useState<{ for: CustomerListRow[]; extras: CustomerListExtras }>({
-    for: [],
-    extras: NO_EXTRAS,
-  });
+  const [loaded, setLoaded] = useState<CustomerListExtras>(NO_EXTRAS);
 
   useEffect(() => {
     repo
@@ -102,8 +99,8 @@ export function CustomerDirectory() {
     let live = true;
     repo
       .listExtras(rows.map((r) => r.id))
-      .then((e) => live && setLoaded({ for: rows, extras: e ?? NO_EXTRAS }))
-      .catch(() => live && setLoaded({ for: rows, extras: NO_EXTRAS }));
+      .then((e) => live && setLoaded(e ?? NO_EXTRAS))
+      .catch(() => live && setLoaded(NO_EXTRAS));
     return () => {
       live = false;
     };
@@ -114,7 +111,7 @@ export function CustomerDirectory() {
 
   // Extras belong to the rows they were read for; until the new ones arrive, the old ones stay
   // (same people, same columns), so the table does not flicker while typing.
-  const extras = rows && rows.length > 0 ? loaded.extras : NO_EXTRAS;
+  const extras = rows && rows.length > 0 ? loaded : NO_EXTRAS;
   const extra = useMemo(() => new Map(extras.rows.map((e) => [e.id, e])), [extras]);
   const inUse = [branchId !== "", flagTypeId !== "", lastJob !== "any", sort !== "recent"].filter(
     Boolean,
@@ -167,9 +164,16 @@ export function CustomerDirectory() {
       key: "area",
       header: t("customers.list.colArea"),
       render: (r) => (
-        <span className="cust-dir__area" title={area(r) || undefined}>
-          {area(r)}
-        </span>
+        <>
+          <span className="cust-dir__area" title={area(r) || undefined}>
+            {area(r)}
+          </span>
+          {branches.length > 1 ? (
+            <span className="cust-dir__area cust-dir__area-branch">
+              {branchName.get(r.preferred_branch_id ?? "") ?? ""}
+            </span>
+          ) : null}
+        </>
       ),
     },
     ...(branches.length > 1
@@ -227,7 +231,7 @@ export function CustomerDirectory() {
             ? t("customers.list.loading")
             : total === 1
               ? t("customers.list.countOne")
-              : t("customers.list.count", { n: total })}
+              : t("customers.list.count", { n: figures.format(total) })}
         </p>
         <div className="cust-dir__search">
           <span className="cust-dir__search-icon" aria-hidden="true">
@@ -354,12 +358,17 @@ export function CustomerDirectory() {
               </span>
               <span className="cust-dir__meta">
                 {[
-                  orders(r) !== undefined
-                    ? t("customers.list.ordersCount", { n: orders(r) ?? 0 })
-                    : null,
-                  extras.points_on && points(r)
-                    ? t("customers.list.pointsCount", { n: points(r) })
-                    : null,
+                  orders(r) === undefined
+                    ? null
+                    : orders(r) === 1
+                      ? t("customers.list.ordersCountOne")
+                      : t("customers.list.ordersCount", { n: orders(r) ?? 0 }),
+                  !extras.points_on || !points(r)
+                    ? null
+                    : Number(extra.get(r.id)?.points) === 1
+                      ? t("customers.list.pointsCountOne")
+                      : t("customers.list.pointsCount", { n: points(r) }),
+                  branches.length > 1 ? branchName.get(r.preferred_branch_id ?? "") : null,
                   t("customers.list.lastOrderOn", { when: formatLastOrder(r.last_job_at) }),
                 ]
                   .filter(Boolean)

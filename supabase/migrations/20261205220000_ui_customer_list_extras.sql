@@ -11,8 +11,8 @@
 --     records merged into the customer (as Customer 360 does, DL-063);
 --   * Points and Member only for people who may read loyalty (app.can_read_loyalty, the same rule
 --     as Customer 360's points panel) while the company's Loyalty module is on. Points also need
---     the company's loyalty points switched on; Member needs at least one active membership package.
---     Otherwise both come back as null and the screen leaves the column or the chip out.
+--     the company's loyalty points switched on. Member is any membership running today, as on
+--     Customer 360. Otherwise both come back as null and the screen leaves the column or the chip out.
 
 create or replace function public.customer_list_extras(p_customer_ids uuid[]) returns jsonb
 language plpgsql stable security definer
@@ -49,8 +49,7 @@ begin
   v_loyalty := coalesce(app.module_on(v_tenant, 'loyalty'), false) and coalesce(app.can_read_loyalty(), false);
   v_points := v_loyalty and exists (select 1 from public.loyalty_settings s
                                     where s.tenant_id = v_tenant and s.is_loyalty_on);
-  v_members := v_loyalty and exists (select 1 from public.membership_packages p
-                                     where p.tenant_id = v_tenant and p.is_active);
+  v_members := v_loyalty;
   v_today := app.tenant_today(v_tenant);
 
   return jsonb_build_object(
