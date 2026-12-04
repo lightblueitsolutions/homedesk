@@ -8,10 +8,11 @@ import type { PageHeaderProps } from "@/core/ui/ds/types";
 // Ibrahim, 4 Dec 2026: match the approved prototype fully, with the menu staying on the left.
 // The page title shows in the top bar and the search sits in the left menu (DL-2011).
 
-function FakeHeader({ title, actions }: PageHeaderProps) {
+function FakeHeader({ title, meta, actions }: PageHeaderProps) {
   return (
     <header className="hd-page-head">
       <h1 className="hd-page-head__title">{title}</h1>
+      {meta ? <div className="hd-page-head__meta">{meta}</div> : null}
       <div className="hd-page-head__actions">{actions}</div>
     </header>
   );
@@ -45,6 +46,30 @@ describe("page title in the top bar", () => {
     const hosts = document.querySelectorAll(".hd-page-head-host");
     expect(hosts[0]?.getAttribute("data-lifted")).toBe("true");
     expect(hosts[1]?.getAttribute("data-lifted")).toBeNull();
+  });
+
+  it("a status line with a link keeps working in the page and is left out of the copy", () => {
+    render(
+      <>
+        <div id="app-topbar-title" data-testid="slot" />
+        <PageHeader title="Anita Varghese" meta={<a href="tel:+919811100001">98111 00001</a>} />
+      </>,
+    );
+    // The page's own link is the one that can be reached; any copy in the top bar is inert.
+    const links = Array.from(document.querySelectorAll('a[href^="tel:"]'));
+    const live = links.filter((a) => !a.closest("[inert]"));
+    expect(live).toHaveLength(1);
+    expect(screen.getByTestId("slot").contains(live[0] ?? null)).toBe(false);
+    // From 900px the page's status line is clipped only when it holds nothing to press, and the
+    // top bar copy drops a status line that does (PR 112 review, B1).
+    const density = readFileSync("src/core/ui/look-density.css", "utf8");
+    expect(density).toMatch(
+      /\.hd-page-head__meta:not\(:has\(a, button, input, select, textarea, \[tabindex\]\)\)/,
+    );
+    const shell = readFileSync("src/core/shell/shell.css", "utf8");
+    expect(shell).toMatch(
+      /\.app-topbar__heading-meta:has\(a, button, input, select, textarea, \[tabindex\]\) \{\s*display: none;/,
+    );
   });
 
   it("changes nothing where there is no top bar slot (field, console, public pages)", () => {

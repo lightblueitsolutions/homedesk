@@ -190,7 +190,11 @@ html body .app-content .today-link-button {
 @media (min-width: 900px) {
   html body .app-content [data-lifted="true"] .hd-page-head__title,
   html body .app-content [data-lifted="true"] .hd-page-head__crumbs,
-  html body .app-content [data-lifted="true"] .hd-page-head__meta {
+  html
+    body
+    .app-content
+    [data-lifted="true"]
+    .hd-page-head__meta:not(:has(a, button, input, select, textarea, [tabindex])) {
     position: absolute;
     width: 1px;
     height: 1px;

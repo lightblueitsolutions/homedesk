@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useState, useSyncExternalStore, type ComponentType } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import type * as DS from "./ds/types";
 
@@ -17,36 +24,48 @@ import type * as DS from "./ds/types";
  */
 
 const SLOT_ID = "app-topbar-title";
-const order: string[] = [];
+const hosts = new Set<HTMLElement>();
 const listeners = new Set<() => void>();
 
 const noSubscribe = () => () => {};
+
+/** The header that comes first on the page, by position in the page (not by mount order). */
+function firstHost(): HTMLElement | null {
+  let first: HTMLElement | null = null;
+  for (const h of hosts) {
+    if (!first || first.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_PRECEDING) first = h;
+  }
+  return first;
+}
 
 function announce() {
   for (const l of listeners) l();
 }
 
-function useIsFirst(id: string) {
+// A layout effect, so on a move between pages the title is in the top bar before the browser
+// paints, with no jump (PR 112 review, S1).
+function useIsFirst(host: RefObject<HTMLDivElement | null>) {
   const [first, setFirst] = useState(false);
-  useEffect(() => {
-    order.push(id);
-    const update = () => setFirst(order[0] === id);
+  useLayoutEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    hosts.add(el);
+    const update = () => setFirst(firstHost() === el);
     listeners.add(update);
     announce();
     return () => {
-      const at = order.indexOf(id);
-      if (at >= 0) order.splice(at, 1);
+      hosts.delete(el);
       listeners.delete(update);
       announce();
     };
-  }, [id]);
+  }, [host]);
   return first;
 }
 
 export function liftPageHeader(Base: ComponentType<DS.PageHeaderProps>) {
   function PageHeader(props: DS.PageHeaderProps) {
-    const id = useId();
-    const first = useIsFirst(id);
+    const host = useRef<HTMLDivElement>(null);
+    const first = useIsFirst(host);
     // The slot is part of the office shell, so it is there for as long as the page is.
     const slot = useSyncExternalStore(
       noSubscribe,
@@ -56,7 +75,7 @@ export function liftPageHeader(Base: ComponentType<DS.PageHeaderProps>) {
     const lifted = first && slot !== null;
     const crumbs = props.breadcrumbs?.filter(Boolean) ?? [];
     return (
-      <div className="hd-page-head-host" data-lifted={lifted ? "true" : undefined}>
+      <div ref={host} className="hd-page-head-host" data-lifted={lifted ? "true" : undefined}>
         <Base {...props} />
         {lifted
           ? createPortal(
