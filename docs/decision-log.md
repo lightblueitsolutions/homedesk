@@ -4597,3 +4597,59 @@ Question: What about the sideways-scroll rule for the restyle?
 Decision: The new file sets no width, height, padding, margin, display or overflow on any screen content. It sets position: relative on three panel-like boxes (Settings areas, sign-in card, rating card) only to draw a top edge; the console bars set no position and no blur, so the idle dialog is not trapped. It uses colour, border colour, radius, shadow, background, short transitions and arrival animations. Where an older rule had a thick top edge (Settings areas) it is drawn as an overlay so the box does not grow. Reduced motion is handled by the last block of look.css, which ends every animation and transition.
 Decided by: Claude
 Tier: A · Affects: UX
+
+## DL-2020 · 3 Dec 2026
+
+Question: Where do the approved-look rules for the daily work screens live?
+Decision: In each screen's own style file, as a clearly marked block after its old rules, not in the shared look layer. Each screen's file loads after the shared layer, so a rule there alone loses wherever the old rule sets the same thing (the pending-leads frame stayed orange this way). Same blocks, buttons, words and order; colours, corners, shadows, hover lift and press only. No migration and no Tier C path.
+Decided by: Builder (Ibrahim's order to build the approved prototype into every screen, 3 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2021 · 3 Dec 2026
+
+Question: How does the workspace home look?
+Decision: As the prototype home and board: pending leads in a white panel inside a slowly moving logo-blend frame, each lead a white row that lifts, the number to dial large and underlined (green on hover, like the prototype's phone link, no box), the big waiting timer heavy; stages as soft grey-green columns with a white count pill (the first stage tinted green with its count in the logo blend); job cards white, lifting on hover, with the two live timers as two small tiles; a late or urgent card has a thin red inner edge, never a red fill. New entry and Quick Entry buttons take the logo blend and the light chip look.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2022 · 3 Dec 2026
+
+Question: How do the job sheet and first entry look?
+Decision: Panels are the prototype's white panels (14px corners, soft shadow, green-edged lift on hover); first entry panels carry a thin logo-blend line on top instead of the solid green edge, and the Save bar is frosted. The sheet's two timers sit in two soft tiles; History is a timeline with a green dot per step. The address-type and location choice buttons on first entry become the prototype's segmented control (chosen one in the logo blend), scoped to first entry so the customer screens keep their own restyle.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2025 · 3 Dec 2026
+
+Question: How does the Today board and daily job sheet look?
+Decision: Pending leads as on the workspace home (logo-blend frame only while leads wait). Stage counts become small number tiles with the logo line on top (a grey line when zero) that lift on hover. Big figures heavy and tabular; tile lines and sheet rows light up under the pointer; Out now rows lift; pins in the logo blend. Paper stays plain: shadows and header tint are switched off for print.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2027 · 3 Dec 2026
+
+Question: How does the field phone look?
+Decision: As the prototype's field phone: big 18px-corner cards that give a little under the thumb, the two timers in two tiles, sections as white cards with small upper-case titles, the live-location section in the logo-blend frame, light 48px buttons that press, and the one main action a tall logo-blend bar on a frosted strip. The frame gets a frosted top bar under the moving logo line and the page rises in. Every tap target stays at least 48px.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2029 · 3 Dec 2026
+
+Question: How do offline mode, announcements and the field extras look?
+Decision: Offline bars and banners become rounded soft bars; saved jobs look like the field phone's cards. Announcements are white cards with a logo-blend left edge (amber, with an amber halo, when it must be read). Field-extras panels are the shared white panel, pin codes are green chips, the big phone button is the logo-blend bar.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2100 · 3 Dec 2026
+
+Question: Why did main's browser gates fail two location-link tests (a new link and a pin both answered 403) after tonight's merges?
+Decision: No merge caused it and no permission changed. The tests used the seeded Pending lead PD-900001. The browser gates seed a fresh database, and the run on c8214e6 seeded it at about 21:24 UTC; at 21:30 UTC (3:00 AM in Demo Healthcare's time zone) the every-minute auto-cancel (DL-011) correctly cancelled that lead, and at 21:31 UTC the tests asked to change a cancelled order, which is rightly refused ("You cannot change this order"). Reproduced locally: after the auto-cancel, the old test gets 403 on both calls. The tests now use the seeded confirmed order PD-900002, which the auto-cancel never touches. Every assertion, permission and product rule is unchanged. Any browser run that spans 21:30 UTC hit this; a rerun would have passed.
+Decided by: Claude (cause proven by reproduction; test fixture only)
+Tier: A · Affects: Tests
+
+## DL-2101 · 3 Dec 2026
+
+Question: The two location tests share one order, and placing a pin ends that order's open links (review S1 of PR 63). Can they collide?
+Decision: Yes, when they run at the same time on two workers the pin can end the link the first test just made ("This link has ended"); seen locally. The location tests now run one after the other inside their file. Nothing is skipped or loosened.
+Decided by: Claude
+Tier: A · Affects: Tests

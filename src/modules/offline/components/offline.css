@@ -158,3 +158,74 @@
   border: 1px solid var(--line);
   min-width: 0;
 }
+
+/* ======================================================================================
+   The approved look (DL-2029). Restyle only: same blocks and buttons; rounded soft bars, saved
+   jobs as the field phone's big cards. Kept after the rules above so it wins whatever order the
+   style files load in. Reduced motion is handled at the foot of src/core/ui/look.css.
+   ====================================================================================== */
+.offline-banner,
+.offline-bar {
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+  font-weight: 600;
+  animation: look-drop 0.4s var(--ease-out);
+}
+.offline-banner--on,
+.offline-bar--info {
+  border-color: color-mix(in srgb, var(--brand) 40%, transparent);
+}
+.offline-bar__link {
+  padding: 0 var(--space-2);
+  border-radius: 10px;
+  transition: background-color 0.15s;
+}
+.offline-bar__link:hover {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+.offline-job {
+  border-radius: 18px;
+  border-color: var(--line);
+  box-shadow: var(--shadow-raise);
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out),
+    border-color 0.2s;
+  animation: look-pop 0.4s var(--ease-out) both;
+  -webkit-tap-highlight-color: transparent;
+}
+.offline-job:hover {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  box-shadow: var(--shadow-pop);
+}
+.offline-job:active {
+  transform: scale(0.985);
+}
+.offline-job__top {
+  font-weight: 700;
+}
+.offline-job__pending {
+  font-weight: 650;
+  color: var(--warn);
+}
+.offline-list__row {
+  padding: 8px 10px;
+  border-radius: 11px;
+  border-bottom-color: transparent;
+  box-shadow: 0 1px 0 var(--line);
+  transition: background-color 0.15s;
+}
+.offline-list__row:hover {
+  background: var(--surface-hover);
+}
+.offline-outcome {
+  font-weight: 650;
+}
+.offline-conflict__side {
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s;
+}
+.offline-conflict__side:hover {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
