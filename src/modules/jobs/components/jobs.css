@@ -1376,3 +1376,384 @@
   border-color: var(--brand);
   box-shadow: 0 0 0 4px var(--glow);
 }
+
+/* ======================================================================================
+   Prototype layout match, part A: the workspace board and New entry (DL-2120 to DL-2125).
+   Kept last in this file so it wins over the restyle above. Every block still shrinks and
+   wraps; nothing scrolls sideways from 320px up. Field phone screens are not touched.
+   ====================================================================================== */
+
+/* The filter row: one single-choice row (All, Delayed only, Mine) on the left, the Owner's
+   Delivered column switch on the right, as in the prototype. */
+.jobs-home .jobs-board__bar {
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.jobs-home .jobs-board__bar .cust-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.jobs-home .jobs-board__bar .cust-seg__btn {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    transform 0.12s;
+}
+.jobs-home .jobs-board__bar .cust-seg__btn:hover {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+.jobs-home .jobs-board__bar .cust-seg__btn:active {
+  transform: scale(0.97);
+}
+.jobs-home .jobs-board__bar .cust-seg__btn[aria-pressed="true"] {
+  background: var(--grad-logo);
+  background-size: 280% 280%;
+  animation: look-drift var(--drift) ease-in-out infinite;
+  color: var(--on-brand);
+  box-shadow: 0 4px 10px -4px rgba(12, 21, 18, 0.3);
+}
+.jobs-home .jobs-board__bar .cust-seg__btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* The Delivered switch sits small on the right; its explanation stays under it. */
+.jobs-home .jobs-board__bar .hd-toggle-row,
+.jobs-home .jobs-board__bar > :last-child:not(.cust-seg) {
+  max-width: min(100%, 26rem);
+  font-size: 0.8125rem;
+}
+
+/* Pending leads: a slim strip between the filters and the columns. A small heading on the left,
+   then one compact chip per lead, oldest first, wrapping onto new rows. */
+.jobs-home .jobs-pending {
+  display: grid;
+  gap: var(--space-2);
+  padding: 8px 10px;
+  border-radius: 14px;
+}
+.jobs-home .jobs-pending__title {
+  margin: 0;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-weight: 750;
+}
+.jobs-pending__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-tint);
+  animation: look-ping 1.6s ease-out infinite;
+}
+.jobs-home .jobs-pending__count {
+  min-width: 1.4rem;
+  font-size: 0.71875rem;
+  line-height: 1.55;
+}
+.jobs-home .jobs-pending > .jobs-muted {
+  font-size: 0.8125rem;
+}
+.jobs-home .jobs-pending__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 31rem), 1fr));
+  gap: 8px;
+}
+.jobs-home .jobs-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--brand) 45%, var(--line));
+  animation-fill-mode: backwards;
+}
+.jobs-home .jobs-lead[data-urgent="true"] {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+}
+.jobs-lead__top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.jobs-home .jobs-lead .jobs-timer--big {
+  flex: none;
+  min-width: 5.5rem;
+}
+/* The waiting time: the largest thing in the strip (the acceptance test needs 24px or more). */
+.jobs-home .jobs-lead .jobs-timer--big .jobs-timer__value {
+  font-size: 1.625rem;
+  line-height: 1;
+}
+.jobs-home .jobs-lead[data-urgent="true"] .jobs-timer--big .jobs-timer__value {
+  color: var(--danger);
+}
+.jobs-home .jobs-lead .jobs-timer--big .jobs-timer__label {
+  order: 2;
+  margin-top: 3px;
+}
+.jobs-home .jobs-lead__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.jobs-home .jobs-lead__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+.jobs-home .jobs-lead__rank {
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+.jobs-home .jobs-lead__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+/* Tap to call: still a large, easy number, a step smaller than before to fit the strip. */
+.jobs-home .jobs-lead .jobs-dial {
+  min-height: 32px;
+  margin-left: -6px;
+  padding: 0 6px;
+  gap: 6px;
+  justify-self: start;
+  max-width: 100%;
+}
+.jobs-home .jobs-lead .jobs-dial__number {
+  font-size: 1.0625rem;
+}
+.jobs-home .jobs-lead__needs {
+  margin: 0;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.jobs-lead__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 0.75rem;
+  min-width: 0;
+}
+.jobs-lead__meta .jobs-muted {
+  font-size: 0.75rem;
+}
+/* The workspace the lead waits in, as a small chip. */
+.jobs-lead__ws {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 20px;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-size: 0.71875rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jobs-home .jobs-lead__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.jobs-home .jobs-lead__buttons .hd-btn {
+  flex: 1 1 auto;
+}
+
+/* Cards at the prototype's density: small number line, name, needs, two timer tiles, footer. */
+.jobs-home .jobs-card__head {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.jobs-home .jobs-card .jobs-number {
+  font-size: 0.71875rem;
+  font-weight: 650;
+  color: var(--ink-secondary);
+}
+.jobs-home .jobs-card .jobs-number:hover {
+  color: var(--brand-strong);
+}
+.jobs-card__flags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-left: auto;
+  min-width: 0;
+}
+.jobs-card__flags .hd-badge {
+  min-height: 18px;
+  font-size: 0.65625rem;
+}
+.jobs-home .jobs-card__name {
+  margin: 3px 0 1px;
+  font-size: 0.84375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jobs-home .jobs-card__needs {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ink-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.jobs-home .jobs-card__timers {
+  margin-top: 7px;
+}
+.jobs-home .jobs-card__timers .jobs-timer {
+  padding: 4px 6px;
+}
+.jobs-home .jobs-card__timers .jobs-timer__label {
+  font-size: 0.65625rem;
+}
+.jobs-home .jobs-card__timers .jobs-timer__value {
+  font-size: 0.78125rem;
+}
+.jobs-home .jobs-card__tags {
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 7px;
+}
+.jobs-home .jobs-card__tags .hd-badge {
+  min-height: 18px;
+  font-size: 0.65625rem;
+}
+.jobs-card__staff {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.71875rem;
+  color: var(--ink-secondary);
+}
+.jobs-card__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-size: 0.59375rem;
+  font-weight: 800;
+}
+.jobs-card__staff-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* New entry: each panel opens with a numbered step, like the prototype's 1 to 4. */
+.jobs-entry .jobs-panel__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.jobs-step {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-figures);
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A wide lead chip is one slim row: timer and who on the left, the three actions stacked on the
+   right, what is needed and the small details underneath. Narrow chips keep the stacked layout. */
+.jobs-home .jobs-pending__list > .jobs-lead {
+  container-type: inline-size;
+}
+.jobs-pending__dot {
+  display: inline-block;
+  flex: none;
+}
+@container (min-width: 30rem) {
+  .jobs-home .jobs-lead__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "top buttons"
+      "needs buttons"
+      "meta buttons";
+    column-gap: 12px;
+    row-gap: 4px;
+    align-items: start;
+  }
+  .jobs-home .jobs-lead__inner > .jobs-lead__top {
+    grid-area: top;
+  }
+  .jobs-home .jobs-lead__inner > .jobs-lead__needs {
+    grid-area: needs;
+    -webkit-line-clamp: 1;
+  }
+  .jobs-home .jobs-lead__inner > .jobs-lead__meta {
+    grid-area: meta;
+  }
+  .jobs-home .jobs-lead__inner > .jobs-lead__buttons {
+    grid-area: buttons;
+    flex-direction: column;
+    align-self: center;
+    width: 9.5rem;
+  }
+}
+.jobs-lead__inner {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.jobs-home .jobs-board__bar .hd-toggle-row__hint {
+  font-size: 0.71875rem;
+}
