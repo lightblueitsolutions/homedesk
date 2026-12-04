@@ -23,7 +23,27 @@ import {
   type OutNowJob,
   type TodayBoard as Board,
 } from "../model";
+
+/** The home page panels and what they need (DL-2140). Left out, the board shows as before. */
+export interface HomeExtras {
+  panels: Panels;
+  /** The board and the panels in one read; past days' order counts are passed back. */
+  refresh: (input: {
+    branchId: string | null;
+    knownOrders: Panels["orders"];
+  }) => Promise<{ board: Board; panels: Panels } | null>;
+  lead: {
+    canConfirm: boolean;
+    canCancel: boolean;
+    categories: CancelCategory[];
+    actions: HomeLeadActions;
+  };
+}
 import { OutNowMap, type MapPin } from "./OutNowMap";
+import { HomePanels, type HomeLeadActions } from "./HomePanels";
+import { ErrorList } from "@/modules/jobs/components/ErrorList";
+import type { CancelCategory, JobsErrorKey } from "@/modules/jobs/model";
+import type { HomePanels as Panels } from "../model";
 
 const POLL_MS = 30_000;
 
@@ -37,23 +57,44 @@ export function TodayBoard({
   initialBoard,
   branchId,
   refresh,
+  home,
 }: {
   initialBoard: Board;
   branchId: string | null;
   refresh: (input: { branchId: string | null }) => Promise<Board | null>;
+  home?: HomeExtras;
 }) {
   const router = useRouter();
   const [board, setBoard] = useState(initialBoard);
   const [busy, setBusy] = useState(false);
   const [newLeads, setNewLeads] = useState(0);
+  const [panels, setPanels] = useState(home?.panels ?? null);
+  const panelsRef = useRef(panels);
+  const asked = useRef(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const lastPending = useRef({
     count: initialBoard.pending?.count ?? 0,
     newestAt: initialBoard.pending?.newest_at ?? null,
   });
 
   const reload = useCallback(async () => {
+    const ticket = ++asked.current;
     setBusy(true);
-    const next = await refresh({ branchId }).catch(() => null);
+    let next: Board | null;
+    if (home) {
+      const both = await home
+        .refresh({ branchId, knownOrders: panelsRef.current?.orders ?? null })
+        .catch(() => null);
+      if (both && ticket === asked.current) {
+        panelsRef.current = both.panels;
+        setPanels(both.panels);
+      }
+      next = both?.board ?? null;
+    } else {
+      next = await refresh({ branchId }).catch(() => null);
+    }
+    if (ticket !== asked.current) return; // A newer refresh started: its answer wins.
     setBusy(false);
     if (!next) return;
     const seen = {
@@ -64,7 +105,7 @@ export function TodayBoard({
     if (added > 0) setNewLeads((n) => n + added);
     lastPending.current = seen;
     setBoard(next);
-  }, [refresh, branchId]);
+  }, [refresh, branchId, home]);
 
   // Live: every 30 seconds while the tab is in view, and at once when it comes back into view.
   useEffect(() => {
@@ -143,9 +184,36 @@ export function TodayBoard({
           </div>
         ) : null}
 
-        {!hasAnyTile(board) ? <p className="app-empty">{t("today.board.nothing")}</p> : null}
+        {notice ? (
+          <p className="jobs-notice" role="status">
+            {notice}
+          </p>
+        ) : null}
+        <ErrorList errors={errors} />
 
-        {board.pending ? <PendingTile pending={board.pending} branchId={branchId} /> : null}
+        {!hasAnyTile(board) && !panels?.workspaces ? (
+          <p className="app-empty">{t("today.board.nothing")}</p>
+        ) : null}
+
+        {home && panels ? (
+          <HomePanels
+            board={board}
+            panels={panels}
+            branchId={branchId}
+            lead={home.lead}
+            onChanged={(message, errs) => {
+              setErrors(errs ?? []);
+              setNotice(message);
+              void reload();
+            }}
+          />
+        ) : null}
+
+        {/* The per-workspace lead summary stays for people who see leads waiting but may not open
+            a workspace board, so the home page shows them no lead rows (DL-2141). */}
+        {board.pending && panels?.leads == null ? (
+          <PendingTile pending={board.pending} branchId={branchId} />
+        ) : null}
         {board.stages ? <StagesTile stages={board.stages} /> : null}
 
         <div className="today-grid">

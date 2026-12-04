@@ -4749,5 +4749,38 @@ Tier: B · Affects: UX · Supersedes: none
 
 Question: The prototype numbers New entry's panels 1 to 4. HomeDesk's New entry has Who, Department or service, Address, Location (shown only when an address is needed) and What is needed. How are they numbered?
 Decision: Each panel title gets a numbered step in a small dark circle, counted over the panels on screen: 1 Who, 2 Department or service, 3 Address, 4 Location, 5 What is needed; with no address needed (service at the branch) Location is hidden and What is needed is 4. The order of the panels and every field stay as they are (no layout change asked for). The number is decoration only, so the heading's name for screen readers stays the title.
+
+## DL-2140 · 4 Dec 2026
+
+Question: Ibrahim chose the full layout match with the approved prototype (4 Dec). What does the home page add, and where does each panel's data come from?
+Decision: The home page now opens with the prototype's panels: Pending leads beside Delayed now; four figures (Orders today with an eight-day line, On time, Delayed now, Cash with staff); then Workspaces (open orders per workspace as bars), Field staff now and Announcements. Every panel uses a read that already exists and runs as the signed-in person: the workspace boards (the workspace home's own read, behind jobs.view_queue), the Today board (out now, cash), the announcements addressed to the person, and counted-only reads of the jobs table under its row rules. No new permission, no database change. A panel the person may not see is left out, not shown empty. Up to 12 workspace boards are read per refresh (every 30 seconds while the tab is in view, as before).
+Decided by: Builder (approved prototype; Ibrahim's layout choice)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2141 · 4 Dec 2026
+
+Question: Should pending leads be accepted or cancelled from the home page, as in the prototype?
+Decision: Yes, with the workspace home's own lead card and its own server actions: Accept needs jobs.move_stage, Cancel needs jobs.cancel and asks for one of the company's reasons, and the database checks both again. Each lead shows its workspace name. Someone who sees leads waiting but may not open a workspace board (no jobs.view_queue) still gets the Today board's per-workspace lead summary, so nothing is taken from anyone.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2142 · 4 Dec 2026
+
+Question: The prototype's "Orders today" and "On time" figures have no exact counterpart in the product. What do they count?
+Decision: Orders today counts first entries made today (company time zone) that became orders: still-waiting pending leads and cancelled orders are left out. It sits beside the same weekday last week, with a line of the last eight days, and shows only to people who see the Today board's stage counts. On time is the share of open orders inside their delay limit right now, using the same delay clock as the workspace board's red cards; there is no history of past delays to show a weekly trend, so none is invented.
+Decided by: Builder
+Tier: B · Affects: UX, Reports (display only) · Supersedes: none
+
+## DL-2143 · 4 Dec 2026
+
+Question: Does the "Cash with staff" figure need a Tier C card?
+Decision: No. It shows the Today board's own cash figures (total, overdue, the people holding cash), already on the same page in the Cash in hand tile and already limited by the database to people who may see cash. No money read, write or rule changed and no Tier C file is touched. The figure links to Cash overview.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2144 · 4 Dec 2026
+
+Question: The prototype's home has no stage counts, map, sales, ratings or verification tiles. Are they removed?
+Decision: No. Nothing is removed: every Today board tile stays, below the new panels, with the permissions it had. The page title row is untouched (the shell's own work hides it on desktop).
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none

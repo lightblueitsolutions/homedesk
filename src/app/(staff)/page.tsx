@@ -9,7 +9,14 @@ import { TodayBoard } from "@/modules/today/components/TodayBoard";
 import "@/modules/customers/components/customers.css";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/today/components/today.css";
-import { refreshToday } from "./today/actions";
+import { refreshHome, refreshToday } from "./today/actions";
+import { loadHomePanels } from "@/modules/today/server/home";
+import {
+  cancelWithCategory,
+  confirmLead,
+  listCancelCategories,
+  setLeadLocation,
+} from "./jobs/actions";
 import { loadSetup } from "@/modules/setup/server/data";
 
 export const metadata: Metadata = {
@@ -34,7 +41,32 @@ export default async function HomePage({
   // A view-only person (dashboard and nothing to do on the Today board) lands on the dashboard.
   if (!hasAnyTile(board) && can(me, "insights.view_dashboard")) redirect("/dashboard");
   const shown = board.branches.some((x) => x.id === branchId) ? branchId : null;
+  // The approved prototype's home panels (DL-2140): each one reads what the person may already
+  // see, and the lead buttons are the workspace home's own, with its own permission checks.
+  const [panels, categories] = await Promise.all([
+    loadHomePanels(db, me, shown, board),
+    can(me, "jobs.cancel") ? listCancelCategories() : Promise.resolve([]),
+  ]);
   return (
-    <TodayBoard key={shown ?? "all"} initialBoard={board} branchId={shown} refresh={refreshToday} />
+    <TodayBoard
+      key={shown ?? "all"}
+      initialBoard={board}
+      branchId={shown}
+      refresh={refreshToday}
+      home={{
+        panels,
+        refresh: refreshHome,
+        lead: {
+          canConfirm: can(me, "jobs.move_stage"),
+          canCancel: can(me, "jobs.cancel"),
+          categories,
+          actions: {
+            confirm: confirmLead,
+            cancel: cancelWithCategory,
+            setLocation: setLeadLocation,
+          },
+        },
+      }}
+    />
   );
 }

@@ -12,6 +12,12 @@ test.describe("Today board as the Owner", () => {
     const pending = page.getByRole("heading", { name: /Pending leads/ });
     await expect(pending).toBeVisible();
     for (const title of [
+      // The approved prototype's home panels (DL-2140).
+      "Delayed now",
+      "Orders today",
+      "Workspaces",
+      "Field staff now",
+      "Announcements",
       "Jobs today by stage",
       "Out now",
       "Recorded sales today",
@@ -20,8 +26,8 @@ test.describe("Today board as the Owner", () => {
     ]) {
       await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
     }
-    // The oldest waiting lead's timer ticks every second.
-    const timer = page.locator(".today-pending .jobs-timer__value").first();
+    // The oldest waiting lead's timer ticks every second (its row on the home page, DL-2140).
+    const timer = page.locator(".today-home__leads .jobs-timer__value").first();
     const first = await timer.textContent();
     await expect.poll(async () => timer.textContent(), { timeout: 4000 }).not.toBe(first);
   });
