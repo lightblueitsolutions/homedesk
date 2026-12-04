@@ -1378,7 +1378,7 @@
 }
 
 /* ======================================================================================
-   Prototype layout match, part A: the workspace board and New entry (DL-2120 to DL-2125).
+   Prototype layout match, part A: the workspace board and New entry (DL-2120 to DL-2123).
    Kept last in this file so it wins over the restyle above. Every block still shrinks and
    wraps; nothing scrolls sideways from 320px up. Field phone screens are not touched.
    ====================================================================================== */
@@ -1453,14 +1453,6 @@
   gap: 6px;
   font-size: 0.8125rem;
   font-weight: 750;
-}
-.jobs-pending__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--brand);
-  box-shadow: 0 0 0 3px var(--brand-tint);
-  animation: look-ping 1.6s ease-out infinite;
 }
 .jobs-home .jobs-pending__count {
   min-width: 1.4rem;
@@ -1716,10 +1708,6 @@
 .jobs-home .jobs-pending__list > .jobs-lead {
   container-type: inline-size;
 }
-.jobs-pending__dot {
-  display: inline-block;
-  flex: none;
-}
 @container (min-width: 30rem) {
   .jobs-home .jobs-lead__inner {
     display: grid;
@@ -1756,4 +1744,28 @@
 }
 .jobs-home .jobs-board__bar .hd-toggle-row__hint {
   font-size: 0.71875rem;
+}
+
+/* An open Cancel or Add map link dialog is drawn inside its chip: while one is open the chip is no
+   size container either, so no browser can box the dimmed backdrop inside the chip (review S1). */
+.jobs-home .jobs-pending__list > .jobs-lead:has(.hd-dialog-scrim) {
+  container-type: normal;
+  transform: none;
+  animation: none;
+}
+/* On a 320 to 360px phone the who-and-number block drops under the timer instead of squeezing,
+   and the number to call never breaks across lines (review S2). */
+.jobs-home .jobs-lead__top {
+  flex-wrap: wrap;
+}
+.jobs-home .jobs-lead__body {
+  flex: 1 1 12rem;
+}
+.jobs-home .jobs-lead .jobs-dial__number {
+  white-space: nowrap;
+}
+.jobs-home .jobs-card__head .jobs-number {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }

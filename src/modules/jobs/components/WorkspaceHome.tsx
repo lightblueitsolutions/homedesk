@@ -157,7 +157,7 @@ export function WorkspaceHome({
     workspace.isPendingLeadsOn || pending.length ? (
       <section className="jobs-pending" aria-labelledby="jobs-pending-title">
         <h2 id="jobs-pending-title" className="jobs-pending__title">
-          <span className="jobs-pending__dot" aria-hidden="true" />
+          <span className="look-dot" aria-hidden="true" />
           <span>{t("jobs.home.pendingTitle")}</span>
           <span className="jobs-pending__count">{pending.length}</span>
         </h2>
