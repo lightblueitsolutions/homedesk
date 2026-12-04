@@ -109,6 +109,8 @@ export function liftPageHeader(Base: ComponentType<DS.PageHeaderProps>) {
         className="hd-page-head-host"
         data-lifted={lifted ? "true" : undefined}
         data-lifted-actions={liftActions ? "true" : undefined}
+        // A page that keeps its buttons shows them from the first paint (PR 117 re-review R1).
+        data-keep-actions={allowLift ? undefined : "true"}
       >
         <Base {...props} actions={liftActions ? undefined : props.actions} />
         {lifted

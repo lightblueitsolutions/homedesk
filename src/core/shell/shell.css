@@ -346,8 +346,10 @@
 }
 .app-topbar__heading-title {
   /* A long title takes a second line rather than being cut, since the page's own title line is
-     hidden on desktop (PR 112 review, S2). */
-  flex: 0 1 auto;
+     hidden on desktop (PR 112 review, S2). The title keeps its room first: the section name and
+     status line give way before it does (PR 117 re-review R2). */
+  flex: 0 0 auto;
+  max-width: 100%;
   min-width: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -364,7 +366,10 @@
   color: var(--ink);
 }
 .app-topbar__heading-crumbs {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12.5px;
   color: var(--ink-muted);
 }
@@ -477,7 +482,7 @@
 @media (min-width: 1280px) {
   .app-main:not([data-running]):has(#app-topbar-actions)
     .app-content
-    .hd-page-head-host
+    .hd-page-head-host:not([data-keep-actions])
     .hd-page-head__actions {
     display: none;
   }
