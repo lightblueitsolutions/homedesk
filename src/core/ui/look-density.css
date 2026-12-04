@@ -193,7 +193,7 @@ html body .app-content .today-link-button {
   html
     body
     .app-content
-    [data-lifted="true"]
+    [data-lifted="true"]:not([data-lifted-actions="true"])
     .hd-page-head__meta:not(:has(a, button, input, select, textarea, [tabindex])) {
     position: absolute;
     width: 1px;
@@ -217,10 +217,19 @@ html body .app-content .today-link-button {
   }
 }
 
-/* Links drawn as buttons keep the prototype's 34px when they move into the top bar (DL-2012). */
+/* Links drawn as buttons keep the prototype's 34px when they move into the top bar (DL-2012;
+   PR 117 review S3). A plain text link there sits on the same line. */
 html body .app-topbar .jobs-link-button,
-html body .app-topbar .today-link-button {
+html body .app-topbar .today-link-button,
+html body .app-topbar .leads-button-link,
+html body .app-topbar .cmp-button-link {
   min-height: 34px;
   padding: 0 13px;
+  font-size: 13px;
+}
+html body .app-topbar .app-topbar__actions .leads-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
   font-size: 13px;
 }

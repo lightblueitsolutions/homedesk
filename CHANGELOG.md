@@ -2,7 +2,7 @@
 
 ## Page buttons in the top bar (5 Dec 2026)
 
-- On a wide desktop screen (1200px and up) each page's buttons, and the Branch choice on Home and the workspace boards, now sit in the top bar beside the page title, as in the approved prototype. On narrower screens they stay in the page (DL-2012, DL-2013).
+- On a wide desktop screen (1280px and up) each page's buttons, and the Branch choice on Home and the workspace boards, now sit in the top bar beside the page title, as in the approved prototype. The page keeps its status line. On narrower screens the buttons stay in the page, and the customer page always keeps its buttons in the page. The workspace board's own refresh button now reads "Reload board", as on Home (DL-2012, DL-2013).
 
 ## The page title in the top bar, search in the left menu (4 Dec 2026)
 

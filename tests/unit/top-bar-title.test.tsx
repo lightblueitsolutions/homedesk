@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { liftPageHeader } from "@/core/ui/LiftedPageHeader";
 import { RailMenu } from "@/core/shell/RailMenu";
+import { mayLiftPageActions } from "@/core/shell/page-actions";
 import type { PageHeaderProps } from "@/core/ui/ds/types";
 
 // Ibrahim, 4 Dec 2026: match the approved prototype fully, with the menu staying on the left.
@@ -151,6 +152,32 @@ describe("page title in the top bar", () => {
       expect(screen.getByRole("heading", { level: 1, name: "Pharmacy delivery" })).toBeTruthy();
     });
 
+    it("keeps the status line in the page while the buttons are up, and lets a page opt out", () => {
+      setWide(true);
+      render(
+        <>
+          <div id="app-topbar-title" />
+          <div id="app-topbar-actions" data-testid="actions-slot" />
+          <PageHeader
+            title="Anita Varghese"
+            liftActions={false}
+            actions={<button>Remove</button>}
+          />
+        </>,
+      );
+      // A page that removes data keeps that button in the page (PR 117 review N3).
+      expect(screen.getByTestId("actions-slot").childElementCount).toBe(0);
+      const host = document.querySelector(".hd-page-head-host");
+      expect(host?.getAttribute("data-lifted-actions")).toBeNull();
+      // The page's status line is clipped only when the buttons did not move up (review B1).
+      const density = readFileSync("src/core/ui/look-density.css", "utf8");
+      expect(density).toContain('[data-lifted="true"]:not([data-lifted-actions="true"])');
+      const shell = readFileSync("src/core/shell/shell.css", "utf8");
+      expect(shell).toMatch(
+        /\.app-topbar:has\(\.app-topbar__actions\) \.app-topbar__heading-meta \{\s*display: none;/,
+      );
+    });
+
     it("keeps the buttons in the page when the screen is narrower", () => {
       setWide(false);
       renderPage();
@@ -158,5 +185,26 @@ describe("page title in the top bar", () => {
       expect(screen.getByTestId("page").contains(refresh)).toBe(true);
       expect(screen.getByTestId("actions-slot").childElementCount).toBe(0);
     });
+  });
+
+  it("protected screens keep their buttons in the page (PR 117 review M2)", () => {
+    for (const p of [
+      "/staff",
+      "/staff/roles/abc",
+      "/branches/new",
+      "/money/pay-later",
+      "/earnings/rules",
+      "/settings/loyalty",
+      "/me",
+    ]) {
+      expect(mayLiftPageActions(p)).toBe(false);
+    }
+    for (const p of ["/", "/jobs", "/customers", "/leads", "/complaints", "/settings/sms"]) {
+      expect(mayLiftPageActions(p)).toBe(true);
+    }
+    // A name that only starts the same is not caught.
+    expect(mayLiftPageActions("/staff-documents")).toBe(true);
+    const shell = readFileSync("src/core/shell/AppShell.tsx", "utf8");
+    expect(shell).toMatch(/liftActions \? \(\s*<div\s+id="app-topbar-actions"/);
   });
 });
