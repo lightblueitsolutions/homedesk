@@ -2,7 +2,7 @@
 
 ## Leads filter buttons always look right (4 Dec 2026)
 
-- The Open, Converted, Any time and other filter buttons on the Leads list (and the Follow-ups and lead pages) showed unstyled when the page was opened directly. They now load their styling on every visit (DL-2220).
+- The Open, Converted, Any time and other filter buttons on the Leads list (and the convert pages' buttons) showed unstyled when the page was opened directly. They now load their styling on every visit (DL-2220).
 
 ## The page title in the top bar, search in the left menu (4 Dec 2026)
 
