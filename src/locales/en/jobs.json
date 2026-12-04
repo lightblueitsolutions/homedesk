@@ -435,10 +435,11 @@
   },
   "board": {
     "title": "Orders by stage",
-    "delayedOnly": "Delayed only",
-    "delayedCount": "{count} delayed now",
-    "myOnly": "My orders only",
-    "showDelivered": "Show the Delivered column",
+    "filter": "Show orders",
+    "all": "All",
+    "delayedOnlyCount": "Delayed only · {count}",
+    "mine": "Mine",
+    "showDelivered": "Delivered column",
     "showDeliveredHint": "Off hides the column only. Delivered orders are kept and stay in lists, search and reports.",
     "firstHint": "First entries wait here.",
     "deliveredHint": "Delivered today."

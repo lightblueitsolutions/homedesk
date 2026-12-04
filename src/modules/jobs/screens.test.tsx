@@ -140,11 +140,38 @@ describe("workspace home", () => {
     expect(order).toEqual(["first", "middle", "delivered"]);
   });
 
-  it("has Delayed only and My orders only as switches, and only the Owner sees the Delivered switch", () => {
+  it("has one single-choice filter row (All, Delayed only, Mine), and only the Owner sees the Delivered switch", () => {
     home();
-    expect(screen.getByRole("switch", { name: /Delayed only/ })).toBeTruthy();
-    expect(screen.getByRole("switch", { name: /My orders only/ })).toBeTruthy();
+    const row = screen.getByRole("group", { name: "Show orders" });
+    const choices = [...row.querySelectorAll("button")].map((b) => b.textContent);
+    expect(choices).toEqual(["All", "Delayed only · 0", "Mine"]);
+    expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+    // Only the Delivered column is a switch now; the filters are not.
+    expect(screen.queryByRole("switch", { name: /Delayed only|Mine/ })).toBeNull();
     expect(screen.queryByRole("switch", { name: /Delivered column/ })).toBeNull();
+  });
+
+  it("Delayed only and Mine are one choice: picking one clears the other", () => {
+    home();
+    fireEvent.click(screen.getByRole("button", { name: /Delayed only/ }));
+    expect(screen.getByRole("button", { name: /Delayed only/ }).getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Mine" }));
+    expect(screen.getByRole("button", { name: "Mine" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /Delayed only/ }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+  });
+
+  it("puts the pending-lead strip between the filter row and the stage columns, with the workspace chip", () => {
+    home();
+    const strip = document.querySelector(".jobs-pending")!;
+    const bar = document.querySelector(".jobs-board__bar")!;
+    const stages = document.querySelector(".jobs-stages")!;
+    expect(bar.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(strip.compareDocumentPosition(stages) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(strip.querySelector(".jobs-lead__ws")?.textContent).toBeTruthy();
   });
 
   it("the Owner switches the Delivered column off", async () => {
@@ -156,7 +183,7 @@ describe("workspace home", () => {
     expect(setDeliveredColumn).toHaveBeenCalledWith({ workspaceId: id(70), on: false });
   });
 
-  it("My orders only keeps only the jobs assigned to me", () => {
+  it("Mine keeps only the jobs assigned to me", () => {
     const mine: Board = {
       ...board,
       me_staff_id: id(1),
@@ -164,7 +191,7 @@ describe("workspace home", () => {
     };
     home({}, { initialBoard: mine });
     expect(screen.getByText("PD-000004")).toBeTruthy();
-    fireEvent.click(screen.getByRole("switch", { name: /My orders only/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Mine" }));
     expect(screen.queryByText("PD-000004")).toBeNull();
     expect(screen.getByText("PD-000003")).toBeTruthy();
   });
