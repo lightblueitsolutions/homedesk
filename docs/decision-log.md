@@ -4667,3 +4667,38 @@ Question: The idle sign-out dialog ("Still there?", Stay signed in) was boxed in
 Decision: A small style layer, src/core/ui/dialog-layer.css. While a dialog is open inside a top bar (.app-topbar, .field-top, .platform-top), its dimmed layer is fixed to the whole screen, the bar drops its frosted blur (which traps fixed children), and the bar rises above the left menu and every page layer. Nothing changes while no dialog is open, and the idle timer, its wording and the sign-out rules are unchanged. A browser test (tests/e2e/idle-dialog.spec.ts) opens the real dialog on a controlled clock as the Owner on the home page and as a field user on /field, at 360 and 1280px, and checks that the dialog sits on screen, the dimmed layer covers all four corners, and a tap on Stay signed in reaches the button and closes it. It failed 4 of 4 before the fix and passes after.
 Decided by: Builder (review follow-up)
 Tier: B · Affects: UX, Access screens (style only) · Supersedes: none
+
+## DL-2140 · 4 Dec 2026
+
+Question: Ibrahim chose the full layout match with the approved prototype (4 Dec). What does the home page add, and where does each panel's data come from?
+Decision: The home page now opens with the prototype's panels: Pending leads beside Delayed now; four figures (Orders today with an eight-day line, On time, Delayed now, Cash with staff); then Workspaces (open orders per workspace as bars), Field staff now and Announcements. Every panel uses a read that already exists and runs as the signed-in person: the workspace boards (the workspace home's own read, behind jobs.view_queue), the Today board (out now, cash), the announcements addressed to the person, and counted-only reads of the jobs table under its row rules. No new permission, no database change. A panel the person may not see is left out, not shown empty. Up to 12 workspace boards are read per refresh (every 30 seconds while the tab is in view, as before).
+Decided by: Builder (approved prototype; Ibrahim's layout choice)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2141 · 4 Dec 2026
+
+Question: Should pending leads be accepted or cancelled from the home page, as in the prototype?
+Decision: Yes, with the workspace home's own lead card and its own server actions: Accept needs jobs.move_stage, Cancel needs jobs.cancel and asks for one of the company's reasons, and the database checks both again. Each lead shows its workspace name. Someone who sees leads waiting but may not open a workspace board (no jobs.view_queue) still gets the Today board's per-workspace lead summary, so nothing is taken from anyone.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2142 · 4 Dec 2026
+
+Question: The prototype's "Orders today" and "On time" figures have no exact counterpart in the product. What do they count?
+Decision: Orders today counts first entries made today (company time zone) that became orders: still-waiting pending leads and cancelled orders are left out. It sits beside the same weekday last week, with a line of the last eight days, and shows only to people who see the Today board's stage counts. On time is the share of open orders inside their delay limit right now, using the same delay clock as the workspace board's red cards; there is no history of past delays to show a weekly trend, so none is invented.
+Decided by: Builder
+Tier: B · Affects: UX, Reports (display only) · Supersedes: none
+
+## DL-2143 · 4 Dec 2026
+
+Question: Does the "Cash with staff" figure need a Tier C card?
+Decision: No. It shows the Today board's own cash figures (total, overdue, the people holding cash), already on the same page in the Cash in hand tile and already limited by the database to people who may see cash. No money read, write or rule changed and no Tier C file is touched. The figure links to Cash overview.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2144 · 4 Dec 2026
+
+Question: The prototype's home has no stage counts, map, sales, ratings or verification tiles. Are they removed?
+Decision: No. Nothing is removed: every Today board tile stays, below the new panels, with the permissions it had. The page title row is untouched (the shell's own work hides it on desktop).
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none

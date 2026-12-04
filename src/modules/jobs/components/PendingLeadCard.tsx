@@ -38,6 +38,7 @@ export interface PendingLeadActions {
 export function PendingLeadCard({
   job,
   rank,
+  workspaceName,
   timeZone,
   countryCode,
   canConfirm,
@@ -49,6 +50,8 @@ export function PendingLeadCard({
 }: {
   job: BoardJob;
   rank: number;
+  /** Shown beside the name where leads of several workspaces share one list (the home page). */
+  workspaceName?: string;
   timeZone: string;
   countryCode: string;
   canConfirm: boolean;
@@ -74,6 +77,11 @@ export function PendingLeadCard({
             {job.job_number}
           </Link>
           <span className="jobs-lead__name">{name}</span>
+          {workspaceName ? (
+            <Badge tone="neutral" dot={false}>
+              {workspaceName}
+            </Badge>
+          ) : null}
         </div>
         {job.holder_name ? (
           <p className="jobs-muted">{t("jobs.card.forPerson", { name: job.holder_name })}</p>

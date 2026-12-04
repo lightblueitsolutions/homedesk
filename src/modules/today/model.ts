@@ -1,3 +1,5 @@
+import type { BoardJob } from "@/modules/jobs/model";
+
 // The Today board's shared shapes and small pure helpers (Phase 1 section 12). No framework and no
 // database here, so the screens and the unit tests use the same rules.
 
@@ -208,4 +210,175 @@ export function boundsOf(
     [Math.min(...lats), Math.min(...lngs)],
     [Math.max(...lats), Math.max(...lngs)],
   ];
+}
+
+// ------------------------------------------------------------------ home panels (DL-2140)
+
+/**
+ * One open order as the home panels need it: the workspace board's row (Phase 1 section 7) with
+ * the workspace and stage names beside it. Read from each workspace board as the signed-in person.
+ */
+export interface HomeJob {
+  id: string;
+  job_number: string;
+  workspace_id: string;
+  workspace_name: string;
+  stage_name: string;
+  customer_name: string | null;
+  is_number_pending: boolean;
+  is_pending_lead: boolean;
+  entered_at: string;
+  delay_started_at: string | null;
+  delay_limit_minutes: number | null;
+}
+
+export interface HomeWorkspace {
+  id: string;
+  name: string;
+  /** Open orders (pending leads not counted). */
+  open: number;
+  delayed: number;
+}
+
+/** A waiting pending lead as the workspace board sends it, with its workspace. */
+export interface HomeLead {
+  job: BoardJob;
+  workspace_id: string;
+  workspace_name: string;
+}
+
+export interface HomeAnnouncement {
+  id: string;
+  title: string;
+  showFrom: string;
+  isRead: boolean;
+}
+
+/**
+ * What the home page adds to the Today board (Ibrahim chose the full prototype layout, 4 Dec 2026).
+ * Each part is null when the person may not see it; nothing here is a new permission.
+ */
+export interface HomePanels {
+  /** Open orders across the workspaces the person may open (jobs.view_queue), else null. */
+  workspaces: HomeWorkspace[] | null;
+  /** Every waiting pending lead in those workspaces, oldest first. Null with workspaces. */
+  leads: HomeLead[] | null;
+  /** The company's daily auto-cancel time for pending leads ("03:00:00"), when leads show. */
+  autoCancelAt: string | null;
+  /** The company's dialling code, for the lead rows' call button. */
+  countryCode: string;
+  /** Delayed open orders, the longest past its limit first. Null with workspaces. */
+  delayed: HomeJob[] | null;
+  /** Orders entered per day, the last eight days ending today (oldest first). */
+  orders: Array<{ day: string; count: number }> | null;
+  /** The latest announcements addressed to the person (at most three). */
+  announcements: HomeAnnouncement[] | null;
+}
+
+export const NO_PANELS: HomePanels = {
+  workspaces: null,
+  leads: null,
+  autoCancelAt: null,
+  countryCode: "+91",
+  delayed: null,
+  orders: null,
+  announcements: null,
+};
+
+/** The instant a calendar day starts in a time zone ("2026-11-23", "Asia/Kolkata" → 18:30Z). */
+export function zonedDayStart(day: string, timeZone: string): Date {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  const guess = Date.UTC(y, m - 1, d);
+  const offsetAt = (ms: number) => {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(new Date(ms));
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    const local = Date.UTC(
+      get("year"),
+      get("month") - 1,
+      get("day"),
+      get("hour"),
+      get("minute"),
+      get("second"),
+    );
+    return local - ms;
+  };
+  // Twice, so a day that starts on a clock change still lands on its first minute.
+  const first = guess - offsetAt(guess);
+  return new Date(guess - offsetAt(first));
+}
+
+/** How far past its time limit an order is, in milliseconds (negative while inside it). */
+export function overdueMs(job: HomeJob, nowMs: number): number {
+  if (!job.delay_started_at || !job.delay_limit_minutes) return Number.NEGATIVE_INFINITY;
+  return nowMs - Date.parse(job.delay_started_at) - job.delay_limit_minutes * 60_000;
+}
+
+/** Same rule as the workspace board (jobs model isDelayed): its clock has run past its limit. */
+export function isHomeJobDelayed(job: HomeJob, nowMs: number): boolean {
+  return !job.is_pending_lead && overdueMs(job, nowMs) >= 0;
+}
+
+/** The share of open orders inside their time limit, as a whole percent; null with none open. */
+export function onTimePercent(workspaces: HomeWorkspace[]): number | null {
+  const open = workspaces.reduce((n, w) => n + w.open, 0);
+  if (open === 0) return null;
+  const late = workspaces.reduce((n, w) => n + w.delayed, 0);
+  return Math.round(((open - late) / open) * 1000) / 10;
+}
+
+export interface FieldPerson {
+  name: string;
+  jobs: number;
+  /** The order this person most recently moved: its stage and workspace. */
+  latest: OutNowJob;
+  /** True when no phone point came in the last ten minutes for any of their orders. */
+  isLastSeen: boolean;
+}
+
+/** Who is out now, one row per person, the busiest first (from the board's out-now list). */
+export function fieldPeople(jobs: OutNowJob[], nowMs: number): FieldPerson[] {
+  const byName = new Map<string, OutNowJob[]>();
+  for (const j of jobs) {
+    if (!j.person_name) continue;
+    byName.set(j.person_name, [...(byName.get(j.person_name) ?? []), j]);
+  }
+  return [...byName.entries()]
+    .map(([name, list]) => {
+      const latest = list.reduce((a, b) =>
+        Date.parse(b.stage_changed_at) > Date.parse(a.stage_changed_at) ? b : a,
+      );
+      const live = list.some((j) => j.point && !isLastSeen(j.point.recorded_at, nowMs));
+      return { name, jobs: list.length, latest, isLastSeen: !live };
+    })
+    .sort((a, b) => b.jobs - a.jobs || a.name.localeCompare(b.name));
+}
+
+/** Two letters for a round name badge ("Anu Mathew" → "AM"). */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? [words[0]![0], words[words.length - 1]![0]] : [name.trim()[0]];
+  return letters.filter(Boolean).join("").toUpperCase();
+}
+
+/** The line of a small trend chart, in a 120 × 30 box (the prototype's sparkline). */
+export function sparkPath(values: number[], width = 120, height = 30): string {
+  if (values.length < 2) return "";
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const step = width / (values.length - 1);
+  return values
+    .map((v, i) => {
+      const y = height - 3 - ((v - min) / (max - min || 1)) * (height - 8);
+      return `${i ? "L" : "M"}${(i * step).toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(" ");
 }
