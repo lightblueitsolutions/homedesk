@@ -4826,3 +4826,11 @@ Question: The tiles need last month and this month, but the pictures only 14 day
 Decision: No (independent review S1 of PR 115). There are two reads, each with its own limit: the pictures' last 14 days, as before, and the tiles' first day of last month to today. So the pictures are complete exactly as often as before. When the tiles' read is cut, Recorded, Pay on delivery and Advance taken each say "may be incomplete" instead of their comparison, and the note under the pictures appears whenever either read is cut. When last month's net was below zero, the tile shows that amount instead of a percentage. Only the Pay Later tile, which is a link, lifts on hover.
 Decided by: Builder (review follow-up)
 Tier: B · Affects: UX, Speed · Supersedes: DL-2180 in part
+
+## DL-2220 · 4 Dec 2026
+
+Question: Why were the filter buttons on the Leads list unstyled, and how is it fixed?
+Decision: The Leads screens use the Segmented buttons from the customers module, whose rules live in customers.css, but only leads.css was loaded on those routes. The buttons looked right only when the page was reached after a page that had already loaded customers.css. Leads and Follow-ups (its convert pages use the same buttons) now have a layout that loads customers.css, the same way Jobs and Customers do. No rule was copied, no behaviour, permission or database change.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+Known, left for a follow-up: the convert pages' first entry form does not load jobs.css on a direct visit.
