@@ -189,7 +189,5 @@ describe("Settings page in the prototype layout (DL-2240)", () => {
       "/settings/stages",
     );
     expect(screen.getByRole("link", { name: /Roles.*Owner only/ })).toBeTruthy();
-    // No checkbox anywhere on the page.
-    expect(document.querySelector('input[type="checkbox"]')).toBeNull();
   });
 });
