@@ -123,6 +123,7 @@ describe("Settings page", () => {
           description: "The steps an order goes through",
           href: "/settings/stages",
           icon: "orders",
+          scope: "roles" as const,
         },
         {
           id: "b",
@@ -130,12 +131,15 @@ describe("Settings page", () => {
           description: "Photos and files",
           href: "/settings/uploads",
           icon: "package",
+          scope: "ownerOnly" as const,
         },
       ],
     },
   ];
   it("finds a setting by a few letters and says when nothing matches", () => {
-    render(<SettingsHome sections={sections} preferences={<p>prefs</p>} />);
+    render(
+      <SettingsHome sections={sections} preferences={<p>prefs</p>} youTitle="Your preferences" />,
+    );
     expect(screen.getByText("prefs")).toBeTruthy();
     const box = screen.getByLabelText("Find a setting");
     fireEvent.change(box, { target: { value: "photo" } });
@@ -143,5 +147,49 @@ describe("Settings page", () => {
     expect(screen.getByText("Order uploads")).toBeTruthy();
     fireEvent.change(box, { target: { value: "zzzz" } });
     expect(screen.getByRole("status").textContent).toMatch(/No setting matches/);
+  });
+});
+
+describe("Settings page in the prototype layout (DL-2240)", () => {
+  const sections = [
+    {
+      id: "orders",
+      title: "Orders",
+      hint: "h",
+      icon: "orders",
+      items: [
+        {
+          id: "a",
+          label: "Stages",
+          description: "d",
+          href: "/settings/stages",
+          icon: "orders",
+          scope: "roles" as const,
+        },
+        {
+          id: "b",
+          label: "Roles",
+          description: "d",
+          href: "/staff/roles",
+          icon: "users",
+          scope: "ownerOnly" as const,
+        },
+      ],
+    },
+  ];
+  it("lists the sections on the left and shows who may change each row", () => {
+    render(
+      <SettingsHome sections={sections} preferences={<p>prefs</p>} youTitle="Your preferences" />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Settings sections" });
+    const names = Array.from(nav.querySelectorAll("button")).map((b) => b.textContent);
+    expect(names).toEqual(["Your preferences", "Orders"]);
+    expect(screen.getByRole("heading", { name: "Orders" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Stages.*Owner and roles/ }).getAttribute("href")).toBe(
+      "/settings/stages",
+    );
+    expect(screen.getByRole("link", { name: /Roles.*Owner only/ })).toBeTruthy();
+    // No checkbox anywhere on the page.
+    expect(document.querySelector('input[type="checkbox"]')).toBeNull();
   });
 });

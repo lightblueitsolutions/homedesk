@@ -254,9 +254,9 @@
   },
   "home": {
     "title": "Settings",
-    "intro": "Everything your company can change, in one place. Pick an area to open it.",
+    "intro": "All company settings in one place. Pick a setting to open it.",
     "find": "Find a setting",
-    "findPlaceholder": "Type a few letters, for example stages",
+    "findPlaceholder": "Find a setting",
     "noMatch": "No setting matches that. Try another word.",
     "allSettings": "All settings",
     "open": "Open",
@@ -303,6 +303,21 @@
       "payLaterDesc": "Whether customers may pay later, and their limits.",
       "delayAlertsDesc": "Who is alerted when a home service waits too long to be sent out or finished.",
       "complaintsDesc": "Complaint categories, when unsolved complaints go up to the manager and owner, and how redo visits are paid."
+    },
+    "sectionsLabel": "Settings sections",
+    "panels": {
+      "company": "Company",
+      "orders": "Orders",
+      "field": "Field",
+      "money": "Money",
+      "customers": "{plural}",
+      "more": "More"
+    },
+    "scope": {
+      "person": "Each person",
+      "ownerOnly": "Owner only",
+      "roles": "Owner and roles",
+      "everyone": "Everyone"
     }
   },
   "workspace": {
