@@ -39,10 +39,15 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
     expect(r.ms, "first entry save time").toBeLessThan(10_000);
     jobNumber = (await page.getByRole("heading", { level: 1 }).textContent())!.trim();
     // Pharmacy delivery has Pending leads switched on, so the entry waits as a pending lead. The
-    // page's own status line is checked; on desktop the top bar also shows a copy of it (DL-2011).
+    // page's own status line always holds it; on screen it shows there or in the top bar's copy
+    // (DL-2011, DL-2012).
     await expect(page.locator("#main").getByText("Pending lead", { exact: true })).toBeAttached();
     await expect(
-      page.locator("#app-topbar-title").getByText("Pending lead", { exact: true }),
+      page
+        .locator("#main, #app-topbar-title")
+        .getByText("Pending lead", { exact: true })
+        .filter({ visible: true })
+        .first(),
     ).toBeVisible();
     expect(sql(`select is_pending_lead from public.jobs where id = '${jobId}'`)).toBe("t");
   });
