@@ -206,6 +206,19 @@ export function WorkspaceHome({
           }
           actions={
             <div className="jobs-actions">
+              {/* The branch choice sits with the buttons, as in the prototype (DL-2013). */}
+              {wsBranches.length > 1 ? (
+                <Select
+                  className="jobs-branch"
+                  aria-label={t("jobs.home.branch")}
+                  value={branchId ?? ""}
+                  onChange={(e) => go(workspaceId, e.target.value || null)}
+                  options={[
+                    { value: "", label: t("jobs.home.allBranches") },
+                    ...wsBranches.map((b) => ({ value: b.id, label: b.name })),
+                  ]}
+                />
+              ) : null}
               <Button variant="secondary" onClick={() => void refresh()} disabled={refreshing}>
                 {refreshing ? t("jobs.home.refreshing") : t("jobs.home.refresh")}
               </Button>
@@ -220,21 +233,6 @@ export function WorkspaceHome({
           // Each workspace is its own row under Workspace home in the left menu, not a tab here
           // (Ibrahim, 3 Dec 2026, DL-2001).
         />
-
-        {wsBranches.length > 1 ? (
-          <div className="jobs-filter">
-            <Field label={t("jobs.home.branch")}>
-              <Select
-                value={branchId ?? ""}
-                onChange={(e) => go(workspaceId, e.target.value || null)}
-                options={[
-                  { value: "", label: t("jobs.home.allBranches") },
-                  ...wsBranches.map((b) => ({ value: b.id, label: b.name })),
-                ]}
-              />
-            </Field>
-          </div>
-        ) : null}
 
         {newLeads > 0 ? (
           <div className="jobs-alert" role="alert">

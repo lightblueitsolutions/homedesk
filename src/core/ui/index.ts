@@ -12,6 +12,7 @@ const HD = (globalThis as unknown as { HomeDesk: Record<string, unknown> }).Home
 export const Sidebar = HD.Sidebar as typeof DS.Sidebar;
 // The page title also shows in the office top bar (DL-2011).
 export const PageHeader = liftPageHeader(HD.PageHeader as typeof DS.PageHeader);
+export type { LiftedPageHeaderProps } from "./LiftedPageHeader";
 export const Button = HD.Button as typeof DS.Button;
 export const Badge = HD.Badge as typeof DS.Badge;
 export const Count = HD.Count as typeof DS.Count;

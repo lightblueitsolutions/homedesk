@@ -346,16 +346,19 @@
 }
 .app-topbar__heading-title {
   /* A long title takes a second line rather than being cut, since the page's own title line is
-     hidden on desktop (PR 112 review, S2). */
-  flex: 0 1 auto;
+     hidden on desktop (PR 112 review, S2). The title keeps its room first: the section name and
+     status line give way before it does (PR 117 re-review R2). */
+  flex: 0 0 auto;
+  max-width: 100%;
   min-width: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+  /* Words wrap whole: a title is never split letter by letter (break-word, not anywhere). */
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-size: 18px;
   line-height: 21px;
   font-weight: 800;
@@ -363,7 +366,10 @@
   color: var(--ink);
 }
 .app-topbar__heading-crumbs {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12.5px;
   color: var(--ink-muted);
 }
@@ -407,4 +413,77 @@
 .rail-menu__search .app-search__input {
   height: 34px;
   font-size: 13px;
+}
+
+/* ---------- The page's buttons and filters in the top bar, from 1280px (DL-2012) ----------
+   LiftedPageHeader moves the first page header's real buttons here (not a copy), beside the title,
+   as in the prototype. Narrower than 1280px they stay in the page. While they are here, the bar
+   shows the title only (at least 9rem of it); the section name and status line stay in the page
+   (PR 117 review B1). */
+.app-topbar:has(.app-topbar__actions) .app-topbar__heading-crumbs,
+.app-topbar:has(.app-topbar__actions) .app-topbar__heading-meta {
+  display: none;
+}
+.app-topbar:has(.app-topbar__actions) .app-topbar__heading-title {
+  min-width: 9rem;
+}
+.app-topbar__page-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-width: 0;
+}
+.app-topbar__page-actions:empty {
+  display: none;
+}
+.app-topbar__actions,
+.app-topbar__actions > * {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.app-topbar__actions .hd-btn,
+.app-topbar__actions a {
+  white-space: nowrap;
+}
+/* A branch or other filter carried with the buttons: one compact box, no label line. */
+.app-topbar__actions .hd-select-wrap {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.app-topbar__actions select {
+  width: auto;
+  height: 34px;
+  max-width: 11rem;
+  font-size: 13px;
+}
+/* With the page's buttons up here, the clock keeps only the time (as in the prototype) and the
+   account only its icon, until the screen is wide enough. The name stays at the foot of the left
+   menu and in the icon's tooltip. */
+@media (max-width: 1599px) {
+  .app-topbar:has(.app-topbar__actions) .app-clock__date {
+    display: none;
+  }
+}
+@media (max-width: 1499px) {
+  .app-topbar:has(.app-topbar__actions) .app-user__name {
+    display: none;
+  }
+}
+@media (max-width: 1279px) {
+  .app-topbar__page-actions {
+    display: none;
+  }
+}
+/* Before the app starts, a wide screen keeps the page's buttons row out of sight where they are
+   about to move up, so the page does not jump when they do (PR 117 review S2). */
+@media (min-width: 1280px) {
+  .app-main:not([data-running]):has(#app-topbar-actions)
+    .app-content
+    .hd-page-head-host:not([data-keep-actions])
+    .hd-page-head__actions {
+    display: none;
+  }
 }
