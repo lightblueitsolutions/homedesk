@@ -81,7 +81,7 @@ export function MoneyChartsPanel({
     <div className="money-charts">
       <DailyBars charts={charts} currency={currency} />
       <PaidDonut charts={charts} currency={currency} customerPlural={customerPlural} />
-      {charts.partial ? (
+      {charts.partial || charts.tiles?.partial ? (
         <p className="money-muted money-charts__note" role="status">
           {t("money.charts.partial")}
         </p>

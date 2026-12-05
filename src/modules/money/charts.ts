@@ -6,6 +6,8 @@
 // only added up: refunds and correction lines count against the day and the mode they were
 // recorded in, exactly as the cash and statement screens count them.
 
+import type { MoneyTiles } from "./tiles";
+
 /** How many days the daily picture shows, ending with the company's today (DL-2161). */
 export const CHART_DAYS = 14;
 /** Slices with their own colour; every later mode folds into "Other modes" (DL-2163). */
@@ -16,6 +18,11 @@ export interface ChartPaymentRow {
   payment_mode_id: string;
   is_cash_like: boolean;
   signed_amount: number | string;
+  /** Read for the number tiles (DL-2180); the pictures do not need them. */
+  id?: string;
+  job_id?: string;
+  kind?: string;
+  corrects_payment_id?: string | null;
 }
 
 export interface ChartMode {
@@ -56,6 +63,8 @@ export interface MoneyCharts {
   total: number;
   /** True when the read stopped at its row limit, so the pictures may show less than all. */
   partial: boolean;
+  /** The number tiles' payment figures (DL-2180); left out by older callers and tests. */
+  tiles?: MoneyTiles;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;

@@ -6,6 +6,8 @@ export interface MoneySettings {
   timeZone: string;
   /** The company's own word for customers, plural (e.g. "Patients"). */
   customerPlural?: string;
+  /** The same word, singular (e.g. "Patient"). */
+  customerSingular?: string;
 }
 
 /** The company's currency and time zone, read as the signed-in person. */
@@ -15,18 +17,20 @@ export async function loadMoneySettings(
 ): Promise<MoneySettings> {
   const { data } = await db
     .from("tenant_settings")
-    .select("currency_code, time_zone, customer_label_plural")
+    .select("currency_code, time_zone, customer_label_plural, customer_label_singular")
     .eq("tenant_id", tenantId)
     .maybeSingle();
   const s = (data ?? {}) as {
     currency_code?: string;
     time_zone?: string;
     customer_label_plural?: string;
+    customer_label_singular?: string;
   };
   return {
     currency: s.currency_code ?? "INR",
     timeZone: s.time_zone ?? "Asia/Kolkata",
     customerPlural: s.customer_label_plural ?? "Customers",
+    customerSingular: s.customer_label_singular ?? "Customer",
   };
 }
 

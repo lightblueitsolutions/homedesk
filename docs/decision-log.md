@@ -4799,6 +4799,48 @@ Decision: No. Nothing is removed: every Today board tile stays, below the new pa
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
 
+## DL-2180 · 4 Dec 2026
+
+Question: Ibrahim chose the full prototype match. The money overview's four number tiles (Recorded, Pay on delivery, Pay Later open, Advance taken): where do their figures come from, and does anyone see more?
+Decision: Three tiles come from the same payment rows as the pictures (DL-2160): read as the signed-in person under the payments table's own rules, narrowed to the overview's own branches, now from the first day of last month so the month can be compared. Pay Later open comes from the Pay Later list's own read (pay_later_list), which already lets "View all cash" see it; only its totals reach the screen, never names or numbers. No new table, column, function, permission or migration; nothing written; no server key. Tiles come first, then the pictures, then every block the page had (the cash totals now sit below the pictures; nothing removed). A tile whose figures the person may not read is left out.
+Decided by: Builder (Ibrahim chose the full layout match)
+Tier: C · Affects: Money screens (read only) · Card: TC-P3M62-01 · Supersedes: none
+
+## DL-2181 · 4 Dec 2026
+
+Question: What period do the tiles cover, and what is "+12% on November" compared with?
+Decision: This month so far in the company's time zone ("December so far"), as in the prototype. Recorded is compared with last month up to the same day number (4 December with 1 to 4 November; 31 March with the whole of February), so a part month is never set against a whole one. When last month had nothing by that day, the tile says so instead of a percentage. The small line shows each day of this month. The pictures keep their last 14 days (DL-2161).
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2182 · 4 Dec 2026
+
+Question: The product has no "paid on delivery" amount as such. What do Pay on delivery and Advance taken add up?
+Decision: Pay on delivery adds up final payments recorded this month (money taken when or after the order is delivered); Advance taken adds up advance payments. A correction counts with the payment it corrects; refunds count only in Recorded. "44% of orders" is the share of this month's orders with any final or advance payment that had a final payment; "for 21 orders" counts the orders with an advance. An order paid partly in advance and the rest on delivery counts in both. The small bars show each day of this month, today in green.
+Decided by: Builder (assumption; the order's own payment choice is not used because reading it would need the jobs table, which "View all cash" alone may not read)
+Tier: B · Affects: UX, Reports (display only) · Supersedes: none
+
+## DL-2183 · 4 Dec 2026
+
+Question: Pay Later is kept per customer for the whole company, not per branch. How does its tile behave with the branch picker?
+Decision: It always shows the whole company's open Pay Later balance and the number of customers who owe, in the company's own word ("5 patients", "1 patient"), in red when anything is owed, and links to the Pay Later list. Its note always says "whole company": a person may see fewer branches than the company has. Its bar shows how much of the owing customers' Pay Later limits is in use (worked out over the same listed customers on both sides); there is no history of past balances, so no trend line is invented. When Pay Later is switched off and nothing is owed, the tile says so.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2184 · 4 Dec 2026
+
+Question: How do the tiles look and behave at every width?
+Decision: Exactly as the home page's four figures (DL-2140): same panel, logo-blend top line, sizes, colours and arrival movement, copied into the money stylesheet under money names so the two modules stay separate. Four in a row, two from 1180px down, one from 560px down; every track shrinks, so nothing scrolls sideways (checked every 10px from 320 to 1920px). Reduced motion stops every movement, including the hover lift.
+Decided by: Builder
+Tier: A · Affects: UX · Supersedes: none
+
+## DL-2185 · 4 Dec 2026
+
+Question: The tiles need last month and this month, but the pictures only 14 days. Do they share one read and its 20,000-row limit (DL-2164)?
+Decision: No (independent review S1 of PR 115). There are two reads, each with its own limit: the pictures' last 14 days, as before, and the tiles' first day of last month to today. So the pictures are complete exactly as often as before. When the tiles' read is cut, Recorded, Pay on delivery and Advance taken each say "may be incomplete" instead of their comparison, and the note under the pictures appears whenever either read is cut. When last month's net was below zero, the tile shows that amount instead of a percentage. Only the Pay Later tile, which is a link, lifts on hover.
+Decided by: Builder (review follow-up)
+Tier: B · Affects: UX, Speed · Supersedes: DL-2180 in part
+
 ## DL-2220 · 4 Dec 2026
 
 Question: Why were the filter buttons on the Leads list unstyled, and how is it fixed?
