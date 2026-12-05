@@ -4785,6 +4785,14 @@ Decision: No. Nothing is removed: every Today board tile stays, below the new pa
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
 
+## DL-2220 · 4 Dec 2026
+
+Question: Why were the filter buttons on the Leads list unstyled, and how is it fixed?
+Decision: The Leads screens use the Segmented buttons from the customers module, whose rules live in customers.css, but only leads.css was loaded on those routes. The buttons looked right only when the page was reached after a page that had already loaded customers.css. Leads and Follow-ups (its convert pages use the same buttons) now have a layout that loads customers.css, the same way Jobs and Customers do. No rule was copied, no behaviour, permission or database change.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+Known, left for a follow-up: the convert pages' first entry form does not load jobs.css on a direct visit.
+
 ## DL-2200 · 5 Dec 2026
 
 Question: Ibrahim chose the full layout match with the approved prototype (4 Dec), with the menu kept on the left. How does the customer directory change?
