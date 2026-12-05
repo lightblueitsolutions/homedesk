@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -16,8 +23,11 @@ import { BackButton } from "./BackButton";
 import { RefreshButton } from "./RefreshButton";
 import { railIcon } from "./rail-icons";
 import { UpdateBanner } from "./UpdateBanner";
+import { mayLiftPageActions } from "./page-actions";
 import { MotionLayer } from "@/core/ui/MotionLayer";
 import "./shell.css";
+
+const noSubscribe = () => () => {};
 
 /** The single Settings button at the foot of the left menu; it opens the Settings page. */
 const SETTINGS_ID = "settings-home";
@@ -140,6 +150,14 @@ export function AppShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  // False in the server's page, true once the app runs: lets the stylesheet keep the page's
+  // buttons out of sight until they move up, so nothing jumps (PR 117 review S2).
+  const running = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+  const liftActions = mayLiftPageActions(pathname);
   const search = useSearchParams();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -311,7 +329,7 @@ export function AppShell({
       {open ? (
         <div className="app-scrim" onClick={() => setOpen(false)} aria-hidden="true" />
       ) : null}
-      <div className="app-main">
+      <div className="app-main" data-running={running ? "true" : undefined}>
         <UpdateBanner />
         <header className="app-topbar">
           <div className="app-topbar__start">
@@ -326,6 +344,16 @@ export function AppShell({
             {/* The open page's title and status line (DL-2011, LiftedPageHeader). */}
             <div id="app-topbar-title" className="app-topbar__title" />
           </div>
+          {/* The open page's buttons and filters, from 1280px (DL-2012, LiftedPageHeader). Not
+              on the protected screens, which keep their buttons in the page (page-actions.ts). */}
+          {liftActions ? (
+            <div
+              id="app-topbar-actions"
+              className="app-topbar__page-actions"
+              role="group"
+              aria-label={t("shell.topbar.pageActions")}
+            />
+          ) : null}
           <div className="app-topbar__end">
             <Clock />
             <BackButton fallbackHref={homeHref} />

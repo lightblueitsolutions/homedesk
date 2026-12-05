@@ -14,7 +14,7 @@
   },
   "home": {
     "summary": "{open} open · {done} completed today",
-    "refresh": "Refresh",
+    "refresh": "Reload board",
     "refreshing": "Refreshing…",
     "newEntry": "New entry",
     "branch": "Branch",

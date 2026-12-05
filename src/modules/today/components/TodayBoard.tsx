@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Card, Icon, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatClockTime } from "@/core/dates";
-import { Field } from "@/modules/customers/components/Field";
 import { LiveTimer, ServerClock, useServerNow } from "@/modules/jobs/components/LiveTimer";
 import { formatDay } from "@/modules/field/model";
 import { formatMoney } from "@/modules/money/model";
@@ -146,6 +145,19 @@ export function TodayBoard({
           }
           actions={
             <div className="today-actions">
+              {/* The branch choice sits with the buttons, as in the prototype (DL-2013). */}
+              {board.branches.length > 1 ? (
+                <Select
+                  className="today-branch"
+                  aria-label={t("today.board.branch")}
+                  value={branchId ?? ""}
+                  onChange={(e) => go(e.target.value || null)}
+                  options={[
+                    { value: "", label: t("today.board.allBranches") },
+                    ...board.branches.map((b) => ({ value: b.id, label: b.name })),
+                  ]}
+                />
+              ) : null}
               <Button variant="secondary" onClick={() => void reload()} disabled={busy}>
                 {busy ? t("today.board.refreshing") : t("today.board.refresh")}
               </Button>
@@ -158,21 +170,6 @@ export function TodayBoard({
             </div>
           }
         />
-
-        {board.branches.length > 1 ? (
-          <div className="today-filter">
-            <Field label={t("today.board.branch")}>
-              <Select
-                value={branchId ?? ""}
-                onChange={(e) => go(e.target.value || null)}
-                options={[
-                  { value: "", label: t("today.board.allBranches") },
-                  ...board.branches.map((b) => ({ value: b.id, label: b.name })),
-                ]}
-              />
-            </Field>
-          </div>
-        ) : null}
 
         {newLeads > 0 ? (
           <div className="today-alert" role="alert">

@@ -30,7 +30,6 @@
 :root .da-card,
 :root .insights-filters,
 :root .pc-card,
-:root .sh-section,
 :root .msg-rate__card,
 :root .auth-card {
   border-radius: var(--radius-panel);
@@ -47,83 +46,12 @@
 :root .sdoc-panel:hover,
 :root .adm-panel:hover,
 :root .da-card:hover,
-:root .pc-card:hover,
-:root .sh-section:hover {
+:root .pc-card:hover {
   border-color: color-mix(in srgb, var(--brand) 35%, var(--line));
   box-shadow: var(--shadow-pop);
 }
 
-/* Settings areas: the thin green top edge becomes the logo blend. */
-:root .sh-section {
-  position: relative;
-  border-top: 1px solid var(--line);
-}
-:root .sh-section::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--grad-logo);
-  background-size: 280% 100%;
-  animation: look-drift 9s ease-in-out infinite;
-}
-:root .sh-section__icon {
-  transition:
-    background 0.2s,
-    color 0.2s;
-}
-:root .sh-section:hover .sh-section__icon {
-  background: var(--grad-logo);
-  color: var(--on-brand);
-}
-:root .sh-section__head {
-  background: linear-gradient(180deg, var(--brand-tint), transparent);
-}
-:root .sh-find__input {
-  border-radius: 10px;
-  border-color: var(--line);
-  transition:
-    border-color 0.15s,
-    box-shadow 0.2s;
-}
-:root .sh-find__input:hover {
-  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
-}
-:root .sh-find__input:focus-visible {
-  outline: 0;
-  border-color: var(--brand);
-  box-shadow: 0 0 0 4px var(--glow);
-}
-
-/* Settings rows: hover paints a green edge at the start, the icon lights, the arrow nudges. */
-:root .sh-row {
-  transition:
-    background-color 0.15s,
-    box-shadow 0.2s;
-}
-:root .sh-row:hover {
-  box-shadow: inset 3px 0 0 var(--brand);
-}
-:root .sh-row--flat:hover {
-  box-shadow: none;
-}
-:root .sh-row__icon {
-  transition:
-    background 0.2s,
-    color 0.2s;
-}
-:root .sh-row:hover .sh-row__icon {
-  background: var(--grad-logo);
-  color: var(--on-brand);
-}
-:root .sh-row__chev {
-  transition:
-    transform 0.2s var(--ease-out),
-    color 0.2s;
-}
-:root .sh-row:hover .sh-row__chev {
-  transform: translateX(3px);
-}
+/* Settings page panels and rows carry their own look (settings-home.css, DL-2240). */
 :root .sh-back {
   border-color: var(--line);
   transition:
@@ -135,7 +63,6 @@
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
   box-shadow: var(--shadow-pop);
 }
-:root .sh-empty,
 :root .cr-empty,
 :root .sdoc-note {
   border-radius: var(--radius-panel);

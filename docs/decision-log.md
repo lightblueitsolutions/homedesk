@@ -4675,6 +4675,20 @@ Decision: As in the prototype. On desktop (900px and wider) the open page's titl
 Decided by: Ibrahim (full match, menu on the left); Builder (how)
 Tier: B · Affects: UX · Supersedes: DL-2008 in part (title line position on desktop)
 
+## DL-2012 · 5 Dec 2026
+
+Question: After the full match landed, the side-by-side pictures still showed each page's buttons on their own row under the title, where the prototype has them in the top bar (Ibrahim chose the full match; see DL-2011). How do they move without being copied?
+Decision: From 1280px wide, the first page header's own buttons (and any choice a page keeps with them) move into the top bar, between the title and the clock, as in the prototype. They are the real buttons, moved, not copies, so each is pressed and reached once and keeps its permission and action; the top bar names the group "Page actions" for screen readers. Narrower than 1280px they stay in the page, as before. Tabs always stay in the page. While page buttons are up there, the top bar shows the page title only (never narrower than 9rem), and the page keeps its own status line, so nothing is cut (PR 117 review B1; 1200px left too little room for a long customer name). The clock shows only the time below 1600px (as in the prototype) and the account only its icon below 1500px; the name stays at the foot of the left menu and in the icon's tooltip. A page whose buttons remove data keeps them in the page: the customer page (Remove personal details) does (review N3). The protected screens keep their buttons in the page too: staff, roles, branches, my profile, money, incentives and earnings, company settings, loyalty, memberships, referrals and vouchers (src/core/shell/page-actions.ts), because their layout changes only with a review card (review M2); they can move up with that area's card. This also keeps the role page's Copy role box, which holds typed text, from closing on a resize (review S1). The buttons in the top bar come before the page in keyboard order and are named "Page actions"; "Skip to content" goes past them, which matches what is seen (review S4). The workspace board's own refresh button now reads "Reload board", as on Home, so it is never confused with the top bar's Refresh (review S1). No permission or rule changes. On a full page load at 1280px and wider the buttons row is kept out of sight until the buttons move up, so the page does not jump (review S2). Link-style buttons in the bar are 34px like the rest (review S3).
+Decided by: Ibrahim (full match); Builder (how)
+Tier: B · Affects: UX · Supersedes: DL-2011 in part (buttons stayed in the page)
+
+## DL-2013 · 5 Dec 2026
+
+Question: The Home and workspace board pages showed the Branch choice as a labelled box on its own row. The prototype has no such row.
+Decision: The Branch choice is now a compact box at the start of the page's buttons (so from 1280px it sits in the top bar), read out as "Branch" by screen readers. It shows only when the person has more than one branch, as before. The money pages keep their Branch box for now: they are a protected area and their layout comes with the money number tiles piece.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
 ## DL-2160 · 4 Dec 2026
 
 Question: Ibrahim chose the full prototype layout match (part C: the money overview's daily bar chart and "how customers paid" ring). Where do the figures come from, and does anyone see more than before?
@@ -4792,6 +4806,18 @@ Decision: The Leads screens use the Segmented buttons from the customers module,
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
 Known, left for a follow-up: the convert pages' first entry form does not load jobs.css on a direct visit.
+
+## DL-2240 · 5 Dec 2026
+
+Question: Ibrahim says the live Settings page is completely different from the approved prototype (5 Dec, 12:07 PM IST). What changes?
+Decision: The Settings page takes the prototype's layout: a section list on the left (Your preferences, Company, Orders, Field, Money, the company's customer word such as Patients, and More when a setting has no section) with "Find a setting" at its top, and one white panel per section on the right, titled with a small round icon. Each row shows the setting's name, one line on what it changes, a chip saying who may change it, then an arrow (the setting opens its own screen) or a toggle (it changes right here: Light left menu). Clicking a section scrolls to its panel and briefly lights it; the list follows the reading position. From 980px down the list wraps above the panels; below 700px the chips hide, as in the prototype. Every setting the person could open before is still listed (same list and same role hiding), search works as before, no checkbox, and no width from 320px up scrolls sideways (checked at 1440, 1024, 390 and 320). Look and layout only: the prototype showed most settings as on/off switches on this page, but in HomeDesk they live on their own screens with more than one choice, so they stay links rather than inventing new switches here.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: DL-800 in part (Settings page grid of areas)
+
+## DL-2241 · 5 Dec 2026
+
+Question: The prototype's row chips say "Each person", "Owner" or "Owner only". What should HomeDesk's chips say?
+Decision: They come from the same rule that already hides the row, so they cannot disagree with it: "Each person" for your own preferences, "Owner only" for screens only the Owner may open, "Owner and roles" for screens any role given that permission may open, and "Everyone" for a setting with no limit. The prototype's plain "Owner" is not used, because the Owner can give most settings to other roles and the chip would mislead. Display only: each screen still checks permission on the server and in the database.
 
 ## DL-2200 · 5 Dec 2026
 

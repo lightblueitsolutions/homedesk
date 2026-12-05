@@ -100,6 +100,8 @@ export function Customer360({ id }: { id: string }) {
   return (
     <div className="cust-page">
       <PageHeader
+        // Removing personal details stays in the page, never in the top bar (PR 117 review N3).
+        liftActions={false}
         title={c.name}
         breadcrumbs={[t("customers.list.title")]}
         meta={

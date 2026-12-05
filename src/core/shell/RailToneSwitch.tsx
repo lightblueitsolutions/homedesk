@@ -1,17 +1,23 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 
-/** My profile: "Light left menu" on or off, for this person on every device (DL-325). */
+/**
+ * My profile: "Light left menu" on or off, for this person on every device (DL-325).
+ * `chip` (Settings page only, DL-2240) draws it as a Settings row: name and line on the left, the
+ * chip saying who it is for, then the switch.
+ */
 export function RailToneSwitch({
   initial,
   save,
+  chip,
 }: {
   initial: "dark" | "light";
   save: (tone: "dark" | "light") => Promise<boolean>;
+  chip?: ReactNode;
 }) {
   const router = useRouter();
   const [light, setLight] = useState(initial === "light");
@@ -30,6 +36,29 @@ export function RailToneSwitch({
     }
     router.refresh();
   };
+  const failedNote = failed ? (
+    <p role="alert" className="app-rail-tone-error">
+      {t("shell.railTone.failed")}
+    </p>
+  ) : null;
+  if (chip) {
+    return (
+      <div className="shp-row">
+        <span className="shp-row__text">
+          <span className="shp-row__label">{t("shell.railTone.label")}</span>
+          <span className="shp-row__desc">{t("shell.railTone.hint")}</span>
+          {failedNote}
+        </span>
+        {chip}
+        <Toggle
+          checked={light}
+          disabled={busy}
+          onChange={(on) => void change(on)}
+          ariaLabel={t("shell.railTone.label")}
+        />
+      </div>
+    );
+  }
   return (
     <div className="app-stack">
       <Toggle
@@ -39,11 +68,7 @@ export function RailToneSwitch({
         label={t("shell.railTone.label")}
         hint={t("shell.railTone.hint")}
       />
-      {failed ? (
-        <p role="alert" className="app-rail-tone-error">
-          {t("shell.railTone.failed")}
-        </p>
-      ) : null}
+      {failedNote}
     </div>
   );
 }
