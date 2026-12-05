@@ -17,7 +17,6 @@ export const metadata: Metadata = {
   title: t("shell.product.name"),
   applicationName: t("shell.product.name"),
   appleWebApp: { capable: true, title: t("shell.product.name"), statusBarStyle: "default" },
-  icons: { icon: "/brand/homedesk-mark.svg" },
 };
 
 export const viewport: Viewport = {
