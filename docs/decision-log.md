@@ -4818,5 +4818,52 @@ Tier: B · Affects: UX · Supersedes: DL-800 in part (Settings page grid of area
 
 Question: The prototype's row chips say "Each person", "Owner" or "Owner only". What should HomeDesk's chips say?
 Decision: They come from the same rule that already hides the row, so they cannot disagree with it: "Each person" for your own preferences, "Owner only" for screens only the Owner may open, "Owner and roles" for screens any role given that permission may open, and "Everyone" for a setting with no limit. The prototype's plain "Owner" is not used, because the Owner can give most settings to other roles and the chip would mislead. Display only: each screen still checks permission on the server and in the database.
+
+## DL-2200 · 5 Dec 2026
+
+Question: Ibrahim chose the full layout match with the approved prototype (4 Dec), with the menu kept on the left. How does the customer directory change?
+Decision: The directory follows the prototype's Patients list. One line holds the count ("2,481 patients", in the company's own word), one search box (name, mobile or pin code, as before), a "More filters" switch, and Import / Add. Branch, Flag, Last order and Sort sit behind "More filters" and keep working exactly as before; while they are hidden, the switch says how many are in use. The table shows the person's initials circle, name, Member chip and flag chips (VIP and the rest), then Mobile, Area (default address and pin code), Branch (only when the company has more than one branch), Orders, Points and Last order. Phones keep the stacked list, now with orders, points and last order in one line. Nothing is removed: the address, flags, branch and every filter stay.
+Decided by: Builder (approved prototype; Ibrahim's layout choice)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2201 · 5 Dec 2026
+
+Question: Orders, Points and the Member chip are not in the directory's read. Where do they come from?
+Decision: A new read, public.customer_list_extras, called once per page of the directory (at most 200 customers) after the list itself loads. It changes nothing and adds no permission. It answers only for the signed-in person's own company and only for the customers the customers table already lets them see (View customers full, or their own jobs' customers). The screen's server door also checks View customers before calling it. If the read fails, the columns stay empty and the list still works. A new database function on customer and loyalty data, so Tier C: card TC-P3M63-01.
+Decided by: Builder
+Tier: C · Affects: Customers, Loyalty (read only) · Card: TC-P3M63-01 · Supersedes: none
+
+## DL-2202 · 5 Dec 2026
+
+Question: What does the Orders column count?
+Decision: Orders the person may see under the jobs table's own rule (their queue branches or their own jobs), for the customer and every record merged into them (as Customer 360 does, DL-063). Pending leads that were never confirmed and cancelled orders are left out, the same as "Orders today" on the home page (DL-2142).
+Decided by: Builder
+Tier: C · Affects: Customers (read only) · Card: TC-P3M63-01 · Supersedes: none
+
+## DL-2203 · 5 Dec 2026
+
+Question: When do the Points column and the Member chip show?
+Decision: Only for people who may read loyalty (the rule Customer 360's points panel already uses) and only while the company's Loyalty module is on. Points also need the company's loyalty points switched on; it is the same balance as Customer 360 (may be below zero). Member shows when the customer, or a record merged into them, has a membership running today, the same as Customer 360, even if the company has since switched its packages off (memberships are part of the Loyalty module; there is no separate memberships switch). Anyone else gets no Points column and no chip, never an empty one.
+Decided by: Builder
+Tier: C · Affects: Loyalty (read only) · Card: TC-P3M63-01 · Supersedes: none
+
+## DL-2204 · 5 Dec 2026
+
+Question: The prototype writes the last order as "Today", "Yesterday", "2 days ago", "Last week". What does the product show?
+Decision: Today, Yesterday, then "3 days ago" up to six days, then the date (for example "20 Nov 2026"), counted in calendar days. "Last week" is not used because it hides how long ago it really was. Customers with no order show "Never". The filter and sort keep their meaning and are renamed "Last order" to match the column.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2205 · 5 Dec 2026
+
+Question: Should "More filters" remember being open, or reset the filters when switched off?
+Decision: Neither. Switching it off only hides the controls; the filters stay applied and the switch shows "2 in use" (for example), so nothing is filtered without the person seeing it. It starts closed on each visit, as in the prototype.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2206 · 5 Dec 2026
+
+Question: The prototype's directory has no Branch column. Is it dropped?
+Decision: No: Ibrahim's rule is that nothing is removed. With more than one branch (with one branch it says nothing), Branch is its own column from 1280px wide; on narrower screens it moves under the area in the same row, and on phones it sits on the card. The Branch filter stays behind "More filters".
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
