@@ -4806,3 +4806,17 @@ Decision: The Leads screens use the Segmented buttons from the customers module,
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
 Known, left for a follow-up: the convert pages' first entry form does not load jobs.css on a direct visit.
+
+## DL-2240 · 5 Dec 2026
+
+Question: Ibrahim says the live Settings page is completely different from the approved prototype (5 Dec, 12:07 PM IST). What changes?
+Decision: The Settings page takes the prototype's layout: a section list on the left (Your preferences, Company, Orders, Field, Money, the company's customer word such as Patients, and More when a setting has no section) with "Find a setting" at its top, and one white panel per section on the right, titled with a small round icon. Each row shows the setting's name, one line on what it changes, a chip saying who may change it, then an arrow (the setting opens its own screen) or a toggle (it changes right here: Light left menu). Clicking a section scrolls to its panel and briefly lights it; the list follows the reading position. From 980px down the list wraps above the panels; below 700px the chips hide, as in the prototype. Every setting the person could open before is still listed (same list and same role hiding), search works as before, no checkbox, and no width from 320px up scrolls sideways (checked at 1440, 1024, 390 and 320). Look and layout only: the prototype showed most settings as on/off switches on this page, but in HomeDesk they live on their own screens with more than one choice, so they stay links rather than inventing new switches here.
+Decided by: Builder (approved prototype)
+Tier: B · Affects: UX · Supersedes: DL-800 in part (Settings page grid of areas)
+
+## DL-2241 · 5 Dec 2026
+
+Question: The prototype's row chips say "Each person", "Owner" or "Owner only". What should HomeDesk's chips say?
+Decision: They come from the same rule that already hides the row, so they cannot disagree with it: "Each person" for your own preferences, "Owner only" for screens only the Owner may open, "Owner and roles" for screens any role given that permission may open, and "Everyone" for a setting with no limit. The prototype's plain "Owner" is not used, because the Owner can give most settings to other roles and the chip would mislead. Display only: each screen still checks permission on the server and in the database.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none

@@ -11,8 +11,11 @@ import { moduleRegistries } from "@/modules/registry.generated";
 import {
   SettingsHome,
   SettingsLinkRow,
+  SettingsScopeChip,
   type SettingsHomeSection,
+  type SettingsScope,
 } from "@/modules/settings/components/SettingsHome";
+import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
 import { setRailTone } from "../me/actions";
 import { loadSetup } from "@/modules/setup/server/data";
 
@@ -51,14 +54,12 @@ const ORDER = [
   "settings-sms",
 ];
 
-const SECTION_ICON: Record<string, string> = {
-  company: "users",
-  orders: "orders",
-  field: "truck",
-  money: "wallet",
-  customers: "bell",
-  more: "more",
-};
+/** Who may change it, from the same rule that hides the row (display only; each screen checks again). */
+function scopeOf(i: { ownerOnly?: boolean; permission?: string }): SettingsScope {
+  if (i.ownerOnly) return "ownerOnly";
+  if (i.permission) return "roles";
+  return "everyone";
+}
 
 /**
  * Settings: one page holding every setting the person may open, grouped into plain areas
@@ -80,21 +81,33 @@ export default async function SettingsHomePage() {
     ),
     access,
   ).sort((a, b) => rank(a.id) - rank(b.id));
+  const db = await userClient();
+  // The customer section carries the company's own word ("Patients" for a clinic).
+  const { data: words } = await db
+    .from("tenant_settings")
+    .select("customer_label_singular, customer_label_plural")
+    .eq("tenant_id", me.tenantId)
+    .maybeSingle();
+  const vars = customerLabelVars(
+    words
+      ? { singular: words.customer_label_singular, plural: words.customer_label_plural }
+      : sampleCustomerLabel,
+  );
   const sections: SettingsHomeSection[] = settingsSections(items).map((s) => ({
     id: s.id,
-    title: t(`settings.home.sections.${s.id}`),
+    title: t(`settings.home.panels.${s.id}`, vars),
     hint: t(`settings.home.sections.${s.id}Hint`),
-    icon: SECTION_ICON[s.id] ?? "settings",
+    icon: s.id,
     items: s.items.map((i) => ({
       id: i.id,
-      label: t(i.labelKey),
-      description: i.descriptionKey ? t(i.descriptionKey) : "",
+      label: t(i.labelKey, vars),
+      description: i.descriptionKey ? t(i.descriptionKey, vars) : "",
       href: i.href,
       icon: i.icon,
+      scope: scopeOf(i),
     })),
   }));
 
-  const db = await userClient();
   const { data: profile } = await db
     .from("staff_profiles")
     .select("rail_tone")
@@ -111,12 +124,13 @@ export default async function SettingsHomePage() {
       <p className="sh-intro">{t("settings.home.intro")}</p>
       <SettingsHome
         sections={sections}
+        youTitle={t("settings.home.sections.you")}
         preferences={
           <>
             {setupOpen ? (
               <SettingsLinkRow
                 href="/setup"
-                icon="settings"
+                scope="ownerOnly"
                 label={t("setup.settingsLink")}
                 description={t("setup.banner")}
               />
@@ -124,15 +138,19 @@ export default async function SettingsHomePage() {
             {me.isOwner ? (
               <SettingsLinkRow
                 href="/export"
-                icon="package"
+                scope="ownerOnly"
                 label={t("companyExport.settingsLink")}
                 description={t("companyExport.intro")}
               />
             ) : null}
-            <RailToneSwitch initial={railTone} save={setRailTone} />
+            <RailToneSwitch
+              initial={railTone}
+              save={setRailTone}
+              chip={<SettingsScopeChip scope="person" />}
+            />
             <SettingsLinkRow
               href="/me"
-              icon="users"
+              scope="person"
               label={t("settings.home.items.profile")}
               description={t("settings.home.items.profileDesc")}
             />
