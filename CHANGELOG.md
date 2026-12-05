@@ -4,6 +4,10 @@
 
 - On a wide desktop screen (1280px and up) each page's buttons, and the Branch choice on Home and the workspace boards, now sit in the top bar beside the page title, as in the approved prototype. The page keeps its status line. On narrower screens the buttons stay in the page, and the customer page always keeps its buttons in the page. The workspace board's own refresh button now reads "Reload board", as on Home (DL-2012, DL-2013).
 
+## Leads filter buttons always look right (4 Dec 2026)
+
+- The Open, Converted, Any time and other filter buttons on the Leads list (and the convert pages' buttons) showed unstyled when the page was opened directly. They now load their styling on every visit (DL-2220).
+
 ## The page title in the top bar, search in the left menu (4 Dec 2026)
 
 - On a desktop screen the page's title and its "updated" line now sit in the top bar, as in the approved prototype. The search box moved into the left menu, under the HomeDesk name. Buttons stay where they were, and phones are unchanged (DL-2011).
