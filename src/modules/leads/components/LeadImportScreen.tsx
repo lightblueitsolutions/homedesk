@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Card, Input, PageHeader, Select, StatTile, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
@@ -89,6 +89,9 @@ export function LeadImportScreen({
   const [result, setResult] = useState<ImportOutcome | null>(null);
   const [sent, setSent] = useState(0);
   const [sendTotal, setSendTotal] = useState(0);
+  // A file picked while the screen was still loading (before its buttons came alive) is read as
+  // soon as the screen is ready, instead of being lost (DL-2830: screens now show before they load).
+  const earlyFileRead = useRef(false);
 
   useEffect(() => {
     if (!branchId) return;
@@ -215,7 +218,15 @@ export function LeadImportScreen({
               className="leads-file"
               type="file"
               accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              ref={(el) => {
+                const f = el?.files?.[0];
+                if (f && !earlyFileRead.current) {
+                  earlyFileRead.current = true;
+                  void readFile(f);
+                }
+              }}
               onChange={(e) => {
+                earlyFileRead.current = true;
                 const f = e.target.files?.[0];
                 if (f) void readFile(f);
               }}
