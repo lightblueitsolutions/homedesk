@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signIn } from "./people";
 
-// Standard v4.1 step 7 (§3.2-3.6, DL-2760 to DL-2779), signed in for real. Uses the second
+// Standard v4.1 step 7 (§3.2-3.6, DL-2760 to DL-2771), signed in for real. Uses the second
 // (separation test) company, so changing its words cannot change what other tests read. The rules
 // themselves are tested in full in the database (99_std_branch_fields).
 

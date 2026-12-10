@@ -1,5 +1,5 @@
 -- Standard v4.1 step 7: branch word, head word, branch ID and format, contact email, branch head,
--- "this branch uses a different format" (§3.2-3.6). DL-2760..DL-2779, cards TC-P9M7-01..05.
+-- "this branch uses a different format" (§3.2-3.6). DL-2760..DL-2771, cards TC-P9M7-01..05.
 -- Covers: existing companies keep the word "Branch" and get branch IDs; IDs fill themselves, fit
 -- the format, are unique per company only, cannot be removed; the format locks once a branch exists
 -- and the Owner's change-format step re-numbers every branch; the branch save keeps who-may-change-

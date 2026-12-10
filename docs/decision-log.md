@@ -4995,3 +4995,87 @@ Question: The second independent review of PR 125 (READY, 5 should-fix) asked fo
 Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
+## DL-2760 · 10 Dec 2026
+
+Question: How is standard v4.1 step 7 (branch word, head word, branch ID, contact email, branch head, branch formats; sections 3.2 to 3.6) built?
+Decision: Approved for build by Ibrahim on 10 Dec 2026 (audit step 7). Database names stay tenant_id and branch (audit section C item 3). One migration, 20261211300000_std_branch_fields.sql. The existing branch save (app.admin_save_branch) is not redefined: save_branch now runs app.admin_save_branch_std, which calls it first and then writes the new fields, so the phone (step 5) and address (step 6) threads change app.admin_save_branch without clashing. New admin actions save_branch_words, change_branch_code_format and save_branch_format, all through the admin door, so every save carries a one-time key. Cards TC-P9M7-01 to TC-P9M7-05.
+Decided by: Builder
+Tier: C · Affects: tenant_settings, branches, admin door, my_access · Supersedes: none
+
+## DL-2761 · 10 Dec 2026
+
+Question: Which word does a company see for a branch after this change?
+Decision: Companies that existed before the change keep "Branch" / "Branches" and "Branch head", so nothing their staff read changes. A new company starts with the standard's default, "Location" / "Locations" and "Location head". The demo and test companies' seed keeps "Branch" while the words are still the default. "Brand" is refused (standard 3.2).
+Decided by: Builder (assumption, to confirm with Ibrahim)
+Tier: C · Affects: tenant_settings · Supersedes: none
+
+## DL-2762 · 10 Dec 2026
+
+Question: How does every screen show the company's word without passing it to each of 160 texts?
+Decision: Language texts write the word as {Loc}, {loc}, {Locs}, {locs} (and {LocHead}, {locHead}). t() fills them by itself: in server components from the signed-in person's access (my_access now returns the words, no extra read), kept for the request with React cache(); in client components from CompanyWordsProvider (staff and field layouts). Code with no company (sign-in, HomeDesk console, AI connector tool descriptions) keeps its own words. The phrase "branch manager" stays: it names the built-in Branch Manager role. The language-file check fails the build if a fixed "branch" word comes back.
+Decided by: Builder
+Tier: B · Affects: All screens · Supersedes: none
+
+## DL-2763 · 10 Dec 2026
+
+Question: How are branch IDs given and kept unique?
+Decision: Formats: numeric 2 to 6 digits, alphabetic 2 to 8 letters, alphanumeric 2 to 10 letters and digits, stored in capitals. Automatic IDs: numeric is one more than the highest number used, at least three digits (001); alphabetic is the first letters of the name (MLP), then other letters of the name, then AA, AB...; alphanumeric is up to three letters of the name and a counter (MLP01). Existing branches were numbered oldest first. A unique index per company (not across HomeDesk) and a company lock while an ID is chosen. An ID cannot be removed.
+Decided by: Builder (standard 3.6)
+Tier: C · Affects: branches · Supersedes: none
+
+## DL-2764 · 10 Dec 2026
+
+Question: Who chooses the branch ID format, and how does it change after the first branch?
+Decision: The Owner (the standard's "Super Admin", audit section C item 3). The format locks once the company has a branch; the Owner's "Change format" (with a confirmation saying how many branches change) gives every branch a new ID in the new format, oldest first, in one step. The old IDs stay only in the activity log.
+Decided by: Builder (standard 3.6 "migration action with confirmation")
+Tier: C · Affects: Company settings · Supersedes: none
+
+## DL-2765 · 10 Dec 2026
+
+Question: Who may change a branch's ID, head and contact email?
+Decision: The Owner: all three. The branch's manager: the contact email only (like the phone, DL-184). The head is any staff member of the company who is not disabled, or nobody yet.
+Decided by: Builder (DL-184 pattern)
+Tier: C · Affects: branches · Supersedes: none
+
+## DL-2766 · 10 Dec 2026
+
+Question: How is the contact email "required" (standard 3.3) when existing branches have none?
+Decision: The branch screen always sends it and the database refuses an empty or invalid one. A save that leaves the field out entirely (older callers and other modules' tests) keeps the email the branch has. Once given, it can be changed but not removed, also directly. Existing branches get one at their next save from the screen.
+Decided by: Builder (same pattern as the support contact, DL-2341)
+Tier: C · Affects: branches · Supersedes: none
+
+## DL-2767 · 10 Dec 2026
+
+Question: Which fields can a branch have of its own ("uses a different format", standard 3.4)?
+Decision: Country, state, phone country code, time zone, time format, date format and number format. Not currency (it stays the company's, DL-2347) and not clock display options (HomeDesk has none yet; when added they must be added here too). Stored as nullable override_* columns on branches; NULL means the company's value; a value equal to the company's is stored as NULL so later company changes flow through; switching off clears them all. A state is checked against the branch's own country, else the company's.
+Decided by: Builder (standard 3.4)
+Tier: C · Affects: branches · Supersedes: none
+
+## DL-2768 · 10 Dec 2026
+
+Question: Who may give a branch its own formats?
+Decision: The Owner, or a role given the new permission access.branch_formats ("Give a branch its own formats"), for a branch the person can see. No built-in role has it. Time zone and phone code are offered per branch as the standard says; DL-183 (the company's own currency, time zone and phone code stay with HomeDesk support) is unchanged.
+Decided by: Builder (standard 3.4; DL-183 kept)
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-2769 · 10 Dec 2026
+
+Question: Where does a branch's own time zone apply?
+Decision: Through getRegionalSettings(tenantId, branchId): the branch's value where set, else the company's (standard 3.5). Screens adopt the helper step by step (step 4 left existing screens on the company value). Day close, auto-cancel, delay alerts and reports across branches stay on the company time zone; the form says so.
+Decided by: Builder
+Tier: C · Affects: regional helper · Supersedes: none
+
+## DL-2770 · 10 Dec 2026
+
+Question: How does a changed word reach other people's open screens (standard 3.2 "propagation")?
+Decision: The standard names Supabase Realtime. HomeDesk has no database connection in the browser (sign-in cookies are server-only by design), so open screens ask the server every 30 seconds while in view, and when the app comes back into view, and refresh when the words changed. A refresh never happens while the person is typing in a field. The person who saved sees the new word at once.
+Decided by: Builder (deviation from standard 3.2, logged)
+Tier: B · Affects: Staff and field screens · Supersedes: none
+
+## DL-2771 · 10 Dec 2026
+
+Question: Which card ids does standard step 7 use?
+Decision: TC-P9M7-01 to TC-P9M7-05 (docs/tier-c/p9-m7-branch-fields.md), following the TC-P9M<step> pattern of the standard's steps.
+Decided by: Builder
+Tier: A · Affects: Approvals · Supersedes: none

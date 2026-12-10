@@ -23,7 +23,7 @@ const isTyping = () => {
 
 /**
  * Gives every client component under it the company's words (standard 3.2), and keeps them live:
- * when the Owner changes them, other open screens refresh within half a minute (DL-2772). The
+ * when the Owner changes them, other open screens refresh within half a minute (DL-2770). The
  * children are keyed by the words, so every text is drawn again with the new word.
  */
 export function CompanyWordsProvider({

@@ -1,6 +1,6 @@
 -- Standard v4.1 step 7: branches get the standard location fields (§3.2-3.6).
 -- Approved for build by Ibrahim on 10 Dec 2026 (message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg).
--- Tier C cards TC-P9M7-01..05 (docs/tier-c/p9-m7-branch-fields.md). Decisions DL-2760..DL-2779.
+-- Tier C cards TC-P9M7-01..05 (docs/tier-c/p9-m7-branch-fields.md). Decisions DL-2760..DL-2771.
 --
 --   1. tenant_settings: the company's own word for a branch (one and many) and for the branch head,
 --      and the branch ID format (numeric, letters, letters and digits).

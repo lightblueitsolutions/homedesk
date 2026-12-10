@@ -41,7 +41,7 @@ for (const file of walk(join(root, "src"))) {
   }
 })(dict, "");
 
-// Standard 3.2 (DL-2771): no fixed word for a branch in the company's screens. Texts write the
+// Standard 3.2 (DL-2762): no fixed word for a branch in the company's screens. Texts write the
 // company's own word as {Loc} {loc} {Locs} {locs} ({LocHead} {locHead} for the head). Left alone:
 // the HomeDesk console (platform), placeholders in braces, and the built-in role "Branch Manager".
 const fixedBranchWord = /(?<![{\w])(?:branch|branches)(?![}\w])(?!\s+managers?\b)/i;
