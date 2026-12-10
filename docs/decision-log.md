@@ -4820,3 +4820,73 @@ Question: The prototype's row chips say "Each person", "Owner" or "Owner only". 
 Decision: They come from the same rule that already hides the row, so they cannot disagree with it: "Each person" for your own preferences, "Owner only" for screens only the Owner may open, "Owner and roles" for screens any role given that permission may open, and "Everyone" for a setting with no limit. The prototype's plain "Owner" is not used, because the Owner can give most settings to other roles and the chip would mislead. Display only: each screen still checks permission on the server and in the database.
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
+
+## DL-2520 · 10 Dec 2026
+
+Question: Ibrahim asked for an option that closes orders by themselves at 11:59 PM. What is it?
+Decision: A company switch "Auto-close orders", off by default, with a time of day (default 11:59 PM, company time zone), Owner only (Settings > Job rules). A run every minute completes still-open orders in the hour after that time. Ibrahim chose on the decision card: all open orders the rules allow.
+Decided by: Ibrahim (decision card, 10 Dec 2026)
+Tier: C · Affects: orders, money (follows from Completed) · Supersedes: none
+
+## DL-2521 · 10 Dec 2026
+
+Question: Which open orders does auto-close never touch?
+Decision: Pending leads (their own daily auto-cancel), orders on hold, orders put off to a call-back date, orders waiting for a cancellation decision, and orders asked for a later day.
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2522 · 10 Dec 2026
+
+Question: What happens to an order a rule stops from completing?
+Decision: It stays open. Its history notes once per day "Not closed at day end" with the reasons in plain words (payment due, no invoice, field empty, proof, upload, checklist, verification).
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2523 · 10 Dec 2026
+
+Question: If the scheduler misses the minute, or a payment is taken the next morning, does auto-close still act?
+Decision: The run acts only in the hour after the company's time, so a short gap is caught up, but an order paid at 10 AM is not closed at 10:01 AM by surprise.
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2524 · 10 Dec 2026
+
+Question: Do the "who may complete" rules (assigned person only) apply to auto-close?
+Decision: No. Those rules are about which person may complete; auto-close is the system, recorded with no person. Every money and data rule of completion applies.
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2530 · 10 Dec 2026
+
+Question: How does the Demo Healthcare sandbox get large demo data every day without hard-coding a company into the product?
+Decision: A platform-only list of sandbox companies (public.demo_sandboxes) with a demo pack (names, places, what is ordered) on the row. A generic generator uses only the company's own set-up. The pack for Demo Healthcare is written on the hosted row only, not in git (standard section 14: made-up personal data stays out of the repository; section 16: no industry words in product code).
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2531 · 10 Dec 2026
+
+Question: Why does the generator write rows directly instead of going through the screens' database doors?
+Decision: The doors stamp the current time and need a signed-in person; only the Demo Owner has a sign-in on the sandbox, and earlier days could not get their own dates. Direct rows in a server-only function, the same shape the doors write, and every deferred money check of the database still runs. Today's completions use the same stage change, so points, driver pay and incentives follow from the database's own rules.
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2532 · 10 Dec 2026
+
+Question: How is the demo refresh safe to run again?
+Decision: Fixed ids from the company and a natural key (day and slot), one row per loaded day (public.demo_refresh_days), one company at a time under a lock. A second run the same day adds nothing.
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2533 · 10 Dec 2026
+
+Question: When does the demo data load each day?
+Decision: Every 15 minutes the run loads each sandbox company's day once it is past 12:05 AM company time, after Ibrahim's 11:59 PM auto-close. Earlier days (14 by default) are written in their final state; today's orders open in every stage.
+Decided by: Ibrahim (10 Dec 2026 message) and Builder (12:05 AM, 15 minutes)
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2534 · 10 Dec 2026
+
+Question: What is not in the demo data?
+Decision: Files (job photos, proof photos, staff documents), because a record without its file would show a broken link; memberships, prepaid balances and vouchers, which need their own sale flows; day closes, so "Close day" stays free to try. Points and driver pay for earlier days are dated the day of the load (the database's own rules date them).
+Decided by: Builder
+Tier: B · Affects: data · Supersedes: none

@@ -848,3 +848,8 @@ insert into public.subscription_payments (tenant_id, entry_kind, paid_on, amount
 insert into public.sms_price (tenant_id, price_per_credit, note, set_by_user_id, request_key) values
   (:tenant_a, 0.25, 'Fixture price', :super_admin, gen_random_uuid()),
   (:tenant_b, 0.30, 'Fixture price', :super_admin, gen_random_uuid());
+
+-- Demo data (DL-2530): both companies on the platform's sandbox list, switched off, with one old
+-- loaded day each, so the separation checks have a row of each tenant. Off: no run ever fills them.
+insert into public.demo_sandboxes (tenant_id, is_on) values (:tenant_a, false), (:tenant_b, false);
+insert into public.demo_refresh_days (tenant_id, business_date) values (:tenant_a, '2000-01-01'), (:tenant_b, '2000-01-01');

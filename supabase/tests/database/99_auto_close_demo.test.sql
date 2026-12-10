@@ -1,0 +1,153 @@
+-- Day-end auto-close of orders (DL-2520 to DL-2524) and the daily demo data of sandbox companies
+-- (DL-2530 to DL-2534). Two-tenant: neither ever touches a company it was not switched on for.
+begin;
+\ir _fixtures.psql
+
+select plan(37);
+
+create temp table t as
+select (select j.id from public.jobs j where j.tenant_id = :tenant_a and j.job_number = 'LS-000001') as a_job,
+       (select j.id from public.jobs j where j.tenant_id = :tenant_a and j.job_number = 'PD-000001') as a_lead,
+       (select j.id from public.jobs j where j.tenant_id = :tenant_b and j.job_number = 'TD-000001') as b_job,
+       ((app.tenant_today(:tenant_a) + 1) + time '23:59') at time zone 'Asia/Kolkata' as moment;
+grant select on t to service_role, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 1. The setting
+-- ---------------------------------------------------------------------------
+select is((select count(*)::int from public.tenant_settings where is_auto_close_on), 0, 'auto-close is off for every company by default');
+select is((select auto_close_at from public.tenant_settings where tenant_id = :tenant_a), time '23:59', 'the default time is 11:59 PM');
+
+-- Both tenants' open orders are ready to complete (invoice and payment), as a person would leave them.
+select pg_temp.money_settle(:a_manager, (select a_job from t));
+select pg_temp.money_settle(:b_owner, (select b_job from t));
+select set_config('request.jwt.claims', '', true);
+
+select is(app.run_order_auto_close((select moment from t) + interval '1 minute'), 0, 'switched off: the run closes nothing');
+
+-- ---------------------------------------------------------------------------
+-- 2. The Owner's door
+-- ---------------------------------------------------------------------------
+select pg_temp.login_as(:a_manager);
+set local role service_role;
+select throws_ok(format($$select public.auto_close_action(%L, null, 'save', '{"is_on": true, "at": "23:59"}')$$,
+                        current_setting('request.jwt.claims')::jsonb ->> 'session_id'),
+                 '42501', null, 'a branch manager cannot switch auto-close on');
+reset role;
+select pg_temp.login_as(:a_owner);
+set local role service_role;
+select lives_ok(format($$select public.auto_close_action(%L, null, 'save', '{"is_on": true, "at": "23:59:40"}')$$,
+                       current_setting('request.jwt.claims')::jsonb ->> 'session_id'),
+                'the Owner switches auto-close on');
+select throws_ok(format($$select public.auto_close_action(%L, null, 'save', '{"is_on": true, "at": "late"}')$$,
+                        current_setting('request.jwt.claims')::jsonb ->> 'session_id'),
+                 '22023', null, 'a time that is not a time of day is refused');
+reset role;
+select set_config('request.jwt.claims', '', true);
+select is((select auto_close_at from public.tenant_settings where tenant_id = :tenant_a), time '23:59', 'the time is kept to the minute');
+select is((select is_auto_close_on from public.tenant_settings where tenant_id = :tenant_b), false, 'the other company is unchanged');
+
+set local role authenticated;
+select throws_ok($$select app.run_order_auto_close()$$, '42501', null, 'a signed-in person cannot start the run');
+select throws_ok($$select public.auto_close_action(gen_random_uuid(), null, 'save', '{}')$$, '42501', null,
+                 'a signed-in person cannot call the door directly');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- 3. The run
+-- ---------------------------------------------------------------------------
+-- An order for a later day, created now.
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
+                         is_pending_lead, stage_id, first_entry_by)
+select j.tenant_id, j.branch_id, j.workspace_id, app.jobs_next_number(j.tenant_id, j.workspace_id), j.customer_id, 'phone',
+       app.tenant_today(:tenant_a) + 5, 'Later order', false, app.jobs_tag_stage(j.tenant_id, j.workspace_id, 'new'),
+       j.first_entry_by
+from public.jobs j where j.id = (select a_job from t);
+
+select is(app.run_order_auto_close((select moment from t) - interval '1 minute'), 0, 'before the time nothing is closed');
+select is(app.run_order_auto_close((select moment from t) + interval '2 hours'), 0,
+          'more than an hour after the time nothing is closed (a payment taken next morning does not close the order)');
+select is(app.run_order_auto_close((select moment from t) + interval '1 minute'), 1, 'at the time the ready order is closed');
+
+select is((select (j.completed_at is not null, j.completed_by, s.tag)::text from public.jobs j
+           join public.workspace_stages s on s.id = j.stage_id where j.id = (select a_job from t)),
+          (true, null::uuid, 'completed')::text, 'it is Completed, by nobody (the system)');
+select is((select count(*)::int from public.job_stage_history where job_id = (select a_job from t) and event = 'auto_closed'
+           and reason = 'day_end' and created_by is null), 1, 'its history says it was closed automatically at day end');
+select is((select is_pending_lead from public.jobs where id = (select a_lead from t)), true, 'a pending lead is never closed');
+select is((select count(*)::int from public.jobs where tenant_id = :tenant_a and needs_text = 'Later order' and completed_at is null), 1,
+          'an order for a later day is not closed');
+select is((select completed_at from public.jobs where id = (select b_job from t)), null,
+          'the other company''s ready order is untouched (its switch is off)');
+select is((select count(*)::int from public.job_stage_history where tenant_id = :tenant_b and event in ('auto_closed', 'auto_close_skipped')), 0,
+          'and nothing is written in its history');
+select ok((select count(*) from public.activity_log where tenant_id = :tenant_a and record_id = (select a_job from t)) > 0,
+          'the change is in the activity log');
+
+-- An open order a rule stops (no invoice, nothing paid) stays open, noted once per day.
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
+                         is_pending_lead, stage_id, first_entry_by)
+select j.tenant_id, j.branch_id, j.workspace_id, app.jobs_next_number(j.tenant_id, j.workspace_id), j.customer_id, 'phone',
+       app.tenant_today(:tenant_a), 'Unpaid order', false, app.jobs_tag_stage(j.tenant_id, j.workspace_id, 'new'),
+       j.first_entry_by
+from public.jobs j where j.id = (select a_job from t);
+select is(app.run_order_auto_close((select moment from t) + interval '2 minutes'), 0, 'an order with no invoice is not closed');
+select is((select reason from public.job_stage_history h join public.jobs j on j.id = h.job_id
+           where j.needs_text = 'Unpaid order' and h.event = 'auto_close_skipped'), 'invoice_missing',
+          'its history says why');
+select is(app.run_order_auto_close((select moment from t) + interval '3 minutes'), 0, 'the next minute changes nothing');
+select is((select count(*)::int from public.job_stage_history h join public.jobs j on j.id = h.job_id
+           where j.needs_text = 'Unpaid order' and h.event = 'auto_close_skipped'), 1, 'and the reason is noted only once');
+
+-- ---------------------------------------------------------------------------
+-- 4. Demo data: sandbox companies only
+-- ---------------------------------------------------------------------------
+create temp table b_before as
+select (select count(*) from public.jobs where tenant_id = :tenant_b) as jobs,
+       (select count(*) from public.payments where tenant_id = :tenant_b) as pays,
+       (select count(*) from public.customers where tenant_id = :tenant_b) as customers,
+       (select count(*) from public.job_stage_history where tenant_id = :tenant_b) as history;
+
+select throws_ok($$select app.demo_refresh('d1000000-0000-4000-8000-000000000000')$$, '42501', null,
+                 'a company whose demo data is off is never filled');
+select is(app.run_demo_refresh(), 0, 'the scheduled run does nothing while no sandbox is on');
+
+update public.demo_sandboxes
+set is_on = true, days_back = 3, orders_per_day = 18,
+    pack = '{"first_names": ["Asha", "Ravi"], "last_names": ["Kumar", "Das"], "areas": ["Lake Road"]}'
+where tenant_id = :tenant_a;
+
+select ok((app.demo_refresh(:tenant_a) ->> 'orders')::int >= 4 * 18, 'the sandbox company gets orders for each day');
+select is((app.demo_refresh(:tenant_a) ->> 'orders')::int, 0, 'a second run the same day adds nothing');
+select lives_ok($$set constraints all immediate$$, 'every money check of the database holds (Pay Later, points, prepaid)');
+select is((select count(*)::int from public.jobs j where j.tenant_id = :tenant_a and j.completed_at is not null
+           and j.id in (select app.demo_id(:tenant_a, 'job|' || (app.tenant_today(:tenant_a) - g)::text || '|' || s)
+                        from generate_series(0, 3) g, generate_series(1, 30) s)
+           and cardinality(app.job_money_blockers(j.id)) > 0), 0,
+          'every completed demo order is invoiced and fully paid');
+select ok((select count(distinct s.tag) from public.jobs j join public.workspace_stages s on s.id = j.stage_id
+           where j.tenant_id = :tenant_a and j.created_at >= now() - interval '1 day') >= 5,
+          'today''s orders stand in many stages');
+select ok((select count(*) from public.cash_handovers where tenant_id = :tenant_a) > 0, 'field staff hand over cash on earlier days');
+select is((select (count(*), sum(amount))::text from public.payments where tenant_id = :tenant_b)
+          , (select (pays, (select sum(amount) from public.payments where tenant_id = :tenant_b))::text from b_before),
+          'the other company''s money is untouched');
+select is((select (count(*)::bigint)::text from public.jobs where tenant_id = :tenant_b) || '/' ||
+          (select count(*) from public.customers where tenant_id = :tenant_b) || '/' ||
+          (select count(*) from public.job_stage_history where tenant_id = :tenant_b),
+          (select jobs || '/' || customers || '/' || history from b_before),
+          'the other company''s orders, customers and history are untouched');
+
+-- The sandbox list is the platform's: a company's own Owner cannot see or change it.
+select pg_temp.login_as(:a_owner);
+set local role authenticated;
+select is((select count(*)::int from public.demo_sandboxes where tenant_id <> 'd1000000-0000-4000-8000-000000000000'), 0,
+          'an Owner sees only their own company on the sandbox list');
+select is((select count(*)::int from public.demo_refresh_days where tenant_id <> 'd1000000-0000-4000-8000-000000000000'), 0,
+          'and only their own loaded days');
+select throws_ok($$update public.demo_sandboxes set is_on = true$$,
+                 '42501', null, 'and cannot switch one on');
+reset role;
+
+select * from finish();
+rollback;

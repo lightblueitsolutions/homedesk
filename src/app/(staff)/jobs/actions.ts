@@ -525,6 +525,29 @@ export async function saveJobSettings(
 }
 
 /**
+ * Auto-close orders (DL-2520): on or off, and the time of day (typed in any common format). Only
+ * the Owner may change it; the database checks that again, as the person, through its own
+ * server-only door, and the activity log records the change.
+ */
+export async function saveAutoClose(input: unknown): Promise<JobsResult<{ at: string }>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
+  const a = asRecord(input);
+  if (!a || typeof a.isOn !== "boolean" || typeof a.at !== "string") return invalid();
+  const time = parseTimeOfDay(a.at);
+  if (!time) return { ok: false, errors: ["value_invalid"] };
+  const { error } = await serverKeyClient().rpc("auto_close_action", {
+    p_session_id: c.sessionId,
+    p_ip: c.ip,
+    p_action: "save",
+    p_args: { is_on: a.isOn, at: time },
+  });
+  if (error) return refuse(error);
+  return { ok: true, data: { at: time } };
+}
+
+/**
  * The Owner switches the Delivered column on or off for one workspace. Off only hides the column on
  * the board: the delivered orders are kept and stay in lists, search and reports. The database
  * checks the Owner again, as the person, and writes the activity log.
