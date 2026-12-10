@@ -46,6 +46,12 @@ export const ADMIN_ERRORS = [
   "idle_invalid",
   "overdue_invalid",
   "limit_invalid",
+  "support_name_invalid",
+  "support_email_invalid",
+  "support_phone_invalid",
+  "country_invalid",
+  "state_invalid",
+  "format_invalid",
   "failed",
 ] as const;
 export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];

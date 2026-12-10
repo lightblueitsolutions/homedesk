@@ -4926,6 +4926,76 @@ Decision: Screen hints, the AI connector's workspace text, the leads import colu
 Decided by: Builder (Ibrahim approved step 3 on 10 Dec 2026)
 Tier: B · Affects: UX · Supersedes: none
 
+## DL-2340 · 10 Dec 2026
+
+Question: Where does the company's support contact (standard 2.3) live, and how strict is it?
+Decision: Three new company settings: support name (2 to 120), support email (valid address) and support number, stored in international form (+ country code and digits) so build step 5 has nothing to convert. Only the Owner saves them; they are required on every save of Company settings from now on, all three together; once given they can be changed but never emptied (the database refuses). Existing companies start empty: nothing is invented.
+Decided by: Ibrahim (approved standard step 4, message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg); details Builder
+Tier: C · Affects: tenant_settings, Company settings · Supersedes: none
+
+## DL-2341 · 10 Dec 2026
+
+Question: How are countries and states offered?
+Decision: Two reference lists, the same for every company (like plans and landing pages, on the catalogue allow-list): region_countries (31 countries with usual phone code, time zone, currency, time format, date format, number format) and region_states (ISO 3166-2, India's 36 with the 2023 codes IN-CG, IN-OD, IN-TS, IN-UK, and the UAE's 7). A country without a list takes the state as text. Adding a country is a one-line migration. Country names come from the browser's built-in list, so none is stored or translated by hand.
+Decided by: Builder
+Tier: C · Affects: region_countries, region_states · Supersedes: none
+
+## DL-2342 · 10 Dec 2026
+
+Question: How does a company get its country and formats without anyone typing them?
+Decision: A new company's country comes from its phone code (where two share one, +1, the first listed, the US), and its formats from its country. A phone code with no country on the list is refused, not guessed (the onboarding page's error until build step 15 adds a country choice there). Existing companies were filled the same way: Demo Healthcare is India, 12-hour, DD/MM/YYYY, 1,00,000.00. Emptying a format directly puts back the country's usual one.
+Decided by: Builder
+Tier: C · Affects: tenant_settings, app.create_tenant callers · Supersedes: none
+
+## DL-2343 · 10 Dec 2026
+
+Question: May the Owner now change time zone, phone code and currency, which the standard (2.4) calls editable later?
+Decision: No, not in this step. Ibrahim's approval covered adding the five missing settings (country, state, time, date, number format); DL-183 (those three stay with HomeDesk support) is unchanged and still waits for his confirmation. The form tells the Owner when the chosen country usually has a different time zone, phone code or currency. Conflict with standard 2.4 logged here.
+Decided by: Builder (DL-183 kept)
+Tier: C · Affects: Company settings · Supersedes: none
+
+## DL-2344 · 10 Dec 2026
+
+Question: How do later steps read regional settings (standard 3.5)?
+Decision: One server helper, getRegionalSettings(tenantId, branchId?) in src/core/regional/server.ts, wrapped in React cache() so one request reads the company row once (shared with getSupportContact). It takes a branch now so callers are written once; until step 7 adds branch overrides it returns the company's values. Formatting is in src/core/regional/formats.ts (formatDate, formatTime, formatDateTime, formatNumber, formatMoney), safe in the browser. Deviation: the standard loads it inside the user context with no extra trip; that would change the sign-in function my_access, so it is one cached read instead. Existing screens are not switched over in this step (steps 1, 3, 5, 6 and 7 do it), to avoid clashing with those threads.
+Decided by: Builder
+Tier: B · Affects: All screens (later) · Supersedes: none
+
+## DL-2345 · 10 Dec 2026
+
+Question: Where is the help menu?
+Decision: A Help button (life-ring icon) in the top bar of the desk screens and of the phone screens, before the account controls. It opens a small panel: support name, email (tap to email), number (tap to call), 44px tall rows. Before the Owner adds the contact it says so; the Owner also gets a link to Company settings. Closes on Escape, a tap outside or a second tap.
+Decided by: Builder
+Tier: B · Affects: Top bar (desk and field) · Supersedes: none
+
+## DL-2346 · 10 Dec 2026
+
+Question: Which emails carry the support footer (standard 2.3)?
+Decision: Emails HomeDesk sends for a company: the sign-in code email after a password and on Resend, and the customer location-link email. Not the code-only sign-in email (it is sent after the reply so the answer time never shows whether a username exists, and no person is known yet) and not HomeDesk's own platform emails. The footer read is a server-only function from the person to their own company; any failure sends the email without a footer. Printed documents get it when there are any.
+Decided by: Builder
+Tier: C · Affects: Emails · Supersedes: none
+
+## DL-2347 · 10 Dec 2026
+
+Question: What is stored for 'number / currency format'?
+Decision: Only how numbers are grouped, from a fixed list: 1,234,567.89 / 12,34,567.89 (India) / 1.234.567,89 / 1 234 567,89 / 1'234'567.89. The currency itself stays the company's currency code (HomeDesk support). Date formats: DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD, DD-MM-YYYY, DD.MM.YYYY, D MMM YYYY. Time: 12-hour or 24-hour.
+Decided by: Builder
+Tier: C · Affects: tenant_settings · Supersedes: none
+
+## DL-2348 · 10 Dec 2026
+
+Question: Which card ids does standard step 4 use?
+Decision: TC-P4M54-01 to TC-P4M54-03 (docs/tier-c/p4-m54-company-profile.md), a milestone number no other thread uses.
+Decided by: Builder
+Tier: A · Affects: Approvals · Supersedes: none
+
+## DL-2349 · 10 Dec 2026
+
+Question: The second independent review of PR 125 (READY, 5 should-fix) asked for changes. What changed?
+Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
+Decided by: Builder (review std-s4-pr125-company-profile-review.md)
+Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
 ## DL-2600 · 10 Dec 2026
 
 Question: How should the sign-in page and its one-time password (OTP) screens look?

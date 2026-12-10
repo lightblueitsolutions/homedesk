@@ -8,21 +8,25 @@ import { userClient } from "@/core/auth/supabase";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
 import { OfflineBar } from "@/modules/offline/components/OfflineBar";
 import { abandonJobFile, prepareJobFile } from "@/app/(staff)/jobs/actions";
+import { HelpMenu } from "@/core/shell/HelpMenu";
+import { getSupportContact } from "@/core/regional/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function FieldLayout({ children }: { children: ReactNode }) {
   const me = await requireStaff();
   const db = await userClient();
-  const [{ data }, { data: landing }] = await Promise.all([
+  const [{ data }, { data: landing }, support] = await Promise.all([
     db.from("tenant_settings").select("time_zone").eq("tenant_id", me.tenantId).maybeSingle(),
     db.rpc("my_landing_path"),
+    getSupportContact(me.tenantId),
   ]);
   return (
     <FieldShell
       homeHref={typeof landing === "string" ? landing : "/field"}
       account={
         <>
+          <HelpMenu contact={support} />
           <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
           <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
         </>

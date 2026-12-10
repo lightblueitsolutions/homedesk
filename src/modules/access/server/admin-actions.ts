@@ -234,6 +234,15 @@ export interface CompanySettingsInput {
   cashOverdueAfterHours: number;
   externalDriverCashLimitAmount: string;
   cancellationControl: "any_staff_with_reason" | "needs_approval" | "needs_customer_code";
+  supportName: string;
+  supportEmail: string;
+  /** International form: + country code and digits, e.g. +919876543210. */
+  supportPhone: string;
+  countryCode: string;
+  stateCode: string;
+  timeFormat: string;
+  dateFormat: string;
+  numberFormat: string;
 }
 
 export async function saveCompanySettings(
@@ -249,6 +258,14 @@ export async function saveCompanySettings(
     front_desk_label: text(a.frontDeskLabel, 40),
     sign_in_method: text(a.signInMethod, 30),
     cancellation_control: text(a.cancellationControl, 30),
+    support_name: text(a.supportName, 120),
+    support_email: text(a.supportEmail, 254),
+    support_phone: text(a.supportPhone, 16),
+    country_code: text(a.countryCode, 2),
+    state_code: text(a.stateCode, 80),
+    time_format: text(a.timeFormat, 3),
+    date_format: text(a.dateFormat, 10),
+    number_format: text(a.numberFormat, 20),
   };
   const limit =
     typeof a.externalDriverCashLimitAmount === "string"
