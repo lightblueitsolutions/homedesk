@@ -779,8 +779,10 @@ begin
     values (v_t, v_branch, v_job.id, v_cust, 'points', 20, 35, v_owner);
 
     -- Booking link (off) with one request that made the fixture job, and its booked slot.
-    insert into public.booking_links (tenant_id, branch_id, link_code, workspace_ids, created_by)
-    values (v_t, v_branch, 'fixture-link-' || substr(md5(v_t::text), 1, 12), array[v_ws], v_owner) returning id into v_link;
+    -- Only the code's hash is stored (DL-2501); tests rebuild the code from the company id.
+    insert into public.booking_links (tenant_id, branch_id, link_code_hash, workspace_ids, created_by)
+    values (v_t, v_branch, extensions.digest('fixture-link-' || substr(md5(v_t::text), 1, 12), 'sha256'), array[v_ws], v_owner)
+    returning id into v_link;
     insert into public.booking_requests (tenant_id, branch_id, booking_link_id, workspace_id, mobile, customer_id, job_id,
                                          requested_on, status, request_key)
     values (v_t, v_branch, v_link, v_ws, '919700000001', v_cust, v_job.id, current_date + 1, 'job_created', gen_random_uuid());
