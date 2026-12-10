@@ -315,10 +315,10 @@ select is(pg_temp.opt(:a_reception, 'rating_sms', jsonb_build_object('job_id', :
 create temp table balance_before as select pg_temp.balance(:tenant_a) as b;
 create temp table r1 as select pg_temp.data(pg_temp.opt(:a_reception, 'rating_sms', jsonb_build_object('job_id', :j3,
   'request_key', 'c1000000-0000-4000-8000-000000000003', 'link_base', 'https://homedesk.example'))) as d;
-select ok((select d ->> 'text' from r1) ~ '^Rate your visit by [^:]+: https://homedesk\.example/r/[A-Za-z0-9_-]{32} -HomeDesk$',
+select ok((select d ->> 'text' from r1) ~ '^Rate your visit by [^:]+: https://homedesk\.example/r/[A-Za-z0-9_-]{43} -HomeDesk$',
           'the SMS carries the branch trade name and the rating link');
 select is((select count(*) from public.rating_links where job_id = :j3 and revoked_at is null
-           and token_hash = extensions.digest(substring((select d ->> 'text' from r1) from '/r/([A-Za-z0-9_-]{32})'), 'sha256')),
+           and token_hash = extensions.digest(substring((select d ->> 'text' from r1) from '/r/([A-Za-z0-9_-]{43})'), 'sha256')),
           1::bigint, 'the texted link is the live rating link');
 select ok((select position('/r/' in body_shown) = 0 from public.sms_log where id = (select (d ->> 'sms_log_id')::uuid from r1)),
           'the stored copy does not hold the link');
@@ -329,7 +329,7 @@ select is(pg_temp.data(pg_temp.opt(:a_reception, 'rating_sms', jsonb_build_objec
           'request_key', 'c1000000-0000-4000-8000-000000000003', 'link_base', 'https://homedesk.example'))) ->> 'repeat', 'true',
           'the same request again is a repeat');
 select is((select count(*) from public.rating_links where job_id = :j3 and revoked_at is null
-           and token_hash = extensions.digest(substring((select d ->> 'text' from r1) from '/r/([A-Za-z0-9_-]{32})'), 'sha256')),
+           and token_hash = extensions.digest(substring((select d ->> 'text' from r1) from '/r/([A-Za-z0-9_-]{43})'), 'sha256')),
           1::bigint, 'and the texted link still works');
 select is(pg_temp.opt(:a_reception, 'rating_sms', jsonb_build_object('job_id', :j3, 'request_key', gen_random_uuid(),
           'link_base', 'https://homedesk.example')), 'sms_just_sent', 'a second SMS within 2 minutes is refused');
@@ -361,10 +361,10 @@ end;
 $$;
 create temp table tr1 as select pg_temp.data(pg_temp.opt(:a_reception, 'tracking_sms', jsonb_build_object('job_id', :j4,
   'request_key', gen_random_uuid(), 'link_base', 'https://homedesk.example'))) as d;
-select ok((select d ->> 'text' from tr1) ~ '^Track your order: https://homedesk\.example/t/[A-Za-z0-9_-]{32} -HomeDesk$',
+select ok((select d ->> 'text' from tr1) ~ '^Track your order: https://homedesk\.example/t/[A-Za-z0-9_-]{43} -HomeDesk$',
           'once dispatched, the tracking link goes by SMS');
 select is((select count(*) from public.tracking_links where job_id = :j4 and revoked_at is null
-           and token_hash = extensions.digest(substring((select d ->> 'text' from tr1) from '/t/([A-Za-z0-9_-]{32})'), 'sha256')),
+           and token_hash = extensions.digest(substring((select d ->> 'text' from tr1) from '/t/([A-Za-z0-9_-]{43})'), 'sha256')),
           1::bigint, 'the texted link is the live tracking link');
 select is((select channel || ' ' || kind from public.message_log where job_id = :j4 order by created_at desc limit 1),
           'sms tracking_link', 'logged as sent by SMS');

@@ -1,5 +1,10 @@
 # Change log
 
+## Stronger customer links (11 Dec 2026)
+
+- Tracking and rating links sent to customers now use longer, harder-to-guess codes (32 random bytes). Links already sent keep working until they expire (DL-2500).
+- A branch's booking link is no longer stored readable. Staff see it once, when it is made or when they press "Make a new link", and copy it then. The settings page shows when the link was made. Links already shared keep working (DL-2501 to DL-2503).
+
 ## Every save happens once (10 Dec 2026)
 
 - Every save button now sends a one-time key made for that press. If the same press reaches the server twice, from a double tap, a slow network or a retry, the second one gets the first answer and nothing is saved twice. Payments, cash and Pay Later keep their own keys as before The key record keeps only record numbers and states, never names, mobiles, notes, links or codes (DL-2400 to DL-2413, cards TC-P9M10-01 to 04).

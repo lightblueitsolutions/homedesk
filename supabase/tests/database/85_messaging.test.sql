@@ -174,7 +174,7 @@ update public.tenant_settings set is_rating_request_sent = true where tenant_id 
 
 create temp table l1 as select pg_temp.door(:a_reception, 'send_rating_link',
   jsonb_build_object('job_id', (select id from t where name = 'iv'))) as v;
-select ok((select v ->> 'rating_token' from l1) ~ '^[A-Za-z0-9_-]{32}$', 'a 32-character random code is returned once');
+select ok((select v ->> 'rating_token' from l1) ~ '^[A-Za-z0-9_-]{43}$', 'a 43-character random code (32 random bytes) is returned once');
 select ok((select v ->> 'text' from l1) like '%{rating link}%', 'inside the Completed template, ready for the server to fill');
 select is((select count(*)::int from public.rating_links
            where token_hash = extensions.digest((select v ->> 'rating_token' from l1), 'sha256')), 1,
