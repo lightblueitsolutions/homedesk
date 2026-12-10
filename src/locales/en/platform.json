@@ -328,7 +328,7 @@
     "errors": {
       "invalid": "Check the form and try again.",
       "name": "Enter the company's legal name.",
-      "region": "Check the currency and time zone.",
+      "region": "Check the currency, time zone and phone code. The phone code must belong to a country on HomeDesk's list.",
       "plan": "Choose a plan that is offered.",
       "branches": "Allowed branches must be between 1 and 1000.",
       "paid_until": "Choose the paid until date.",

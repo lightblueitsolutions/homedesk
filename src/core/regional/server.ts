@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { userClient } from "@/core/auth/supabase";
 import {
+  countryName,
   isDateFormat,
   isNumberFormat,
   isTimeFormat,
@@ -73,6 +74,7 @@ export const getRegionCatalogue = cache(
         ? [
             {
               code: String(r.code),
+              name: countryName(String(r.code)),
               phoneCode: String(r.phone_code),
               timeZone: String(r.time_zone),
               currencyCode: String(r.currency_code),

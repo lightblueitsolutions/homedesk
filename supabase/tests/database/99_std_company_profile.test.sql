@@ -8,7 +8,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(54);
+select plan(57);
 
 create function pg_temp.door(p_session uuid, p_action text, p_args jsonb) returns text
 language plpgsql as $$
@@ -229,6 +229,12 @@ select is(public.support_contact_for_user(:super_admin), null, 'a HomeDesk super
 select is(public.support_contact_for_user('f5000000-0000-4000-8000-0000000000ff'), null,
   'an unknown person has none');
 select is(public.support_contact_for_user(:a_owner) ->> 'phone', '+919800000101', 'with the number');
+select ok(not has_function_privilege('authenticated', 'public.support_contact_for_username(text)', 'execute')
+          and not has_function_privilege('anon', 'public.support_contact_for_username(text)', 'execute'),
+  'nobody signed in (or signed out) can call the username footer read');
+select is(public.support_contact_for_username((select username from public.staff_profiles where user_id = :b_owner)) ->> 'name',
+  'B help', 'code-only sign-in: the username gives that person''s own company''s contact');
+select is(public.support_contact_for_username('no.such.person'), null, 'an unknown username gives nothing');
 
 select * from finish();
 rollback;

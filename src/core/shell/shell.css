@@ -512,7 +512,7 @@
 @media (max-width: 600px) {
   .app-help__panel {
     position: fixed;
-    top: var(--msg-panel-top, 64px);
+    top: var(--help-panel-top, 64px);
     left: 16px;
     right: 16px;
     width: auto;

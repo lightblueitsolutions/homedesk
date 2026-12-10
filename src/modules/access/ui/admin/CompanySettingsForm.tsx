@@ -9,7 +9,6 @@ import {
   DATE_FORMATS,
   NUMBER_FORMATS,
   TIME_FORMATS,
-  countryName,
   formatDate,
   formatNumber,
   formatTime,
@@ -96,7 +95,7 @@ export function CompanySettingsForm({
   const countryOptions = useMemo(
     () =>
       countries
-        .map((c) => ({ value: c.code, label: countryName(c.code) }))
+        .map((c) => ({ value: c.code, label: c.name }))
         .sort((a, b) => a.label.localeCompare(b.label, "en")),
     [countries],
   );
@@ -338,7 +337,7 @@ export function CompanySettingsForm({
         {differs && chosen ? (
           <p className="adm-muted">
             {t("access.admin.company.regionDiffers", {
-              country: countryName(chosen.code),
+              country: chosen.name,
               zone: chosen.timeZone,
               code: chosen.phoneCode,
               currency: chosen.currencyCode,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { LifeBuoy, Mail, Phone } from "lucide-react";
 import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -26,6 +26,9 @@ export function HelpMenu({
   settingsHref?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // On phones the panel is fixed below the top bar: measured from the button, so a banner above
+  // the bar never makes it overlap (review S4).
+  const [top, setTop] = useState<number | null>(null);
   const box = useRef<HTMLSpanElement>(null);
   const panelId = useId();
 
@@ -53,7 +56,11 @@ export function HelpMenu({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         icon={<LifeBuoy size={18} />}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          const r = box.current?.getBoundingClientRect();
+          setTop(r ? Math.round(r.bottom + 6) : null);
+          setOpen((o) => !o);
+        }}
       />
       {open ? (
         <div
@@ -61,6 +68,7 @@ export function HelpMenu({
           className="app-help__panel"
           role="region"
           aria-label={t("shell.help.title")}
+          style={top === null ? undefined : ({ "--help-panel-top": `${top}px` } as CSSProperties)}
         >
           <p className="app-help__title">{t("shell.help.title")}</p>
           {contact ? (

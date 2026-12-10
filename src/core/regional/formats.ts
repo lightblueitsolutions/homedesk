@@ -49,6 +49,8 @@ export interface RegionalSettings {
 /** A country on the list, with what choosing it fills in. */
 export interface RegionCountry {
   code: string;
+  /** English name, worked out on the server so the server and browser show the same text. */
+  name: string;
   phoneCode: string;
   timeZone: string;
   currencyCode: string;

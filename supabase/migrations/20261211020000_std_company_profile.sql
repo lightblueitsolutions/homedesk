@@ -347,4 +347,24 @@ comment on function public.support_contact_for_user(uuid) is
 revoke execute on function public.support_contact_for_user(uuid) from public, anon, authenticated;
 grant execute on function public.support_contact_for_user(uuid) to service_role;
 
+-- The same for the code-only sign-in email, where the server knows only the username typed (review
+-- S3). Usernames are unique across HomeDesk. Called after the reply is sent, so it never changes the
+-- answer time; nothing for an unknown username. Service key only.
+create or replace function public.support_contact_for_username(p_username text) returns jsonb
+language sql stable security definer
+set search_path = ''
+as $$
+  select jsonb_build_object('name', ts.support_name, 'email', ts.support_email, 'phone', ts.support_phone)
+  from public.staff_profiles sp
+  join public.tenant_settings ts on ts.tenant_id = sp.tenant_id
+  where sp.username = lower(btrim(p_username)) and ts.support_name is not null
+  limit 1;
+$$;
+
+comment on function public.support_contact_for_username(text) is
+  'Support contact of the company of the person with this username, for the code-only sign-in email footer. Service key only.';
+
+revoke execute on function public.support_contact_for_username(text) from public, anon, authenticated;
+grant execute on function public.support_contact_for_username(text) to service_role;
+
 revoke execute on function app.tg_tenant_settings_region() from public, anon, authenticated;
