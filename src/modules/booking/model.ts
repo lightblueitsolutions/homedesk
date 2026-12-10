@@ -287,7 +287,8 @@ export interface BranchBookingSettings {
   trade_name: string | null;
   link: {
     is_on: boolean;
-    link_code: string;
+    /** When the current code was made; the code itself is never read back (DL-2501). */
+    code_made_at: string | null;
     workspace_ids: string[];
     booking_ahead_days: number;
     daily_limit_per_mobile: number;

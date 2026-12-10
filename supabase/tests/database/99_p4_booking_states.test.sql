@@ -41,7 +41,7 @@ end;
 $$;
 
 create function pg_temp.page() returns text language sql as $$
-  select public.booking_page((select l.link_code from public.booking_links l where l.tenant_id = (select id from pg_temp.ta) limit 1),
+  select public.booking_page((select 'fixture-link-' || substr(md5(ta.id::text), 1, 12) from pg_temp.ta),
                              '203.0.113.150') ->> 'state' $$;
 
 create function pg_temp.slots_on() returns boolean language sql as $$

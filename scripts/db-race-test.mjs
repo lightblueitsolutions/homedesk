@@ -727,7 +727,7 @@ try {
   // Phase 3 step 9 (card TC-P3M9-05): the booking link. A request takes a lock on the customer's
   // number, then one on the slot, so two at once run one after the other.
   const link = await one(
-    `select link_code from public.booking_links where tenant_id = '${tenantA}';`,
+    `select 'fixture-link-' || substr(md5(tenant_id::text), 1, 12) from public.booking_links where tenant_id = '${tenantA}';`,
   );
   const linkWs = await one(
     `select workspace_ids[1] from public.booking_links where tenant_id = '${tenantA}';`,

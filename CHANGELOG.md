@@ -1,5 +1,10 @@
 # Change log
 
+## Stronger customer links (11 Dec 2026)
+
+- Tracking and rating links sent to customers now use longer, harder-to-guess codes (32 random bytes). Links already sent keep working until they expire (DL-2500).
+- A branch's booking link is no longer stored readable. Staff see it once, when it is made or when they press "Make a new link", and copy it then. The settings page shows when the link was made. Links already shared keep working (DL-2501 to DL-2503).
+
 ## Page buttons in the top bar (5 Dec 2026)
 
 - On a wide desktop screen (1280px and up) each page's buttons, and the Branch choice on Home and the workspace boards, now sit in the top bar beside the page title, as in the approved prototype. The page keeps its status line. On narrower screens the buttons stay in the page, and the customer page always keeps its buttons in the page. The workspace board's own refresh button now reads "Reload board", as on Home (DL-2012, DL-2013).

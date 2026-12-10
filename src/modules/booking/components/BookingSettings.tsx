@@ -26,6 +26,10 @@ function Status({ error, saved }: { error: BookingErrorKey | null; saved: boolea
 
 const noSubscribe = () => () => {};
 const asInt = (v: string) => (/^\d{1,4}$/.test(v) ? Number(v) : NaN);
+const madeOnText = (iso: string) =>
+  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(
+    new Date(iso),
+  );
 
 /**
  * Booking link and Appointments settings (Phase 3 section 9). The company switches are the
@@ -90,7 +94,11 @@ function BranchCard({
   appointmentsOn: boolean;
 }) {
   const [on, setOn] = useState(branch.link?.is_on ?? false);
-  const [code, setCode] = useState(branch.link?.link_code ?? null);
+  // The code is never read back: HomeDesk keeps only its hash (DL-2501). It is known here only
+  // right after this page made the link or a new code, and is shown that once.
+  const [code, setCode] = useState<string | null>(null);
+  const [hasLink, setHasLink] = useState(branch.link !== null);
+  const [madeAt, setMadeAt] = useState(branch.link?.code_made_at ?? null);
   const [wsIds, setWsIds] = useState<string[]>(branch.link?.workspace_ids ?? []);
   const [ahead, setAhead] = useState(String(branch.link?.booking_ahead_days ?? 14));
   const [limit, setLimit] = useState(String(branch.link?.daily_limit_per_mobile ?? 3));
@@ -125,7 +133,9 @@ function BranchCard({
     });
     setBusy(false);
     if (r.ok) {
-      setCode(r.data.link_code);
+      if (r.data.link_code) setCode(r.data.link_code);
+      setMadeAt(r.data.code_made_at);
+      setHasLink(true);
       setSaved(true);
     } else setError(r.error);
   };
@@ -138,6 +148,9 @@ function BranchCard({
     setBusy(false);
     if (r.ok) {
       setCode(r.data.link_code);
+      setMadeAt(r.data.code_made_at);
+      setHasLink(true);
+      setCopied(false);
       setSaved(true);
     } else setError(r.error);
   };
@@ -247,6 +260,23 @@ function BranchCard({
               {t("booking.settings.whatsapp")}
             </a>
             <Button type="button" variant="ghost" disabled={busy} onClick={() => void renew()}>
+              {t("booking.settings.newCode")}
+            </Button>
+          </div>
+          <p className="bk-muted">{t("booking.settings.copyNow")}</p>
+          <p className="bk-muted">{t("booking.settings.newCodeHint")}</p>
+        </div>
+      ) : hasLink ? (
+        <div className="bk-group">
+          <p className="bk-label">{t("booking.settings.linkTitle")}</p>
+          <p className="bk-muted">
+            {madeAt
+              ? t("booking.settings.linkMadeOn", { date: madeOnText(madeAt) })
+              : t("booking.settings.linkMade")}{" "}
+            {t("booking.settings.linkHidden")}
+          </p>
+          <div className="bk-row">
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => void renew()}>
               {t("booking.settings.newCode")}
             </Button>
           </div>
