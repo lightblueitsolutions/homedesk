@@ -67,9 +67,10 @@ export function PhoneInput({
   const inputId = id ?? `phone-${autoId}`;
   const listId = `${inputId}-countries`;
   const fallback = cleanCode(defaultCode);
-  const split = splitPhone(value, fallback);
-  // A code chosen with "Change country" is kept while the box is still empty.
+  // A code chosen with "Change country" (or brought by a pasted number) wins while the number is
+  // still being typed, so an unfinished foreign number never flips back to the company's code.
   const [chosen, setChosen] = useState<string | null>(null);
+  const split = splitPhone(value, fallback, chosen);
   const code = value ? split.code || fallback : (chosen ?? fallback);
   const national = split.national;
   const [open, setOpen] = useState(false);

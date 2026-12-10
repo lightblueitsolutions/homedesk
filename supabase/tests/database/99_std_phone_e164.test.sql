@@ -7,7 +7,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(51);
+select plan(52);
 
 create function pg_temp.try(p_sql text) returns text
 language plpgsql as $$
@@ -88,6 +88,9 @@ insert into public.sms_log (tenant_id, event_key, to_mobile, body_shown, credits
 select :tenant_a, t.event_key, '919811100001', 'x', 1, 1, 'queued', t.id, gen_random_uuid() from public.sms_templates t limit 1;
 select is((select to_mobile from public.sms_log where to_mobile like '%9811100001' order by created_at desc limit 1),
   '+919811100001', 'the SMS log, which kept the code without +, gets the +');
+select throws_ok(format($q$insert into public.sms_log (tenant_id, event_key, to_mobile, body_shown, credits, segments, status, template_id, request_key)
+  select %L::uuid, t.event_key, '9811100001', 'x', 1, 1, 'queued', t.id, gen_random_uuid() from public.sms_templates t limit 1$q$, :tenant_a),
+  '23514', null, 'bare national digits in the SMS log are refused, never given a guessed country');
 
 -- ------------------------------------------------------------------ the data change (format only)
 alter table public.staff_profiles drop constraint staff_profiles_mobile_e164;

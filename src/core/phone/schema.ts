@@ -1,5 +1,7 @@
-// The one shared phone schema (standard 12.4, DL-2646). Server actions parse every phone field
-// with it before anything reaches the database; the database CHECK is the last line.
+// The shared phone schema (standard 12.4, DL-2645). For any new form or server action that takes a
+// phone number: it gives the same +country number and the same validity rule as the phone box
+// (isValidPhone). Existing saves normalise in the database (app.normalise_phone and
+// app.phone_is_valid); the CHECK on every phone column is the last line.
 import { z } from "zod";
 import { toE164, isValidPhone, type PhoneKind } from "./phone";
 

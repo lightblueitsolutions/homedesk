@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { t } from "@/core/i18n";
-import { formatPhone } from "@/core/phone";
+import { formatPhone, isValidPhone } from "@/core/phone";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import type {
   FreeSlot,
@@ -154,7 +154,7 @@ export function BookingPage({
             <button
               type="button"
               className="bk-primary"
-              disabled={busy || mobile.replace(/\D/g, "").length < 6}
+              disabled={busy || !isValidPhone(mobile, "mobile")}
               onClick={() => void sendCode()}
             >
               {busy ? t("booking.public.sending") : t("booking.public.sendCode")}

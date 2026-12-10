@@ -35,6 +35,13 @@ export function toE164(raw: string | null | undefined, defaultCode: string): str
   if (!cc) return null;
   // Older Indian data sometimes had the country code without the + (12 digits starting 91).
   if (cc === "91" && digits.length === 12 && digits.startsWith("91")) return `+${digits}`;
+  // Any other country: a number that already starts with its code (a spreadsheet dropped the +,
+  // 971501234567) is kept as it is when that reading is a real number and the doubled one is not.
+  if (digits.startsWith(cc) && digits.length > cc.length) {
+    const asIs = parsePhoneNumberFromString(`+${digits}`);
+    const doubled = parsePhoneNumberFromString(`+${cc}${digits}`);
+    if (asIs?.isValid() && !doubled?.isValid()) return `+${digits}`;
+  }
   if (cc !== "39" && digits.startsWith("0")) digits = digits.slice(1);
   if (!digits) return null;
   return `+${cc}${digits}`;
@@ -57,18 +64,37 @@ export function isValidPhone(
   return !!parsed && parsed.isValid();
 }
 
-/** The country code and the national part of a stored number, for the phone box. */
+/** The country calling code a +number starts with (calling codes never prefix one another). */
+export function callingCodeOf(value: string | null | undefined): string {
+  const digits = (value ?? "").replace(/\D/g, "");
+  const known = new Set(phoneCountries().map((c) => c.code.slice(1)));
+  for (let n = 1; n <= 3 && n <= digits.length; n++) {
+    if (known.has(digits.slice(0, n))) return `+${digits.slice(0, n)}`;
+  }
+  return "";
+}
+
+/**
+ * The country code and the national part of a stored number, for the phone box. `preferredCode`
+ * is the code the person picked with "Change country": an unfinished number such as +447 cannot be
+ * parsed yet, and must not fall back to the company's code while it is being typed.
+ */
 export function splitPhone(
   value: string | null | undefined,
   defaultCode: string,
+  preferredCode?: string | null,
 ): { code: string; national: string } {
   const v = (value ?? "").trim();
   if (v.startsWith("+")) {
+    const digits = v.replace(/\D/g, "");
+    const preferred = cleanCode(preferredCode);
+    if (preferred && digits.startsWith(preferred.slice(1))) {
+      return { code: preferred, national: digits.slice(preferred.length - 1) };
+    }
     const parsed = parsePhoneNumberFromString(v);
     if (parsed)
       return { code: `+${parsed.countryCallingCode}`, national: String(parsed.nationalNumber) };
-    const code = cleanCode(defaultCode);
-    const digits = v.replace(/\D/g, "");
+    const code = callingCodeOf(v) || cleanCode(defaultCode);
     if (code && digits.startsWith(code.slice(1))) {
       return { code, national: digits.slice(code.length - 1) };
     }

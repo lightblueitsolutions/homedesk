@@ -54,6 +54,23 @@ describe("the shared phone box (standard 12.4)", () => {
     expect(screen.queryByLabelText("Search country or code")).toBeNull();
   });
 
+  it("keeps the picked country while a number is typed digit by digit", () => {
+    const onValue = vi.fn();
+    render(<Harness onValue={onValue} />);
+    fireEvent.click(screen.getByRole("button", { name: "Change country" }));
+    fireEvent.change(screen.getByLabelText("Search country or code"), { target: { value: "44" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /\+44/ })[0]!);
+    const box = screen.getByLabelText("Mobile") as HTMLInputElement;
+    let typed = "";
+    for (const digit of "7911123456") {
+      typed += digit;
+      fireEvent.change(box, { target: { value: typed } });
+      expect(screen.getByTestId("phone-prefix").textContent).toBe("+44");
+    }
+    expect(onValue).toHaveBeenLastCalledWith("+447911123456");
+    expect(box.value).toBe("7911123456");
+  });
+
   it("takes a whole number pasted with its own code", () => {
     const onValue = vi.fn();
     render(<Harness onValue={onValue} />);

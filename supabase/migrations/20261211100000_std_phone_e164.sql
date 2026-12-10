@@ -118,7 +118,11 @@ begin
       continue;
     end if;
     if v_arg like 'intl:%' then
-      v_set := v_set || jsonb_build_object(v_col, app.normalise_phone('+' || regexp_replace(v_val, '[^0-9]', '', 'g'), null));
+      -- These columns held country code + number without the +. Bare national digits (10 or fewer)
+      -- are left as they are, so the CHECK refuses them instead of guessing a wrong country.
+      if char_length(regexp_replace(v_val, '[^0-9]', '', 'g')) >= 11 then
+        v_set := v_set || jsonb_build_object(v_col, '+' || regexp_replace(v_val, '[^0-9]', '', 'g'));
+      end if;
     else
       -- A row for another company is left to the separation rule: nothing about it is looked up.
       if app.is_untrusted() and (v_row ->> 'tenant_id')::uuid is distinct from app.current_tenant_id() then
@@ -194,8 +198,12 @@ begin
   end loop;
 
   if p_mode = 'intl' then
+    -- Only values that carry a country code (11 digits or more); anything shorter stays as it is
+    -- and is listed by the report, which stops the migration.
     execute format($q$update %s set %I = '+' || regexp_replace(%I, '[^0-9]', '', 'g')
-                      where %I is not null and %I !~ '^\+'$q$, p_table, p_column, p_column, p_column, p_column);
+                      where %I is not null and %I !~ '^\+'
+                        and char_length(regexp_replace(%I, '[^0-9]', '', 'g')) >= 11$q$,
+                   p_table, p_column, p_column, p_column, p_column, p_column);
   elsif p_mode = 'own' then
     -- tenant_settings: the company's own code.
     execute format($q$update %s set %I = app.normalise_phone(%I, phone_country_code)

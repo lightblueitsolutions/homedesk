@@ -28,8 +28,12 @@ describe("vouchers model", () => {
 
   it("reads named customers' mobile numbers, one per line or with commas", () => {
     expect(parseMobiles("9811100001\n+91 98111 00002, 9811100001")).toEqual([
-      "9811100001",
-      "9811100002",
+      "+919811100001",
+      "+919811100002",
+    ]);
+    expect(parseMobiles("+44 7911 123456\n501234567", "+971")).toEqual([
+      "+447911123456",
+      "+971501234567",
     ]);
     expect(parseMobiles("12345")).toBeNull();
     expect(parseMobiles("")).toEqual([]);

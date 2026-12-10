@@ -5107,3 +5107,10 @@ Question: The public booking page needs to know the country code for the custome
 Decision: The open booking page now also returns phone_code, the company's country code (for example "+91"). It is company configuration, not personal data; the "no personal data" test lists it.
 Decided by: Builder
 Tier: C · Affects: public booking page
+
+## DL-2649 · 11 Dec 2026
+
+Question: The independent review of PR 139 (NOT READY, 2 blockers, 4 should-fix) asked for changes. What changed?
+Decision: (B1) The phone box keeps the country picked with "Change country" while a number is typed digit by digit; an unfinished foreign number no longer flips back to the company's code (a test types a UK number one digit at a time). (B2) Named-customer vouchers read the typed mobiles as +country numbers with the company's code before looking customers up. (S1) The SMS gateway sends MSG91 the digits only, without the "+". (S2) A number typed or imported with its own country code but no "+" (971501234567 for a +971 company) is kept as it is when that reading is a real number and the doubled one is not; the sandbox holds only a +91 company, so no stored data is affected. (S3) In the SMS log and sign-in codes, bare national digits (10 or fewer) are no longer given a "+": the database refuses them, and the conversion leaves them for the report, which stops the migration. (S4) The shared phone schema's comment now says where it is used. Booking page send button and onboarding owner-mobile check use the same validity rule as the phone box.
+Decided by: Builder (review std-s5-pr139-phone-e164-review.md)
+Tier: C · Affects: phone box, vouchers, SMS gateway, imports, SMS log

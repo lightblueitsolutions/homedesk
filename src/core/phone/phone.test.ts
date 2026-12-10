@@ -14,6 +14,9 @@ import { normalisePhoneInput, optionalPhoneSchema, phoneSchema } from "./schema"
 describe("the shared phone helper (standard 12.4)", () => {
   it("turns any typed form into a +country number", () => {
     expect(toE164("98470 12345", "+91")).toBe("+919847012345");
+    expect(toE164("971501234567", "+971")).toBe("+971501234567");
+    expect(toE164("501234567", "+971")).toBe("+971501234567");
+    expect(toE164("447911123456", "+44")).toBe("+447911123456");
     expect(toE164("098470-12345", "+91")).toBe("+919847012345");
     expect(toE164("0091 9847012345", "+91")).toBe("+919847012345");
     expect(toE164("919847012345", "+91")).toBe("+919847012345");
