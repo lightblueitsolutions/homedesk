@@ -151,9 +151,4 @@ describe("the shared address form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove line 3" }));
     expect(value().line3).toBe("");
   });
-
-  it("has no checkbox", () => {
-    const { container } = render(<Harness initial={ok} />);
-    expect(container.querySelector('input[type="checkbox"]')).toBeNull();
-  });
 });

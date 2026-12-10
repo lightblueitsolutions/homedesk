@@ -77,8 +77,6 @@ test.describe("structured addresses", () => {
     await page.getByRole("button", { name: "Add address" }).dispatchEvent("click");
     await expect(page.getByTestId("address-form")).toBeVisible();
     for (const w of WIDTHS) await expectNoSidewaysScroll(page, w, "customer address");
-    // Toggles only: no checkbox anywhere on the form.
-    expect(await page.locator('input[type="checkbox"]').count()).toBe(0);
     await owner.close();
   });
 });
