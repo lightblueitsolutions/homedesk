@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(55);
+select plan(57);
 
 create temp table t as
 select (select j.id from public.jobs j where j.tenant_id = :tenant_a and j.job_number = 'LS-000001') as a_job,
@@ -202,6 +202,15 @@ select '7c9e0000-0000-4000-8000-0000000a0d02', :tenant_a, a.branch_id, 'staff', 
 from public.cash_handover_attempts a where a.id = '7c9e0000-0000-4000-8000-0000000a0d01';
 update public.cash_handover_attempts set status = 'confirmed', ended_at = now(), handover_id = '7c9e0000-0000-4000-8000-0000000a0d02'
 where id = '7c9e0000-0000-4000-8000-0000000a0d01';
+create temp table held_before as
+select count(*) as n,
+       (select count(*) from public.cash_handovers where tenant_id = :tenant_a and business_date = app.tenant_today(:tenant_a)) as today_n
+from public.cash_handovers where tenant_id = :tenant_a and from_staff_id = (select staff_id from held);
+-- The desk closes today for every branch before the next night's run.
+insert into public.day_closes (tenant_id, branch_id, business_date, expected_desk_cash_amount, counted_desk_cash_amount,
+                               request_key, created_by)
+select :tenant_a, b.id, app.tenant_today(:tenant_a), 0, 0, gen_random_uuid(), :a_cashier
+from public.branches b where b.tenant_id = :tenant_a;
 
 -- The next day: yesterday's demo orders still open are finished first, and yesterday's cash is handed over.
 select ok((app.demo_refresh(:tenant_a, now() + interval '1 day') ->> 'settled')::int > 0,
@@ -218,6 +227,12 @@ select ok((select count(*) from public.cash_handovers where tenant_id = :tenant_
 select is((select count(*)::int from public.staff_profiles sp cross join lateral app.money_staff_cash(:tenant_a, sp.id) c
            where sp.tenant_id = :tenant_a and c.cash_in_hand_amount < 0), 0,
           'cash a person already handed over is never handed over again (nobody holds less than nothing)');
+select is((select count(*) from public.cash_handovers where tenant_id = :tenant_a and from_staff_id = (select staff_id from held)
+           and created_at < now() + interval '1 day' - interval '1 hour'), (select n from held_before),
+          'the next run adds no handover for cash the person already handed over at the desk');
+select is((select count(*)::int from public.cash_handovers where tenant_id = :tenant_a
+           and business_date = app.tenant_today(:tenant_a)), (select today_n::int from held_before),
+          'nothing is written into a day the desk has already closed (it goes to the next open day)');
 select is((select count(*)::int from public.jobs j where j.tenant_id = :tenant_a and j.is_deferred and j.cancelled_at is null
            and j.call_back_on < app.tenant_today(:tenant_a) + 1
            and j.id in (select app.demo_id(:tenant_a, 'job|' || (app.tenant_today(:tenant_a) - g)::text || '|' || s)

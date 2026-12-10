@@ -246,6 +246,8 @@ declare
   v_settled   integer := 0;
   v_field_pay boolean;
   v_sc        double precision := 1;
+  v_hodate    date;
+  v_counted   boolean;
 begin
   select * into v_box from public.demo_sandboxes b where b.tenant_id = p_tenant_id;
   if v_box.tenant_id is null or not v_box.is_on then
@@ -455,7 +457,7 @@ begin
       continue when not found;
       v_by := app.demo_pick_id(v_desk, app.demo_rand(p_tenant_id, 'settleby|' || v_job.id));
       update public.jobs
-      set is_deferred = false, stage_id = app.jobs_tag_stage(p_tenant_id, v_job.workspace_id, 'cancelled'),
+      set stage_id = app.jobs_tag_stage(p_tenant_id, v_job.workspace_id, 'cancelled'),
           stage_changed_at = p_now, cancelled_at = p_now, cancelled_by = v_by, cancel_reason = 'not_reachable'
       where tenant_id = p_tenant_id and id = v_job.id;
       insert into public.job_stage_history (tenant_id, job_id, branch_id, event, from_stage_id, to_stage_id, reason, created_by, created_at)
@@ -494,8 +496,8 @@ begin
         values (p_tenant_id, v_job.branch_id, v_job.id, app.money_bill_id(v_job), 'invoice', 'INV-' || v_job.job_number,
                 -- Never less than what is already paid (an advance), so the bill is not overpaid.
                 greatest((round((150 + app.demo_rand(p_tenant_id, 'amount|settle|' || v_job.id) * 2850) / 10) * 10)::numeric(14, 2),
-                         coalesce((select t.paid_amount from app.money_bill_totals(p_tenant_id, app.money_bill_id(v_job)) t), 0)),
-                v_today, app.demo_id(p_tenant_id, 'invkey|settle|' || v_job.id), p_now, v_by);
+                         coalesce((select -t.balance_due_amount from app.money_bill_totals(p_tenant_id, app.money_bill_id(v_job)) t), 0)),
+                app.money_open_date(p_tenant_id, v_job.branch_id), app.demo_id(p_tenant_id, 'invkey|settle|' || v_job.id), p_now, v_by);
       end if;
       insert into public.job_custom_values (tenant_id, job_id, field_id, value_text, value_number, value_date, value_bool,
                                             created_at, created_by)
@@ -513,7 +515,8 @@ begin
       select t.balance_due_amount into v_bal from app.money_bill_totals(p_tenant_id, app.money_bill_id(v_job)) t;
       if v_bal > 0 then
         perform app.demo_payment(p_tenant_id, v_job.branch_id, v_job, 'final', coalesce(v_m_upi, v_m_cash), v_bal,
-                                 v_by, null, true, v_today, p_now, v_by, 'final|settle|' || v_job.id);
+                                 v_by, null, true, app.money_open_date(p_tenant_id, v_job.branch_id), p_now, v_by,
+                                 'final|settle|' || v_job.id);
       end if;
       select * into v_job from public.jobs j where j.tenant_id = p_tenant_id and j.id = v_job.id;
       continue when app.auto_close_blocker(v_job) <> '';
@@ -548,6 +551,7 @@ begin
       v_r := app.demo_rand(p_tenant_id, 'job|' || v_key);
       v_r2 := app.demo_rand(p_tenant_id, 'job2|' || v_key);
       -- Each order in its own step: one the database refuses is left out and the run goes on (DL-2540).
+      v_counted := false;
       begin
 
       -- Which branch and workspace (only pairs the company offers).
@@ -610,6 +614,7 @@ begin
               v_at, v_by, v_at, v_by)
       returning * into v_job;
       v_jobs_made := v_jobs_made + 1;
+      v_counted := true;
       insert into public.job_stage_history (tenant_id, job_id, branch_id, event, to_stage_id, created_by, created_at)
       values (p_tenant_id, v_id, v_branch, case when v_job.is_pending_lead then 'pending_entered' else 'entered' end,
               v_job.stage_id, v_by, v_at);
@@ -817,7 +822,7 @@ begin
       exception when others then
         get stacked diagnostics v_err = message_text;
         v_err := left(v_key || ': ' || v_err, 300);
-        v_jobs_made := v_jobs_made - 1;
+        v_jobs_made := v_jobs_made - case when v_counted then 1 else 0 end;
       end;
     end loop;
 
@@ -855,11 +860,25 @@ begin
         -- A person with a handover still waiting for its code keeps that one (one at a time).
         continue when exists (select 1 from public.cash_handover_attempts a where a.tenant_id = p_tenant_id
                               and a.from_staff_id = v_handover.staff_id and a.status = 'waiting');
-        -- Never more than the person still holds: cash they already handed over is not handed over again.
-        v_amount := least(v_handover.amount, (select c.cash_in_hand_amount from app.money_staff_cash(p_tenant_id, v_handover.staff_id, p_now) c));
+        -- That evening, or now (dated the branch's open day) when the desk has already closed that day.
+        v_at := (v_d + time '19:30') at time zone v_tz;
+        v_hodate := v_d;
+        if exists (select 1 from public.day_closes dc where dc.tenant_id = p_tenant_id and dc.branch_id = v_handover.branch_id
+                   and dc.business_date = v_d) then
+          v_at := p_now;
+          v_hodate := app.money_open_date(p_tenant_id, v_handover.branch_id);
+        end if;
+        -- Never more than the person held at that time: the cash they collected up to then less every
+        -- handover they have made (at the desk or by an earlier run), so cash is never handed over twice.
+        perform app.money_lock_holder(v_handover.staff_id);
+        v_amount := least(v_handover.amount,
+          coalesce((select sum(p.signed_amount) from public.payments p
+                    where p.tenant_id = p_tenant_id and p.collected_by_staff_id = v_handover.staff_id and p.is_cash_like
+                      and not p.is_desk_collection and p.created_at <= v_at), 0)
+          - coalesce((select sum(case when h.kind = 'reverse' then -h.amount else h.amount end) from public.cash_handovers h
+                      where h.tenant_id = p_tenant_id and h.from_staff_id = v_handover.staff_id), 0));
         continue when coalesce(v_amount, 0) <= 0;
         v_ho := app.demo_id(p_tenant_id, 'handover|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id);
-        v_at := (v_d + time '19:30') at time zone v_tz;
         insert into public.cash_handover_attempts (id, tenant_id, branch_id, from_staff_id, received_by_staff_id, expected_amount,
                                                    counted_amount, status, expires_at, request_key, created_at, created_by)
         values (v_attempt, p_tenant_id, v_handover.branch_id, v_handover.staff_id, v_staff, v_amount, v_amount,
@@ -868,12 +887,12 @@ begin
         insert into public.cash_handovers (id, tenant_id, branch_id, kind, from_staff_id, received_by_staff_id, amount,
                                            expected_amount, attempt_id, business_date, request_key, created_at, created_by)
         values (v_ho, p_tenant_id, v_handover.branch_id, 'staff', v_handover.staff_id, v_staff, v_amount,
-                v_amount, v_attempt, v_d, app.demo_id(p_tenant_id, 'hokey|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id),
+                v_amount, v_attempt, v_hodate, app.demo_id(p_tenant_id, 'hokey|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id),
                 v_at + interval '2 minutes', v_staff);
         update public.cash_handover_attempts set status = 'confirmed', ended_at = v_at + interval '2 minutes', handover_id = v_ho
         where tenant_id = p_tenant_id and id = v_attempt;
       end loop;
-      -- Outside drivers hand their cash to the desk too.
+      -- Outside drivers hand their cash to the desk too, by the same rules.
       for v_handover in
         select p.branch_id, p.collected_by_external_driver_id as driver_id, sum(p.amount) as amount
         from public.payments p
@@ -882,15 +901,29 @@ begin
           and p.id in (select app.demo_id(p_tenant_id, 'pay|final|' || v_d || '|' || g) from generate_series(1, 80) g)
         group by p.branch_id, p.collected_by_external_driver_id
       loop
+        v_ho := app.demo_id(p_tenant_id, 'exthandover|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.driver_id);
+        continue when exists (select 1 from public.cash_handovers h where h.tenant_id = p_tenant_id and h.id = v_ho);
         v_staff := app.demo_pick_id(v_cashier, app.demo_rand(p_tenant_id, 'cashier|' || v_d));
-        v_amount := least(v_handover.amount, app.money_driver_cash(p_tenant_id, v_handover.driver_id));
+        v_at := (v_d + time '20:00') at time zone v_tz;
+        v_hodate := v_d;
+        if exists (select 1 from public.day_closes dc where dc.tenant_id = p_tenant_id and dc.branch_id = v_handover.branch_id
+                   and dc.business_date = v_d) then
+          v_at := p_now;
+          v_hodate := app.money_open_date(p_tenant_id, v_handover.branch_id);
+        end if;
+        perform app.money_lock_holder(v_handover.driver_id);
+        v_amount := least(v_handover.amount,
+          coalesce((select sum(p.signed_amount) from public.payments p
+                    where p.tenant_id = p_tenant_id and p.collected_by_external_driver_id = v_handover.driver_id
+                      and p.is_cash_like and p.created_at <= v_at), 0)
+          - coalesce((select sum(case when h.kind = 'reverse' then -h.amount else h.amount end) from public.cash_handovers h
+                      where h.tenant_id = p_tenant_id and h.from_external_driver_id = v_handover.driver_id), 0));
         continue when coalesce(v_amount, 0) <= 0;
         insert into public.cash_handovers (id, tenant_id, branch_id, kind, from_external_driver_id, received_by_staff_id, amount,
                                            expected_amount, business_date, request_key, created_at, created_by)
-        values (app.demo_id(p_tenant_id, 'exthandover|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.driver_id), p_tenant_id, v_handover.branch_id,
-                'external_driver', v_handover.driver_id, v_staff, v_amount, v_amount, v_d,
+        values (v_ho, p_tenant_id, v_handover.branch_id, 'external_driver', v_handover.driver_id, v_staff, v_amount, v_amount, v_hodate,
                 app.demo_id(p_tenant_id, 'exthokey|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.driver_id),
-                ((v_d + time '20:00') at time zone v_tz), v_staff)
+                v_at, v_staff)
         on conflict do nothing;
       end loop;
     end if;
