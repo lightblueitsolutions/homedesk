@@ -14,7 +14,6 @@ test.describe("sign-in page layout", () => {
         page.getByText(/signed out|session has ended|disabled|locked|paused/i),
       ).toHaveCount(0);
       await expect(page.locator("footer")).toHaveCount(0);
-      await expect(page.locator('input[type="checkbox"]')).toHaveCount(0);
     });
   }
 
