@@ -3,15 +3,17 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Badge, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { can, requireStaff } from "@/core/auth/access";
+import { can, getAccess, requireStaff } from "@/core/auth/access";
 import { loadBranches } from "@/modules/access/server/admin-data";
 import "@/modules/access/ui/admin/admin.css";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `${t("access.admin.branches.title")} · ${t("shell.product.name")}`,
-};
+// The title carries the company's word for a branch, known once the person is (standard 3.2).
+export async function generateMetadata(): Promise<Metadata> {
+  await getAccess();
+  return { title: `${t("access.admin.branches.title")} · ${t("shell.product.name")}` };
+}
 
 /** Branches: the Owner sees and edits all; a branch manager sees theirs (section 4.1, 4.5). */
 export default async function BranchesPage() {

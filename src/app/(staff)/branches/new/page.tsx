@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+import { getAccess, requireStaff } from "@/core/auth/access";
 import {
   loadBranches,
   loadRoles,
@@ -15,9 +15,11 @@ import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `${t("access.admin.branches.addTitle")} · ${t("shell.product.name")}`,
-};
+// The title carries the company's word for a branch, known once the person is (standard 3.2).
+export async function generateMetadata(): Promise<Metadata> {
+  await getAccess();
+  return { title: `${t("access.admin.branches.addTitle")} · ${t("shell.product.name")}` };
+}
 
 /** Add a branch (Owner only). */
 export default async function NewBranchPage() {

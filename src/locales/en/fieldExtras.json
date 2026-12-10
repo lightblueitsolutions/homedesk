@@ -2,7 +2,7 @@
   "pincodes": {
     "title": "Areas served (pin codes)",
     "hint": "First entry warns when an address is outside these pin codes and asks for a reason before it goes on. Leave the list empty to serve every area.",
-    "managerOnly": "Only the Owner or this branch's manager changes the pin codes it serves.",
+    "managerOnly": "Only the Owner or this {loc}'s manager changes the pin codes it serves.",
     "none": "No pin codes listed: every area is served.",
     "count": "{n} pin codes served",
     "add": "Add pin codes",
@@ -18,12 +18,12 @@
     "saved": "Pin codes saved.",
     "unsaved": "You have changes that are not saved yet.",
     "badEntries": "Not pin codes, left out: {list}",
-    "tooMany": "A branch can list up to {n} pin codes.",
+    "tooMany": "A {loc} can list up to {n} pin codes.",
     "listLabel": "Pin codes served"
   },
   "outside": {
     "title": "Outside the area we serve",
-    "body": "Pin code {pin} is not on this branch's list. You can still take the order, but give a reason so it is on record.",
+    "body": "Pin code {pin} is not on this {loc}'s list. You can still take the order, but give a reason so it is on record.",
     "reason": "Why take it?",
     "reasonHint": "For example: regular customer, special case approved by the manager.",
     "back": "Go back",
@@ -74,8 +74,8 @@
     "nav": "Route batches",
     "title": "Route batches",
     "hint": "Ready jobs grouped by pin code and distance (within {km} km) for one driver. These are only suggestions: change who goes in a batch, then dispatch. The driver still chooses the order.",
-    "branch": "Branch",
-    "none": "No jobs are ready to go at this branch.",
+    "branch": "{Loc}",
+    "none": "No jobs are ready to go at this {loc}.",
     "batch": "Batch {n}",
     "jobs": "{n} jobs",
     "oneJob": "1 job",
@@ -128,7 +128,7 @@
     "not_allowed": "You cannot do this.",
     "not_found": "This was not found.",
     "value_invalid": "Something entered is not valid. Check the form and try again.",
-    "pincodes_invalid": "A pin code is 3 to 10 letters or digits, and a branch lists up to 300.",
+    "pincodes_invalid": "A pin code is 3 to 10 letters or digits, and a {loc} lists up to 300.",
     "reason_required": "Give a reason.",
     "label_invalid": "Give the photo a name of up to 60 letters.",
     "checklist_full": "A workspace can ask for up to 12 photos.",
@@ -143,7 +143,7 @@
     "edit_closed": "This job is completed and can no longer be changed.",
     "already_removed": "This photo is already removed.",
     "photo_invalid": "Choose a small JPEG or WebP picture.",
-    "outside_area": "This address is outside the area this branch serves.",
+    "outside_area": "This address is outside the area this {loc} serves.",
     "failed": "Something went wrong. Try again."
   }
 }

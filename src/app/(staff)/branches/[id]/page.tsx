@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { can, requireStaff } from "@/core/auth/access";
+import { can, getAccess, requireStaff } from "@/core/auth/access";
 import { isUuid } from "@/core/auth/route";
 import {
   loadBranchDetail,
@@ -26,9 +26,11 @@ import { PincodePanel } from "@/modules/field-extras/ui/PincodePanel";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `${t("access.admin.branches.detailTitle")} · ${t("shell.product.name")}`,
-};
+// The title carries the company's word for a branch, known once the person is (standard 3.2).
+export async function generateMetadata(): Promise<Metadata> {
+  await getAccess();
+  return { title: `${t("access.admin.branches.detailTitle")} · ${t("shell.product.name")}` };
+}
 
 /** Branch detail: the Owner edits everything; a branch manager edits their branch's contact fields. */
 export default async function BranchPage({ params }: { params: Promise<{ id: string }> }) {

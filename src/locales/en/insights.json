@@ -5,7 +5,7 @@
   },
   "permissions": {
     "view_dashboard": "View dashboard",
-    "compare_branches": "Compare all locations"
+    "compare_branches": "Compare all {locs}"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -15,8 +15,8 @@
     "refreshing": "Reloading",
     "failed": "The dashboard could not be loaded. Try Reload.",
     "nothing": "You do not have dashboard access. The Owner can give it on the Dashboard access screen.",
-    "location": "Location",
-    "allLocations": "All locations",
+    "location": "{Loc}",
+    "allLocations": "All {locs}",
     "day": "Day",
     "today": "Today",
     "yesterday": "Yesterday",
@@ -38,10 +38,10 @@
     "vsBeforeNoPercent": "{change} vs day before (nothing the day before)",
     "same": "Same as day before",
     "byWorkspace": "Revenue by workspace",
-    "byWorkspaceAll": "Revenue by workspace, all {type} locations",
-    "byBranch": "Revenue by location",
-    "byBranchType": "{type} locations",
-    "typeTotal": "All {type} locations",
+    "byWorkspaceAll": "Revenue by workspace, all {type} {locs}",
+    "byBranch": "Revenue by {loc}",
+    "byBranchType": "{type} {locs}",
+    "typeTotal": "All {type} {locs}",
     "open": "Open",
     "noFigures": "Nothing recorded on this day.",
     "services": "Services of the day",
@@ -60,8 +60,8 @@
     "title": "Dashboard access",
     "breadcrumb": "Settings",
     "intro": "Choose who may see the dashboard. The dashboard shows figures only: it never lets anyone change an order, money or a customer.",
-    "ownerLine": "The Owner always sees the dashboard for every location, with comparison.",
-    "managerLine": "Branch managers see the dashboard of the branches they manage. They see them side by side only when you switch on \"Managers who may see branch comparisons\" on the branch screen.",
+    "ownerLine": "The Owner always sees the dashboard for every {loc}, with comparison.",
+    "managerLine": "Branch managers see the dashboard of the {locs} they manage. They see them side by side only when you switch on \"Managers who may see {loc} comparisons\" on the {loc} screen.",
     "builtInFixed": "Built-in role: fixed",
     "staffCount": "{count} people",
     "viewOnly": "View only",
@@ -70,19 +70,19 @@
     "noCustom": "No custom role yet. Create a view-only dashboard role below.",
     "keys": {
       "view_dashboard": "View dashboard",
-      "view_dashboardHint": "Sees the dashboard of the locations this person works in",
-      "compare_branches": "Compare all locations",
-      "compare_branchesHint": "Sees the all-locations view with every location side by side",
-      "all_branches": "Every location",
-      "all_branchesHint": "Sees every location, not only the ones the person works in. This applies to every screen the role can open."
+      "view_dashboardHint": "Sees the dashboard of the {locs} this person works in",
+      "compare_branches": "Compare all {locs}",
+      "compare_branchesHint": "Sees the all-{locs} view with every {loc} side by side",
+      "all_branches": "Every {loc}",
+      "all_branchesHint": "Sees every {loc}, not only the ones the person works in. This applies to every screen the role can open."
     },
     "create": {
       "title": "New view-only dashboard role",
       "hint": "A role that can only look at the dashboard. Then give it to a person on their staff page.",
       "name": "Role name",
       "namePlaceholder": "For example: Senior viewer",
-      "compare": "Compare all locations",
-      "allBranches": "Every location",
+      "compare": "Compare all {locs}",
+      "allBranches": "Every {loc}",
       "submit": "Create role",
       "created": "Role created. Give it to a person on the Staff screen."
     },

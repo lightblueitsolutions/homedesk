@@ -1,4 +1,7 @@
 import { en } from "@/locales/en/index.generated";
+import { currentWords, wordVars } from "./words";
+
+export { NEUTRAL_WORDS, parseWords, wordVars, type CompanyWords } from "./words";
 
 type Vars = Record<string, string | number>;
 
@@ -14,5 +17,10 @@ export function t(key: string, vars?: Vars): string {
     if (process.env.NODE_ENV !== "production") console.warn(`Missing language key: ${key}`);
     return key;
   }
-  return vars ? node.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`)) : node;
+  // The company's words ({Loc}, {locs}, {LocHead}...) fill themselves unless the caller gave them.
+  const all =
+    /\{(?:Loc|loc|Locs|locs|LocHead|locHead)\}/.test(node) && !(vars && "Loc" in vars)
+      ? { ...wordVars(currentWords()), ...vars }
+      : vars;
+  return all ? node.replace(/\{(\w+)\}/g, (_, k: string) => String(all[k] ?? `{${k}}`)) : node;
 }
