@@ -25,7 +25,7 @@ test.describe("company profile and regional settings", () => {
       )
     ) {
       await page.getByRole("button", { name: "Save" }).click();
-      await expect(page.getByRole("alert")).toContainText("support name");
+      await expect(page.locator(".adm-errors")).toContainText("support name");
     }
 
     await page.getByLabel("Support name").fill("Demo Help Desk");
@@ -68,6 +68,14 @@ test.describe("company profile and regional settings", () => {
     await expect(phone.getByText("Demo Help Desk")).toBeVisible();
     const width = await phone.evaluate(() => document.documentElement.scrollWidth);
     expect(width).toBeLessThanOrEqual(390);
+    // The panel stays fully on screen, also on the narrowest phone (review B1).
+    for (const w of [320, 390]) {
+      await phone.setViewportSize({ width: w, height: 800 });
+      const box = await phone.locator(".app-help__panel").boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(w);
+    }
     await field.close();
 
     // Nobody else's company changed.

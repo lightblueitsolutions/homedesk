@@ -1,6 +1,6 @@
 # Tier C review cards: Company profile and regional settings (standard v4.1 step 4)
 
-Standard v4.1 §2.3, §2.4 and §3.5, approved for build by Ibrahim on 10 Dec 2026 (message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg). Decisions DL-2340 to DL-2349. Migration: 20261211020000_std_company_profile.sql. Tests: 52 database tests (99_std_company_profile), 3 changed older database tests (catalogue allow-list, admin screens, SMS options), 14 unit tests (formats, email footer), one browser acceptance test (company-profile.spec.ts).
+Standard v4.1 §2.3, §2.4 and §3.5, approved for build by Ibrahim on 10 Dec 2026 (message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg). Decisions DL-2340 to DL-2348. Migration: 20261211020000_std_company_profile.sql. Tests: 54 database tests (99_std_company_profile), 3 changed older database tests (catalogue allow-list, admin screens, SMS options), 14 unit tests (formats, email footer), one browser acceptance test (company-profile.spec.ts).
 
 ```
 TC-P4M54-01  ·  Country, state and format settings for every company

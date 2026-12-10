@@ -1,6 +1,6 @@
 -- Standard v4.1 step 4: company profile and regional settings (§2.3, §2.4, §3.5).
 -- Approved for build by Ibrahim on 10 Dec 2026 (message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg).
--- Tier C cards TC-P4M54-01..04 (docs/tier-c/p4-m54-company-profile.md). Decisions DL-2340..DL-2349.
+-- Tier C cards TC-P4M54-01..03 (docs/tier-c/p4-m54-company-profile.md). Decisions DL-2340..DL-2348.
 --
 --   1. public.region_countries and public.region_states: reference lists, the same for every company
 --      (like landing_pages and plans). Read by every signed-in person; written only by migrations.
@@ -149,8 +149,9 @@ comment on column public.tenant_settings.support_name is
   'Who this company''s staff and customers contact for help (standard 2.3). Shown in the help menu and email footers.';
 comment on column public.tenant_settings.support_phone is 'Support number in international form, e.g. +919876543210.';
 
--- Country, then formats: fills what was not given, on a new company and when the country changes to
--- one whose state list does not hold the old state. Also checks the state against the country's list.
+-- Country, then formats: fills what was not given (a new company, or a format emptied directly).
+-- A country change that keeps the old state empties the state (review S2). Checks the state against
+-- the country's list, and keeps the support contact from being emptied once given.
 create or replace function app.tg_tenant_settings_region() returns trigger
 language plpgsql
 set search_path = ''
@@ -168,6 +169,10 @@ begin
     new.time_format := coalesce(new.time_format, v_country.time_format);
     new.date_format := coalesce(new.date_format, v_country.date_format);
     new.number_format := coalesce(new.number_format, v_country.number_format);
+  end if;
+  if tg_op = 'UPDATE' and new.country_code is distinct from old.country_code
+     and new.state_code is not distinct from old.state_code then
+    new.state_code := null;
   end if;
   new.state_code := nullif(btrim(new.state_code), '');
   if new.state_code is not null
@@ -278,7 +283,7 @@ begin
   if v_country is null or not exists (select 1 from public.region_countries c where c.code = v_country) then
     perform app.admin_fail('country_invalid', 'Choose a country.');
   end if;
-  if v_state is not null and (char_length(v_state) > 80
+  if v_state is not null and (char_length(v_state) not between 2 and 80
      or (exists (select 1 from public.region_states s where s.country_code = v_country)
          and not exists (select 1 from public.region_states s where s.country_code = v_country and s.code = v_state))) then
     perform app.admin_fail('state_invalid', 'Choose a state from the list.');

@@ -1,5 +1,5 @@
--- Standard v4.1 step 4: company profile and regional settings (§2.3, §2.4). DL-2340..DL-2349,
--- cards TC-P4M54-01..04.
+-- Standard v4.1 step 4: company profile and regional settings (§2.3, §2.4). DL-2340..DL-2348,
+-- cards TC-P4M54-01..03.
 -- Covers: the country and state lists (read-only reference data), existing and new companies get a
 -- country and formats, the Owner's save requires the support contact and checks country, state and
 -- formats, only the Owner saves, direct updates obey the same rules, the support contact cannot be
@@ -8,7 +8,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(52);
+select plan(54);
 
 create function pg_temp.door(p_session uuid, p_action text, p_args jsonb) returns text
 language plpgsql as $$
@@ -136,6 +136,9 @@ select is(pg_temp.door((select owner from s), 'save_company_settings', pg_temp.a
 select is(pg_temp.door((select owner from s), 'save_company_settings',
                        pg_temp.args('{"country_code": "GB", "state_code": "Greater London"}')),
   'ok', 'a country without a list takes the state as text');
+select is(pg_temp.door((select owner from s), 'save_company_settings',
+                       pg_temp.args('{"country_code": "GB", "state_code": "X"}')),
+  'state_invalid', 'a one-letter state is refused with a plain message');
 select is(pg_temp.door((select owner from s), 'save_company_settings', pg_temp.args('{"date_format": "DD/MM/YY"}')),
   'format_invalid', 'a date format not on the list is refused');
 select is(pg_temp.door((select owner from s), 'save_company_settings', pg_temp.args('{"time_format": "am_pm"}')),
@@ -176,6 +179,10 @@ select is(pg_temp.try($$ update public.tenant_settings set number_format = 'roma
 select is(pg_temp.try($$ update public.tenant_settings set country_code = 'ZZ'
                          where tenant_id = 'd1000000-0000-4000-8000-000000000000' $$), '23503',
   'a country not on the list is refused');
+update public.tenant_settings set country_code = 'AE' where tenant_id = :tenant_a;
+select is((select country_code || ' ' || coalesce(state_code, '(none)') from public.tenant_settings where tenant_id = :tenant_a),
+  'AE (none)', 'changing the country empties the old country''s state');
+update public.tenant_settings set country_code = 'GB' where tenant_id = :tenant_a;
 update public.tenant_settings set time_format = null, date_format = null where tenant_id = :tenant_a;
 select is((select country_code || ' ' || time_format || ' ' || date_format from public.tenant_settings
            where tenant_id = :tenant_a),

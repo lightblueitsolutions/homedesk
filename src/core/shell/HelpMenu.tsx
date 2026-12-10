@@ -51,7 +51,7 @@ export function HelpMenu({
         variant="ghost"
         title={t("shell.help.button")}
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         icon={<LifeBuoy size={18} />}
         onClick={() => setOpen((o) => !o)}
       />

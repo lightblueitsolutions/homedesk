@@ -507,6 +507,17 @@
   background: var(--surface);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
 }
+/* Phones: other top-bar buttons sit right of Help, so a panel anchored to it would start beyond the
+   left edge. There it spans the screen with a 16px gutter, like the notification panel (review B1). */
+@media (max-width: 600px) {
+  .app-help__panel {
+    position: fixed;
+    top: var(--msg-panel-top, 64px);
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}
 .app-help__title {
   margin: 0;
   color: var(--ink-secondary);

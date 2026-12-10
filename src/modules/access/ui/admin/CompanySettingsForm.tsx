@@ -36,9 +36,15 @@ import "./admin.css";
 /** A fixed moment for the format preview, so the server and the browser draw the same text. */
 const SAMPLE = new Date(Date.UTC(2026, 11, 31, 10, 35, 0));
 
-/** The support number's digits after the company's phone code. */
-function localDigits(phone: string, code: string): string {
-  return phone.startsWith(code) ? phone.slice(code.length) : phone.replace(/\D/g, "");
+/**
+ * The country code a saved support number was stored with (longest known code first), else the
+ * company's own. A number keeps its own code even if the company's code changes later (review S1).
+ */
+function savedCode(phone: string, companyCode: string, codes: string[]): string {
+  if (!phone) return companyCode;
+  if (phone.startsWith(companyCode)) return companyCode;
+  const known = [...new Set(codes)].sort((a, b) => b.length - a.length);
+  return known.find((c) => phone.startsWith(c)) ?? companyCode;
 }
 
 export function CompanySettingsForm({
@@ -57,6 +63,13 @@ export function CompanySettingsForm({
   states: RegionState[];
 }) {
   const router = useRouter();
+  const [supportCode] = useState(() =>
+    savedCode(
+      initial.supportPhone,
+      initial.phoneCountryCode,
+      countries.map((c) => c.phoneCode),
+    ),
+  );
   const [v, setV] = useState({
     displayName: initial.displayName,
     customerLabelSingular: initial.customerLabelSingular,
@@ -72,7 +85,7 @@ export function CompanySettingsForm({
     cancellationControl: initial.cancellationControl,
     supportName: initial.supportName,
     supportEmail: initial.supportEmail,
-    supportDigits: localDigits(initial.supportPhone, initial.phoneCountryCode),
+    supportDigits: initial.supportPhone.slice(supportCode.length),
     countryCode: initial.countryCode,
     stateCode: initial.stateCode,
     timeFormat: initial.timeFormat,
@@ -84,7 +97,7 @@ export function CompanySettingsForm({
     () =>
       countries
         .map((c) => ({ value: c.code, label: countryName(c.code) }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
+        .sort((a, b) => a.label.localeCompare(b.label, "en")),
     [countries],
   );
   const stateList = states.filter((st) => st.countryCode === v.countryCode);
@@ -140,7 +153,7 @@ export function CompanySettingsForm({
     const digits = supportDigits.replace(/\D/g, "");
     const r = await save({
       ...rest,
-      supportPhone: digits ? `${initial.phoneCountryCode}${digits}` : "",
+      supportPhone: digits ? `${supportCode}${digits}` : "",
       idleSignOutMinutes: Number.parseInt(v.idleSignOutMinutes, 10),
       cashOverdueAfterHours: Number.parseInt(v.cashOverdueAfterHours, 10),
     });
@@ -176,6 +189,9 @@ export function CompanySettingsForm({
                   type="button"
                   icon={<Copy size={14} />}
                   title={t("access.admin.company.copyId")}
+                  aria-label={
+                    copied ? t("access.admin.company.copied") : t("access.admin.company.copyId")
+                  }
                   onClick={() => void copyId()}
                 >
                   {copied ? t("access.admin.company.copied") : t("access.admin.company.copy")}
@@ -224,12 +240,12 @@ export function CompanySettingsForm({
           </Field>
           <Field
             label={t("access.admin.company.supportPhone")}
-            hint={t("access.admin.company.supportPhoneHint", { code: initial.phoneCountryCode })}
+            hint={t("access.admin.company.supportPhoneHint", { code: supportCode })}
             required
           >
             <span className="adm-phone">
               <span className="adm-phone__code" aria-hidden="true">
-                {initial.phoneCountryCode}
+                {supportCode}
               </span>
               <Input
                 type="tel"
