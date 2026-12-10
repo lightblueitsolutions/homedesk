@@ -5163,3 +5163,122 @@ Question: The customer import still required a 6-digit Indian PIN code. What rul
 Decision: The company country's postal code rule, in the database and in the file check on screen: spaces allowed, a code must fit the country's form, and a country without postal codes takes none. The error names the country's word (PIN code, ZIP code, postcode). Rows still import as one line (the file has no city or state columns). Review B2.
 Decided by: Builder
 Tier: C · Affects: import_customers, customer import screen · Supersedes: none
+
+## DL-2520 · 10 Dec 2026
+
+Question: Ibrahim asked for an option that closes orders by themselves at 11:59 PM. What is it?
+Decision: A company switch "Auto-close orders", off by default, with a time of day (default 11:59 PM, company time zone), Owner only (Settings > Job rules). A run every minute completes still-open orders in the hour after that time. Ibrahim chose on the decision card: all open orders the rules allow.
+Decided by: Ibrahim (decision card, 10 Dec 2026)
+Tier: C · Affects: orders, money (follows from Completed) · Supersedes: none
+
+## DL-2521 · 10 Dec 2026
+
+Question: Which open orders does auto-close never touch?
+Decision: Pending leads (their own daily auto-cancel), orders on hold, orders put off to a call-back date, orders waiting for a cancellation decision, and orders asked for a later day.
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2522 · 10 Dec 2026
+
+Question: What happens to an order a rule stops from completing?
+Decision: It stays open. Its history notes once per day "Not closed at day end" with the reasons in plain words (payment due, no invoice, field empty, proof, upload, checklist, verification).
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2523 · 10 Dec 2026
+
+Question: If the scheduler misses the minute, or a payment is taken the next morning, does auto-close still act?
+Decision: The run acts only in the hour after the company's time, so a short gap is caught up, but an order paid at 10 AM is not closed at 10:01 AM by surprise.
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2524 · 10 Dec 2026
+
+Question: Do the "who may complete" rules (assigned person only) apply to auto-close?
+Decision: No. Those rules are about which person may complete; auto-close is the system, recorded with no person. Every money and data rule of completion applies.
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2530 · 10 Dec 2026
+
+Question: How does the Demo Healthcare sandbox get large demo data every day without hard-coding a company into the product?
+Decision: A platform-only list of sandbox companies (public.demo_sandboxes) with a demo pack (names, places, what is ordered) on the row. A generic generator uses only the company's own set-up. The pack for Demo Healthcare is written on the hosted row only, not in git (standard section 14: made-up personal data stays out of the repository; section 16: no industry words in product code).
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2531 · 10 Dec 2026
+
+Question: Why does the generator write rows directly instead of going through the screens' database doors?
+Decision: The doors stamp the current time and need a signed-in person; only the Demo Owner has a sign-in on the sandbox, and earlier days could not get their own dates. Direct rows in a server-only function, the same shape the doors write, and every deferred money check of the database still runs. Today's completions use the same stage change, so points, driver pay and incentives follow from the database's own rules.
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2532 · 10 Dec 2026
+
+Question: How is the demo refresh safe to run again?
+Decision: Fixed ids from the company and a natural key (day and slot), one row per loaded day (public.demo_refresh_days), one company at a time under a lock. A second run the same day adds nothing.
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2533 · 10 Dec 2026
+
+Question: When does the demo data load each day?
+Decision: Every 15 minutes the run loads each sandbox company's day once it is past 12:05 AM company time, after Ibrahim's 11:59 PM auto-close. Earlier days (14 by default) are written in their final state; today's orders open in every stage.
+Decided by: Ibrahim (10 Dec 2026 message) and Builder (12:05 AM, 15 minutes)
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2534 · 10 Dec 2026
+
+Question: What is not in the demo data?
+Decision: Files (job photos, proof photos, staff documents), because a record without its file would show a broken link; memberships, prepaid balances and vouchers, which need their own sale flows; day closes, so "Close day" stays free to try. Points and driver pay for earlier days are dated the day of the load (the database's own rules date them).
+Decided by: Builder
+Tier: B · Affects: data · Supersedes: none
+
+## DL-2535 · 10 Dec 2026
+
+Question: Which close times may a company choose for auto-close?
+Decision: Only evening times, 6:00 PM to 11:59 PM (company time zone), checked by the screen, the door and the database. A time after midnight would close the new day's orders minutes after they were taken (independent review B2).
+Decided by: Builder
+Tier: C · Affects: data, settings · Supersedes: none
+
+## DL-2536 · 10 Dec 2026
+
+Question: Does an order closed by the day-end auto-close earn late-delivery compensation?
+Decision: No. The close time is the end of the day, not the time the customer was served, so the late-compensation rule is skipped for the auto-close (and for the demo run's finishing of earlier days' demo orders). A person's completion still gives it. Tested both ways (independent review B1).
+Decided by: Builder
+Tier: C · Affects: money (compensation points or vouchers) · Supersedes: none
+
+## DL-2537 · 10 Dec 2026
+
+Question: What if the Owner switches auto-close on, or changes its time, just after the close moment?
+Decision: The time of the save is kept; a close moment that passed before the save is not acted on. The first close is the next one (independent review S2).
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2538 · 10 Dec 2026
+
+Question: Does the auto-close setting use the one-time save key (standard 1.3)?
+Decision: Yes. The save goes through the one-time key door (public.keyed_action), which now lists auto_close_action; the same key again saves nothing new.
+Decided by: Builder (standard 1.3, DL-2400)
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2539 · 10 Dec 2026
+
+Question: How does the demo data stay tidy day after day, when the auto-close leaves unpaid orders open?
+Decision: Each daily run first finishes the demo orders of earlier days that are still open, including ones left on hold (not pending leads or cancel requests): invoice (never less than what is already paid), payment at the desk by UPI (cash if no UPI), missing extra fields, then Completed. Each order is locked and checked again first. Orders that other rules still hold (proof photo, verification) stay open. Demo call-backs whose date has passed are cancelled as "not reachable". Each run also hands over the field staff's and outside drivers' cash of every earlier day, never more than the person held at that evening's time less every handover they have made (cash already handed over at the desk is not handed over twice); a handover for a day the desk has already closed is dated the branch's next open day, as are the finishing invoice and payment, except one person's cash of yesterday, left in hand on purpose; the next run hands it over. A waiting handover past its time is marked expired first, as the handover door does (independent review S5, S6, re-review B1, N1, N2).
+Decided by: Builder
+Tier: C · Affects: data, money (demo sandbox only) · Supersedes: none
+
+## DL-2540 · 10 Dec 2026
+
+Question: What happens when the database refuses one demo order?
+Decision: That order is left out and the run goes on; the last error and the time of the run are kept on the sandbox row (last_error, last_run_at). Before the run ends every deferred money check is run, so a broken run fails as a whole. The refresh waits at most 5 seconds for a lock (independent review S3, S4, N3).
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2541 · 10 Dec 2026
+
+Question: Review points not taken.
+Decision: (1) Demo customer numbers stay valid-looking 10-digit numbers: invalid ones would be refused when a tester edits a demo customer, and no SMS provider is connected (review N7). (2) The demo run's first daily start is 12:05 AM (schedule 5, 20, 35, 50 minutes past the hour). (3) Known and rare: when the sandbox was switched off for some days, the catch-up writes those days' demo payments with their own dates even if a tester closed one of those desk days, and the two demo Pay Later settlements are dated today; both only in the sandbox.
+Decided by: Builder
+Tier: B · Affects: data · Supersedes: none
