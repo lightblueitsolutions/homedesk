@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Button, Card, Input, PageHeader, Select, Toggle } from "@/core/ui";
@@ -16,21 +18,25 @@ import { ReferralErrors, Segmented, useAction } from "./shared";
 import "./referrals.css";
 
 export interface ReferralSettingsActions {
-  save: (input: {
-    isOn: boolean;
-    referrerPoints: string;
-    newCustomerReward: NewCustomerReward;
-    newCustomerPoints: string;
-    newCustomerVoucherId: string | null;
-    promoterPay: string;
-  }) => Promise<ReferralResult<ReferralSettings>>;
-  savePromoter: (input: {
-    id?: string | null;
-    staffId?: string | null;
-    name?: string;
-    mobile?: string;
-    isActive?: boolean;
-  }) => Promise<ReferralResult<Promoter>>;
+  save: WithKey<
+    (input: {
+      isOn: boolean;
+      referrerPoints: string;
+      newCustomerReward: NewCustomerReward;
+      newCustomerPoints: string;
+      newCustomerVoucherId: string | null;
+      promoterPay: string;
+    }) => Promise<ReferralResult<ReferralSettings>>
+  >;
+  savePromoter: WithKey<
+    (input: {
+      id?: string | null;
+      staffId?: string | null;
+      name?: string;
+      mobile?: string;
+      isActive?: boolean;
+    }) => Promise<ReferralResult<Promoter>>
+  >;
 }
 
 /**
@@ -71,7 +77,7 @@ export function ReferralSettingsScreen({
   const submit = async () => {
     setSaved(false);
     const r = await save.run(() =>
-      actions.save({
+      keyed(actions.save)({
         isOn,
         referrerPoints: points,
         newCustomerReward: reward,
@@ -207,7 +213,7 @@ function PromotersCard({
   const change = useAction();
 
   const addOutside = async () => {
-    const r = await add.run(() => save({ name, mobile }));
+    const r = await add.run(() => keyed(save)({ name, mobile }));
     if (r) {
       setName("");
       setMobile("");
@@ -215,12 +221,12 @@ function PromotersCard({
   };
   const addStaff = async () => {
     if (!staffId) return;
-    const r = await add.run(() => save({ staffId }));
+    const r = await add.run(() => keyed(save)({ staffId }));
     if (r) setStaffId("");
   };
   const setActive = (p: Promoter, on: boolean) =>
     change.run(() =>
-      save(
+      keyed(save)(
         p.is_staff
           ? { id: p.id, staffId: p.staff_id, isActive: on }
           : { id: p.id, name: p.name, mobile: p.mobile, isActive: on },

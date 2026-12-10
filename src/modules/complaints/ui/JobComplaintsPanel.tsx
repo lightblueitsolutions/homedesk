@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,10 +22,9 @@ export function JobComplaintsPanel({
   createRedo,
 }: {
   data: JobComplaintsPanelData;
-  createRedo: (
-    jobId: string,
-    reason: string,
-  ) => Promise<ComplaintsResult<{ id: string; job_number: string }>>;
+  createRedo: WithKey<
+    (jobId: string, reason: string) => Promise<ComplaintsResult<{ id: string; job_number: string }>>
+  >;
 }) {
   const router = useRouter();
   const [reason, setReason] = useState("");
@@ -39,7 +40,7 @@ export function JobComplaintsPanel({
   const save = async () => {
     setBusy(true);
     setErrors([]);
-    const r = await createRedo(data.job_id, reason);
+    const r = await keyed(createRedo)(data.job_id, reason);
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     router.push(`/jobs/${r.data.id}`);

@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -45,7 +47,7 @@ export function StaffForm({
   isOwner: boolean;
   emailRequired: boolean;
   phoneCountryCode: string;
-  save: (input: StaffInput) => Promise<AdminResult<{ staff_id: string }>>;
+  save: WithKey<(input: StaffInput) => Promise<AdminResult<{ staff_id: string }>>>;
 }) {
   const router = useRouter();
   const isNew = initial === null;
@@ -75,7 +77,7 @@ export function StaffForm({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await save({
+    const r = await keyed(save)({
       staffId: initial?.id ?? null,
       fullName: name,
       username: username.trim().toLowerCase(),

@@ -55,7 +55,7 @@ describe("what is addressed to me", () => {
     noCheckbox(container);
     expect(screen.queryByRole("button", { name: "I have read this" })).toBeNull();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Dismiss" })));
-    expect(actions.markAnnouncementRead).toHaveBeenCalledWith(id(1));
+    expect(actions.markAnnouncementRead).toHaveBeenCalledWith(id(1), expect.any(String));
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -65,7 +65,7 @@ describe("what is addressed to me", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "I have read this" })),
     );
-    expect(actions.acknowledgeAnnouncement).toHaveBeenCalledWith(id(1));
+    expect(actions.acknowledgeAnnouncement).toHaveBeenCalledWith(id(1), expect.any(String));
   });
 
   it("shows a finished one as read, without a button", () => {
@@ -111,15 +111,18 @@ describe("the sender's form", () => {
     expect(send.disabled).toBe(false);
     fireEvent.click(screen.getByRole("switch", { name: /Must be acknowledged/ }));
     await act(async () => fireEvent.click(send));
-    expect(actions.sendAnnouncement).toHaveBeenCalledWith({
-      title: "Rota",
-      message: "Monday",
-      branchIds: [id(11)],
-      roleIds: [],
-      mustAcknowledge: true,
-      showFrom: "",
-      showUntil: "",
-    });
+    expect(actions.sendAnnouncement).toHaveBeenCalledWith(
+      {
+        title: "Rota",
+        message: "Monday",
+        branchIds: [id(11)],
+        roleIds: [],
+        mustAcknowledge: true,
+        showFrom: "",
+        showUntil: "",
+      },
+      expect.any(String),
+    );
     expect(screen.getByRole("status").textContent).toContain("Sent");
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("");
   });
@@ -180,7 +183,7 @@ describe("what the sender follows", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Yes, take it down" })),
     );
-    expect(actions.withdrawAnnouncement).toHaveBeenCalledWith(id(1));
+    expect(actions.withdrawAnnouncement).toHaveBeenCalledWith(id(1), expect.any(String));
   });
 
   it("offers no take-down for one that has ended", () => {

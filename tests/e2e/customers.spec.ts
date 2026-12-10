@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { DEMO_TENANT, signIn } from "./people";
@@ -21,7 +22,7 @@ function sql(query: string): string {
 }
 
 async function call(jar: APIRequestContext, body: Record<string, unknown>) {
-  const res = await jar.post("/api/customers", { data: body });
+  const res = await jar.post("/api/customers", { data: { requestKey: randomUUID(), ...body } });
   return { status: res.status(), body: (await res.json()) as Record<string, unknown> };
 }
 

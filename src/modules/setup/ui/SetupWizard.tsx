@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,7 +15,7 @@ type Mark = (
 ) => Promise<{ ok: boolean; error?: string }>;
 
 /** The setup wizard: each step opens the screen where it is done, then is marked done or skipped. */
-export function SetupWizard({ state, mark }: { state: SetupState; mark: Mark }) {
+export function SetupWizard({ state, mark }: { state: SetupState; mark: WithKey<Mark> }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export function SetupWizard({ state, mark }: { state: SetupState; mark: Mark }) 
   async function act(step: string | null, action: "done" | "skip" | "finish") {
     setBusy(step ?? "finish");
     setError(null);
-    const res = await mark(step, action);
+    const res = await keyed(mark)(step, action);
     setBusy(null);
     if (!res.ok) return setError(t(`setup.errors.${res.error ?? "unavailable"}`));
     if (action === "finish") router.push("/");

@@ -120,7 +120,10 @@ describe("Payment profiles screen", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("switch", { name: "Profile Auto active" })),
     );
-    expect(actions.setActive).toHaveBeenCalledWith({ profileId: id(1), isActive: false });
+    expect(actions.setActive).toHaveBeenCalledWith(
+      { profileId: id(1), isActive: false },
+      expect.any(String),
+    );
   });
 
   it("gives a driver the profile from a toggle list", async () => {
@@ -128,12 +131,15 @@ describe("Payment profiles screen", () => {
     render(<ProfilesScreen data={profiles()} currency="INR" actions={actions} />);
     fireEvent.click(screen.getByRole("button", { name: "Drivers (1)" }));
     await act(async () => fireEvent.click(screen.getByRole("switch", { name: /Bala/ })));
-    expect(actions.assign).toHaveBeenCalledWith({
-      profileId: id(1),
-      driverId: id(70),
-      kind: "staff",
-      on: true,
-    });
+    expect(actions.assign).toHaveBeenCalledWith(
+      {
+        profileId: id(1),
+        driverId: id(70),
+        kind: "staff",
+        on: true,
+      },
+      expect.any(String),
+    );
   });
 
   it("lets a branch manager assign but not edit", () => {
@@ -172,6 +178,7 @@ describe("Payment profiles screen", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save profile" })));
     expect(actions.save).toHaveBeenCalledWith(
       expect.objectContaining({ profile_id: id(1), name: "Auto" }),
+      expect.any(String),
     );
   });
 
@@ -221,7 +228,7 @@ describe("Driver payouts screen", () => {
     expect(screen.getAllByRole("switch", { name: /Select row/i })).toHaveLength(2);
     fireEvent.click(screen.getByRole("switch", { name: /Select all/i }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Approve (1)" })));
-    expect(actions.approve).toHaveBeenCalledWith([id(1)]);
+    expect(actions.approve).toHaveBeenCalledWith([id(1)], expect.any(String));
   });
 
   it("settles approved lines after showing the total per driver", async () => {
@@ -237,7 +244,7 @@ describe("Driver payouts screen", () => {
       (b) => b.textContent === "Mark settled",
     );
     await act(async () => fireEvent.click(confirm!));
-    expect(actions.settle).toHaveBeenCalledWith([id(2)]);
+    expect(actions.settle).toHaveBeenCalledWith([id(2)], expect.any(String));
   });
 
   it("needs a reason to change a calculated line's amount", async () => {
@@ -254,11 +261,14 @@ describe("Driver payouts screen", () => {
     expect(save?.hasAttribute("disabled")).toBe(true);
     fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "Driver asked 120" } });
     await act(async () => fireEvent.click(save!));
-    expect(actions.override).toHaveBeenCalledWith({
-      payoutId: id(1),
-      amount: "120",
-      reason: "Driver asked 120",
-    });
+    expect(actions.override).toHaveBeenCalledWith(
+      {
+        payoutId: id(1),
+        amount: "120",
+        reason: "Driver asked 120",
+      },
+      expect.any(String),
+    );
   });
 
   it("corrects an approved line with a new line, more or less", async () => {

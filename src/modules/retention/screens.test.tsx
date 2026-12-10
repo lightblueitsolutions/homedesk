@@ -60,7 +60,10 @@ describe("retention screen", () => {
     fireEvent.change(months, { target: { value: "24" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(save).toHaveBeenCalledWith({ photoMonths: 24, locationHistoryDays: 30 }),
+      expect(save).toHaveBeenCalledWith(
+        { photoMonths: 24, locationHistoryDays: 30 },
+        expect.any(String),
+      ),
     );
     expect(preview).not.toHaveBeenCalled();
     expect(await screen.findByText(/Saved\./)).toBeTruthy();
@@ -75,7 +78,10 @@ describe("retention screen", () => {
     expect(await screen.findByText("Remove older photos?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save and remove at the next clean-up" }));
     await waitFor(() =>
-      expect(save).toHaveBeenCalledWith({ photoMonths: 6, locationHistoryDays: 30 }),
+      expect(save).toHaveBeenCalledWith(
+        { photoMonths: 6, locationHistoryDays: 30 },
+        expect.any(String),
+      ),
     );
   });
 

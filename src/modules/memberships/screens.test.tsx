@@ -78,6 +78,7 @@ describe("membership packages settings", () => {
         workspaceIds: [id(1)],
         price: "999",
       }),
+      expect.any(String),
     );
   });
 });

@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Toggle } from "@/core/ui";
@@ -16,7 +18,7 @@ export function OfflineSwitch({
 }: {
   initial: boolean;
   disabled?: boolean;
-  save: Save;
+  save: WithKey<Save>;
 }) {
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -24,7 +26,7 @@ export function OfflineSwitch({
   const change = async (next: boolean) => {
     setBusy(true);
     setNote(null);
-    const r = await save(next).catch(() => ({ ok: false as const, error: "failed" }));
+    const r = await keyed(save)(next).catch(() => ({ ok: false as const, error: "failed" }));
     setBusy(false);
     if (r.ok) {
       setOn(r.data.is_on);

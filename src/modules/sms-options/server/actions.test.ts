@@ -1,3 +1,4 @@
+import { keyed } from "@/core/idempotency/keyed";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Review S1 (PR 76): the code to a new number may be skipped only when the SMS gateway itself is not
@@ -40,14 +41,14 @@ beforeEach(() => {
 
 describe("changeMobile without a code", () => {
   it("never asks the door to skip the code when the gateway is set up, even if the SMS check says no", async () => {
-    await changeMobile(input);
+    await keyed(changeMobile)(input);
     expect(doorArgs()).toEqual({ customer_id: C, new_mobile: "9876543210", reason: "New phone" });
     expect(doorArgs().no_sms).toBeUndefined();
   });
 
   it("tells the door no SMS can be sent only when the gateway is not set up", async () => {
     configured = false;
-    await changeMobile(input);
+    await keyed(changeMobile)(input);
     expect(doorArgs().no_sms).toBe(true);
   });
 });

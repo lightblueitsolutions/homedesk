@@ -1,3 +1,4 @@
+import { keyed } from "@/core/idempotency/keyed";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Rpc = (
@@ -149,7 +150,7 @@ describe("loyalty points server actions", () => {
       ).ok,
     ).toBe(false);
     expect(
-      await saveLoyaltySettings({
+      await keyed(saveLoyaltySettings)({
         isLoyaltyOn: true,
         earnPercent: "101",
         noEarnWorkspaceIds: [],
@@ -164,7 +165,7 @@ describe("loyalty points server actions", () => {
   });
 
   it("saves settings with Never as no months", async () => {
-    await saveLoyaltySettings({
+    await keyed(saveLoyaltySettings)({
       isLoyaltyOn: true,
       earnPercent: "2.5",
       noEarnWorkspaceIds: [J],

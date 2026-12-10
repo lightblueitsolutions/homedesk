@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -38,7 +40,7 @@ function WorkspaceCard({
   save,
 }: {
   settings: DelaySettings;
-  save: (id: string, patch: DelayPatch) => Promise<DelayResult>;
+  save: WithKey<(id: string, patch: DelayPatch) => Promise<DelayResult>>;
 }) {
   const router = useRouter();
   const [dispatch, setDispatch] = useState(String(settings.dispatchWithinMinutes));
@@ -63,7 +65,7 @@ function WorkspaceCard({
     }
     setBusy(true);
     setErrors([]);
-    const r = await save(settings.id, patch);
+    const r = await keyed(save)(settings.id, patch);
     setBusy(false);
     if (!r.ok) {
       setErrors(r.errors);
@@ -158,7 +160,7 @@ export function DelayAlertsScreen({
   save,
 }: {
   workspaces: DelaySettings[];
-  save: (id: string, patch: DelayPatch) => Promise<DelayResult>;
+  save: WithKey<(id: string, patch: DelayPatch) => Promise<DelayResult>>;
 }) {
   return (
     <div className="da-screen">

@@ -99,7 +99,10 @@ describe("Incentive rules screen", () => {
     noCheckbox(container);
     const sw = screen.getByRole("switch");
     await act(async () => fireEvent.click(sw));
-    expect(actions.setActive).toHaveBeenCalledWith({ ruleId: id(300), isActive: false });
+    expect(actions.setActive).toHaveBeenCalledWith(
+      { ruleId: id(300), isActive: false },
+      expect.any(String),
+    );
   });
 
   it("says so when the person may not manage rules", () => {
@@ -180,7 +183,7 @@ describe("Incentive lines screen", () => {
     expect(screen.getAllByRole("switch", { name: /Select row/i })).toHaveLength(2);
     fireEvent.click(screen.getByRole("switch", { name: /LS-000001/ }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Approve" })));
-    expect(actions.approve).toHaveBeenCalledWith([id(1)]);
+    expect(actions.approve).toHaveBeenCalledWith([id(1)], expect.any(String));
   });
 
   it("needs a reason to reject", async () => {
@@ -197,7 +200,10 @@ describe("Incentive lines screen", () => {
     expect(confirm?.hasAttribute("disabled")).toBe(true);
     fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "Wrong job" } });
     await act(async () => fireEvent.click(confirm!));
-    expect(actions.reject).toHaveBeenCalledWith({ lineIds: [id(1)], reason: "Wrong job" });
+    expect(actions.reject).toHaveBeenCalledWith(
+      { lineIds: [id(1)], reason: "Wrong job" },
+      expect.any(String),
+    );
   });
 
   it("settles only approved lines the person may settle", async () => {
@@ -212,7 +218,7 @@ describe("Incentive lines screen", () => {
       (b) => b.textContent === "Mark settled",
     );
     await act(async () => fireEvent.click(confirm!));
-    expect(actions.settle).toHaveBeenCalledWith({ lineIds: [id(2)], note: "" });
+    expect(actions.settle).toHaveBeenCalledWith({ lineIds: [id(2)], note: "" }, expect.any(String));
   });
 
   it("reloads when a filter changes", async () => {
@@ -285,13 +291,16 @@ describe("Job sheet incentives", () => {
     fireEvent.change(b!, { target: { value: "40" } });
     expect(save.hasAttribute("disabled")).toBe(false);
     await act(async () => fireEvent.click(save));
-    expect(setShares).toHaveBeenCalledWith({
-      jobId: id(101),
-      shares: [
-        { staffId: id(200), percent: "60" },
-        { staffId: id(201), percent: "40" },
-      ],
-    });
+    expect(setShares).toHaveBeenCalledWith(
+      {
+        jobId: id(101),
+        shares: [
+          { staffId: id(200), percent: "60" },
+          { staffId: id(201), percent: "40" },
+        ],
+      },
+      expect.any(String),
+    );
   });
 
   it("shows shares read-only to people who may not set them", () => {

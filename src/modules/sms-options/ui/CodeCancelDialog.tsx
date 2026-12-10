@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRef, useState } from "react";
 import { Button, Dialog, Field, Input, Select } from "@/core/ui";
@@ -44,7 +46,7 @@ export function CodeCancelDialog({
   jobId: string;
   jobNumber: string;
   categories: CancelCategory[];
-  actions: CodeCancelActions;
+  actions: WithKey<CodeCancelActions>;
   onClose: () => void;
   onDone: (outcome: "cancelled" | "requested") => void;
 }) {
@@ -67,7 +69,7 @@ export function CodeCancelDialog({
     setBusy(true);
     setErrors([]);
     setOther([]);
-    const r = await actions.sendCode({ jobId, requestKey: sendKey.current });
+    const r = await keyed(actions.sendCode)({ jobId, requestKey: sendKey.current });
     sendKey.current = null;
     setBusy(false);
     if (r.ok && r.data.otpId) {
@@ -83,7 +85,13 @@ export function CodeCancelDialog({
     }
     setBusy(true);
     setErrors([]);
-    const r = await actions.cancelWithCode({ jobId, otpId, code: typed, categoryId, text: note });
+    const r = await keyed(actions.cancelWithCode)({
+      jobId,
+      otpId,
+      code: typed,
+      categoryId,
+      text: note,
+    });
     setBusy(false);
     if (r.ok) onDone(r.data.outcome);
     else setErrors(r.errors);
@@ -92,7 +100,7 @@ export function CodeCancelDialog({
     setBusy(true);
     setErrors([]);
     setOther([]);
-    const r = await actions.askManager({ jobId, categoryId, text: note });
+    const r = await keyed(actions.askManager)({ jobId, categoryId, text: note });
     setBusy(false);
     if (r.ok) onDone("requested");
     else setOther(r.errors);

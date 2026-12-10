@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -94,10 +96,9 @@ export function LeadsListScreen({
   /** All leads: people the leads can be given to (in the chosen branch). */
   owners: Option[];
   refresh: (f: ListFilters) => Promise<LeadList | null>;
-  assign?: (input: {
-    leadIds: string[];
-    ownerId: string;
-  }) => Promise<LeadsResult<{ changed: number }>>;
+  assign?: WithKey<
+    (input: { leadIds: string[]; ownerId: string }) => Promise<LeadsResult<{ changed: number }>>
+  >;
 }) {
   const router = useRouter();
   const all = start.view === "all";
@@ -142,7 +143,7 @@ export function LeadsListScreen({
     if (!assign || !giveTo || !chosen.length) return;
     setBusy(true);
     setErrors([]);
-    const r = await assign({ leadIds: chosen, ownerId: giveTo });
+    const r = await keyed(assign)({ leadIds: chosen, ownerId: giveTo });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setNotice(t("leads.list.assigned", { n: r.data.changed }));

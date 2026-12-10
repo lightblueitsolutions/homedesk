@@ -17,6 +17,7 @@ import {
   pointsErrorKeys,
   type PointsResult,
 } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for loyalty points (Phase 3 section 4). Same design as the money actions: each
 // checks who is signed in and the shape of what the screen sent, then ONE server-only database call
@@ -25,17 +26,23 @@ import {
 
 const invalid = <T>(): PointsResult<T> => ({ ok: false, errors: ["value_invalid"] });
 
-async function call<T>(action: string, args: Record<string, unknown>): Promise<PointsResult<T>> {
+async function call<T>(
+  action: string,
+  args: Record<string, unknown>,
+  requestKey?: unknown,
+): Promise<PointsResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("points_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "points_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: pointsErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -45,7 +52,10 @@ const rec = (v: unknown): Record<string, unknown> | null =>
 const text = (v: unknown, max: number): string | null =>
   typeof v === "string" && v.trim().length >= 1 && v.trim().length <= max ? v.trim() : null;
 
-export async function saveLoyaltySettings(input: unknown): Promise<PointsResult<unknown>> {
+export async function saveLoyaltySettings(
+  input: unknown,
+  requestKey: string,
+): Promise<PointsResult<unknown>> {
   const a = rec(input);
   if (!a) return invalid();
   const bools = ["isLoyaltyOn", "isEarnOnPayLater", "isVoucherWithPoints", "neverExpires"] as const;
@@ -57,15 +67,19 @@ export async function saveLoyaltySettings(input: unknown): Promise<PointsResult<
   if (!a.neverExpires && months === null) return { ok: false, errors: ["expiry_months_invalid"] };
   const min = parseMinimum(a.minRedeemPoints);
   if (min === null) return { ok: false, errors: ["amount_invalid"] };
-  return call("save_settings", {
-    is_loyalty_on: a.isLoyaltyOn,
-    earn_percent: pct,
-    no_earn_workspace_ids: a.noEarnWorkspaceIds,
-    is_earn_on_pay_later: a.isEarnOnPayLater,
-    expiry_months: months,
-    is_voucher_with_points: a.isVoucherWithPoints,
-    min_redeem_points: min,
-  });
+  return call(
+    "save_settings",
+    {
+      is_loyalty_on: a.isLoyaltyOn,
+      earn_percent: pct,
+      no_earn_workspace_ids: a.noEarnWorkspaceIds,
+      is_earn_on_pay_later: a.isEarnOnPayLater,
+      expiry_months: months,
+      is_voucher_with_points: a.isVoucherWithPoints,
+      min_redeem_points: min,
+    },
+    requestKey,
+  );
 }
 
 /** Whether a points code can be sent now: the database's answer and the gateway being set up. */
