@@ -39,3 +39,11 @@ insert into public.workspace_custom_fields (id, tenant_id, workspace_id, label, 
   ('d1f30000-0000-4000-8000-000000000002', 'd1000000-0000-4000-8000-000000000000', 'd1a00000-0000-4000-8000-000000000001', 'Delivery slot', 'dropdown', array['Morning', 'Afternoon', 'Evening'], 2),
   ('e2f30000-0000-4000-8000-000000000001', 'e2000000-0000-4000-8000-000000000000', 'e2a00000-0000-4000-8000-000000000001', 'Test note', 'text', null, 1)
 on conflict do nothing;
+
+-- Standard step 7 (DL-2761): the demo and test companies keep the word their screens and tests use,
+-- "Branch". Only while the words are still the new-company default, so a word the Owner chose stays.
+update public.tenant_settings
+set branch_label_singular = 'Branch', branch_label_plural = 'Branches', branch_head_label = 'Branch head'
+where tenant_id in ('d1000000-0000-4000-8000-000000000000', 'e2000000-0000-4000-8000-000000000000')
+  and branch_label_singular = 'Location' and branch_label_plural = 'Locations'
+  and branch_head_label = 'Location head';

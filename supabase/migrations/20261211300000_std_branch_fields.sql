@@ -84,7 +84,7 @@ alter table public.branches
                         and override_time_format is null and override_date_format is null
                         and override_number_format is null));
 
-create index branches_head_staff_idx on public.branches (head_staff_id) where head_staff_id is not null;
+create index branches_head_staff_idx on public.branches (tenant_id, head_staff_id);
 create index branches_override_country_idx on public.branches (override_country_code) where override_country_code is not null;
 
 comment on column public.branches.branch_code is
@@ -316,14 +316,19 @@ declare
   v_head   uuid := nullif(p ->> 'head_staff_id', '')::uuid;
   v_format text;
 begin
-  if v_email is null or char_length(v_email) > 254
-     or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
-    perform app.admin_fail('contact_email_invalid', 'Give a valid contact email for the branch.');
-  end if;
-
   v_out := app.admin_save_branch(p);
   v_id := (v_out ->> 'branch_id')::uuid;
   select * into v_old from public.branches where id = v_id and tenant_id = v_tenant for update;
+
+  -- The screen always sends the contact email and the server action requires it (standard 3.3).
+  -- A caller that leaves the key out keeps the email the branch has (DL-2766); one that sends it
+  -- must send a valid one.
+  if not (p ? 'contact_email') then
+    v_email := v_old.contact_email;
+  elsif v_email is null or char_length(v_email) > 254
+     or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    perform app.admin_fail('contact_email_invalid', 'Give a valid contact email for the branch.');
+  end if;
 
   if not app.is_owner() then
     if (p ? 'branch_code' and v_code is distinct from v_old.branch_code)
