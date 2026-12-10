@@ -4,8 +4,8 @@ import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient } from "@/core/auth/supabase";
 import { errorKeysFrom, isUuid, type AnnouncementResult } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for announcements. Each one checks who is signed in and the shape of what the
 // screen sent, then goes through ONE server-only database call (announcements_action) that acts as
@@ -15,18 +15,21 @@ import { errorKeysFrom, isUuid, type AnnouncementResult } from "../model";
 async function call<T>(
   action: string,
   args: Record<string, unknown>,
+  requestKey?: unknown,
 ): Promise<AnnouncementResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
   const ip = visitorIp(await headers());
-  const { data, error } = await serverKeyClient().rpc("announcements_action", {
-    p_session_id: sessionId,
-    p_ip: ip,
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "announcements_action",
+    sessionId,
+    ip,
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: errorKeysFrom(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -47,6 +50,7 @@ export interface SendInput {
 /** Sends an announcement (section 11). */
 export async function sendAnnouncement(
   input: SendInput,
+  requestKey: string,
 ): Promise<AnnouncementResult<{ id: string; repeat: boolean; notified: number }>> {
   if (
     typeof input?.title !== "string" ||
@@ -61,34 +65,47 @@ export async function sendAnnouncement(
   ) {
     return invalid();
   }
-  return call("send", {
-    title: input.title,
-    message: input.message,
-    branch_ids: input.branchIds,
-    role_ids: input.roleIds,
-    must_acknowledge: input.mustAcknowledge,
-    show_from: input.showFrom || null,
-    show_until: input.showUntil || null,
-  });
+  return call(
+    "send",
+    {
+      title: input.title,
+      message: input.message,
+      branch_ids: input.branchIds,
+      role_ids: input.roleIds,
+      must_acknowledge: input.mustAcknowledge,
+      show_from: input.showFrom || null,
+      show_until: input.showUntil || null,
+    },
+    requestKey,
+  );
 }
 
 /** Takes an announcement down (its sender, or the Owner). */
-export async function withdrawAnnouncement(id: string): Promise<AnnouncementResult<null>> {
+export async function withdrawAnnouncement(
+  id: string,
+  requestKey: string,
+): Promise<AnnouncementResult<null>> {
   if (!isUuid(id)) return invalid();
-  const r = await call<unknown>("withdraw", { announcement_id: id });
+  const r = await call<unknown>("withdraw", { announcement_id: id }, requestKey);
   return r.ok ? { ok: true, data: null } : r;
 }
 
 /** "Dismiss": the person has seen an ordinary announcement. */
-export async function markAnnouncementRead(id: string): Promise<AnnouncementResult<null>> {
+export async function markAnnouncementRead(
+  id: string,
+  requestKey: string,
+): Promise<AnnouncementResult<null>> {
   if (!isUuid(id)) return invalid();
-  const r = await call<unknown>("read", { announcement_id: id });
+  const r = await call<unknown>("read", { announcement_id: id }, requestKey);
   return r.ok ? { ok: true, data: null } : r;
 }
 
 /** "I have read this": the person acknowledges an announcement that asks for it. */
-export async function acknowledgeAnnouncement(id: string): Promise<AnnouncementResult<null>> {
+export async function acknowledgeAnnouncement(
+  id: string,
+  requestKey: string,
+): Promise<AnnouncementResult<null>> {
   if (!isUuid(id)) return invalid();
-  const r = await call<unknown>("acknowledge", { announcement_id: id });
+  const r = await call<unknown>("acknowledge", { announcement_id: id }, requestKey);
   return r.ok ? { ok: true, data: null } : r;
 }

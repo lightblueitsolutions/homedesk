@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -16,7 +18,7 @@ export function RailToneSwitch({
   chip,
 }: {
   initial: "dark" | "light";
-  save: (tone: "dark" | "light") => Promise<boolean>;
+  save: WithKey<(tone: "dark" | "light") => Promise<boolean>>;
   chip?: ReactNode;
 }) {
   const router = useRouter();
@@ -27,7 +29,7 @@ export function RailToneSwitch({
     setBusy(true);
     setFailed(false);
     setLight(on);
-    const ok = await save(on ? "light" : "dark").catch(() => false);
+    const ok = await keyed(save)(on ? "light" : "dark").catch(() => false);
     setBusy(false);
     if (!ok) {
       setLight(!on);

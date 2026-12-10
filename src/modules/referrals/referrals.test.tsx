@@ -92,7 +92,7 @@ describe("promoter pay screen", () => {
     await act(async () => fireEvent.click(screen.getByRole("switch")));
     expect(approve).toHaveProperty("disabled", false);
     await act(async () => fireEvent.click(approve));
-    expect(a.decide).toHaveBeenCalledWith({ ids: [id(1)], approve: true });
+    expect(a.decide).toHaveBeenCalledWith({ ids: [id(1)], approve: true }, expect.any(String));
   });
 
   it("says so when the person cannot see promoter pay", () => {
@@ -151,14 +151,17 @@ describe("referral settings", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Save referral settings" })),
     );
-    expect(a.save).toHaveBeenCalledWith({
-      isOn: true,
-      referrerPoints: "100",
-      newCustomerReward: "none",
-      newCustomerPoints: "",
-      newCustomerVoucherId: null,
-      promoterPay: "",
-    });
+    expect(a.save).toHaveBeenCalledWith(
+      {
+        isOn: true,
+        referrerPoints: "100",
+        newCustomerReward: "none",
+        newCustomerPoints: "",
+        newCustomerVoucherId: null,
+        promoterPay: "",
+      },
+      expect.any(String),
+    );
   });
 
   it("gives the new customer one of the company's vouchers (DL-1419)", async () => {
@@ -190,14 +193,17 @@ describe("referral settings", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Save referral settings" })),
     );
-    expect(a.save).toHaveBeenCalledWith({
-      isOn: true,
-      referrerPoints: "100",
-      newCustomerReward: "voucher",
-      newCustomerPoints: "",
-      newCustomerVoucherId: id(8),
-      promoterPay: "",
-    });
+    expect(a.save).toHaveBeenCalledWith(
+      {
+        isOn: true,
+        referrerPoints: "100",
+        newCustomerReward: "voucher",
+        newCustomerPoints: "",
+        newCustomerVoucherId: id(8),
+        promoterPay: "",
+      },
+      expect.any(String),
+    );
   });
 
   it("says so when the company has no vouchers yet", async () => {
@@ -249,7 +255,10 @@ describe("referral job card", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Find" })));
     expect(screen.getByText("Old Customer")).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save referral" })));
-    expect(a.record).toHaveBeenCalledWith({ jobId: id(1), kind: "customer", referrerId: id(3) });
+    expect(a.record).toHaveBeenCalledWith(
+      { jobId: id(1), kind: "customer", referrerId: id(3) },
+      expect.any(String),
+    );
   });
 
   it("says the name is hidden when the person may not see the referring customer", () => {

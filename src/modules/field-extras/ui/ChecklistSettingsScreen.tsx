@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -33,7 +35,7 @@ function Row({
   stages: Array<{ id: string; name: string }>;
   item: ChecklistSetting | null;
   nextOrder: number;
-  save: SaveChecklistItem;
+  save: WithKey<SaveChecklistItem>;
 }) {
   const router = useRouter();
   const [label, setLabel] = useState(item?.label ?? "");
@@ -49,7 +51,7 @@ function Row({
     setBusy(true);
     setErrors([]);
     setDone(null);
-    const r = await save({
+    const r = await keyed(save)({
       id: item?.id,
       workspaceId,
       label,
@@ -125,7 +127,7 @@ export function ChecklistSettingsScreen({
 }: {
   workspaces: WorkspaceStagesForChecklist[];
   items: ChecklistSetting[];
-  save: SaveChecklistItem;
+  save: WithKey<SaveChecklistItem>;
 }) {
   return (
     <div className="app-stack">

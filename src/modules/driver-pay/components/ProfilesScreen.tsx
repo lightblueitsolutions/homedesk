@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Badge, Button, Icon, PageHeader, Toggle, ToggleList } from "@/core/ui";
@@ -16,16 +18,20 @@ import { ProfileEditor, type ProfileEditorActions } from "./ProfileEditor";
 import { DriverPayErrors, useAction } from "./shared";
 
 export interface ProfilesActions extends ProfileEditorActions {
-  setActive: (input: {
-    profileId: string;
-    isActive: boolean;
-  }) => Promise<DriverPayResult<{ profile_id: string }>>;
-  assign: (input: {
-    profileId: string;
-    driverId: string;
-    kind: "staff" | "external";
-    on: boolean;
-  }) => Promise<DriverPayResult<{ profile_id: string }>>;
+  setActive: WithKey<
+    (input: {
+      profileId: string;
+      isActive: boolean;
+    }) => Promise<DriverPayResult<{ profile_id: string }>>
+  >;
+  assign: WithKey<
+    (input: {
+      profileId: string;
+      driverId: string;
+      kind: "staff" | "external";
+      on: boolean;
+    }) => Promise<DriverPayResult<{ profile_id: string }>>
+  >;
 }
 
 /**
@@ -161,7 +167,9 @@ export function ProfilesScreen({
                       disabled={busy}
                       ariaLabel={t("driverPay.profiles.toggleLabel", { name: p.name })}
                       onChange={(next) =>
-                        void run(() => actions.setActive({ profileId: p.id, isActive: next }))
+                        void run(() =>
+                          keyed(actions.setActive)({ profileId: p.id, isActive: next }),
+                        )
                       }
                     />
                   ) : null}
@@ -206,7 +214,9 @@ export function ProfilesScreen({
                         })}
                         onChange={(key, on) => {
                           const [kind, driverId] = key.split(":") as ["staff" | "external", string];
-                          void run(() => actions.assign({ profileId: p.id, driverId, kind, on }));
+                          void run(() =>
+                            keyed(actions.assign)({ profileId: p.id, driverId, kind, on }),
+                          );
                         }}
                       />
                     </div>

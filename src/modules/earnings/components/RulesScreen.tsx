@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Badge, Button, Icon, PageHeader, Toggle } from "@/core/ui";
@@ -20,11 +22,10 @@ import { EarningsErrors, useAction } from "./shared";
 
 export interface RulesActions {
   loadRule: (ruleId: string) => Promise<RuleData | null>;
-  save: (args: Record<string, unknown>) => Promise<EarningsResult<{ rule_id: string }>>;
-  setActive: (input: {
-    ruleId: string;
-    isActive: boolean;
-  }) => Promise<EarningsResult<{ rule_id: string }>>;
+  save: WithKey<(args: Record<string, unknown>) => Promise<EarningsResult<{ rule_id: string }>>>;
+  setActive: WithKey<
+    (input: { ruleId: string; isActive: boolean }) => Promise<EarningsResult<{ rule_id: string }>>
+  >;
   preview: (input: {
     rule: Record<string, unknown>;
     jobNumber: string;
@@ -182,7 +183,7 @@ export function RulesScreen({
                 disabled={busy}
                 ariaLabel={t("earnings.rules.toggleLabel", { name: r.rule_name })}
                 onChange={(next) =>
-                  void run(() => actions.setActive({ ruleId: r.id, isActive: next }))
+                  void run(() => keyed(actions.setActive)({ ruleId: r.id, isActive: next }))
                 }
               />
             </li>

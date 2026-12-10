@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Button, Dialog, Input, Select } from "@/core/ui";
@@ -18,11 +20,13 @@ export interface JobCardActions {
     collectedByDriverId: string | null;
     requestKey: string;
   }) => Promise<DriverPayResult<{ id: string }>>;
-  override: (input: {
-    payoutId: string;
-    amount: string;
-    reason: string;
-  }) => Promise<DriverPayResult<{ id: string }>>;
+  override: WithKey<
+    (input: {
+      payoutId: string;
+      amount: string;
+      reason: string;
+    }) => Promise<DriverPayResult<{ id: string }>>
+  >;
 }
 
 /**
@@ -258,7 +262,9 @@ function OverrideDialog({
             variant="primary"
             disabled={busy || !amount.trim() || !reason.trim()}
             onClick={async () => {
-              const r = await run(() => actions.override({ payoutId: line.id, amount, reason }));
+              const r = await run(() =>
+                keyed(actions.override)({ payoutId: line.id, amount, reason }),
+              );
               if (r) onClose();
             }}
           >

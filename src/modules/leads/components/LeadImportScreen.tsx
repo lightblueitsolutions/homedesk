@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -68,7 +70,7 @@ export function LeadImportScreen({
   workspaces: Option[];
   countryCode: string;
   ownersFor: (branchId: string) => Promise<Option[]>;
-  submit: (input: ImportInput) => Promise<LeadsResult<ImportOutcome>>;
+  submit: WithKey<(input: ImportInput) => Promise<LeadsResult<ImportOutcome>>>;
 }) {
   const [step, setStep] = useState<Step>("upload");
   const [fileName, setFileName] = useState("");
@@ -143,7 +145,7 @@ export function LeadImportScreen({
     const out = await importInParts(
       parts,
       (part, batchId, rrOffset) =>
-        submit({
+        keyed(submit)({
           branchId,
           ownerIds: chosen,
           source,

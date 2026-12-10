@@ -5,7 +5,6 @@ import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient } from "@/core/auth/supabase";
 import {
   PACKAGE_KINDS,
   hasPrepaid,
@@ -18,6 +17,7 @@ import {
   type MembershipResult,
   type PackageKind,
 } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for membership packages and the prepaid balance (Phase 3 section 6). Same design as
 // the money and points actions: each checks who is signed in and the shape of what the screen sent,
@@ -29,17 +29,20 @@ const invalid = <T>(): MembershipResult<T> => ({ ok: false, errors: ["value_inva
 async function call<T>(
   action: string,
   args: Record<string, unknown>,
+  requestKey?: unknown,
 ): Promise<MembershipResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("memberships_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "memberships_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: membershipErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -50,7 +53,10 @@ const text = (v: unknown, max: number): string | null =>
   typeof v === "string" && v.trim().length >= 1 && v.trim().length <= max ? v.trim() : null;
 
 /** Makes or changes a package ("Manage loyalty settings"). */
-export async function savePackage(input: unknown): Promise<MembershipResult<{ id: string }>> {
+export async function savePackage(
+  input: unknown,
+  requestKey: string,
+): Promise<MembershipResult<{ id: string }>> {
   const a = rec(input);
   if (!a) return invalid();
   if (a.id !== null && !isUuid(a.id)) return invalid();
@@ -80,7 +86,7 @@ export async function savePackage(input: unknown): Promise<MembershipResult<{ id
   const days = parseWhole(a.validDays, 1, 3650);
   if (days === null) return { ok: false, errors: ["membership_days_invalid"] };
   args.valid_days = String(days);
-  return call("save_package", args);
+  return call("save_package", args, requestKey);
 }
 
 /** Sells a package to a customer, paid now in one or more modes ("Sell membership"). */

@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
@@ -77,7 +79,7 @@ export function AddDocumentForm({
 }: {
   types: DocumentType[];
   staffId?: string;
-  actions: Pick<StaffDocActions, "prepare" | "abandon">;
+  actions: WithKey<Pick<StaffDocActions, "prepare" | "abandon">>;
 }) {
   const router = useRouter();
   const active = types.filter((x) => x.is_active);
@@ -96,7 +98,7 @@ export function AddDocumentForm({
     const problem = fileProblem(file.type, file.size);
     if (problem) return setErrors([problem]);
     setBusy(true);
-    const ticket = await actions.prepare({
+    const ticket = await keyed(actions.prepare)({
       staffId,
       typeId,
       number,
@@ -110,7 +112,7 @@ export function AddDocumentForm({
     }
     const sent = await sendFile(ticket.data, file);
     if (!sent) {
-      await actions.abandon(ticket.data.documentId).catch(() => undefined);
+      await keyed(actions.abandon)(ticket.data.documentId).catch(() => undefined);
       setBusy(false);
       return setErrors(["upload_failed"]);
     }
@@ -195,7 +197,7 @@ function DocumentRow({
   showStaff: boolean;
   isDesk: boolean;
   isOwner: boolean;
-  actions: StaffDocActions;
+  actions: WithKey<StaffDocActions>;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"none" | "edit" | "remove" | "views">("none");
@@ -222,7 +224,7 @@ function DocumentRow({
     // is logged.
     const tab = typeof window !== "undefined" ? window.open("", "_blank") : null;
     setBusy(true);
-    const r = await actions.open(doc.id);
+    const r = await keyed(actions.open)(doc.id);
     setBusy(false);
     if (!r.ok) {
       tab?.close();
@@ -238,7 +240,7 @@ function DocumentRow({
   const showViews = async () => {
     if (mode === "views") return setMode("none");
     setMode("views");
-    const r = await actions.views(doc.id);
+    const r = await keyed(actions.views)(doc.id);
     if (!r.ok) return setErrors(r.errors);
     setViews(r.data);
   };
@@ -312,7 +314,7 @@ function DocumentRow({
           <Button
             variant="secondary"
             disabled={busy}
-            onClick={() => void run(() => actions.abandon(doc.id))}
+            onClick={() => void run(() => keyed(actions.abandon)(doc.id))}
           >
             {t("staffDocuments.actions.clear")}
           </Button>
@@ -324,7 +326,7 @@ function DocumentRow({
           onSubmit={(e) => {
             e.preventDefault();
             void run(
-              () => actions.update({ documentId: doc.id, typeId, number, expiresOn }),
+              () => keyed(actions.update)({ documentId: doc.id, typeId, number, expiresOn }),
               () => setMode("none"),
             );
           }}
@@ -355,7 +357,7 @@ function DocumentRow({
           onSubmit={(e) => {
             e.preventDefault();
             void run(
-              () => actions.remove({ documentId: doc.id, reason }),
+              () => keyed(actions.remove)({ documentId: doc.id, reason }),
               () => setMode("none"),
             );
           }}
@@ -415,7 +417,7 @@ export function DocumentList({
   showStaff: boolean;
   isDesk: boolean;
   isOwner: boolean;
-  actions: StaffDocActions;
+  actions: WithKey<StaffDocActions>;
   emptyKey: string;
 }) {
   if (!docs.length) return <p className="sdoc-muted">{t(emptyKey)}</p>;

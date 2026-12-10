@@ -1,3 +1,4 @@
+import { keyed, type WithKey } from "@/core/idempotency/keyed";
 // Sending a file straight from the browser to private storage (review of PR 36, B1).
 //
 // A file sent through a server action is capped at 1 MB by Next.js (and about 4.5 MB by Vercel),
@@ -33,12 +34,13 @@ export function metaOf(jobId: string, file: File, purpose?: string): FileMeta {
 
 /** Records the file, then sends it straight to storage. */
 export async function uploadDirect<E extends string>(
-  prepare: (meta: FileMeta) => Promise<TicketResult<E>>,
-  abandon: (attachmentId: string) => Promise<unknown>,
+  prepare: WithKey<(meta: FileMeta) => Promise<TicketResult<E>>>,
+  abandon: WithKey<(attachmentId: string) => Promise<unknown>>,
   meta: FileMeta,
   file: File,
 ): Promise<{ ok: true; data: undefined } | { ok: false; errors: (E | "failed")[] }> {
-  const ticket = await prepare(meta);
+  // One key for this file's record (a repeat of the tap records it once), another for the undo.
+  const ticket = await keyed(prepare)(meta);
   if (!ticket.ok) return ticket;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -57,7 +59,7 @@ export async function uploadDirect<E extends string>(
     failed = Boolean(up.error);
   }
   if (failed) {
-    await abandon(ticket.data.attachmentId).catch(() => undefined);
+    await keyed(abandon)(ticket.data.attachmentId).catch(() => undefined);
     return { ok: false, errors: ["failed"] };
   }
   return { ok: true, data: undefined };
@@ -65,8 +67,8 @@ export async function uploadDirect<E extends string>(
 
 /** Same as uploadDirect, reading the job, purpose and file from a form. */
 export function uploadForm<E extends string>(
-  prepare: (meta: FileMeta) => Promise<TicketResult<E>>,
-  abandon: (attachmentId: string) => Promise<unknown>,
+  prepare: WithKey<(meta: FileMeta) => Promise<TicketResult<E>>>,
+  abandon: WithKey<(attachmentId: string) => Promise<unknown>>,
   form: FormData,
 ) {
   const file = form.get("file");

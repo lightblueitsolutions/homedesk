@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Badge, Button, Card, Input } from "@/core/ui";
@@ -12,15 +14,16 @@ import "./referrals.css";
 
 export interface ReferralJobActions {
   find: (mobile: string) => Promise<ReferrerMatch[]>;
-  record: (input: {
-    jobId: string;
-    kind: ReferrerMatch["kind"];
-    referrerId: string;
-  }) => Promise<ReferralResult<{ id: string; status: string }>>;
-  cancel: (input: {
-    referralId: string;
-    reason: string;
-  }) => Promise<ReferralResult<{ id: string }>>;
+  record: WithKey<
+    (input: {
+      jobId: string;
+      kind: ReferrerMatch["kind"];
+      referrerId: string;
+    }) => Promise<ReferralResult<{ id: string; status: string }>>
+  >;
+  cancel: WithKey<
+    (input: { referralId: string; reason: string }) => Promise<ReferralResult<{ id: string }>>
+  >;
 }
 
 /**
@@ -123,7 +126,7 @@ export function ReferralJobCard({
                     disabled={act.busy}
                     onClick={() =>
                       void act
-                        .run(() => actions.cancel({ referralId: r.id, reason }))
+                        .run(() => keyed(actions.cancel)({ referralId: r.id, reason }))
                         .then((ok) => ok && setCancelling(false))
                     }
                   >
@@ -157,7 +160,9 @@ export function ReferralJobCard({
                 onClick={() =>
                   pick &&
                   void act
-                    .run(() => actions.record({ jobId, kind: pick.kind, referrerId: pick.id }))
+                    .run(() =>
+                      keyed(actions.record)({ jobId, kind: pick.kind, referrerId: pick.id }),
+                    )
                     .then((ok) => ok && setAdding(false))
                 }
               >

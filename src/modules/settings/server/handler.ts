@@ -129,8 +129,15 @@ export interface Db {
       };
     };
   };
-  rpc(name: string, args: Record<string, unknown>): PromiseLike<{ error: DbError | null }>;
+  rpc(
+    name: string,
+    args: Record<string, unknown>,
+  ): PromiseLike<{ data?: unknown; error: DbError | null }>;
 }
+
+const KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** Every change carries the screen's one-time key (standard 1.3); a list does not. */
+export const KEYED_OPS = ["reorder", "payment_default_all", "insert", "update"];
 interface DbError {
   code?: string;
   message: string;
@@ -211,6 +218,13 @@ export async function handleSettings(
   body: Record<string, unknown>,
 ): Promise<Outcome> {
   const op = body.op;
+  // Every change carries the screen's one-time key, checked after the person's rights (a change
+  // without one is refused; the database refuses one too). The same key again returns the first
+  // answer and saves nothing (keyed_write, keyed_rpc).
+  const requestKey = body.requestKey;
+  const noKey =
+    KEYED_OPS.includes(op as string) && !(typeof requestKey === "string" && KEY.test(requestKey));
+  const refresh = () => out(400, { error: "refused", message: "Refresh the page and try again." });
 
   if (op === "reorder") {
     if (!allowed(who, MANAGE_SETTINGS)) return out(403, { error: "forbidden" });
@@ -223,9 +237,11 @@ export async function handleSettings(
       !ids.every((i) => typeof i === "string" && uuid.test(i))
     )
       return out(400, { error: "bad_request" });
-    const { error } = await db.rpc("reorder_workspace_stages", {
-      p_workspace_id: body.workspaceId,
-      p_stage_ids: ids,
+    if (noKey) return refresh();
+    const { error } = await db.rpc("keyed_rpc", {
+      p_fn: "reorder_workspace_stages",
+      p_args: { p_workspace_id: body.workspaceId, p_stage_ids: ids },
+      p_request_key: requestKey,
     });
     return error ? failure(error) : out(200, { ok: true });
   }
@@ -235,11 +251,15 @@ export async function handleSettings(
   if (op === "payment_default_all") {
     if (!allowed(who, tablePermission.workspaces)) return out(403, { error: "forbidden" });
     if (typeof body.isAdvance !== "boolean") return out(400, { error: "bad_request" });
-    const { error } = await db
-      .from("workspaces")
-      .update({ is_advance_payment_default: body.isAdvance })
-      .eq("tenant_id", who.tenantId)
-      .neq("is_advance_payment_default", body.isAdvance);
+    if (noKey) return refresh();
+    // Only the company's workspaces whose value differs change (row security keeps it to the company).
+    const { error } = await db.rpc("keyed_write", {
+      p_table: "workspaces",
+      p_op: "update_all",
+      p_id: null,
+      p_row: { is_advance_payment_default: body.isAdvance },
+      p_request_key: requestKey,
+    });
     return error ? failure(error) : out(200, { ok: true });
   }
 
@@ -278,11 +298,14 @@ export async function handleSettings(
     const row = pick(table, body.row);
     if (!row) return out(400, { error: "bad_request" });
     if (touchesOwnerOnly(table, row) && !who.isOwner) return out(403, { error: "forbidden" });
-    const { data, error } = await db
-      .from(table)
-      .insert({ ...row, tenant_id: who.tenantId })
-      .select()
-      .single();
+    if (noKey) return refresh();
+    const { data, error } = await db.rpc("keyed_write", {
+      p_table: table,
+      p_op: "insert",
+      p_id: null,
+      p_row: { ...row, tenant_id: who.tenantId },
+      p_request_key: requestKey,
+    });
     return error || !data ? failure(error ?? { message: "none" }) : out(200, { row: data });
   }
 
@@ -291,7 +314,14 @@ export async function handleSettings(
     if (!patch || typeof body.id !== "string" || !uuid.test(body.id))
       return out(400, { error: "bad_request" });
     if (touchesOwnerOnly(table, patch) && !who.isOwner) return out(403, { error: "forbidden" });
-    const { data, error } = await db.from(table).update(patch).eq("id", body.id).select().single();
+    if (noKey) return refresh();
+    const { data, error } = await db.rpc("keyed_write", {
+      p_table: table,
+      p_op: "update",
+      p_id: body.id,
+      p_row: patch,
+      p_request_key: requestKey,
+    });
     return error || !data ? failure(error ?? { message: "none" }) : out(200, { row: data });
   }
 

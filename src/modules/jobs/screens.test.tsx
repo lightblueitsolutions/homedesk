@@ -180,7 +180,10 @@ describe("workspace home", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("switch", { name: /Delivered column/ }));
     });
-    expect(setDeliveredColumn).toHaveBeenCalledWith({ workspaceId: id(70), on: false });
+    expect(setDeliveredColumn).toHaveBeenCalledWith(
+      { workspaceId: id(70), on: false },
+      expect.any(String),
+    );
   });
 
   it("Mine keeps only the jobs assigned to me", () => {
@@ -202,7 +205,7 @@ describe("workspace home", () => {
     await act(async () => {
       fireEvent.click(screen.getAllByRole("button", { name: /Accept order/ })[0]!);
     });
-    expect(confirm).toHaveBeenCalledWith(id(2));
+    expect(confirm).toHaveBeenCalledWith(id(2), expect.any(String));
   });
 
   it("shows the number to dial on each pending lead, as a tap-to-call link", () => {
@@ -228,11 +231,14 @@ describe("workspace home", () => {
     await act(async () => {
       fireEvent.click(save);
     });
-    expect(cancel).toHaveBeenCalledWith({
-      jobId: id(2),
-      categoryId: id(81),
-      text: "Bought elsewhere",
-    });
+    expect(cancel).toHaveBeenCalledWith(
+      {
+        jobId: id(2),
+        categoryId: id(81),
+        text: "Bought elsewhere",
+      },
+      expect.any(String),
+    );
   });
 
   it("adds the Google Maps link to a lead during the call, before it is accepted", async () => {
@@ -246,11 +252,14 @@ describe("workspace home", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save link" }));
     });
-    expect(setLocation).toHaveBeenCalledWith({
-      jobId: id(2),
-      kind: "map_link",
-      link: "https://maps.app.goo.gl/abc123",
-    });
+    expect(setLocation).toHaveBeenCalledWith(
+      {
+        jobId: id(2),
+        kind: "map_link",
+        link: "https://maps.app.goo.gl/abc123",
+      },
+      expect.any(String),
+    );
   });
 
   it("alerts when a new pending lead arrives", async () => {
@@ -310,6 +319,9 @@ describe("job rules", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
     });
-    expect(save).toHaveBeenCalledWith({ autoCancelAt: "3.30pm", isCompletionAssignedOnly: true });
+    expect(save).toHaveBeenCalledWith(
+      { autoCancelAt: "3.30pm", isCompletionAssignedOnly: true },
+      expect.any(String),
+    );
   });
 });

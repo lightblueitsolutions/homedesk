@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { getAccess, type StaffAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import {
   errorKeysFrom,
   isMonth,
@@ -19,6 +19,7 @@ import {
   type Preview,
   type RuleData,
 } from "@/modules/earnings/model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for the earnings screens. Same design as the money and jobs actions: each checks
 // who is signed in and the shape of what the screen sent, then every change goes through ONE
@@ -41,15 +42,21 @@ const invalid = <T>(): EarningsResult<T> => ({ ok: false, errors: ["value_invali
 const notSignedIn = <T>(): EarningsResult<T> => ({ ok: false, errors: ["not_signed_in"] });
 
 /** One earnings change through the server-only door, as the person, with their verified address. */
-async function call<T>(action: string, args: Record<string, unknown>): Promise<EarningsResult<T>> {
+async function call<T>(
+  action: string,
+  args: Record<string, unknown>,
+  requestKey?: unknown,
+): Promise<EarningsResult<T>> {
   const c = await ctx();
   if (!c) return notSignedIn();
-  const { data, error } = await serverKeyClient().rpc("earnings_action", {
-    p_session_id: c.sessionId,
-    p_ip: c.ip,
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "earnings_action",
+    c.sessionId,
+    c.ip,
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: errorKeysFrom(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -126,48 +133,66 @@ export async function previewRule(input: unknown): Promise<EarningsResult<Previe
 
 // ---------------------------------------------------------------- changes
 
-export async function saveRule(input: unknown): Promise<EarningsResult<{ rule_id: string }>> {
+export async function saveRule(
+  input: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ rule_id: string }>> {
   const a = asRecord(input);
   if (!a) return invalid();
   if (a.rule_id !== undefined && !isUuid(a.rule_id)) return invalid();
   for (const k of ["workspace_ids", "branch_ids", "role_ids"]) {
     if (uuidList(a[k] ?? [], 200) === null) return invalid();
   }
-  return call("save_rule", a);
+  return call("save_rule", a, requestKey);
 }
 
-export async function setRuleActive(input: unknown): Promise<EarningsResult<{ rule_id: string }>> {
+export async function setRuleActive(
+  input: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ rule_id: string }>> {
   const a = asRecord(input);
   if (!a || !isUuid(a.ruleId) || typeof a.isActive !== "boolean") return invalid();
-  return call("set_rule_active", { rule_id: a.ruleId, is_active: a.isActive });
+  return call("set_rule_active", { rule_id: a.ruleId, is_active: a.isActive }, requestKey);
 }
 
-export async function approveLines(lineIds: unknown): Promise<EarningsResult<{ count: number }>> {
+export async function approveLines(
+  lineIds: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ count: number }>> {
   const ids = uuidList(lineIds, 500);
   if (!ids?.length) return { ok: false, errors: ["lines_required"] };
-  return call("approve_lines", { line_ids: ids });
+  return call("approve_lines", { line_ids: ids }, requestKey);
 }
 
-export async function rejectLines(input: unknown): Promise<EarningsResult<{ count: number }>> {
+export async function rejectLines(
+  input: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ count: number }>> {
   const a = asRecord(input);
   const ids = uuidList(a?.lineIds, 500);
   if (!ids?.length) return { ok: false, errors: ["lines_required"] };
   if (typeof a?.reason !== "string" || !a.reason.trim() || a.reason.length > 300) {
     return { ok: false, errors: ["reason_required"] };
   }
-  return call("reject_lines", { line_ids: ids, reason: a.reason.trim() });
+  return call("reject_lines", { line_ids: ids, reason: a.reason.trim() }, requestKey);
 }
 
-export async function settleLines(input: unknown): Promise<EarningsResult<{ count: number }>> {
+export async function settleLines(
+  input: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ count: number }>> {
   const a = asRecord(input);
   const ids = uuidList(a?.lineIds, 500);
   if (!ids?.length) return { ok: false, errors: ["lines_required"] };
   const note = typeof a?.note === "string" ? a.note.trim() : "";
   if (note.length > 200) return { ok: false, errors: ["note_invalid"] };
-  return call("settle_lines", { line_ids: ids, note: note || null });
+  return call("settle_lines", { line_ids: ids, note: note || null }, requestKey);
 }
 
-export async function setJobShares(input: unknown): Promise<EarningsResult<{ job_id: string }>> {
+export async function setJobShares(
+  input: unknown,
+  requestKey: string,
+): Promise<EarningsResult<{ job_id: string }>> {
   const a = asRecord(input);
   if (!a || !isUuid(a.jobId) || !Array.isArray(a.shares) || a.shares.length > 20) return invalid();
   const shares = a.shares.map(asRecord);
@@ -182,11 +207,15 @@ export async function setJobShares(input: unknown): Promise<EarningsResult<{ job
   ) {
     return { ok: false, errors: ["shares_invalid"] };
   }
-  return call("set_job_shares", {
-    job_id: a.jobId,
-    shares: shares.map((s) => ({
-      staff_id: s!.staffId,
-      share_percent: parseNumber(s!.percent as string),
-    })),
-  });
+  return call(
+    "set_job_shares",
+    {
+      job_id: a.jobId,
+      shares: shares.map((s) => ({
+        staff_id: s!.staffId,
+        share_percent: parseNumber(s!.percent as string),
+      })),
+    },
+    requestKey,
+  );
 }

@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -52,19 +54,25 @@ export function BranchHoursPanel({
   holidays: Holiday[];
   today: string;
   lastHolidayDay: string;
-  saveWeek: (input: {
-    branchId: string;
-    days: DayHours[];
-  }) => Promise<BranchHoursResult<{ changed_days: number }>>;
-  addHoliday: (input: {
-    branchId: string;
-    on: string;
-    name: string;
-  }) => Promise<BranchHoursResult<{ holiday_id: string }>>;
-  removeHoliday: (input: {
-    branchId: string;
-    holidayId: string;
-  }) => Promise<BranchHoursResult<{ holiday_id: string }>>;
+  saveWeek: WithKey<
+    (input: {
+      branchId: string;
+      days: DayHours[];
+    }) => Promise<BranchHoursResult<{ changed_days: number }>>
+  >;
+  addHoliday: WithKey<
+    (input: {
+      branchId: string;
+      on: string;
+      name: string;
+    }) => Promise<BranchHoursResult<{ holiday_id: string }>>
+  >;
+  removeHoliday: WithKey<
+    (input: {
+      branchId: string;
+      holidayId: string;
+    }) => Promise<BranchHoursResult<{ holiday_id: string }>>
+  >;
 }) {
   const router = useRouter();
   const [week, setWeek] = useState<DayHours[]>(initialWeek);
@@ -99,7 +107,7 @@ export function BranchHoursPanel({
     }
     setBusy(true);
     setWeekErrors([]);
-    const r = await saveWeek({ branchId, days: week });
+    const r = await keyed(saveWeek)({ branchId, days: week });
     setBusy(false);
     if (!r.ok) {
       setWeekErrors(r.errors);
@@ -113,7 +121,7 @@ export function BranchHoursPanel({
     setHNote(null);
     setBusy(true);
     setHErrors([]);
-    const r = await addHoliday({ branchId, on: hDate, name: hName });
+    const r = await keyed(addHoliday)({ branchId, on: hDate, name: hName });
     setBusy(false);
     if (!r.ok) {
       setHErrors(r.errors);
@@ -129,7 +137,7 @@ export function BranchHoursPanel({
     setHNote(null);
     setBusy(true);
     setHErrors([]);
-    const r = await removeHoliday({ branchId, holidayId: h.id });
+    const r = await keyed(removeHoliday)({ branchId, holidayId: h.id });
     setBusy(false);
     if (!r.ok) {
       setHErrors(r.errors);

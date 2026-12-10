@@ -169,8 +169,8 @@ begin
       'branch_hours_action', 'complaint_photos_action', 'complaints_action', 'dashboard_action',
       'delay_alerts_action', 'driver_pay_action', 'earnings_action', 'field_action', 'field_extras_action',
       'incentive_calculator_action', 'jobs_action', 'leads_action', 'locate_action', 'memberships_action',
-      'messaging_action', 'offers_action', 'order_uploads_action', 'points_action', 'referrals_action',
-      'retention_action', 'sms_options_action', 'staff_documents_action', 'vouchers_action',
+      'messaging_action', 'offers_action', 'offline_action', 'order_uploads_action', 'points_action',
+      'referrals_action', 'retention_action', 'sms_options_action', 'staff_documents_action', 'vouchers_action',
       'setup_wizard_mark'])) then
     perform app.jobs_fail('value_invalid', 'Unknown door.', '22023');
   end if;
@@ -234,8 +234,8 @@ as $$
 $$;
 
 -- p_op: 'insert' (p_row = the new row), 'update' (p_id = the row, p_row = the changes) or
--- 'update_all' (every row of the person's company that row security lets them change, e.g. "set
--- payment for all workspaces"; returns {"count": n}). Returns the saved row (insert, update; null
+-- 'update_all' (every row of the person's company that row security lets them change and whose
+-- values differ, e.g. "set payment for all workspaces"; returns {"count": n}). Returns the saved row (insert, update; null
 -- when no row was found or allowed).
 create or replace function public.keyed_write(
   p_table text, p_op text, p_id uuid, p_row jsonb, p_request_key text
@@ -288,7 +288,9 @@ begin
       into v_out using p_row, p_id;
   else
     execute format('update public.%1$I set (%2$s) = (select %2$s from jsonb_populate_record(null::public.%1$I, $1)) '
-                   'where tenant_id = (select app.current_tenant_id())', p_table, v_cols)
+                   'where tenant_id = (select app.current_tenant_id()) '
+                   'and row(%2$s) is distinct from (select row(%2$s) from jsonb_populate_record(null::public.%1$I, $1))',
+                   p_table, v_cols)
       using p_row;
     get diagnostics v_count = row_count;
     v_out := jsonb_build_object('count', v_count);
@@ -312,8 +314,10 @@ set search_path = ''
 as $$
   select array[
     -- Customers
-    'anonymise_customer', 'change_customer_mobile', 'confirm_file_removal', 'import_customers',
-    'merge_customers', 'reopen_late_file_removals', 'create_customer',
+    'anonymise_customer', 'change_customer_mobile', 'import_customers',
+    'merge_customers', 'create_customer',
+    -- Payment modes (settings): removing one with a reason
+    'delete_payment_mode',
     -- Settings and personal choices
     'reorder_workspace_stages', 'set_workspace_delivered_column', 'set_my_landing_page',
     'set_my_rail_tone'

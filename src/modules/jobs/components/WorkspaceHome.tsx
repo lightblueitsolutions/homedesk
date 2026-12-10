@@ -1,4 +1,6 @@
 "use client";
+import type { WithKey } from "@/core/idempotency/keyed";
+import { keyed } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,24 +30,30 @@ import { ErrorList } from "./ErrorList";
 
 export interface WorkspaceHomeActions extends PendingLeadActions {
   /** The Owner switches the Delivered column on or off for this workspace. */
-  setDeliveredColumn?: (input: {
-    workspaceId: string;
-    on: boolean;
-  }) => Promise<{ ok: true; data: undefined } | { ok: false; errors: JobsErrorKey[] }>;
+  setDeliveredColumn?: WithKey<
+    (input: {
+      workspaceId: string;
+      on: boolean;
+    }) => Promise<{ ok: true; data: undefined } | { ok: false; errors: JobsErrorKey[] }>
+  >;
   refresh: (input: { workspaceId: string; branchId: string | null }) => Promise<Board | null>;
-  confirm: (
-    jobId: string,
-  ) => Promise<{ ok: true; data: undefined } | { ok: false; errors: JobsErrorKey[] }>;
-  quickEntry: (input: {
-    buttonId: string;
-    branchId: string;
-    mobile: string | null;
-    isNumberPending: boolean;
-    customerName: string | null;
-    duplicateReason?: string | null;
-  }) => Promise<
-    | { ok: true; data: { jobs: Array<{ id: string; job_number: string }> } }
-    | { ok: false; errors: JobsErrorKey[]; duplicates?: DuplicateJob[] }
+  confirm: WithKey<
+    (
+      jobId: string,
+    ) => Promise<{ ok: true; data: undefined } | { ok: false; errors: JobsErrorKey[] }>
+  >;
+  quickEntry: WithKey<
+    (input: {
+      buttonId: string;
+      branchId: string;
+      mobile: string | null;
+      isNumberPending: boolean;
+      customerName: string | null;
+      duplicateReason?: string | null;
+    }) => Promise<
+      | { ok: true; data: { jobs: Array<{ id: string; job_number: string }> } }
+      | { ok: false; errors: JobsErrorKey[]; duplicates?: DuplicateJob[] }
+    >
   >;
 }
 
@@ -145,7 +153,7 @@ export function WorkspaceHome({
 
   const confirm = async (job: BoardJob) => {
     setErrors([]);
-    const r = await actions.confirm(job.id);
+    const r = await keyed(actions.confirm)(job.id);
     if (!r.ok) setErrors(r.errors);
     else setNotice(t("jobs.home.confirmed", { number: job.job_number }));
     await refresh();
@@ -275,7 +283,7 @@ export function WorkspaceHome({
           onSwitchDelivered={async (on) => {
             if (!actions.setDeliveredColumn) return;
             setErrors([]);
-            const r = await actions.setDeliveredColumn({ workspaceId, on });
+            const r = await keyed(actions.setDeliveredColumn)({ workspaceId, on });
             if (!r.ok) setErrors(r.errors);
             await refresh();
           }}
@@ -495,7 +503,7 @@ function QuickEntryDialog({
   const send = async (duplicateReason: string | null = null) => {
     setBusy(true);
     setErrors([]);
-    const r = await submit({
+    const r = await keyed(submit)({
       buttonId: button.id,
       branchId,
       mobile: numberPending ? null : mobile.replace(/[^\d+]/g, ""),
