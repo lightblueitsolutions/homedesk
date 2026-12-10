@@ -239,6 +239,7 @@ export const ERROR_KEYS = [
   "address_invalid",
   "address_required",
   "assigned_only",
+  "auto_close_time_invalid",
   "back_one_step",
   "balance_due",
   "branch_invalid",
