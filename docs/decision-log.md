@@ -5044,3 +5044,10 @@ Question: The second independent review of PR 125 (READY, 5 should-fix) asked fo
 Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
+## DL-2832 · 11 Dec 2026
+
+Question: The three every-minute database runs (pending lead auto-cancel, pending lead reminders, delay alerts) took 91% of all database time on the sandbox while doing nothing most minutes. How do they stop competing with people's clicks?
+Decision: One pg_cron job, homedesk-every-minute, runs app.run_every_minute(): one connection a minute instead of three. The two pending lead runs are skipped when no uncancelled pending lead exists, and the delay alert run is skipped when no open order exists. The three run functions are unchanged (200 ms lock wait, one step per job, same rows written); the order is cancel, then remind, then alerts. A failure in one run is written to the database log as a warning and the others still run, as when they were separate jobs. The lock-safety, delay alert, reminder and auto-cancel tests now check the one job and that it calls each run, and prove the one run still cancels a pending lead at the daily moment.
+Decided by: Builder (slow-clicks audit plan, step 9)
+Tier: B · Affects: Background runs, pre-pilot checklist · Supersedes: none

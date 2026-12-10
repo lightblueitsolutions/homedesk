@@ -126,8 +126,8 @@ select ok(not has_function_privilege('authenticated', 'app.run_pending_lead_remi
   and not has_function_privilege('anon', 'app.run_pending_lead_reminders(timestamptz)', 'execute'),
   'signed-in people and visitors cannot run it');
 select ok('jobs.pending_lead_reminder' = any(app.push_events()), 'the reminder also goes out as a push');
-select is((select count(*)::int from cron.job where jobname = 'homedesk-pending-lead-reminders' and schedule = '* * * * *'), 1,
-  'the database schedule runs every minute');
+select ok((select count(*)::int from cron.job where jobname = 'homedesk-every-minute' and schedule = '* * * * *' and command ilike '%app.run_every_minute()%') = 1 and ((select p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'run_every_minute') ~ ('app\.' || 'run_pending_lead_reminders' || '\(')),
+  'the database schedule runs every minute (inside the one every-minute run, DL-2832)');
 
 select * from finish();
 rollback;

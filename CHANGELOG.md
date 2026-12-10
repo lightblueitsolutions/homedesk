@@ -1,5 +1,9 @@
 # Change log
 
+## Lighter background work (11 Dec 2026)
+
+- The three checks the database made every minute (cancel unconfirmed pending leads at the daily time, remind about waiting leads, delay alerts) now run together and are skipped when there is nothing they could do. Same results, far less database time (DL-2832).
+
 ## Stronger customer links (11 Dec 2026)
 
 - Tracking and rating links sent to customers now use longer, harder-to-guess codes (32 random bytes). Links already sent keep working until they expire (DL-2500).
