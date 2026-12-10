@@ -40,7 +40,7 @@ export function articleFor(word: string): "a" | "an" {
   if (/^(uni|use|usu|eu|one|once)/i.test(w)) return "a";
   if (/^(hour|honou?r|heir)/i.test(w)) return "an";
   // Initials such as "HQ" or "MLP" are read letter by letter.
-  if (/^[A-Z]{2,4}$/.test(w)) return /^[AEFHILMNORSX]/.test(w) ? "an" : "a";
+  if (/^[A-Z]{2,4}\b/.test(w)) return /^[AEFHILMNORSX]/.test(w) ? "an" : "a";
   return /^[aeiou]/i.test(w) ? "an" : "a";
 }
 

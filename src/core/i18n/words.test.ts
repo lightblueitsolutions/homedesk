@@ -76,5 +76,6 @@ describe("initials", () => {
   it("reads short capitals letter by letter, longer ones as words", () => {
     expect(articleFor("STORE")).toBe("a");
     expect(articleFor("MLP")).toBe("an");
+    expect(articleFor("HQ Office")).toBe("an");
   });
 });

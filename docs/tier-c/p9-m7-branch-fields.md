@@ -18,6 +18,9 @@ Companies that exist today keep "Branch"; a new company starts with
 What could go wrong
 - One company's word shows on another company's screens.
 - A word change leaves some screens with the old word.
+- When the Owner renames the word, someone else's open form is redrawn:
+  text typed into a field they are not in at that moment is lost and
+  must be typed again (DL-2778). The redraw waits while they are typing.
 How we guard against it
 - The word comes with the signed-in person's own company record;
   two-company tests pass. Tested.
