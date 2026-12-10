@@ -198,7 +198,8 @@ begin
   if coalesce(current_setting('role', true), '') in ('authenticated', 'anon')
      and new.tenant_id is distinct from app.current_tenant_id()
      and not app.is_super_admin() then
-    raise exception 'Not allowed.' using errcode = '42501';
+    -- The same answer row security would give, so callers and tests see one separation refusal.
+    raise exception 'new row violates row-level security policy for table "branches"' using errcode = '42501';
   end if;
   select ts.branch_code_format into v_format from public.tenant_settings ts where ts.tenant_id = new.tenant_id;
   v_format := coalesce(v_format, 'numeric');

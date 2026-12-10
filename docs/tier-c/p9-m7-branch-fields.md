@@ -1,6 +1,6 @@
 # Tier C review cards: Branch word, branch ID and branch formats (SaaS standard v4.1 step 7, sections 3.2 to 3.6)
 
-Cards from P9-M7 (standard v4.1 step 7, approved for build by Ibrahim on 10 Dec 2026). Decisions: DL-2760 to DL-2778. Migration: 20261211300000_std_branch_fields.sql. Tests: 64 database tests (99_std_branch_fields), the catalogue, separation, permission and admin-screen gates, unit tests for the word filling and the branch-else-company rule, and browser tests (branch-words.spec.ts) for the word reaching another person's open screen, the branch ID, contact email, head and own formats.
+Cards from P9-M7 (standard v4.1 step 7, approved for build by Ibrahim on 10 Dec 2026). Decisions: DL-2760 to DL-2778. Migration: 20261211300000_std_branch_fields.sql. Tests: 63 database tests (99_std_branch_fields), the catalogue, separation, permission and admin-screen gates, unit tests for the word filling and the branch-else-company rule, and browser tests (branch-words.spec.ts) for the word reaching another person's open screen, the branch ID, contact email, head and own formats.
 
 ```
 TC-P9M7-01  ·  New company settings: branch word, head word, branch ID format

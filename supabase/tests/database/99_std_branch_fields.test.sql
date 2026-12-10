@@ -10,7 +10,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(64);
+select plan(63);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 
