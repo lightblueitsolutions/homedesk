@@ -11,6 +11,8 @@ import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/
 import { companyPlan } from "@/core/auth/company-plan";
 import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
 import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
+import { HelpMenu } from "@/core/shell/HelpMenu";
+import { getSupportContact } from "@/core/regional/server";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +33,12 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     .maybeSingle();
   // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
   const plan = await companyPlan();
-  const [railCounts, workspaces] = await Promise.all([
+  const [railCounts, workspaces, support] = await Promise.all([
     loadRailCounts(supabase, me.staffId),
     // The workspaces as rows under Workspace home, for people who may open it.
     can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
+    // The help menu's support contact (standard 2.3).
+    getSupportContact(me.tenantId),
   ]);
   const { data: landing } = await supabase.rpc("my_landing_path");
   const railTone =
@@ -55,6 +59,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
       account={
         <>
           <NotificationBell />
+          <HelpMenu contact={support} settingsHref={me.isOwner ? "/settings/company" : undefined} />
           <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
           <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
         </>

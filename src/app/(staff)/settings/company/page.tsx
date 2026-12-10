@@ -7,6 +7,7 @@ import { isEmailConfigured } from "@/core/auth/email";
 import { loadCompanySettings } from "@/modules/access/server/admin-data";
 import { saveCompanySettings } from "@/modules/access/server/admin-actions";
 import { CompanySettingsForm } from "@/modules/access/ui/admin/CompanySettingsForm";
+import { getRegionCatalogue } from "@/core/regional/server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 /** Company settings. Everyone with "Manage settings" sees them; only the Owner changes them. */
 export default async function CompanySettingsPage() {
   const me = await requireStaff("access.manage_settings");
-  const s = await loadCompanySettings(me.tenantId);
+  const [s, region] = await Promise.all([loadCompanySettings(me.tenantId), getRegionCatalogue()]);
   if (!s) notFound();
   return (
     <div className="app-stack">
@@ -27,6 +28,8 @@ export default async function CompanySettingsPage() {
         canEdit={me.isOwner}
         emailReady={isEmailConfigured()}
         save={saveCompanySettings}
+        countries={region.countries}
+        states={region.states}
       />
     </div>
   );

@@ -1,0 +1,178 @@
+// Regional settings and the formatting that uses them (standard v4.1 §2.4, §3.5). Framework-free
+// and safe in the browser: the server reads the settings once (getRegionalSettings in ./server.ts)
+// and passes the plain object to client screens, which format with these functions.
+//
+// For later steps:
+//  - Step 5 (phone numbers) reads `phoneCountryCode` and `countryCode` from the same object.
+//  - Step 6 (addresses) reads `countryCode` and `stateCode`, and the state list (./server.ts).
+//  - Step 7 (branch overrides) adds branch columns; getRegionalSettings(tenantId, branchId) then
+//    returns the branch's value where set, else the company's. The shape below stays the same.
+
+export const TIME_FORMATS = ["12h", "24h"] as const;
+export const DATE_FORMATS = [
+  "DD/MM/YYYY",
+  "MM/DD/YYYY",
+  "YYYY-MM-DD",
+  "DD-MM-YYYY",
+  "DD.MM.YYYY",
+  "D MMM YYYY",
+] as const;
+export const NUMBER_FORMATS = [
+  "comma_dot",
+  "indian",
+  "dot_comma",
+  "space_comma",
+  "apostrophe_dot",
+] as const;
+
+export type TimeFormat = (typeof TIME_FORMATS)[number];
+export type DateFormat = (typeof DATE_FORMATS)[number];
+export type NumberFormat = (typeof NUMBER_FORMATS)[number];
+
+/** One company's (later: one branch's) regional settings. Every field is always filled. */
+export interface RegionalSettings {
+  /** ISO 3166-1 alpha-2, e.g. "IN". */
+  countryCode: string;
+  /** ISO 3166-2 code (e.g. "IN-KL") when the country has a list, else free text; null when not given. */
+  stateCode: string | null;
+  /** "+91". */
+  phoneCountryCode: string;
+  /** IANA name, e.g. "Asia/Kolkata". Never the browser's own time zone. */
+  timeZone: string;
+  /** ISO 4217, e.g. "INR". */
+  currencyCode: string;
+  timeFormat: TimeFormat;
+  dateFormat: DateFormat;
+  numberFormat: NumberFormat;
+}
+
+/** A country on the list, with what choosing it fills in. */
+export interface RegionCountry {
+  code: string;
+  phoneCode: string;
+  timeZone: string;
+  currencyCode: string;
+  timeFormat: TimeFormat;
+  dateFormat: DateFormat;
+  numberFormat: NumberFormat;
+}
+
+export interface RegionState {
+  code: string;
+  countryCode: string;
+  name: string;
+}
+
+export const isTimeFormat = (v: unknown): v is TimeFormat =>
+  typeof v === "string" && (TIME_FORMATS as readonly string[]).includes(v);
+export const isDateFormat = (v: unknown): v is DateFormat =>
+  typeof v === "string" && (DATE_FORMATS as readonly string[]).includes(v);
+export const isNumberFormat = (v: unknown): v is NumberFormat =>
+  typeof v === "string" && (NUMBER_FORMATS as readonly string[]).includes(v);
+
+/** The country's name in English, from the browser's or server's own list (no stored names). */
+export function countryName(code: string): string {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+function parts(date: Date, timeZone: string, opts: Intl.DateTimeFormatOptions) {
+  const list = new Intl.DateTimeFormat("en-GB", { timeZone, ...opts }).formatToParts(date);
+  return (type: Intl.DateTimeFormatPartTypes) => list.find((p) => p.type === type)?.value ?? "";
+}
+
+/** The date in the company's time zone and date format, e.g. "10/12/2026" or "10 Dec 2026". */
+export function formatDate(
+  date: Date,
+  rs: Pick<RegionalSettings, "timeZone" | "dateFormat">,
+): string {
+  const get = parts(date, rs.timeZone, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  const dd = get("day");
+  const mm = get("month");
+  const yyyy = get("year");
+  switch (rs.dateFormat) {
+    case "MM/DD/YYYY":
+      return `${mm}/${dd}/${yyyy}`;
+    case "YYYY-MM-DD":
+      return `${yyyy}-${mm}-${dd}`;
+    case "DD-MM-YYYY":
+      return `${dd}-${mm}-${yyyy}`;
+    case "DD.MM.YYYY":
+      return `${dd}.${mm}.${yyyy}`;
+    case "D MMM YYYY": {
+      const g = parts(date, rs.timeZone, { day: "numeric", month: "short", year: "numeric" });
+      return `${g("day")} ${g("month")} ${g("year")}`;
+    }
+    default:
+      return `${dd}/${mm}/${yyyy}`;
+  }
+}
+
+/** The time in the company's time zone and clock, e.g. "4:05 PM" or "16:05" (with seconds if asked). */
+export function formatTime(
+  date: Date,
+  rs: Pick<RegionalSettings, "timeZone" | "timeFormat">,
+  opts: { seconds?: boolean } = {},
+): string {
+  const twelve = rs.timeFormat === "12h";
+  const get = parts(date, rs.timeZone, {
+    hour: twelve ? "numeric" : "2-digit",
+    minute: "2-digit",
+    second: opts.seconds ? "2-digit" : undefined,
+    hourCycle: twelve ? "h12" : "h23",
+  });
+  const hm = `${get("hour")}:${get("minute")}${opts.seconds ? `:${get("second")}` : ""}`;
+  return twelve ? `${hm} ${get("dayPeriod").toUpperCase()}` : hm;
+}
+
+/** Date and time together, e.g. "10/12/2026, 4:05 PM". */
+export function formatDateTime(date: Date, rs: RegionalSettings): string {
+  return `${formatDate(date, rs)}, ${formatTime(date, rs)}`;
+}
+
+const GROUPING: Record<NumberFormat, { group: string; decimal: string }> = {
+  comma_dot: { group: ",", decimal: "." },
+  indian: { group: ",", decimal: "." },
+  dot_comma: { group: ".", decimal: "," },
+  space_comma: { group: " ", decimal: "," },
+  apostrophe_dot: { group: "'", decimal: "." },
+};
+
+/**
+ * A number in the company's number format, e.g. 100000 -> "1,00,000.00" (indian) or
+ * "100.000,00" (dot_comma). `decimals` defaults to 2. Done by hand so every browser shows the same.
+ */
+export function formatNumber(
+  value: number,
+  rs: Pick<RegionalSettings, "numberFormat">,
+  decimals = 2,
+): string {
+  if (!Number.isFinite(value)) return "";
+  const { group, decimal } = GROUPING[rs.numberFormat] ?? GROUPING.comma_dot;
+  const negative = value < 0;
+  const [whole = "0", frac] = Math.abs(value).toFixed(decimals).split(".");
+  let grouped: string;
+  if (rs.numberFormat === "indian" && whole.length > 3) {
+    const head = whole.slice(0, -3);
+    const tail = whole.slice(-3);
+    grouped = `${head.replace(/\B(?=(\d{2})+(?!\d))/g, group)}${group}${tail}`;
+  } else {
+    grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, group);
+  }
+  return `${negative ? "-" : ""}${grouped}${frac ? `${decimal}${frac}` : ""}`;
+}
+
+/** An amount with its currency code in front, e.g. "INR 1,00,000.00". */
+export function formatMoney(
+  value: number,
+  rs: Pick<RegionalSettings, "numberFormat" | "currencyCode">,
+): string {
+  return `${rs.currencyCode} ${formatNumber(value, rs)}`;
+}

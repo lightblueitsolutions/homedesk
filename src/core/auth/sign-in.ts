@@ -1,7 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { t } from "@/core/i18n";
-import { sendEmail } from "./email";
+import { sendEmail, type SupportFooter } from "./email";
 import { sessionIdOf } from "./jwt";
 import { passwordChecks } from "./throttle";
 import { bareAuthClient, serverKeyClient, userClient } from "./supabase";
@@ -46,13 +46,27 @@ function codePath(portal: Portal): string {
   return portal === "platform" ? "/platform/sign-in/code" : "/sign-in/code";
 }
 
-async function emailCode(to: string, code: string): Promise<boolean> {
+async function emailCode(to: string, code: string, userId?: string): Promise<boolean> {
   const result = await sendEmail({
     to,
     subject: t("access.email.codeSubject"),
     text: t("access.email.codeBody", { code }),
+    support: userId ? await supportFor(userId) : null,
   });
   return result.sent;
+}
+
+/**
+ * The person's company support contact for the email footer (standard 2.3, DL-2346), read with the
+ * service key because the person has no session yet. Any failure sends the code without a footer.
+ */
+async function supportFor(userId: string): Promise<SupportFooter | null> {
+  const { data, error } = await serverKeyClient().rpc("support_contact_for_user", {
+    p_user_id: userId,
+  });
+  if (error || !data) return null;
+  const r = data as Partial<SupportFooter>;
+  return r.name && r.email && r.phone ? { name: r.name, email: r.email, phone: r.phone } : null;
 }
 
 /**
@@ -86,7 +100,7 @@ async function adoptSession(
 
   if (started.needs_code) {
     const sent =
-      started.email && started.code ? await emailCode(started.email, started.code) : false;
+      started.email && started.code ? await emailCode(started.email, started.code, userId) : false;
     if (!sent) {
       await admin.auth.admin.signOut(tokens.access_token, "local").catch(() => undefined);
       return { ok: false, error: "code_not_sent" };
@@ -208,7 +222,9 @@ export async function resendSessionCode(visitor: Visitor): Promise<ResendOutcome
   if (error || !data) return "not_waiting";
   const r = data as { outcome: ResendOutcome; code?: string; email?: string };
   if (r.outcome !== "sent") return r.outcome;
-  return r.email && r.code && (await emailCode(r.email, r.code)) ? "sent" : "code_not_sent";
+  const { data: claims } = await (await userClient()).auth.getClaims();
+  const userId = typeof claims?.claims?.sub === "string" ? claims.claims.sub : undefined;
+  return r.email && r.code && (await emailCode(r.email, r.code, userId)) ? "sent" : "code_not_sent";
 }
 
 /** Code-only sign-in, step 1. Always answers the same way; the challenge id goes in a cookie. */
