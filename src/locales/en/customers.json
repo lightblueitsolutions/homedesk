@@ -280,8 +280,9 @@
     "problems": {
       "invalidMobile": "Mobile is missing or not a valid number.",
       "missingName": "Name is missing.",
-      "addressNeedsPin": "An address needs a 6-digit pin code.",
-      "pinNeedsAddress": "A pin code needs an address.",
+      "addressNeedsPin": "An address needs a postal code in the company country's form.",
+      "pinNotUsed": "The company's country does not use postal codes: leave this empty.",
+      "pinNeedsAddress": "A postal code needs an address.",
       "duplicateInFile": "This mobile appears earlier in the file.",
       "unknownFlag": "Unknown flag \"{flag}\". Add it in flag settings first."
     }

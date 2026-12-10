@@ -370,8 +370,6 @@
       "parent": "Parent branch",
       "parentHint": "A child branch is managed by its parent's branch managers.",
       "noParent": "None",
-      "address": "Address",
-      "pinCode": "Pin code",
       "phone": "Branch phone",
       "mapLink": "Map link",
       "mapLinkHint": "Paste a Google Maps link. The location is read from it when it carries one.",

@@ -5121,3 +5121,45 @@ Question: Steps 5 (phones) and 7 (branch fields) change the same tables and func
 Decision: Agreed between the three threads on 10 Dec 2026: step 6 owns the address columns (address_line1..3, city, state_code, country_code on branches; the registered address on tenant_settings) and redefines app.admin_save_branch, app.admin_save_company_settings, public.create_customer and app.jobs_address_for_entry. Step 5 redefines admin_save_branch and create_customer for phone lines only; step 7 does not redefine either save and uses its own override_* columns. Whoever merges second rebuilds its redefinition on top of the merged one and keeps the other's lines.
 Decided by: Builder (thread coordination)
 Tier: A · Affects: migrations · Supersedes: none
+
+## DL-2711 · 11 Dec 2026
+
+Question: Should moving existing addresses into line 1 show up in the activity log?
+Decision: No. The one-time copy runs with the tables' own triggers switched off: it writes no activity rows (so no address text reaches the log) and leaves "last changed" times alone. Review finding B1/S1 on PR 138.
+Decided by: Builder
+Tier: C · Affects: branches, customer_addresses, tenant_settings · Supersedes: none
+
+## DL-2712 · 11 Dec 2026
+
+Question: What if an older writer sends only the one-line text for an address that is already kept in parts?
+Decision: Refused with "Give address line 1" (address_line1_invalid). Taking it would empty the city, state and other lines without anyone choosing to. New addresses from one-line writers still work (DL-2704). Review S2.
+Decided by: Builder
+Tier: C · Affects: branches, customer_addresses · Supersedes: none
+
+## DL-2713 · 11 Dec 2026
+
+Question: How long may the one-line address be?
+Decision: Up to 1,000 characters (was 500), since it is now built from three lines, city and state. Each part keeps its own limit. Review S3.
+Decided by: Builder
+Tier: C · Affects: branches.address, customer_addresses.address_text · Supersedes: none
+
+## DL-2714 · 11 Dec 2026
+
+Question: A company in the US, Canada, Australia or Malaysia typed its state before the list existed. What happens to it?
+Decision: Matched to the list by name ("Texas"), short code ("TX") or full code ("US-TX"); only text that matches nothing is emptied for the Owner to pick again. Refines DL-2702. Review S6.
+Decided by: Builder
+Tier: C · Affects: tenant_settings.state_code · Supersedes: DL-2702 (partly)
+
+## DL-2715 · 11 Dec 2026
+
+Question: A one-line writer (the public booking page) sends a postal code that does not fit the company's country. Refuse it?
+Decision: No. The booking page cannot show a field error, so the address is kept, with the postal code added to the end of the text, and the postal code itself left empty. The next edit by staff asks for it. Review S4.
+Decided by: Builder
+Tier: C · Affects: branches, customer_addresses · Supersedes: none
+
+## DL-2716 · 11 Dec 2026
+
+Question: The customer import still required a 6-digit Indian PIN code. What rule now?
+Decision: The company country's postal code rule, in the database and in the file check on screen: spaces allowed, a code must fit the country's form, and a country without postal codes takes none. The error names the country's word (PIN code, ZIP code, postcode). Rows still import as one line (the file has no city or state columns). Review B2.
+Decided by: Builder
+Tier: C · Affects: import_customers, customer import screen · Supersedes: none

@@ -1,6 +1,6 @@
 # Tier C review cards: Structured addresses (standard v4.1 step 6)
 
-Standard v4.1 §12.5 (and §2.3 registered address), approved for build by Ibrahim on 10 Dec 2026 (message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg). Decisions DL-2700 to DL-2710. Migration: 20261211200000_std_address_fields.sql. Tests: 47 database tests (99_std_address_fields), one changed older database test (admin screens: branch saves send the parts), 12 unit tests for the shared form and rules, one changed customer screen test.
+Standard v4.1 §12.5 (and §2.3 registered address), approved for build by Ibrahim on 10 Dec 2026 (message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg). Decisions DL-2700 to DL-2716 (DL-2711 to DL-2716 fix the independent review's findings). Migration: 20261211200000_std_address_fields.sql. Tests: 54 database tests (99_std_address_fields), one changed older database test (admin screens: branch saves send the parts), 12 unit tests for the shared form and rules, one changed customer screen test.
 
 ```
 TC-P9M6-01  ·  Addresses split into line 1-3, city, state, country, postal code
@@ -22,7 +22,12 @@ What could go wrong
 - The one-line address shown on slips changes in a confusing way.
 How we guard against it
 - Older one-line senders (booking page, AI connector, import) keep
-  working: the line becomes line 1 (tested).
+  working: the line becomes line 1 (tested). A booking-page postal
+  code that does not fit is kept in the text, never refused. A one-line
+  sender cannot overwrite an address already kept in parts.
+- The customer import checks the company country's postal code, not
+  only the Indian 6-digit PIN code (tested).
+- Moving existing addresses writes nothing to the activity log.
 - The database itself refuses a missing line 1 or city, a state not
   on the country's list and a postal code not in the country's form
   (tested for branches, customer addresses and the company).

@@ -1,4 +1,4 @@
--- Standard v4.1 step 6: structured addresses (§12.5). DL-2700..DL-2719, cards TC-P9M6-01..04.
+-- Standard v4.1 step 6: structured addresses (§12.5). DL-2700..DL-2716, cards TC-P9M6-01..04.
 -- Covers: postal code names, patterns and state lists; existing branches and customer addresses
 -- keep their old text as line 1; the branch save, company save, create_customer and first entry take
 -- the parts and the database checks them by the one shared rule; older one-line writers still work;
@@ -7,7 +7,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(47);
+select plan(54);
 
 create function pg_temp.door(p_session uuid, p_action text, p_args jsonb) returns text
 language plpgsql as $$
@@ -187,9 +187,34 @@ select is((select count(*)::int from public.customer_addresses where address_tex
   'and the one line follows the parts');
 select is(pg_temp.try_as(:a_reception, $$ update public.customer_addresses set city = ''
     where address_text = '6 Old Lane, Kochi, Kerala' $$), 'address_city_invalid', 'the city cannot be emptied again');
+select is(pg_temp.try_as(:a_reception, $$ update public.customer_addresses set address_text = '6 Old Lane'
+    where address_text = '6 Old Lane, Kochi, Kerala' $$), 'address_line1_invalid',
+  'an address kept in parts cannot be overwritten by one line (its parts would be lost)');
+select is(pg_temp.try_as(:a_reception, format($$ insert into public.customer_addresses
+    (tenant_id, customer_id, address_text, pin_code) values (%L, %L, '11 Bad Pin Lane', '12345') $$,
+    :tenant_a, (select a_customer from ids))), 'ok',
+  'a one-line writer whose postal code does not fit the country is not refused (the booking page cannot show it)');
+select is((select address_text || '|' || address_line1 || '|' || coalesce(pin_code, '-') from public.customer_addresses
+           where address_line1 like '11 Bad Pin Lane%'), '11 Bad Pin Lane, 12345|11 Bad Pin Lane, 12345|-',
+  'the unfitting postal code is kept in the text and the postal code stays empty');
+select is(pg_temp.try_as(:a_reception, format($$ insert into public.customer_addresses
+    (tenant_id, customer_id, address_line1, address_line2, address_line3, city, state_code, country_code, pin_code)
+    values (%L, %L, repeat('a', 120), repeat('b', 120), repeat('c', 120), repeat('d', 80), 'IN-KL', 'IN', '682016') $$,
+    :tenant_a, (select a_customer from ids))), 'ok', 'the longest parts still make a one-line address that fits');
 select ok(not exists (select 1 from public.activity_log l where l.record_type = 'address'
                       and (l.new_values::text like '%Block C%' or l.new_values::text like '%4 New Road%')),
   'the activity log does not show what the address says');
+select ok(not exists (select 1 from public.activity_log l where l.record_type = 'address' and l.new_values ? 'country_code'),
+  'nor its country');
+
+-- ---------------------------------------------------------------- customer import (2)
+select is(pg_temp.value_as(:a_owner, $$ select (public.import_customers(
+    '[{"mobile": "9811177702", "name": "Import Person", "address": "1 Import Road", "pin_code": "682 010"}]'::jsonb, true)
+    -> 'errors')::text $$), '[]', 'the import takes a postal code in the company country''s form (spaces allowed)');
+select is(pg_temp.value_as(:a_owner, $$ select (public.import_customers(
+    '[{"mobile": "9811177702", "name": "Import Person", "address": "1 Import Road", "pin_code": "1234"}]'::jsonb, true)
+    -> 'errors' -> 0 ->> 'message') $$), 'An address needs a valid PIN code.',
+  'and refuses one that does not fit, naming the country''s postal code');
 
 -- ---------------------------------------------------------------- first entry and anonymising (3)
 create temp table entry as select app.jobs_address_for_entry(:tenant_a,

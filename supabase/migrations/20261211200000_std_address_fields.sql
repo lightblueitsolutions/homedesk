@@ -1,6 +1,6 @@
 -- Standard v4.1 step 6: structured addresses (§12.5).
 -- Approved for build by Ibrahim on 10 Dec 2026 (message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg,
--- "okay" to steps 3-18). Tier C cards TC-P9M6-01..04 (docs/tier-c/p9-m6-address-fields.md). Decisions DL-2700..DL-2719.
+-- "okay" to steps 3-18). Tier C cards TC-P9M6-01..04 (docs/tier-c/p9-m6-address-fields.md). Decisions DL-2700..DL-2716.
 --
 -- Every address (company, branch, customer) is now: line 1 (required), line 2, line 3, city (required),
 -- state (required where the country has states; ISO 3166-2 list where we have one, else text), country
@@ -119,10 +119,20 @@ insert into public.region_states (code, country_code, name) values
   ('MY-15', 'MY', 'Wilayah Persekutuan Labuan'), ('MY-16', 'MY', 'Wilayah Persekutuan Putrajaya');
 
 -- A company in one of these four countries whose state was typed before the list existed: the typed
--- text is not a code from the list, so it is emptied (the Owner picks it again). DL-2702.
-update public.tenant_settings ts set state_code = null
+-- text becomes the list's code when it matches a name ("Texas"), a short code ("TX") or a full code
+-- ("US-TX"); anything else is emptied (the Owner picks it again). DL-2702, DL-2714.
+-- These backfills switch the tables' own triggers off, so they write no activity rows and leave
+-- updated_at alone (DL-2711).
+alter table public.tenant_settings disable trigger user;
+update public.tenant_settings ts set state_code = (
+    select s.code from public.region_states s
+    where s.country_code = ts.country_code
+      and (lower(s.name) = lower(btrim(ts.state_code)) or s.code = upper(btrim(ts.state_code))
+           or s.code = ts.country_code || '-' || upper(btrim(ts.state_code)))
+    order by s.code limit 1)
 where ts.country_code in ('US', 'CA', 'AU', 'MY') and ts.state_code is not null
   and not exists (select 1 from public.region_states s where s.country_code = ts.country_code and s.code = ts.state_code);
+alter table public.tenant_settings enable trigger user;
 
 -- ===========================================================================
 -- 2. Shared rules
@@ -255,9 +265,17 @@ alter table public.branches alter column pin_code drop not null;
 alter table public.branches add constraint branches_pin_code_check check (pin_code ~ '^[0-9A-Z][0-9A-Z -]{1,9}$');
 
 -- Existing branches: the old line becomes line 1, word for word; the company's country.
+-- Triggers off: no activity rows, updated_at unchanged (DL-2711).
+alter table public.branches disable trigger user;
 update public.branches b
 set address_line1 = b.address,
     country_code = (select ts.country_code from public.tenant_settings ts where ts.tenant_id = b.tenant_id);
+alter table public.branches enable trigger user;
+
+-- The one-line address is built from up to five parts, so it may be longer than one line was (DL-2713).
+alter table public.branches drop constraint branches_address_check;
+alter table public.branches add constraint branches_address_check
+  check (char_length(btrim(address)) between 5 and 1000);
 
 -- A writer that sends the parts gets them checked and the one-line address written from them. A writer
 -- that sends only the old line (seeds, older tests) gets it as line 1 and the company's country.
@@ -278,6 +296,11 @@ begin
       or new.state_code is distinct from old.state_code or new.country_code is distinct from old.country_code end;
   if not v_parts_changed and (tg_op = 'INSERT' or new.address is distinct from old.address) then
     -- Old one-line writer (or a copied older row, whose line 1 already is the text).
+    -- An address already in parts cannot be replaced by one line: that would lose its parts (DL-2712).
+    if tg_op = 'UPDATE' and old.city is not null then
+      raise exception '%', app.address_problem_message('address_line1_invalid')
+        using errcode = '23514', hint = 'address_line1_invalid';
+    end if;
     new.address_line1 := btrim(new.address);
     new.address_line2 := null;
     new.address_line3 := null;
@@ -286,6 +309,15 @@ begin
     new.country_code := coalesce(new.country_code,
       (select ts.country_code from public.tenant_settings ts where ts.tenant_id = new.tenant_id));
     new.pin_code := app.address_postal_normal(new.pin_code, new.country_code);
+    -- A postal code that does not fit the country is kept in the text, not refused: one-line writers
+    -- (the public booking page) cannot show a field error. The next edit asks for it (DL-2715).
+    if new.pin_code is not null and exists (select 1 from public.region_countries c where c.code = new.country_code
+         and (c.postal_pattern is null or new.pin_code !~ c.postal_pattern)) then
+      new.address_line1 := left(new.address_line1 || ', ' || new.pin_code, 500);
+      new.address := left(btrim(new.address) || ', ' || new.pin_code, 1000);
+      new.pin_code := null;
+    end if;
+    return new;
   elsif v_parts_changed then
     new.address_line1 := nullif(btrim(new.address_line1), '');
     new.address_line2 := nullif(btrim(new.address_line2), '');
@@ -356,10 +388,18 @@ alter table public.customer_addresses drop constraint customer_addresses_check;
 
 -- Existing addresses: the old line becomes line 1, word for word; the company's country. Erased ones
 -- keep nothing.
+-- Triggers off: the old activity trigger does not hide the new columns yet, and the backfill must not
+-- write every address into the activity log or touch updated_at (review B1, DL-2711).
+alter table public.customer_addresses disable trigger user;
 update public.customer_addresses a
 set address_line1 = case when a.erased_at is null then a.address_text end,
     country_code = case when a.erased_at is null then
       (select ts.country_code from public.tenant_settings ts where ts.tenant_id = a.tenant_id) end;
+alter table public.customer_addresses enable trigger user;
+
+alter table public.customer_addresses drop constraint customer_addresses_address_text_check;
+alter table public.customer_addresses add constraint customer_addresses_address_text_check
+  check (char_length(btrim(address_text)) between 1 and 1000);
 
 alter table public.customer_addresses
   add constraint customer_addresses_parts_check check (erased_at is not null or (address_line1 is not null and country_code is not null));
@@ -391,6 +431,11 @@ begin
       or new.state_code is distinct from old.state_code or new.country_code is distinct from old.country_code end;
   if not v_parts_changed and (tg_op = 'INSERT' or new.address_text is distinct from old.address_text) then
     -- Old one-line writer (booking page, AI connector, import): the line is line 1.
+    -- An address already in parts cannot be replaced by one line: that would lose its parts (DL-2712).
+    if tg_op = 'UPDATE' and old.city is not null then
+      raise exception '%', app.address_problem_message('address_line1_invalid')
+        using errcode = '23514', hint = 'address_line1_invalid';
+    end if;
     new.address_line1 := btrim(new.address_text);
     new.address_line2 := null;
     new.address_line3 := null;
@@ -399,6 +444,15 @@ begin
     new.country_code := coalesce(new.country_code,
       (select ts.country_code from public.tenant_settings ts where ts.tenant_id = new.tenant_id));
     new.pin_code := app.address_postal_normal(new.pin_code, new.country_code);
+    -- A postal code that does not fit the country is kept in the text, not refused: one-line writers
+    -- (the public booking page) cannot show a field error. The next edit asks for it (DL-2715).
+    if new.pin_code is not null and exists (select 1 from public.region_countries c where c.code = new.country_code
+         and (c.postal_pattern is null or new.pin_code !~ c.postal_pattern)) then
+      new.address_line1 := left(new.address_line1 || ', ' || new.pin_code, 500);
+      new.address_text := left(btrim(new.address_text) || ', ' || new.pin_code, 1000);
+      new.pin_code := null;
+    end if;
+    return new;
   elsif v_parts_changed then
     new.address_line1 := nullif(btrim(new.address_line1), '');
     new.address_line2 := nullif(btrim(new.address_line2), '');
@@ -442,7 +496,7 @@ create trigger customer_addresses_aa_parts before insert or update on public.cus
 drop trigger customer_addresses_activity on public.customer_addresses;
 create trigger customer_addresses_activity after insert or update on public.customer_addresses
   for each row execute function app.tg_activity_log('customers.address',
-    'address_text,map_link,landmark,label_text,pin_code,latitude,longitude,address_line1,address_line2,address_line3,city,state_code');
+    'address_text,map_link,landmark,label_text,pin_code,latitude,longitude,address_line1,address_line2,address_line3,city,state_code,country_code');
 
 -- One insert for a new customer address from a form's parts (create_customer, first entry).
 -- Parts present: the shared address form. Only address_text: an older caller (kept working).
@@ -477,7 +531,7 @@ $$;
 comment on function app.customer_address_insert(uuid, uuid, jsonb, boolean, uuid, numeric, numeric) is
   'Adds a customer address from a form: the parts (standard 12.5), or only address_text from older callers.';
 
--- create_customer (DL-? first-address branch only changes): the first address goes through the helper.
+-- create_customer (DL-2705: only the first-address branch changes): the first address goes through the helper.
 create or replace function public.create_customer(
   p_mobile              text,
   p_name                text,
@@ -970,6 +1024,159 @@ begin
       address_postal_code = v_addr.postal_code
   where tenant_id = v_tenant;
   return jsonb_build_object('ok', true);
+end;
+$$;
+
+-- The customer import (P1 version, otherwise unchanged): the postal code is checked against the
+-- company's country instead of the 6-digit Indian PIN rule (review B2, DL-2716). The address itself
+-- stays one line (line 1) with the company's country: the file has no city or state columns.
+create or replace function public.import_customers(p_rows jsonb, p_dry_run boolean default true) returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_tenant   uuid := app.current_tenant_id();
+  v_cc       text;
+  v_row      jsonb;
+  v_index    integer;
+  v_line     integer;
+  v_mobile   text;
+  v_name     text;
+  v_address  text;
+  v_pin      text;
+  v_country  text;
+  v_pattern  text;
+  v_postal   text;
+  v_flags    text[];
+  v_flag     text;
+  v_flag_ids uuid[];
+  v_flag_id  uuid;
+  v_seen     text[] := '{}';
+  v_existing public.customers;
+  v_id       uuid;
+  v_new      integer := 0;
+  v_updated  integer := 0;
+  v_errors   jsonb := '[]';
+begin
+  if v_tenant is null then
+    raise exception 'Sign in first.' using errcode = '42501';
+  end if;
+  if not app.has_permission('customers.import') then
+    raise exception 'You do not have permission to import customers.' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p_rows) is distinct from 'array' then
+    raise exception 'Rows must be a list.' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_rows) > 5000 then
+    raise exception 'A file can have at most 5,000 rows.' using errcode = '22023';
+  end if;
+  v_cc := app.tenant_phone_country_code(v_tenant);
+  -- The company's country decides the postal code's form (standard 12.5, review B2, DL-2716).
+  select ts.country_code, c.postal_pattern, coalesce(c.postal_label, 'postal_code')
+  into v_country, v_pattern, v_postal
+  from public.tenant_settings ts left join public.region_countries c on c.code = ts.country_code
+  where ts.tenant_id = v_tenant;
+  v_postal := case v_postal when 'pin_code' then 'PIN code' when 'zip_code' then 'ZIP code'
+                            when 'postcode' then 'postcode' when 'eircode' then 'Eircode' else 'postal code' end;
+
+  begin
+    for v_row, v_index in select r, i from jsonb_array_elements(p_rows) with ordinality as t(r, i) loop
+      v_line := coalesce((v_row ->> 'line')::integer, v_index::integer + 1);
+      begin
+        v_mobile := app.normalise_phone(v_row ->> 'mobile', v_cc);
+        v_name := nullif(btrim(v_row ->> 'name'), '');
+        v_address := nullif(btrim(v_row ->> 'address'), '');
+        v_pin := app.address_postal_normal(v_row ->> 'pin_code', v_country);
+        if v_mobile is null or not app.phone_is_valid(v_mobile, v_cc) then
+          raise exception 'Mobile is missing or not valid. %', app.phone_rule_text(v_cc) using errcode = 'HD001';
+        end if;
+        if v_mobile = any (v_seen) then
+          raise exception 'This mobile appears earlier in the file.' using errcode = 'HD001';
+        end if;
+        if v_name is null then
+          raise exception 'Name is missing.' using errcode = 'HD001';
+        end if;
+        if v_pattern is null and v_pin is not null then
+          raise exception 'The company''s country does not use postal codes: leave pin_code empty.' using errcode = 'HD001';
+        end if;
+        if v_address is not null and v_pattern is not null and (v_pin is null or v_pin !~ v_pattern) then
+          raise exception 'An address needs a valid %.', v_postal using errcode = 'HD001';
+        end if;
+        if v_address is null and v_pin is not null then
+          raise exception 'A % needs an address.', v_postal using errcode = 'HD001';
+        end if;
+        v_flag_ids := '{}';
+        v_flags := array_remove(array(select nullif(btrim(x), '')
+                                      from unnest(string_to_array(coalesce(v_row ->> 'flags', ''), ';')) x), null);
+        foreach v_flag in array v_flags loop
+          select ft.id into v_flag_id from public.flag_types ft
+          where ft.tenant_id = v_tenant and ft.is_active and lower(ft.name) = lower(v_flag);
+          if v_flag_id is null then
+            raise exception 'Unknown flag "%". Add it in flag settings first.', v_flag using errcode = 'HD001';
+          end if;
+          v_flag_ids := v_flag_ids || v_flag_id;
+        end loop;
+        v_seen := v_seen || v_mobile;
+
+        select * into v_existing from public.customers c where c.tenant_id = v_tenant and c.mobile = v_mobile;
+        if v_existing.id is not null then
+          v_id := app.resolve_merged_customer(v_tenant, v_existing.id);
+          -- Fill only what is empty. Never overwrite.
+          update public.customers c
+          set alternate_phone = coalesce(c.alternate_phone, nullif(btrim(v_row ->> 'alternate_phone'), ''))
+          where c.tenant_id = v_tenant and c.id = v_id and c.alternate_phone is null
+            and nullif(btrim(v_row ->> 'alternate_phone'), '') is not null;
+          if v_address is not null and not exists (
+               select 1 from public.customer_addresses a
+               where a.tenant_id = v_tenant and a.customer_id = v_id and a.deleted_at is null and a.erased_at is null) then
+            insert into public.customer_addresses (tenant_id, customer_id, address_text, pin_code, map_link)
+            values (v_tenant, v_id, v_address, v_pin, nullif(btrim(v_row ->> 'map_link'), ''));
+          end if;
+          if nullif(btrim(v_row ->> 'notes'), '') is not null and not exists (
+               select 1 from public.customer_notes n
+               where n.tenant_id = v_tenant and n.customer_id = v_id and n.deleted_at is null and n.erased_at is null) then
+            insert into public.customer_notes (tenant_id, customer_id, body) values (v_tenant, v_id, btrim(v_row ->> 'notes'));
+          end if;
+          v_updated := v_updated + 1;
+        else
+          insert into public.customers (tenant_id, mobile, name, alternate_phone, source)
+          values (v_tenant, v_mobile, v_name, nullif(btrim(v_row ->> 'alternate_phone'), ''), 'import')
+          returning id into v_id;
+          if v_address is not null then
+            insert into public.customer_addresses (tenant_id, customer_id, address_text, pin_code, map_link)
+            values (v_tenant, v_id, v_address, v_pin, nullif(btrim(v_row ->> 'map_link'), ''));
+          end if;
+          if nullif(btrim(v_row ->> 'notes'), '') is not null then
+            insert into public.customer_notes (tenant_id, customer_id, body) values (v_tenant, v_id, btrim(v_row ->> 'notes'));
+          end if;
+          v_new := v_new + 1;
+        end if;
+        foreach v_flag_id in array v_flag_ids loop
+          insert into public.customer_flags (tenant_id, customer_id, flag_type_id)
+          select v_tenant, v_id, v_flag_id
+          where not exists (select 1 from public.customer_flags f
+                            where f.tenant_id = v_tenant and f.customer_id = v_id
+                              and f.flag_type_id = v_flag_id and f.removed_at is null);
+        end loop;
+      exception when others then
+        v_errors := v_errors || jsonb_build_array(jsonb_build_object(
+          'line', v_line,
+          'message', case when sqlstate = 'HD001' then sqlerrm else 'Could not save this row: ' || sqlerrm end));
+      end;
+    end loop;
+    if p_dry_run then
+      -- Undo everything this preview did; the counts above are kept.
+      raise exception 'preview' using errcode = 'HD000';
+    end if;
+  exception when sqlstate 'HD000' then
+    null;
+  end;
+
+  if not p_dry_run then
+    perform app.log_customer_import(v_new, v_updated, jsonb_array_length(v_errors));
+  end if;
+  return jsonb_build_object('new', v_new, 'updated', v_updated, 'errors', v_errors, 'dry_run', p_dry_run);
 end;
 $$;
 
