@@ -98,10 +98,11 @@ $$;
 
 -- Setup: tenant A's fixture branch link (off) and workspace; an SMS text for booking codes.
 create temp table k as
-select l.id as link_id, l.link_code as code, l.branch_id, l.workspace_ids[1] as ws_id, l.tenant_id
+select l.id as link_id, 'fixture-link-' || substr(md5(l.tenant_id::text), 1, 12) as code, l.branch_id, l.workspace_ids[1] as ws_id, l.tenant_id
 from public.booking_links l where l.tenant_id = :tenant_a;
 create temp table kb as
-select l.id as link_id, l.link_code as code, l.branch_id, l.workspace_ids[1] as ws_id from public.booking_links l
+select l.id as link_id, 'fixture-link-' || substr(md5(l.tenant_id::text), 1, 12) as code, l.branch_id, l.workspace_ids[1] as ws_id
+from public.booking_links l
 where l.tenant_id = :tenant_b;
 insert into public.sms_templates (event_key, language, dlt_template_id, body)
 values ('otp_booking', 'en', '1107000000000000009', 'Your code to book is {#var#}. Valid 10 minutes. -HomeDesk');

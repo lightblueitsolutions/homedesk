@@ -4,8 +4,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("./server/actions", () => ({
   saveCompanySwitches: vi.fn(async () => ({ ok: true, data: {} })),
-  saveBranchLink: vi.fn(async () => ({ ok: true, data: { link_code: "c".repeat(43) } })),
-  newLinkCode: vi.fn(async () => ({ ok: true, data: { link_code: "d".repeat(43) } })),
+  saveBranchLink: vi.fn(async () => ({
+    ok: true,
+    data: { link_code: null, code_made_at: "2026-12-11T05:00:00Z" },
+  })),
+  newLinkCode: vi.fn(async () => ({
+    ok: true,
+    data: { link_code: "d".repeat(43), code_made_at: "2026-12-11T06:00:00Z" },
+  })),
   saveSlotSettings: vi.fn(async () => ({ ok: true, data: {} })),
   bookJobSlot: vi.fn(),
   freeJobSlot: vi.fn(),
@@ -105,7 +111,7 @@ describe("booking settings", () => {
         trade_name: "Demo Healthcare",
         link: {
           is_on: true,
-          link_code: CODE,
+          code_made_at: "2026-12-10T05:00:00Z",
           workspace_ids: [],
           booking_ahead_days: 14,
           daily_limit_per_mobile: 3,
@@ -130,7 +136,28 @@ describe("booking settings", () => {
     const company = screen.getByRole("switch", { name: "Booking link" });
     expect(company.hasAttribute("disabled")).toBe(true);
     expect(screen.getByText("Only the Owner can change these two switches.")).toBeTruthy();
-    expect(screen.getByText(new RegExp(`/b/${CODE}$`))).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Use time slots" })).toBeTruthy();
+  });
+
+  it("never shows a stored code, and shows a new code once with a copy-now note", async () => {
+    const { container } = render(<BookingSettings initial={settings} />);
+    expect(container.textContent).not.toContain("/b/");
+    expect(screen.getByText(/link was made on 10 Dec 2026/)).toBeTruthy();
+    expect(screen.getByText(/keeps only a scrambled copy/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Make a new link" }));
+    expect(screen.getByText(/current link stops working at once/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep the current link" }));
+    expect(screen.queryByText(/current link stops working at once/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Make a new link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, make a new link" }));
+    await waitFor(() => expect(screen.getByText(new RegExp(`/b/${"d".repeat(43)}$`))).toBeTruthy());
+    expect(screen.getByText(/shown only this once/)).toBeTruthy();
+  });
+
+  it("saving an existing link does not bring a code back", async () => {
+    const { container } = render(<BookingSettings initial={settings} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]!);
+    await waitFor(() => expect(screen.getByText(/link was made on 11 Dec 2026/)).toBeTruthy());
+    expect(container.textContent).not.toContain("/b/");
   });
 });

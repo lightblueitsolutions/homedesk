@@ -266,7 +266,7 @@ select is((select count(*) from public.activity_log where record_type = 'locatio
 
 -- ---------------------------------------------------------------- tracking links and the page
 insert into t select 'link1', pg_temp.act_json(:a_reception, 'tracking_link', jsonb_build_object('job_id', (select v from t where k = 'job1'))) ->> 'token';
-select ok((select v from t where k = 'link1') ~ '^[A-Za-z0-9_-]{32}$', 'the link code is 32 random characters (at least 22)');
+select ok((select v from t where k = 'link1') ~ '^[A-Za-z0-9_-]{43}$', 'the link code is 43 characters (32 random bytes)');
 select is((select count(*) from public.tracking_links where token_hash = extensions.digest((select v from t where k = 'link1'), 'sha256')
            and revoked_at is null), 1::bigint, 'only the hash of the code is stored');
 select is((select count(*) from public.tracking_links l where l.job_id = (select v from t where k = 'job1')::uuid
