@@ -339,7 +339,7 @@ describe("auto-close orders (DL-2520)", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
     });
-    expect(save).toHaveBeenCalledWith({ isOn: true, at: "11.30pm" });
+    expect(save).toHaveBeenCalledWith({ isOn: true, at: "11.30pm" }, expect.any(String));
     expect(screen.getByDisplayValue("11:30 PM")).toBeTruthy();
   });
 

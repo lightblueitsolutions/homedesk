@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { keyed, type WithKey } from "@/core/idempotency/keyed";
 import { Button, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
@@ -21,7 +22,7 @@ export function AutoClosePanel({
   isOn: boolean;
   at: string;
   canEdit: boolean;
-  save: (input: { isOn: boolean; at: string }) => Promise<JobsResult<{ at: string }>>;
+  save: WithKey<(input: { isOn: boolean; at: string }) => Promise<JobsResult<{ at: string }>>>;
 }) {
   const [on, setOn] = useState(isOn);
   const [time, setTime] = useState(formatTimeOfDay(at));
@@ -34,7 +35,7 @@ export function AutoClosePanel({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await save({ isOn: on, at: time });
+    const r = await keyed(save)({ isOn: on, at: time });
     setBusy(false);
     if (!r.ok) setErrors(r.errors);
     else {

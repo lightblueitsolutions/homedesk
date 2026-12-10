@@ -1,9 +1,9 @@
--- Day-end auto-close of orders (DL-2520 to DL-2524) and the daily demo data of sandbox companies
--- (DL-2530 to DL-2534). Two-tenant: neither ever touches a company it was not switched on for.
+-- Day-end auto-close of orders (DL-2520 to DL-2524, DL-2535 to DL-2538) and the daily demo data of sandbox companies
+-- (DL-2530 to DL-2534, DL-2539, DL-2540). Two-tenant: neither ever touches a company it was not switched on for.
 begin;
 \ir _fixtures.psql
 
-select plan(37);
+select plan(51);
 
 create temp table t as
 select (select j.id from public.jobs j where j.tenant_id = :tenant_a and j.job_number = 'LS-000001') as a_job,
@@ -42,7 +42,24 @@ select lives_ok(format($$select public.auto_close_action(%L, null, 'save', '{"is
 select throws_ok(format($$select public.auto_close_action(%L, null, 'save', '{"is_on": true, "at": "late"}')$$,
                         current_setting('request.jwt.claims')::jsonb ->> 'session_id'),
                  '22023', null, 'a time that is not a time of day is refused');
+select throws_ok(format($$select public.auto_close_action(%L, null, 'save', '{"is_on": true, "at": "03:00"}')$$,
+                        current_setting('request.jwt.claims')::jsonb ->> 'session_id'),
+                 '22023', 'Choose a time between 6:00 PM and 11:59 PM.',
+                 'a time after midnight is refused: the close always ends the same day');
+select throws_ok(format($$select public.auto_close_action(%L, null, 'save', '{"is_on": true, "at": "17:59"}')$$,
+                        current_setting('request.jwt.claims')::jsonb ->> 'session_id'),
+                 '22023', 'Choose a time between 6:00 PM and 11:59 PM.', 'and so is a time before 6 PM');
+select is(public.keyed_action('auto_close_action', (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid, null,
+                              'save', '{"is_on": true, "at": "23:59"}', '7c9e0000-0000-4000-8000-0000000a0c01'),
+          '{"ok": true}'::jsonb, 'the screen saves through the one-time key door');
+select is(public.keyed_action('auto_close_action', (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid, null,
+                              'save', '{"is_on": true, "at": "23:59"}', '7c9e0000-0000-4000-8000-0000000a0c01'),
+          '{"ok": true}'::jsonb, 'the same key again answers the same and saves nothing new');
 reset role;
+select throws_ok($$update public.tenant_settings set auto_close_at = '02:00' where tenant_id = 'd1000000-0000-4000-8000-000000000000'$$,
+                 '23514', null, 'the database itself keeps the time in the evening');
+select ok((select auto_close_set_at is not null from public.tenant_settings where tenant_id = :tenant_a),
+          'the time of the save is kept');
 select set_config('request.jwt.claims', '', true);
 select is((select auto_close_at from public.tenant_settings where tenant_id = :tenant_a), time '23:59', 'the time is kept to the minute');
 select is((select is_auto_close_on from public.tenant_settings where tenant_id = :tenant_b), false, 'the other company is unchanged');
@@ -67,7 +84,32 @@ from public.jobs j where j.id = (select a_job from t);
 select is(app.run_order_auto_close((select moment from t) - interval '1 minute'), 0, 'before the time nothing is closed');
 select is(app.run_order_auto_close((select moment from t) + interval '2 hours'), 0,
           'more than an hour after the time nothing is closed (a payment taken next morning does not close the order)');
-select is(app.run_order_auto_close((select moment from t) + interval '1 minute'), 1, 'at the time the ready order is closed');
+-- A close moment that passed before the setting was saved is not acted on (DL-2537).
+update public.tenant_settings set auto_close_set_at = (select moment from t) + interval '10 seconds' where tenant_id = :tenant_a;
+select is(app.run_order_auto_close((select moment from t) + interval '1 minute'), 0,
+          'a close moment that passed before the setting was switched on is not acted on');
+update public.tenant_settings set auto_close_set_at = now() where tenant_id = :tenant_a;
+
+-- Late-delivery compensation is set up and the order went out hours before the close (DL-2536).
+update public.loyalty_settings set is_loyalty_on = true where tenant_id = :tenant_a;
+update public.compensation_settings set compensation_kind = 'points', compensation_points = 20, promised_minutes = 60,
+                                        needs_approval = true
+where tenant_id = :tenant_a;
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
+                         is_pending_lead, stage_id, first_entry_by)
+select j.tenant_id, j.branch_id, j.workspace_id, app.jobs_next_number(j.tenant_id, j.workspace_id), j.customer_id, 'phone',
+       app.tenant_today(:tenant_a), 'Late order', false, app.jobs_tag_stage(j.tenant_id, j.workspace_id, 'new'),
+       j.first_entry_by
+from public.jobs j where j.id = (select a_job from t);
+select pg_temp.money_settle(:a_manager, (select id from public.jobs where needs_text = 'Late order'));
+select set_config('request.jwt.claims', '', true);
+update public.jobs set dispatched_at = (select moment from t) - interval '5 hours' where needs_text = 'Late order';
+
+select is(app.run_order_auto_close((select moment from t) + interval '1 minute'), 2, 'at the time the two ready orders are closed');
+select is((select count(*)::int from public.compensations c join public.jobs j on j.id = c.job_id
+           where j.needs_text = 'Late order' and j.completed_at is not null), 0,
+          'the day-end close gives no late-delivery compensation');
+select is(coalesce(current_setting('app.auto_close_run', true), 'off'), 'off', 'and the day-end mark ends with the step');
 
 select is((select (j.completed_at is not null, j.completed_by, s.tag)::text from public.jobs j
            join public.workspace_stages s on s.id = j.stage_id where j.id = (select a_job from t)),
@@ -83,6 +125,20 @@ select is((select count(*)::int from public.job_stage_history where tenant_id = 
           'and nothing is written in its history');
 select ok((select count(*) from public.activity_log where tenant_id = :tenant_a and record_id = (select a_job from t)) > 0,
           'the change is in the activity log');
+
+-- The same late order completed by a person still gets its compensation (the rule is only skipped
+-- for the day-end close).
+insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
+                         is_pending_lead, stage_id, first_entry_by)
+select j.tenant_id, j.branch_id, j.workspace_id, app.jobs_next_number(j.tenant_id, j.workspace_id), j.customer_id, 'phone',
+       app.tenant_today(:tenant_a), 'Control order', false, app.jobs_tag_stage(j.tenant_id, j.workspace_id, 'new'),
+       j.first_entry_by
+from public.jobs j where j.id = (select a_job from t);
+update public.jobs set dispatched_at = now() - interval '5 hours' where needs_text = 'Control order';
+update public.jobs set stage_id = app.jobs_tag_stage(tenant_id, workspace_id, 'completed'), completed_at = now()
+where needs_text = 'Control order';
+select is((select count(*)::int from public.compensations c join public.jobs j on j.id = c.job_id where j.needs_text = 'Control order'), 1,
+          'a late order completed by a person still gets its compensation');
 
 -- An open order a rule stops (no invoice, nothing paid) stays open, noted once per day.
 insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on, needs_text,
@@ -119,6 +175,23 @@ where tenant_id = :tenant_a;
 
 select ok((app.demo_refresh(:tenant_a) ->> 'orders')::int >= 4 * 18, 'the sandbox company gets orders for each day');
 select is((app.demo_refresh(:tenant_a) ->> 'orders')::int, 0, 'a second run the same day adds nothing');
+select ok((select last_run_at is not null and last_error is null from public.demo_sandboxes where tenant_id = :tenant_a),
+          'the sandbox row keeps when it ran, with no error');
+create temp table demo_before as
+select (select count(*) from public.cash_handovers where tenant_id = :tenant_a) as handovers;
+
+-- The next day: yesterday's demo orders still open are finished first, and yesterday's cash is handed over.
+select ok((app.demo_refresh(:tenant_a, now() + interval '1 day') ->> 'settled')::int > 0,
+          'the next day''s run finishes the demo orders left open the day before');
+select is((select count(*)::int from public.jobs j
+           where j.tenant_id = :tenant_a and j.completed_at is null and j.cancelled_at is null and not j.is_pending_lead
+             and not j.is_deferred and j.requested_on < app.tenant_today(:tenant_a) + 1
+             and j.id in (select app.demo_id(:tenant_a, 'job|' || (app.tenant_today(:tenant_a) - g)::text || '|' || s)
+                          from generate_series(0, 3) g, generate_series(1, 30) s)
+             and app.auto_close_blocker(j) = ''), 0,
+          'so no demo order of an earlier day stays open without a reason');
+select ok((select count(*) from public.cash_handovers where tenant_id = :tenant_a) > (select handovers from demo_before),
+          'and the cash collected on the day before is handed over');
 select lives_ok($$set constraints all immediate$$, 'every money check of the database holds (Pay Later, points, prepaid)');
 select is((select count(*)::int from public.jobs j where j.tenant_id = :tenant_a and j.completed_at is not null
            and j.id in (select app.demo_id(:tenant_a, 'job|' || (app.tenant_today(:tenant_a) - g)::text || '|' || s)

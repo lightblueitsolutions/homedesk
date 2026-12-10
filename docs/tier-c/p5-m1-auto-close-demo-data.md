@@ -1,6 +1,6 @@
 # Tier C review cards: Auto-close orders and daily demo data
 
-Ibrahim's request of 10 Dec 2026 (11:47 PM IST): demo data in every scenario for the Demo Healthcare sandbox, loaded every day after 12:01 AM, and an option that closes open orders by themselves at 11:59 PM. His choice on the decision card: "All open orders the rules allow". Decisions: DL-2520 to DL-2534. Migrations: 20261211060000_auto_close_orders.sql, 20261211060100_demo_refresh.sql. Tests: 37 database tests (99_auto_close_demo, two-tenant), the cron safety checks (99_cron_lock_safety, now 16), and two screen tests.
+Ibrahim's request of 10 Dec 2026 (11:47 PM IST): demo data in every scenario for the Demo Healthcare sandbox, loaded every day after 12:01 AM, and an option that closes open orders by themselves at 11:59 PM. His choice on the decision card: "All open orders the rules allow". Decisions: DL-2520 to DL-2524, DL-2530 to DL-2541. Migrations: 20261211060000_auto_close_orders.sql, 20261211060100_demo_refresh.sql. Tests: 51 database tests (99_auto_close_demo, two-tenant), the cron safety checks (99_cron_lock_safety, now 16), and two screen tests.
 
 ```
 TC-P5M1-01  ·  Auto-close orders: the setting
@@ -9,7 +9,11 @@ Area: tenant_settings.is_auto_close_on / auto_close_at,
 
 What changes
 A company switch "Auto-close open orders every day", off for every
-company, with a time (default 11:59 PM, company time zone).
+company, with a time (default 11:59 PM, company time zone). Only
+evening times, 6:00 PM to 11:59 PM, so a close never sweeps the next
+day's orders (DL-2535). A close moment that passed before the switch
+was saved is not acted on (DL-2537). The save uses the one-time key
+(DL-2538).
 
 What could go wrong
 - Someone other than the Owner switches it on.
@@ -18,6 +22,8 @@ How we guard against it
 - Owner only, checked by the screen and again by the database as the
   person's live session; the door is server-only. Tested.
 - Off by default for every company; tested for both test companies.
+- A time after midnight or before 6 PM is refused by the screen, the
+  door and the database. Tested.
 
 Can it be undone?
 Yes. Switch it off.
@@ -39,11 +45,15 @@ checklist, required fields, verification. Orders a rule stops stay
 open and their history says why, once a day. Pending leads, orders on
 hold, put off, waiting for a cancel decision, or for a later day are
 never closed. Points, driver pay, incentives and the rest follow from
-Completed exactly as for a person's completion.
+Completed exactly as for a person's completion. Late-delivery
+compensation does not: the close time is not the delivery time
+(DL-2536).
 
 What could go wrong
 - An order with money still due is closed and the money is lost.
 - An order is closed again and again, or by surprise next morning.
+- A customer gets a "you were late" compensation because the order was
+  only closed at 11:59 PM.
 - The run touches another company.
 - The run deadlocks with a person's save.
 How we guard against it
@@ -51,6 +61,8 @@ How we guard against it
   money is written. Tested (an unpaid order stays open).
 - Acts only in the hour after the time; a closed order is no longer
   open; the "not closed" note is written once per day. Tested.
+- The late-compensation rule is skipped for the day-end close only; a
+  person's late completion still gives it. Tested both ways.
 - Only companies with the switch on; the other company's orders and
   history are untouched. Tested.
 - Same lock rules as the other minute runs (short wait, no strong
@@ -100,8 +112,11 @@ UPI, card, advance and Pay Later; cancelled with each reason; leads
 cancelled when not confirmed), with the field staff's evening cash
 handovers (one person's last day left in hand on purpose), ratings,
 complaints in every status and a repeat visit. Today's orders are
-open in every stage. Words (names, places, what is ordered) come from
-the company's own demo pack, never from the product.
+open in every stage. Each run first finishes earlier days' demo
+orders still open (invoice, UPI payment at the desk, completed) and
+hands over earlier days' field cash, so the demo never piles up
+(DL-2539). Words (names, places, what is ordered) come from the
+company's own demo pack, never from the product.
 
 What could go wrong
 - Money rows that do not add up (Pay Later, points, balances).
@@ -113,7 +128,9 @@ How we guard against it
 - Every record is the sandbox company's own; the other company's
   orders, customers, money and history are unchanged. Tested.
 - Fixed ids and one row per loaded day: a second run adds nothing.
-  Tested.
+  Tested. The next day's run finishes the open demo orders. Tested.
+- One refused order is left out, the error is kept on the sandbox
+  row, and every money check runs before the run ends (DL-2540).
 
 Can it be undone?
 Not deleted (business records are never hard-deleted). The sandbox
@@ -128,8 +145,8 @@ TC-P5M1-05  ·  Daily demo data: the schedule
 Area: app.run_demo_refresh (every 15 minutes), pg_cron
 
 What changes
-Every 15 minutes, each sandbox company whose day has begun (after
-12:05 AM its time) and is not yet loaded gets that day's data. After
+At 5, 20, 35 and 50 minutes past each hour, each sandbox company whose
+day has begun (from 12:05 AM its time) and is not yet loaded gets that day's data. After
 the 11:59 PM auto-close, so new orders are never swept the same night.
 
 What could go wrong

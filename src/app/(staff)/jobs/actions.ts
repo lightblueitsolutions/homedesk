@@ -624,7 +624,7 @@ export async function saveJobSettings(
  * the Owner may change it; the database checks that again, as the person, through its own
  * server-only door, and the activity log records the change.
  */
-export async function saveAutoClose(input: unknown): Promise<JobsResult<{ at: string }>> {
+export async function saveAutoClose(input: unknown, requestKey: string): Promise<JobsResult<{ at: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
@@ -632,12 +632,16 @@ export async function saveAutoClose(input: unknown): Promise<JobsResult<{ at: st
   if (!a || typeof a.isOn !== "boolean" || typeof a.at !== "string") return invalid();
   const time = parseTimeOfDay(a.at);
   if (!time) return { ok: false, errors: ["value_invalid"] };
-  const { error } = await serverKeyClient().rpc("auto_close_action", {
-    p_session_id: c.sessionId,
-    p_ip: c.ip,
-    p_action: "save",
-    p_args: { is_on: a.isOn, at: time },
-  });
+  // Evening only (6:00 PM to 11:59 PM), so the close always ends the same day (DL-2535).
+  if (time < "18:00") return { ok: false, errors: ["auto_close_time_invalid"] };
+  const { error } = await keyedDoor(
+    "auto_close_action",
+    c.sessionId,
+    c.ip,
+    "save",
+    { is_on: a.isOn, at: time },
+    requestKey,
+  );
   if (error) return refuse(error);
   return { ok: true, data: { at: time } };
 }

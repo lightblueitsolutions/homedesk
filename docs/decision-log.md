@@ -4988,3 +4988,52 @@ Question: What is not in the demo data?
 Decision: Files (job photos, proof photos, staff documents), because a record without its file would show a broken link; memberships, prepaid balances and vouchers, which need their own sale flows; day closes, so "Close day" stays free to try. Points and driver pay for earlier days are dated the day of the load (the database's own rules date them).
 Decided by: Builder
 Tier: B · Affects: data · Supersedes: none
+
+## DL-2535 · 10 Dec 2026
+
+Question: Which close times may a company choose for auto-close?
+Decision: Only evening times, 6:00 PM to 11:59 PM (company time zone), checked by the screen, the door and the database. A time after midnight would close the new day's orders minutes after they were taken (independent review B2).
+Decided by: Builder
+Tier: C · Affects: data, settings · Supersedes: none
+
+## DL-2536 · 10 Dec 2026
+
+Question: Does an order closed by the day-end auto-close earn late-delivery compensation?
+Decision: No. The close time is the end of the day, not the time the customer was served, so the late-compensation rule is skipped for the auto-close (and for the demo run's finishing of earlier days' demo orders). A person's completion still gives it. Tested both ways (independent review B1).
+Decided by: Builder
+Tier: C · Affects: money (compensation points or vouchers) · Supersedes: none
+
+## DL-2537 · 10 Dec 2026
+
+Question: What if the Owner switches auto-close on, or changes its time, just after the close moment?
+Decision: The time of the save is kept; a close moment that passed before the save is not acted on. The first close is the next one (independent review S2).
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2538 · 10 Dec 2026
+
+Question: Does the auto-close setting use the one-time save key (standard 1.3)?
+Decision: Yes. The save goes through the one-time key door (public.keyed_action), which now lists auto_close_action; the same key again saves nothing new.
+Decided by: Builder (standard 1.3, DL-2400)
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2539 · 10 Dec 2026
+
+Question: How does the demo data stay tidy day after day, when the auto-close leaves unpaid orders open?
+Decision: Each daily run first finishes the demo orders of earlier days that are still open (not pending leads, call-backs or cancel requests): invoice, payment at the desk by UPI (cash if no UPI), missing extra fields, then Completed. Orders that other rules still hold (proof photo, verification) stay open. Each run also hands over the field staff's cash of every earlier day, except one person's cash of yesterday, left in hand on purpose; the next run hands it over (independent review S5).
+Decided by: Builder
+Tier: C · Affects: data, money (demo sandbox only) · Supersedes: none
+
+## DL-2540 · 10 Dec 2026
+
+Question: What happens when the database refuses one demo order?
+Decision: That order is left out and the run goes on; the last error and the time of the run are kept on the sandbox row (last_error, last_run_at). Before the run ends every deferred money check is run, so a broken run fails as a whole. The refresh waits at most 5 seconds for a lock (independent review S3, S4, N3).
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2541 · 10 Dec 2026
+
+Question: Review points not taken.
+Decision: (1) The waiting-handover skip stays for any waiting attempt, expired or not, because the database allows only one waiting attempt per person (review S6 would break that rule). (2) Demo customer numbers stay valid-looking 10-digit numbers: invalid ones would be refused when a tester edits a demo customer, and no SMS provider is connected (review N7). (3) The demo run's first daily start is 12:05 AM (schedule 5, 20, 35, 50 minutes past the hour).
+Decided by: Builder
+Tier: B · Affects: data · Supersedes: none

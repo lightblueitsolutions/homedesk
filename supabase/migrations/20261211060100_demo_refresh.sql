@@ -1,4 +1,4 @@
--- Daily demo data for sandbox companies (Ibrahim, 10 Dec 2026; DL-2530 to DL-2549).
+-- Daily demo data for sandbox companies (Ibrahim, 10 Dec 2026; DL-2530 to DL-2534, DL-2539 to DL-2541).
 -- Tier C (writes orders, money rows and a scheduled job). Cards TC-P5M1-03 to TC-P5M1-05.
 --
 -- What it does, in plain words:
@@ -25,6 +25,12 @@
 --   * Days before today are written in their final state with their own dates. Today's orders are
 --     created open, at the time of the run, so the evening auto-close (when on) closes those it
 --     may; the next day's run (after 12:05 AM company time) adds that day's orders (DL-2533).
+--   * The day does not drift: each run first finishes the demo orders of earlier days that are still
+--     open (the evening auto-close leaves unpaid ones open): it adds the invoice and the payment at
+--     the desk and completes them. It also hands over the field staff's cash of every earlier day,
+--     except one person's cash of yesterday, left in hand on purpose (DL-2539).
+--   * One order that the database refuses is left out and the run goes on; the last error is kept
+--     on the sandbox row, and the money rules are checked before the run ends (DL-2540).
 --   * Nothing is deleted or edited: money rows are only added, each with its own business date.
 
 -- ---------------------------------------------------------------------------
@@ -37,6 +43,8 @@ create table public.demo_sandboxes (
   pack             jsonb not null default '{}'::jsonb check (jsonb_typeof(pack) = 'object'),
   days_back        smallint not null default 14 check (days_back between 0 and 60),
   orders_per_day   smallint not null default 18 check (orders_per_day between 4 and 60),
+  last_run_at      timestamptz,
+  last_error       text,
   created_at       timestamptz not null default now(),
   created_by       uuid,
   updated_at       timestamptz
@@ -164,6 +172,7 @@ create or replace function app.demo_refresh(p_tenant_id uuid, p_now timestamptz 
 language plpgsql
 security definer
 set search_path = ''
+set lock_timeout = '5s'
 as $$
 declare
   v_box       public.demo_sandboxes;
@@ -232,6 +241,11 @@ declare
   v_wallet    public.wallets;
   v_names_l   jsonb;
   v_areas     jsonb;
+  v_err       text;
+  v_bal       numeric;
+  v_settled   integer := 0;
+  v_field_pay boolean;
+  v_sc        double precision := 1;
 begin
   select * into v_box from public.demo_sandboxes b where b.tenant_id = p_tenant_id;
   if v_box.tenant_id is null or not v_box.is_on then
@@ -419,6 +433,71 @@ begin
   end if;
 
   -- -------------------------------------------------------------------------
+  -- 3b2. Earlier days' demo orders still open are finished (DL-2539): the invoice, the payment at the
+  -- desk, any missing extra field, then Completed. Orders the rules still hold (a proof photo, a
+  -- verification) stay open. Pending leads have their own nightly auto-cancel and call-backs wait.
+  -- -------------------------------------------------------------------------
+  for v_job in
+    select j.* from public.jobs j
+    where j.tenant_id = p_tenant_id and j.completed_at is null and j.cancelled_at is null
+      and not j.is_pending_lead and not j.is_deferred and j.cancel_requested_at is null
+      and j.requested_on < v_today
+      and j.id in (select app.demo_id(p_tenant_id, 'job|' || r.business_date::text || '|' || g)
+                   from public.demo_refresh_days r, generate_series(1, 80) g
+                   where r.tenant_id = p_tenant_id and r.business_date < v_today and r.business_date >= v_today - 60)
+    order by j.created_at
+  loop
+    begin
+      perform 1 from public.jobs j where j.tenant_id = p_tenant_id and j.id = v_job.id for no key update;
+      v_by := app.demo_pick_id(v_desk, app.demo_rand(p_tenant_id, 'settleby|' || v_job.id));
+      v_d := (v_job.created_at at time zone v_tz)::date;
+      if not (app.money_job_invoice_amount(p_tenant_id, v_job.id) > 0
+              or exists (select 1 from public.invoice_rows r
+                         where r.tenant_id = p_tenant_id and r.job_id = v_job.id and r.row_kind = 'no_invoice')) then
+        insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date,
+                                         request_key, created_at, created_by)
+        values (p_tenant_id, v_job.branch_id, v_job.id, app.money_bill_id(v_job), 'invoice', 'INV-' || v_job.job_number,
+                (round((150 + app.demo_rand(p_tenant_id, 'amount|settle|' || v_job.id) * 2850) / 10) * 10)::numeric(14, 2),
+                v_today, app.demo_id(p_tenant_id, 'invkey|settle|' || v_job.id), p_now, v_by);
+      end if;
+      insert into public.job_custom_values (tenant_id, job_id, field_id, value_text, value_number, value_date, value_bool,
+                                            created_at, created_by)
+      select p_tenant_id, v_job.id, f.id,
+             case when f.field_type = 'dropdown' then f.options[1 + abs(hashtext(v_job.id::text || f.id::text)) % cardinality(f.options)]
+                  when f.field_type in ('text', 'long_text') then 'Noted' end,
+             case when f.field_type in ('number', 'money') then 1 end,
+             case when f.field_type = 'date' then v_d end,
+             case when f.field_type = 'toggle' then true end,
+             p_now, v_by
+      from public.workspace_custom_fields f
+      where f.tenant_id = p_tenant_id and f.workspace_id = v_job.workspace_id and f.is_active and f.field_type <> 'photo'
+        and (f.field_type <> 'dropdown' or cardinality(f.options) > 0)
+      on conflict (tenant_id, job_id, field_id) do nothing;
+      select t.balance_due_amount into v_bal from app.money_bill_totals(p_tenant_id, app.money_bill_id(v_job)) t;
+      if v_bal > 0 then
+        perform app.demo_payment(p_tenant_id, v_job.branch_id, v_job, 'final', coalesce(v_m_upi, v_m_cash), v_bal,
+                                 v_by, null, true, v_today, p_now, v_by, 'final|settle|' || v_job.id);
+      end if;
+      select * into v_job from public.jobs j where j.tenant_id = p_tenant_id and j.id = v_job.id;
+      continue when app.auto_close_blocker(v_job) <> '';
+      select * into v_stage from public.workspace_stages s
+      where s.tenant_id = p_tenant_id and s.workspace_id = v_job.workspace_id and s.tag = 'completed';
+      -- Finished late by the demo, not by a slow delivery: no lateness compensation (DL-2536).
+      perform set_config('app.auto_close_run', 'on', true);
+      update public.jobs set stage_id = v_stage.id, stage_changed_at = p_now, completed_at = p_now, completed_by = v_by
+      where tenant_id = p_tenant_id and id = v_job.id;
+      perform set_config('app.auto_close_run', 'off', true);
+      insert into public.job_stage_history (tenant_id, job_id, branch_id, event, from_stage_id, to_stage_id, created_by, created_at)
+      values (p_tenant_id, v_job.id, v_job.branch_id, 'moved', v_job.stage_id, v_stage.id, v_by, p_now);
+      v_settled := v_settled + 1;
+    exception when others then
+      perform set_config('app.auto_close_run', 'off', true);
+      get stacked diagnostics v_err = message_text;
+      v_err := left('settle ' || v_job.job_number || ': ' || v_err, 300);
+    end;
+  end loop;
+
+  -- -------------------------------------------------------------------------
   -- 3c. Orders, day by day: earlier days in their final state, today open.
   -- -------------------------------------------------------------------------
   for v_day in reverse v_box.days_back..0 loop
@@ -431,9 +510,12 @@ begin
       continue when exists (select 1 from public.jobs j where j.tenant_id = p_tenant_id and j.id = v_id);
       v_r := app.demo_rand(p_tenant_id, 'job|' || v_key);
       v_r2 := app.demo_rand(p_tenant_id, 'job2|' || v_key);
+      -- Each order in its own step: one the database refuses is left out and the run goes on (DL-2540).
+      begin
 
       -- Which branch and workspace (only pairs the company offers).
-      select bw.branch_id, w.id, w.workspace_type, w.job_number_prefix, w.is_pending_leads_on, w.is_advance_payment_default
+      select bw.branch_id, w.id, w.workspace_type, w.job_number_prefix, w.is_pending_leads_on, w.is_advance_payment_default,
+             w.is_field_payment_allowed
       into v_ws
       from public.branch_workspaces bw
       join public.workspaces w on w.tenant_id = bw.tenant_id and w.id = bw.workspace_id and w.is_active
@@ -470,8 +552,9 @@ begin
       if v_day > 0 then
         v_at := ((v_d + time '08:30') at time zone v_tz) + make_interval(mins => v_slot * 25 + (v_r2 * 15)::int);
       else
-        v_at := greatest(p_now - make_interval(mins => (v_n - v_slot + 1) * 3),
-                         ((v_today + time '00:01') at time zone v_tz));
+        -- Today: every step of the order falls between 12:01 AM and the run, squeezed to fit (DL-2533).
+        v_sc := least(1.0, greatest(extract(epoch from p_now - ((v_today + time '00:01') at time zone v_tz)) / 60.0, 1.0) / 240.0);
+        v_at := p_now - make_interval(secs => (120 + (v_n - v_slot + 1) * 3) * 60 * v_sc);
       end if;
 
       insert into public.jobs (id, tenant_id, branch_id, workspace_id, job_number, customer_id, address_id, is_at_customer_home,
@@ -514,7 +597,7 @@ begin
              case when f.field_type in ('number', 'money') then 1 end,
              case when f.field_type = 'date' then v_d end,
              case when f.field_type = 'toggle' then true end,
-             v_at + interval '5 minutes', v_by
+             v_at + v_sc * interval '5 minutes', v_by
       from public.workspace_custom_fields f
       where f.tenant_id = p_tenant_id and f.workspace_id = v_ws.id and f.is_active and f.field_type <> 'photo'
         and not v_job.is_pending_lead and v_plan not in ('new', 'tomorrow')
@@ -529,15 +612,15 @@ begin
 
       if v_plan = 'cancelled' then
         update public.jobs
-        set stage_id = app.jobs_tag_stage(p_tenant_id, v_ws.id, 'cancelled'), stage_changed_at = v_at + interval '40 minutes',
-            cancelled_at = v_at + interval '40 minutes', cancelled_by = v_by,
+        set stage_id = app.jobs_tag_stage(p_tenant_id, v_ws.id, 'cancelled'), stage_changed_at = v_at + v_sc * interval '40 minutes',
+            cancelled_at = v_at + v_sc * interval '40 minutes', cancelled_by = v_by,
             cancel_reason = (array['customer_cancelled', 'not_reachable', 'duplicate', 'out_of_service_area', 'other'])[1 + (v_slot % 5)],
             cancel_reason_text = case when v_slot % 5 = 4 then 'Customer will order next week.' end
         where tenant_id = p_tenant_id and id = v_id;
         insert into public.job_stage_history (tenant_id, job_id, branch_id, event, from_stage_id, to_stage_id, reason, created_by, created_at)
         values (p_tenant_id, v_id, v_branch, 'cancelled', v_job.stage_id, app.jobs_tag_stage(p_tenant_id, v_ws.id, 'cancelled'),
                 (array['customer_cancelled', 'not_reachable', 'duplicate', 'out_of_service_area', 'other'])[1 + (v_slot % 5)],
-                v_by, v_at + interval '40 minutes');
+                v_by, v_at + v_sc * interval '40 minutes');
         continue;
       end if;
 
@@ -553,12 +636,12 @@ begin
                                vehicle_id = app.demo_pick_id(v_vehicles, v_r)
         where tenant_id = p_tenant_id and id = v_id;
         insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, is_lead_worker, created_at, created_by)
-        values (p_tenant_id, v_id, v_staff, 'assigned', true, v_at + interval '20 minutes', v_by);
+        values (p_tenant_id, v_id, v_staff, 'assigned', true, v_at + v_sc * interval '20 minutes', v_by);
       elsif cardinality(v_field) + cardinality(v_drivers) > 0 and v_t_own is not null then
         v_staff := app.demo_pick_id(v_field || v_drivers, v_r);
         update public.jobs set transport_option_id = v_t_own where tenant_id = p_tenant_id and id = v_id;
         insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, is_lead_worker, created_at, created_by)
-        values (p_tenant_id, v_id, v_staff, 'assigned', true, v_at + interval '20 minutes', v_by);
+        values (p_tenant_id, v_id, v_staff, 'assigned', true, v_at + v_sc * interval '20 minutes', v_by);
       end if;
       select * into v_job from public.jobs j where j.tenant_id = p_tenant_id and j.id = v_id;
 
@@ -570,7 +653,7 @@ begin
         insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date,
                                          request_key, created_at, created_by)
         values (p_tenant_id, v_branch, v_id, app.money_bill_id(v_job), 'invoice', v_bill_no, v_amount, v_d,
-                app.demo_id(p_tenant_id, 'invkey|' || v_key), v_at + interval '10 minutes', app.demo_pick_id(v_cashier || v_desk, v_r));
+                app.demo_id(p_tenant_id, 'invkey|' || v_key), v_at + v_sc * interval '10 minutes', app.demo_pick_id(v_cashier || v_desk, v_r));
       end if;
 
       -- Advance paid at the desk before the visit (and for workspaces paid in advance).
@@ -578,9 +661,9 @@ begin
          or (v_plan = 'completed' and v_ws.is_advance_payment_default) then
         v_mode := case when v_r < 0.5 and v_m_upi.id is not null then v_m_upi else v_m_cash end;
         perform app.demo_payment(p_tenant_id, v_branch, v_job, 'advance', v_mode, v_amount, app.demo_pick_id(v_desk, v_r), null,
-                                 true, v_d, v_at + interval '12 minutes', app.demo_pick_id(v_desk, v_r), 'adv|' || v_key);
+                                 true, v_d, v_at + v_sc * interval '12 minutes', app.demo_pick_id(v_desk, v_r), 'adv|' || v_key);
         insert into public.job_payment_choices (tenant_id, branch_id, job_id, is_advance, created_at, created_by)
-        select p_tenant_id, v_branch, v_id, true, v_at + interval '11 minutes', v_by
+        select p_tenant_id, v_branch, v_id, true, v_at + v_sc * interval '11 minutes', v_by
         where not v_ws.is_advance_payment_default;
       end if;
 
@@ -595,11 +678,11 @@ begin
           order by s.sort_order limit 1;
         end if;
         if v_stage.id is not null then
-          update public.jobs set stage_id = v_stage.id, stage_changed_at = v_at + interval '30 minutes'
+          update public.jobs set stage_id = v_stage.id, stage_changed_at = v_at + v_sc * interval '30 minutes'
           where tenant_id = p_tenant_id and id = v_id;
           insert into public.job_stage_history (tenant_id, job_id, branch_id, event, from_stage_id, to_stage_id, reason_text, created_by, created_at)
           values (p_tenant_id, v_id, v_branch, 'moved', v_job.stage_id, v_stage.id,
-                  case when v_stage.tag = 'on_hold' then 'Customer asked to wait.' end, v_by, v_at + interval '30 minutes');
+                  case when v_stage.tag = 'on_hold' then 'Customer asked to wait.' end, v_by, v_at + v_sc * interval '30 minutes');
         end if;
         continue;
       end if;
@@ -611,16 +694,16 @@ begin
       if v_stage.id is not null and (v_job.external_driver_id is not null or v_staff is not null) then
         if v_day = 0 then
           -- Today: a real stage change, so the run of driver pay and the board see a dispatch.
-          update public.jobs set stage_id = v_stage.id, stage_changed_at = v_at + interval '40 minutes',
-                                 dispatched_at = v_at + interval '40 minutes', dispatched_by = v_by
+          update public.jobs set stage_id = v_stage.id, stage_changed_at = v_at + v_sc * interval '40 minutes',
+                                 dispatched_at = v_at + v_sc * interval '40 minutes', dispatched_by = v_by
           where tenant_id = p_tenant_id and id = v_id;
         else
-          update public.jobs set stage_id = v_stage.id, stage_changed_at = v_at + interval '40 minutes',
-                                 dispatched_at = v_at + interval '40 minutes', dispatched_by = v_by
+          update public.jobs set stage_id = v_stage.id, stage_changed_at = v_at + v_sc * interval '40 minutes',
+                                 dispatched_at = v_at + v_sc * interval '40 minutes', dispatched_by = v_by
           where tenant_id = p_tenant_id and id = v_id;
         end if;
         insert into public.job_stage_history (tenant_id, job_id, branch_id, event, from_stage_id, to_stage_id, created_by, created_at)
-        values (p_tenant_id, v_id, v_branch, 'moved', v_job.stage_id, v_stage.id, v_by, v_at + interval '40 minutes');
+        values (p_tenant_id, v_id, v_branch, 'moved', v_job.stage_id, v_stage.id, v_by, v_at + v_sc * interval '40 minutes');
         v_job.stage_id := v_stage.id;
       end if;
       if v_plan in ('in_progress', 'in_progress_paid', 'completed', 'completed_today', 'open_unpaid') and v_staff is not null then
@@ -628,11 +711,11 @@ begin
         where s.tenant_id = p_tenant_id and s.workspace_id = v_ws.id and not s.is_hidden and s.tag = 'in_progress'
         order by s.sort_order limit 1;
         if v_stage.id is not null then
-          update public.jobs set stage_id = v_stage.id, stage_changed_at = v_at + interval '70 minutes',
-                                 started_at = v_at + interval '70 minutes'
+          update public.jobs set stage_id = v_stage.id, stage_changed_at = v_at + v_sc * interval '70 minutes',
+                                 started_at = v_at + v_sc * interval '70 minutes'
           where tenant_id = p_tenant_id and id = v_id;
           insert into public.job_stage_history (tenant_id, job_id, branch_id, event, from_stage_id, to_stage_id, created_by, created_at)
-          values (p_tenant_id, v_id, v_branch, 'moved', v_job.stage_id, v_stage.id, v_staff, v_at + interval '70 minutes');
+          values (p_tenant_id, v_id, v_branch, 'moved', v_job.stage_id, v_stage.id, v_staff, v_at + v_sc * interval '70 minutes');
           v_job.stage_id := v_stage.id;
         end if;
       end if;
@@ -653,12 +736,15 @@ begin
             v_mode := coalesce(v_m_upi, v_m_cash);
           end if;
         end if;
-        v_is_desk := v_staff is null and v_job.external_driver_id is null or v_mode.base_key in ('card', 'pay_later');
+        -- At the desk when nobody went, for card and Pay Later, and where the workspace takes payment
+        -- only at the desk (DL-1903).
+        v_is_desk := v_staff is null and v_job.external_driver_id is null or v_mode.base_key in ('card', 'pay_later')
+                     or not v_ws.is_field_payment_allowed;
         perform app.demo_payment(p_tenant_id, v_branch, v_job, 'final', v_mode, v_amount,
                                  case when v_is_desk then app.demo_pick_id(v_desk, v_r)
                                       when v_job.external_driver_id is null then v_staff end,
                                  case when not v_is_desk then v_job.external_driver_id end,
-                                 v_is_desk, v_d, v_at + interval '110 minutes',
+                                 v_is_desk, v_d, v_at + v_sc * interval '110 minutes',
                                  case when v_is_desk then app.demo_pick_id(v_desk, v_r) else coalesce(v_staff, v_by) end,
                                  'final|' || v_key);
       end if;
@@ -666,11 +752,11 @@ begin
       -- so points, driver pay, incentives and the rest follow from the database's own rules.
       select * into v_stage from public.workspace_stages s
       where s.tenant_id = p_tenant_id and s.workspace_id = v_ws.id and s.tag = 'completed';
-      update public.jobs set stage_id = v_stage.id, stage_changed_at = v_at + interval '115 minutes',
-                             completed_at = v_at + interval '115 minutes', completed_by = coalesce(v_staff, v_by)
+      update public.jobs set stage_id = v_stage.id, stage_changed_at = v_at + v_sc * interval '115 minutes',
+                             completed_at = v_at + v_sc * interval '115 minutes', completed_by = coalesce(v_staff, v_by)
       where tenant_id = p_tenant_id and id = v_id;
       insert into public.job_stage_history (tenant_id, job_id, branch_id, event, from_stage_id, to_stage_id, created_by, created_at)
-      values (p_tenant_id, v_id, v_branch, 'moved', v_job.stage_id, v_stage.id, coalesce(v_staff, v_by), v_at + interval '115 minutes');
+      values (p_tenant_id, v_id, v_branch, 'moved', v_job.stage_id, v_stage.id, coalesce(v_staff, v_by), v_at + v_sc * interval '115 minutes');
 
       -- Ratings for about four in ten completed orders of earlier days.
       if v_day > 0 and app.demo_rand(p_tenant_id, 'rate|' || v_key) < 0.4 then
@@ -690,10 +776,25 @@ begin
                 v_at + interval '5 hours');
       end if;
 
+      exception when others then
+        get stacked diagnostics v_err = message_text;
+        v_err := left(v_key || ': ' || v_err, 300);
+      end;
     end loop;
 
-    -- Cash handovers of earlier days: each field person hands their cash to the desk in the evening.
-    -- The most recent day's cash of one person is left in hand on purpose (cash overdue).
+    insert into public.demo_refresh_days (tenant_id, business_date, counts)
+    values (p_tenant_id, v_d, jsonb_build_object('orders', v_n));
+    v_days_made := v_days_made + 1;
+  end loop;
+
+  -- -------------------------------------------------------------------------
+  -- 3d. Cash handovers of every earlier day, each run (DL-2539): each field person hands their cash
+  -- to the desk in the evening. Yesterday's cash of one person is left in hand on purpose (cash
+  -- overdue); the next run hands it over.
+  -- -------------------------------------------------------------------------
+  v_sc := 1;
+  for v_day in reverse v_box.days_back..1 loop
+    v_d := v_today - v_day;
     if v_day > 0 then
       for v_handover in
         select p.branch_id, p.collected_by_staff_id as staff_id, sum(p.amount) as amount
@@ -707,10 +808,11 @@ begin
         continue when v_day = 1 and v_handover.staff_id = v_field[1];
         v_staff := app.demo_pick_id(v_cashier, app.demo_rand(p_tenant_id, 'cashier|' || v_d));
         continue when v_staff = v_handover.staff_id;
+        v_attempt := app.demo_id(p_tenant_id, 'attempt|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id);
+        continue when exists (select 1 from public.cash_handover_attempts a where a.tenant_id = p_tenant_id and a.id = v_attempt);
         -- A person with a handover already waiting for its code keeps that one (one at a time).
         continue when exists (select 1 from public.cash_handover_attempts a where a.tenant_id = p_tenant_id
                               and a.from_staff_id = v_handover.staff_id and a.status = 'waiting');
-        v_attempt := app.demo_id(p_tenant_id, 'attempt|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id);
         v_ho := app.demo_id(p_tenant_id, 'handover|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id);
         v_at := (v_d + time '19:30') at time zone v_tz;
         insert into public.cash_handover_attempts (id, tenant_id, branch_id, from_staff_id, received_by_staff_id, expected_amount,
@@ -745,10 +847,6 @@ begin
         on conflict do nothing;
       end loop;
     end if;
-
-    insert into public.demo_refresh_days (tenant_id, business_date, counts)
-    values (p_tenant_id, v_d, jsonb_build_object('orders', v_n));
-    v_days_made := v_days_made + 1;
   end loop;
 
   -- Bell notices the stage changes of finished orders raised in this run are shown as read:
@@ -759,7 +857,7 @@ begin
                         and (j.completed_at is not null or j.cancelled_at is not null));
 
   -- -------------------------------------------------------------------------
-  -- 3d. After the orders (once): Pay Later settlements, complaints, a redo visit, referrals.
+  -- 3f. After the orders (once): Pay Later settlements, complaints, a redo visit, referrals.
   -- -------------------------------------------------------------------------
   -- Two customers settle what they owe on Pay Later, at the desk.
   for v_handover in
@@ -841,7 +939,13 @@ begin
     on conflict do nothing;
   end if;
 
-  v_count := jsonb_build_object('days', v_days_made, 'orders', v_jobs_made, 'today', v_today);
+  -- Every deferred money rule is checked now, so a broken run fails here, as a whole, and not at the
+  -- end of someone else's step (DL-2540).
+  set constraints all immediate;
+  set constraints all deferred;
+  update public.demo_sandboxes set last_run_at = p_now, last_error = v_err where tenant_id = p_tenant_id;
+  v_count := jsonb_build_object('days', v_days_made, 'orders', v_jobs_made, 'settled', v_settled, 'today', v_today,
+                                'error', v_err);
   return v_count;
 end;
 $$;
@@ -876,6 +980,7 @@ begin
     exception when others then
       -- One company's failure never stops another's; the next run tries again.
       raise warning 'Demo refresh failed for %: %', v_t.tenant_id, sqlerrm;
+      update public.demo_sandboxes set last_run_at = p_now, last_error = left(sqlerrm, 300) where tenant_id = v_t.tenant_id;
     end;
   end loop;
   return v_count;
@@ -892,7 +997,8 @@ revoke execute on function app.demo_id(uuid, text), app.demo_rand(uuid, text), a
 from public, anon, authenticated;
 grant execute on function app.demo_refresh(uuid, timestamptz), app.run_demo_refresh(timestamptz) to service_role;
 
-select cron.schedule('homedesk-demo-refresh', '*/15 * * * *', $$select app.run_demo_refresh()$$);
+-- At 5, 20, 35 and 50 minutes past each hour: the first run of a day is at 12:05 AM.
+select cron.schedule('homedesk-demo-refresh', '5-59/15 * * * *', $$select app.run_demo_refresh()$$);
 
 -- Support reads what the Super admin reads (Phase 4 rule: every new Super admin read rule gets its twin).
 select app.p4_mirror_support_reads();
