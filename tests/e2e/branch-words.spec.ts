@@ -71,7 +71,12 @@ test("a branch gets its ID, contact email, head and own formats", async ({ page,
   await formats.getByRole("switch", { name: "This branch uses a different format" }).click();
   // Every field starts as the company's, shown as inherited.
   await expect(formats.getByLabel("Date format")).toHaveValue("");
-  await expect(formats.getByText(/Inherited from company/).filter({ visible: true }).first()).toBeVisible();
+  await expect(
+    formats
+      .getByText(/Inherited from company/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
   await formats.getByLabel("Date format").selectOption("DD.MM.YYYY");
   await formats.getByRole("button", { name: "Save formats" }).click();
   await expect(formats.getByRole("status")).toContainText("Saved");
