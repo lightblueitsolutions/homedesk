@@ -121,12 +121,15 @@ set search_path = ''
 as $$
   select coalesce(p_name ~ ('^(id|ids|ok|outcome|state|status|kind|type|count|valid|applies|stored|saved'
                              '|locked|matches|event|purpose|role|rule_type|stage_tag|points|balance|amount'
-                             '|number|starts_at|ends_at|version|(is|has|can)_[a-z0-9_]+'
-                             '|[a-z0-9_]+_(id|ids|number|count|at|on|tag|kind|type|status|state|amount|points|total))$'),
+                             '|starts_at|ends_at|version|(is|has|can)_[a-z0-9_]+'
+                             '|(job|complaint|order|lead|voucher|receipt|entry|ticket)_number'
+                             '|[a-z0-9_]+_(id|ids|count|at|on|tag|kind|type|status|state|amount|points|total))$'),
                   false)
 $$;
 
-create or replace function app.request_key_keep(p_value jsonb, p_safe boolean default false) returns jsonb
+-- p_mode: 'safe' (a listed name: keep plain values), 'data' (a door's bare answer under "data": keep
+-- it only when it is a record number or a short state word, such as "requested"), or 'drop'.
+create or replace function app.request_key_keep(p_value jsonb, p_mode text default 'drop') returns jsonb
 language plpgsql immutable
 set search_path = ''
 as $$
@@ -134,18 +137,26 @@ begin
   case jsonb_typeof(p_value)
     when 'object' then
       return coalesce((select jsonb_object_agg(e.key, e.kept)
-                       from (select x.key, app.request_key_keep(x.value, app.request_key_safe_name(x.key)) as kept
+                       from (select x.key,
+                                    app.request_key_keep(x.value,
+                                      case when app.request_key_safe_name(x.key) then 'safe'
+                                           when x.key = 'data' then 'data' else 'drop' end) as kept
                              from jsonb_each(p_value) x) e
                        where e.kept is not null), '{}'::jsonb);
     when 'array' then
       return (select coalesce(jsonb_agg(e.kept order by e.n), '[]'::jsonb)
-              from (select x.n, app.request_key_keep(x.v, p_safe) as kept
+              from (select x.n, app.request_key_keep(x.v, p_mode) as kept
                     from jsonb_array_elements(p_value) with ordinality as x(v, n)) e
               where e.kept is not null);
     when 'null' then
       return null;
+    when 'string' then
+      return case when p_mode = 'safe' then p_value
+                  when p_mode = 'data'
+                       and (p_value #>> '{}') ~ '^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[a-z_]{1,30})$'
+                    then p_value end;
     else
-      return case when p_safe then p_value end;
+      return case when p_mode in ('safe', 'data') then p_value end;
   end case;
 end;
 $$;
@@ -347,6 +358,7 @@ begin
 
   perform app.request_key_save(v_key, v_scope,
                                case when p_op = 'update_all' then v_out
+                                    when v_out is null or v_out -> 'id' is null then null
                                     else jsonb_build_object('id', v_out -> 'id') end);
   return v_out;
 end;
@@ -465,7 +477,7 @@ revoke execute on function app.request_key_secret_answer(text) from public, anon
 revoke execute on function app.request_key_write_tables() from public, anon;
 revoke execute on function app.request_key_rpc_functions() from public, anon;
 revoke execute on function app.request_key_safe_name(text) from public, anon, authenticated;
-revoke execute on function app.request_key_keep(jsonb, boolean) from public, anon, authenticated;
+revoke execute on function app.request_key_keep(jsonb, text) from public, anon, authenticated;
 -- keyed_write and keyed_rpc run as the person and call these two; they only ever touch the
 -- person's own keys in their own company.
 grant execute on function app.request_key_find(uuid, text) to authenticated, service_role;
@@ -476,7 +488,7 @@ grant execute on function app.request_key_secret_answer(text) to service_role;
 grant execute on function app.request_key_write_tables() to authenticated, service_role;
 grant execute on function app.request_key_rpc_functions() to authenticated, service_role;
 grant execute on function app.request_key_safe_name(text) to service_role;
-grant execute on function app.request_key_keep(jsonb, boolean) to service_role;
+grant execute on function app.request_key_keep(jsonb, text) to service_role;
 
 -- Phase 4: the Super admin read rule of the new table gets its Support twin (DL-1508).
 select app.p4_mirror_support_reads();

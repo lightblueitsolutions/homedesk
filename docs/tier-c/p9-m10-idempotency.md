@@ -1,6 +1,6 @@
 # Tier C review cards: Every save happens once (SaaS standard v4.1 step 10, section 1.3)
 
-Cards from P9-M10 (standard v4.1 step 10, approved by Ibrahim on 10 Dec 2026). Decisions: DL-2400 to DL-2413. Migration: 20261211030000_std_request_keys.sql. Tests: 58 database tests (99_request_keys), race 26 (the same first entry sent twice at the same moment saves once), the catalogue, separation and permission gates, and unit tests for every screen that saves.
+Cards from P9-M10 (standard v4.1 step 10, approved by Ibrahim on 10 Dec 2026). Decisions: DL-2400 to DL-2413. Migration: 20261211030000_std_request_keys.sql. Tests: 63 database tests (99_request_keys), race 26 (the same first entry sent twice at the same moment saves once), the catalogue, separation and permission gates, and unit tests for every screen that saves.
 
 ```
 TC-P9M10-01  ·  The one-time key record

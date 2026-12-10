@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(58);
+select plan(63);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 \set k1 '''7e570000-0000-4000-8000-000000000001'''
@@ -159,7 +159,15 @@ select is(app.request_key_keep('{"ok": true, "id": "x1", "job_number": "PD-1", "
     "job": {"id": "x2", "lines": [{"item_id": "x3"}]}, "ids": ["x4"]}'::jsonb,
   'an answer is kept without names, mobiles, notes, links, codes, tokens or places');
 select is(app.request_key_keep('"https://secret"'::jsonb), null, 'a bare text answer is not kept');
-select ok(not has_function_privilege('authenticated', 'app.request_key_keep(jsonb, boolean)', 'execute'),
+select is(app.request_key_keep('{"ok": true, "data": "7c9e0000-0000-4000-8000-000000000001"}'::jsonb),
+  '{"ok": true, "data": "7c9e0000-0000-4000-8000-000000000001"}'::jsonb, 'a door''s bare answer keeps a record number');
+select is(app.request_key_keep('{"ok": true, "data": "requested"}'::jsonb), '{"ok": true, "data": "requested"}'::jsonb,
+  'and a state word, so a repeat shows what really happened');
+select is(app.request_key_keep('{"ok": true, "data": "Asha Kumar 9811100401"}'::jsonb), '{"ok": true}'::jsonb,
+  'but not other text');
+select is(app.request_key_keep('{"whatsapp_number": "9811100401", "number": "9811100401", "job_number": "PD-1"}'::jsonb),
+  '{"job_number": "PD-1"}'::jsonb, 'phone numbers are never kept, record numbers are');
+select ok(not has_function_privilege('authenticated', 'app.request_key_keep(jsonb, text)', 'execute'),
   'only the database uses the answer filter');
 
 -- A save whose answer carries a secret keeps no answer, and a repeat is refused, never handed out again.
@@ -205,6 +213,9 @@ select is(pg_temp.as_person(:b_owner, format(
   (select v ->> 'id' from note_answer), :k9)), null, 'another company''s row is not found (row security applies)');
 select is((select body from public.customer_notes where id = (select (v ->> 'id')::uuid from note_answer)), 'Key note 2',
   'and stays unchanged');
+select is(pg_temp.as_person(:b_owner, format(
+  'select public.keyed_write(''customer_notes'', ''update'', %L, ''{"body": "Hacked"}'', %L)',
+  (select v ->> 'id' from note_answer), :k9)), null, 'a repeat of an update that found no row still finds none');
 select is(pg_temp.as_person(:a_owner, format(
   'select public.keyed_write(''customer_notes'', ''insert'', null, %L, %L)',
   jsonb_build_object('tenant_id', :tenant_a, 'customer_id', 'd1d00000-0000-4000-8000-000000000001', 'body', 'Key note'),
