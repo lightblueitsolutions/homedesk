@@ -4824,7 +4824,7 @@ Tier: B · Affects: UX · Supersedes: none
 ## DL-2400 · 10 Dec 2026
 
 Question: Standard v4.1 section 1.3 asks for a one-time key on every save, enforced by a database unique rule on company and key. Where does the key live for the many tables that have none?
-Decision: One shared record, request_keys, with company and key as its primary key, the person, what the save was for and its answer. The 32 money tables keep their own request_key column unchanged. A save and its key row are written in the same transaction, so a refused save keeps no key and can be tried again. Two presses with the same key wait for each other (a lock per company and key), so the second always sees the first's answer. The record can never be changed or removed, like the activity log; clean-up of old keys is left for a later retention rule.
+Decision: One shared record, request_keys, with company and key as its primary key, the person, what the save was for and its answer. The 32 money tables keep their own request_key column unchanged. A save and its key row are written in the same transaction, so a refused save keeps no key and can be tried again. Two presses with the same key wait for each other (a lock per company and key), so the second always sees the first's answer. The record can never be changed or removed, like the activity log. It keeps no personal details or secrets (DL-2413), so "anonymise" and retention clean-up have nothing to reach in it.
 Decided by: Builder (standard v4.1 step 10, approved by Ibrahim 10 Dec 2026)
 Tier: C · Affects: Schema, All modules · Supersedes: none
 
@@ -4901,7 +4901,7 @@ Tier: C · Affects: All modules · Supersedes: none
 ## DL-2411 · 10 Dec 2026
 
 Question: A save without a key?
-Decision: Refused with "Refresh the page and try again", after the person's rights are checked (so a person without the right still sees "not allowed"). An old screen open from before this change gets this message once and works after a refresh.
+Decision: Refused with "Refresh the page and try again". On every screen and route, the person's rights are checked first (so a person without the right still sees "not allowed"); only a direct database call to a module door checks the key first. An old screen open from before this change gets this message once and works after a refresh.
 Decided by: Builder
 Tier: C · Affects: All modules · Supersedes: none
 
@@ -4911,3 +4911,10 @@ Question: Known limit left as is?
 Decision: Adding a payment mode whose answer was lost on the network, then pressing again with a changed name, makes a second mode (different values, so a new press). Pressing again with the same name returns the first answer. Accepted.
 Decided by: Builder
 Tier: B · Affects: Settings · Supersedes: none
+
+## DL-2413 · 10 Dec 2026
+
+Question: The independent review found that the key record kept whole answers: a customer's name, mobile, address and notes (which then outlived "anonymise" and retention clean-up in a record that can never be cleared), and the wallet share link. What is kept?
+Decision: Only record numbers, states, counts, amounts, dates and yes/no values, chosen by their names; every other text (names, mobiles, addresses, notes, reasons, links, codes, tokens, places) is dropped before the answer is stored. For settings and customer rows, only the row's number is kept, and a repeat reads the row again as the person, under today's rules. A repeat of a module save therefore answers with the first save's numbers and states; the screen reloads for the rest. The wallet share link and the booking link save were added to the never-store list (DL-2403). On insert, the caller can no longer choose a row's number or who made it, and changing every row at once is allowed only on workspaces.
+Decided by: Builder (review of PR 124)
+Tier: C · Affects: Security, Customers, All modules · Supersedes: DL-2400 in part (clean-up)

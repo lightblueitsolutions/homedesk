@@ -1,5 +1,5 @@
 -- Standard v4.1 section 1.3 (step 10): every save carries a one-time key (idempotency key).
--- Tier C (database, every module's saves). Decisions DL-2400 onward. Cards TC-P3M70-01..04.
+-- Tier C (database, every module's saves). Decisions DL-2400 onward. Cards TC-P9M10-01..04.
 --
 -- The money, points, wallet, voucher, complaint and offline tables already keep a one-time key on
 -- each row (request_key, unique per company). Every other save now goes through ONE of three doors
@@ -73,7 +73,7 @@ $$;
 
 -- Refusal for keyed_write and keyed_rpc (they run as the person, who cannot call app.jobs_fail).
 create or replace function app.request_key_refuse() returns void
-language plpgsql immutable
+language plpgsql volatile
 set search_path = ''
 as $$
 begin
@@ -111,6 +111,45 @@ begin
 end;
 $$;
 
+-- What part of an answer is kept with the key (DL-2413). Only record numbers, states, counts,
+-- amounts, dates and yes/no values, by name; any other text (names, mobiles, addresses, notes,
+-- reasons, links, codes, tokens) is dropped before it is stored, so the key record never holds
+-- personal details or secrets, and "anonymise" and retention clean-up have nothing to reach here.
+create or replace function app.request_key_safe_name(p_name text) returns boolean
+language sql immutable
+set search_path = ''
+as $$
+  select coalesce(p_name ~ ('^(id|ids|ok|outcome|state|status|kind|type|count|valid|applies|stored|saved'
+                             '|locked|matches|event|purpose|role|rule_type|stage_tag|points|balance|amount'
+                             '|number|starts_at|ends_at|version|(is|has|can)_[a-z0-9_]+'
+                             '|[a-z0-9_]+_(id|ids|number|count|at|on|tag|kind|type|status|state|amount|points|total))$'),
+                  false)
+$$;
+
+create or replace function app.request_key_keep(p_value jsonb, p_safe boolean default false) returns jsonb
+language plpgsql immutable
+set search_path = ''
+as $$
+begin
+  case jsonb_typeof(p_value)
+    when 'object' then
+      return coalesce((select jsonb_object_agg(e.key, e.kept)
+                       from (select x.key, app.request_key_keep(x.value, app.request_key_safe_name(x.key)) as kept
+                             from jsonb_each(p_value) x) e
+                       where e.kept is not null), '{}'::jsonb);
+    when 'array' then
+      return (select coalesce(jsonb_agg(e.kept order by e.n), '[]'::jsonb)
+              from (select x.n, app.request_key_keep(x.v, p_safe) as kept
+                    from jsonb_array_elements(p_value) with ordinality as x(v, n)) e
+              where e.kept is not null);
+    when 'null' then
+      return null;
+    else
+      return case when p_safe then p_value end;
+  end case;
+end;
+$$;
+
 -- Records the first answer of a key, in the same transaction as the save itself: if the save is
 -- refused or fails, the key is not recorded and the person can try again with it.
 create or replace function app.request_key_save(p_key uuid, p_scope text, p_result jsonb) returns void
@@ -119,7 +158,7 @@ set search_path = ''
 as $$
 begin
   insert into public.request_keys (tenant_id, request_key, staff_id, scope, result)
-  values (app.current_tenant_id(), p_key, app.current_staff_id(), p_scope, p_result);
+  values (app.current_tenant_id(), p_key, app.current_staff_id(), p_scope, app.request_key_keep(p_result));
 end;
 $$;
 
@@ -138,6 +177,8 @@ as $$
   select p_scope = any (array[
     'access_action:link',
     'booking_action:new_code',
+    'booking_action:save_link',
+    'memberships_action:share_wallet',
     'locate_action:new_link',
     'sms_options_action:cancel_send_code',
     'sms_options_action:mobile_send_code',
@@ -255,7 +296,8 @@ begin
   if p_table is null or not (p_table = any (app.request_key_write_tables()))
      or p_op is null or p_op not in ('insert', 'update', 'update_all')
      or p_row is null or jsonb_typeof(p_row) <> 'object' or p_row = '{}'::jsonb
-     or (p_op = 'update' and p_id is null) then
+     or (p_op = 'update' and p_id is null)
+     or (p_op = 'update_all' and p_table <> 'workspaces') then
     perform app.request_key_refuse();
   end if;
 
@@ -265,7 +307,8 @@ begin
   where not exists (select 1 from pg_attribute a
                     where a.attrelid = ('public.' || p_table)::regclass and a.attname = k
                       and a.attnum > 0 and not a.attisdropped and a.attgenerated = '')
-     or (p_op <> 'insert' and k in ('id', 'tenant_id', 'created_at', 'created_by'));
+     or k in ('id', 'created_at', 'created_by')
+     or (p_op <> 'insert' and k = 'tenant_id');
   if v_bad is not null then
     perform app.request_key_refuse();
   end if;
@@ -275,6 +318,12 @@ begin
   v_scope := 'write:' || p_table || ':' || p_op || coalesce(':' || p_id::text, '');
   v_prev := app.request_key_find(v_key, v_scope);
   if v_prev is not null then
+    -- Only the record number was kept: read the row again as the person, under today's rules.
+    if v_prev -> 'result' ? 'id' and p_op <> 'update_all' then
+      execute format('select to_jsonb(t.*) from public.%I t where t.id = $1', p_table)
+        into v_out using (v_prev -> 'result' ->> 'id')::uuid;
+      return v_out;
+    end if;
     return nullif(v_prev -> 'result', 'null'::jsonb);
   end if;
 
@@ -296,7 +345,9 @@ begin
     v_out := jsonb_build_object('count', v_count);
   end if;
 
-  perform app.request_key_save(v_key, v_scope, v_out);
+  perform app.request_key_save(v_key, v_scope,
+                               case when p_op = 'update_all' then v_out
+                                    else jsonb_build_object('id', v_out -> 'id') end);
   return v_out;
 end;
 $$;
@@ -413,6 +464,8 @@ revoke execute on function app.request_key_refuse() from public, anon;
 revoke execute on function app.request_key_secret_answer(text) from public, anon;
 revoke execute on function app.request_key_write_tables() from public, anon;
 revoke execute on function app.request_key_rpc_functions() from public, anon;
+revoke execute on function app.request_key_safe_name(text) from public, anon, authenticated;
+revoke execute on function app.request_key_keep(jsonb, boolean) from public, anon, authenticated;
 -- keyed_write and keyed_rpc run as the person and call these two; they only ever touch the
 -- person's own keys in their own company.
 grant execute on function app.request_key_find(uuid, text) to authenticated, service_role;
@@ -422,3 +475,5 @@ grant execute on function app.request_key_refuse() to authenticated, service_rol
 grant execute on function app.request_key_secret_answer(text) to service_role;
 grant execute on function app.request_key_write_tables() to authenticated, service_role;
 grant execute on function app.request_key_rpc_functions() to authenticated, service_role;
+grant execute on function app.request_key_safe_name(text) to service_role;
+grant execute on function app.request_key_keep(jsonb, boolean) to service_role;

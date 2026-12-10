@@ -2,7 +2,7 @@
 
 ## Every save happens once (10 Dec 2026)
 
-- Every save button now sends a one-time key made for that press. If the same press reaches the server twice, from a double tap, a slow network or a retry, the second one gets the first answer and nothing is saved twice. Payments, cash and Pay Later keep their own keys as before (DL-2400 to DL-2412, cards TC-P9M10-01 to 04).
+- Every save button now sends a one-time key made for that press. If the same press reaches the server twice, from a double tap, a slow network or a retry, the second one gets the first answer and nothing is saved twice. Payments, cash and Pay Later keep their own keys as before The key record keeps only record numbers and states, never names, mobiles, notes, links or codes (DL-2400 to DL-2413, cards TC-P9M10-01 to 04).
 - A screen left open from before this change may say "Refresh the page and try again" once.
 
 ## Page buttons in the top bar (5 Dec 2026)

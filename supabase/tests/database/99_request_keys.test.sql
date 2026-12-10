@@ -1,9 +1,9 @@
 -- Standard 1.3 (step 10): every save carries a one-time key; the same key again returns the first
--- answer and saves nothing (DL-2400 to DL-2412, cards TC-P3M70-01..04).
+-- answer and saves nothing (DL-2400 to DL-2412, cards TC-P9M10-01..04).
 begin;
 \ir _fixtures.psql
 
-select plan(47);
+select plan(58);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 \set k1 '''7e570000-0000-4000-8000-000000000001'''
@@ -99,7 +99,13 @@ select pg_temp.keyed((select reception from s), 'jobs_action', 'create_first_ent
 select ok((select v ->> 'ok' from first_answer) = 'true', 'a first entry with a one-time key');
 select is(pg_temp.jobs_for('9811100401'), 1::bigint, 'one job saved');
 select is(pg_temp.keyed((select reception from s), 'jobs_action', 'create_first_entry', pg_temp.entry('9811100401'), :k1),
-  (select v from first_answer), 'the same key again returns the first answer exactly');
+  app.request_key_keep((select v from first_answer)), 'the same key again returns the first answer''s record numbers and states');
+select ok(pg_temp.keyed((select reception from s), 'jobs_action', 'create_first_entry', pg_temp.entry('9811100401'), :k1)
+          @> app.request_key_keep((select v from first_answer))
+          and app.request_key_keep((select v from first_answer)) <> '{}'::jsonb,
+  'which is not empty');
+select ok((select result::text from public.request_keys where request_key = :k1) not like '%9811100401%',
+  'the key record keeps no mobile number or other personal detail');
 select is(pg_temp.jobs_for('9811100401'), 1::bigint, 'and saves nothing (a double tap or a retry makes no second job)');
 select is((select count(*) from public.request_keys where request_key = :k1), 1::bigint, 'one key record');
 select is((select scope from public.request_keys where request_key = :k1), 'jobs_action:create_first_entry',
@@ -144,8 +150,22 @@ select is(pg_temp.keyed((select owner from s), 'access_action', 'sign_out_everyw
   'repeated: the first answer');
 select is((select count(*) from public.request_keys where request_key = :k5), 1::bigint, 'one record');
 
+-- What an answer may keep: numbers, states, dates and yes/no by name; never names, links or codes.
+select is(app.request_key_keep('{"ok": true, "id": "x1", "job_number": "PD-1", "outcome": "saved", "is_vip": false,
+  "name": "Asha", "mobile": "9811100401", "note": "gate code 12", "token": "t", "link_code": "c", "code": "123456",
+  "url": "https://x", "reason": "r", "latitude": 9.9,
+  "job": {"id": "x2", "customer_name": "Asha", "lines": [{"item_id": "x3", "text": "y"}]}, "ids": ["x4"]}'::jsonb),
+  '{"ok": true, "id": "x1", "job_number": "PD-1", "outcome": "saved", "is_vip": false,
+    "job": {"id": "x2", "lines": [{"item_id": "x3"}]}, "ids": ["x4"]}'::jsonb,
+  'an answer is kept without names, mobiles, notes, links, codes, tokens or places');
+select is(app.request_key_keep('"https://secret"'::jsonb), null, 'a bare text answer is not kept');
+select ok(not has_function_privilege('authenticated', 'app.request_key_keep(jsonb, boolean)', 'execute'),
+  'only the database uses the answer filter');
+
 -- A save whose answer carries a secret keeps no answer, and a repeat is refused, never handed out again.
 select ok(app.request_key_secret_answer('access_action:link') and app.request_key_secret_answer('field_action:tracking_link')
+          and app.request_key_secret_answer('memberships_action:share_wallet')
+          and app.request_key_secret_answer('booking_action:save_link')
           and not app.request_key_secret_answer('jobs_action:create_first_entry'),
   'link and code answers are marked secret');
 insert into public.request_keys (tenant_id, request_key, staff_id, scope, result)
@@ -174,6 +194,8 @@ select is(pg_temp.as_person(:a_owner, format(
   jsonb_build_object('tenant_id', :tenant_a, 'customer_id', 'd1d00000-0000-4000-8000-000000000001', 'body', 'Key note'),
   :k7)), (select v from note_answer), 'the same key again returns the same row');
 select is((select count(*) from public.customer_notes where body = 'Key note'), 1::bigint, 'one note saved');
+select is((select result from public.request_keys where request_key = :k7),
+  jsonb_build_object('id', (select v -> 'id' from note_answer)), 'the key record keeps only the row''s number, never the note');
 
 select is(pg_temp.as_person(:a_owner, format(
   'select public.keyed_write(''customer_notes'', ''update'', %L, ''{"body": "Key note 2"}'', %L) -> ''body''',
@@ -183,6 +205,25 @@ select is(pg_temp.as_person(:b_owner, format(
   (select v ->> 'id' from note_answer), :k9)), null, 'another company''s row is not found (row security applies)');
 select is((select body from public.customer_notes where id = (select (v ->> 'id')::uuid from note_answer)), 'Key note 2',
   'and stays unchanged');
+select is(pg_temp.as_person(:a_owner, format(
+  'select public.keyed_write(''customer_notes'', ''insert'', null, %L, %L)',
+  jsonb_build_object('tenant_id', :tenant_a, 'customer_id', 'd1d00000-0000-4000-8000-000000000001', 'body', 'Key note'),
+  :k7)) ->> 'body', 'Key note 2', 'a repeat reads the row again as it is now');
+select is(pg_temp.as_person(:b_owner, format(
+  'select public.keyed_write(''customer_notes'', ''insert'', null, %L, %L)',
+  jsonb_build_object('tenant_id', :tenant_b, 'customer_id', 'e2d00000-0000-4000-8000-000000000001', 'body', 'B note'),
+  :k7)) ->> 'body', 'B note', 'the same key in company B is its own save');
+select is(pg_temp.as_person(:a_owner, format(
+  'select public.keyed_write(''customer_notes'', ''insert'', null, %L, %L)',
+  jsonb_build_object('tenant_id', :tenant_a, 'customer_id', 'd1d00000-0000-4000-8000-000000000001', 'body', 'x',
+                     'id', gen_random_uuid()), gen_random_uuid())), '"value_invalid"', 'a new row''s number is never chosen by the caller');
+select is(pg_temp.as_person(:a_owner, format(
+  'select public.keyed_write(''customer_notes'', ''insert'', null, %L, %L)',
+  jsonb_build_object('tenant_id', :tenant_a, 'customer_id', 'd1d00000-0000-4000-8000-000000000001', 'body', 'x',
+                     'created_by', gen_random_uuid()), gen_random_uuid())), '"value_invalid"', 'nor who made it');
+select is(pg_temp.as_person(:a_owner, format(
+  'select public.keyed_write(''customers'', ''update_all'', null, ''{"notes": "x"}'', %L)', gen_random_uuid())),
+  '"value_invalid"', 'changing every row at once is only for workspaces');
 select is(pg_temp.as_person(:a_owner, format(
   'select public.keyed_write(''jobs'', ''update'', %L, ''{"needs_text": "x"}'', %L)',
   (select v ->> 'id' from note_answer), gen_random_uuid())), '"value_invalid"', 'only listed tables');
