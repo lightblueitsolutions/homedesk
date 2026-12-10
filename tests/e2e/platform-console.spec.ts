@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { DEMO_TENANT, newVisitor, signIn, staffIds } from "./people";
 
@@ -51,7 +52,7 @@ test("Support cannot change anything through any route", async ({ baseURL }) => 
   });
   expect(add.status()).toBe(403);
   const disable = await support.post(`/api/access/staff/${staffIds["demo.field2"]}/disable`, {
-    data: { reason: "Support try" },
+    data: { requestKey: randomUUID(), reason: "Support try" },
   });
   expect(disable.status()).toBe(403);
   await support.dispose();
@@ -118,7 +119,9 @@ test("the Super admin's account actions on a tenant's staff reach the route", as
   baseURL,
 }) => {
   const admin = await signIn(baseURL!, "test.admin", "platform");
-  const res = await admin.post(`/api/access/staff/${staffIds["demo.field2"]}/link`, { data: {} });
+  const res = await admin.post(`/api/access/staff/${staffIds["demo.field2"]}/link`, {
+    data: { requestKey: randomUUID() },
+  });
   expect(res.status()).toBe(200);
   await admin.dispose();
 });
