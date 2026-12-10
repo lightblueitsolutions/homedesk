@@ -106,6 +106,8 @@ function BranchCard({
   const [error, setError] = useState<BookingErrorKey | null>(null);
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
+  // A new link stops the old one everywhere it was shared or printed, so it takes a second press.
+  const [confirming, setConfirming] = useState(false);
 
   const origin = useSyncExternalStore(
     noSubscribe,
@@ -146,6 +148,7 @@ function BranchCard({
     setSaved(false);
     const r = await newLinkCode(branch.id);
     setBusy(false);
+    setConfirming(false);
     if (r.ok) {
       setCode(r.data.link_code);
       setMadeAt(r.data.code_made_at);
@@ -164,6 +167,20 @@ function BranchCard({
       setCopied(false);
     }
   };
+
+  const renewConfirm = confirming ? (
+    <div className="bk-group" role="group" aria-label={t("booking.settings.newCodeSure")}>
+      <p className="bk-label">{t("booking.settings.newCodeSure")}</p>
+      <div className="bk-row">
+        <Button type="button" variant="primary" disabled={busy} onClick={() => void renew()}>
+          {t("booking.settings.newCodeYes")}
+        </Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
+          {t("booking.settings.newCodeNo")}
+        </Button>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <section className="bk-branch" aria-labelledby={`bk-b-${branch.id}`}>
@@ -259,11 +276,17 @@ function BranchCard({
             >
               {t("booking.settings.whatsapp")}
             </a>
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => void renew()}>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={busy || confirming}
+              onClick={() => setConfirming(true)}
+            >
               {t("booking.settings.newCode")}
             </Button>
           </div>
           <p className="bk-muted">{t("booking.settings.copyNow")}</p>
+          {renewConfirm}
           <p className="bk-muted">{t("booking.settings.newCodeHint")}</p>
         </div>
       ) : hasLink ? (
@@ -276,10 +299,16 @@ function BranchCard({
             {t("booking.settings.linkHidden")}
           </p>
           <div className="bk-row">
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => void renew()}>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy || confirming}
+              onClick={() => setConfirming(true)}
+            >
               {t("booking.settings.newCode")}
             </Button>
           </div>
+          {renewConfirm}
           <p className="bk-muted">{t("booking.settings.newCodeHint")}</p>
         </div>
       ) : null}

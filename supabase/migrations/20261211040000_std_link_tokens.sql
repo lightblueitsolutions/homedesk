@@ -125,9 +125,13 @@ comment on column public.booking_links.code_made_at is
 
 -- Codes already shared keep working (DL-2503). This is a storage change, not a staff action, so
 -- it is not written to the activity log and does not move updated_at.
-alter table public.booking_links disable trigger booking_links_activity, disable trigger booking_links_row_defaults;
+-- booking_links_ids is off too: only the hash changes, and a re-check of workspace_ids must not stop
+-- the change (review N1).
+alter table public.booking_links disable trigger booking_links_activity, disable trigger booking_links_row_defaults,
+  disable trigger booking_links_ids;
 update public.booking_links set link_code_hash = extensions.digest(link_code, 'sha256');
-alter table public.booking_links enable trigger booking_links_activity, enable trigger booking_links_row_defaults;
+alter table public.booking_links enable trigger booking_links_activity, enable trigger booking_links_row_defaults,
+  enable trigger booking_links_ids;
 
 alter table public.booking_links
   alter column link_code_hash set not null,
@@ -239,6 +243,10 @@ declare
   v_link public.booking_links := v_made.link;
   v_code text := coalesce(v_made.new_code, app.booking_new_code());
 begin
+  if v_made.new_code is not null then
+    -- The link was made just now with this code: nothing to replace (review N3).
+    return jsonb_build_object('branch_id', v_link.branch_id, 'link_code', v_code, 'code_made_at', v_link.code_made_at);
+  end if;
   update public.booking_links set link_code_hash = extensions.digest(v_code, 'sha256'), code_made_at = now()
   where id = v_link.id returning * into v_link;
   delete from booking_private.sessions s where s.tenant_id = v_link.tenant_id and s.booking_link_id = v_link.id;

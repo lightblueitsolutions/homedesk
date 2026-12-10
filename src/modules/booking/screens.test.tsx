@@ -144,6 +144,11 @@ describe("booking settings", () => {
     expect(screen.getByText(/link was made on 10 Dec 2026/)).toBeTruthy();
     expect(screen.getByText(/keeps only a scrambled copy/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Make a new link" }));
+    expect(screen.getByText(/current link stops working at once/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep the current link" }));
+    expect(screen.queryByText(/current link stops working at once/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Make a new link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, make a new link" }));
     await waitFor(() => expect(screen.getByText(new RegExp(`/b/${"d".repeat(43)}$`))).toBeTruthy());
     expect(screen.getByText(/shown only this once/)).toBeTruthy();
   });

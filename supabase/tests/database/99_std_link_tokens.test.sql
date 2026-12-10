@@ -8,7 +8,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(31);
+select plan(35);
 
 create temp table ta as select :tenant_a::uuid as id;
 grant select on ta to authenticated;
@@ -174,6 +174,22 @@ select isnt(public.booking_page(pg_temp.fixture_code(:tenant_b), '203.0.113.63')
 -- 3. A paused company: every public link answers not_found.
 -- ---------------------------------------------------------------------------
 
+-- New-length tracking and rating codes, made the way the issuers make them, on another job (one
+-- live tracking link per job).
+create temp table j2 as
+select j.id, j.branch_id from public.jobs j where j.tenant_id = :tenant_a and j.cancelled_at is null
+  and j.id <> (select id from j) order by j.created_at limit 1;
+create temp table new_codes as
+select rtrim(translate(encode(extensions.gen_random_bytes(32), 'base64'), '+/', '-_'), '=') as track,
+       rtrim(translate(encode(extensions.gen_random_bytes(32), 'base64'), '+/', '-_'), '=') as rate;
+insert into public.tracking_links (tenant_id, job_id, branch_id, token_hash, expires_at)
+select :tenant_a, j2.id, j2.branch_id, extensions.digest(c.track, 'sha256'), now() + interval '12 hours' from j2, new_codes c;
+insert into public.rating_links (tenant_id, job_id, branch_id, token_hash, expires_at)
+select :tenant_a, j2.id, j2.branch_id, extensions.digest(c.rate, 'sha256'), now() + interval '7 days' from j2, new_codes c;
+select isnt(public.tracking_page((select track from new_codes), '203.0.113.65') ->> 'state', 'not_found',
+            'a 43-character tracking link opens');
+select isnt(public.rating_page((select rate from new_codes)) ->> 'state', 'not_found', 'a 43-character rating link opens');
+
 select is(pg_temp.act('set_state', :tenant_a, '{"status": "suspended", "reason": "Not paid"}') ->> 'outcome', 'ok',
           'company A is suspended');
 select is(public.booking_page((select d ->> 'link_code' from n1), '203.0.113.64') ->> 'state', 'not_found',
@@ -182,6 +198,10 @@ select is(public.tracking_page((select track from old_codes), '203.0.113.64') ->
           'its tracking link answers not_found');
 select is(public.rating_page((select rate from old_codes)) ->> 'state', 'not_found',
           'its rating link answers not_found');
+select is(public.tracking_page((select track from new_codes), '203.0.113.64') ->> 'state', 'not_found',
+          'a new-length tracking link answers not_found too');
+select is(public.rating_page((select rate from new_codes)) ->> 'state', 'not_found',
+          'and a new-length rating link');
 
 select * from finish();
 rollback;

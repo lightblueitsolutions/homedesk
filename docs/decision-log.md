@@ -4831,14 +4831,14 @@ Tier: C · Affects: tracking and rating links · Supersedes: the 24-byte code in
 ## DL-2501 · 11 Dec 2026
 
 Question: How is the booking link code stored now?
-Decision: Only as a SHA-256 hash (column link_code_hash); the readable code column is removed. Staff see the code once, when the link is made (the first save of a branch's link) or when they press "Make a new link", with a note to copy it now. The settings page never reads a code back. It shows when the code was made and that HomeDesk cannot show it again. The hash is hidden from the activity log and signed-in users cannot read it (column grants without the hash).
+Decision: Only as a SHA-256 hash (column link_code_hash); the readable code column is removed. Staff see the code once, when the link is made (the first save of a branch's link) or when they press "Make a new link", with a note to copy it now. The settings page never reads a code back. It shows when the code was made and that HomeDesk cannot show it again. The hash is hidden from the activity log and signed-in users cannot read it (column grants without the hash). The booking link is the standard's long-lived kind: it is not single-use or time-limited, because it is printed and shared for months; it is ended only by making a new one (DL-2502), which is how this build reads section 1.6 for it.
 Decided by: Ibrahim (standard v4.1 step 11, same message)
 Tier: C · Affects: booking link · Supersedes: DL-1440 in part (code stored readable)
 
 ## DL-2502 · 11 Dec 2026
 
 Question: A member of staff lost a branch's booking link. What do they do?
-Decision: Press "Make a new link". The old link stops working at once and every customer session opened through it ends, as before (DL-1440). The page says so beside the button. The trade-off, accepted with the standard: a link printed or posted somewhere must be replaced there too if a new one is made.
+Decision: Press "Make a new link". The old link stops working at once and every customer session opened through it ends, as before (DL-1440). The page says so beside the button, and the button asks a second time before it acts (review N2). The trade-off, accepted with the standard: a link printed or posted somewhere must be replaced there too if a new one is made.
 Decided by: Builder (follows the standard's "new one cancels old")
 Tier: C · Affects: booking link · Supersedes: none
 

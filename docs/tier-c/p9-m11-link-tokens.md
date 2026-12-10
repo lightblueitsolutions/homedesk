@@ -2,7 +2,7 @@
 
 Cards for standard v4.1 step 11 (section 1.6). "P9" marks standard v4.1 work, not a phase (DL-2505).
 Decisions: DL-2500 to DL-2506. Migration: 20261211040000_std_link_tokens.sql.
-Tests: 31 database tests in 99_std_link_tokens; updated 80_field, 85_messaging, 87_messaging_review_fixes,
+Tests: 35 database tests in 99_std_link_tokens; updated 80_field, 85_messaging, 87_messaging_review_fixes,
 99_sms_options, 99_booking, 99_p4_booking_states and the booking race check; screen tests for the booking settings.
 
 ```
@@ -62,14 +62,17 @@ What could go wrong
 - The code leaks through the activity log or a staff read.
 How we guard against it
 - The change stores the scrambled copy of every existing code before
-  removing the readable one; a test opens a link made before the change.
-- The page says plainly that a new link stops the old one.
+  removing the readable one. Checked by running the change on a database
+  with a link made the old way: it still opened, with no activity-log row.
+  After it lands on the sandbox we check every link has a scrambled copy.
+- "Make a new link" asks a second time and says the current link stops
+  everywhere it was shared, printed or posted.
 - The activity log shows the scrambled copy as [hidden]; signed-in staff
   cannot read the column at all; the settings read has no code. Tests
   check all three, and that company B cannot make a code for company A.
 
 Tested
-99_std_link_tokens (31), 99_booking (109), 99_p4_booking_states (11), the
+99_std_link_tokens (35), 99_booking (109), 99_p4_booking_states (11), the
 booking race check, booking screen tests.
 
 Can it be undone?
