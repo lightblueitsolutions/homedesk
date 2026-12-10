@@ -5034,6 +5034,6 @@ Tier: C · Affects: data · Supersedes: none
 ## DL-2541 · 10 Dec 2026
 
 Question: Review points not taken.
-Decision: (1) Demo customer numbers stay valid-looking 10-digit numbers: invalid ones would be refused when a tester edits a demo customer, and no SMS provider is connected (review N7). (2) The demo run's first daily start is 12:05 AM (schedule 5, 20, 35, 50 minutes past the hour).
+Decision: (1) Demo customer numbers stay valid-looking 10-digit numbers: invalid ones would be refused when a tester edits a demo customer, and no SMS provider is connected (review N7). (2) The demo run's first daily start is 12:05 AM (schedule 5, 20, 35, 50 minutes past the hour). (3) Known and rare: when the sandbox was switched off for some days, the catch-up writes those days' demo payments with their own dates even if a tester closed one of those desk days, and the two demo Pay Later settlements are dated today; both only in the sandbox.
 Decided by: Builder
 Tier: B · Affects: data · Supersedes: none

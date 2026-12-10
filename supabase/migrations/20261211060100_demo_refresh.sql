@@ -868,13 +868,15 @@ begin
           v_at := p_now;
           v_hodate := app.money_open_date(p_tenant_id, v_handover.branch_id);
         end if;
-        -- Never more than the person held at that time: the cash they collected up to then less every
+        -- Never more than the person held that evening (even when the row is dated later): the cash they
+        -- collected up to then less every
         -- handover they have made (at the desk or by an earlier run), so cash is never handed over twice.
         perform app.money_lock_holder(v_handover.staff_id);
+        perform app.money_lock_branch(v_handover.branch_id);
         v_amount := least(v_handover.amount,
           coalesce((select sum(p.signed_amount) from public.payments p
                     where p.tenant_id = p_tenant_id and p.collected_by_staff_id = v_handover.staff_id and p.is_cash_like
-                      and not p.is_desk_collection and p.created_at <= v_at), 0)
+                      and not p.is_desk_collection and p.created_at <= (v_d + time '19:30') at time zone v_tz), 0)
           - coalesce((select sum(case when h.kind = 'reverse' then -h.amount else h.amount end) from public.cash_handovers h
                       where h.tenant_id = p_tenant_id and h.from_staff_id = v_handover.staff_id), 0));
         continue when coalesce(v_amount, 0) <= 0;
@@ -912,10 +914,11 @@ begin
           v_hodate := app.money_open_date(p_tenant_id, v_handover.branch_id);
         end if;
         perform app.money_lock_holder(v_handover.driver_id);
+        perform app.money_lock_branch(v_handover.branch_id);
         v_amount := least(v_handover.amount,
           coalesce((select sum(p.signed_amount) from public.payments p
                     where p.tenant_id = p_tenant_id and p.collected_by_external_driver_id = v_handover.driver_id
-                      and p.is_cash_like and p.created_at <= v_at), 0)
+                      and p.is_cash_like and p.created_at <= (v_d + time '20:00') at time zone v_tz), 0)
           - coalesce((select sum(case when h.kind = 'reverse' then -h.amount else h.amount end) from public.cash_handovers h
                       where h.tenant_id = p_tenant_id and h.from_external_driver_id = v_handover.driver_id), 0));
         continue when coalesce(v_amount, 0) <= 0;

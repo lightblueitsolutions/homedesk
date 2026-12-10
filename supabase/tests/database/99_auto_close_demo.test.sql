@@ -228,7 +228,7 @@ select is((select count(*)::int from public.staff_profiles sp cross join lateral
            where sp.tenant_id = :tenant_a and c.cash_in_hand_amount < 0), 0,
           'cash a person already handed over is never handed over again (nobody holds less than nothing)');
 select is((select count(*) from public.cash_handovers where tenant_id = :tenant_a and from_staff_id = (select staff_id from held)
-           and created_at < now() + interval '1 day' - interval '1 hour'), (select n from held_before),
+           ), (select n from held_before),
           'the next run adds no handover for cash the person already handed over at the desk');
 select is((select count(*)::int from public.cash_handovers where tenant_id = :tenant_a
            and business_date = app.tenant_today(:tenant_a)), (select today_n::int from held_before),
