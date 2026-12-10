@@ -3,10 +3,6 @@
    Never wider than the screen. Colours and the font all come from the design tokens. */
 .auth {
   --logo: 200px;
-  --a-dark: color-mix(in srgb, var(--brand-strong) 80%, #021a12);
-  --a-deep: var(--brand-strong);
-  --a-bright: var(--brand);
-  --a-light: #9de870; /* the light end of the logo's own gradient */
   min-height: 100dvh;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -71,18 +67,13 @@
   place-items: center;
   padding: var(--space-8) var(--space-6);
   color: #fff;
-  background: linear-gradient(
-    150deg,
-    var(--a-dark) 0%,
-    #0b9468 28%,
-    var(--a-bright) 66%,
-    var(--a-light) 135%
-  );
+  /* the logo's own gradient colours, so the panel and the logo match */
+  background: linear-gradient(150deg, #34c896 0%, #69d883 52%, #9ee870 100%);
 }
 .auth-orb {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.2);
   pointer-events: none;
 }
 .auth-orb--top {
@@ -96,7 +87,7 @@
   aspect-ratio: 1;
   bottom: -20%;
   left: -16%;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.16);
 }
 .auth-brandrow {
   position: relative;
@@ -112,7 +103,7 @@
   padding: 8px; /* the thin white line */
   border-radius: calc(var(--logo) * 0.2775 + 8px);
   background: #fff;
-  box-shadow: 0 28px 60px rgba(2, 40, 28, 0.35);
+  box-shadow: 0 28px 60px rgba(5, 80, 55, 0.3);
 }
 .auth-logo {
   position: relative;
@@ -139,14 +130,14 @@
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.02em;
-  text-shadow: 0 2px 14px rgba(2, 40, 28, 0.28);
+  text-shadow: 0 2px 16px rgba(5, 80, 55, 0.45);
 }
 .auth-tagline {
   margin: 12px 0 0;
   font-size: 22px;
   font-weight: 500;
-  color: #e6fbf1;
-  text-shadow: 0 1px 10px rgba(2, 40, 28, 0.3);
+  color: #fff;
+  text-shadow: 0 1px 12px rgba(5, 80, 55, 0.5);
 }
 
 /* Form pieces */
@@ -235,9 +226,9 @@
   font: inherit;
   font-size: 17px;
   font-weight: 700;
-  color: #fff;
-  background: linear-gradient(90deg, #0a6244, #11825c);
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--brand-strong) 30%, transparent);
+  color: var(--on-brand);
+  background: var(--grad-logo);
+  box-shadow: 0 10px 24px -8px rgba(52, 200, 150, 0.6);
   cursor: pointer;
 }
 .auth-primary:disabled {
