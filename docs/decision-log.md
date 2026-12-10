@@ -5044,3 +5044,10 @@ Question: The second independent review of PR 125 (READY, 5 should-fix) asked fo
 Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
+## DL-2838 · 11 Dec 2026
+
+Question: How do we stop HomeDesk from quietly becoming slow again (slow-clicks audit step 11, standard 13.3 to 13.5)?
+Decision: A speed gate runs in the browser checks after every other gate (tests/acceptance/speed-trips.spec.ts). For five main pages (Home as the Owner, the workspace list as a manager, the customer list, the money statement, the field home) it signs in for real, renders the page once to warm up, then counts the data API trips one render makes (from the database's own statement counts) and times ten renders. It fails when a page makes more trips than its limit (the 11 Dec 2026 count plus two) or when its p95 server time is over 500 ms. Counts on 11 Dec 2026: Home 35, workspace list 23, customers 15, money statement 16, field home 8. A change that genuinely needs more trips raises the limit in the same pull request, where review sees it. Land after the rule-helper change (DL-2835): before it, Home's p95 was 491 ms on a fast machine and would be over 500 ms on the CI machine.
+Decided by: Builder (audit /mnt/project-files/performance/homedesk-slow-clicks-audit.md step 11; LBIT SaaS standard 13.3 to 13.5)
+Tier: B · Affects: Browser checks (acceptance project) · Supersedes: none

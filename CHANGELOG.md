@@ -1,5 +1,9 @@
 # Change log
 
+## Speed gate (11 Dec 2026)
+
+- The automatic checks now count the database trips of five main pages and time them. A change that makes one of them slower (more trips, or over half a second) fails the checks (DL-2838).
+
 ## Stronger customer links (11 Dec 2026)
 
 - Tracking and rating links sent to customers now use longer, harder-to-guess codes (32 random bytes). Links already sent keep working until they expire (DL-2500).
