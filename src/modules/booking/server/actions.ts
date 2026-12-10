@@ -75,7 +75,7 @@ export async function saveBranchLink(
     dailyLimit: number;
   },
   requestKey: string,
-): Promise<BookingResult<{ link_code: string }>> {
+): Promise<BookingResult<{ link_code: string | null; code_made_at: string | null }>> {
   if (
     !isUuid(input?.branchId) ||
     typeof input.isOn !== "boolean" ||
@@ -101,7 +101,7 @@ export async function saveBranchLink(
 export async function newLinkCode(
   branchId: string,
   requestKey: string,
-): Promise<BookingResult<{ link_code: string }>> {
+): Promise<BookingResult<{ link_code: string; code_made_at: string | null }>> {
   if (!isUuid(branchId)) return invalid();
   return call("new_code", { branch_id: branchId }, requestKey);
 }
