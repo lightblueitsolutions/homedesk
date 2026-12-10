@@ -4,7 +4,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(20);
+select plan(21);
 
 create temp table cron_runs (fn text primary key);
 insert into cron_runs values ('run_pending_lead_auto_cancel'), ('run_pending_lead_reminders'), ('run_delay_alerts');
@@ -50,6 +50,11 @@ select ok(app.run_pending_lead_auto_cancel('2030-01-01 03:00:30+05:30') >= 1, 't
 select is(app.run_pending_lead_auto_cancel('2030-01-01 03:01:30+05:30'), 0, 'and running it again changes nothing');
 select is((select count(*)::int from public.jobs where is_pending_lead and cancelled_at is null
            and created_at < '2030-01-01 03:00+05:30'), 0, 'no pending lead entered before the moment is left');
+
+-- 6. With no pending lead left, the every-minute run skips both pending lead runs (DL-2832).
+select ok(not (app.run_every_minute('2030-01-01 03:02:30+05:30') ? 'auto_cancel')
+          and (select count(*) from public.jobs where is_pending_lead and cancelled_at is null) = 0,
+          'with no pending lead, the every-minute run skips the pending lead runs');
 
 select * from finish();
 rollback;
