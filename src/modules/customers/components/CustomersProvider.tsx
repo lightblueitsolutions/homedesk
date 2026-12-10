@@ -1,4 +1,5 @@
 "use client";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { t } from "@/core/i18n";
@@ -13,13 +14,15 @@ import type { SmsOptionResult } from "@/modules/sms-options/model";
  * the company needs one. Given by the server; without it (tests) the repository's change is used.
  */
 export interface MobileCodeActions {
-  change: (input: {
-    customerId: string;
-    newMobile: string;
-    reason: string;
-    otpId?: string;
-    code?: string;
-  }) => Promise<SmsOptionResult<{ changed: boolean; with_code: boolean }>>;
+  change: WithKey<
+    (input: {
+      customerId: string;
+      newMobile: string;
+      reason: string;
+      otpId?: string;
+      code?: string;
+    }) => Promise<SmsOptionResult<{ changed: boolean; with_code: boolean }>>
+  >;
   sendCode: (input: {
     customerId: string;
     newMobile: string;

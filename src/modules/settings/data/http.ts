@@ -1,19 +1,25 @@
 import { t } from "@/core/i18n";
+import { takeKey } from "@/core/idempotency/keyed";
 import type { HasId, SettingsRepository, SettingsTable } from "./repository";
+
+const KEYED_OPS = ["reorder", "payment_default_all", "insert", "update"];
 
 /** The browser side of the settings door: every call goes to /api/settings, which acts as the signed-in person. */
 export function createHttpSettingsRepository(): SettingsRepository {
   async function call(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+    // A change carries a one-time key, kept until an answer arrives (standard 1.3, DL-2402).
+    const one = KEYED_OPS.includes(payload.op as string) ? takeKey("settings", payload) : null;
     let res: Response;
     try {
       res = await fetch("/api/settings", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(one ? { ...payload, requestKey: one.key } : payload),
       });
     } catch {
       throw new Error(t("settings.errors.save"));
     }
+    one?.answered();
     const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
     if (res.ok) return data as Record<string, unknown>;
     if (res.status === 401) {

@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -16,11 +18,13 @@ export interface JobOffersActions {
     reason: string | null;
     requestKey: string;
   }) => Promise<OffersResult>;
-  decideCompensation: (input: {
-    compensationId: string;
-    approve: boolean;
-    reason: string | null;
-  }) => Promise<OffersResult>;
+  decideCompensation: WithKey<
+    (input: {
+      compensationId: string;
+      approve: boolean;
+      reason: string | null;
+    }) => Promise<OffersResult>
+  >;
 }
 
 /**
@@ -159,7 +163,7 @@ export function JobOffersCard({
                 onClick={() =>
                   void decide
                     .run(() =>
-                      actions.decideCompensation({
+                      keyed(actions.decideCompensation)({
                         compensationId: comp.id,
                         approve: true,
                         reason: null,
@@ -221,7 +225,7 @@ export function JobOffersCard({
                 onClick={() =>
                   void decide
                     .run(() =>
-                      actions.decideCompensation({
+                      keyed(actions.decideCompensation)({
                         compensationId: comp.id,
                         approve: false,
                         reason: declineReason,

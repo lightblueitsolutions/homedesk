@@ -4,7 +4,6 @@ import { headers } from "next/headers";
 import { getAccess, type StaffAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient } from "@/core/auth/supabase";
 import { t } from "@/core/i18n";
 import {
   errorKeysFrom,
@@ -16,6 +15,7 @@ import {
   waUrl,
   type MessagingResult,
 } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for messaging. Each one checks who is signed in and the shape of what the screen
 // sent, then goes through ONE server-only database call (messaging_action) that acts as the
@@ -52,13 +52,16 @@ async function call<T>(
   c: Ctx,
   action: string,
   args: Record<string, unknown>,
+  requestKey?: unknown,
 ): Promise<MessagingResult<T>> {
-  const { data, error } = await serverKeyClient().rpc("messaging_action", {
-    p_session_id: c.sessionId,
-    p_ip: c.ip,
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "messaging_action",
+    c.sessionId,
+    c.ip,
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: errorKeysFrom(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -92,17 +95,25 @@ type Filled = {
 /** A message template button (section 11.1). A template with {tracking link} gets a fresh link
  * from the field module in the same database call; the server turns its code into this site's
  * own tracking page address. */
-export async function openTemplate(input: {
-  jobId: string;
-  templateId: string;
-}): Promise<MessagingResult<PreparedMessage>> {
+export async function openTemplate(
+  input: {
+    jobId: string;
+    templateId: string;
+  },
+  requestKey: string,
+): Promise<MessagingResult<PreparedMessage>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(input?.jobId) || !isUuid(input?.templateId)) return invalid();
-  const r = await call<Filled>(c, "open_template", {
-    job_id: input.jobId,
-    template_id: input.templateId,
-  });
+  const r = await call<Filled>(
+    c,
+    "open_template",
+    {
+      job_id: input.jobId,
+      template_id: input.templateId,
+    },
+    requestKey,
+  );
   if (!r.ok) return r;
   const filled = fillLinks(
     r.data.text ?? "",
@@ -118,15 +129,23 @@ export async function openTemplate(input: {
 }
 
 /** "Send rating link" (section 11.2): the Completed template, or a plain text when there is none. */
-export async function sendRatingLink(input: {
-  jobId: string;
-}): Promise<MessagingResult<PreparedMessage>> {
+export async function sendRatingLink(
+  input: {
+    jobId: string;
+  },
+  requestKey: string,
+): Promise<MessagingResult<PreparedMessage>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(input?.jobId)) return invalid();
-  const r = await call<Filled & { customer_name?: string }>(c, "send_rating_link", {
-    job_id: input.jobId,
-  });
+  const r = await call<Filled & { customer_name?: string }>(
+    c,
+    "send_rating_link",
+    {
+      job_id: input.jobId,
+    },
+    requestKey,
+  );
   if (!r.ok) return r;
   const link = ratingUrl(c.origin, r.data.rating_token ?? "");
   let filled: { text: string; empty: string[] };
@@ -147,9 +166,12 @@ export async function sendRatingLink(input: {
 }
 
 /** The Google review prompt (section 11.3). */
-export async function openGoogleReview(input: {
-  jobId: string;
-}): Promise<MessagingResult<PreparedMessage>> {
+export async function openGoogleReview(
+  input: {
+    jobId: string;
+  },
+  requestKey: string,
+): Promise<MessagingResult<PreparedMessage>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(input?.jobId)) return invalid();
@@ -157,6 +179,7 @@ export async function openGoogleReview(input: {
     c,
     "open_google_review",
     { job_id: input.jobId },
+    requestKey,
   );
   if (!r.ok) return r;
   const text = tidy(
@@ -179,6 +202,7 @@ export interface RatingSettingsInput {
 /** Company rating settings (Owner only; the database checks again). */
 export async function saveRatingSettings(
   input: RatingSettingsInput,
+  requestKey: string,
 ): Promise<MessagingResult<null>> {
   const c = await ctx();
   if (!c) return notSignedIn();
@@ -191,29 +215,42 @@ export async function saveRatingSettings(
     !input.viewers.every((v) => isUuid(v?.staffId) && typeof v.isEnabled === "boolean")
   )
     return invalid();
-  const r = await call<unknown>(c, "save_rating_settings", {
-    settings: {
-      is_rating_request_sent: input.isRatingRequestSent,
-      rating_visibility: input.ratingVisibility,
-      google_review_prompt_after: input.googleReviewPromptAfter,
-      viewers: input.viewers.map((v) => ({ staff_id: v.staffId, is_enabled: v.isEnabled })),
+  const r = await call<unknown>(
+    c,
+    "save_rating_settings",
+    {
+      settings: {
+        is_rating_request_sent: input.isRatingRequestSent,
+        rating_visibility: input.ratingVisibility,
+        google_review_prompt_after: input.googleReviewPromptAfter,
+        viewers: input.viewers.map((v) => ({ staff_id: v.staffId, is_enabled: v.isEnabled })),
+      },
     },
-  });
+    requestKey,
+  );
   return r.ok ? { ok: true, data: null } : r;
 }
 
 /** A branch's Google review link (Owner, or that branch's manager). */
-export async function saveReviewLink(input: {
-  branchId: string;
-  link: string;
-}): Promise<MessagingResult<null>> {
+export async function saveReviewLink(
+  input: {
+    branchId: string;
+    link: string;
+  },
+  requestKey: string,
+): Promise<MessagingResult<null>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(input?.branchId) || typeof input.link !== "string" || input.link.length > 500)
     return invalid();
-  const r = await call<unknown>(c, "set_review_link", {
-    branch_id: input.branchId,
-    link: input.link,
-  });
+  const r = await call<unknown>(
+    c,
+    "set_review_link",
+    {
+      branch_id: input.branchId,
+      link: input.link,
+    },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: null } : r;
 }

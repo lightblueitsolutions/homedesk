@@ -129,7 +129,7 @@ describe("My leads and All leads", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Give to them" }));
     });
-    expect(assign).toHaveBeenCalledWith({ leadIds: [id(1)], ownerId: id(91) });
+    expect(assign).toHaveBeenCalledWith({ leadIds: [id(1)], ownerId: id(91) }, expect.any(String));
     expect(await screen.findByText("1 leads given to someone else.")).toBeTruthy();
     noCheckbox();
   });
@@ -348,6 +348,7 @@ describe("Add and import", () => {
         name: "Ravi",
         ownerId: null,
       }),
+      expect.any(String),
     );
     expect(push).toHaveBeenCalledWith(`/leads/${id(9)}`);
   });
@@ -399,6 +400,7 @@ describe("Add and import", () => {
         batchId: null,
         rrOffset: 0,
       }),
+      expect.any(String),
     );
     // The repeated mobile is merged before sending; the bad row still goes, to be listed.
     expect(submit.mock.calls[0]![0].rows).toHaveLength(2);

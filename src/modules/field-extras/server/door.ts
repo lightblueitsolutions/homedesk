@@ -3,8 +3,8 @@ import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient } from "@/core/auth/supabase";
 import { fieldExtrasErrorKeys, type FieldExtrasResult } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 /**
  * One change through the server-only door (field_extras_action): it acts as the person's live
@@ -14,17 +14,20 @@ import { fieldExtrasErrorKeys, type FieldExtrasResult } from "../model";
 export async function door<T>(
   action: string,
   args: Record<string, unknown>,
+  requestKey?: unknown,
 ): Promise<FieldExtrasResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("field_extras_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "field_extras_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: fieldExtrasErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }

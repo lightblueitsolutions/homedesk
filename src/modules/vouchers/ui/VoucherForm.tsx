@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Button, Input, Toggle, ToggleList } from "@/core/ui";
@@ -46,7 +48,7 @@ export function VoucherForm({
   roles: (Named & { base_key: string | null })[];
   namedMobiles: string[];
   timeZone: string;
-  save: (input: unknown) => Promise<VoucherResult<{ id: string }>>;
+  save: WithKey<(input: unknown) => Promise<VoucherResult<{ id: string }>>>;
   onDone: () => void;
 }) {
   const now = new Date();
@@ -93,7 +95,7 @@ export function VoucherForm({
 
   const submit = async () => {
     setBusy(true);
-    const r = await save({
+    const r = await keyed(save)({
       id: initial?.id ?? null,
       name,
       kind,

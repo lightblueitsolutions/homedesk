@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -16,7 +18,7 @@ export interface FreeDeliveryActions {
     reason: string;
     requestKey: string;
   }) => Promise<OffersResult>;
-  remove: (input: { entitlementId: string; reason: string }) => Promise<OffersResult>;
+  remove: WithKey<(input: { entitlementId: string; reason: string }) => Promise<OffersResult>>;
 }
 
 const day = (iso: string, timeZone: string) =>
@@ -150,7 +152,7 @@ function RemoveDialog({
             variant="primary"
             disabled={busy}
             onClick={() =>
-              void run(() => remove({ entitlementId: item.id, reason })).then((ok) => {
+              void run(() => keyed(remove)({ entitlementId: item.id, reason })).then((ok) => {
                 if (ok) {
                   onClose();
                   router.refresh();

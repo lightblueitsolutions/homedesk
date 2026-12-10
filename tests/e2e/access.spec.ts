@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import {
@@ -108,7 +109,11 @@ test.describe("sign-in through the routes", () => {
       /\/platform\/sign-in(\?next=%2Fplatform)?$/,
     );
     expect(
-      (await v.post(`/api/access/staff/${staffIds["demo.field2"]}/link`, { data: {} })).status(),
+      (
+        await v.post(`/api/access/staff/${staffIds["demo.field2"]}/link`, {
+          data: { requestKey: randomUUID() },
+        })
+      ).status(),
     ).toBe(401);
     await v.dispose();
   });
@@ -136,14 +141,16 @@ test.describe("lockout and the address limit", () => {
     expect(
       (
         await otherCompany.post(`/api/access/staff/${staffIds["sept.field1"]}/unblock`, {
-          data: {},
+          data: { requestKey: randomUUID() },
         })
       ).status(),
     ).toBe(403);
     const manager = await signIn(baseURL!, "sept.manager");
     expect(
       (
-        await manager.post(`/api/access/staff/${staffIds["sept.field1"]}/unblock`, { data: {} })
+        await manager.post(`/api/access/staff/${staffIds["sept.field1"]}/unblock`, {
+          data: { requestKey: randomUUID() },
+        })
       ).status(),
     ).toBe(200);
 
@@ -192,7 +199,7 @@ test.describe("sessions", () => {
     expect(
       (
         await owner.post(`/api/access/staff/${staffIds["demo.cashier"]}/sign-out-everywhere`, {
-          data: {},
+          data: { requestKey: randomUUID() },
         })
       ).status(),
     ).toBe(200);
@@ -325,7 +332,9 @@ test.describe("Supabase Auth cannot be used around HomeDesk", () => {
     const owner = await signIn(baseURL!, "demo.owner");
     expect(
       (
-        await owner.post(`/api/access/staff/${staffIds["demo.verifier"]}/unblock`, { data: {} })
+        await owner.post(`/api/access/staff/${staffIds["demo.verifier"]}/unblock`, {
+          data: { requestKey: randomUUID() },
+        })
       ).status(),
     ).toBe(200);
     // S2: the unblock is logged with the Owner's own (visitor) address, not the server's.
@@ -434,17 +443,21 @@ test.describe("G7: account actions across roles and companies", () => {
   for (const [who, want] of matrix) {
     test(`${who} on a Demo Healthcare field staff member`, async ({ baseURL }) => {
       const jar = await signIn(baseURL!, who);
-      const link = await jar.post(`/api/access/staff/${target}/link`, { data: {} });
+      const link = await jar.post(`/api/access/staff/${target}/link`, {
+        data: { requestKey: randomUUID() },
+      });
       expect(link.status(), "set-up or reset link").toBe(want.link);
       if (want.link === 200)
         expect((await link.json()).url).toMatch(/\/link\/[A-Za-z0-9_-]{40,60}$/);
       const re = await jar.post(`/api/access/staff/${target}/reenable`, {
-        data: { reason: "testing the rule" },
+        data: { requestKey: randomUUID(), reason: "testing the rule" },
       });
       expect(re.status(), "re-enable (not disabled, so not possible for the Owner)").toBe(
         want.reenable,
       );
-      const so = await jar.post(`/api/access/staff/${target}/sign-out-everywhere`, { data: {} });
+      const so = await jar.post(`/api/access/staff/${target}/sign-out-everywhere`, {
+        data: { requestKey: randomUUID() },
+      });
       expect(so.status(), "sign out everywhere").toBe(want.signOut);
       await jar.dispose();
     });
@@ -456,22 +469,32 @@ test.describe("G7: account actions across roles and companies", () => {
     const manager = await signIn(baseURL!, "demo.manager");
     expect(
       (
-        await manager.post(`/api/access/staff/${staffIds["demo.manager"]}/link`, { data: {} })
+        await manager.post(`/api/access/staff/${staffIds["demo.manager"]}/link`, {
+          data: { requestKey: randomUUID() },
+        })
       ).status(),
     ).toBe(403);
     expect(
       (
-        await manager.post(`/api/access/staff/${staffIds["demo.owner"]}/link`, { data: {} })
+        await manager.post(`/api/access/staff/${staffIds["demo.owner"]}/link`, {
+          data: { requestKey: randomUUID() },
+        })
       ).status(),
     ).toBe(403);
     const owner = await signIn(baseURL!, "demo.owner");
     expect(
       (
-        await owner.post(`/api/access/staff/${staffIds["demo.manager"]}/link`, { data: {} })
+        await owner.post(`/api/access/staff/${staffIds["demo.manager"]}/link`, {
+          data: { requestKey: randomUUID() },
+        })
       ).status(),
     ).toBe(200);
     expect(
-      (await owner.post(`/api/access/staff/${staffIds["demo.owner"]}/link`, { data: {} })).status(),
+      (
+        await owner.post(`/api/access/staff/${staffIds["demo.owner"]}/link`, {
+          data: { requestKey: randomUUID() },
+        })
+      ).status(),
     ).toBe(403);
     await manager.dispose();
     await owner.dispose();
@@ -480,7 +503,9 @@ test.describe("G7: account actions across roles and companies", () => {
   test("a set-up link works once, then is used up", async ({ baseURL }) => {
     const owner = await signIn(baseURL!, "demo.owner");
     const { url } = (await (
-      await owner.post(`/api/access/staff/${staffIds["demo.verifier"]}/link`, { data: {} })
+      await owner.post(`/api/access/staff/${staffIds["demo.verifier"]}/link`, {
+        data: { requestKey: randomUUID() },
+      })
     ).json()) as { url: string };
     const token = url.split("/link/")[1]!;
     const v = await newVisitor(baseURL!);

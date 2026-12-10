@@ -3,6 +3,7 @@ import { isUuid, reply, readRequest, str } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient } from "@/core/auth/supabase";
 import { siteOrigin } from "@/core/auth/request";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Account actions on one staff member. Each is checked here first (permission of the signed-in
 // person), then again inside the database (permission, branch, tenant, Owner/Branch Manager rule).
@@ -55,13 +56,25 @@ export async function POST(
   const sessionId = await currentSessionId();
   if (!sessionId) return reply({ error: "signed_out" }, 401);
 
-  const { data, error } = await serverKeyClient().rpc("access_action", {
-    p_session_id: sessionId,
-    p_ip: r.visitor.ip,
-    p_action: def.rpc,
-    p_staff_id: staffId,
-    p_reason: reason,
-  });
+  // A company's staff action carries the screen's one-time key (standard 1.3). The platform's
+  // super admin acts on no company of their own and calls the door directly (DL-2405).
+  const { data, error } =
+    access.kind === "staff"
+      ? await keyedDoor(
+          "access_action",
+          sessionId,
+          r.visitor.ip,
+          def.rpc,
+          { staff_id: staffId, reason },
+          (r.body as { requestKey?: unknown }).requestKey,
+        )
+      : await serverKeyClient().rpc("access_action", {
+          p_session_id: sessionId,
+          p_ip: r.visitor.ip,
+          p_action: def.rpc,
+          p_staff_id: staffId,
+          p_reason: reason,
+        });
   if (error) {
     if (error.hint === "last_owner") return reply({ error: "last_owner" }, 400);
     if (error.code === "42501") return reply({ error: "forbidden" }, 403);

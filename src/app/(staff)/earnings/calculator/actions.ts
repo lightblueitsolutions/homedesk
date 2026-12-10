@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import {
   calcErrorKeys,
   cleanAmount,
@@ -12,6 +12,7 @@ import {
   type CalcResult,
   type Month,
 } from "@/modules/incentive-calculator/model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Incentive calculator (DL-1100 to DL-1110). The month is read as the signed-in person: the
 // database checks the plan is theirs (or that they manage the rules), works out every amount from
@@ -38,18 +39,23 @@ export async function loadMonth(input: unknown): Promise<CalcResult<Month>> {
 }
 
 /** The Owner switches the calculator on or off for staff. */
-export async function saveCalculatorSwitch(isOn: unknown): Promise<CalcResult<{ is_on: boolean }>> {
+export async function saveCalculatorSwitch(
+  isOn: unknown,
+  requestKey: string,
+): Promise<CalcResult<{ is_on: boolean }>> {
   if (typeof isOn !== "boolean") return { ok: false, errors: ["value_invalid"] };
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("incentive_calculator_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: "save_settings",
-    p_args: { is_on: isOn },
-  });
+  const { data, error } = await keyedDoor(
+    "incentive_calculator_action",
+    sessionId,
+    visitorIp(await headers()),
+    "save_settings",
+    { is_on: isOn },
+    requestKey,
+  );
   if (error) return { ok: false, errors: calcErrorKeys(error) };
   return { ok: true, data: (data as { data: { is_on: boolean } }).data };
 }

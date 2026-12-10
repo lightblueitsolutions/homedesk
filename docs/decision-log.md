@@ -4821,6 +4821,104 @@ Decision: They come from the same rule that already hides the row, so they canno
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
 
+## DL-2400 · 10 Dec 2026
+
+Question: Standard v4.1 section 1.3 asks for a one-time key on every save, enforced by a database unique rule on company and key. Where does the key live for the many tables that have none?
+Decision: One shared record, request_keys, with company and key as its primary key, the person, what the save was for and its answer. The 32 money tables keep their own request_key column unchanged. A save and its key row are written in the same transaction, so a refused save keeps no key and can be tried again. Two presses with the same key wait for each other (a lock per company and key), so the second always sees the first's answer. The record can never be changed or removed, like the activity log. It keeps no personal details or secrets (DL-2413), so "anonymise" and retention clean-up have nothing to reach in it.
+Decided by: Builder (standard v4.1 step 10, approved by Ibrahim 10 Dec 2026)
+Tier: C · Affects: Schema, All modules · Supersedes: none
+
+## DL-2401 · 10 Dec 2026
+
+Question: Do payments, cash and Pay Later move to the shared key record?
+Decision: No. The money doors already keep a key on every money row with their own repeat rules; they are called exactly as before, and the shared doors refuse them, so there is one key rule per money row.
+Decided by: Builder
+Tier: C · Affects: Money (unchanged) · Supersedes: none
+
+## DL-2402 · 10 Dec 2026
+
+Question: When is a new key made on the screen?
+Decision: Once per press of a save button with the same values. If the answer does not arrive (network dropped), pressing again with the same values sends the same key, so a save that did land is not made twice. As soon as any answer arrives, the next press gets a new key. Changing the values gives a new key.
+Decided by: Builder
+Tier: C · Affects: All modules · Supersedes: none
+
+## DL-2403 · 10 Dec 2026
+
+Question: Some saves answer with a secret (a location link, a booking code, a tracking or rating link, a document opening, a mobile code, the assistant link). Is that answer stored with the key?
+Decision: No. Their answer is kept as empty and a repeat of the same press is refused with "already done", rather than keep a second copy of a secret.
+Decided by: Builder
+Tier: C · Affects: Security · Supersedes: none
+
+## DL-2404 · 10 Dec 2026
+
+Question: A key used by another person, for another action or on another screen?
+Decision: Refused with "already used". A key belongs to one person and one action in one company; the same key in another company is a separate key.
+Decided by: Builder
+Tier: C · Affects: Security · Supersedes: none
+
+## DL-2405 · 10 Dec 2026
+
+Question: Which saves are left without a shared key?
+Decision: Sign-in, sign-out and password flows (they have their own attempt limits); the platform console's company-less actions and the Super admin's access actions; customer pages (booking request, rating, tracking, location pin), which have their own link rules; push sign-up, session touch and system jobs (file removal queue, announcement release, SMS record); the company export log; the retention preview (it saves nothing).
+Decided by: Builder
+Tier: C · Affects: All modules · Supersedes: none
+
+## DL-2406 · 10 Dec 2026
+
+Question: Do the field phone's location pings carry a key?
+Decision: No. Each ping is a new reading, sent every few minutes, and a repeat changes nothing a person sees; keying them would fill the key record for no gain.
+Decided by: Builder
+Tier: C · Affects: Field · Supersedes: none
+
+## DL-2407 · 10 Dec 2026
+
+Question: The AI assistant's tool calls have no key of their own. What do they send?
+Decision: Each tool call gets a new key on the server, so every call is recorded the same way as a person's save. No change to what the assistant may do.
+Decided by: Builder
+Tier: C · Affects: AI connector (unchanged access) · Supersedes: none
+
+## DL-2408 · 10 Dec 2026
+
+Question: Offline mode's sync already sends each phone change once with its own change id. Does it change?
+Decision: No. Sync keeps the change id as its key (DL-1570 onward). The Offline mode switch in Settings goes through the shared key like every other setting.
+Decided by: Builder
+Tier: C · Affects: Offline mode · Supersedes: none
+
+## DL-2409 · 10 Dec 2026
+
+Question: Settings and customer screens save straight to their tables as the signed-in person. How do they carry a key?
+Decision: Through two shared doors that run as the signed-in person (so every permission rule still applies): one inserts or updates a row on a fixed list of tables and never lets the company, the record number or the "created" details be set; the other calls one of a fixed list of existing database actions. Anything not on the lists is refused.
+Decided by: Builder
+Tier: C · Affects: Settings, Customers · Supersedes: none
+
+## DL-2410 · 10 Dec 2026
+
+Question: One press sometimes makes several saves (a file upload and its record, a lead converted into an order, an import, a removal that must be undone if an email fails). One key or several?
+Decision: Each part gets its own key made from the press's key and the part's name, so a repeat of the press repeats each part's first answer, including the same file name for an upload.
+Decided by: Builder
+Tier: C · Affects: All modules · Supersedes: none
+
+## DL-2411 · 10 Dec 2026
+
+Question: A save without a key?
+Decision: Refused with "Refresh the page and try again". On every screen and route, the person's rights are checked first (so a person without the right still sees "not allowed"); only a direct database call to a module door checks the key first. An old screen open from before this change gets this message once and works after a refresh.
+Decided by: Builder
+Tier: C · Affects: All modules · Supersedes: none
+
+## DL-2412 · 10 Dec 2026
+
+Question: Known limit left as is?
+Decision: Adding a payment mode whose answer was lost on the network, then pressing again with a changed name, makes a second mode (different values, so a new press). Pressing again with the same name returns the first answer. Accepted.
+Decided by: Builder
+Tier: B · Affects: Settings · Supersedes: none
+
+## DL-2413 · 10 Dec 2026
+
+Question: The independent review found that the key record kept whole answers: a customer's name, mobile, address and notes (which then outlived "anonymise" and retention clean-up in a record that can never be cleared), and the wallet share link. What is kept?
+Decision: Only record numbers, states, counts, amounts, dates and yes/no values, chosen by their names (a door's single answer is kept when it is a record number or a one-word state such as "requested"; phone numbers never are); every other text (names, mobiles, addresses, notes, reasons, links, codes, tokens, places) is dropped before the answer is stored. For settings and customer rows, only the row's number is kept, and a repeat reads the row again as the person, under today's rules (a repeat of an update that found no row still answers "not found"). A repeat of a module save therefore answers with the first save's numbers and states; the screen reloads for the rest. The wallet share link and the booking link save were added to the never-store list (DL-2403). On insert, the caller can no longer choose a row's number or who made it, and changing every row at once is allowed only on workspaces.
+Decided by: Builder (review of PR 124)
+Tier: C · Affects: Security, Customers, All modules · Supersedes: DL-2400 in part (clean-up)
+
 ## DL-2500 · 11 Dec 2026
 
 Question: Standard v4.1 section 1.6 asks for public link codes of 32 random bytes. Tracking and rating links used 24. What changes, and what happens to links already sent?

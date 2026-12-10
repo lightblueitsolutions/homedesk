@@ -134,6 +134,8 @@ describe("job panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Make a redo visit" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Wrong item" } });
     fireEvent.click(screen.getByRole("button", { name: "Create redo visit" }));
-    await waitFor(() => expect(createRedo).toHaveBeenCalledWith("j", "Wrong item"));
+    await waitFor(() =>
+      expect(createRedo).toHaveBeenCalledWith("j", "Wrong item", expect.any(String)),
+    );
   });
 });

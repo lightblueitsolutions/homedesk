@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,7 +31,7 @@ function PackageForm({
 }: {
   pkg: PackageRow | null;
   workspaces: { id: string; name: string }[];
-  save: Save;
+  save: WithKey<Save>;
   onDone: () => void;
 }) {
   const [name, setName] = useState(pkg?.name ?? "");
@@ -44,7 +46,7 @@ function PackageForm({
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
-    const r = await save({
+    const r = await keyed(save)({
       id: pkg?.id ?? null,
       name,
       kind,
@@ -148,7 +150,7 @@ export function PackagesScreen({
 }: {
   data: PackagesList;
   currency: string;
-  save: Save;
+  save: WithKey<Save>;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<string | "new" | null>(null);

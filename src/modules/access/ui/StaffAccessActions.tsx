@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button, Dialog, Field, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { takeKey } from "@/core/idempotency/keyed";
 import { errorKey, postJson } from "./post";
 import "./auth.css";
 
@@ -47,10 +48,14 @@ export function StaffAccessActions({
   async function run(a: Action) {
     setBusy(true);
     setError(null);
-    const res = await postJson(
-      `/api/access/staff/${staff.id}/${a}`,
-      a === "disable" || a === "reenable" ? { reason } : {},
-    );
+    // One key per tap, kept when the network dropped so a retry cannot act twice (DL-2402).
+    const values = a === "disable" || a === "reenable" ? { reason } : {};
+    const one = takeKey(`access:${staff.id}:${a}`, values);
+    const res = await postJson(`/api/access/staff/${staff.id}/${a}`, {
+      ...values,
+      requestKey: one.key,
+    });
+    if (res.status !== 0) one.answered();
     setBusy(false);
     if (!res.ok) {
       setError(t(`access.actions.errors.${errorKey(res.data)}`));

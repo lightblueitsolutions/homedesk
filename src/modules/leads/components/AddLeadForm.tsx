@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -51,7 +53,7 @@ export function AddLeadForm({
   countryCode: string;
   timeZone: string;
   ownersFor: (branchId: string) => Promise<Option[]>;
-  submit: (input: AddLeadInput) => Promise<LeadsResult<{ lead_id: string }>>;
+  submit: WithKey<(input: AddLeadInput) => Promise<LeadsResult<{ lead_id: string }>>>;
 }) {
   const router = useRouter();
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
@@ -89,7 +91,7 @@ export function AddLeadForm({
     if (nextCall && !next) return setErrors(["next_call_invalid"]);
     setBusy(true);
     setErrors([]);
-    const r = await submit({
+    const r = await keyed(submit)({
       branchId,
       ownerId: canAssign ? ownerId : null,
       mobile,

@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { getAccess, type StaffAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import {
   errorKeysFrom,
   isDay,
@@ -18,6 +18,7 @@ import {
   type ProfilesData,
 } from "@/modules/driver-pay/model";
 import { parseAmount } from "@/modules/money/model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for the driver pay screens. Same design as the money and earnings actions (PR 5's
 // one-call pattern): each checks who is signed in and the shape of what the screen sent, then every
@@ -41,15 +42,21 @@ const badAmount = <T>(): DriverPayResult<T> => ({ ok: false, errors: ["amount_in
 const notSignedIn = <T>(): DriverPayResult<T> => ({ ok: false, errors: ["not_signed_in"] });
 
 /** One driver pay change through the server-only door, as the person, with their verified address. */
-async function call<T>(action: string, args: Record<string, unknown>): Promise<DriverPayResult<T>> {
+async function call<T>(
+  action: string,
+  args: Record<string, unknown>,
+  requestKey?: unknown,
+): Promise<DriverPayResult<T>> {
   const c = await ctx();
   if (!c) return notSignedIn();
-  const { data, error } = await serverKeyClient().rpc("driver_pay_action", {
-    p_session_id: c.sessionId,
-    p_ip: c.ip,
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "driver_pay_action",
+    c.sessionId,
+    c.ip,
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: errorKeysFrom(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -146,6 +153,7 @@ export async function previewProfile(input: unknown): Promise<DriverPayResult<Pr
 
 export async function saveProfile(
   input: unknown,
+  requestKey: string,
 ): Promise<DriverPayResult<{ profile_id: string }>> {
   const a = asRecord(input);
   if (!a) return invalid();
@@ -160,59 +168,78 @@ export async function saveProfile(
     !rules
   )
     return invalid();
-  return call("save_profile", {
-    profile_id: id,
-    name: a.name,
-    is_tips_pass_through: a.is_tips_pass_through,
-    is_full_time: a.is_full_time,
-    rules,
-  });
+  return call(
+    "save_profile",
+    {
+      profile_id: id,
+      name: a.name,
+      is_tips_pass_through: a.is_tips_pass_through,
+      is_full_time: a.is_full_time,
+      rules,
+    },
+    requestKey,
+  );
 }
 
 export async function setProfileActive(
   input: unknown,
+  requestKey: string,
 ): Promise<DriverPayResult<{ profile_id: string }>> {
   const a = asRecord(input);
   if (!a || !isUuid(a.profileId) || typeof a.isActive !== "boolean") return invalid();
-  return call("set_profile_active", { profile_id: a.profileId, is_active: a.isActive });
+  return call("set_profile_active", { profile_id: a.profileId, is_active: a.isActive }, requestKey);
 }
 
 export async function assignDriver(
   input: unknown,
+  requestKey: string,
 ): Promise<DriverPayResult<{ profile_id: string }>> {
   const a = asRecord(input);
   if (!a || !isUuid(a.profileId) || !isUuid(a.driverId) || typeof a.on !== "boolean")
     return invalid();
   if (a.kind !== "staff" && a.kind !== "external") return invalid();
-  return call("assign_driver", {
-    profile_id: a.profileId,
-    staff_id: a.kind === "staff" ? a.driverId : null,
-    external_driver_id: a.kind === "external" ? a.driverId : null,
-    on: a.on,
-  });
+  return call(
+    "assign_driver",
+    {
+      profile_id: a.profileId,
+      staff_id: a.kind === "staff" ? a.driverId : null,
+      external_driver_id: a.kind === "external" ? a.driverId : null,
+      on: a.on,
+    },
+    requestKey,
+  );
 }
 
 // ---------------------------------------------------------------- payout lines
 
-export async function overridePayout(input: unknown): Promise<DriverPayResult<{ id: string }>> {
+export async function overridePayout(
+  input: unknown,
+  requestKey: string,
+): Promise<DriverPayResult<{ id: string }>> {
   const a = asRecord(input);
   const reason = a ? shortText(a.reason, 300) : null;
   if (!a || !isUuid(a.payoutId) || !reason || typeof a.amount !== "string") return invalid();
   const amount = a.amount.trim().replace(/,/g, "");
   if (!/^[0-9]{1,9}(\.[0-9]{1,2})?$/.test(amount)) return badAmount();
-  return call("override", { payout_id: a.payoutId, amount, reason });
+  return call("override", { payout_id: a.payoutId, amount, reason }, requestKey);
 }
 
-export async function approvePayouts(ids: unknown): Promise<DriverPayResult<{ count: number }>> {
+export async function approvePayouts(
+  ids: unknown,
+  requestKey: string,
+): Promise<DriverPayResult<{ count: number }>> {
   if (!Array.isArray(ids) || !ids.length || ids.length > 200 || !ids.every(isUuid))
     return invalid();
-  return call("approve", { payout_ids: ids });
+  return call("approve", { payout_ids: ids }, requestKey);
 }
 
-export async function settlePayouts(ids: unknown): Promise<DriverPayResult<{ count: number }>> {
+export async function settlePayouts(
+  ids: unknown,
+  requestKey: string,
+): Promise<DriverPayResult<{ count: number }>> {
   if (!Array.isArray(ids) || !ids.length || ids.length > 200 || !ids.every(isUuid))
     return invalid();
-  return call("settle", { payout_ids: ids });
+  return call("settle", { payout_ids: ids }, requestKey);
 }
 
 export async function correctPayout(input: unknown): Promise<DriverPayResult<{ id: string }>> {

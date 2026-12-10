@@ -5,6 +5,7 @@ import { isUuid } from "@/core/auth/route";
 import { serverKeyClient, userClient } from "@/core/auth/supabase";
 import { STAFF_DOC_LINK_SECONDS, fileProblem, isDateText, type StaffDocResult } from "../model";
 import { door } from "./door";
+import { partKey } from "@/core/idempotency/server";
 
 // Server actions of staff documents (Phase 3 section 13). Each checks who is signed in and the
 // shape of what the screen sent; the change then goes through the one server-only door, where the
@@ -34,6 +35,7 @@ export interface StaffDocTicket {
  */
 export async function prepareStaffDocument(
   input: unknown,
+  requestKey: string,
 ): Promise<StaffDocResult<StaffDocTicket>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
@@ -46,19 +48,23 @@ export async function prepareStaffDocument(
   const size = typeof a.size === "number" && Number.isInteger(a.size) ? a.size : 0;
   const problem = fileProblem(mime, size);
   if (problem) return { ok: false, errors: [problem] };
-  const recorded = await door<{ id: string; storage_path: string }>("add", {
-    staff_id: a.staffId ?? me.staffId,
-    document_type_id: a.typeId,
-    document_number: number,
-    expires_on: a.expiresOn || null,
-    mime_type: mime,
-    size_bytes: size,
-  });
+  const recorded = await door<{ id: string; storage_path: string }>(
+    "add",
+    {
+      staff_id: a.staffId ?? me.staffId,
+      document_type_id: a.typeId,
+      document_number: number,
+      expires_on: a.expiresOn || null,
+      mime_type: mime,
+      size_bytes: size,
+    },
+    requestKey,
+  );
   if (!recorded.ok) return recorded;
   const db = await userClient();
   const signed = await db.storage.from(BUCKET).createSignedUploadUrl(recorded.data.storage_path);
   if (signed.error || !signed.data) {
-    await door("remove", { document_id: recorded.data.id });
+    await door("remove", { document_id: recorded.data.id }, partKey(requestKey, "undo"));
     return { ok: false, errors: ["upload_failed"] };
   }
   return {
@@ -72,35 +78,48 @@ export async function prepareStaffDocument(
 }
 
 /** Clears away a document whose file never reached storage (the person who started it). */
-export async function abandonStaffDocument(documentId: unknown): Promise<StaffDocResult> {
+export async function abandonStaffDocument(
+  documentId: unknown,
+  requestKey: string,
+): Promise<StaffDocResult> {
   if (!isUuid(documentId)) return invalid();
-  const r = await door("remove", { document_id: documentId });
+  const r = await door("remove", { document_id: documentId }, requestKey);
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
 /** Corrects the type, number or expiry date (the Owner and "View staff documents"). */
-export async function updateStaffDocument(input: unknown): Promise<StaffDocResult> {
+export async function updateStaffDocument(
+  input: unknown,
+  requestKey: string,
+): Promise<StaffDocResult> {
   const a = rec(input);
   if (!a || !isUuid(a.documentId) || !isUuid(a.typeId)) return invalid();
   const number = text(a.number, 60);
   if (number === undefined) return { ok: false, errors: ["number_invalid"] };
   if (!isDateText(a.expiresOn ?? "")) return { ok: false, errors: ["date_invalid"] };
-  const r = await door("update", {
-    document_id: a.documentId,
-    document_type_id: a.typeId,
-    document_number: number,
-    expires_on: a.expiresOn || null,
-  });
+  const r = await door(
+    "update",
+    {
+      document_id: a.documentId,
+      document_type_id: a.typeId,
+      document_number: number,
+      expires_on: a.expiresOn || null,
+    },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
 /** The Owner removes a document with a reason (kept, never deleted). */
-export async function removeStaffDocument(input: unknown): Promise<StaffDocResult> {
+export async function removeStaffDocument(
+  input: unknown,
+  requestKey: string,
+): Promise<StaffDocResult> {
   const a = rec(input);
   if (!a || !isUuid(a.documentId)) return invalid();
   const reason = text(a.reason, 300);
   if (!reason || reason.length < 2) return { ok: false, errors: ["reason_required"] };
-  const r = await door("remove", { document_id: a.documentId, reason });
+  const r = await door("remove", { document_id: a.documentId, reason }, requestKey);
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
@@ -111,9 +130,14 @@ export async function removeStaffDocument(input: unknown): Promise<StaffDocResul
  */
 export async function openStaffDocument(
   documentId: unknown,
+  requestKey: string,
 ): Promise<StaffDocResult<{ url: string }>> {
   if (!isUuid(documentId)) return invalid();
-  const opened = await door<{ storage_path: string }>("open", { document_id: documentId });
+  const opened = await door<{ storage_path: string }>(
+    "open",
+    { document_id: documentId },
+    requestKey,
+  );
   if (!opened.ok) return opened;
   const { data, error } = await serverKeyClient()
     .storage.from(BUCKET)
@@ -123,7 +147,10 @@ export async function openStaffDocument(
 }
 
 /** Adds, renames or switches a document type (the Owner and "Manage settings"). */
-export async function saveDocumentType(input: unknown): Promise<StaffDocResult> {
+export async function saveDocumentType(
+  input: unknown,
+  requestKey: string,
+): Promise<StaffDocResult> {
   const a = rec(input);
   if (!a || (a.id !== undefined && a.id !== null && !isUuid(a.id))) return invalid();
   const label = text(a.label, 60);
@@ -131,12 +158,16 @@ export async function saveDocumentType(input: unknown): Promise<StaffDocResult> 
   if (typeof a.isActive !== "boolean") return invalid();
   const sort = typeof a.sortOrder === "number" && Number.isInteger(a.sortOrder) ? a.sortOrder : 0;
   if (sort < 0 || sort > 999) return invalid();
-  const r = await door("type_save", {
-    id: a.id ?? null,
-    label,
-    is_active: a.isActive,
-    sort_order: sort,
-  });
+  const r = await door(
+    "type_save",
+    {
+      id: a.id ?? null,
+      label,
+      is_active: a.isActive,
+      sort_order: sort,
+    },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: undefined } : r;
 }
 

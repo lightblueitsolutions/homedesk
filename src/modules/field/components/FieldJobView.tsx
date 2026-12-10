@@ -1,4 +1,5 @@
 "use client";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { CollectDialog } from "@/modules/money/components/CollectDialog";
@@ -53,8 +54,8 @@ export function FieldJobView({
   countryCode: string;
   fileUrls: Record<string, string>;
   /** Records the proof photo and returns a one-time upload ticket (the phone then sends it). */
-  prepareProof: (meta: FileMeta) => Promise<TicketResult>;
-  abandonProof: (attachmentId: string) => Promise<unknown>;
+  prepareProof: WithKey<(meta: FileMeta) => Promise<TicketResult>>;
+  abandonProof: WithKey<(attachmentId: string) => Promise<unknown>>;
   /** The order photo or file the workspace asks for (P1-M8, DL-400). */
   uploads?: ReactNode;
   checklist?: ReactNode;

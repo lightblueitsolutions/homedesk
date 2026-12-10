@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -17,15 +19,17 @@ import {
 import "./field-extras.css";
 
 export interface ChecklistActions {
-  prepare: (input: {
-    jobId: string;
-    itemId: string;
-    fileName: string;
-    mimeType: string;
-    size: number;
-  }) => Promise<TicketResult<FieldExtrasErrorKey>>;
-  abandon: (attachmentId: string) => Promise<FieldExtrasResult>;
-  remove: (input: { attachmentId: string; reason: string }) => Promise<FieldExtrasResult>;
+  prepare: WithKey<
+    (input: {
+      jobId: string;
+      itemId: string;
+      fileName: string;
+      mimeType: string;
+      size: number;
+    }) => Promise<TicketResult<FieldExtrasErrorKey>>
+  >;
+  abandon: WithKey<(attachmentId: string) => Promise<FieldExtrasResult>>;
+  remove: WithKey<(input: { attachmentId: string; reason: string }) => Promise<FieldExtrasResult>>;
 }
 
 const ACCEPT = Object.keys(CHECKLIST_EXTENSIONS).join(",");
@@ -93,7 +97,7 @@ export function PhotoChecklistPanel({
     await finish(() =>
       uploadDirect<FieldExtrasErrorKey>(
         (m: FileMeta) =>
-          actions.prepare({
+          keyed(actions.prepare)({
             jobId,
             itemId,
             fileName: m.fileName,
@@ -249,7 +253,7 @@ export function PhotoChecklistPanel({
               variant="danger"
               disabled={busy !== null || !reason.trim()}
               onClick={() =>
-                void finish(() => actions.remove({ attachmentId: removing!, reason })).then(
+                void finish(() => keyed(actions.remove)({ attachmentId: removing!, reason })).then(
                   (ok) => ok && setRemoving(null),
                 )
               }

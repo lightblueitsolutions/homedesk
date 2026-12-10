@@ -123,7 +123,7 @@ describe("document list", () => {
     );
     expect(screen.getByText("KL07 1234")).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open" })));
-    expect(a.open).toHaveBeenCalledWith(id(101));
+    expect(a.open).toHaveBeenCalledWith(id(101), expect.any(String));
     expect(tab.location.href).toBe("https://example.test/x");
     expect(tab.opener).toBeNull();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Who opened it" })));
@@ -131,7 +131,10 @@ describe("document list", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Remove" })));
     fireEvent.change(screen.getByLabelText(/Why is it removed/), { target: { value: "Renewed" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Remove document" })));
-    expect(a.remove).toHaveBeenCalledWith({ documentId: id(101), reason: "Renewed" });
+    expect(a.remove).toHaveBeenCalledWith(
+      { documentId: id(101), reason: "Renewed" },
+      expect.any(String),
+    );
     open.mockRestore();
   });
 
@@ -166,7 +169,7 @@ describe("document list", () => {
     );
     expect(screen.getByText("Upload not finished")).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Clear" })));
-    expect(a.abandon).toHaveBeenCalledWith(id(101));
+    expect(a.abandon).toHaveBeenCalledWith(id(101), expect.any(String));
   });
 });
 
@@ -178,11 +181,14 @@ describe("document types", () => {
     const switches = screen.getAllByRole("switch");
     expect(switches).toHaveLength(3);
     await act(async () => fireEvent.click(switches[0]!));
-    expect(save).toHaveBeenCalledWith({
-      id: id(1),
-      sortOrder: 1,
-      label: "ID proof",
-      isActive: false,
-    });
+    expect(save).toHaveBeenCalledWith(
+      {
+        id: id(1),
+        sortOrder: 1,
+        label: "ID proof",
+        isActive: false,
+      },
+      expect.any(String),
+    );
   });
 });
