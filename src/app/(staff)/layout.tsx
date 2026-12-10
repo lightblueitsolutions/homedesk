@@ -17,31 +17,31 @@ import { getSupportContact } from "@/core/regional/server";
 
 async function StaffFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
-  // The menu uses the company's own customer word (for example "Members" or "Clients").
+  // Everything the frame needs, read in one round (slow-clicks audit step 4, DL-2837). Each read
+  // is made as the signed-in person, so row rules still decide what comes back; none depends on
+  // another, so they run side by side instead of one after another.
   const supabase = await userClient();
-  const { data } = await supabase
-    .from("tenant_settings")
-    .select("customer_label_singular, customer_label_plural, time_zone")
-    .eq("tenant_id", me.tenantId)
-    .maybeSingle();
-  // The person's own left menu colour (light or dark), read as themselves.
-  const { data: profile } = await supabase
-    .from("staff_profiles")
-    .select("rail_tone")
-    .eq("id", me.staffId)
-    .maybeSingle();
-  // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
-  const plan = await companyPlan();
-  const [railCounts, workspaces, support] = await Promise.all([
+  const [settings, profile, plan, railCounts, workspaces, support, landing] = await Promise.all([
+    // The menu uses the company's own customer word (for example "Members" or "Clients").
+    supabase
+      .from("tenant_settings")
+      .select("customer_label_singular, customer_label_plural, time_zone")
+      .eq("tenant_id", me.tenantId)
+      .maybeSingle(),
+    // The person's own left menu colour (light or dark), read as themselves.
+    supabase.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
+    // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
+    companyPlan(),
     loadRailCounts(supabase, me.staffId),
     // The workspaces as rows under Workspace home, for people who may open it.
     can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
     // The help menu's support contact (standard 2.3).
     getSupportContact(me.tenantId),
+    supabase.rpc("my_landing_path"),
   ]);
-  const { data: landing } = await supabase.rpc("my_landing_path");
+  const data = settings.data;
   const railTone =
-    (profile as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
+    (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
   const label = data
     ? { singular: data.customer_label_singular, plural: data.customer_label_plural }
     : sampleCustomerLabel;
@@ -52,7 +52,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
       railCounts={railCounts}
       workspaces={workspaces}
       railUser={{ name: me.fullName, role: me.roleName }}
-      homeHref={typeof landing === "string" ? landing : "/"}
+      homeHref={typeof landing.data === "string" ? landing.data : "/"}
       menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
       modulesOff={plan?.modulesOff ?? []}
       account={

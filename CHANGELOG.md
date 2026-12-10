@@ -3,6 +3,7 @@
 ## Screens change at once on a click (11 Dec 2026)
 
 - Every click now shows the new screen's outline straight away, with grey blocks where the data will appear, instead of leaving the old screen up until everything has loaded. The page frame is fetched before the click, as in ShiftDesk (DL-2830).
+- The office frame (menu, top bar and banners) now loads its parts together in one round instead of five rounds one after another (DL-2837).
 
 ## Stronger customer links (11 Dec 2026)
 
