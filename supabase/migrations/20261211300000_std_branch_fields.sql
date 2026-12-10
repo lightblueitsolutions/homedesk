@@ -193,6 +193,13 @@ declare
   v_format  text;
   v_country text;
 begin
+  -- Runs as definer, before row security looks at the row: a signed-in person writing a row for
+  -- another company is refused here, before anything of that company is read.
+  if coalesce(current_setting('role', true), '') in ('authenticated', 'anon')
+     and new.tenant_id is distinct from app.current_tenant_id()
+     and not app.is_super_admin() then
+    raise exception 'Not allowed.' using errcode = '42501';
+  end if;
   select ts.branch_code_format into v_format from public.tenant_settings ts where ts.tenant_id = new.tenant_id;
   v_format := coalesce(v_format, 'numeric');
   new.branch_code := nullif(upper(btrim(new.branch_code)), '');
@@ -200,7 +207,7 @@ begin
     if tg_op = 'INSERT' then
       -- One new ID at a time per company, so two branches added together cannot take the same one.
       -- A per-company advisory lock (not a row lock on the company), held to the end of the transaction.
-      perform pg_advisory_xact_lock(hashtext('branch_code:' || new.tenant_id::text));
+      perform pg_advisory_xact_lock(hashtext('branch_code'), hashtext(new.tenant_id::text));
       new.branch_code := app.next_branch_code(new.tenant_id, v_format, new.name, new.id);
     else
       raise exception 'A branch ID cannot be removed.' using errcode = '23514';
@@ -426,7 +433,7 @@ begin
   if coalesce(v_format, '') not in ('numeric', 'alphabetic', 'alphanumeric') then
     perform app.admin_fail('value_invalid', 'Choose a format.', '22023');
   end if;
-  perform pg_advisory_xact_lock(hashtext('branch_code:' || v_tenant::text));
+  perform pg_advisory_xact_lock(hashtext('branch_code'), hashtext(v_tenant::text));
   if (select ts.branch_code_format from public.tenant_settings ts where ts.tenant_id = v_tenant) = v_format then
     return jsonb_build_object('changed', 0);
   end if;

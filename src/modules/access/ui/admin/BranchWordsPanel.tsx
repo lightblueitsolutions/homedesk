@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Dialog, Input, Select } from "@/core/ui";
 import { t, type CompanyWords } from "@/core/i18n";
@@ -60,6 +60,11 @@ export function BranchWordsPanel({
     justSaved ? t("access.admin.branchWords.saved") : null,
   );
   const [busy, setBusy] = useState(false);
+  // The saved note came through the address: show it once, then tidy the address so a reload
+  // does not show it again.
+  useEffect(() => {
+    if (justSaved) router.replace("/settings/company", { scroll: false });
+  }, [justSaved, router]);
 
   const submitWords = async () => {
     setBusy(true);

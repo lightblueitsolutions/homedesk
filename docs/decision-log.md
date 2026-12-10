@@ -5174,6 +5174,6 @@ Tier: A · Affects: Branches · Supersedes: none
 ## DL-2778 · 10 Dec 2026
 
 Question: A change of the company's words redraws open screens; what happens to half-typed work?
-Decision: The live update waits while someone is typing or the tab is hidden, then redraws the screen so every label uses the new word. The Owner's own "Saved" note is carried in the address so it stays visible after the redraw.
+Decision: The live update waits while a text field has focus or the tab is hidden, then redraws the screen so every label uses the new word. Text typed into a field that no longer has focus on an open, unsaved form is lost in that redraw; this only happens in the rare moment the Owner renames the company's word, and the person types it again. The Owner's own "Saved" note is carried in the address so it stays visible after the redraw, then the address is tidied.
 Decided by: Builder (review finding S8)
 Tier: A · Affects: Language, Settings · Supersedes: none

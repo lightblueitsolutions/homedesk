@@ -10,7 +10,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(59);
+select plan(64);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 
@@ -241,9 +241,36 @@ select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args
                      'manager_ids', '[]'::jsonb))), 'ok',
   'a head who left since does not block saving the branch');
 -- Only the branch ID index is answered as "ID taken".
-select isnt(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
-  jsonb_build_object('name', (select name from public.branches where id = :a_branch_child)))), 'code_taken',
-  'a duplicate branch name is not reported as a taken ID');
+-- A stand-in for duplicates, rolled back with the test: another index's duplicate stays a duplicate.
+create function public.zz_test_dup() returns trigger language plpgsql as $f$
+begin
+  if new.name = 'Dup other' then
+    raise exception 'dup' using errcode = '23505', constraint = 'branches_tenant_name_key';
+  elsif new.name = 'Dup code' then
+    raise exception 'dup' using errcode = '23505', constraint = 'branches_tenant_code_key';
+  end if;
+  return new;
+end $f$;
+create trigger zz_test_dup before update on public.branches for each row execute function public.zz_test_dup();
+select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args('{"name": "Dup other"}')), '23505',
+  'a duplicate on another index is raised as it was');
+select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args('{"name": "Dup code"}')), 'code_taken',
+  'a duplicate on the branch ID index says the ID is taken');
+drop trigger zz_test_dup on public.branches;
+-- A branch added directly by a signed-in Owner gets its ID; one for another company is refused
+-- before anything of that company is read.
+select pg_temp.login_as(:a_owner);
+set local role authenticated;
+select is(pg_temp.try(format($$ insert into public.branches (tenant_id, name, trade_name, address, pin_code, phone)
+          values (%L, 'Direct', 'Direct', '1 Y Road', '682001', '4840003333') $$, :tenant_a)), 'ok',
+  'an Owner adding a branch directly gets the next ID');
+select is(pg_temp.try(format($$ insert into public.branches (tenant_id, name, trade_name, address, pin_code, phone,
+          branch_code) values (%L, 'Probe', 'Probe', '1 Z Road', '682001', '4840004444', 'zz!') $$, :tenant_b)), '42501',
+  'a row for another company is refused before its format is checked');
+reset role;
+select set_config('request.jwt.claims', '', true);
+select ok((select branch_code ~ '^[0-9]{3,}$' from public.branches where tenant_id = :tenant_a and name = 'Direct'),
+  'the direct branch''s ID fits the company''s format');
 
 select * from finish();
 rollback;

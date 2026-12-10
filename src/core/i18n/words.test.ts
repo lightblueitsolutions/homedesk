@@ -71,3 +71,10 @@ describe("withWords", () => {
     expect(() => withWords(store, () => Promise.resolve(1))).toThrow();
   });
 });
+
+describe("initials", () => {
+  it("reads short capitals letter by letter, longer ones as words", () => {
+    expect(articleFor("STORE")).toBe("a");
+    expect(articleFor("MLP")).toBe("an");
+  });
+});

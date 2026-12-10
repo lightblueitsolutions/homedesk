@@ -1,6 +1,6 @@
 # Tier C review cards: Branch word, branch ID and branch formats (SaaS standard v4.1 step 7, sections 3.2 to 3.6)
 
-Cards from P9-M7 (standard v4.1 step 7, approved for build by Ibrahim on 10 Dec 2026). Decisions: DL-2760 to DL-2771. Migration: 20261211300000_std_branch_fields.sql. Tests: 53 database tests (99_std_branch_fields), the catalogue, separation, permission and admin-screen gates, unit tests for the word filling and the branch-else-company rule, and browser tests (branch-words.spec.ts) for the word reaching another person's open screen, the branch ID, contact email, head and own formats.
+Cards from P9-M7 (standard v4.1 step 7, approved for build by Ibrahim on 10 Dec 2026). Decisions: DL-2760 to DL-2778. Migration: 20261211300000_std_branch_fields.sql. Tests: 64 database tests (99_std_branch_fields), the catalogue, separation, permission and admin-screen gates, unit tests for the word filling and the branch-else-company rule, and browser tests (branch-words.spec.ts) for the word reaching another person's open screen, the branch ID, contact email, head and own formats.
 
 ```
 TC-P9M7-01  ·  New company settings: branch word, head word, branch ID format
@@ -44,7 +44,8 @@ letters MLP, or letters and numbers MLP01), unique in the company.
 Existing branches were numbered 001, 002... oldest first. The Owner
 may type an ID; left empty, the next free one is filled in. The
 format locks once a branch exists; "Change format" gives every branch
-a new ID in the new format after a confirmation.
+a new ID in the new format after a confirmation. For now the ID shows
+on the branch list and branch page only (DL-2777).
 
 What could go wrong
 - Two branches get the same ID.
@@ -102,7 +103,8 @@ A switch on the branch page. When on, the branch may have its own
 country, state, phone code, time zone, time, date and number format.
 Anything left as "Inherited from company" is stored as nothing, so a
 later company change still reaches the branch. Switching off clears
-them all. The regional settings helper now gives the branch's value
+them all. The switch is on the branch page once the branch exists
+(DL-2777). The regional settings helper now gives the branch's value
 where set, else the company's.
 
 What could go wrong
