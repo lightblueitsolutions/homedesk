@@ -82,7 +82,7 @@ export default async function SettingsHomePage() {
     access,
   ).sort((a, b) => rank(a.id) - rank(b.id));
   const db = await userClient();
-  // The customer section carries the company's own word ("Patients" for a clinic).
+  // The customer section carries the company's own word (for example "Members" or "Clients").
   const { data: words } = await db
     .from("tenant_settings")
     .select("customer_label_singular, customer_label_plural")
