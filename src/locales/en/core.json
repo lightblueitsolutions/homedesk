@@ -15,5 +15,36 @@
   },
   "email": {
     "supportFooter": "Need help? Contact {name}: {email}, {phone}"
+  },
+  "address": {
+    "line1": "Address line 1",
+    "line2": "Address line 2",
+    "line3": "Address line 3",
+    "addLine": "Add line",
+    "removeLine": "Remove line 3",
+    "city": "City",
+    "state": "State / region",
+    "stateChoose": "Choose a state",
+    "country": "Country",
+    "countryChoose": "Choose a country",
+    "postal": {
+      "pin_code": "PIN code",
+      "zip_code": "ZIP code",
+      "postcode": "Postcode",
+      "postal_code": "Postal code",
+      "eircode": "Eircode"
+    },
+    "postalHint": "For example {example}",
+    "noPostal": "This country does not use postal codes.",
+    "oldAddressHint": "Saved before addresses had separate parts. Check line 1 and add the city.",
+    "errors": {
+      "address_line1_invalid": "Give address line 1, up to 120 characters.",
+      "address_line_invalid": "Keep this line to 120 characters.",
+      "address_city_invalid": "Give the city, up to 80 characters.",
+      "address_country_invalid": "Choose a country.",
+      "address_state_invalid": "Choose the state for this country.",
+      "address_postal_invalid": "Give the {label} in this country's form, for example {example}.",
+      "address_postal_invalid_plain": "Give the {label} in this country's form."
+    }
   }
 }

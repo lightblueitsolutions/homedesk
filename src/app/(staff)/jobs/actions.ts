@@ -106,7 +106,13 @@ export interface EntryInput {
   newAddress: {
     label: string;
     label_text: string | null;
-    address_text: string;
+    /** Standard 12.5 parts from the shared address form. */
+    address_line1: string;
+    address_line2: string | null;
+    address_line3: string | null;
+    city: string;
+    state_code: string | null;
+    country_code: string;
     map_link: string | null;
     landmark: string | null;
     pin_code: string;
@@ -179,7 +185,12 @@ export async function createEntry(
           ? {
               label: str(addr.label, 20),
               label_text: optStr(addr.label_text, 40) ?? null,
-              address_text: str(addr.address_text, 500),
+              address_line1: str(addr.address_line1, 500),
+              address_line2: optStr(addr.address_line2, 120) ?? null,
+              address_line3: optStr(addr.address_line3, 120) ?? null,
+              city: str(addr.city, 80),
+              state_code: optStr(addr.state_code, 80) ?? null,
+              country_code: str(addr.country_code, 2),
               // The new address keeps the link given for this entry (DL-321).
               map_link: link ?? null,
               landmark: optStr(addr.landmark, 120) ?? null,

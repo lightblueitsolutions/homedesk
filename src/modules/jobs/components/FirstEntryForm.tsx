@@ -13,7 +13,9 @@ import {
   addressProblems,
   cleanAddress,
   emptyAddress,
+  isBlankAddress,
 } from "@/modules/customers/components/AddressFields";
+import { useAddressSetup } from "@/core/address/AddressForm";
 import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
 import { isMapLink } from "@/modules/customers/lib/mapLink";
@@ -181,7 +183,8 @@ function EntryForm({
   const [card, setCard] = useState<CustomerCard | null>(null);
   const [name, setName] = useState(initialName ?? "");
   const [addressId, setAddressId] = useState<string>("");
-  const [address, setAddress] = useState<AddressInput>(emptyAddress());
+  const addressSetup = useAddressSetup();
+  const [address, setAddress] = useState<AddressInput>(() => emptyAddress(addressSetup.defaults));
   const [atHome, setAtHome] = useState(true);
   const [source, setSource] = useState<string>("phone");
   const [requestedOn, setRequestedOn] = useState(today);
@@ -250,7 +253,9 @@ function EntryForm({
   const needsAddress = chosenWs.some((w) => w.type === "product_delivery") || atHome;
   const hasService = chosenWs.some((w) => w.type === "service");
   const usingNewAddress = !addressId;
-  const addrProblems = usingNewAddress ? addressProblems(address, needsAddress) : {};
+  const addrProblems = usingNewAddress
+    ? addressProblems(address, needsAddress, addressSetup.catalogue)
+    : {};
   const nameMissing = (numberPending || !card) && !name.trim();
   const personMissing =
     !!card && !numberPending && personChoice === NEW_PERSON && !personName.trim();
@@ -279,8 +284,8 @@ function EntryForm({
     customerName: name.trim() || null,
     addressId: addressId || null,
     newAddress:
-      usingNewAddress && (address.address_text.trim() || address.pin_code)
-        ? cleanAddress(address)
+      usingNewAddress && !isBlankAddress(address)
+        ? cleanAddress(address, addressSetup.catalogue)
         : null,
     isAtCustomerHome: atHome,
     orderSource: source,
@@ -587,7 +592,7 @@ function EntryForm({
               />
             </Field>
           ) : null}
-          {usingNewAddress && (needsAddress || address.address_text) ? (
+          {usingNewAddress && (needsAddress || !isBlankAddress(address)) ? (
             <AddressFields
               value={address}
               onChange={setAddress}

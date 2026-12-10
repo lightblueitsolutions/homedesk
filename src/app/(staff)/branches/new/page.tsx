@@ -12,6 +12,8 @@ import {
 } from "@/modules/access/server/admin-data";
 import { saveBranch } from "@/modules/access/server/admin-actions";
 import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
+import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { getAddressSetup } from "@/core/address/server";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,7 @@ export default async function NewBranchPage() {
     loadRoles(),
     loadTenantBasics(me.tenantId),
   ]);
+  const addressSetup = await getAddressSetup(me.tenantId);
   const bmRoles = new Set(roles.filter((r) => r.isBranchManager).map((r) => r.id));
   const live = staff.filter((s) => s.status !== "disabled");
   return (
@@ -38,19 +41,21 @@ export default async function NewBranchPage() {
         title={t("access.admin.branches.addTitle")}
         breadcrumbs={[t("access.admin.nav.group"), t("access.admin.branches.title")]}
       />
-      <BranchForm
-        initial={null}
-        isOwner
-        mayChooseInCharge
-        defaultTradeName={basics.displayName}
-        parents={branches.filter((b) => !b.parentBranchId && b.isActive)}
-        workspaces={workspaces}
-        managerCandidates={live
-          .filter((s) => bmRoles.has(s.roleId))
-          .map((s) => ({ id: s.id, name: s.fullName }))}
-        staff={live.map((s) => ({ id: s.id, name: s.fullName }))}
-        save={saveBranch}
-      />
+      <AddressSetupProvider {...addressSetup}>
+        <BranchForm
+          initial={null}
+          isOwner
+          mayChooseInCharge
+          defaultTradeName={basics.displayName}
+          parents={branches.filter((b) => !b.parentBranchId && b.isActive)}
+          workspaces={workspaces}
+          managerCandidates={live
+            .filter((s) => bmRoles.has(s.roleId))
+            .map((s) => ({ id: s.id, name: s.fullName }))}
+          staff={live.map((s) => ({ id: s.id, name: s.fullName }))}
+          save={saveBranch}
+        />
+      </AddressSetupProvider>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { currentSessionId } from "@/core/auth/sign-in";
 import { isEmailConfigured } from "@/core/auth/email";
 import { adminErrorKeys, permissionScopes, type AdminResult } from "../admin-model";
 import { keyedDoor } from "@/core/idempotency/server";
+import type { AddressParts } from "@/core/address/model";
 
 // Server actions for the company admin screens. Same design as the login module's account actions
 // and the jobs, money and earnings doors: each checks who is signed in and the shape of what the
@@ -154,9 +155,9 @@ export interface BranchInput {
   tradeName: string;
   typeLabel: string;
   parentBranchId: string | null;
-  address: string;
+  /** Standard 12.5 parts, from the shared address form. */
+  address: AddressParts;
   mapLink: string;
-  pinCode: string;
   phone: string;
   googleReviewLink: string;
   isActive: boolean;
@@ -186,9 +187,8 @@ export async function saveBranch(
     name: text(a.name, 80),
     trade_name: text(a.tradeName, 120),
     type_label: text(a.typeLabel, 40),
-    address: text(a.address, 500),
+    ...addressArgs(a.address, ""),
     map_link: text(a.mapLink, 500),
-    pin_code: text(a.pinCode, 10),
     phone: text(a.phone, 20),
     google_review_link: text(a.googleReviewLink, 500),
   };
@@ -221,6 +221,24 @@ export async function saveBranch(
   );
 }
 
+/**
+ * The address parts of a save as the door's arguments (address_line1..3, city, state_code,
+ * country_code, postal_code), each with its prefix; null values when the shape is wrong, so the save
+ * is refused as invalid. The database checks the rule itself (app.address_problem).
+ */
+function addressArgs(v: unknown, prefix: string): Record<string, string | null> {
+  const a = rec(v) ?? {};
+  return {
+    [`${prefix}address_line1`]: text(a.line1, 500),
+    [`${prefix}address_line2`]: text(a.line2, 120),
+    [`${prefix}address_line3`]: text(a.line3, 120),
+    [`${prefix}city`]: text(a.city, 80),
+    [`${prefix}state_code`]: text(a.stateCode, 80),
+    [`${prefix}country_code`]: text(a.countryCode, 2),
+    [`${prefix}postal_code`]: text(a.postalCode, 12),
+  };
+}
+
 export interface CompanySettingsInput {
   displayName: string;
   customerLabelSingular: string;
@@ -243,6 +261,8 @@ export interface CompanySettingsInput {
   timeFormat: string;
   dateFormat: string;
   numberFormat: string;
+  /** Registered address (standard 2.3); all parts empty while the company has none yet. */
+  registeredAddress: AddressParts;
 }
 
 export async function saveCompanySettings(
@@ -266,6 +286,8 @@ export async function saveCompanySettings(
     time_format: text(a.timeFormat, 3),
     date_format: text(a.dateFormat, 10),
     number_format: text(a.numberFormat, 20),
+    // Standard 2.3 / 12.5: the registered address (all empty: none given yet).
+    ...addressArgs(a.registeredAddress, "registered_"),
   };
   const limit =
     typeof a.externalDriverCashLimitAmount === "string"

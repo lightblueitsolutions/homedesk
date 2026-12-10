@@ -4995,3 +4995,80 @@ Question: The second independent review of PR 125 (READY, 5 should-fix) asked fo
 Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
+## DL-2700 · 11 Dec 2026
+
+Question: How does HomeDesk store an address (standard v4.1 §12.5, build step 6, approved by Ibrahim on 10 Dec 2026)?
+Decision: Every address (company registered address, branch, customer) has line 1 (required, up to 120 characters), line 2, line 3 (shown behind "Add line"), city (required, up to 80), state (required where the country has states; a code from the ISO 3166-2 list where HomeDesk has one, else typed text), country (ISO 3166-1 alpha-2, required) and postal code (required where the country uses one, checked against that country's pattern). One rule in the database (app.address_problem) and the same rule in the shared form (src/core/address).
+Decided by: Builder (standard §12.5)
+Tier: C · Affects: branches, customer_addresses, tenant_settings · Supersedes: the one free-text line plus 6-digit pin code (Phase 1 sections 4.5, 6.3)
+
+## DL-2701 · 11 Dec 2026
+
+Question: What happens to the old one-line address columns that slips, field screens, messages and older code read?
+Decision: They stay. branches.address and customer_addresses.address_text are now written by the database from the parts (line 1, line 2, line 3, city, state name), so every reader keeps working unchanged. The postal code stays in pin_code (database name kept, like tenant_id and branch, audit section C) and now holds any country's postal code; it is not part of the one line, as before.
+Decided by: Builder
+Tier: C · Affects: every screen that shows an address · Supersedes: none
+
+## DL-2702 · 11 Dec 2026
+
+Question: Which countries get a state list, and what is the postal code called?
+Decision: State lists (ISO 3166-2): India and UAE (step 4), plus United States (50 states and DC), Canada (13), Australia (8) and Malaysia (16). Those six need a state in an address; elsewhere the state is optional text. Postal code names: PIN code (India), ZIP code (United States), Postcode (UK, Netherlands, Australia, New Zealand, Malaysia), Eircode (Ireland), Postal code elsewhere. UAE and Qatar use none (field hidden). A company in US, CA, AU or MY whose state was typed before the list existed has it emptied (none exist today).
+Decided by: Builder
+Tier: C · Affects: region_countries, region_states · Supersedes: none
+
+## DL-2703 · 11 Dec 2026
+
+Question: Existing branches and customer addresses have one line and no city. What happens to them?
+Decision: The old line moves into line 1 word for word (nothing is lost), the country is the company's country and the postal code is the old pin code. City stays empty until the next edit of that address, when the form says "Saved before addresses had separate parts. Check line 1 and add the city" and asks for the city like any address.
+Decided by: Builder (coordinator brief: "keep old text for existing rows")
+Tier: C · Affects: existing data · Supersedes: none
+
+## DL-2704 · 11 Dec 2026
+
+Question: Which address writers send the parts now, and which still send one line?
+Decision: The shared address form is used on Company settings (registered address), branch add/edit, customer quick create, customer addresses (add/edit) and the first entry's new address (also lead and follow-up conversion). These send the parts. Writers without a form of ours still send one line and keep working (the line becomes line 1 in the company's country): the public booking page, the AI connector's "create customer" tool, the customer import file and seeds. Lead "area" and pin code are an area hint, not an address, and are unchanged. Follow-up: give the booking page and the import the parts when those screens are next changed.
+Decided by: Builder
+Tier: C · Affects: booking page, AI connector, import · Supersedes: none
+
+## DL-2705 · 11 Dec 2026
+
+Question: How is a postal code stored?
+Decision: Trimmed, upper case, single spaces. Where the country's form has no space (PIN code, ZIP code), spaces are removed, so "682 016" is stored as 682016. UK, Irish, Dutch and Canadian codes are accepted with or without the space.
+Decided by: Builder
+Tier: C · Affects: pin_code, address_postal_code · Supersedes: none
+
+## DL-2706 · 11 Dec 2026
+
+Question: Is the company's registered address (standard §2.3) required?
+Decision: Optional until the Owner first gives it, then it can be changed but not removed (same pattern as the support contact, step 4), so the Owner of an existing company is not blocked from saving other settings. When any part is typed, the whole address is checked. It starts in the company's own country and state.
+Decided by: Builder
+Tier: C · Affects: Company settings · Supersedes: none
+
+## DL-2707 · 11 Dec 2026
+
+Question: What does a new address start with?
+Decision: The country and state from getRegionalSettings: the branch's override (build step 7) on a branch's page, else the company's. Changing the country clears the state and loads the new country's list; a postal code is dropped when the new country uses none.
+Decided by: Builder (standard §12.5)
+Tier: B · Affects: every address form · Supersedes: none
+
+## DL-2708 · 11 Dec 2026
+
+Question: Does the activity log show the new address parts?
+Decision: No. The customer address activity trigger already hid the address text, pin code, landmark and map link; it now also hides line 1 to 3, city and state. Branch and company address changes are logged as before (business addresses, not personal data).
+Decided by: Builder
+Tier: C · Affects: activity log · Supersedes: none
+
+## DL-2709 · 11 Dec 2026
+
+Question: Which card ids does standard step 6 use?
+Decision: TC-P9M6-01 to TC-P9M6-04 (docs/tier-c/p9-m6-address-fields.md), following the standard-step numbering TC-P9M<step> used by step 10.
+Decided by: Builder
+Tier: A · Affects: Approvals · Supersedes: none
+
+## DL-2710 · 11 Dec 2026
+
+Question: Steps 5 (phones) and 7 (branch fields) change the same tables and functions at the same time. How do they not undo each other?
+Decision: Agreed between the three threads on 10 Dec 2026: step 6 owns the address columns (address_line1..3, city, state_code, country_code on branches; the registered address on tenant_settings) and redefines app.admin_save_branch, app.admin_save_company_settings, public.create_customer and app.jobs_address_for_entry. Step 5 redefines admin_save_branch and create_customer for phone lines only; step 7 does not redefine either save and uses its own override_* columns. Whoever merges second rebuilds its redefinition on top of the merged one and keeps the other's lines.
+Decided by: Builder (thread coordination)
+Tier: A · Affects: migrations · Supersedes: none

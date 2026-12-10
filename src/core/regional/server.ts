@@ -5,6 +5,7 @@ import {
   countryName,
   isDateFormat,
   isNumberFormat,
+  isPostalLabel,
   isTimeFormat,
   type RegionalSettings,
   type RegionCountry,
@@ -63,7 +64,7 @@ export const getRegionCatalogue = cache(
       db
         .from("region_countries")
         .select(
-          "code, phone_code, time_zone, currency_code, time_format, date_format, number_format, sort_order",
+          "code, phone_code, time_zone, currency_code, time_format, date_format, number_format, sort_order, postal_label, postal_pattern, postal_example, has_states",
         )
         .order("sort_order"),
       db.from("region_states").select("code, country_code, name").order("name"),
@@ -81,6 +82,10 @@ export const getRegionCatalogue = cache(
               timeFormat: r.time_format,
               dateFormat: r.date_format,
               numberFormat: r.number_format,
+              postalLabel: isPostalLabel(r.postal_label) ? r.postal_label : "postal_code",
+              postalPattern: r.postal_pattern ? String(r.postal_pattern) : null,
+              postalExample: r.postal_example ? String(r.postal_example) : null,
+              hasStates: (r as Record<string, unknown>).has_states === true,
             },
           ]
         : [],

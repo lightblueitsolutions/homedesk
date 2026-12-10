@@ -52,6 +52,13 @@ export const ADMIN_ERRORS = [
   "country_invalid",
   "state_invalid",
   "format_invalid",
+  // Standard 12.5 (step 6): the shared address rule (app.address_problem).
+  "address_line1_invalid",
+  "address_line_invalid",
+  "address_city_invalid",
+  "address_country_invalid",
+  "address_state_invalid",
+  "address_postal_invalid",
   "failed",
 ] as const;
 export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
+import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { getAddressSetup } from "@/core/address/server";
 import { userClient } from "@/core/auth/supabase";
 import { moduleOn } from "@/core/auth/company-plan";
 import { checkEntryArea, logOutsideArea } from "@/modules/field-extras/server/actions";
@@ -39,7 +41,7 @@ export default async function ConvertItemPage({ params }: { params: Promise<{ id
   const loyaltyOn = await moduleOn("loyalty");
   if (!props) return <p className="app-empty">{t("leads.convert.noWorkspaces")}</p>;
   return (
-    <>
+    <AddressSetupProvider {...await getAddressSetup(me.tenantId)}>
       <p className="leads-notice leads-notice--top" role="status">
         {t("leads.convert.itemNotice", { name: item.name ?? "" })}
       </p>
@@ -57,6 +59,6 @@ export default async function ConvertItemPage({ params }: { params: Promise<{ id
         checkArea={checkEntryArea}
         logOutsideArea={logOutsideArea}
       />
-    </>
+    </AddressSetupProvider>
   );
 }

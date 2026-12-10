@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { storageStateFor } from "./people";
 import { staffWidths } from "./routes";
+import { fillAddress } from "../acceptance/helpers";
 
 // A real lead on a real local Supabase: added through the form, called, and its call screen
 // checked at every width (the empty list pages are covered by the route gates).
@@ -55,11 +56,8 @@ test.describe("a branch manager works a lead", () => {
     await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(
       "Browser Lead",
     );
-    const address = page.getByRole("textbox", { name: "Address", exact: true });
-    if (await address.isVisible()) {
-      await address.fill("12 Lead Street");
-      await page.getByRole("textbox", { name: "Pin code" }).fill("682001");
-    }
+    const address = page.getByRole("textbox", { name: "Address line 1" });
+    if (await address.isVisible()) await fillAddress(page, "12 Lead Street");
     const typed = page.getByRole("button", { name: "Typed address only" });
     if (await typed.isVisible()) await typed.click();
     await page
@@ -93,11 +91,8 @@ test.describe("a convert that cannot be linked", () => {
     await page.waitForURL(/\/convert$/);
     await page.getByRole("textbox", { name: "Mobile", exact: true }).fill(randomMobile());
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Someone Else");
-    const address = page.getByRole("textbox", { name: "Address", exact: true });
-    if (await address.isVisible()) {
-      await address.fill("14 Lead Street");
-      await page.getByRole("textbox", { name: "Pin code" }).fill("682001");
-    }
+    const address = page.getByRole("textbox", { name: "Address line 1" });
+    if (await address.isVisible()) await fillAddress(page, "14 Lead Street");
     const typed = page.getByRole("button", { name: "Typed address only" });
     if (await typed.isVisible()) await typed.click();
     await page.getByRole("textbox", { name: "What is needed" }).fill("Different number");
