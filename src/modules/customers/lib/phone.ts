@@ -14,7 +14,7 @@ export function normalisePhone(raw: string | null | undefined, countryCode = "+9
   return digits;
 }
 
-/** A complete mobile number for the tenant's country: 10 digits for India, 6 to 15 elsewhere. */
+/** A complete mobile number for the tenant's country: the country's own rule where one is configured, 6 to 15 digits otherwise. */
 export function isCompleteMobile(digits: string | null, countryCode = "+91"): boolean {
   if (!digits) return false;
   if (countryCode === "+91") return /^[6-9][0-9]{9}$/.test(digits);

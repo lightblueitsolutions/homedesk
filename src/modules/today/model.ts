@@ -312,7 +312,7 @@ export function zonedDayStart(day: string, timeZone: string): Date {
     return local - ms;
   };
   // Twice, so a day whose offset differs from the day before still lands on its first minute. (In
-  // the rare zones that skip midnight itself, the day starts an hour early; none used in India.)
+  // the rare zones that skip midnight itself, the day starts an hour early; none is common.)
   const first = guess - offsetAt(guess);
   return new Date(guess - offsetAt(first));
 }

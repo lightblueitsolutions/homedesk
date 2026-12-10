@@ -10,7 +10,8 @@ import type { Point } from "../model";
 // paid map key. The tile address can be changed in the server settings without a code change.
 const TILES =
   process.env.NEXT_PUBLIC_MAP_TILE_URL || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const INDIA: [number, number] = [20.59, 78.96];
+// No point yet: show the whole world (no country is assumed); staff zoom to the place.
+const WORLD: [number, number] = [20, 0];
 
 type State = { L: typeof Leaflet | null; map: Leaflet.Map | null; pin: Leaflet.Marker | null };
 
@@ -49,8 +50,8 @@ export function PointMap({
       const p = latest.current.point;
       s.L = L;
       s.map = L.map(box.current, { scrollWheelZoom: false }).setView(
-        p ? [p.latitude, p.longitude] : INDIA,
-        p ? 16 : 4,
+        p ? [p.latitude, p.longitude] : WORLD,
+        p ? 16 : 2,
       );
       L.tileLayer(TILES, {
         maxZoom: 19,
