@@ -18,7 +18,7 @@ begin
   insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on,
                            needs_text, stage_id, stage_changed_at, first_entry_by, created_by)
   select w.tenant_id, 'd1b00000-0000-4000-8000-000000000001', w.id, p_number,
-         (select c.id from public.customers c where c.tenant_id = w.tenant_id and c.mobile = p_mobile),
+         (select c.id from public.customers c where c.tenant_id = w.tenant_id and c.mobile = app.normalise_phone(p_mobile, '+91')),
          'phone', current_date, 'Race referral job',
          (select s.id from public.workspace_stages s where s.workspace_id = w.id and s.tag = 'new'), now(),
          'd1c00000-0000-4000-8000-000000000003', 'd1c00000-0000-4000-8000-000000000003'
@@ -38,7 +38,7 @@ select pg_temp.referral_job('PD-960017', '9866000016');
 insert into public.referrals (tenant_id, branch_id, new_customer_id, referrer_customer_id, first_job_id, created_by)
 select :tenant_a, :a_branch_parent, n.id, r.id, (select id from public.jobs where job_number = 'PD-960016'), :a_reception
 from public.customers n, public.customers r
-where n.tenant_id = :tenant_a and n.mobile = '9866000016' and r.tenant_id = :tenant_a and r.mobile = '9866000017';
+where n.tenant_id = :tenant_a and n.mobile = '+919866000016' and r.tenant_id = :tenant_a and r.mobile = '+919866000017';
 
 -- Race 17: a promoter pay line approved and rejected at the same moment.
 insert into public.customers (tenant_id, mobile, name, source)
@@ -49,7 +49,7 @@ select pg_temp.referral_job('PD-960018', '9866000018');
 insert into public.referrals (tenant_id, branch_id, new_customer_id, promoter_id, first_job_id, created_by)
 select :tenant_a, :a_branch_parent, n.id, p.id, (select id from public.jobs where job_number = 'PD-960018'), :a_reception
 from public.customers n, public.promoters p
-where n.tenant_id = :tenant_a and n.mobile = '9866000018' and p.tenant_id = :tenant_a and p.mobile = '9866000019';
+where n.tenant_id = :tenant_a and n.mobile = '+919866000018' and p.tenant_id = :tenant_a and p.mobile = '+919866000019';
 update public.jobs set completed_at = now(), completed_by = :a_manager,
                        stage_id = (select s.id from public.workspace_stages s where s.workspace_id = jobs.workspace_id and s.tag = 'completed')
 where job_number = 'PD-960018';

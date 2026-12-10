@@ -505,7 +505,7 @@ try {
   const after13 = await smsBalance(tenantB);
   check(after13 === "0", "the balance is 0, never below", after13);
   const n13 = await one(
-    `select count(*) from public.sms_log where tenant_id = '${tenantB}' and to_mobile in ('919800000013', '919800000014');`,
+    `select count(*) from public.sms_log where tenant_id = '${tenantB}' and to_mobile in ('+919800000013', '+919800000014');`,
   );
   check(n13 === "1", "one message is queued, nothing is left behind", n13);
 
@@ -538,7 +538,7 @@ try {
     "and is then refused: wait 30 seconds",
     r15.bErr?.message ?? "the second code was accepted",
   );
-  const n15 = await one(`select count(*) from public.sms_otps where mobile = '919800000016';`);
+  const n15 = await one(`select count(*) from public.sms_otps where mobile = '+919800000016';`);
   check(n15 === "1", "one code is made, not two", n15);
 
   // Loyalty points (review B1 of PR 65). "Use points" takes the customer's points lock before its
@@ -1005,12 +1005,12 @@ try {
     check(!bErr, "and then completes normally", bErr?.message ?? "");
     const pts = await one(
       `select coalesce(sum(points), 0) || ' ' || count(*) from public.point_entries
-       where entry_kind = 'referral' and customer_id = (select id from public.customers where mobile = '9866000017');`,
+       where entry_kind = 'referral' and customer_id = (select id from public.customers where mobile = '+919866000017');`,
     );
     check(pts === "100.00 1", "the referring customer gets 100 points once, never twice", pts);
     const st = await one(
       `select status || ' ' || (select job_number from public.jobs where id = rewarded_job_id) from public.referrals
-       where new_customer_id = (select id from public.customers where mobile = '9866000016');`,
+       where new_customer_id = (select id from public.customers where mobile = '+919866000016');`,
     );
     check(st === "rewarded PD-960016", "the referral is paid on the job completed first", st);
   }
@@ -1157,7 +1157,7 @@ try {
     r26.bErr?.message ?? "",
   );
   const n26 = await one(
-    `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '9811100926';`,
+    `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '+919811100926';`,
   );
   check(n26 === "1", "one job saved, not two", n26);
   const k26rows = await one(
