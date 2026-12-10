@@ -7,7 +7,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(54);
+select plan(55);
 
 create function pg_temp.door(p_session uuid, p_action text, p_args jsonb) returns text
 language plpgsql as $$
@@ -194,6 +194,10 @@ select is(pg_temp.try_as(:a_reception, format($$ insert into public.customer_add
     (tenant_id, customer_id, address_text, pin_code) values (%L, %L, '11 Bad Pin Lane', '12345') $$,
     :tenant_a, (select a_customer from ids))), 'ok',
   'a one-line writer whose postal code does not fit the country is not refused (the booking page cannot show it)');
+select is(pg_temp.try_as(:a_reception, format($$ insert into public.customer_addresses
+    (tenant_id, customer_id, address_text) values (%L, %L, '12 No Pin Lane') $$,
+    :tenant_a, (select a_customer from ids))), 'address_postal_invalid',
+  'but a one-line address with no postal code is refused where the country uses one, as before');
 select is((select address_text || '|' || address_line1 || '|' || coalesce(pin_code, '-') from public.customer_addresses
            where address_line1 like '11 Bad Pin Lane%'), '11 Bad Pin Lane, 12345|11 Bad Pin Lane, 12345|-',
   'the unfitting postal code is kept in the text and the postal code stays empty');

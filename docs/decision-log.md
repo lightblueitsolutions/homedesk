@@ -5153,7 +5153,7 @@ Tier: C · Affects: tenant_settings.state_code · Supersedes: DL-2702 (partly)
 ## DL-2715 · 11 Dec 2026
 
 Question: A one-line writer (the public booking page) sends a postal code that does not fit the company's country. Refuse it?
-Decision: No. The booking page cannot show a field error, so the address is kept, with the postal code added to the end of the text, and the postal code itself left empty. The next edit by staff asks for it. Review S4.
+Decision: No. The booking page cannot show a field error, so the address is kept, with the postal code added to the end of the text, and the postal code itself left empty. The next edit by staff asks for it. A missing postal code is still refused where the country uses one, as before. Review S4 and re-review NS1.
 Decided by: Builder
 Tier: C · Affects: branches, customer_addresses · Supersedes: none
 

@@ -309,6 +309,13 @@ begin
     new.country_code := coalesce(new.country_code,
       (select ts.country_code from public.tenant_settings ts where ts.tenant_id = new.tenant_id));
     new.pin_code := app.address_postal_normal(new.pin_code, new.country_code);
+    -- A missing postal code is refused where the country uses one, as the old "pin code always given"
+    -- rule did (re-review NS1, DL-2715).
+    if new.pin_code is null and exists (select 1 from public.region_countries c where c.code = new.country_code
+         and c.postal_pattern is not null) then
+      raise exception '%', app.address_problem_message('address_postal_invalid')
+        using errcode = '23514', hint = 'address_postal_invalid';
+    end if;
     -- A postal code that does not fit the country is kept in the text, not refused: one-line writers
     -- (the public booking page) cannot show a field error. The next edit asks for it (DL-2715).
     if new.pin_code is not null and exists (select 1 from public.region_countries c where c.code = new.country_code
@@ -444,6 +451,13 @@ begin
     new.country_code := coalesce(new.country_code,
       (select ts.country_code from public.tenant_settings ts where ts.tenant_id = new.tenant_id));
     new.pin_code := app.address_postal_normal(new.pin_code, new.country_code);
+    -- A missing postal code is refused where the country uses one, as the old "pin code always given"
+    -- rule did (re-review NS1, DL-2715).
+    if new.pin_code is null and exists (select 1 from public.region_countries c where c.code = new.country_code
+         and c.postal_pattern is not null) then
+      raise exception '%', app.address_problem_message('address_postal_invalid')
+        using errcode = '23514', hint = 'address_postal_invalid';
+    end if;
     -- A postal code that does not fit the country is kept in the text, not refused: one-line writers
     -- (the public booking page) cannot show a field error. The next edit asks for it (DL-2715).
     if new.pin_code is not null and exists (select 1 from public.region_countries c where c.code = new.country_code
