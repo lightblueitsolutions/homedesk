@@ -89,6 +89,27 @@ export interface SheetCollect {
   action: CompleteAndCollect;
 }
 
+const AUTO_CLOSE_REASONS = new Set([
+  "invoice_missing",
+  "balance_due",
+  "payment_due",
+  "fields_missing",
+  "proof_needed",
+  "upload_needed",
+  "mobile_pending",
+  "verification_required",
+  "checklist_needed",
+]);
+
+/** Why the day-end auto-close left an order open (DL-2522): the rules' keys, in plain words. */
+function autoCloseReasons(reason: string | null): string {
+  const keys = (reason ?? "").split(",").filter(Boolean);
+  const words = keys.map((k) =>
+    t(`jobs.autoCloseReason.${AUTO_CLOSE_REASONS.has(k) ? k : "other"}`),
+  );
+  return [...new Set(words)].join(", ") || t("jobs.autoCloseReason.other");
+}
+
 /** Money reasons a job cannot be completed: the collect window asks for them instead. */
 const MONEY_BLOCKERS = new Set(["invoice_missing", "balance_due"]);
 
@@ -557,8 +578,12 @@ export function JobSheetScreen({
                   {t(`jobs.event.${h.event}`, {
                     from: stageName(h.from_stage_id),
                     to: stageName(h.to_stage_id),
+                    reason: h.event === "auto_close_skipped" ? autoCloseReasons(h.reason) : "",
                   })}
-                  {h.reason && h.reason !== "category"
+                  {h.reason &&
+                  h.reason !== "category" &&
+                  h.event !== "auto_closed" &&
+                  h.event !== "auto_close_skipped"
                     ? ` · ${t(`jobs.cancelReason.${h.reason}`)}`
                     : ""}
                   {h.reason_text ? ` · ${h.reason_text}` : ""}
