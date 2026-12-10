@@ -15,6 +15,8 @@ insert into allow_list values ('sms_templates');
 -- Landing pages: one fixed list of screens, the same for every company (DL-1930).
 insert into allow_list values ('landing_pages');
 insert into allow_list values ('plans'), ('plan_modules'), ('sms_price_defaults'), ('platform_activity_log');
+-- Standard step 4: the country and state lists, the same for every company (DL-2341).
+insert into allow_list values ('region_countries'), ('region_states');
 
 -- Append-only tables. Money tables are added here by their modules.
 create temp table append_only (table_name text primary key);

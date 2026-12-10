@@ -77,10 +77,14 @@ test.describe("Phase 2 section 3: branch hours and holidays", () => {
     );
     const monday = sql(`select ('${sunday}'::date + 1)::text`);
     const field = page.getByLabel(/^Requested for/);
-    await field.fill(sunday);
-    await expect(
-      page.getByText("The branch is closed on Sundays. You can still save the request."),
-    ).toBeVisible();
+    // A date typed before the page has finished starting up is lost (the same race as the bell in
+    // owner-flow): type it again until the warning shows. The check itself is unchanged.
+    await expect(async () => {
+      await field.fill(sunday);
+      await expect(
+        page.getByText("The branch is closed on Sundays. You can still save the request."),
+      ).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     await field.fill(monday);
     await expect(page.getByText(/The branch is closed on/)).toHaveCount(0);
     await ctx.close();

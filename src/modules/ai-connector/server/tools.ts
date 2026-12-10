@@ -85,7 +85,7 @@ export const TOOLS: Tool[] = [
     name: "list_workspaces",
     title: "List workspaces and stages",
     description:
-      "The company's workspaces (departments or services, such as Lab or Pharmacy), each with its order stages in order, and the branches. Use the ids with the other tools.",
+      "The company's workspaces (departments or services, such as Installation or Delivery), each with its order stages in order, and the branches. Use the ids with the other tools.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     readOnly: true,
     run: async ({ db }) => {

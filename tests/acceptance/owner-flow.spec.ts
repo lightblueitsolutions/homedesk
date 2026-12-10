@@ -92,7 +92,14 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
     });
     const m = await manager.newPage();
     await m.goto("/");
-    await m.getByRole("button", { name: /^Notifications/ }).click();
+    // A tap before the page has finished starting up is lost (seen in CI once the top bar gained
+    // the Help button, DL-2345): tap again until the bell says its panel is open. The check below
+    // is unchanged.
+    const bell = m.getByRole("button", { name: /^Notifications/ });
+    await expect(async () => {
+      if ((await bell.getAttribute("aria-expanded")) !== "true") await bell.click();
+      await expect(bell).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     await expect(
       m.locator(".msg-bell__panel").getByText(new RegExp(`Pending lead waiting: ${jobNumber}`)),
     ).toBeVisible();

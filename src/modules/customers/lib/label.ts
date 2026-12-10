@@ -1,4 +1,4 @@
-/** The tenant's own word for a customer, e.g. "Patient" / "Patients". */
+/** The tenant's own word for a customer, e.g. "Client" / "Clients". */
 export interface CustomerLabel {
   singular: string;
   plural: string;
