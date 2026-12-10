@@ -5,9 +5,8 @@ import { PlatformShell } from "@/modules/access/ui/PlatformShell";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
 import { PlatformNav } from "@/modules/platform/ui/PlatformNav";
 
-// The platform console waits for its checks before it sends anything, so a Support user sent away
-// from a Super admin page gets a real redirect (HTTP 307), as before. It is used by a few people,
-// so its speed does not matter (DL-2830).
+// The platform console has no loading screen: it is used by a few people. Support is sent away from
+// the Super admin pages by the gatekeeper with a real redirect (src/proxy.ts, DL-2830).
 export const instant = false;
 
 export default async function PlatformLayout({ children }: { children: ReactNode }) {

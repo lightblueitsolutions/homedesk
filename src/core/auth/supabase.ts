@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabasePublishableKey, supabaseUrl } from "./config";
@@ -17,6 +18,9 @@ export const authCookieOptions = {
 
 /** Acts as the signed-in person: every query goes through row level security. */
 export async function userClient(): Promise<SupabaseClient> {
+  // Only for a real request: never while Next.js builds a page ahead or prefetches it, so no
+  // person's data is read, and no database work is done, for a page nobody has opened (DL-2830).
+  await connection();
   const store = await cookies();
   return createServerClient(supabaseUrl(), supabasePublishableKey(), {
     cookieOptions: authCookieOptions,
