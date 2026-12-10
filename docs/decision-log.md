@@ -5044,3 +5044,10 @@ Question: The second independent review of PR 125 (READY, 5 should-fix) asked fo
 Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
+## DL-2836 · 11 Dec 2026
+
+Question: The browser test job hits its 25-minute limit with all tests passing (main took 24 min 39 s). What changes?
+Decision: Its limit becomes 40 minutes (.github/workflows/ci.yml). No test is changed. Card TC-P9M35-01.
+Decided by: Builder (needs Ibrahim's card, as a change to the checks)
+Tier: C · Affects: CI · Supersedes: none
