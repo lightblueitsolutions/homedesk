@@ -44,6 +44,7 @@ declare
   v_raw    text := btrim(coalesce(p_phone, ''));
   v_digits text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
   v_cc     text := regexp_replace(coalesce(p_country_code, ''), '[^0-9]', '', 'g');
+  v_len    integer;
 begin
   if v_digits = '' then
     return null;
@@ -59,8 +60,16 @@ begin
   if v_cc = '' then
     return v_digits;
   end if;
-  -- Older Indian data sometimes had the code without the + (12 digits starting 91).
-  if v_cc = '91' and char_length(v_digits) = 12 and v_digits like '91%' then
+  -- Digits that already carry the country code without the + (old Indian data, a spreadsheet that
+  -- dropped the +): kept as they are when the rest is exactly a national number of that country,
+  -- so 971501234567 for a +971 company is not doubled (DL-2649). Countries not listed keep the
+  -- plain rule; every screen and import sends a whole +country number anyway.
+  v_len := case v_cc
+             when '91' then 10 when '1' then 10 when '44' then 10
+             when '971' then 9 when '966' then 9
+             when '974' then 8 when '968' then 8 when '965' then 8 when '973' then 8
+             else -1 end;
+  if v_digits like v_cc || '%' and char_length(v_digits) = char_length(v_cc) + v_len then
     return '+' || v_digits;
   end if;
   -- One leading trunk 0 of a national number is dropped (0 98470 12345); Italy keeps its 0.

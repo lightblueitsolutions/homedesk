@@ -107,7 +107,12 @@ export function PhoneInput({
       onChange("");
       return;
     }
-    onChange(toE164(digits, nextCode) ?? "");
+    // The box always has a country, so the typed digits are the national number: one trunk 0 is
+    // dropped (not for Italy) and the code is put in front. The "number already has its code" rule
+    // of toE164 is for free text only; here it could fire on a half-typed number.
+    const cc = cleanCode(nextCode).slice(1);
+    const national = cc !== "39" && digits.startsWith("0") ? digits.slice(1) : digits;
+    onChange(cc && national ? `+${cc}${national}` : "");
   }
 
   function onType(text: string) {

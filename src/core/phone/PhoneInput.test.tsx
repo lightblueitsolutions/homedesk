@@ -71,6 +71,29 @@ describe("the shared phone box (standard 12.4)", () => {
     expect(box.value).toBe("7911123456");
   });
 
+  it.each([
+    ["+48", "482345678", "+48482345678"],
+    ["+1", "2015550123", "+12015550123"],
+    ["+971", "501234567", "+971501234567"],
+  ])("never drops digits of a %s number typed one by one", (pick, digits, want) => {
+    const onValue = vi.fn();
+    render(<Harness onValue={onValue} />);
+    fireEvent.click(screen.getByRole("button", { name: "Change country" }));
+    fireEvent.change(screen.getByLabelText("Search country or code"), {
+      target: { value: pick.slice(1) },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: new RegExp(`\\${pick}\\b`) })[0]!);
+    const box = screen.getByLabelText("Mobile") as HTMLInputElement;
+    let typed = "";
+    for (const digit of digits) {
+      typed += digit;
+      fireEvent.change(box, { target: { value: typed } });
+      expect(box.value).toBe(typed);
+      expect(screen.getByTestId("phone-prefix").textContent).toBe(pick);
+    }
+    expect(onValue).toHaveBeenLastCalledWith(want);
+  });
+
   it("takes a whole number pasted with its own code", () => {
     const onValue = vi.fn();
     render(<Harness onValue={onValue} />);

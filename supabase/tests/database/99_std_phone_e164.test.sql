@@ -7,7 +7,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(52);
+select plan(55);
 
 create function pg_temp.try(p_sql text) returns text
 language plpgsql as $$
@@ -63,6 +63,9 @@ select is(app.normalise_phone('098470-12345', '+91'), '+919847012345', 'one trun
 select is(app.normalise_phone('0091 9847012345', '+91'), '+919847012345', '00 then the code is a whole number');
 select is(app.normalise_phone('919847012345', '+91'), '+919847012345', 'older Indian data with the code but no +');
 select is(app.normalise_phone('+44 7911 123456', '+91'), '+447911123456', 'a number from another country keeps its code');
+select is(app.normalise_phone('971501234567', '+971'), '+971501234567', 'a UAE number with its code but no + is not doubled');
+select is(app.normalise_phone('966512345678', '+966'), '+966512345678', 'a Saudi number with its code but no + is not doubled');
+select is(app.normalise_phone('12015550123', '+1'), '+12015550123', 'a US number with its code but no + is not doubled');
 select is(app.normalise_phone('050 123 4567', '+971'), '+971501234567', 'a UAE number with its trunk 0');
 select is(app.normalise_phone('06 1234 5678', '+39'), '+390612345678', 'Italy keeps its 0');
 select is(app.normalise_phone('   ', '+91'), null, 'nothing typed is null');

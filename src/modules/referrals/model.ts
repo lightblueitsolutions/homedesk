@@ -61,7 +61,6 @@ export function cleanNumber(input: string): string | null {
   return /^[0-9]{1,9}(\.[0-9]{1,2})?$/.test(s) ? s : null;
 }
 
-/** Digits of a typed mobile number (spaces, dashes and a leading + dropped), or null. */
 /**
  * A typed mobile for the server: digits, keeping a leading + of a +country number (DL-2641); the
  * database turns it into the stored +country number.
