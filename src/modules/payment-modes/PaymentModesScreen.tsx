@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState, useTransition } from "react";
 import { t } from "@/core/i18n";
@@ -21,11 +23,11 @@ import "./payment-modes.css";
 
 /** Server actions bound to the signed-in user. Each one checks the permission itself. */
 export interface PaymentModeScreenActions {
-  add: (input: { name: string; isCashLike: boolean }) => Promise<ActionResult>;
-  setActive: (input: { id: string; isActive: boolean }) => Promise<ActionResult>;
-  setCashLike: (input: { id: string; isCashLike: boolean }) => Promise<ActionResult>;
-  rename: (input: { id: string; name: string }) => Promise<ActionResult>;
-  remove: (input: { id: string; reason: string }) => Promise<ActionResult>;
+  add: WithKey<(input: { name: string; isCashLike: boolean }) => Promise<ActionResult>>;
+  setActive: WithKey<(input: { id: string; isActive: boolean }) => Promise<ActionResult>>;
+  setCashLike: WithKey<(input: { id: string; isCashLike: boolean }) => Promise<ActionResult>>;
+  rename: WithKey<(input: { id: string; name: string }) => Promise<ActionResult>>;
+  remove: WithKey<(input: { id: string; reason: string }) => Promise<ActionResult>>;
   /** Reads the list again after a change. */
   reload: () => Promise<PaymentMode[]>;
 }
@@ -190,7 +192,7 @@ export function PaymentModesScreen({
                         !canManage || pending || m.isLocked || isPayLaterMode(m) || isLoyaltyMode(m)
                       }
                       onChange={(next) =>
-                        submit(() => actions.setActive({ id: m.id, isActive: next }))
+                        submit(() => keyed(actions.setActive)({ id: m.id, isActive: next }))
                       }
                     />
                     <ModeToggle
@@ -201,7 +203,7 @@ export function PaymentModesScreen({
                       checked={m.isCashLike}
                       disabled={!canManage || pending || !canChangeCashLike(m)}
                       onChange={(next) =>
-                        submit(() => actions.setCashLike({ id: m.id, isCashLike: next }))
+                        submit(() => keyed(actions.setCashLike)({ id: m.id, isCashLike: next }))
                       }
                     />
                   </div>
@@ -256,7 +258,7 @@ export function PaymentModesScreen({
                   if (err) return setDialog({ ...dialog, error: t(`paymentModes.error.${err}`) });
                   submit(
                     () =>
-                      actions.add({
+                      keyed(actions.add)({
                         name: normaliseName(dialog.name),
                         isCashLike: dialog.isCashLike,
                       }),
@@ -314,7 +316,11 @@ export function PaymentModesScreen({
                   const err = nameError(dialog.name, modes, dialog.mode.id);
                   if (err) return setDialog({ ...dialog, error: t(`paymentModes.error.${err}`) });
                   submit(
-                    () => actions.rename({ id: dialog.mode.id, name: normaliseName(dialog.name) }),
+                    () =>
+                      keyed(actions.rename)({
+                        id: dialog.mode.id,
+                        name: normaliseName(dialog.name),
+                      }),
                     (text) => setDialog({ ...dialog, error: text }),
                   );
                 }}
@@ -359,7 +365,7 @@ export function PaymentModesScreen({
                 disabled={pending}
                 onClick={() =>
                   submit(
-                    () => actions.remove({ id: dialog.mode.id, reason: dialog.reason }),
+                    () => keyed(actions.remove)({ id: dialog.mode.id, reason: dialog.reason }),
                     (text) => setDialog({ ...dialog, error: text }),
                   )
                 }

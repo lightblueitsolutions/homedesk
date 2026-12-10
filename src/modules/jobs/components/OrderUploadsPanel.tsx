@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -17,9 +19,9 @@ import { ErrorList } from "./ErrorList";
 import { metaOf, uploadDirect, type FileMeta, type UploadTicket } from "../direct-upload";
 
 export interface OrderUploadActions {
-  prepare: (meta: FileMeta) => Promise<JobsResult<UploadTicket>>;
-  abandon: (attachmentId: string) => Promise<JobsResult>;
-  remove: (input: { attachmentId: string; reason: string }) => Promise<JobsResult>;
+  prepare: WithKey<(meta: FileMeta) => Promise<JobsResult<UploadTicket>>>;
+  abandon: WithKey<(attachmentId: string) => Promise<JobsResult>>;
+  remove: WithKey<(input: { attachmentId: string; reason: string }) => Promise<JobsResult>>;
   fileLink: (path: string) => Promise<string | null>;
 }
 
@@ -209,7 +211,7 @@ export function OrderUploadsPanel({
               variant="danger"
               disabled={busy || !reason.trim()}
               onClick={() =>
-                void run(() => actions.remove({ attachmentId: removing!, reason })).then(
+                void run(() => keyed(actions.remove)({ attachmentId: removing!, reason })).then(
                   (ok) => ok && setRemoving(null),
                 )
               }

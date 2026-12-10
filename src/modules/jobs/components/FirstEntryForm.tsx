@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -99,21 +101,21 @@ export function FirstEntryForm(props: {
   today: string;
   lastDay: string;
   viewer: Viewer;
-  submit: (input: EntryPayload) => Promise<JobsResult<Created>>;
+  submit: WithKey<(input: EntryPayload) => Promise<JobsResult<Created>>>;
   listPeople: (customerId: string) => Promise<Person[]>;
   /** Advance payment or Pay on delivery for the orders just saved (DL-852). */
   setPaymentChoices?: (input: { jobIds: string[]; isAdvance: boolean }) => Promise<{ ok: boolean }>;
   /** Closed weekdays and holidays per branch: a closed requested day warns, never blocks. */
   calendars?: BranchCalendar[];
   /** "Referred by" (Phase 3 section 7), given only while the company has referrals on. */
-  referral?: {
+  referral?: WithKey<{
     find: (mobile: string) => Promise<ReferrerMatch[]>;
     record: (input: {
       jobId: string;
       kind: ReferrerMatch["kind"];
       referrerId: string;
     }) => Promise<{ ok: boolean }>;
-  };
+  }>;
   /** Marks the orders just saved Urgent (Phase 3 section 8.2), in one save for all of them. */
   setUrgent?: (input: {
     jobIds: string[];
@@ -130,11 +132,13 @@ export function FirstEntryForm(props: {
     pinCode: string;
   }) => Promise<{ state: PinState; pin: string | null }>;
   /** Keeps that reason in the new orders' history. */
-  logOutsideArea?: (input: {
-    jobIds: string[];
-    pinCode: string;
-    reason: string;
-  }) => Promise<FieldExtrasResult<{ logged: number }>>;
+  logOutsideArea?: WithKey<
+    (input: {
+      jobIds: string[];
+      pinCode: string;
+      reason: string;
+    }) => Promise<FieldExtrasResult<{ logged: number }>>
+  >;
   /** Customer location by link (DL-1202): the company switch and its phone country code. */
   locate?: { on: boolean; countryCode: string };
 }) {
@@ -303,7 +307,7 @@ function EntryForm({
     setTripWarning(false);
     setBusy(true);
     setErrors([]);
-    const r = await submit({ ...payload(), duplicateReason });
+    const r = await keyed(submit)({ ...payload(), duplicateReason });
     setBusy(false);
     if (!r.ok) {
       // Duplicate guard: show the open job(s) and let staff continue with a reason.
@@ -314,7 +318,7 @@ function EntryForm({
     setDuplicates(null);
     if (areaReason.current && logOutsideArea && r.data.jobs.length) {
       // The reason is kept in each new order's history; a failure here never undoes the orders.
-      await logOutsideArea({
+      await keyed(logOutsideArea)({
         jobIds: r.data.jobs.map((j) => j.id),
         pinCode: areaReason.current.pin,
         reason: areaReason.current.reason,
@@ -356,9 +360,11 @@ function EntryForm({
     // undo the order: the job sheet says so and offers to add it there.
     let referralSaved = true;
     if (referral && referred && referrer && first) {
-      const saved = await referral
-        .record({ jobId: first.id, kind: referrer.kind, referrerId: referrer.id })
-        .catch(() => null);
+      const saved = await keyed(referral.record)({
+        jobId: first.id,
+        kind: referrer.kind,
+        referrerId: referrer.id,
+      }).catch(() => null);
       referralSaved = Boolean(saved?.ok);
     }
     // Anything refused after the orders saved (urgent, referral, payment choice) goes to the job

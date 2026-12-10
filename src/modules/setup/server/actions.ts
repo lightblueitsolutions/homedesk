@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient } from "@/core/auth/supabase";
+import { keyedDoor } from "@/core/idempotency/server";
 import { SETUP_STEPS } from "../model";
 
 // The Owner marks a wizard step done or skipped, or finishes. One server-only database call that
@@ -12,6 +12,7 @@ import { SETUP_STEPS } from "../model";
 export async function markSetupStep(
   step: string | null,
   action: "done" | "skip" | "finish",
+  requestKey: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, error: "not_signed_in" };
@@ -20,12 +21,14 @@ export async function markSetupStep(
   if (!["done", "skip", "finish"].includes(action)) return { ok: false, error: "invalid" };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, error: "not_signed_in" };
-  const { data, error } = await serverKeyClient().rpc("setup_wizard_mark", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_step: step,
-    p_action: action,
-  });
+  const { data, error } = await keyedDoor(
+    "setup_wizard_mark",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    { step },
+    requestKey,
+  );
   if (error) return { ok: false, error: error.code === "42501" ? "not_allowed" : "unavailable" };
   const outcome = (data as { outcome?: string } | null)?.outcome ?? "invalid";
   return outcome === "ok" ? { ok: true } : { ok: false, error: outcome };

@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -170,7 +172,7 @@ export function ItemCallScreen({
   item: FollowUpItem;
   timeZone: string;
   countryCode: string;
-  save: (input: OutcomeInput & { itemId: string }) => Promise<LeadsResult<unknown>>;
+  save: WithKey<(input: OutcomeInput & { itemId: string }) => Promise<LeadsResult<unknown>>>;
 }) {
   const router = useRouter();
   const [notice, setNotice] = useState<string | null>(null);
@@ -222,7 +224,7 @@ export function ItemCallScreen({
         <OutcomePanel
           convertHref={`/follow-ups/${item.id}/convert`}
           timeZone={timeZone}
-          save={(input) => save({ ...input, itemId: item.id })}
+          save={(input) => keyed(save)({ ...input, itemId: item.id })}
           onSaved={(o) => {
             setNotice(t("leads.call.saved", { outcome: t(`leads.outcomes.${o}`) }));
             router.refresh();

@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,7 +31,7 @@ export function LoyaltySettingsForm({
 }: {
   initial: LoyaltySettings;
   workspaces: { id: string; name: string }[];
-  save: (input: unknown) => Promise<PointsResult<unknown>>;
+  save: WithKey<(input: unknown) => Promise<PointsResult<unknown>>>;
 }) {
   const router = useRouter();
   const [on, setOn] = useState(initial.is_loyalty_on);
@@ -52,7 +54,7 @@ export function LoyaltySettingsForm({
     if (parseMinimum(min) === null) local.push("amount_invalid");
     if (local.length) return setErrors(local);
     setBusy(true);
-    const r = await save({
+    const r = await keyed(save)({
       isLoyaltyOn: on,
       earnPercent: pct,
       noEarnWorkspaceIds: off,

@@ -1,4 +1,5 @@
 "use client";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import {
   metaOf,
@@ -26,8 +27,8 @@ export const SHELL_CACHE = "homedesk-offline-shell";
 export const STATIC_CACHE = "homedesk-offline-static";
 
 export interface PhotoSender {
-  prepare: (meta: FileMeta) => Promise<TicketResult>;
-  abandon: (attachmentId: string) => Promise<unknown>;
+  prepare: WithKey<(meta: FileMeta) => Promise<TicketResult>>;
+  abandon: WithKey<(attachmentId: string) => Promise<unknown>>;
 }
 
 export type FlushSummary = {

@@ -32,7 +32,10 @@ describe("pin code panel", () => {
     expect(screen.getByText("Not pin codes, left out: x")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save pin codes" }));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
-    expect(save).toHaveBeenCalledWith({ branchId: BRANCH, pins: ["682001", "682002", "682003"] });
+    expect(save).toHaveBeenCalledWith(
+      { branchId: BRANCH, pins: ["682001", "682002", "682003"] },
+      expect.any(String),
+    );
     expect(await screen.findByText("Pin codes saved.")).toBeTruthy();
   });
 
@@ -149,7 +152,10 @@ describe("photo checklist panel", () => {
     fireEvent.change(screen.getByLabelText(/Why remove it/), { target: { value: "Blurry" } });
     fireEvent.click(confirm!);
     await waitFor(() =>
-      expect(a.remove).toHaveBeenCalledWith({ attachmentId: "p1", reason: "Blurry" }),
+      expect(a.remove).toHaveBeenCalledWith(
+        { attachmentId: "p1", reason: "Blurry" },
+        expect.any(String),
+      ),
     );
   });
 
@@ -200,14 +206,17 @@ describe("checklist settings", () => {
     fireEvent.change(labels[1]!, { target: { value: "After" } });
     fireEvent.click(screen.getByRole("button", { name: "Add photo" }));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
-    expect(save).toHaveBeenCalledWith({
-      id: undefined,
-      workspaceId: "w1",
-      label: "After",
-      stageId: "s2",
-      sortOrder: 1,
-      isActive: true,
-    });
+    expect(save).toHaveBeenCalledWith(
+      {
+        id: undefined,
+        workspaceId: "w1",
+        label: "After",
+        stageId: "s2",
+        sortOrder: 1,
+        isActive: true,
+      },
+      expect.any(String),
+    );
   });
 });
 

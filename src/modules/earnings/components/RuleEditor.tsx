@@ -1,4 +1,5 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
 
 import { useId, useState } from "react";
 import { Button, Icon, Input, PageHeader, Toggle, ToggleList } from "@/core/ui";
@@ -91,7 +92,7 @@ export function RuleEditor({
     const p = draftProblems(d);
     setProblems(p);
     if (p.length) return;
-    const r = await run(() => actions.save(ruleArgs(d)));
+    const r = await run(() => keyed(actions.save)(ruleArgs(d)));
     if (r) onClose(true);
   };
 

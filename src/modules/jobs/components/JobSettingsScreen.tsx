@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Button, Input, PageHeader, Toggle } from "@/core/ui";
@@ -20,10 +22,12 @@ export function JobSettingsScreen({
   autoCancelAt: string;
   isCompletionAssignedOnly: boolean;
   canEdit: boolean;
-  save: (input: {
-    autoCancelAt: string;
-    isCompletionAssignedOnly: boolean;
-  }) => Promise<JobsResult<{ autoCancelAt: string }>>;
+  save: WithKey<
+    (input: {
+      autoCancelAt: string;
+      isCompletionAssignedOnly: boolean;
+    }) => Promise<JobsResult<{ autoCancelAt: string }>>
+  >;
 }) {
   const [time, setTime] = useState(formatTimeOfDay(autoCancelAt));
   const [assignedOnly, setAssignedOnly] = useState(isCompletionAssignedOnly);
@@ -36,7 +40,7 @@ export function JobSettingsScreen({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await save({ autoCancelAt: time, isCompletionAssignedOnly: assignedOnly });
+    const r = await keyed(save)({ autoCancelAt: time, isCompletionAssignedOnly: assignedOnly });
     setBusy(false);
     if (!r.ok) setErrors(r.errors);
     else {

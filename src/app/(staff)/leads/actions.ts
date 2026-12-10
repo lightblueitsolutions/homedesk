@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getAccess, type StaffAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import {
   CALL_OUTCOMES,
   DUE_FILTERS,
@@ -23,6 +23,7 @@ import {
 import { loadFollowUps, loadLeads, loadOwnerOptions } from "@/modules/leads/server/data";
 import { createEntry, type CreatedJobs } from "../jobs/actions";
 import type { JobsResult } from "@/modules/jobs/model";
+import { isRequestKey, keyedDoor, partKey } from "@/core/idempotency/server";
 
 // Server actions for the leads and Follow-up screens (Phase 2 section 4). Each one checks who is
 // signed in and the shape of what the screen sent. Every change then goes through ONE server-only
@@ -47,13 +48,16 @@ async function door<T>(
   c: Ctx,
   action: string,
   args: Record<string, unknown>,
+  requestKey?: unknown,
 ): Promise<LeadsResult<T>> {
-  const { data, error } = await serverKeyClient().rpc("leads_action", {
-    p_session_id: c.sessionId,
-    p_ip: c.ip,
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "leads_action",
+    c.sessionId,
+    c.ip,
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: errorKeysFrom(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -122,7 +126,10 @@ export async function ownerOptions(branchId: unknown): Promise<Option[]> {
 
 // ---------------------------------------------------------------- changes
 
-export async function addLead(input: unknown): Promise<LeadsResult<{ lead_id: string }>> {
+export async function addLead(
+  input: unknown,
+  requestKey: string,
+): Promise<LeadsResult<{ lead_id: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
@@ -142,18 +149,26 @@ export async function addLead(input: unknown): Promise<LeadsResult<{ lead_id: st
   };
   if (Object.values(fields).some((v) => v === false))
     return { ok: false, errors: ["text_too_long"] };
-  return door(c, "add_lead", {
-    branch_id: a.branchId,
-    owner_staff_id: a.ownerId ?? null,
-    mobile: a.mobile,
-    workspace_id: a.workspaceId ?? null,
-    source: a.source,
-    next_call_at: a.nextCallAt ?? null,
-    ...fields,
-  });
+  return door(
+    c,
+    "add_lead",
+    {
+      branch_id: a.branchId,
+      owner_staff_id: a.ownerId ?? null,
+      mobile: a.mobile,
+      workspace_id: a.workspaceId ?? null,
+      source: a.source,
+      next_call_at: a.nextCallAt ?? null,
+      ...fields,
+    },
+    requestKey,
+  );
 }
 
-export async function importLeads(input: unknown): Promise<LeadsResult<ImportOutcome>> {
+export async function importLeads(
+  input: unknown,
+  requestKey: string,
+): Promise<LeadsResult<ImportOutcome>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
@@ -193,20 +208,28 @@ export async function importLeads(input: unknown): Promise<LeadsResult<ImportOut
     }
     rows.push(row);
   }
-  return door(c, "import_leads", {
-    branch_id: a.branchId,
-    owner_staff_ids: a.ownerIds,
-    source: a.source,
-    campaign_name: campaign ?? null,
-    file_name: fileName ?? null,
-    workspace_id: a.workspaceId ?? null,
-    batch_id: a.batchId ?? null,
-    rr_offset: rrOffset,
-    rows,
-  });
+  return door(
+    c,
+    "import_leads",
+    {
+      branch_id: a.branchId,
+      owner_staff_ids: a.ownerIds,
+      source: a.source,
+      campaign_name: campaign ?? null,
+      file_name: fileName ?? null,
+      workspace_id: a.workspaceId ?? null,
+      batch_id: a.batchId ?? null,
+      rr_offset: rrOffset,
+      rows,
+    },
+    requestKey,
+  );
 }
 
-export async function updateLead(input: unknown): Promise<LeadsResult<{ lead_id: string }>> {
+export async function updateLead(
+  input: unknown,
+  requestKey: string,
+): Promise<LeadsResult<{ lead_id: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
@@ -245,17 +268,20 @@ export async function updateLead(input: unknown): Promise<LeadsResult<{ lead_id:
     if (a.nextCallAt !== null && !isIso(a.nextCallAt)) return invalid();
     args.next_call_at = a.nextCallAt;
   }
-  return door(c, "update_lead", args);
+  return door(c, "update_lead", args, requestKey);
 }
 
-export async function assignLeads(input: unknown): Promise<LeadsResult<{ changed: number }>> {
+export async function assignLeads(
+  input: unknown,
+  requestKey: string,
+): Promise<LeadsResult<{ changed: number }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
   if (!a || !isUuid(a.ownerId) || !Array.isArray(a.leadIds)) return invalid();
   if (!a.leadIds.length || a.leadIds.length > MAX_ASSIGN || !a.leadIds.every(isUuid))
     return invalid();
-  return door(c, "assign_leads", { lead_ids: a.leadIds, owner_staff_id: a.ownerId });
+  return door(c, "assign_leads", { lead_ids: a.leadIds, owner_staff_id: a.ownerId }, requestKey);
 }
 
 export type CallSaved = {
@@ -282,23 +308,29 @@ function callArgs(a: Record<string, unknown>): Record<string, unknown> | null {
 }
 
 /** A call on a lead with its outcome (section 4.3). */
-export async function recordCall(input: unknown): Promise<LeadsResult<CallSaved>> {
+export async function recordCall(
+  input: unknown,
+  requestKey: string,
+): Promise<LeadsResult<CallSaved>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
   const args = a && isUuid(a.leadId) ? callArgs(a) : null;
   if (!a || !args) return invalid();
-  return door(c, "record_call", { lead_id: a.leadId, ...args });
+  return door(c, "record_call", { lead_id: a.leadId, ...args }, requestKey);
 }
 
 /** A call on a follow-up item with the lead outcomes (win-back, call-backs). */
-export async function itemCall(input: unknown): Promise<LeadsResult<CallSaved>> {
+export async function itemCall(
+  input: unknown,
+  requestKey: string,
+): Promise<LeadsResult<CallSaved>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
   const args = a && isUuid(a.itemId) ? callArgs(a) : null;
   if (!a || !args) return invalid();
-  return door(c, "item_call", { item_id: a.itemId, ...args });
+  return door(c, "item_call", { item_id: a.itemId, ...args }, requestKey);
 }
 
 /**
@@ -310,18 +342,21 @@ async function convert(
   kind: "lead" | "item",
   id: string,
   entry: unknown,
+  requestKey: string,
 ): Promise<JobsResult<CreatedJobs & { next?: string }>> {
   const c = await ctx();
   if (!c) return { ok: false, errors: ["not_signed_in"] };
-  if (!isUuid(id)) return { ok: false, errors: ["value_invalid"] };
-  const made = await createEntry(entry);
+  if (!isUuid(id) || !isRequestKey(requestKey)) return { ok: false, errors: ["value_invalid"] };
+  // One tap: the entry and the link each keep a key made from the tap's key, so a repeat gives
+  // the same job and the same link.
+  const made = await createEntry(entry, partKey(requestKey, "entry"));
   if (!made.ok) return made;
   const first = made.data.jobs[0];
   if (!first) return made;
   const linked = await door(c, kind === "lead" ? "convert_lead" : "convert_item", {
     [kind === "lead" ? "lead_id" : "item_id"]: id,
     job_id: first.id,
-    request_key: crypto.randomUUID(),
+    request_key: partKey(requestKey, "link"),
   });
   if (linked.ok) return made;
   // The order is saved either way (DL-603). Instead of the job, open the lead (or call) again with
@@ -340,13 +375,15 @@ async function convert(
 export async function convertLead(
   leadId: string,
   entry: unknown,
+  requestKey: string,
 ): Promise<JobsResult<CreatedJobs>> {
-  return convert("lead", leadId, entry);
+  return convert("lead", leadId, entry, requestKey);
 }
 
 export async function convertItem(
   itemId: string,
   entry: unknown,
+  requestKey: string,
 ): Promise<JobsResult<CreatedJobs>> {
-  return convert("item", itemId, entry);
+  return convert("item", itemId, entry, requestKey);
 }

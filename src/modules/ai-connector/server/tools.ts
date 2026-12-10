@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ORDER_SOURCES, isUuid } from "@/modules/jobs/model";
+import { newRequestKey } from "@/core/idempotency/key";
 
 // The AI connector's tools (DL-1009). A fixed, short list: reads, and three safe changes. Each one
 // does exactly what the person's own screens do: reads run as the person's AI session through row
@@ -357,13 +358,17 @@ export const TOOLS: Tool[] = [
         .maybeSingle();
       const c = customer as { id: string; tenant_id: string } | null;
       if (!c) return fail("Customer not found, or you may not see them.");
-      const { data, error } = await db
-        .from("customer_notes")
-        .insert({ tenant_id: c.tenant_id, customer_id: c.id, body: note })
-        .select("id, created_at")
-        .single();
-      if (error) return fail("HomeDesk did not save the note.");
-      return ok(data);
+      // Through the keyed door as the person, with a new one-time key for this call (DL-2407).
+      const { data, error } = await db.rpc("keyed_write", {
+        p_table: "customer_notes",
+        p_op: "insert",
+        p_id: null,
+        p_row: { tenant_id: c.tenant_id, customer_id: c.id, body: note },
+        p_request_key: newRequestKey(),
+      });
+      if (error || !data) return fail("HomeDesk did not save the note.");
+      const saved = data as { id: string; created_at: string };
+      return ok({ id: saved.id, created_at: saved.created_at });
     },
   },
 ];

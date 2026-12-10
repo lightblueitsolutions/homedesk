@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -99,8 +101,8 @@ export function LeadCallScreen({
   workspaces: Option[];
   branches: Option[];
   owners: Option[];
-  saveCall: (input: OutcomeInput & { leadId: string }) => Promise<LeadsResult<unknown>>;
-  saveLead: (input: LeadEdit) => Promise<LeadsResult<unknown>>;
+  saveCall: WithKey<(input: OutcomeInput & { leadId: string }) => Promise<LeadsResult<unknown>>>;
+  saveLead: WithKey<(input: LeadEdit) => Promise<LeadsResult<unknown>>>;
 }) {
   const router = useRouter();
   const open = isOpen(lead.status);
@@ -182,7 +184,7 @@ export function LeadCallScreen({
         <OutcomePanel
           convertHref={`/leads/${lead.id}/convert`}
           timeZone={timeZone}
-          save={(input) => saveCall({ ...input, leadId: lead.id })}
+          save={(input) => keyed(saveCall)({ ...input, leadId: lead.id })}
           onSaved={saved}
         />
       ) : null}
@@ -232,7 +234,7 @@ function EditLead({
   workspaces: Option[];
   branches: Option[];
   owners: Option[];
-  save: (input: LeadEdit) => Promise<LeadsResult<unknown>>;
+  save: WithKey<(input: LeadEdit) => Promise<LeadsResult<unknown>>>;
   onDone: (changed: boolean) => void;
 }) {
   const [f, setF] = useState({
@@ -273,7 +275,7 @@ function EditLead({
       input.ownerId = f.ownerId;
       input.branchId = f.branchId;
     }
-    const r = await save(input);
+    const r = await keyed(save)(input);
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     onDone(true);
