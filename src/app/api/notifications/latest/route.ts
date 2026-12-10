@@ -1,7 +1,7 @@
 import { getAccess } from "@/core/auth/access";
 import { reply } from "@/core/auth/route";
 import { userClient } from "@/core/auth/supabase";
-import { t } from "@/core/i18n";
+import { t, withWords } from "@/core/i18n";
 import { PUSH_EVENTS, bellText, safeLinkPath } from "@/modules/messaging/model";
 
 // Asked by HomeDesk's page script on the device when a push wakes it (pushes carry no content,
@@ -20,17 +20,23 @@ export async function GET() {
     .limit(1)
     .maybeSingle();
   if (error) return reply({ error: "unavailable" }, 503);
+  // A route handler keeps no request store: the company's words are given for these lines.
+  const words = me.words;
   if (!data)
-    return reply({
-      title: t("messaging.bell.pushTitle"),
-      body: t("messaging.events.fallback"),
-      link: "/",
-    });
+    return reply(
+      withWords(words, () => ({
+        title: t("messaging.bell.pushTitle"),
+        body: t("messaging.events.fallback"),
+        link: "/",
+      })),
+    );
   const { key, vars } = bellText(data as { event_key: string; params: Record<string, unknown> });
-  return reply({
-    id: data.id,
-    title: t("messaging.bell.pushTitle"),
-    body: t(key, vars),
-    link: safeLinkPath(data.link_path as string | null) ?? "/",
-  });
+  return reply(
+    withWords(words, () => ({
+      id: data.id,
+      title: t("messaging.bell.pushTitle"),
+      body: t(key, vars),
+      link: safeLinkPath(data.link_path as string | null) ?? "/",
+    })),
+  );
 }

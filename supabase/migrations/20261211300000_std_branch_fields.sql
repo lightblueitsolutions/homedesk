@@ -196,7 +196,8 @@ begin
   if new.branch_code is null then
     if tg_op = 'INSERT' then
       -- One new ID at a time per company, so two branches added together cannot take the same one.
-      perform 1 from public.tenants t where t.id = new.tenant_id for update;
+      -- A per-company advisory lock (not a row lock on the company), held to the end of the transaction.
+      perform pg_advisory_xact_lock(hashtext('branch_code:' || new.tenant_id::text));
       new.branch_code := app.next_branch_code(new.tenant_id, v_format, new.name, new.id);
     else
       raise exception 'A branch ID cannot be removed.' using errcode = '23514';
@@ -355,7 +356,8 @@ begin
   if exists (select 1 from public.branches b where b.tenant_id = v_tenant and b.branch_code = v_code and b.id <> v_id) then
     perform app.admin_fail('code_taken', 'Another branch has that ID.');
   end if;
-  if v_head is not null and not exists (
+  -- The head is checked only when it changes, so a head who has since left does not block other edits.
+  if v_head is not null and v_head is distinct from v_old.head_staff_id and not exists (
        select 1 from public.staff_profiles s where s.id = v_head and s.tenant_id = v_tenant and s.status <> 'disabled') then
     perform app.admin_fail('head_invalid', 'Choose a branch head from your staff.');
   end if;
@@ -411,6 +413,8 @@ declare
   v_tenant uuid := app.current_tenant_id();
   v_format text := p ->> 'format';
   v_count  integer := 0;
+  v_slot   integer := 0;
+  v_temp   text;
   r record;
 begin
   if not app.is_owner() then
@@ -419,16 +423,24 @@ begin
   if coalesce(v_format, '') not in ('numeric', 'alphabetic', 'alphanumeric') then
     perform app.admin_fail('value_invalid', 'Choose a format.', '22023');
   end if;
-  perform 1 from public.tenants t where t.id = v_tenant for update;
+  perform pg_advisory_xact_lock(hashtext('branch_code:' || v_tenant::text));
   if (select ts.branch_code_format from public.tenant_settings ts where ts.tenant_id = v_tenant) = v_format then
     return jsonb_build_object('changed', 0);
   end if;
   perform set_config('app.branch_recode', 'on', true);
   update public.tenant_settings set branch_code_format = v_format where tenant_id = v_tenant;
-  -- Placeholders first, so a new ID can reuse one an older branch had.
+  -- Placeholders first, so a new ID can reuse one an older branch had. A placeholder is ten
+  -- characters (TMP + 7 digits) and skips any ID a branch already has; IDs made by
+  -- app.next_branch_code are at most eight characters, so the two never meet.
   for r in select b.id from public.branches b where b.tenant_id = v_tenant order by b.created_at, b.id loop
     v_count := v_count + 1;
-    update public.branches set branch_code = 'TMP' || lpad(v_count::text, 7, '0') where id = r.id;
+    loop
+      v_slot := v_slot + 1;
+      v_temp := 'TMP' || lpad(v_slot::text, 7, '0');
+      exit when not exists (select 1 from public.branches b
+                            where b.tenant_id = v_tenant and b.branch_code = v_temp);
+    end loop;
+    update public.branches set branch_code = v_temp where id = r.id;
   end loop;
   for r in select b.id, b.name from public.branches b where b.tenant_id = v_tenant order by b.created_at, b.id loop
     update public.branches
@@ -512,7 +524,13 @@ begin
       override_time_format = case when v_on then v_time end,
       override_date_format = case when v_on then v_date end,
       override_number_format = case when v_on then v_number end
-  where id = v_id;
+  where id = v_id
+    and (uses_own_format, override_country_code, override_state_code, override_phone_country_code,
+         override_time_zone, override_time_format, override_date_format, override_number_format)
+        is distinct from
+        (v_on, case when v_on then v_country end, case when v_on then v_state end,
+         case when v_on then v_phone end, case when v_on then v_zone end, case when v_on then v_time end,
+         case when v_on then v_date end, case when v_on then v_number end);
   return jsonb_build_object('branch_id', v_id);
 end;
 $$;
@@ -526,6 +544,7 @@ as $$
 declare
   v     jsonb := coalesce(p_args, '{}'::jsonb);
   v_out jsonb;
+  v_constraint text;
 begin
   perform app.auth_act_as_session(p_session_id);
   perform app.auth_note_visitor_ip(p_ip);
@@ -550,8 +569,13 @@ exception
        or datetime_field_overflow then
     raise exception 'A value is not valid.' using errcode = '22023', hint = 'value_invalid';
   -- Two saves taking the same branch ID at once: the unique index answers.
+  -- Only the branch ID index is answered this way; any other duplicate is raised as it was.
   when unique_violation then
-    raise exception 'Another branch has that ID.' using errcode = '23505', hint = 'code_taken';
+    get stacked diagnostics v_constraint = constraint_name;
+    if v_constraint = 'branches_tenant_code_key' then
+      raise exception 'Another branch has that ID.' using errcode = '23505', hint = 'code_taken';
+    end if;
+    raise;
 end;
 $$;
 

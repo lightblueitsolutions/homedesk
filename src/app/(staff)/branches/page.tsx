@@ -18,7 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Branches: the Owner sees and edits all; a branch manager sees theirs (section 4.1, 4.5). */
 export default async function BranchesPage() {
   const me = await requireStaff();
-  if (!me.isOwner && !can(me, "access.manage_staff")) redirect("/");
+  if (!me.isOwner && !can(me, "access.manage_staff") && !can(me, "access.branch_formats"))
+    redirect("/");
   const branches = await loadBranches();
   const nameOf = new Map(branches.map((b) => [b.id, b.name]));
   // Parents first, each followed by its child branches.

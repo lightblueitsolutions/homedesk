@@ -218,6 +218,10 @@ export function BranchForm({
               options={[
                 { value: "", label: t("access.admin.branches.noHead") },
                 ...staff.map((s) => ({ value: s.id, label: s.name })),
+                // A head who has since been disabled stays shown until someone else is chosen.
+                ...(initial?.headStaffId && !staff.some((s) => s.id === initial.headStaffId)
+                  ? [{ value: initial.headStaffId, label: t("access.admin.branches.formerHead") }]
+                  : []),
               ]}
             />
           </Field>

@@ -86,13 +86,13 @@
     "another": "Request something else",
     "callTitle": "Please call us to book",
     "callButton": "Call {phone}",
-    "callNoPhone": "Please call the {loc} to book.",
+    "callNoPhone": "Please call us to book.",
     "limitTitle": "You have made today's requests",
     "limitText": "You can make more requests tomorrow. For anything urgent, please call us.",
     "offTitle": "Booking is closed",
-    "offText": "This {loc} is not taking requests online right now. Please call the {loc}.",
+    "offText": "Online requests are not being taken right now. Please call us.",
     "notFoundTitle": "Link not found",
-    "notFoundText": "This booking link does not work. Ask the {loc} for the current link.",
+    "notFoundText": "This booking link does not work. Ask the business for the current link.",
     "poweredBy": "Powered by HomeDesk"
   },
   "settings": {

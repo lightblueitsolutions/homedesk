@@ -10,7 +10,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(53);
+select plan(59);
 
 \set ws_pd '''d1a00000-0000-4000-8000-000000000001'''
 
@@ -219,6 +219,29 @@ select is(pg_temp.try($$ insert into public.branches (tenant_id, name, trade_nam
           head_staff_id) values ('d1000000-0000-4000-8000-000000000000', 'Cross', 'Cross', '1 X Road', '682001',
           '4840002222', 'e2c00000-0000-4000-8000-000000000001') $$), '23503',
   'a head from another company is refused by the database itself');
+
+-- ---------------------------------------------------------------- review fixes (6)
+-- A branch whose own ID looks like a change-format placeholder does not stop the change.
+update public.branches set branch_code = 'TMP0000001'
+where id = (select id from public.branches where tenant_id = :tenant_b order by created_at desc, id desc limit 1);
+select is(pg_temp.door((select b_owner from s), 'change_branch_code_format', '{"format": "numeric"}'), 'ok',
+  'changing the format works even when a branch ID looks like a placeholder');
+select is((select string_agg(branch_code, ',' order by created_at, id) from public.branches where tenant_id = :tenant_b),
+  '001,002', 'and every branch gets its new ID');
+-- A head who has since been disabled does not block other changes; choosing one does.
+select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
+  jsonb_build_object('head_staff_id', :a_reception))), 'ok', 'the Owner chooses a head');
+update public.staff_profiles set status = 'disabled' where id = :a_manager;
+select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
+  jsonb_build_object('head_staff_id', :a_manager))), 'head_invalid', 'a disabled person cannot be made head');
+update public.staff_profiles set status = 'disabled' where id = :a_reception;
+select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
+  jsonb_build_object('head_staff_id', :a_reception, 'contact_email', 'desk@a.test'))), 'ok',
+  'a head who left since does not block saving the branch');
+-- Only the branch ID index is answered as "ID taken".
+select isnt(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
+  jsonb_build_object('name', (select name from public.branches where id = :a_branch_child)))), 'code_taken',
+  'a duplicate branch name is not reported as a taken ID');
 
 select * from finish();
 rollback;

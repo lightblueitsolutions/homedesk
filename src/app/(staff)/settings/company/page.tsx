@@ -25,7 +25,12 @@ export const metadata: Metadata = {
 };
 
 /** Company settings. Everyone with "Manage settings" sees them; only the Owner changes them. */
-export default async function CompanySettingsPage() {
+export default async function CompanySettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ saved?: string }>;
+}) {
+  const { saved } = await searchParams;
   const me = await requireStaff("access.manage_settings");
   const [s, region, codeFormat, branches] = await Promise.all([
     loadCompanySettings(me.tenantId),
@@ -53,6 +58,7 @@ export default async function CompanySettingsPage() {
           branchCount={branches.length}
           saveWords={saveBranchWords}
           changeFormat={changeBranchCodeFormat}
+          justSaved={saved === "words"}
         />
       ) : null}
     </div>

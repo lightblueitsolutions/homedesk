@@ -31,6 +31,7 @@ export function BranchWordsPanel({
   branchCount,
   saveWords,
   changeFormat,
+  justSaved = false,
 }: {
   initial: CompanyWords;
   codeFormat: BranchCodeFormat;
@@ -39,6 +40,8 @@ export function BranchWordsPanel({
   changeFormat: WithKey<
     (input: { format: BranchCodeFormat }) => Promise<AdminResult<{ changed: number }>>
   >;
+  /** True right after the words were saved: new words redraw the whole screen, so the page says it. */
+  justSaved?: boolean;
 }) {
   const router = useRouter();
   const preset = BRANCH_WORD_CHOICES.find(
@@ -53,7 +56,9 @@ export function BranchWordsPanel({
   const [format, setFormat] = useState<BranchCodeFormat>(codeFormat);
   const [asking, setAsking] = useState(false);
   const [errors, setErrors] = useState<AdminErrorKey[]>([]);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(
+    justSaved ? t("access.admin.branchWords.saved") : null,
+  );
   const [busy, setBusy] = useState(false);
 
   const submitWords = async () => {
@@ -71,6 +76,9 @@ export function BranchWordsPanel({
       return;
     }
     setNote(t("access.admin.branchWords.saved"));
+    // New words redraw every screen under them (CompanyWordsProvider), which clears this note, so
+    // the saved note travels in the address and the page shows it again.
+    router.replace("/settings/company?saved=words", { scroll: false });
     router.refresh();
   };
 

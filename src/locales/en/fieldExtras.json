@@ -18,7 +18,7 @@
     "saved": "Pin codes saved.",
     "unsaved": "You have changes that are not saved yet.",
     "badEntries": "Not pin codes, left out: {list}",
-    "tooMany": "A {loc} can list up to {n} pin codes.",
+    "tooMany": "{ALoc} can list up to {n} pin codes.",
     "listLabel": "Pin codes served"
   },
   "outside": {
@@ -128,7 +128,7 @@
     "not_allowed": "You cannot do this.",
     "not_found": "This was not found.",
     "value_invalid": "Something entered is not valid. Check the form and try again.",
-    "pincodes_invalid": "A pin code is 3 to 10 letters or digits, and a {loc} lists up to 300.",
+    "pincodes_invalid": "A pin code is 3 to 10 letters or digits, and {aLoc} lists up to 300.",
     "reason_required": "Give a reason.",
     "label_invalid": "Give the photo a name of up to 60 letters.",
     "checklist_full": "A workspace can ask for up to 12 photos.",

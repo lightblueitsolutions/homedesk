@@ -185,7 +185,7 @@
     "earnings.view_own": "View own incentives",
     "field.manage_vehicles": "Manage vehicles and external drivers",
     "messaging.view_ratings": "View ratings",
-    "access.branch_formats": "Give a {loc} its own formats"
+    "access.branch_formats": "Give {aLoc} its own formats"
   },
   "admin": {
     "save": "Save",
@@ -227,7 +227,7 @@
       "phone_invalid": "Give a valid phone number.",
       "link_invalid": "Links must start with https://.",
       "trade_name_invalid": "Give the trade name customers see.",
-      "type_invalid": "Give a {loc} type of 2 to 40 characters.",
+      "type_invalid": "Give {aLoc} type of 2 to 40 characters.",
       "parent_invalid": "A parent must be an active {loc} that has no parent itself.",
       "workspaces_required": "Switch on at least one workspace.",
       "managers_invalid": "Branch managers must have the Branch Manager role.",
@@ -251,11 +251,11 @@
       "code_invalid": "The {loc} ID does not fit the company's format.",
       "code_format": "The {loc} ID does not fit the company's format.",
       "code_taken": "Another {loc} has that ID.",
-      "code_format_locked": "The ID format is locked once a {loc} exists. Use Change format.",
+      "code_format_locked": "The ID format is locked once {aLoc} exists. Use Change format.",
       "head_invalid": "Choose the {locHead} from your staff.",
-      "branch_label_invalid": "Give the word for a {loc}, one and many, 2 to 40 characters.",
+      "branch_label_invalid": "Give the word for {aLoc}, one and many, 2 to 40 characters.",
       "branch_label_brand": "A brand is not a place. Choose another word.",
-      "head_label_invalid": "Give the word for the person who heads a {loc}, 2 to 40 characters.",
+      "head_label_invalid": "Give the word for the person who heads {aLoc}, 2 to 40 characters.",
       "phone_code_invalid": "Give a phone code such as +971.",
       "time_zone_invalid": "Choose a time zone."
     },
@@ -357,7 +357,7 @@
     "branches": {
       "title": "{Locs}",
       "add": "Add {loc}",
-      "addTitle": "Add a {loc}",
+      "addTitle": "Add {aLoc}",
       "detailTitle": "{Loc}",
       "addSubmit": "Add {loc}",
       "back": "Back to {locs}",
@@ -410,7 +410,7 @@
       "head": "{LocHead}",
       "headHint": "The person who heads this {loc}. Can stay empty until they have an account.",
       "noHead": "Nobody yet",
-      "colCode": "ID"
+      "formerHead": "Former staff member (no longer active)"
     },
     "company": {
       "title": "Company settings",
@@ -535,8 +535,8 @@
     },
     "branchWords": {
       "title": "{Loc} words and IDs",
-      "hint": "The word your company uses for a {loc} and for the person who heads one. Every screen, export and message uses it. Other people's open screens change within half a minute.",
-      "word": "Word for a {loc}",
+      "hint": "The word your company uses for {aLoc} and for the person who heads one. Every screen, export and message uses it. Other people's open screens change within half a minute.",
+      "word": "Word for {aLoc}",
       "custom": "Your own word",
       "singular": "One",
       "plural": "Many",

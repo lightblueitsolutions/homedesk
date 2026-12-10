@@ -23,6 +23,8 @@ const registry: ModuleRegistry = {
           href: "/branches",
           icon: "grid",
           permission: "access.manage_staff",
+          // Standard 3.4: a role may be allowed to give a branch its own formats only.
+          alsoPermissions: ["access.branch_formats"],
         },
         {
           id: "company-activity",
