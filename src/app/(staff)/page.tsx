@@ -33,10 +33,16 @@ export default async function HomePage({
   const { b } = await searchParams;
   const branchId = isUuid(b) ? b : null;
   const db = await userClient();
+  // The setup check and the Today board are read together (slow-clicks audit step 4, DL-2837):
+  // both are read as the person, and the board is simply not shown when setup sends them away.
+  const [setup, picked] = await Promise.all([
+    me.isOwner ? loadSetup(db, me.tenantId) : Promise.resolve(null),
+    loadToday(db, branchId),
+  ]);
   // A new company's Owner lands in the setup wizard until it is finished (Phase 4 section 5).
-  if (me.isOwner && !(await loadSetup(db, me.tenantId)).finished) redirect("/setup");
+  if (setup && !setup.finished) redirect("/setup");
   // A branch the person cannot see gives nothing back; fall back to all their branches.
-  const board = (await loadToday(db, branchId)) ?? (branchId ? await loadToday(db, null) : null);
+  const board = picked ?? (branchId ? await loadToday(db, null) : null);
   if (!board) return <p className="app-empty">{t("today.board.failed")}</p>;
   // A view-only person (dashboard and nothing to do on the Today board) lands on the dashboard.
   if (!hasAnyTile(board) && can(me, "insights.view_dashboard")) redirect("/dashboard");
