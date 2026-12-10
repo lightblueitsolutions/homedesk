@@ -5,7 +5,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(25);
+select plan(28);
 
 create function pg_temp.old_my_access()
  RETURNS jsonb
@@ -116,7 +116,9 @@ select ok((select pg_get_functiondef('public.my_access()'::regprocedure) ~ 'ai_c
 
 -- 3. Change grants in many ways, then compare again (built-in and custom roles, both companies).
 savepoint grants;
-set local session_replication_role = replica; -- test setup only: lets the test rewrite grants freely
+-- Test setup only: database triggers are off while the test rewrites grants, and back on before
+-- any check runs. No rule of the function under test is touched.
+set local session_replication_role = replica;
 -- Some granted rows become "own", some "verification_only", some are switched off.
 update public.role_permissions rp
 set scope = case (abs(hashtext(rp.id::text)) % 3) when 0 then 'own' when 1 then 'verification_only' else rp.scope end,
@@ -228,8 +230,25 @@ select is((select a.new_answer from pg_temp.both_answers((select user_id from pu
 select is((select bad from pg_temp.mismatches(false)), 0, 'and the same answer as before for everyone');
 rollback to savepoint paused;
 
+-- Read-only and scheduled-for-removal companies (normal and AI sessions): the same answer as before.
+savepoint states;
+set local session_replication_role = replica;
+insert into public.tenant_subscriptions (tenant_id, plan_id, status)
+select t.id, (select p.id from public.plans p order by p.id limit 1), 'read_only' from public.tenants t
+on conflict (tenant_id) do update set status = 'read_only';
+set local session_replication_role = origin;
+select is((select bad from pg_temp.mismatches(false)) + (select bad from pg_temp.mismatches(true)), 0,
+          'same answer as before in a read-only company');
+set local session_replication_role = replica;
+update public.tenant_subscriptions set status = 'scheduled_for_removal';
+set local session_replication_role = origin;
+select is((select bad from pg_temp.mismatches(false)) + (select bad from pg_temp.mismatches(true)), 0,
+          'same answer as before in a company scheduled for removal');
+rollback to savepoint states;
+
 -- 8. The rights are still only what the person may run: same grants for the function.
 select ok(has_function_privilege('authenticated', 'public.my_access()', 'execute'), 'signed-in people may ask who they are');
+select ok(not has_function_privilege('anon', 'public.my_access()', 'execute'), 'visitors may not run it');
 select is((select count(*)::int from public.staff_profiles sp
            cross join lateral pg_temp.both_answers(sp.user_id) a
            where sp.user_id is not null and a.new_answer ->> 'user_id' is distinct from sp.user_id::text), 0,

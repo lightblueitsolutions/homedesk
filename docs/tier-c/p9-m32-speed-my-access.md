@@ -1,6 +1,6 @@
 # P9-M32 Tier C review card: "who am I" in one query (slow-clicks audit step 2)
 
-Decision: DL-2833. Migration: 20261211410000_speed_my_access.sql. Test: 99_speed_my_access (25 checks).
+Decision: DL-2833. Migration: 20261211410000_speed_my_access.sql. Test: 99_speed_my_access (28 checks).
 
 ```
 TC-P9M32-01  ·  my_access reads a person's rights in one query
@@ -30,7 +30,9 @@ How we guard against it
   every right listed comes from the person's own role in their own
   company; no other company's branch is ever listed; nobody signed in,
   a locked person, an ended, idle or code-waiting session and a person of
-  a suspended company all get nothing.
+  a suspended company all get nothing; read-only and scheduled-for-removal
+  companies get the same answer as before. Independent review READY
+  (/mnt/project-files/reviews/speed-pr141-my-access-review.md).
 - Deliberately breaking the new check (dropping the AI rule, or turning
   "own" into "full") makes these tests fail.
 - The database still checks every right again on every read and save.
