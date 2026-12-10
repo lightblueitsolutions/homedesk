@@ -9,10 +9,10 @@ import { ALERT_EVENTS } from "@/modules/messaging/model";
 import { afterWorkDue } from "@/modules/messaging/server/after-throttle";
 
 // The bell (Phase 1 section 11.4): the person's last 50 notifications and the unread count, read
-// as the person (row level security: their own only). Each open HomeDesk screen asks every 30
-// seconds; after answering, the server also sends this company's pushes that are due, so a pending
+// as the person (row level security: their own only). Each open HomeDesk screen asks every 20
+// seconds (30 in a hidden tab); after answering, the server also sends this company's pushes that are due, so a pending
 // lead reaches phones within seconds while anyone is working (DL-133). That after-work runs at most
-// once every 25 seconds per company on each server, not once per open screen (DL-2831).
+// once every 15 seconds per company on each server, not once per open screen (DL-2831).
 
 export async function GET() {
   const me = await getAccess();

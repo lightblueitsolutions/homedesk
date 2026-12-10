@@ -5048,6 +5048,6 @@ Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · S
 ## DL-2831 · 11 Dec 2026
 
 Question: Which background checks should an open HomeDesk screen make, and how often (slow-clicks audit, calmer timers)?
-Decision: The bell asks every 30 seconds instead of 20 and keeps asking in a hidden tab, so a new pending lead still rings and shows its alert (a missed lead is worse than a slow click). The workspace board refreshes every 30 seconds instead of 15, only while the tab is in view, and at once when it comes back into view; Home and the dashboard already worked that way. The bell's after-work (releasing due announcements and sending due phone pushes) runs at most once every 25 seconds per company on each server instead of once per open screen; it is safe to repeat, so nothing is lost.
+Decision: The bell asks every 20 seconds while HomeDesk is on screen and every 30 seconds while the tab is hidden, and never stops, so a new pending lead still rings and shows its alert (a missed lead is worse than a slow click). The workspace board refreshes every 30 seconds instead of 15, only while the tab is in view, and at once when it comes back into view; Home and the dashboard already worked that way. The bell's after-work (releasing due announcements and sending due phone pushes) runs at most once every 15 seconds per company on each server instead of once per open screen; it is safe to repeat, so nothing is lost.
 Decided by: Builder (slow-clicks audit plan, calmer-timers step)
-Tier: B · Affects: Bell, workspace board, phone pushes timing · Supersedes: DL-133 in part (20-second bell)
+Tier: B · Affects: Bell, workspace board, phone pushes timing · Supersedes: none
