@@ -18,8 +18,9 @@
 --   * "limit 1" over the query: LANGUAGE sql returns the first row and ignores the rest, where a
 --     bare plpgsql RETURN (subquery) would fail on a second row.
 -- Which helpers: every non-set-returning, STABLE, LANGUAGE sql function in schema app with a plain
--- (base, domain or enum) return type and a single statement. The few with several statements are
--- left as they are and named in the notice.
+-- (base, domain or enum) return type and a single statement. A body with any ';' in it (a second
+-- statement, or a ';' inside a comment) is left as it is and named in the notice; none of those is
+-- called by a rule.
 -- Same answers are proven by the whole database test suite (separation, permissions, every module)
 -- passing unchanged, and by 99_speed_rls_helpers, which keeps a list of the converted helpers.
 -- New helpers that rules call should be written in LANGUAGE plpgsql (docs/decision-log.md DL-2835).
@@ -45,7 +46,7 @@ begin
   loop
     v_body := btrim(r.prosrc, E' \n\t;');
     if position(';' in v_body) > 0 then
-      raise notice 'kept as it is (several statements): app.%(%)', r.proname, r.args;
+      raise notice 'kept as it is (a semicolon in the body): app.%(%)', r.proname, r.args;
       continue;
     end if;
     -- The live definition, as Postgres prints it: name, arguments, return type, STABLE, SECURITY

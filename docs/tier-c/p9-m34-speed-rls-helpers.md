@@ -7,7 +7,7 @@ TC-P9M34-01  ·  Rule helpers rewritten in plpgsql, same queries
 Area: Tenant separation and permissions (speed only)
 
 What changes
-The 182 small functions that every security rule calls (which company
+The 182 small helper functions that security rules call (which company
 am I in, may I do this, which branches may I see, may I see this order)
 were planned again by the database on every call, about 0.2 ms each,
 hundreds of times per page. They are now written so the plan is kept.
