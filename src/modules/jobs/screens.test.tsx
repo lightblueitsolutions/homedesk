@@ -337,7 +337,7 @@ describe("auto-close orders (DL-2520)", () => {
     fireEvent.change(input, { target: { value: "11.30pm" } });
     fireEvent.click(sw);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save auto-close" }));
     });
     expect(save).toHaveBeenCalledWith({ isOn: true, at: "11.30pm" }, expect.any(String));
     expect(screen.getByDisplayValue("11:30 PM")).toBeTruthy();
@@ -346,6 +346,6 @@ describe("auto-close orders (DL-2520)", () => {
   it("is read only for everyone but the Owner", () => {
     render(<AutoClosePanel isOn at="23:59:00" canEdit={false} save={vi.fn()} />);
     expect((screen.getByRole("switch") as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save auto-close" })).toBeNull();
   });
 });

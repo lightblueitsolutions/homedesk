@@ -80,7 +80,7 @@ export function AutoClosePanel({
       {canEdit ? (
         <div className="jobs-actions">
           <Button variant="primary" disabled={busy || !parsed} onClick={() => void submit()}>
-            {t("jobs.common.save")}
+            {t("jobs.settings.autoCloseSave")}
           </Button>
         </div>
       ) : null}

@@ -244,6 +244,7 @@
     "autoCloseOn": "Auto-close open orders every day",
     "autoCloseOnHint": "Off by default.",
     "autoCloseAt": "Close at (6:00 PM to 11:59 PM)",
+    "autoCloseSave": "Save auto-close",
     "completionTitle": "Who may complete jobs",
     "assignedOnly": "Only the assigned field person",
     "assignedOnlyHint": "On: only the person assigned to the job may complete it, mark it delivered or take payment. Off: anyone whose role allows it.",
