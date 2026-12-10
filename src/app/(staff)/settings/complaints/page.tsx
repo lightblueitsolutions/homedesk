@@ -6,8 +6,6 @@ import { ComplaintSettingsScreen } from "@/modules/complaints/ui/ComplaintSettin
 import { loadCategories, loadEscalationSettings } from "@/modules/complaints/server/data";
 import { saveComplaintCategory, saveEscalationSettings } from "@/modules/complaints/server/actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("complaints.settings.title")} · ${t("shell.product.name")}`,
 };

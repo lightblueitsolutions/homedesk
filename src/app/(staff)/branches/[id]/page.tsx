@@ -24,8 +24,6 @@ import { loadPincodes } from "@/modules/field-extras/server/data";
 import { savePincodes } from "@/modules/field-extras/server/actions";
 import { PincodePanel } from "@/modules/field-extras/ui/PincodePanel";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("access.admin.branches.detailTitle")} · ${t("shell.product.name")}`,
 };

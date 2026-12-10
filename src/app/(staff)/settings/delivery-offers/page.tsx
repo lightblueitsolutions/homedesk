@@ -6,8 +6,6 @@ import { loadOffersSettings } from "@/modules/delivery-offers/server/data";
 import { saveOffersSettings } from "@/modules/delivery-offers/server/actions";
 import { OffersSettingsScreen } from "@/modules/delivery-offers/ui/OffersSettingsScreen";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("deliveryOffers.settings.title")} · ${t("shell.product.name")}`,
 };

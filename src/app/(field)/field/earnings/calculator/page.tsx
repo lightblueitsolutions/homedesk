@@ -6,8 +6,6 @@ import { CalculatorScreen } from "@/modules/incentive-calculator/components/Calc
 import { loadCalculatorPage } from "@/modules/incentive-calculator/server/page-data";
 import { loadMonth } from "@/app/(staff)/earnings/calculator/actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("incentiveCalculator.title")} · ${t("shell.product.name")}`,
 };

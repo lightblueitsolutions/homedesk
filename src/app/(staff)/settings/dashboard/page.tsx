@@ -8,8 +8,6 @@ import { DashboardAccessScreen } from "@/modules/insights/components/DashboardAc
 import "@/modules/insights/components/insights.css";
 import { createViewerRole, reloadDashboardAccess, setRoleKey } from "../../dashboard/actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("insights.access.title")} · ${t("shell.product.name")}`,
 };

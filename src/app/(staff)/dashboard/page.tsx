@@ -8,8 +8,6 @@ import { DashboardScreen } from "@/modules/insights/components/DashboardScreen";
 import "@/modules/insights/components/insights.css";
 import { refreshDashboard } from "./actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("insights.dashboard.title")} · ${t("shell.product.name")}`,
 };

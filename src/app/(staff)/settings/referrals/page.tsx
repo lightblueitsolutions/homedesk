@@ -7,8 +7,6 @@ import { ReferralSettingsScreen } from "@/modules/referrals/components/ReferralS
 import type { PromotersPage, ReferralSettings, VoucherChoice } from "@/modules/referrals/model";
 import { savePromoter, saveReferralSettings } from "../../referrals/actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("referrals.settings.title")} · ${t("shell.product.name")}`,
 };

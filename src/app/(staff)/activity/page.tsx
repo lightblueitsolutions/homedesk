@@ -19,8 +19,6 @@ import {
 } from "@/modules/access/server/admin-data";
 import "@/modules/access/ui/admin/admin.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("access.admin.activity.title")} · ${t("shell.product.name")}`,
 };

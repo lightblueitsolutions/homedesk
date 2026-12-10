@@ -18,8 +18,6 @@ import {
   loadVouchersReport,
 } from "@/modules/campaign-reports/server/data";
 
-export const dynamic = "force-dynamic";
-
 /**
  * CSV download of one report (Phase 2 section 11.8 rules, DL-1495): the database checks "Export data"
  * and writes the activity log entry first; only then is the file built, from the same read the

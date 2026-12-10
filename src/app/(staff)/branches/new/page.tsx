@@ -13,8 +13,6 @@ import {
 import { saveBranch } from "@/modules/access/server/admin-actions";
 import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("access.admin.branches.addTitle")} · ${t("shell.product.name")}`,
 };

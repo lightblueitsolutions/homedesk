@@ -7,8 +7,6 @@ import { can, requireStaff } from "@/core/auth/access";
 import { loadBranches } from "@/modules/access/server/admin-data";
 import "@/modules/access/ui/admin/admin.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("access.admin.branches.title")} · ${t("shell.product.name")}`,
 };
