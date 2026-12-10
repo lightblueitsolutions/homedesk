@@ -12,6 +12,7 @@ import {
   type RetentionPatch,
   type RetentionResult,
 } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // The Owner's clean-up limits. Same design as every settings screen: checks who is signed in and
 // the shape of what the screen sent, then ONE server-only database call (retention_action) acts as
@@ -21,6 +22,7 @@ import {
 async function call(
   action: "preview" | "save_settings",
   patch: RetentionPatch,
+  requestKey?: unknown,
 ): Promise<RetentionResult> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
@@ -30,15 +32,21 @@ async function call(
   if (problems.length) return { ok: false, errors: problems };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("retention_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: {
-      photo_months: patch.photoMonths,
-      location_history_days: patch.locationHistoryDays,
-    },
-  });
+  const args = {
+    photo_months: patch.photoMonths,
+    location_history_days: patch.locationHistoryDays,
+  };
+  const ip = visitorIp(await headers());
+  // A preview changes nothing, so it needs no one-time key; a save does (standard 1.3).
+  const { data, error } =
+    action === "preview"
+      ? await serverKeyClient().rpc("retention_action", {
+          p_session_id: sessionId,
+          p_ip: ip,
+          p_action: action,
+          p_args: args,
+        })
+      : await keyedDoor("retention_action", sessionId, ip, action, args, requestKey);
   if (error) return { ok: false, errors: retentionErrorKeys(error) };
   return { ok: true, counts: countsFrom((data as { data?: unknown } | null)?.data) };
 }
@@ -49,6 +57,9 @@ export async function previewRetention(patch: RetentionPatch): Promise<Retention
 }
 
 /** Saves the limits; returns what the next run will remove with them. */
-export async function saveRetention(patch: RetentionPatch): Promise<RetentionResult> {
-  return call("save_settings", patch);
+export async function saveRetention(
+  patch: RetentionPatch,
+  requestKey: string,
+): Promise<RetentionResult> {
+  return call("save_settings", patch, requestKey);
 }

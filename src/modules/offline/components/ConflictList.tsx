@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -56,7 +58,7 @@ export function ConflictList({
   showReviewed: boolean;
   timeZone: string;
   currency: string;
-  review: Review;
+  review: WithKey<Review>;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -72,7 +74,7 @@ export function ConflictList({
   const mark = async (id: string) => {
     setBusy(id);
     setError(null);
-    const r = await review(id).catch(() => ({ ok: false as const, error: "failed" }));
+    const r = await keyed(review)(id).catch(() => ({ ok: false as const, error: "failed" }));
     setBusy(null);
     if (!r.ok) setError(t("offline.conflicts.failed"));
     else router.refresh();

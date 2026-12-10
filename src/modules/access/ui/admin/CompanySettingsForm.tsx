@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -57,7 +59,7 @@ export function CompanySettingsForm({
   initial: CompanySettings;
   canEdit: boolean;
   emailReady: boolean;
-  save: (input: CompanySettingsInput) => Promise<AdminResult<{ ok: true }>>;
+  save: WithKey<(input: CompanySettingsInput) => Promise<AdminResult<{ ok: true }>>>;
   countries: RegionCountry[];
   states: RegionState[];
 }) {
@@ -150,7 +152,7 @@ export function CompanySettingsForm({
     setSaved(false);
     const { supportDigits, ...rest } = v;
     const digits = supportDigits.replace(/\D/g, "");
-    const r = await save({
+    const r = await keyed(save)({
       ...rest,
       supportPhone: digits ? `${supportCode}${digits}` : "",
       idleSignOutMinutes: Number.parseInt(v.idleSignOutMinutes, 10),

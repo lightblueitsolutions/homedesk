@@ -100,7 +100,10 @@ describe("PaymentModesScreen", () => {
     await act(async () => {
       fireEvent.click(within(row(container, 2)).getByRole("switch", { name: "Active" }));
     });
-    expect(actions.setActive).toHaveBeenCalledWith({ id: id(2), isActive: false });
+    expect(actions.setActive).toHaveBeenCalledWith(
+      { id: id(2), isActive: false },
+      expect.any(String),
+    );
     expect(actions.reload).toHaveBeenCalled();
   });
 
@@ -130,7 +133,10 @@ describe("PaymentModesScreen", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Add mode" }));
     });
-    expect(actions.add).toHaveBeenCalledWith({ name: "Wallet app", isCashLike: false });
+    expect(actions.add).toHaveBeenCalledWith(
+      { name: "Wallet app", isCashLike: false },
+      expect.any(String),
+    );
   });
 
   it("asks for a reason before deleting", async () => {
@@ -143,7 +149,10 @@ describe("PaymentModesScreen", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Delete mode" }));
     });
-    expect(actions.remove).toHaveBeenCalledWith({ id: id(10), reason: "Added by mistake" });
+    expect(actions.remove).toHaveBeenCalledWith(
+      { id: id(10), reason: "Added by mistake" },
+      expect.any(String),
+    );
   });
 
   it("is read-only for staff without Manage settings", () => {

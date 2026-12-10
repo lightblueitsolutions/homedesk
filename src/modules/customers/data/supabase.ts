@@ -15,6 +15,7 @@ import {
 } from "../types";
 import { expandShortMapLink, isShortMapLink } from "../lib/mapLink";
 import { omit } from "../lib/omit";
+import { partKeyOf } from "@/core/idempotency/key";
 
 interface DbError {
   message: string;
@@ -144,24 +145,57 @@ async function cleanAddress<T extends Partial<AddressInput>>(
   return rest;
 }
 
+/**
+ * requestKey: the screen's one-time key for this request (standard 1.3). With it, every save goes
+ * through the database's keyed doors (keyed_write, keyed_rpc): each save of the request gets its
+ * own key made from it, in order, so the same request again saves nothing and gets the first
+ * answers. Without a key, every change is refused here; reads need none.
+ */
 export function createSupabaseCustomersRepository(
   client: SupabaseLike,
   tenantId: string,
   expand: (link: string) => Promise<string | null> = (l) => expandShortMapLink(l),
+  requestKey: string | null = null,
 ): CustomersServer {
+  let saves = 0;
+  // No key: a change is refused here (the database refuses one too); reads need none.
+  const nextKey = () => {
+    if (!requestKey) throw new CustomersError("Refresh the page and try again.", "22023");
+    return partKeyOf(requestKey, `save:${saves++}`);
+  };
   const rpc = async <T>(name: string, args: Record<string, unknown>) =>
     ok(await client.rpc(name, args)) as T;
-  const update = async (table: string, id: string, patch: Record<string, unknown>) => {
-    ok(await client.from(table).update(patch).eq("id", id));
+  /** A function that saves: through keyed_rpc when the request has a key. */
+  const saveRpc = async <T>(name: string, args: Record<string, unknown>) => {
+    const key = await nextKey();
+    return ok(await client.rpc("keyed_rpc", { p_fn: name, p_args: args, p_request_key: key })) as T;
   };
-  const insert = async <T>(table: string, row: Record<string, unknown>) =>
+  const update = async (table: string, id: string, patch: Record<string, unknown>) => {
+    const key = await nextKey();
     ok(
-      await client
-        .from(table)
-        .insert({ tenant_id: tenantId, ...row })
-        .select()
-        .single(),
-    ) as T;
+      await client.rpc("keyed_write", {
+        p_table: table,
+        p_op: "update",
+        p_id: id,
+        p_row: patch,
+        p_request_key: key,
+      }),
+    );
+  };
+  const insert = async <T>(table: string, row: Record<string, unknown>) => {
+    const key = await nextKey();
+    const saved = ok(
+      await client.rpc("keyed_write", {
+        p_table: table,
+        p_op: "insert",
+        p_id: null,
+        p_row: { tenant_id: tenantId, ...row },
+        p_request_key: key,
+      }),
+    );
+    if (!saved) fail({ message: "No data returned." });
+    return saved as T;
+  };
 
   return {
     async find(p) {
@@ -204,7 +238,7 @@ export function createSupabaseCustomersRepository(
       } as unknown as CustomerDetail;
     },
     async create(input) {
-      const rows = await rpc<Array<{ customer_id: string; is_existing: boolean }>>(
+      const rows = await saveRpc<Array<{ customer_id: string; is_existing: boolean }>>(
         "create_customer",
         {
           p_mobile: input.mobile,
@@ -251,11 +285,7 @@ export function createSupabaseCustomersRepository(
       });
     },
     async addFlag(customerId, flagTypeId) {
-      ok(
-        await client
-          .from("customer_flags")
-          .insert({ tenant_id: tenantId, customer_id: customerId, flag_type_id: flagTypeId }),
-      );
+      await insert("customer_flags", { customer_id: customerId, flag_type_id: flagTypeId });
     },
     async removeFlag(id, reason) {
       await update("customer_flags", id, {
@@ -264,12 +294,14 @@ export function createSupabaseCustomersRepository(
       });
     },
     async startPhoto(customerId, file) {
+      if (!requestKey) throw new CustomersError("Refresh the page and try again.", "22023");
       const ext = EXTENSIONS[file.type];
       if (!ext) throw new CustomersError("This file type cannot be added.", "22023");
       if (!(file.size > 0 && file.size <= MAX_PHOTO_BYTES))
         throw new CustomersError("A file can be at most 5 MB.", "22023");
       // A random name only: the original file name never reaches the stored path (B1).
-      const path = `${tenantId}/customers/${customerId}/${crypto.randomUUID()}.${ext}`;
+      // The name comes from the one-time key, so a repeated request gets its first path.
+      const path = `${tenantId}/customers/${customerId}/${await partKeyOf(requestKey, "file")}.${ext}`;
       const attachment = await insert<Attachment>("attachments", {
         customer_id: customerId,
         purpose: "customer_photo",
@@ -329,7 +361,7 @@ export function createSupabaseCustomersRepository(
       return rows as unknown as Array<{ id: string; name: string }>;
     },
     async changeMobile(id, newMobile, reason) {
-      await rpc("change_customer_mobile", {
+      await saveRpc("change_customer_mobile", {
         p_customer_id: id,
         p_new_mobile: newMobile,
         p_reason: reason,
@@ -339,12 +371,20 @@ export function createSupabaseCustomersRepository(
       return rpc("merge_customers_preview", { p_keep_id: keepId, p_merge_id: mergeId });
     },
     async merge(keepId, mergeId, reason) {
-      return rpc("merge_customers", { p_keep_id: keepId, p_merge_id: mergeId, p_reason: reason });
+      return saveRpc("merge_customers", {
+        p_keep_id: keepId,
+        p_merge_id: mergeId,
+        p_reason: reason,
+      });
     },
     async anonymise(id, reason, confirm) {
       // The erase and the queue of files to delete are one database change. Then the files are
       // deleted right away; anything that fails stays queued, visible and retried (DL-053).
-      await rpc("anonymise_customer", { p_customer_id: id, p_reason: reason, p_confirm: confirm });
+      await saveRpc("anonymise_customer", {
+        p_customer_id: id,
+        p_reason: reason,
+        p_confirm: confirm,
+      });
       // The details are already gone at this point, so a storage failure is not an error for the
       // person: the files stay on the list, the screen shows them as still being deleted (R5).
       await processFileRemovals(client, id).catch(() => undefined);
@@ -360,7 +400,10 @@ export function createSupabaseCustomersRepository(
       return processFileRemovals(client, customerId);
     },
     async importRows(rows, dryRun) {
-      return rpc("import_customers", { p_rows: rows, p_dry_run: dryRun });
+      // A trial run saves nothing and needs no key.
+      return dryRun
+        ? rpc("import_customers", { p_rows: rows, p_dry_run: true })
+        : saveRpc("import_customers", { p_rows: rows, p_dry_run: false });
     },
   };
 }

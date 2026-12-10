@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -20,13 +22,15 @@ import { DriverPayErrors, PayoutRow, Segmented, useAction } from "./shared";
 
 export interface PayoutsActions {
   load: (filters: PayoutFilters) => Promise<PayoutsPage | null>;
-  approve: (ids: string[]) => Promise<DriverPayResult<{ count: number }>>;
-  settle: (ids: string[]) => Promise<DriverPayResult<{ count: number }>>;
-  override: (input: {
-    payoutId: string;
-    amount: string;
-    reason: string;
-  }) => Promise<DriverPayResult<{ id: string }>>;
+  approve: WithKey<(ids: string[]) => Promise<DriverPayResult<{ count: number }>>>;
+  settle: WithKey<(ids: string[]) => Promise<DriverPayResult<{ count: number }>>>;
+  override: WithKey<
+    (input: {
+      payoutId: string;
+      amount: string;
+      reason: string;
+    }) => Promise<DriverPayResult<{ id: string }>>
+  >;
   correct: (input: {
     payoutId: string;
     direction: "plus" | "minus";
@@ -267,7 +271,7 @@ export function PayoutsScreen({
               variant="primary"
               disabled={busy || !approvable.length}
               onClick={async () => {
-                const r = await run(() => actions.approve(approvable.map((l) => l.id)));
+                const r = await run(() => keyed(actions.approve)(approvable.map((l) => l.id)));
                 if (r) await finish(r.count);
               }}
             >
@@ -298,7 +302,7 @@ export function PayoutsScreen({
               variant="primary"
               disabled={busy || !settleable.length}
               onClick={async () => {
-                const r = await run(() => actions.settle(settleable.map((l) => l.id)));
+                const r = await run(() => keyed(actions.settle)(settleable.map((l) => l.id)));
                 if (r) await finish(r.count);
               }}
             >
@@ -340,7 +344,7 @@ export function PayoutsScreen({
               onClick={async () => {
                 if (edit?.kind !== "override") return;
                 const r = await run(() =>
-                  actions.override({ payoutId: edit.line.id, amount, reason }),
+                  keyed(actions.override)({ payoutId: edit.line.id, amount, reason }),
                 );
                 if (r) await finish(1);
               }}

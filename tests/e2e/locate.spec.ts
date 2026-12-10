@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { storageStateFor } from "./people";
 
@@ -27,7 +28,7 @@ test.describe("location by link", () => {
     await expect(panel.getByRole("heading", { name: "Customer location" })).toBeVisible();
     // Make a link the way the Copy button does, through the real staff route.
     const made = await page.request.post("/api/locate/new_link", {
-      data: { jobId: JOB, channel: "copy" },
+      data: { jobId: JOB, channel: "copy", requestKey: randomUUID() },
       headers: { Origin: new URL(page.url()).origin },
     });
     expect(made.status()).toBe(200);
@@ -72,7 +73,13 @@ test.describe("location by link", () => {
     await page.goto(`/jobs/${JOB}`);
     const origin = new URL(page.url()).origin;
     const moved = await page.request.post("/api/locate/set_point", {
-      data: { jobId: JOB, source: "pin", latitude: 9.9812, longitude: 76.2833 },
+      data: {
+        jobId: JOB,
+        source: "pin",
+        latitude: 9.9812,
+        longitude: 76.2833,
+        requestKey: randomUUID(),
+      },
       headers: { Origin: origin },
     });
     expect(moved.status()).toBe(200);
@@ -86,6 +93,7 @@ test.describe("location by link", () => {
         source: "pin",
         latitude: 9.9,
         longitude: 76.2,
+        requestKey: randomUUID(),
       },
       headers: { Origin: origin },
     });

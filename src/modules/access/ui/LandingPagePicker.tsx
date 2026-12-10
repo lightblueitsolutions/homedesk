@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,7 +15,7 @@ export function LandingPagePicker({
 }: {
   initial: string;
   options: { value: string; label: string }[];
-  save: (key: string) => Promise<boolean>;
+  save: WithKey<(key: string) => Promise<boolean>>;
 }) {
   const router = useRouter();
   const [value, setValue] = useState(initial);
@@ -22,7 +24,7 @@ export function LandingPagePicker({
     const before = value;
     setValue(next);
     setState("busy");
-    const ok = await save(next).catch(() => false);
+    const ok = await keyed(save)(next).catch(() => false);
     if (!ok) {
       setValue(before);
       setState("failed");

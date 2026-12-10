@@ -1,3 +1,4 @@
+import { keyed } from "@/core/idempotency/keyed";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpc = vi.fn(async () => ({ data: { ok: true, data: { changed_days: 1 } }, error: null }));
@@ -29,13 +30,14 @@ beforeEach(() => {
 
 describe("branch hours server actions", () => {
   it("sends one door call with the week, closed days without times", async () => {
-    expect(await saveWeek({ branchId: BRANCH, days })).toEqual({
+    expect(await keyed(saveWeek)({ branchId: BRANCH, days })).toEqual({
       ok: true,
       data: { changed_days: 1 },
     });
     expect(rpc).toHaveBeenCalledOnce();
     const [fn, args] = rpc.mock.calls[0] as unknown as [string, Record<string, unknown>];
-    expect(fn).toBe("branch_hours_action");
+    expect(fn).toBe("keyed_action");
+    expect(args.p_door).toBe("branch_hours_action");
     expect(args.p_action).toBe("save_week");
     expect(args.p_ip).toBe("198.18.0.1");
     const sent = (args.p_args as { days: Array<Record<string, unknown>> }).days;
@@ -44,26 +46,26 @@ describe("branch hours server actions", () => {
   });
 
   it("refuses malformed input before calling the database", async () => {
-    expect((await saveWeek({ branchId: "nope", days })).ok).toBe(false);
-    expect((await saveWeek({ branchId: BRANCH, days: days.slice(0, 6) })).ok).toBe(false);
+    expect((await keyed(saveWeek)({ branchId: "nope", days })).ok).toBe(false);
+    expect((await keyed(saveWeek)({ branchId: BRANCH, days: days.slice(0, 6) })).ok).toBe(false);
     expect(
-      await saveWeek({ branchId: BRANCH, days: days.map((d) => ({ ...d, opensAt: "9" })) }),
+      await keyed(saveWeek)({ branchId: BRANCH, days: days.map((d) => ({ ...d, opensAt: "9" })) }),
     ).toEqual({ ok: false, errors: ["time_invalid"] });
-    expect(await addHoliday({ branchId: BRANCH, on: "2031-02-30", name: "x" })).toEqual({
+    expect(await keyed(addHoliday)({ branchId: BRANCH, on: "2031-02-30", name: "x" })).toEqual({
       ok: false,
       errors: ["date_invalid"],
     });
-    expect(await addHoliday({ branchId: BRANCH, on: "2031-02-03", name: "  " })).toEqual({
+    expect(await keyed(addHoliday)({ branchId: BRANCH, on: "2031-02-03", name: "  " })).toEqual({
       ok: false,
       errors: ["holiday_name_invalid"],
     });
-    expect((await removeHoliday({ branchId: BRANCH, holidayId: "x" })).ok).toBe(false);
+    expect((await keyed(removeHoliday)({ branchId: BRANCH, holidayId: "x" })).ok).toBe(false);
     expect(rpc).not.toHaveBeenCalled();
   });
 
   it("refuses when nobody is signed in", async () => {
     signedIn = false;
-    expect(await removeHoliday({ branchId: BRANCH, holidayId: BRANCH })).toEqual({
+    expect(await keyed(removeHoliday)({ branchId: BRANCH, holidayId: BRANCH })).toEqual({
       ok: false,
       errors: ["not_signed_in"],
     });
@@ -75,7 +77,9 @@ describe("branch hours server actions", () => {
       data: null,
       error: { hint: "holiday_exists", code: "23514" },
     } as never);
-    expect(await addHoliday({ branchId: BRANCH, on: "2031-02-03", name: "Festival" })).toEqual({
+    expect(
+      await keyed(addHoliday)({ branchId: BRANCH, on: "2031-02-03", name: "Festival" }),
+    ).toEqual({
       ok: false,
       errors: ["holiday_exists"],
     });

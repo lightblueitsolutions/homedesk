@@ -1,3 +1,4 @@
+import { keyed } from "@/core/idempotency/keyed";
 import { describe, expect, it, vi } from "vitest";
 
 const rpc = vi.fn(async () => ({ data: { ok: true }, error: null }));
@@ -33,7 +34,7 @@ describe("company settings: sign-in by email code (review S2)", () => {
     emailReady = false;
     rpc.mockClear();
     for (const m of ["password_email_otp", "email_otp"]) {
-      expect(await saveCompanySettings(settings(m))).toEqual({
+      expect(await keyed(saveCompanySettings)(settings(m))).toEqual({
         ok: false,
         errors: ["email_not_ready"],
       });
@@ -44,13 +45,13 @@ describe("company settings: sign-in by email code (review S2)", () => {
   it("still saves with Password while emails are not set up", async () => {
     emailReady = false;
     rpc.mockClear();
-    expect((await saveCompanySettings(settings("password"))).ok).toBe(true);
+    expect((await keyed(saveCompanySettings)(settings("password"))).ok).toBe(true);
     expect(rpc).toHaveBeenCalledOnce();
   });
 
   it("allows email codes once the email service is set up", async () => {
     emailReady = true;
     rpc.mockClear();
-    expect((await saveCompanySettings(settings("email_otp"))).ok).toBe(true);
+    expect((await keyed(saveCompanySettings)(settings("email_otp"))).ok).toBe(true);
   });
 });

@@ -42,6 +42,8 @@ insert into append_only values ('point_entries'), ('voucher_uses'), ('membership
 insert into append_only values ('subscription_payments'), ('tenant_status_history'), ('sms_price');
 -- Offline mode (P3 step 15): one receipt per change a phone sent, kept for good.
 insert into append_only values ('offline_changes');
+-- Standard 1.3 (step 10): the shared record of used one-time keys (DL-2400).
+insert into append_only values ('request_keys');
 
 create temp table app_tables as
   select c.oid, c.relname::text as table_name, c.relrowsecurity as rls

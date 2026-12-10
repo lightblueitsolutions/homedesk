@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -22,7 +24,7 @@ export function VipCard({
   isVip: boolean;
   vipSince: string | null;
   timeZone: string;
-  setVip: ((input: unknown) => Promise<VoucherResult<{ is_vip: boolean }>>) | null;
+  setVip: WithKey<((input: unknown) => Promise<VoucherResult<{ is_vip: boolean }>>) | null>;
 }) {
   const router = useRouter();
   const [errors, setErrors] = useState<VoucherErrorKey[]>([]);
@@ -30,7 +32,7 @@ export function VipCard({
   const flip = async (on: boolean) => {
     if (!setVip) return;
     setBusy(true);
-    const r = await setVip({ customerId, isVip: on });
+    const r = await keyed(setVip)({ customerId, isVip: on });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
@@ -68,7 +70,7 @@ export function VipAmountForm({
   save,
 }: {
   initial: number | null;
-  save: (input: unknown) => Promise<VoucherResult<unknown>>;
+  save: WithKey<(input: unknown) => Promise<VoucherResult<unknown>>>;
 }) {
   const router = useRouter();
   const [amount, setAmount] = useState(initial === null ? "" : String(initial));
@@ -78,7 +80,7 @@ export function VipAmountForm({
   const submit = async () => {
     setSaved(false);
     setBusy(true);
-    const r = await save({ autoVipSalesAmount: amount });
+    const r = await keyed(save)({ autoVipSalesAmount: amount });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);

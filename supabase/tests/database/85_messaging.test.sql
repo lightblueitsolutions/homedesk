@@ -38,7 +38,8 @@ begin
   v_entry := public.create_first_entry(jsonb_build_object(
     'branch_id', 'd1b00000-0000-4000-8000-000000000001', 'workspace_ids', jsonb_build_array(p_ws),
     'mobile', p_mobile, 'customer_name', p_name, 'order_source', 'phone', 'needs_text', 'Messaging test',
-    'requested_on', '2026-12-05', 'requested_window', '10 to 11 AM',
+    -- The company's today (a fixed date stops being allowed once it is in the past).
+    'requested_on', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD'), 'requested_window', '10 to 11 AM',
     'new_address', jsonb_build_object('address_text', '9 Message Road', 'pin_code', '682020')));
   perform set_config('role', 'none', true);
   perform set_config('request.jwt.claims', '', true);
@@ -90,10 +91,11 @@ create temp table r1 as select pg_temp.door(:a_reception, 'open_template', jsonb
   'template_id', (select id from tpl where workspace_id = :ws_iv and when_used = 'job_received'))) as v;
 
 select is((select v ->> 'text' from r1),
-  format('Hi Asha Message (Patient), %s for Injection visit at %s %s on 05 Dec 2026 10 to 11 AM. Staff %s. Due .',
+  format('Hi Asha Message (Patient), %s for Injection visit at %s %s on %s 10 to 11 AM. Staff %s. Due .',
          (select job_number from public.jobs where id = (select id from t where name = 'iv')),
          (select trade_name from public.branches where id = :a_branch_parent),
          (select phone from public.branches where id = :a_branch_parent),
+         to_char(now() at time zone 'Asia/Kolkata', 'DD Mon YYYY'),
          (select full_name from public.staff_profiles where id = :a_reception)),
   'every placeholder is filled from the job');
 select is((select v -> 'empty' from r1), '["amount due"]'::jsonb, 'empty placeholders are listed so the screen can warn');

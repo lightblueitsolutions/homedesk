@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -31,16 +33,16 @@ export function DashboardAccessScreen({
 }: {
   initial: DashboardAccess;
   actions: {
-    setRoleKey: (input: {
-      roleId: string;
-      key: RoleKey;
-      on: boolean;
-    }) => Promise<ActionResult<unknown>>;
-    createViewerRole: (input: {
-      name: string;
-      compare: boolean;
-      allBranches: boolean;
-    }) => Promise<ActionResult<unknown>>;
+    setRoleKey: WithKey<
+      (input: { roleId: string; key: RoleKey; on: boolean }) => Promise<ActionResult<unknown>>
+    >;
+    createViewerRole: WithKey<
+      (input: {
+        name: string;
+        compare: boolean;
+        allBranches: boolean;
+      }) => Promise<ActionResult<unknown>>
+    >;
     reload: () => Promise<DashboardAccess | null>;
   };
 }) {
@@ -61,7 +63,7 @@ export function DashboardAccessScreen({
     setBusy(`${role.id}:${key}`);
     setError(null);
     setNotice(null);
-    const r = await actions.setRoleKey({ roleId: role.id, key, on }).catch(() => null);
+    const r = await keyed(actions.setRoleKey)({ roleId: role.id, key, on }).catch(() => null);
     setBusy(null);
     if (!r || !r.ok) {
       setError(r && !r.ok ? (r.errors[0] ?? "failed") : "failed");
@@ -75,7 +77,9 @@ export function DashboardAccessScreen({
     setBusy("create");
     setError(null);
     setNotice(null);
-    const r = await actions.createViewerRole({ name, compare, allBranches }).catch(() => null);
+    const r = await keyed(actions.createViewerRole)({ name, compare, allBranches }).catch(
+      () => null,
+    );
     setBusy(null);
     if (!r || !r.ok) {
       setError(r && !r.ok ? (r.errors[0] ?? "failed") : "failed");

@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -72,12 +74,16 @@ export function StaffPhotoPanel({
   name: string;
   hasPhoto: boolean;
   forSelf: boolean;
-  save: (input: {
-    staffId?: string;
-    mimeType: string;
-    data: string;
-  }) => Promise<FieldExtrasResult<{ staff_id: string }>>;
-  remove: (input: { staffId?: string }) => Promise<FieldExtrasResult<{ staff_id: string }>>;
+  save: WithKey<
+    (input: {
+      staffId?: string;
+      mimeType: string;
+      data: string;
+    }) => Promise<FieldExtrasResult<{ staff_id: string }>>
+  >;
+  remove: WithKey<
+    (input: { staffId?: string }) => Promise<FieldExtrasResult<{ staff_id: string }>>
+  >;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -102,7 +108,7 @@ export function StaffPhotoPanel({
       setBusy(false);
       return setProblem(t("fieldExtras.photo.tooBig"));
     }
-    const r = await save({ staffId, ...pic }).catch(() => ({
+    const r = await keyed(save)({ staffId, ...pic }).catch(() => ({
       ok: false as const,
       errors: ["failed" as const],
     }));
@@ -118,7 +124,7 @@ export function StaffPhotoPanel({
     setBusy(true);
     setErrors([]);
     setNote(null);
-    const r = await remove({ staffId }).catch(() => ({
+    const r = await keyed(remove)({ staffId }).catch(() => ({
       ok: false as const,
       errors: ["failed" as const],
     }));

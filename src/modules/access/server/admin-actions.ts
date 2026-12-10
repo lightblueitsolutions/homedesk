@@ -6,8 +6,8 @@ import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { isEmailConfigured } from "@/core/auth/email";
-import { serverKeyClient } from "@/core/auth/supabase";
 import { adminErrorKeys, permissionScopes, type AdminResult } from "../admin-model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for the company admin screens. Same design as the login module's account actions
 // and the jobs, money and earnings doors: each checks who is signed in and the shape of what the
@@ -19,17 +19,23 @@ import { adminErrorKeys, permissionScopes, type AdminResult } from "../admin-mod
 
 const invalid = <T>(): AdminResult<T> => ({ ok: false, errors: ["value_invalid"] });
 
-async function call<T>(action: string, args: Record<string, unknown>): Promise<AdminResult<T>> {
+async function call<T>(
+  action: string,
+  args: Record<string, unknown>,
+  requestKey?: unknown,
+): Promise<AdminResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("admin_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "admin_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: adminErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -56,7 +62,10 @@ export interface StaffInput {
   incentiveApproverStaffId: string | null;
 }
 
-export async function saveStaff(input: unknown): Promise<AdminResult<{ staff_id: string }>> {
+export async function saveStaff(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ staff_id: string }>> {
   const a = rec(input);
   if (!a) return invalid();
   const staffId = optionalId(a.staffId);
@@ -79,21 +88,28 @@ export async function saveStaff(input: unknown): Promise<AdminResult<{ staff_id:
   ) {
     return invalid();
   }
-  return call("save_staff", {
-    ...(staffId ? { staff_id: staffId } : {}),
-    ...fields,
-    role_id: a.roleId,
-    branch_ids: branchIds,
-    is_incentive_approval_needed: a.isIncentiveApprovalNeeded !== false,
-    incentive_approver_staff_id: approver,
-  });
+  return call(
+    "save_staff",
+    {
+      ...(staffId ? { staff_id: staffId } : {}),
+      ...fields,
+      role_id: a.roleId,
+      branch_ids: branchIds,
+      is_incentive_approval_needed: a.isIncentiveApprovalNeeded !== false,
+      incentive_approver_staff_id: approver,
+    },
+    requestKey,
+  );
 }
 
-export async function copyRole(input: unknown): Promise<AdminResult<{ role_id: string }>> {
+export async function copyRole(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ role_id: string }>> {
   const a = rec(input);
   const name = text(a?.name, 60);
   if (!a || !isUuid(a.sourceRoleId) || !name) return invalid();
-  return call("copy_role", { source_role_id: a.sourceRoleId, name });
+  return call("copy_role", { source_role_id: a.sourceRoleId, name }, requestKey);
 }
 
 export interface RoleInput {
@@ -104,7 +120,10 @@ export interface RoleInput {
   permissions: Record<string, string>;
 }
 
-export async function saveRole(input: unknown): Promise<AdminResult<{ role_id: string }>> {
+export async function saveRole(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ role_id: string }>> {
   const a = rec(input);
   const perms = rec(a?.permissions);
   const name = text(a?.name, 60);
@@ -116,13 +135,17 @@ export async function saveRole(input: unknown): Promise<AdminResult<{ role_id: s
       return { ok: false, errors: ["permission_invalid"] };
     }
   }
-  return call("save_role", {
-    role_id: a.roleId,
-    name,
-    is_driver: a.isDriver === true,
-    is_active: a.isActive !== false,
-    permissions: perms,
-  });
+  return call(
+    "save_role",
+    {
+      role_id: a.roleId,
+      name,
+      is_driver: a.isDriver === true,
+      is_active: a.isActive !== false,
+      permissions: perms,
+    },
+    requestKey,
+  );
 }
 
 export interface BranchInput {
@@ -146,7 +169,10 @@ export interface BranchInput {
 
 const IN_CHARGE_CAN = ["cancel_approver", "completed_editor", "cash_receiver", "day_closer"];
 
-export async function saveBranch(input: unknown): Promise<AdminResult<{ branch_id: string }>> {
+export async function saveBranch(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ branch_id: string }>> {
   const a = rec(input);
   if (!a) return invalid();
   const branchId = optionalId(a.branchId);
@@ -178,17 +204,21 @@ export async function saveBranch(input: unknown): Promise<AdminResult<{ branch_i
   ) {
     return invalid();
   }
-  return call("save_branch", {
-    ...(branchId ? { branch_id: branchId } : {}),
-    ...fields,
-    parent_branch_id: parent,
-    is_active: a.isActive !== false,
-    workspace_ids: ws,
-    manager_ids: mgrs,
-    comparison_manager_ids: cmp,
-    in_charge_staff_id: inCharge,
-    in_charge_can: can,
-  });
+  return call(
+    "save_branch",
+    {
+      ...(branchId ? { branch_id: branchId } : {}),
+      ...fields,
+      parent_branch_id: parent,
+      is_active: a.isActive !== false,
+      workspace_ids: ws,
+      manager_ids: mgrs,
+      comparison_manager_ids: cmp,
+      in_charge_staff_id: inCharge,
+      in_charge_can: can,
+    },
+    requestKey,
+  );
 }
 
 export interface CompanySettingsInput {
@@ -215,7 +245,10 @@ export interface CompanySettingsInput {
   numberFormat: string;
 }
 
-export async function saveCompanySettings(input: unknown): Promise<AdminResult<{ ok: true }>> {
+export async function saveCompanySettings(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ ok: true }>> {
   const a = rec(input);
   if (!a) return invalid();
   const strings = {
@@ -250,13 +283,17 @@ export async function saveCompanySettings(input: unknown): Promise<AdminResult<{
   if (strings.sign_in_method !== "password" && !isEmailConfigured()) {
     return { ok: false, errors: ["email_not_ready"] };
   }
-  return call("save_company_settings", {
-    ...strings,
-    is_own_password_change_allowed: a.isOwnPasswordChangeAllowed === true,
-    idle_sign_out_minutes: a.idleSignOutMinutes,
-    is_front_desk_hub_tenant_wide: a.isFrontDeskHubTenantWide === true,
-    is_contact_sharing_on: a.isContactSharingOn !== false,
-    cash_overdue_after_hours: a.cashOverdueAfterHours,
-    external_driver_cash_limit_amount: limit,
-  });
+  return call(
+    "save_company_settings",
+    {
+      ...strings,
+      is_own_password_change_allowed: a.isOwnPasswordChangeAllowed === true,
+      idle_sign_out_minutes: a.idleSignOutMinutes,
+      is_front_desk_hub_tenant_wide: a.isFrontDeskHubTenantWide === true,
+      is_contact_sharing_on: a.isContactSharingOn !== false,
+      cash_overdue_after_hours: a.cashOverdueAfterHours,
+      external_driver_cash_limit_amount: limit,
+    },
+    requestKey,
+  );
 }

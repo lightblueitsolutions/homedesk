@@ -1,9 +1,13 @@
 "use client";
 
+import { takeKey } from "@/core/idempotency/keyed";
 import type { FieldErrorKey } from "../model";
 
 export type PostResult<T> = { ok: true; data: T } | { ok: false; error: FieldErrorKey };
 
+// One-time keys (standard 1.3): one per tap, kept until the server answers, so a second tap or a
+// retry after a dropped connection with the same values saves once (DL-2402). Location readings
+// carry none: each reading is its own point in time (DL-2406).
 /** Sends one field action to the server. A dropped connection is reported, never thrown. */
 export async function postField<T = Record<string, unknown>>(
   action:
@@ -18,13 +22,17 @@ export async function postField<T = Record<string, unknown>>(
 ): Promise<PostResult<T>> {
   if (typeof navigator !== "undefined" && navigator.onLine === false)
     return { ok: false, error: "offline" };
+  const one = action === "location" ? null : takeKey(`field:${action}`, body);
+  const requestKey = one?.key ?? null;
   try {
     const res = await fetch(`/api/field/${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(requestKey ? { ...body, requestKey } : body),
       cache: "no-store",
     });
+    // An answer arrived (saved or refused): the next tap is a new action.
+    one?.answered();
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) return { ok: false, error: (json.error as FieldErrorKey) ?? "failed" };
     return { ok: true, data: json as T };

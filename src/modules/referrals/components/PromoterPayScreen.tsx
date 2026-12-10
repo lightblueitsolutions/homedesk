@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -20,12 +22,16 @@ import "./referrals.css";
 
 export interface PromoterPayActions {
   load: (input: { month: string; status: LineStatus | null }) => Promise<PromoterPayPage | null>;
-  decide: (input: {
-    ids: string[];
-    approve: boolean;
-    reason?: string;
-  }) => Promise<ReferralResult<{ count: number }>>;
-  settle: (input: { ids: string[]; note?: string }) => Promise<ReferralResult<{ count: number }>>;
+  decide: WithKey<
+    (input: {
+      ids: string[];
+      approve: boolean;
+      reason?: string;
+    }) => Promise<ReferralResult<{ count: number }>>
+  >;
+  settle: WithKey<
+    (input: { ids: string[]; note?: string }) => Promise<ReferralResult<{ count: number }>>
+  >;
 }
 
 type Pending = { kind: "reject" } | { kind: "settle" } | null;
@@ -177,7 +183,9 @@ export function PromoterPayScreen({
           variant="primary"
           disabled={!canApprove || act.busy}
           onClick={() =>
-            void act.run(() => actions.decide({ ids: [...selected], approve: true })).then(finish)
+            void act
+              .run(() => keyed(actions.decide)({ ids: [...selected], approve: true }))
+              .then(finish)
           }
         >
           {t("referrals.pay.approve")}
@@ -221,8 +229,8 @@ export function PromoterPayScreen({
                 void act
                   .run(() =>
                     pending?.kind === "reject"
-                      ? actions.decide({ ids: [...selected], approve: false, reason: text })
-                      : actions.settle({ ids: [...selected], note: text }),
+                      ? keyed(actions.decide)({ ids: [...selected], approve: false, reason: text })
+                      : keyed(actions.settle)({ ids: [...selected], note: text }),
                   )
                   .then(finish)
               }

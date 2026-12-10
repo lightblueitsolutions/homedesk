@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -25,7 +27,7 @@ function WorkspaceCard({
 }: {
   ws: WorkspaceOffers;
   settings: OffersSettings;
-  save: Save;
+  save: WithKey<Save>;
 }) {
   const router = useRouter();
   const [form, setForm] = useState<SettingsPatch>({
@@ -52,7 +54,7 @@ function WorkspaceCard({
       setErrors(problems);
       return;
     }
-    if (await run(() => save(form))) {
+    if (await run(() => keyed(save)(form))) {
       setSaved(true);
       router.refresh();
     }
@@ -177,7 +179,7 @@ export function OffersSettingsScreen({
   save,
 }: {
   settings: OffersSettings | null;
-  save: Save;
+  save: WithKey<Save>;
 }) {
   return (
     <div className="dof-screen">

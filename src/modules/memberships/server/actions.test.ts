@@ -1,3 +1,4 @@
+import { keyed } from "@/core/idempotency/keyed";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Rpc = (
@@ -44,9 +45,10 @@ beforeEach(() => {
 describe("membership actions", () => {
   it("saves a visit package through the server-only door", async () => {
     rpc.mockResolvedValueOnce({ data: { ok: true, data: { id: id(9) } }, error: null });
-    const r = await savePackage(pkg());
+    const r = await keyed(savePackage)(pkg());
     expect(r).toEqual({ ok: true, data: { id: id(9) } });
-    expect(rpc.mock.calls[0]?.[0]).toBe("memberships_action");
+    expect(rpc.mock.calls[0]?.[0]).toBe("keyed_action");
+    expect((rpc.mock.calls[0]?.[1] as { p_door?: string }).p_door).toBe("memberships_action");
     expect(lastArgs()).toMatchObject({
       p_action: "save_package",
       p_args: {
@@ -59,15 +61,15 @@ describe("membership actions", () => {
     });
   });
   it("refuses a package without what its kind needs, before the database", async () => {
-    expect(await savePackage(pkg({ visits: "0" }))).toEqual({
+    expect(await keyed(savePackage)(pkg({ visits: "0" }))).toEqual({
       ok: false,
       errors: ["membership_visits_invalid"],
     });
-    expect(await savePackage(pkg({ workspaceIds: [] }))).toEqual({
+    expect(await keyed(savePackage)(pkg({ workspaceIds: [] }))).toEqual({
       ok: false,
       errors: ["membership_workspaces_required"],
     });
-    expect(await savePackage(pkg({ kind: "prepaid_balance", prepaidAmount: "" }))).toEqual({
+    expect(await keyed(savePackage)(pkg({ kind: "prepaid_balance", prepaidAmount: "" }))).toEqual({
       ok: false,
       errors: ["membership_prepaid_invalid"],
     });
