@@ -477,3 +477,6 @@ grant execute on function app.request_key_write_tables() to authenticated, servi
 grant execute on function app.request_key_rpc_functions() to authenticated, service_role;
 grant execute on function app.request_key_safe_name(text) to service_role;
 grant execute on function app.request_key_keep(jsonb, boolean) to service_role;
+
+-- Phase 4: the Super admin read rule of the new table gets its Support twin (DL-1508).
+select app.p4_mirror_support_reads();
