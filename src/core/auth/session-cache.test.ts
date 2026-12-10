@@ -41,6 +41,26 @@ describe("gatekeeper session memory (DL-2834)", () => {
     }
   });
 
+  it("is never used for the pages of switchable modules", () => {
+    expect(
+      mayUseMemory({ method: "GET", headers: h({ rsc: "1" }), isApi: false, switchable: true }),
+    ).toBe(false);
+  });
+
+  it("never remembers a company that is not active, or a download-only session", () => {
+    const now = 1_000_000_000_000;
+    for (const company_status of ["read_only", "suspended", "scheduled_for_removal", "removed"]) {
+      remember("k", { ...live(now), company_status }, now);
+      expect(recall("k", now)).toBeNull();
+    }
+    remember("k", { ...live(now), export_only: true }, now);
+    expect(recall("k", now)).toBeNull();
+    remember("k", { ...live(now), company_status: "active" }, now);
+    expect(recall("k", now)?.status).toBe("live");
+    remember("p", { ...live(now), company_status: null, kind: "platform" }, now);
+    expect(recall("p", now)?.status).toBe("live");
+  });
+
   it("needs both the session id and the user from the token", () => {
     expect(memoryKey({ sub: "u", session_id: "s" })).toBe("s:u");
     expect(memoryKey({ sub: "u" })).toBeNull();

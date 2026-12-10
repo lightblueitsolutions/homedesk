@@ -105,7 +105,13 @@ export async function proxy(request: NextRequest) {
   // loads and saves always ask the database.
   const memKey = memoryKey(data?.claims as { sub?: unknown; session_id?: unknown } | undefined);
   const useMemory =
-    memKey !== null && mayUseMemory({ method: request.method, headers: request.headers, isApi });
+    memKey !== null &&
+    mayUseMemory({
+      method: request.method,
+      headers: request.headers,
+      isApi,
+      switchable: routeModule(path) !== null,
+    });
   let s = useMemory ? (recall(memKey!) as SessionState | null) : null;
   if (!s) {
     const { data: state, error } = await supabase.rpc("my_session");
