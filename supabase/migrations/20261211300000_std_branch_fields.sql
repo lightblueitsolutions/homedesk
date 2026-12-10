@@ -182,8 +182,11 @@ comment on function app.next_branch_code(uuid, text, text, uuid) is
 -- Branch row rules: ID filled when missing, in capitals, checked against the company's format;
 -- email in lower case; overrides only when "uses a different format" is on; a state override is
 -- checked against the branch's country (its own, else the company's); a time zone override must exist.
+-- Security definer: the next free ID must see every branch of the company, not only the ones the
+-- person adding a branch may read, and the ID helpers are not open to signed-in users. A trigger
+-- function cannot be called on its own, and it only fills the row being written.
 create or replace function app.tg_branches_std_fields() returns trigger
-language plpgsql
+language plpgsql security definer
 set search_path = ''
 as $$
 declare
