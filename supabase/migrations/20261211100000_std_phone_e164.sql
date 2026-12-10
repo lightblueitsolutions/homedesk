@@ -1192,7 +1192,8 @@ begin
 
   update public.tracking_links set revoked_at = now(), revoked_by = app.current_staff_id()
   where tenant_id = v_job.tenant_id and job_id = v_job.id and revoked_at is null;
-  v_token := translate(encode(extensions.gen_random_bytes(24), 'base64'), '+/', '-_');
+  -- 32 random bytes: a 43-character code (standard v4.1 section 1.6, DL-2500).
+  v_token := rtrim(translate(encode(extensions.gen_random_bytes(32), 'base64'), '+/', '-_'), '=');
   insert into public.tracking_links (tenant_id, job_id, branch_id, token_hash, expires_at)
   values (v_job.tenant_id, v_job.id, v_job.branch_id, extensions.digest(v_token, 'sha256'), now() + interval '12 hours');
 

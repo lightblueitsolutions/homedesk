@@ -128,7 +128,7 @@ select is((select d ->> 'state' from p1), 'open', 'now the page is open');
 select ok((select d ->> 'trade_name' from p1) is not null and (select jsonb_array_length(d -> 'workspaces') from p1) >= 1,
           'it shows the trade name and the workspaces');
 select is((select array_agg(x order by x) from p1, jsonb_object_keys(d) x),
-          array['booking_ahead_days', 'branch_phone', 'needs_pin', 'sms_ready', 'state', 'time_zone', 'trade_name', 'workspaces'],
+          array['booking_ahead_days', 'branch_phone', 'needs_pin', 'phone_code', 'sms_ready', 'state', 'time_zone', 'trade_name', 'workspaces'],
           'the open page carries no personal data');
 select is((select d ->> 'needs_pin' from p1), 'true', 'a branch that lists pin codes asks for one');
 

@@ -5044,3 +5044,66 @@ Question: The second independent review of PR 125 (READY, 5 should-fix) asked fo
 Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
+## DL-2640 · 11 Dec 2026
+
+Question: Standard v4.1 section 12.4 [NN] asks for every phone number to be stored in international (E.164) form. HomeDesk stored most numbers as national digits (10 columns) and SMS logs as country code plus digits without "+". What is stored now?
+Decision: Every stored phone number is "+" then the country code then the number, 7 to 15 digits in all, in 12 columns: staff mobile, branch phone, customer mobile and alternate phone, lead mobile, outside driver phone, promoter mobile, booking request mobile, booking session mobile, company WhatsApp API number, SMS log number and sign-in code mobile. A database CHECK named <table>_<column>_e164 refuses anything else. The old national-digit CHECKs are removed.
+Decided by: Ibrahim (standard v4.1 step 5, approved in chat 10 Dec 2026, message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg)
+Tier: C · Affects: all phone numbers · Supersedes: the national-digit storage in DL-183 (country code kept per company) and the 10-digit CHECKs of Phase 1 and 2
+
+## DL-2641 · 11 Dec 2026
+
+Question: How are existing numbers converted, and what if one cannot be?
+Decision: One migration converts each column in place using the company's phone country code (app.phone_e164_convert). A number already starting with "+" is kept; "00" is read as an international prefix; one leading trunk 0 is removed (except Italy, +39); a 12-digit Indian number starting 91 is read as already carrying the code. SMS log and sign-in code rows already carry the code, so they only gain the "+". The conversion switches off each table's own triggers by name while it runs, so no activity log rows, notifications or guards fire for a format change, then switches exactly those back on. After converting, app.phone_e164_report() lists every value that still fails; if the list is not empty the whole migration stops and nothing is changed. Only then are the new CHECKs added. Running it again changes nothing. No number is ever deleted or blanked.
+Decided by: Builder (brief: convert first, check zero failures, then add the CHECK; never lose data)
+Tier: C · Affects: database migration 20261211100000
+
+## DL-2642 · 11 Dec 2026
+
+Question: Older code paths, seed files and imports still write national digits. Do they all need changing at once?
+Decision: A safety-net trigger a1_phone_e164 (app.tg_phone_e164) on the 10 tables without one turns national digits into international form with the row's company code before the CHECK runs. The customers table already had its own normalising trigger, which now produces international form. Saves that already send "+" pass through unchanged. The trigger never reads another company's settings for an untrusted caller.
+Decided by: Builder
+Tier: C · Affects: every insert or update of a phone column
+
+## DL-2643 · 11 Dec 2026
+
+Question: What counts as a valid number now?
+Decision: Shape: "+" and 7 to 15 digits, first digit 1 to 9. Mobile rules: an Indian (+91) mobile must be 10 digits starting 6 to 9; a number in the company's own country needs at least 6 national digits. Branch phones may be landlines, so only the shape is checked there. On screen the same rules come from libphonenumber (isValidPhone) plus the same Indian rule, so the screen and the database agree.
+Decided by: Builder
+Tier: C · Affects: staff, customer, lead, branch, driver, promoter and booking forms
+
+## DL-2644 · 11 Dec 2026
+
+Question: How do SMS, WhatsApp and call links use the new numbers?
+Decision: WhatsApp links (wa.me) use the stored number without its "+" instead of gluing the company code to national digits. Call links use tel:+number. SMS is still sent only to Indian mobiles (+91 then 6 to 9) through MSG91, as before (DL-1560, DL-1561): app.sms_to_mobile returns the international number, and the SMS log stores it with "+". A customer's foreign mobile is accepted and stored, and simply gets no SMS.
+Decided by: Builder (brief: keep SMS and WhatsApp working)
+Tier: C · Affects: SMS, WhatsApp, calls, Pay Later reminders, tracking link messages
+
+## DL-2645 · 11 Dec 2026
+
+Question: What does the phone field look like?
+Decision: One shared phone box (src/core/phone/PhoneInput) on every phone field: a locked, greyed country prefix set from the branch's country (step 7 adds per-branch codes; until then the company's), the national number typed by the person, and a small "Change country" button that opens a searchable country list. When a saved number is edited, its own country code is shown. Pasting a number that starts with "+" or "00" switches the country itself. It has no tick-boxes and fits 320 px.
+Decided by: Ibrahim (standard v4.1 step 5 brief, same approval)
+Tier: B · Affects: staff, branch, company support, customer, lead, first entry, quick entry, job sheet, referral, promoter, outside driver, booking page, location link and onboarding forms
+
+## DL-2646 · 11 Dec 2026
+
+Question: Searching customers by part of a number: what does a typed search match now that numbers carry a code?
+Decision: find_customers and the lookups compare the typed digits against the stored number without its code, so typing 98470 still finds +919847012345, and the 6-digit PIN match is unchanged. Exact lookups normalise the typed number with the company code first.
+Decided by: Builder
+Tier: C · Affects: customer search, first entry lookup, lead lookup
+
+## DL-2647 · 11 Dec 2026
+
+Question: Hidden onboarding: the owner's mobile was typed without a code. What now?
+Decision: The onboarding screen uses the phone box; the database normalises the owner's mobile with the new company's own phone code and checks it with the same rules, so an owner in another country gets the right code.
+Decided by: Builder
+Tier: C · Affects: super admin onboarding
+
+## DL-2648 · 11 Dec 2026
+
+Question: The public booking page needs to know the country code for the customer's mobile. Is that personal data?
+Decision: The open booking page now also returns phone_code, the company's country code (for example "+91"). It is company configuration, not personal data; the "no personal data" test lists it.
+Decided by: Builder
+Tier: C · Affects: public booking page
