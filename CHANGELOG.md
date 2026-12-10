@@ -1,5 +1,9 @@
 # Change log
 
+## Faster access check on every click (11 Dec 2026)
+
+- The check of who you are and what you may do, made on every page, now takes about a thirteenth of the time. Who may see what is unchanged (DL-2833).
+
 ## Stronger customer links (11 Dec 2026)
 
 - Tracking and rating links sent to customers now use longer, harder-to-guess codes (32 random bytes). Links already sent keep working until they expire (DL-2500).

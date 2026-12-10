@@ -5044,3 +5044,10 @@ Question: The second independent review of PR 125 (READY, 5 should-fix) asked fo
 Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
+## DL-2833 · 11 Dec 2026
+
+Question: The "who am I and what may I do" check (my_access) took about 100 ms of database work on every page, bell check and board refresh. How is it made fast without changing who may see what?
+Decision: my_access reads the session's three facts (AI assistant session, Owner, live-session user) once and the person's role grants in one grouped query, instead of calling permission_scope twice for each of the 56 rights. The rules are the same as permission_scope's, including the AI-session clause (DL-1005), and permission_scope itself is unchanged. 54 ms became 4 ms on the test database. Test 99_speed_my_access compares it with a copy of the old function for every person and many grant changes, and checks that people who must get nothing get nothing.
+Decided by: Builder (slow-clicks audit plan, step 2; Ibrahim asked for identical answers for every role, permission and branch, extra negative tests, independent review and his card)
+Tier: C · Affects: Sign-in, every page's access check · Supersedes: none
