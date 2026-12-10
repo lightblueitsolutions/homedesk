@@ -270,7 +270,7 @@ describe("workspace home", () => {
     };
     home({ refresh: vi.fn(async () => next) });
     await act(async () => {
-      vi.advanceTimersByTime(15_000);
+      vi.advanceTimersByTime(30_000);
     });
     vi.useRealTimers();
     expect(screen.getByRole("alert").textContent).toContain("New pending lead waiting (1)");

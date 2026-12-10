@@ -5044,3 +5044,10 @@ Question: The second independent review of PR 125 (READY, 5 should-fix) asked fo
 Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
+## DL-2831 · 11 Dec 2026
+
+Question: Which background checks should an open HomeDesk screen make, and how often (slow-clicks audit, calmer timers)?
+Decision: The bell asks every 30 seconds instead of 20 and keeps asking in a hidden tab, so a new pending lead still rings and shows its alert (a missed lead is worse than a slow click). The workspace board refreshes every 30 seconds instead of 15, only while the tab is in view, and at once when it comes back into view; Home and the dashboard already worked that way. The bell's after-work (releasing due announcements and sending due phone pushes) runs at most once every 25 seconds per company on each server instead of once per open screen; it is safe to repeat, so nothing is lost.
+Decided by: Builder (slow-clicks audit plan, calmer-timers step)
+Tier: B · Affects: Bell, workspace board, phone pushes timing · Supersedes: DL-133 in part (20-second bell)

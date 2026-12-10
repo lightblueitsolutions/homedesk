@@ -1,5 +1,9 @@
 # Change log
 
+## Fewer background checks (11 Dec 2026)
+
+- The bell checks for new notifications every 30 seconds (was 20), and still does so when the HomeDesk tab is in the background, so a new pending lead still rings. The workspace board refreshes every 30 seconds (was 15) while it is on screen, and at once when you come back to it. This leaves the database free for your clicks (DL-2831).
+
 ## Stronger customer links (11 Dec 2026)
 
 - Tracking and rating links sent to customers now use longer, harder-to-guess codes (32 random bytes). Links already sent keep working until they expire (DL-2500).

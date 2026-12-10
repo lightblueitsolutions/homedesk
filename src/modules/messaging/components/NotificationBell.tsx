@@ -15,8 +15,11 @@ import {
 } from "../sound/player";
 import "./messaging.css";
 
-/** How often an open screen asks for new notifications (and lets the server send due pushes). */
-export const BELL_POLL_MS = 20_000;
+/**
+ * How often an open screen asks for new notifications (and lets the server send due pushes). It
+ * keeps asking in a hidden tab too, so a pending lead still rings (slow-clicks audit, DL-2831).
+ */
+export const BELL_POLL_MS = 30_000;
 
 /**
  * The bell in the top bar (Phase 1 section 11.4): unread count, the last 50 notifications, tap
