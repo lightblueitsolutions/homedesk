@@ -4820,3 +4820,10 @@ Question: The prototype's row chips say "Each person", "Owner" or "Owner only". 
 Decision: They come from the same rule that already hides the row, so they cannot disagree with it: "Each person" for your own preferences, "Owner only" for screens only the Owner may open, "Owner and roles" for screens any role given that permission may open, and "Everyone" for a setting with no limit. The prototype's plain "Owner" is not used, because the Owner can give most settings to other roles and the chip would mislead. Display only: each screen still checks permission on the server and in the database.
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
+
+## DL-2300 · 10 Dec 2026
+
+Question: Standard v4.1 section 16 says no industry or country words in general code. What changes in step 3?
+Decision: Screen hints, the AI connector's workspace text, the leads import column names, map starting view, platform billing labels and code comments no longer use healthcare or India words. Examples now read "Showroom or Depot", "Customer or Member", "Installation or Delivery", "for example USD" and "Europe/London"; the lead import accepts "client name" instead of "patient name"; the customer-location map opens on the whole world when no point is set; the platform money labels say "billing currency". The "Patient" label stays as the tenant's own customer word (settings), not core. Not changed on purpose: the fallback values "+91", "Asia/Kolkata" and "INR" in code, and the 10-digit and 6-digit PIN checks. Those are sign-in, phone and country logic that belong to later steps 4 and 6, so they are flagged here and left alone. Demo Healthcare seed data and old decision-log text keep their wording.
+Decided by: Builder (Ibrahim approved step 3 on 10 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none

@@ -4,7 +4,7 @@ import type { MoneyBranch } from "../model";
 export interface MoneySettings {
   currency: string;
   timeZone: string;
-  /** The company's own word for customers, plural (e.g. "Patients"). */
+  /** The company's own word for customers, plural (e.g. "Clients"). */
   customerPlural?: string;
 }
 

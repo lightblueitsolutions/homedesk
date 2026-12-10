@@ -1,5 +1,9 @@
 # Change log
 
+## Neutral wording (10 Dec 2026)
+
+- Screen hints, the AI connector text, the lead import columns and the platform billing labels no longer name healthcare or India. The company's own customer word (such as Patient) is still set per company. Fallback country, time zone and currency values are unchanged and will be handled with the later phone and country steps (DL-2300).
+
 ## Page buttons in the top bar (5 Dec 2026)
 
 - On a wide desktop screen (1280px and up) each page's buttons, and the Branch choice on Home and the workspace boards, now sit in the top bar beside the page title, as in the approved prototype. The page keeps its status line. On narrower screens the buttons stay in the page, and the customer page always keeps its buttons in the page. The workspace board's own refresh button now reads "Reload board", as on Home (DL-2012, DL-2013).

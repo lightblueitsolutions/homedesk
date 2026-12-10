@@ -38,7 +38,7 @@ export interface SettingsHomeSection {
   items: SettingsHomeItem[];
 }
 
-/** The section icons of the approved prototype (Company, Orders, Field, Money, Patients). */
+/** The section icons of the approved prototype (Company, Orders, Field, Money, Customers). */
 const SECTION_ICONS: Record<string, LucideIcon> = {
   you: UserRound,
   company: Building2,
