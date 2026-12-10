@@ -60,7 +60,10 @@ export default async function BranchesPage() {
                 <span className="adm-label">{t("access.admin.branches.typeLabel")}</span>
                 {b.typeLabel}
               </div>
-              <div />
+              <div>
+                <span className="adm-label">{t("access.admin.branches.code")}</span>
+                {b.branchCode}
+              </div>
               <div>
                 <Badge tone={b.isActive ? "brand" : "neutral"}>
                   {b.isActive ? t("access.admin.branches.on") : t("access.admin.branches.off")}

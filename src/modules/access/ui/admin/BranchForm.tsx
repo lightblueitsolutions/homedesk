@@ -7,7 +7,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Input, Select, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
-import type { AdminErrorKey, AdminResult } from "../../admin-model";
+import {
+  branchCodeFits,
+  type AdminErrorKey,
+  type AdminResult,
+  type BranchCodeFormat,
+} from "../../admin-model";
 import type { BranchInput } from "../../server/admin-actions";
 import type { BranchDetail } from "../../server/admin-data";
 import { Errors } from "./Errors";
@@ -30,6 +35,7 @@ export function BranchForm({
   workspaces,
   managerCandidates,
   staff,
+  codeFormat,
   save,
 }: {
   initial: BranchDetail | null;
@@ -40,6 +46,8 @@ export function BranchForm({
   workspaces: Array<{ id: string; name: string; isActive: boolean }>;
   managerCandidates: Array<{ id: string; name: string }>;
   staff: Array<{ id: string; name: string }>;
+  /** The company's branch ID format (standard 3.6). */
+  codeFormat: BranchCodeFormat;
   save: WithKey<(input: BranchInput) => Promise<AdminResult<{ branch_id: string }>>>;
 }) {
   const router = useRouter();
@@ -56,6 +64,9 @@ export function BranchForm({
     googleReviewLink: initial?.googleReviewLink ?? "",
     isActive: initial?.isActive ?? true,
     inChargeStaffId: initial?.inChargeStaffId ?? "",
+    branchCode: initial?.branchCode ?? "",
+    contactEmail: initial?.contactEmail ?? "",
+    headStaffId: initial?.headStaffId ?? "",
   });
   const [ws, setWs] = useState<string[]>(initial?.workspaceIds ?? []);
   const [mgrs, setMgrs] = useState<string[]>(initial?.managers.map((m) => m.staffId) ?? []);
@@ -85,6 +96,9 @@ export function BranchForm({
       managerIds: mgrs,
       comparisonManagerIds: cmp.filter((c) => mgrs.includes(c)),
       inChargeCan: isChild ? can : [],
+      ...(owner
+        ? { headStaffId: v.headStaffId || null }
+        : { headStaffId: undefined, branchCode: undefined }),
     });
     setBusy(false);
     if (!r.ok) {
@@ -157,6 +171,53 @@ export function BranchForm({
                 ...parents
                   .filter((p) => p.id !== initial?.id)
                   .map((p) => ({ value: p.id, label: p.name })),
+              ]}
+            />
+          </Field>
+        </div>
+        <div className="adm-grid">
+          <Field
+            label={t("access.admin.branches.code")}
+            hint={
+              v.branchCode && !branchCodeFits(codeFormat, v.branchCode)
+                ? t("access.admin.branches.codeMismatch", {
+                    format: t(`access.admin.branchWords.format.${codeFormat}`),
+                  })
+                : t(
+                    isNew ? "access.admin.branches.codeHintNew" : "access.admin.branches.codeHint",
+                    {
+                      format: t(`access.admin.branchWords.format.${codeFormat}`),
+                    },
+                  )
+            }
+          >
+            <Input
+              value={v.branchCode}
+              maxLength={10}
+              disabled={!owner}
+              autoCapitalize="characters"
+              inputMode={codeFormat === "numeric" ? "numeric" : "text"}
+              onChange={(e) => setV({ ...v, branchCode: e.target.value.toUpperCase() })}
+            />
+          </Field>
+          <Field label={t("access.admin.branches.contactEmail")} required>
+            <Input
+              value={v.contactEmail}
+              maxLength={254}
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              onChange={(e) => setV({ ...v, contactEmail: e.target.value })}
+            />
+          </Field>
+          <Field label={t("access.admin.branches.head")} hint={t("access.admin.branches.headHint")}>
+            <Select
+              value={v.headStaffId}
+              disabled={!owner}
+              onChange={(e) => setV({ ...v, headStaffId: e.target.value })}
+              options={[
+                { value: "", label: t("access.admin.branches.noHead") },
+                ...staff.map((s) => ({ value: s.id, label: s.name })),
               ]}
             />
           </Field>

@@ -47,7 +47,12 @@ const registry: ModuleRegistry = {
       ],
     },
   ],
-  permissions: ["access.manage_staff", "access.view_activity_log", "access.manage_settings"],
+  permissions: [
+    "access.manage_staff",
+    "access.view_activity_log",
+    "access.manage_settings",
+    "access.branch_formats",
+  ],
 };
 
 export default registry;

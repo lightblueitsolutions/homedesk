@@ -331,7 +331,7 @@ begin
   end if;
 
   if not app.is_owner() then
-    if (p ? 'branch_code' and v_code is distinct from v_old.branch_code)
+    if (v_code is not null and v_code is distinct from v_old.branch_code)
        or (p ? 'head_staff_id' and v_head is distinct from v_old.head_staff_id) then
       perform app.admin_fail('not_allowed', 'Only the Owner changes the branch ID and head.', '42501');
     end if;

@@ -83,7 +83,10 @@ export function currentWords(): CompanyWords {
   if (WordsContext) {
     // A client component rendered on the server: read the provider's context. Outside a render
     // (an event handler cannot run on the server) React throws, and the neutral words are used.
+    // use() is the one React API that may be called conditionally (React docs); t() is not a hook,
+    // so the hooks lint rule cannot see that this only runs during a server render.
     try {
+      // eslint-disable-next-line react-hooks/rules-of-hooks
       return React.use(WordsContext) ?? NEUTRAL_WORDS;
     } catch {
       return NEUTRAL_WORDS;

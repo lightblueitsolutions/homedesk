@@ -184,7 +184,8 @@
     "earnings.mark_settled": "Mark incentives settled",
     "earnings.view_own": "View own incentives",
     "field.manage_vehicles": "Manage vehicles and external drivers",
-    "messaging.view_ratings": "View ratings"
+    "messaging.view_ratings": "View ratings",
+    "access.branch_formats": "Give a {loc} its own formats"
   },
   "admin": {
     "save": "Save",
@@ -245,7 +246,18 @@
       "support_phone_invalid": "Give the support number, without the country code.",
       "country_invalid": "Choose a country.",
       "state_invalid": "Choose a state from the list.",
-      "format_invalid": "Choose a time, date and number format."
+      "format_invalid": "Choose a time, date and number format.",
+      "contact_email_invalid": "Give a valid contact email for the {loc}.",
+      "code_invalid": "The {loc} ID does not fit the company's format.",
+      "code_format": "The {loc} ID does not fit the company's format.",
+      "code_taken": "Another {loc} has that ID.",
+      "code_format_locked": "The ID format is locked once a {loc} exists. Use Change format.",
+      "head_invalid": "Choose the {locHead} from your staff.",
+      "branch_label_invalid": "Give the word for a {loc}, one and many, 2 to 40 characters.",
+      "branch_label_brand": "A brand is not a place. Choose another word.",
+      "head_label_invalid": "Give the word for the person who heads a {loc}, 2 to 40 characters.",
+      "phone_code_invalid": "Give a phone code such as +971.",
+      "time_zone_invalid": "Choose a time zone."
     },
     "modules": {
       "jobs": "Jobs",
@@ -389,7 +401,16 @@
         "cash_receiver": "Receive cash handover",
         "day_closer": "Close the day"
       },
-      "notYours": "You do not manage this {loc}."
+      "notYours": "You do not manage this {loc}.",
+      "code": "{Loc} ID",
+      "codeHint": "{format}. Unique in your company. Shown in the {loc} list and on documents.",
+      "codeHintNew": "{format}. Leave empty to get the next free one.",
+      "codeMismatch": "This does not fit the company's format: {format}.",
+      "contactEmail": "Contact email",
+      "head": "{LocHead}",
+      "headHint": "The person who heads this {loc}. Can stay empty until they have an account.",
+      "noHead": "Nobody yet",
+      "colCode": "ID"
     },
     "company": {
       "title": "Company settings",
@@ -511,6 +532,50 @@
         "issued": "link issued",
         "password_changed": "password changed"
       }
+    },
+    "branchWords": {
+      "title": "{Loc} words and IDs",
+      "hint": "The word your company uses for a {loc} and for the person who heads one. Every screen, export and message uses it. Other people's open screens change within half a minute.",
+      "word": "Word for a {loc}",
+      "custom": "Your own word",
+      "singular": "One",
+      "plural": "Many",
+      "headWord": "Word for the person who heads one",
+      "brandNote": "Brand is not offered: a brand is not a place.",
+      "save": "Save words",
+      "saved": "Saved. Open screens change within half a minute.",
+      "formatTitle": "{Loc} ID format",
+      "formatHint": "Each {loc} has a short ID in this format, unique in your company.",
+      "formatLocked": "Changing it gives every {loc} a new ID.",
+      "change": "Change format",
+      "confirmTitle": "Give every {loc} a new ID?",
+      "confirmBody": "All {count} {locs} get a new ID in the {format} format, oldest first. Printed documents that show the old IDs keep them. You can then edit each ID on its {loc} page.",
+      "confirm": "Change and renumber",
+      "changed": "Done. {count} {locs} have new IDs.",
+      "format": {
+        "numeric": "Numbers, 2 to 6 digits (001)",
+        "alphabetic": "Letters, 2 to 8 (MLP)",
+        "alphanumeric": "Letters and numbers, 2 to 10 (MLP01)"
+      }
+    },
+    "branchFormat": {
+      "title": "Formats",
+      "toggle": "This {loc} uses a different format",
+      "toggleHint": "Off: the {loc} uses the company's country and formats. On: choose what differs; anything left as the company's follows later company changes.",
+      "inherited": "Inherited from company ({value})",
+      "own": "Own value for this {loc}",
+      "reset": "Reset to company default",
+      "country": "Country",
+      "state": "State or region",
+      "noState": "None",
+      "phoneCode": "Phone country code",
+      "timeZone": "Time zone",
+      "timeFormat": "Time format",
+      "dateFormat": "Date format",
+      "numberFormat": "Number format",
+      "zoneNote": "The {loc}'s screens and documents use these. Day close, auto-cancel and reports across {locs} stay on the company's time zone.",
+      "save": "Save formats",
+      "notAllowed": "Only the Owner, or a role allowed to change {loc} formats, can change these."
     }
   }
 }
