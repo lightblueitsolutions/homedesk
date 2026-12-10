@@ -5128,3 +5128,52 @@ Question: Which card ids does standard step 7 use?
 Decision: TC-P9M7-01 to TC-P9M7-05 (docs/tier-c/p9-m7-branch-fields.md), following the TC-P9M<step> pattern of the standard's steps.
 Decided by: Builder
 Tier: A · Affects: Approvals · Supersedes: none
+
+## DL-2772 · 10 Dec 2026
+
+Question: Route handlers and server actions keep no per-request store, so how do downloads and push text get the company's word for a branch?
+Decision: They wrap the text-building step in withWords(me.words, ...), a synchronous scope that refuses a function returning a promise, so one company's words can never leak into another request. The reports download (points, vouchers, campaigns) and the push notification text use it. Public booking pages have no signed-in company, so their three texts no longer name a branch at all ("call us", "ask the business").
+Decided by: Builder (review finding B1)
+Tier: B · Affects: Language, Reports, Notifications, Booking · Supersedes: none
+
+## DL-2773 · 10 Dec 2026
+
+Question: How are new branch IDs and the change-format step kept safe when two saves run at once?
+Decision: A per-company advisory lock held to the end of the transaction (not a row lock on the company record, which other saves also take). Change-format placeholders are ten characters and skip any ID already in use; generated IDs are at most eight characters, so the two never meet. Only a clash on the branch ID index is answered "Another branch has that ID"; any other duplicate is raised as before.
+Decided by: Builder (review findings S1-S3)
+Tier: C · Affects: Branches · Supersedes: none
+
+## DL-2774 · 10 Dec 2026
+
+Question: What happens to a branch whose head has since been disabled?
+Decision: The head is checked only when it changes, so other edits to the branch still save. The screen shows "Former staff member (no longer active)" until the Owner chooses someone else.
+Decided by: Builder (review finding S4)
+Tier: B · Affects: Branches · Supersedes: none
+
+## DL-2775 · 10 Dec 2026
+
+Question: Can a role given only "Give a branch its own formats" reach the branch screens?
+Decision: Yes. The branch list and menu entry open for that permission as well as for "Manage staff"; a menu item may now name other permissions that also show it. What it can change is still decided by the database.
+Decided by: Builder (review finding S5)
+Tier: C · Affects: Permissions, Menu · Supersedes: none
+
+## DL-2776 · 10 Dec 2026
+
+Question: How do texts say "a" or "an" before the company's word?
+Decision: Two more placeholders, {aLoc} and {ALoc}, pick "a" or "an" by the word's sound in the common cases ("an outlet", "a unit", "an HQ"). The eleven texts that said "a {loc}" use them.
+Decided by: Builder (review finding S6)
+Tier: A · Affects: Language · Supersedes: none
+
+## DL-2777 · 10 Dec 2026
+
+Question: Where is the branch ID shown in this step, and when can a branch's own formats be set?
+Decision: On the branch list and the branch page only. Showing it in branch pickers, reports and printed documents is a later step. A new branch gets its own formats from its page after it is created (the create form stays short).
+Decided by: Builder (review finding S7)
+Tier: A · Affects: Branches · Supersedes: none
+
+## DL-2778 · 10 Dec 2026
+
+Question: A change of the company's words redraws open screens; what happens to half-typed work?
+Decision: The live update waits while someone is typing or the tab is hidden, then redraws the screen so every label uses the new word. The Owner's own "Saved" note is carried in the address so it stays visible after the redraw.
+Decided by: Builder (review finding S8)
+Tier: A · Affects: Language, Settings · Supersedes: none

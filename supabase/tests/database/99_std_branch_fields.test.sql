@@ -231,12 +231,14 @@ select is((select string_agg(branch_code, ',' order by created_at, id) from publ
 -- A head who has since been disabled does not block other changes; choosing one does.
 select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
   jsonb_build_object('head_staff_id', :a_reception))), 'ok', 'the Owner chooses a head');
-update public.staff_profiles set status = 'disabled' where id = :a_manager;
+update public.staff_profiles set status = 'disabled', disabled_at = now() where id = :a_manager;
 select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
-  jsonb_build_object('head_staff_id', :a_manager))), 'head_invalid', 'a disabled person cannot be made head');
-update public.staff_profiles set status = 'disabled' where id = :a_reception;
+  jsonb_build_object('head_staff_id', :a_manager, 'manager_ids', '[]'::jsonb))), 'head_invalid',
+  'a disabled person cannot be made head');
+update public.staff_profiles set status = 'disabled', disabled_at = now() where id = :a_reception;
 select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
-  jsonb_build_object('head_staff_id', :a_reception, 'contact_email', 'desk@a.test'))), 'ok',
+  jsonb_build_object('head_staff_id', :a_reception, 'contact_email', 'desk@a.test',
+                     'manager_ids', '[]'::jsonb))), 'ok',
   'a head who left since does not block saving the branch');
 -- Only the branch ID index is answered as "ID taken".
 select isnt(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
