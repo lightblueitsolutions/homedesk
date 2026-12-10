@@ -26,6 +26,11 @@ How we guard against it
 - The gatekeeper (proxy) is unchanged and still runs first on every
   request; requireStaff and requirePlatform still run in every frame, and
   every permission check in pages and the database is unchanged.
+- The platform console keeps blocking real redirects for Support (no
+  loading screen there). In the office, a page that sends a person away
+  for a missing right now does it inside the page (HTTP 200 and an
+  immediate refresh), with nothing of the page sent first.
+- The customer list and page check customers.view themselves too.
 - CI browser gates sign in for real as each role and check separation.
 
 Tested
