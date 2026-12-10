@@ -624,7 +624,10 @@ export async function saveJobSettings(
  * the Owner may change it; the database checks that again, as the person, through its own
  * server-only door, and the activity log records the change.
  */
-export async function saveAutoClose(input: unknown, requestKey: string): Promise<JobsResult<{ at: string }>> {
+export async function saveAutoClose(
+  input: unknown,
+  requestKey: string,
+): Promise<JobsResult<{ at: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
