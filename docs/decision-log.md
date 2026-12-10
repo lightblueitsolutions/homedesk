@@ -4967,6 +4967,7 @@ Question: Database tests 85_messaging and 87_messaging_review_fixes started fail
 Decision: They made their test jobs for a fixed date, 5 Dec 2026. First entry allows only today up to 14 days ahead, so once that date passed the files failed before their first test. They now use the company's today (Asia/Kolkata for the demo company). No rule changed and no test was removed or weakened.
 Decided by: Builder
 Tier: C (test files) · Affects: CI · Supersedes: none
+
 ## DL-2300 · 10 Dec 2026
 
 Question: Standard v4.1 section 16 says no industry or country words in general code. What changes in step 3?
