@@ -154,7 +154,9 @@
     "cancelled": "Cancelled",
     "auto_cancelled": "Cancelled automatically",
     "verification_approved": "Verification approved",
-    "verification_rejected": "Verification rejected"
+    "verification_rejected": "Verification rejected",
+    "auto_closed": "Completed automatically at day end",
+    "auto_close_skipped": "Not closed at day end: {reason}"
   },
   "sheet": {
     "title": "Job",
@@ -237,6 +239,12 @@
     "autoCancelHint": "Type it any way, for example 3 AM, 03:00 or 15:30.",
     "autoCancelReads": "Reads as {time}.",
     "timeInvalid": "This is not a time of day. Try 3 AM or 15:30.",
+    "autoCloseTitle": "Auto-close orders",
+    "autoCloseHelp": "Every day at this time, orders that are still open are completed by themselves, with the same rules as when a person completes them. Orders with payment still due, a missing invoice or proof, or a required field still empty stay open, and their history says why. Pending leads, orders on hold or put off, and orders for a later day are never closed. Uses the company's time zone. Late-delivery compensation is never given for an order closed this way.",
+    "autoCloseOn": "Auto-close open orders every day",
+    "autoCloseOnHint": "Off by default.",
+    "autoCloseAt": "Close at (6:00 PM to 11:59 PM)",
+    "autoCloseSave": "Save auto-close",
     "completionTitle": "Who may complete jobs",
     "assignedOnly": "Only the assigned field person",
     "assignedOnlyHint": "On: only the person assigned to the job may complete it, mark it delivered or take payment. Off: anyone whose role allows it.",
@@ -256,6 +264,7 @@
     "address_invalid": "That address does not belong to this customer.",
     "address_required": "Choose or add the address.",
     "assigned_only": "Only the assigned field person can do this.",
+    "auto_close_time_invalid": "Choose a time between 6:00 PM and 11:59 PM, so orders close at the end of the same day.",
     "back_one_step": "A job can go back one stage at a time.",
     "branch_invalid": "Choose one of your {locs}.",
     "button_invalid": "This Quick Entry button is not shown in this {loc}.",
@@ -443,5 +452,17 @@
     "showDeliveredHint": "Off hides the column only. Delivered orders are kept and stay in lists, search and reports.",
     "firstHint": "First entries wait here.",
     "deliveredHint": "Delivered today."
+  },
+  "autoCloseReason": {
+    "invoice_missing": "no invoice yet",
+    "balance_due": "payment still due",
+    "payment_due": "payment still due",
+    "fields_missing": "a required field is empty",
+    "proof_needed": "proof of delivery missing",
+    "upload_needed": "a required upload is missing",
+    "mobile_pending": "mobile number missing",
+    "verification_required": "verification not approved",
+    "checklist_needed": "photo checklist not done",
+    "other": "another rule stopped it"
   }
 }
