@@ -169,7 +169,8 @@ select is(pg_temp.try($$ update public.tenant_settings set cancellation_control 
 select pg_temp.login_as(:a_owner);
 select is(pg_temp.try($$ select app.admin_save_company_settings(
             (select to_jsonb(ts) from public.tenant_settings ts where ts.tenant_id = 'd1000000-0000-4000-8000-000000000000')
-            || jsonb_build_object('display_name', 'Test Company A', 'cancellation_control', 'needs_customer_code')) $$),
+            || jsonb_build_object('display_name', 'Test Company A', 'cancellation_control', 'needs_customer_code',
+                                  'support_name', 'Help', 'support_email', 'help@a.test', 'support_phone', '+919800000002')) $$),
           'ok', 'the Owner can choose it on the company settings');
 select is((select cancellation_control from public.tenant_settings where tenant_id = :tenant_a), 'needs_customer_code', 'and it is saved');
 select set_config('request.jwt.claims', '', true);

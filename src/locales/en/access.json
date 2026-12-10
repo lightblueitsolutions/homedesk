@@ -239,7 +239,13 @@
       "idle_invalid": "Idle sign-out is 5 to 480 minutes.",
       "overdue_invalid": "Cash is overdue after 1 to 72 hours.",
       "limit_invalid": "Give a cash limit of 0 or more, with at most two decimals.",
-      "failed": "This could not be saved. Try again in a minute."
+      "failed": "This could not be saved. Try again in a minute.",
+      "support_name_invalid": "Give the support name, 2 to 120 characters.",
+      "support_email_invalid": "Give a valid support email.",
+      "support_phone_invalid": "Give the support number, without the country code.",
+      "country_invalid": "Choose a country.",
+      "state_invalid": "Choose a state from the list.",
+      "format_invalid": "Choose a time, date and number format."
     },
     "modules": {
       "jobs": "Jobs",
@@ -427,7 +433,29 @@
       "driverLimit": "Pending external-driver cash limit ({currency})",
       "driverLimitHint": "Branch managers are told when an external driver holds more.",
       "otherScreens": "Location history, job rules and rating settings have their own pages under Settings.",
-      "ownerOnly": "Only the Owner can change company settings."
+      "ownerOnly": "Only the Owner can change company settings.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyId": "Copy the organisation ID",
+      "supportTitle": "Support contact",
+      "supportHint": "Who your staff and customers contact for help. Shown in the help menu and at the foot of every email HomeDesk sends for your company.",
+      "supportName": "Support name",
+      "supportEmail": "Support email",
+      "supportPhone": "Support number",
+      "supportPhoneHint": "Without {code}: HomeDesk adds it.",
+      "regionTitle": "Country and formats",
+      "country": "Country",
+      "state": "State or region",
+      "stateNone": "Not given",
+      "timeFormat": "Time format",
+      "timeFormats": {
+        "12h": "12-hour (4:05 PM)",
+        "24h": "24-hour (16:05)"
+      },
+      "dateFormat": "Date format",
+      "numberFormat": "Number format",
+      "preview": "Example: {date}, {time} · {number}",
+      "regionDiffers": "{country} usually uses time zone {zone}, phone code {code} and currency {currency}. HomeDesk support changes those for you; your formats change when you save."
     },
     "activity": {
       "title": "Activity log",

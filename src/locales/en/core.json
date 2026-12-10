@@ -7,6 +7,13 @@
     "selectAll": "Select all",
     "selectRow": "Select row"
   },
-  "table": { "empty": "Nothing here yet." },
-  "errors": { "generic": "Something went wrong. Try again, or refresh the page." }
+  "table": {
+    "empty": "Nothing here yet."
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again, or refresh the page."
+  },
+  "email": {
+    "supportFooter": "Need help? Contact {name}: {email}, {phone}"
+  }
 }
