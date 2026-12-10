@@ -4925,3 +4925,24 @@ Question: Standard v4.1 section 16 says no industry or country words in general 
 Decision: Screen hints, the AI connector's workspace text, the leads import column names, map starting view, platform billing labels and code comments no longer use healthcare or India words. Examples now read "Showroom or Depot", "Customer or Member", "Installation or Delivery", "for example USD" and "Europe/London"; the lead import accepts "client name" instead of "patient name"; the customer-location map opens on the whole world when no point is set; the platform money labels say "billing currency". The "Patient" label stays as the tenant's own customer word (settings), not core. Not changed on purpose: the fallback values "+91", "Asia/Kolkata" and "INR" in code, and the 10-digit and 6-digit PIN checks. Those are sign-in, phone and country logic that belong to later steps 4 and 6, so they are flagged here and left alone. Demo Healthcare seed data and old decision-log text keep their wording.
 Decided by: Builder (Ibrahim approved step 3 on 10 Dec 2026)
 Tier: B · Affects: UX · Supersedes: none
+
+## DL-2600 · 10 Dec 2026
+
+Question: How should the sign-in page and its one-time password (OTP) screens look?
+Decision: They follow the sign-in flow standard exactly in layout, spacing, order and wording: the form on the left (Secure sign-in, Welcome to HomeDesk, subtitle, card), the brand panel on the right (HomeDesk logo in a thin white frame of 8 px, the name and the tagline "Every visit, on track."). Only the brand changes: HomeDesk's bright green gradient, logo, name, and the Inter font from the design system token. Tablet (1100 px) and phone (760 px) layouts follow the standard. The page has no toggles to change and no checkboxes.
+Decided by: Builder, as asked by Ibrahim (10 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2601 · 10 Dec 2026
+
+Question: Does the sign-in page still say why someone was signed out?
+Decision: No. The banner and every sign-out reason text are removed. After any sign-out everyone sees the same plain sign-in page, with no product or year footer. The sign-out redirects still carry a reason in the address because the server and its tests use it; the page ignores it. Removing it from the address is left to the sign-in logic step.
+Decided by: Builder, as asked by Ibrahim (10 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2602 · 10 Dec 2026
+
+Question: Which parts of the OTP standard does the screen do now, without touching sign-in rules?
+Decision: On screen only: the list of methods (email only), Forgot password opening the same list, six code boxes with auto-advance, Backspace and paste, the 30 second resend countdown, a limit of three sends per attempt with "That was the last resend. Start again", and the standard wording for wrong or expired codes. The server rules (limits, finding an account by email or mobile, masked address, logging) are unchanged and listed as differences for the sign-in logic step.
+Decided by: Builder (Ibrahim's brief, 10 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none
