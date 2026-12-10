@@ -434,9 +434,39 @@ begin
 
   -- -------------------------------------------------------------------------
   -- 3b2. Earlier days' demo orders still open are finished (DL-2539): the invoice, the payment at the
-  -- desk, any missing extra field, then Completed. Orders the rules still hold (a proof photo, a
-  -- verification) stay open. Pending leads have their own nightly auto-cancel and call-backs wait.
+  -- desk, any missing extra field, then Completed. Demo orders left on hold are finished too, so they
+  -- do not pile up. Orders the rules still hold (a proof photo, a verification) stay open. Pending
+  -- leads have their own nightly auto-cancel. Call-backs whose date has passed are cancelled
+  -- ("not reachable"), so the overdue call-back list does not grow by one a day.
   -- -------------------------------------------------------------------------
+  for v_job in
+    select j.* from public.jobs j
+    where j.tenant_id = p_tenant_id and j.completed_at is null and j.cancelled_at is null
+      and j.is_deferred and j.call_back_on < v_today
+      and j.id in (select app.demo_id(p_tenant_id, 'job|' || r.business_date::text || '|' || g)
+                   from public.demo_refresh_days r, generate_series(1, 80) g
+                   where r.tenant_id = p_tenant_id and r.business_date < v_today and r.business_date >= v_today - 60)
+  loop
+    begin
+      select j.* into v_job from public.jobs j
+      where j.tenant_id = p_tenant_id and j.id = v_job.id and j.completed_at is null and j.cancelled_at is null
+        and j.is_deferred and j.call_back_on < v_today
+      for no key update skip locked;
+      continue when not found;
+      v_by := app.demo_pick_id(v_desk, app.demo_rand(p_tenant_id, 'settleby|' || v_job.id));
+      update public.jobs
+      set is_deferred = false, stage_id = app.jobs_tag_stage(p_tenant_id, v_job.workspace_id, 'cancelled'),
+          stage_changed_at = p_now, cancelled_at = p_now, cancelled_by = v_by, cancel_reason = 'not_reachable'
+      where tenant_id = p_tenant_id and id = v_job.id;
+      insert into public.job_stage_history (tenant_id, job_id, branch_id, event, from_stage_id, to_stage_id, reason, created_by, created_at)
+      values (p_tenant_id, v_job.id, v_job.branch_id, 'cancelled', v_job.stage_id,
+              app.jobs_tag_stage(p_tenant_id, v_job.workspace_id, 'cancelled'), 'not_reachable', v_by, p_now);
+    exception when others then
+      get stacked diagnostics v_err = message_text;
+      v_err := left('call-back ' || v_job.job_number || ': ' || v_err, 300);
+    end;
+  end loop;
+
   for v_job in
     select j.* from public.jobs j
     where j.tenant_id = p_tenant_id and j.completed_at is null and j.cancelled_at is null
@@ -448,7 +478,12 @@ begin
     order by j.created_at
   loop
     begin
-      perform 1 from public.jobs j where j.tenant_id = p_tenant_id and j.id = v_job.id for no key update;
+      -- The same filter again under the lock: a person may have changed the order since it was read.
+      select j.* into v_job from public.jobs j
+      where j.tenant_id = p_tenant_id and j.id = v_job.id and j.completed_at is null and j.cancelled_at is null
+        and not j.is_pending_lead and not j.is_deferred and j.cancel_requested_at is null and j.requested_on < v_today
+      for no key update skip locked;
+      continue when not found;
       v_by := app.demo_pick_id(v_desk, app.demo_rand(p_tenant_id, 'settleby|' || v_job.id));
       v_d := (v_job.created_at at time zone v_tz)::date;
       if not (app.money_job_invoice_amount(p_tenant_id, v_job.id) > 0
@@ -457,7 +492,9 @@ begin
         insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date,
                                          request_key, created_at, created_by)
         values (p_tenant_id, v_job.branch_id, v_job.id, app.money_bill_id(v_job), 'invoice', 'INV-' || v_job.job_number,
-                (round((150 + app.demo_rand(p_tenant_id, 'amount|settle|' || v_job.id) * 2850) / 10) * 10)::numeric(14, 2),
+                -- Never less than what is already paid (an advance), so the bill is not overpaid.
+                greatest((round((150 + app.demo_rand(p_tenant_id, 'amount|settle|' || v_job.id) * 2850) / 10) * 10)::numeric(14, 2),
+                         coalesce((select t.paid_amount from app.money_bill_totals(p_tenant_id, app.money_bill_id(v_job)) t), 0)),
                 v_today, app.demo_id(p_tenant_id, 'invkey|settle|' || v_job.id), p_now, v_by);
       end if;
       insert into public.job_custom_values (tenant_id, job_id, field_id, value_text, value_number, value_date, value_bool,
@@ -553,7 +590,8 @@ begin
         v_at := ((v_d + time '08:30') at time zone v_tz) + make_interval(mins => v_slot * 25 + (v_r2 * 15)::int);
       else
         -- Today: every step of the order falls between 12:01 AM and the run, squeezed to fit (DL-2533).
-        v_sc := least(1.0, greatest(extract(epoch from p_now - ((v_today + time '00:01') at time zone v_tz)) / 60.0, 1.0) / 240.0);
+        v_sc := least(1.0, greatest(extract(epoch from p_now - ((v_today + time '00:01') at time zone v_tz)) / 60.0, 1.0)
+                           / (125.0 + 3.0 * v_n));
         v_at := p_now - make_interval(secs => (120 + (v_n - v_slot + 1) * 3) * 60 * v_sc);
       end if;
 
@@ -779,6 +817,7 @@ begin
       exception when others then
         get stacked diagnostics v_err = message_text;
         v_err := left(v_key || ': ' || v_err, 300);
+        v_jobs_made := v_jobs_made - 1;
       end;
     end loop;
 
@@ -810,20 +849,26 @@ begin
         continue when v_staff = v_handover.staff_id;
         v_attempt := app.demo_id(p_tenant_id, 'attempt|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id);
         continue when exists (select 1 from public.cash_handover_attempts a where a.tenant_id = p_tenant_id and a.id = v_attempt);
-        -- A person with a handover already waiting for its code keeps that one (one at a time).
+        -- A waiting attempt past its time is marked expired, as the handover door does when a new one starts.
+        update public.cash_handover_attempts set status = 'expired', ended_at = p_now
+        where tenant_id = p_tenant_id and from_staff_id = v_handover.staff_id and status = 'waiting' and expires_at <= p_now;
+        -- A person with a handover still waiting for its code keeps that one (one at a time).
         continue when exists (select 1 from public.cash_handover_attempts a where a.tenant_id = p_tenant_id
                               and a.from_staff_id = v_handover.staff_id and a.status = 'waiting');
+        -- Never more than the person still holds: cash they already handed over is not handed over again.
+        v_amount := least(v_handover.amount, (select c.cash_in_hand_amount from app.money_staff_cash(p_tenant_id, v_handover.staff_id, p_now) c));
+        continue when coalesce(v_amount, 0) <= 0;
         v_ho := app.demo_id(p_tenant_id, 'handover|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id);
         v_at := (v_d + time '19:30') at time zone v_tz;
         insert into public.cash_handover_attempts (id, tenant_id, branch_id, from_staff_id, received_by_staff_id, expected_amount,
                                                    counted_amount, status, expires_at, request_key, created_at, created_by)
-        values (v_attempt, p_tenant_id, v_handover.branch_id, v_handover.staff_id, v_staff, v_handover.amount, v_handover.amount,
+        values (v_attempt, p_tenant_id, v_handover.branch_id, v_handover.staff_id, v_staff, v_amount, v_amount,
                 'waiting', v_at + interval '10 minutes', app.demo_id(p_tenant_id, 'attemptkey|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id),
                 v_at, v_handover.staff_id);
         insert into public.cash_handovers (id, tenant_id, branch_id, kind, from_staff_id, received_by_staff_id, amount,
                                            expected_amount, attempt_id, business_date, request_key, created_at, created_by)
-        values (v_ho, p_tenant_id, v_handover.branch_id, 'staff', v_handover.staff_id, v_staff, v_handover.amount,
-                v_handover.amount, v_attempt, v_d, app.demo_id(p_tenant_id, 'hokey|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id),
+        values (v_ho, p_tenant_id, v_handover.branch_id, 'staff', v_handover.staff_id, v_staff, v_amount,
+                v_amount, v_attempt, v_d, app.demo_id(p_tenant_id, 'hokey|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.staff_id),
                 v_at + interval '2 minutes', v_staff);
         update public.cash_handover_attempts set status = 'confirmed', ended_at = v_at + interval '2 minutes', handover_id = v_ho
         where tenant_id = p_tenant_id and id = v_attempt;
@@ -838,10 +883,12 @@ begin
         group by p.branch_id, p.collected_by_external_driver_id
       loop
         v_staff := app.demo_pick_id(v_cashier, app.demo_rand(p_tenant_id, 'cashier|' || v_d));
+        v_amount := least(v_handover.amount, app.money_driver_cash(p_tenant_id, v_handover.driver_id));
+        continue when coalesce(v_amount, 0) <= 0;
         insert into public.cash_handovers (id, tenant_id, branch_id, kind, from_external_driver_id, received_by_staff_id, amount,
                                            expected_amount, business_date, request_key, created_at, created_by)
         values (app.demo_id(p_tenant_id, 'exthandover|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.driver_id), p_tenant_id, v_handover.branch_id,
-                'external_driver', v_handover.driver_id, v_staff, v_handover.amount, v_handover.amount, v_d,
+                'external_driver', v_handover.driver_id, v_staff, v_amount, v_amount, v_d,
                 app.demo_id(p_tenant_id, 'exthokey|' || v_d || '|' || v_handover.branch_id || '|' || v_handover.driver_id),
                 ((v_d + time '20:00') at time zone v_tz), v_staff)
         on conflict do nothing;
@@ -941,6 +988,8 @@ begin
 
   -- Every deferred money rule is checked now, so a broken run fails here, as a whole, and not at the
   -- end of someone else's step (DL-2540).
+  -- Every deferrable constraint in the schema is initially deferred (checked by 99_auto_close_demo),
+  -- so "all deferred" puts them back as they were.
   set constraints all immediate;
   set constraints all deferred;
   update public.demo_sandboxes set last_run_at = p_now, last_error = v_err where tenant_id = p_tenant_id;

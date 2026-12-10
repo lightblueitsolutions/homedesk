@@ -5020,7 +5020,7 @@ Tier: C · Affects: data · Supersedes: none
 ## DL-2539 · 10 Dec 2026
 
 Question: How does the demo data stay tidy day after day, when the auto-close leaves unpaid orders open?
-Decision: Each daily run first finishes the demo orders of earlier days that are still open (not pending leads, call-backs or cancel requests): invoice, payment at the desk by UPI (cash if no UPI), missing extra fields, then Completed. Orders that other rules still hold (proof photo, verification) stay open. Each run also hands over the field staff's cash of every earlier day, except one person's cash of yesterday, left in hand on purpose; the next run hands it over (independent review S5).
+Decision: Each daily run first finishes the demo orders of earlier days that are still open, including ones left on hold (not pending leads or cancel requests): invoice (never less than what is already paid), payment at the desk by UPI (cash if no UPI), missing extra fields, then Completed. Each order is locked and checked again first. Orders that other rules still hold (proof photo, verification) stay open. Demo call-backs whose date has passed are cancelled as "not reachable". Each run also hands over the field staff's and outside drivers' cash of every earlier day, never more than the person still holds (cash already handed over at the desk is not handed over twice), except one person's cash of yesterday, left in hand on purpose; the next run hands it over. A waiting handover past its time is marked expired first, as the handover door does (independent review S5, S6, re-review B1, N1, N2).
 Decided by: Builder
 Tier: C · Affects: data, money (demo sandbox only) · Supersedes: none
 
@@ -5034,6 +5034,6 @@ Tier: C · Affects: data · Supersedes: none
 ## DL-2541 · 10 Dec 2026
 
 Question: Review points not taken.
-Decision: (1) The waiting-handover skip stays for any waiting attempt, expired or not, because the database allows only one waiting attempt per person (review S6 would break that rule). (2) Demo customer numbers stay valid-looking 10-digit numbers: invalid ones would be refused when a tester edits a demo customer, and no SMS provider is connected (review N7). (3) The demo run's first daily start is 12:05 AM (schedule 5, 20, 35, 50 minutes past the hour).
+Decision: (1) Demo customer numbers stay valid-looking 10-digit numbers: invalid ones would be refused when a tester edits a demo customer, and no SMS provider is connected (review N7). (2) The demo run's first daily start is 12:05 AM (schedule 5, 20, 35, 50 minutes past the hour).
 Decided by: Builder
 Tier: B · Affects: data · Supersedes: none

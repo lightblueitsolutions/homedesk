@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(51);
+select plan(55);
 
 create temp table t as
 select (select j.id from public.jobs j where j.tenant_id = :tenant_a and j.job_number = 'LS-000001') as a_job,
@@ -180,6 +180,29 @@ select ok((select last_run_at is not null and last_error is null from public.dem
 create temp table demo_before as
 select (select count(*) from public.cash_handovers where tenant_id = :tenant_a) as handovers;
 
+-- A field person hands over everything they hold through the desk, before the next night's run.
+create temp table held as
+select sp.id as staff_id, c.cash_in_hand_amount as amount,
+       (select p.branch_id from public.payments p where p.tenant_id = :tenant_a and p.collected_by_staff_id = sp.id limit 1) as branch_id
+from public.staff_profiles sp cross join lateral app.money_staff_cash(:tenant_a, sp.id) c
+where sp.tenant_id = :tenant_a and c.cash_in_hand_amount > 0
+order by c.cash_in_hand_amount desc limit 1;
+select ok((select count(*) from held) = 1, 'a field person still holds demo cash (the one left in hand on purpose)');
+update public.cash_handover_attempts set status = 'cancelled', ended_at = now()
+where tenant_id = :tenant_a and from_staff_id = (select staff_id from held) and status = 'waiting';
+insert into public.cash_handover_attempts (id, tenant_id, branch_id, from_staff_id, received_by_staff_id, expected_amount,
+                                           counted_amount, status, expires_at, request_key, created_by)
+select '7c9e0000-0000-4000-8000-0000000a0d01', :tenant_a, h.branch_id,
+       h.staff_id, :a_cashier, h.amount, h.amount, 'waiting', now() + interval '10 minutes', gen_random_uuid(), h.staff_id
+from held h;
+insert into public.cash_handovers (id, tenant_id, branch_id, kind, from_staff_id, received_by_staff_id, amount, expected_amount,
+                                   attempt_id, business_date, request_key, created_by)
+select '7c9e0000-0000-4000-8000-0000000a0d02', :tenant_a, a.branch_id, 'staff', a.from_staff_id, a.received_by_staff_id,
+       a.counted_amount, a.counted_amount, a.id, app.tenant_today(:tenant_a), gen_random_uuid(), a.received_by_staff_id
+from public.cash_handover_attempts a where a.id = '7c9e0000-0000-4000-8000-0000000a0d01';
+update public.cash_handover_attempts set status = 'confirmed', ended_at = now(), handover_id = '7c9e0000-0000-4000-8000-0000000a0d02'
+where id = '7c9e0000-0000-4000-8000-0000000a0d01';
+
 -- The next day: yesterday's demo orders still open are finished first, and yesterday's cash is handed over.
 select ok((app.demo_refresh(:tenant_a, now() + interval '1 day') ->> 'settled')::int > 0,
           'the next day''s run finishes the demo orders left open the day before');
@@ -192,6 +215,17 @@ select is((select count(*)::int from public.jobs j
           'so no demo order of an earlier day stays open without a reason');
 select ok((select count(*) from public.cash_handovers where tenant_id = :tenant_a) > (select handovers from demo_before),
           'and the cash collected on the day before is handed over');
+select is((select count(*)::int from public.staff_profiles sp cross join lateral app.money_staff_cash(:tenant_a, sp.id) c
+           where sp.tenant_id = :tenant_a and c.cash_in_hand_amount < 0), 0,
+          'cash a person already handed over is never handed over again (nobody holds less than nothing)');
+select is((select count(*)::int from public.jobs j where j.tenant_id = :tenant_a and j.is_deferred and j.cancelled_at is null
+           and j.call_back_on < app.tenant_today(:tenant_a) + 1
+           and j.id in (select app.demo_id(:tenant_a, 'job|' || (app.tenant_today(:tenant_a) - g)::text || '|' || s)
+                        from generate_series(0, 3) g, generate_series(1, 30) s)), 0,
+          'demo call-backs whose date has passed do not pile up');
+select is((select count(*)::int from pg_constraint where condeferrable and not condeferred
+           and connamespace in ('public'::regnamespace, 'app'::regnamespace)), 0,
+          'every deferrable database rule is checked at the end of the step (the demo run relies on it)');
 select lives_ok($$set constraints all immediate$$, 'every money check of the database holds (Pay Later, points, prepaid)');
 select is((select count(*)::int from public.jobs j where j.tenant_id = :tenant_a and j.completed_at is not null
            and j.id in (select app.demo_id(:tenant_a, 'job|' || (app.tenant_today(:tenant_a) - g)::text || '|' || s)
