@@ -131,8 +131,10 @@ Area: permission key access.branch_formats, my_access
 
 What changes
 A new permission, "Give a branch its own formats", off for every
-built-in role. The Owner may give it to a custom role. The signed-in
-person's details now also carry the company's words (no extra read).
+built-in role. The Owner may give it to a custom role. A person with it
+sees the branch list in the menu and can open only the formats part of
+a branch they can see. The signed-in person's details now also carry
+the company's words (no extra read).
 
 What could go wrong
 - A built-in role gets it without the Owner choosing.
