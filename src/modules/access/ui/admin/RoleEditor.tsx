@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -37,10 +39,9 @@ export function CopyRoleButton({
 }: {
   sourceRoleId: string;
   sourceName: string;
-  copy: (input: {
-    sourceRoleId: string;
-    name: string;
-  }) => Promise<AdminResult<{ role_id: string }>>;
+  copy: WithKey<
+    (input: { sourceRoleId: string; name: string }) => Promise<AdminResult<{ role_id: string }>>
+  >;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -75,7 +76,7 @@ export function CopyRoleButton({
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
-                const r = await copy({ sourceRoleId, name });
+                const r = await keyed(copy)({ sourceRoleId, name });
                 setBusy(false);
                 if (r.ok) router.push(`/staff/roles/${r.data.role_id}`);
                 else setErrors(r.errors);
@@ -111,7 +112,7 @@ export function RoleEditor({
   groups: Array<{ module: string; keys: string[] }>;
   grants: Record<string, string>;
   readOnly: boolean;
-  save: (input: RoleInput) => Promise<AdminResult<{ role_id: string }>>;
+  save: WithKey<(input: RoleInput) => Promise<AdminResult<{ role_id: string }>>>;
 }) {
   const router = useRouter();
   const [name, setName] = useState(role.name);
@@ -138,7 +139,13 @@ export function RoleEditor({
         setBusy(true);
         setErrors([]);
         setSaved(false);
-        const r = await save({ roleId: role.id, name, isDriver, isActive, permissions: perms });
+        const r = await keyed(save)({
+          roleId: role.id,
+          name,
+          isDriver,
+          isActive,
+          permissions: perms,
+        });
         setBusy(false);
         if (r.ok) {
           setSaved(true);

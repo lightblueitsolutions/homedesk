@@ -114,6 +114,7 @@ describe("first entry: location by link", () => {
     expect(JSON.parse((init as RequestInit).body as string)).toEqual({
       branchId: "b",
       channel: "copy",
+      requestKey: expect.any(String),
     });
     expect(screen.getByText(/Message with the link copied/)).toBeTruthy();
     expect(screen.getByText(/Waiting for the customer/)).toBeTruthy();

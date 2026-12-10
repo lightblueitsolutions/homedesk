@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Button, Input } from "@/core/ui";
@@ -19,7 +21,7 @@ export function ReferredByPicker({
 }: {
   value: ReferrerMatch | null;
   onChange: (m: ReferrerMatch | null) => void;
-  find: (mobile: string) => Promise<ReferrerMatch[]>;
+  find: WithKey<(mobile: string) => Promise<ReferrerMatch[]>>;
   disabled?: boolean;
 }) {
   const [mobile, setMobile] = useState("");
@@ -30,7 +32,7 @@ export function ReferredByPicker({
   const search = async () => {
     if (!valid) return;
     setBusy(true);
-    const found = await find(mobile).catch(() => []);
+    const found = await keyed(find)(mobile).catch(() => []);
     setBusy(false);
     setMatches(found);
     onChange(found.length === 1 ? (found[0] ?? null) : null);

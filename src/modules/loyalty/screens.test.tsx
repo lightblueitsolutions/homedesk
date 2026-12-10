@@ -192,6 +192,7 @@ describe("loyalty settings", () => {
         noEarnWorkspaceIds: [id(9)],
         neverExpires: true,
       }),
+      expect.any(String),
     );
   });
 });

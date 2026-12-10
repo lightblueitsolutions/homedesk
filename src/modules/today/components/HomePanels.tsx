@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { Icon } from "@/core/ui";
@@ -24,9 +26,11 @@ import {
 } from "../model";
 
 export interface HomeLeadActions extends PendingLeadActions {
-  confirm: (
-    jobId: string,
-  ) => Promise<{ ok: true; data: undefined } | { ok: false; errors: JobsErrorKey[] }>;
+  confirm: WithKey<
+    (
+      jobId: string,
+    ) => Promise<{ ok: true; data: undefined } | { ok: false; errors: JobsErrorKey[] }>
+  >;
 }
 
 /**
@@ -174,13 +178,11 @@ function LeadsPanel({
                   canCancel={lead.canCancel}
                   categories={lead.categories}
                   onConfirm={() => {
-                    void actions
-                      .confirm(l.job.id)
-                      .then((r) =>
-                        r.ok
-                          ? onChanged(t("jobs.home.confirmed", { number: l.job.job_number }))
-                          : onChanged(null, r.errors),
-                      );
+                    void keyed(actions.confirm)(l.job.id).then((r) =>
+                      r.ok
+                        ? onChanged(t("jobs.home.confirmed", { number: l.job.job_number }))
+                        : onChanged(null, r.errors),
+                    );
                   }}
                   onChanged={(message) => onChanged(message)}
                   actions={actions}

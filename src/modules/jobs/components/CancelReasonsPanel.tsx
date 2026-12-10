@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -26,7 +28,7 @@ export function CancelReasonsPanel({
 }: {
   categories: CancelCategory[];
   canEdit: boolean;
-  save: Save;
+  save: WithKey<Save>;
 }) {
   return (
     <section className="jobs-panel" aria-labelledby="cancel-reasons-title">
@@ -56,7 +58,7 @@ function ReasonRow({
 }: {
   c: CancelCategory | null;
   canEdit: boolean;
-  save: Save;
+  save: WithKey<Save>;
 }) {
   const router = useRouter();
   const [name, setName] = useState(c?.name ?? "");
@@ -69,7 +71,7 @@ function ReasonRow({
   const submit = async () => {
     setBusy(true);
     setErrors([]);
-    const r = await save({
+    const r = await keyed(save)({
       id: c?.id ?? null,
       name: name.trim(),
       isTextRequired: textRequired,

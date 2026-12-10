@@ -6,6 +6,8 @@ import { startAuthSession } from "@/core/auth/sign-in";
 import { bareAuthClient, serverKeyClient } from "@/core/auth/supabase";
 import { isToken, newToken, seal, tokenExpiry, unseal } from "../lib/seal";
 import type { DoorResult, ToolContext } from "./tools";
+import { keyedDoor } from "@/core/idempotency/server";
+import { newRequestKey } from "@/core/idempotency/key";
 
 // The server half of the AI connector's sign-in (DL-1003, DL-1007). The database decides every
 // rule (codes, PKCE, switch, permission, expiry, revocation, rate limit); this file only makes the
@@ -186,12 +188,16 @@ export async function checkAccessToken(
     action: string,
     args: Record<string, unknown>,
   ): Promise<DoorResult> => {
-    const { data: out, error: doorError } = await admin.rpc(fn, {
-      p_session_id: sessionId,
-      p_ip: ip,
-      p_action: action,
-      p_args: args,
-    });
+    // Every change carries a one-time key (standard 1.3). An assistant's tool call is one action;
+    // the tool protocol has no key of its own, so each call gets a new one (DL-2407).
+    const { data: out, error: doorError } = await keyedDoor(
+      fn,
+      sessionId,
+      ip,
+      action,
+      args,
+      newRequestKey(),
+    );
     if (doorError)
       return {
         ok: false,

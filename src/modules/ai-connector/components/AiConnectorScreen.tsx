@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -41,8 +43,8 @@ export function AiConnectorScreen({
   state: ConnectorState;
   link: string;
   connections: Connection[];
-  setOn: (on: boolean) => Promise<Result>;
-  disconnect: (id: string) => Promise<Result>;
+  setOn: WithKey<(on: boolean) => Promise<Result>>;
+  disconnect: WithKey<(id: string) => Promise<Result>>;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -105,7 +107,7 @@ export function AiConnectorScreen({
           size="sm"
           disabled={busy}
           onClick={() =>
-            run(() => disconnect(r.id), t("aiConnector.settings.connections.disconnected"))
+            run(() => keyed(disconnect)(r.id), t("aiConnector.settings.connections.disconnected"))
           }
         >
           {t("aiConnector.settings.connections.disconnect")}
@@ -136,7 +138,7 @@ export function AiConnectorScreen({
             disabled={busy}
             label={t("aiConnector.settings.company.toggle")}
             hint={t("aiConnector.settings.company.hint")}
-            onChange={(next) => run(() => setOn(next))}
+            onChange={(next) => run(() => keyed(setOn)(next))}
           />
         ) : (
           <p className="aic-note">

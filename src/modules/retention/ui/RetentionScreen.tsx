@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -36,7 +38,7 @@ export function RetentionScreen({
   initial: RetentionSettings;
   lastRunText: string | null;
   preview: Action;
-  save: Action;
+  save: WithKey<Action>;
 }) {
   const router = useRouter();
   const [months, setMonths] = useState(String(initial.photoMonths));
@@ -73,7 +75,7 @@ export function RetentionScreen({
   const store = async (p: RetentionPatch) => {
     setBusy(true);
     setErrors([]);
-    const r = await save(p);
+    const r = await keyed(save)(p);
     setBusy(false);
     setConfirm(null);
     if (!r.ok) {

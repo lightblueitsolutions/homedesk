@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -21,12 +23,16 @@ import { LiveTimer, useServerNow } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
 
 export interface PendingLeadActions {
-  cancel: (input: {
-    jobId: string;
-    categoryId: string;
-    text: string | null;
-  }) => Promise<JobsResult<"requested" | "cancelled">>;
-  setLocation: (input: { jobId: string; kind: "map_link"; link: string }) => Promise<JobsResult>;
+  cancel: WithKey<
+    (input: {
+      jobId: string;
+      categoryId: string;
+      text: string | null;
+    }) => Promise<JobsResult<"requested" | "cancelled">>
+  >;
+  setLocation: WithKey<
+    (input: { jobId: string; kind: "map_link"; link: string }) => Promise<JobsResult>
+  >;
 }
 
 /**
@@ -195,7 +201,7 @@ export function CancelDialog({
   const save = async () => {
     setBusy(true);
     setErrors([]);
-    const r = await cancel({ jobId, categoryId, text: text.trim() || null });
+    const r = await keyed(cancel)({ jobId, categoryId, text: text.trim() || null });
     setBusy(false);
     if (r.ok) onDone(r.data);
     else setErrors(r.errors);
@@ -272,7 +278,7 @@ function LocationDialog({
   const send = async () => {
     setBusy(true);
     setErrors([]);
-    const r = await save({ jobId, kind: "map_link", link: link.trim() });
+    const r = await keyed(save)({ jobId, kind: "map_link", link: link.trim() });
     setBusy(false);
     if (r.ok) onDone();
     else setErrors(r.errors);

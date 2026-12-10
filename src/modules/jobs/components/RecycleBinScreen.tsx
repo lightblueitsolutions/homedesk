@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,7 +28,7 @@ export function RecycleBinScreen({
 }: {
   items: BinRow[];
   timeZone: string;
-  restore: (id: string) => Promise<JobsResult>;
+  restore: WithKey<(id: string) => Promise<JobsResult>>;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export function RecycleBinScreen({
   const run = async (id: string) => {
     setBusy(id);
     setErrors([]);
-    const r = await restore(id);
+    const r = await keyed(restore)(id);
     setBusy(null);
     if (!r.ok) setErrors(r.errors);
     else router.refresh();

@@ -57,7 +57,10 @@ describe("Messages panel", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Job received" }));
     });
-    expect(a.openTemplate).toHaveBeenCalledWith({ jobId: id(9), templateId: id(1) });
+    expect(a.openTemplate).toHaveBeenCalledWith(
+      { jobId: id(9), templateId: id(1) },
+      expect.any(String),
+    );
     const open = await screen.findByRole("link", { name: "Open WhatsApp" });
     expect(open.getAttribute("href")).toBe("https://wa.me/919811100001?text=Hi");
     expect(open.getAttribute("target")).toBe("_blank");
@@ -214,7 +217,10 @@ describe("Messages panel: links the customer already has (review S1)", () => {
     await act(async () => {
       fireEvent.click(await screen.findByRole("button", { name: "Send a new link" }));
     });
-    expect(a.openTemplate).toHaveBeenCalledWith({ jobId: id(9), templateId: id(2) });
+    expect(a.openTemplate).toHaveBeenCalledWith(
+      { jobId: id(9), templateId: id(2) },
+      expect.any(String),
+    );
   });
 
   it("asks before the tracking message replaces a live tracking link", async () => {
@@ -234,7 +240,10 @@ describe("Messages panel: links the customer already has (review S1)", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Send a new link" }));
     });
-    expect(a.openTemplate).toHaveBeenCalledWith({ jobId: id(9), templateId: id(4) });
+    expect(a.openTemplate).toHaveBeenCalledWith(
+      { jobId: id(9), templateId: id(4) },
+      expect.any(String),
+    );
   });
 
   it("sends straight away when no link is live", async () => {
@@ -418,12 +427,15 @@ describe("Rating settings", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
     });
-    expect(save).toHaveBeenCalledWith({
-      isRatingRequestSent: true,
-      googleReviewPromptAfter: "five_stars",
-      ratingVisibility: "by_named_users",
-      viewers: [{ staffId: id(1), isEnabled: true }],
-    });
+    expect(save).toHaveBeenCalledWith(
+      {
+        isRatingRequestSent: true,
+        googleReviewPromptAfter: "five_stars",
+        ratingVisibility: "by_named_users",
+        viewers: [{ staffId: id(1), isEnabled: true }],
+      },
+      expect.any(String),
+    );
     expect(await screen.findByText("Rating settings saved.")).toBeTruthy();
   });
 

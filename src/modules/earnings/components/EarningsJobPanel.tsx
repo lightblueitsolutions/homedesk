@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Button, Input } from "@/core/ui";
@@ -20,10 +22,12 @@ export function EarningsJobPanel({
   jobId: string;
   data: JobEarnings;
   currency: string;
-  setShares: (input: {
-    jobId: string;
-    shares: Array<{ staffId: string; percent: string }>;
-  }) => Promise<EarningsResult<{ job_id: string }>>;
+  setShares: WithKey<
+    (input: {
+      jobId: string;
+      shares: Array<{ staffId: string; percent: string }>;
+    }) => Promise<EarningsResult<{ job_id: string }>>
+  >;
 }) {
   const team = data.shares?.team ?? [];
   const [values, setValues] = useState<string[]>(
@@ -77,7 +81,7 @@ export function EarningsJobPanel({
                 disabled={busy || !sharesValid(values)}
                 onClick={() =>
                   void run(() =>
-                    setShares({
+                    keyed(setShares)({
                       jobId,
                       shares: team.map((m, i) => ({
                         staffId: m.staff_id,

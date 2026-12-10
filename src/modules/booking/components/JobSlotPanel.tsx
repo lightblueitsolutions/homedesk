@@ -1,4 +1,5 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
 
 import { useEffect, useState } from "react";
 import { Button, Field, Input } from "@/core/ui";
@@ -49,7 +50,7 @@ export function JobSlotPanel({
   const book = async (startsAt: string) => {
     setBusy(true);
     setError(null);
-    const r = await bookJobSlot(jobId, startsAt);
+    const r = await keyed(bookJobSlot)(jobId, startsAt);
     setBusy(false);
     if (r.ok) setSlot({ starts_at: r.data.starts_at, label: r.data.label, day });
     else setError(r.error);
@@ -57,7 +58,7 @@ export function JobSlotPanel({
   const release = async () => {
     setBusy(true);
     setError(null);
-    const r = await freeJobSlot(jobId);
+    const r = await keyed(freeJobSlot)(jobId);
     setBusy(false);
     if (r.ok) setSlot(null);
     else setError(r.error);
