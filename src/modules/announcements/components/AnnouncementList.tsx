@@ -1,5 +1,6 @@
 "use client";
 
+import { keyed } from "@/core/idempotency/keyed";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button } from "@/core/ui";
@@ -78,7 +79,7 @@ export function AnnouncementCard({
           <Button
             variant="primary"
             disabled={busy}
-            onClick={() => void act(acknowledgeAnnouncement)}
+            onClick={() => void act(keyed(acknowledgeAnnouncement))}
           >
             {t("announcements.acknowledge")}
           </Button>
@@ -87,7 +88,7 @@ export function AnnouncementCard({
           <Button
             variant="secondary"
             disabled={busy}
-            onClick={() => void act(markAnnouncementRead)}
+            onClick={() => void act(keyed(markAnnouncementRead))}
           >
             {t("announcements.dismiss")}
           </Button>

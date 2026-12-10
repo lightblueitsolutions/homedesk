@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Button, Toggle } from "@/core/ui";
@@ -17,7 +19,7 @@ export function SmsOptionsPanel({
   save,
 }: {
   initial: SmsSwitches;
-  save: (input: SmsSwitches) => Promise<SmsOptionResult<unknown>>;
+  save: WithKey<(input: SmsSwitches) => Promise<SmsOptionResult<unknown>>>;
 }) {
   const [v, setV] = useState<SmsSwitches>(initial);
   const [busy, setBusy] = useState(false);
@@ -30,7 +32,7 @@ export function SmsOptionsPanel({
   const submit = async () => {
     setBusy(true);
     setErrors([]);
-    const r = await save(v);
+    const r = await keyed(save)(v);
     setBusy(false);
     if (r.ok) setSaved(true);
     else setErrors(r.errors);

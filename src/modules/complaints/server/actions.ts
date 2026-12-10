@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import type { UploadTicket } from "@/modules/jobs/direct-upload";
 import {
   COMPLAINT_PHOTO_EXTENSIONS,
@@ -24,6 +24,7 @@ import {
   type ComplaintOptions,
 } from "../model";
 import { loadComplaint, loadComplaints, loadOptions } from "./data";
+import { isRequestKey, keyedDoor, partKey } from "@/core/idempotency/server";
 
 // Server actions for the complaint screens (Phase 3 section 10). Each one checks who is signed in
 // and the shape of what the screen sent. Every change then goes through ONE server-only database
@@ -48,13 +49,16 @@ async function door<T>(
   c: Ctx,
   action: string,
   args: Record<string, unknown>,
+  requestKey?: unknown,
 ): Promise<ComplaintsResult<T>> {
-  const { data, error } = await serverKeyClient().rpc("complaints_action", {
-    p_session_id: c.sessionId,
-    p_ip: c.ip,
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "complaints_action",
+    c.sessionId,
+    c.ip,
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: complaintErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -229,13 +233,16 @@ export async function assignComplaint(
   });
 }
 
-export async function saveEscalationSettings(input: {
-  toBmHours: number;
-  toOwHours: number;
-  isRedoIncentive: boolean;
-  isRedoInvoiceNeeded: boolean;
-  isRedoDriverPay: boolean;
-}): Promise<ComplaintsResult<{ id: string }>> {
+export async function saveEscalationSettings(
+  input: {
+    toBmHours: number;
+    toOwHours: number;
+    isRedoIncentive: boolean;
+    isRedoInvoiceNeeded: boolean;
+    isRedoDriverPay: boolean;
+  },
+  requestKey: string,
+): Promise<ComplaintsResult<{ id: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (
@@ -248,21 +255,29 @@ export async function saveEscalationSettings(input: {
   }
   const problems = hoursProblems(input.toBmHours, input.toOwHours);
   if (problems.length) return { ok: false, errors: problems };
-  return door(c, "save_settings", {
-    to_bm_hours: input.toBmHours,
-    to_ow_hours: input.toOwHours,
-    is_redo_incentive: input.isRedoIncentive,
-    is_redo_invoice_needed: input.isRedoInvoiceNeeded,
-    is_redo_driver_pay: input.isRedoDriverPay,
-  });
+  return door(
+    c,
+    "save_settings",
+    {
+      to_bm_hours: input.toBmHours,
+      to_ow_hours: input.toOwHours,
+      is_redo_incentive: input.isRedoIncentive,
+      is_redo_invoice_needed: input.isRedoInvoiceNeeded,
+      is_redo_driver_pay: input.isRedoDriverPay,
+    },
+    requestKey,
+  );
 }
 
-export async function saveComplaintCategory(input: {
-  id: string | null;
-  label: string;
-  isActive: boolean;
-  sortOrder: number;
-}): Promise<ComplaintsResult<{ id: string }>> {
+export async function saveComplaintCategory(
+  input: {
+    id: string | null;
+    label: string;
+    isActive: boolean;
+    sortOrder: number;
+  },
+  requestKey: string,
+): Promise<ComplaintsResult<{ id: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!input || typeof input.label !== "string" || typeof input.isActive !== "boolean") {
@@ -272,24 +287,30 @@ export async function saveComplaintCategory(input: {
   const label = input.label.trim();
   if (!label || label.length > 60) return { ok: false, errors: ["label_invalid"] };
   const sort = Number.isInteger(input.sortOrder) ? input.sortOrder : 0;
-  return door(c, "save_category", {
-    id: input.id,
-    label,
-    is_active: input.isActive,
-    sort_order: Math.max(0, Math.min(32000, sort)),
-  });
+  return door(
+    c,
+    "save_category",
+    {
+      id: input.id,
+      label,
+      is_active: input.isActive,
+      sort_order: Math.max(0, Math.min(32000, sort)),
+    },
+    requestKey,
+  );
 }
 
 export async function createRedoVisit(
   jobId: string,
   reason: string,
+  requestKey: string,
 ): Promise<ComplaintsResult<{ id: string; job_number: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(jobId) || typeof reason !== "string") return invalid();
   const r = text(reason, 300);
   if (r === false) return { ok: false, errors: ["reason_invalid"] };
-  return door(c, "create_redo", { job_id: jobId, reason: r });
+  return door(c, "create_redo", { job_id: jobId, reason: r }, requestKey);
 }
 
 // ---------------------------------------------------------------- photos (DL-1320 to DL-1327)
@@ -302,13 +323,16 @@ async function photoDoor<T>(
   c: Ctx,
   action: "add" | "remove",
   args: Record<string, unknown>,
+  requestKey: unknown,
 ): Promise<ComplaintsResult<T>> {
-  const { data, error } = await serverKeyClient().rpc("complaint_photos_action", {
-    p_session_id: c.sessionId,
-    p_ip: c.ip,
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "complaint_photos_action",
+    c.sessionId,
+    c.ip,
+    action,
+    args,
+    requestKey,
+  );
   if (error) return { ok: false, errors: complaintErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -316,6 +340,7 @@ async function photoDoor<T>(
 /** Records a photo for a complaint and returns a one-time upload ticket for its own path. */
 export async function prepareComplaintPhoto(
   input: unknown,
+  requestKey: string,
 ): Promise<ComplaintsResult<UploadTicket>> {
   const me = await getAccess();
   const c = await ctx();
@@ -338,47 +363,71 @@ export async function prepareComplaintPhoto(
     .maybeSingle();
   if (!complaint) return { ok: false, errors: ["not_found"] };
   // A random name only: the original file name never reaches the stored path.
-  const path = `${me.tenantId}/customers/${complaint.customer_id}/complaints/${a.jobId}/${crypto.randomUUID()}.${ext}`;
-  const recorded = await photoDoor<{ id: string }>(c, "add", {
-    complaint_id: a.jobId,
-    storage_path: path,
-    file_name: name || "photo",
-    mime_type: mime,
-    size_bytes: size,
-  });
+  if (!isRequestKey(requestKey)) return invalid();
+  // The file name comes from the one-time key, so a repeated tap gets the same path as its first
+  // answer (still random: the key is a random UUID made by the screen).
+  const path = `${me.tenantId}/customers/${complaint.customer_id}/complaints/${a.jobId}/${partKey(requestKey, "file")}.${ext}`;
+  const recorded = await photoDoor<{ id: string }>(
+    c,
+    "add",
+    {
+      complaint_id: a.jobId,
+      storage_path: path,
+      file_name: name || "photo",
+      mime_type: mime,
+      size_bytes: size,
+    },
+    requestKey,
+  );
   if (!recorded.ok) return recorded;
   const signed = await db.storage.from("attachments").createSignedUploadUrl(path);
   if (signed.error || !signed.data) {
-    await photoDoor(c, "remove", {
-      attachment_id: recorded.data.id,
-      reason: "Upload did not finish",
-    });
+    await photoDoor(
+      c,
+      "remove",
+      {
+        attachment_id: recorded.data.id,
+        reason: "Upload did not finish",
+      },
+      partKey(requestKey, "undo"),
+    );
     return { ok: false, errors: ["failed"] };
   }
   return { ok: true, data: { attachmentId: recorded.data.id, path, token: signed.data.token } };
 }
 
 /** Clears away a photo whose file never reached storage. */
-export async function abandonComplaintPhoto(attachmentId: unknown): Promise<ComplaintsResult> {
+export async function abandonComplaintPhoto(
+  attachmentId: unknown,
+  requestKey: string,
+): Promise<ComplaintsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(attachmentId)) return invalid();
-  const r = await photoDoor(c, "remove", {
-    attachment_id: attachmentId,
-    reason: "Upload did not finish",
-  });
+  const r = await photoDoor(
+    c,
+    "remove",
+    {
+      attachment_id: attachmentId,
+      reason: "Upload did not finish",
+    },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
 /** Removes a photo with a reason (to the recycle bin). */
-export async function removeComplaintPhoto(input: unknown): Promise<ComplaintsResult> {
+export async function removeComplaintPhoto(
+  input: unknown,
+  requestKey: string,
+): Promise<ComplaintsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
   const reason = typeof a.reason === "string" ? a.reason.trim() : "";
   if (!isUuid(a.attachmentId)) return invalid();
   if (!reason || reason.length > 300) return { ok: false, errors: ["reason_required"] };
-  const r = await photoDoor(c, "remove", { attachment_id: a.attachmentId, reason });
+  const r = await photoDoor(c, "remove", { attachment_id: a.attachmentId, reason }, requestKey);
   return r.ok ? { ok: true, data: undefined } : r;
 }
 

@@ -849,6 +849,11 @@ insert into public.sms_price (tenant_id, price_per_credit, note, set_by_user_id,
   (:tenant_a, 0.25, 'Fixture price', :super_admin, gen_random_uuid()),
   (:tenant_b, 0.30, 'Fixture price', :super_admin, gen_random_uuid());
 
+-- Standard 1.3 (step 10): one used one-time key in each tenant (the shared record of saves' keys).
+insert into public.request_keys (tenant_id, request_key, staff_id, scope, result) values
+  (:tenant_a, gen_random_uuid(), (select id from public.staff_profiles where user_id = :a_owner), 'jobs_action:fixture', '{"ok": true}'),
+  (:tenant_b, gen_random_uuid(), (select id from public.staff_profiles where user_id = :b_owner), 'jobs_action:fixture', '{"ok": true}');
+
 -- Demo data (DL-2530): both companies on the platform's sandbox list, switched off, with one old
 -- loaded day each, so the separation checks have a row of each tenant. Off: no run ever fills them.
 insert into public.demo_sandboxes (tenant_id, is_on) values (:tenant_a, false), (:tenant_b, false);

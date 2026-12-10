@@ -152,6 +152,7 @@ describe("urgent and late delivery settings", () => {
         compensationPoints: "20",
         urgentSurchargeAmount: "50",
       }),
+      expect.any(String),
     ]);
   });
 

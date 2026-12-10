@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -30,7 +32,7 @@ export function PincodePanel({
 }: {
   branchId: string;
   initial: string[];
-  save: SavePincodes;
+  save: WithKey<SavePincodes>;
 }) {
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
@@ -60,7 +62,7 @@ export function PincodePanel({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await save({ branchId, pins }).catch(() => ({
+    const r = await keyed(save)({ branchId, pins }).catch(() => ({
       ok: false as const,
       errors: ["failed" as const],
     }));

@@ -1,4 +1,5 @@
 "use client";
+import { takeKey } from "@/core/idempotency/keyed";
 
 import { useEffect, useState } from "react";
 import { Button, Input, PageHeader, Select, Toggle } from "@/core/ui";
@@ -38,12 +39,15 @@ export type LeadSoundSave = (
 /** Saves through the settings door (/api/settings) as the signed-in person; the database checks
  * the right to manage settings and every value again (RLS and column checks). */
 export const saveThroughSettings: LeadSoundSave = async (workspaceId, patch) => {
+  const payload = { op: "update", table: "workspaces", id: workspaceId, patch };
+  const one = takeKey("settings", payload);
   try {
     const res = await fetch("/api/settings", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ op: "update", table: "workspaces", id: workspaceId, patch }),
+      body: JSON.stringify({ ...payload, requestKey: one.key }),
     });
+    one.answered();
     return res.ok ? { ok: true } : { ok: false };
   } catch {
     return { ok: false };

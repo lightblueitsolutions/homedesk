@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,9 +19,9 @@ import { VoucherErrors } from "./Feedback";
 import { VoucherForm, type Named } from "./VoucherForm";
 
 export interface VoucherScreenActions {
-  save: (input: unknown) => Promise<VoucherResult<{ id: string }>>;
-  switchOn: (input: unknown) => Promise<VoucherResult<unknown>>;
-  makeCoupons: (input: unknown) => Promise<VoucherResult<{ made: number }>>;
+  save: WithKey<(input: unknown) => Promise<VoucherResult<{ id: string }>>>;
+  switchOn: WithKey<(input: unknown) => Promise<VoucherResult<unknown>>>;
+  makeCoupons: WithKey<(input: unknown) => Promise<VoucherResult<{ made: number }>>>;
   downloadCodes: (input: unknown) => Promise<VoucherResult<{ csv: string }>>;
 }
 
@@ -32,7 +34,7 @@ function Coupons({ voucher, actions }: { voucher: VoucherRow; actions: VoucherSc
   const [busy, setBusy] = useState(false);
   const make = async () => {
     setBusy(true);
-    const r = await actions.makeCoupons({ voucherId: voucher.id, count });
+    const r = await keyed(actions.makeCoupons)({ voucherId: voucher.id, count });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
@@ -129,7 +131,7 @@ export function VoucherScreen({
     );
 
   const flip = async (v: VoucherRow, on: boolean) => {
-    const r = await actions.switchOn({ id: v.id, isActive: on });
+    const r = await keyed(actions.switchOn)({ id: v.id, isActive: on });
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
     router.refresh();

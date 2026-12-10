@@ -5,7 +5,7 @@ import { getAccess, type StaffAccess } from "@/core/auth/access";
 import { headers } from "next/headers";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import {
   CANCEL_REASONS,
   DEFER_REASONS,
@@ -24,6 +24,7 @@ import {
 import { loadBoard } from "@/modules/jobs/server/data";
 import type { UploadTicket } from "@/modules/jobs/direct-upload";
 import { expandShortMapLink, isMapLink } from "@/modules/customers/lib/mapLink";
+import { isRequestKey, keyedDoor, keyedRpc, keyedWrite, partKey } from "@/core/idempotency/server";
 
 // Server actions for the jobs screens. Each one checks who is signed in and the shape of what the
 // screen sent. Every change then goes through ONE server-only database call (jobs_action) that acts
@@ -54,14 +55,17 @@ async function call<T>(
   c: Ctx,
   action: string,
   args: Record<string, unknown>,
+  requestKey?: unknown,
 ): Promise<JobsResult<T>> {
   const named = Object.fromEntries(Object.entries(args).map(([k, v]) => [k.replace(/^p_/, ""), v]));
-  const { data, error } = await serverKeyClient().rpc("jobs_action", {
-    p_session_id: c.sessionId,
-    p_ip: c.ip,
-    p_action: action,
-    p_args: named,
-  });
+  const { data, error } = await keyedDoor(
+    "jobs_action",
+    c.sessionId,
+    c.ip,
+    action,
+    named,
+    requestKey ?? (named as { request_key?: unknown }).request_key,
+  );
   if (error) {
     const duplicates = duplicatesFrom(error);
     return duplicates
@@ -134,7 +138,10 @@ export type CreatedJobs = {
   jobs: Array<{ id: string; job_number: string; workspace_id: string; is_pending_lead: boolean }>;
 };
 
-export async function createEntry(input: unknown): Promise<JobsResult<CreatedJobs>> {
+export async function createEntry(
+  input: unknown,
+  requestKey: string,
+): Promise<JobsResult<CreatedJobs>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
@@ -157,43 +164,48 @@ export async function createEntry(input: unknown): Promise<JobsResult<CreatedJob
   const link = a.locationKind === "map_link" ? await mapLinkFrom(a.locationLink) : null;
   if (link === undefined) return { ok: false, errors: ["location_link_invalid"] };
 
-  return call<CreatedJobs>(c, "create_first_entry", {
-    p_entry: {
-      branch_id: a.branchId,
-      workspace_ids: a.workspaceIds,
-      mobile: optStr(a.mobile, 20) ?? null,
-      is_number_pending: a.isNumberPending === true,
-      customer_name: optStr(a.customerName, 120) ?? null,
-      address_id: a.addressId ?? null,
-      new_address: addr
-        ? {
-            label: str(addr.label, 20),
-            label_text: optStr(addr.label_text, 40) ?? null,
-            address_text: str(addr.address_text, 500),
-            // The new address keeps the link given for this entry (DL-321).
-            map_link: link ?? null,
-            landmark: optStr(addr.landmark, 120) ?? null,
-            pin_code: str(addr.pin_code, 10),
-          }
-        : null,
-      is_at_customer_home: a.isAtCustomerHome !== false,
-      order_source: a.orderSource,
-      requested_on: a.requestedOn ?? null,
-      requested_window: optStr(a.requestedWindow, 80) ?? null,
-      needs_text: needs,
-      is_deferred: a.isDeferred === true,
-      defer_reason: a.isDeferred ? a.deferReason : null,
-      defer_reason_text: a.isDeferred ? (optStr(a.deferReasonText, 300) ?? null) : null,
-      defer_offer: a.isDeferred ? (optStr(a.deferOffer, 300) ?? null) : null,
-      call_back_on: a.isDeferred ? (a.callBackOn ?? null) : null,
-      duplicate_reason: optStr(a.duplicateReason, 300) ?? null,
-      person_id: a.personId ?? null,
-      person_name: optStr(a.personName, 120) ?? null,
-      person_relation: optStr(a.personRelation, 40) ?? null,
-      location_kind: a.locationKind,
-      location_link: link,
+  return call<CreatedJobs>(
+    c,
+    "create_first_entry",
+    {
+      p_entry: {
+        branch_id: a.branchId,
+        workspace_ids: a.workspaceIds,
+        mobile: optStr(a.mobile, 20) ?? null,
+        is_number_pending: a.isNumberPending === true,
+        customer_name: optStr(a.customerName, 120) ?? null,
+        address_id: a.addressId ?? null,
+        new_address: addr
+          ? {
+              label: str(addr.label, 20),
+              label_text: optStr(addr.label_text, 40) ?? null,
+              address_text: str(addr.address_text, 500),
+              // The new address keeps the link given for this entry (DL-321).
+              map_link: link ?? null,
+              landmark: optStr(addr.landmark, 120) ?? null,
+              pin_code: str(addr.pin_code, 10),
+            }
+          : null,
+        is_at_customer_home: a.isAtCustomerHome !== false,
+        order_source: a.orderSource,
+        requested_on: a.requestedOn ?? null,
+        requested_window: optStr(a.requestedWindow, 80) ?? null,
+        needs_text: needs,
+        is_deferred: a.isDeferred === true,
+        defer_reason: a.isDeferred ? a.deferReason : null,
+        defer_reason_text: a.isDeferred ? (optStr(a.deferReasonText, 300) ?? null) : null,
+        defer_offer: a.isDeferred ? (optStr(a.deferOffer, 300) ?? null) : null,
+        call_back_on: a.isDeferred ? (a.callBackOn ?? null) : null,
+        duplicate_reason: optStr(a.duplicateReason, 300) ?? null,
+        person_id: a.personId ?? null,
+        person_name: optStr(a.personName, 120) ?? null,
+        person_relation: optStr(a.personRelation, 40) ?? null,
+        location_kind: a.locationKind,
+        location_link: link,
+      },
     },
-  });
+    requestKey,
+  );
 }
 
 /**
@@ -236,7 +248,7 @@ export async function listCancelCategories(): Promise<CancelCategory[]> {
 }
 
 /** A pending lead's location, during the call, before it is accepted (DL-321). */
-export async function setLeadLocation(input: unknown): Promise<JobsResult> {
+export async function setLeadLocation(input: unknown, requestKey: string): Promise<JobsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
@@ -244,17 +256,23 @@ export async function setLeadLocation(input: unknown): Promise<JobsResult> {
   const link = a.kind === "map_link" ? await mapLinkFrom(a.link) : null;
   if (link === undefined || (a.kind === "map_link" && !link))
     return { ok: false, errors: ["location_link_invalid"] };
-  const r = await call<null>(c, "set_lead_location", {
-    p_job_id: a.jobId,
-    p_kind: a.kind,
-    p_link: link,
-  });
+  const r = await call<null>(
+    c,
+    "set_lead_location",
+    {
+      p_job_id: a.jobId,
+      p_kind: a.kind,
+      p_link: link,
+    },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
 /** Cancels a job or a pending lead with one of the company's reasons (DL-322). */
 export async function cancelWithCategory(
   input: unknown,
+  requestKey: string,
 ): Promise<JobsResult<"requested" | "cancelled">> {
   const c = await ctx();
   if (!c) return notSignedIn();
@@ -263,14 +281,22 @@ export async function cancelWithCategory(
   if (!isUuid(a.categoryId)) return { ok: false, errors: ["reason_required"] };
   const text = optStr(a.text, 300);
   if (text === undefined) return invalid();
-  return call(c, "cancel_job_category", {
-    p_job_id: a.jobId,
-    p_category_id: a.categoryId,
-    p_reason_text: text,
-  });
+  return call(
+    c,
+    "cancel_job_category",
+    {
+      p_job_id: a.jobId,
+      p_category_id: a.categoryId,
+      p_reason_text: text,
+    },
+    requestKey,
+  );
 }
 
-export async function createQuickEntry(input: unknown): Promise<JobsResult<CreatedJobs>> {
+export async function createQuickEntry(
+  input: unknown,
+  requestKey: string,
+): Promise<JobsResult<CreatedJobs>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
@@ -278,42 +304,55 @@ export async function createQuickEntry(input: unknown): Promise<JobsResult<Creat
   const pending = a.isNumberPending === true;
   const mobile = pending ? null : str(a.mobile, 20);
   if (!pending && !mobile) return { ok: false, errors: ["mobile_invalid"] };
-  return call<CreatedJobs>(c, "create_quick_entry", {
-    p_button_id: a.buttonId,
-    p_branch_id: a.branchId,
-    p_mobile: mobile,
-    p_is_number_pending: pending,
-    p_customer_name: optStr(a.customerName, 120) ?? null,
-    p_duplicate_reason: optStr(a.duplicateReason, 300) ?? null,
-  });
+  return call<CreatedJobs>(
+    c,
+    "create_quick_entry",
+    {
+      p_button_id: a.buttonId,
+      p_branch_id: a.branchId,
+      p_mobile: mobile,
+      p_is_number_pending: pending,
+      p_customer_name: optStr(a.customerName, 120) ?? null,
+      p_duplicate_reason: optStr(a.duplicateReason, 300) ?? null,
+    },
+    requestKey,
+  );
 }
 
 // ---------------------------------------------------------------- stage actions
 
-export async function confirmLead(jobId: unknown): Promise<JobsResult> {
+export async function confirmLead(jobId: unknown, requestKey: string): Promise<JobsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(jobId)) return invalid();
-  const r = await call<null>(c, "confirm_pending_lead", { p_job_id: jobId });
+  const r = await call<null>(c, "confirm_pending_lead", { p_job_id: jobId }, requestKey);
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
-export async function moveStage(input: unknown): Promise<JobsResult> {
+export async function moveStage(input: unknown, requestKey: string): Promise<JobsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
   if (!a || !isUuid(a.jobId) || !isUuid(a.stageId)) return invalid();
   const reason = optStr(a.reason, 300);
   if (reason === undefined) return invalid();
-  const r = await call<null>(c, "move_job_stage", {
-    p_job_id: a.jobId,
-    p_stage_id: a.stageId,
-    p_reason_text: reason,
-  });
+  const r = await call<null>(
+    c,
+    "move_job_stage",
+    {
+      p_job_id: a.jobId,
+      p_stage_id: a.stageId,
+      p_reason_text: reason,
+    },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
-export async function cancelJob(input: unknown): Promise<JobsResult<"requested" | "cancelled">> {
+export async function cancelJob(
+  input: unknown,
+  requestKey: string,
+): Promise<JobsResult<"requested" | "cancelled">> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
@@ -322,25 +361,35 @@ export async function cancelJob(input: unknown): Promise<JobsResult<"requested" 
     return { ok: false, errors: ["reason_required"] };
   const text = optStr(a.text, 300);
   if (text === undefined) return invalid();
-  return call(c, "cancel_job", { p_job_id: a.jobId, p_reason: a.reason, p_reason_text: text });
+  return call(
+    c,
+    "cancel_job",
+    { p_job_id: a.jobId, p_reason: a.reason, p_reason_text: text },
+    requestKey,
+  );
 }
 
-export async function decideCancellation(input: unknown): Promise<JobsResult> {
+export async function decideCancellation(input: unknown, requestKey: string): Promise<JobsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
   if (!a || !isUuid(a.jobId) || typeof a.approve !== "boolean") return invalid();
   const note = optStr(a.note, 300);
   if (note === undefined) return invalid();
-  const r = await call<null>(c, "decide_cancellation", {
-    p_job_id: a.jobId,
-    p_approve: a.approve,
-    p_note: note,
-  });
+  const r = await call<null>(
+    c,
+    "decide_cancellation",
+    {
+      p_job_id: a.jobId,
+      p_approve: a.approve,
+      p_note: note,
+    },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
-export async function decideVerification(input: unknown): Promise<JobsResult> {
+export async function decideVerification(input: unknown, requestKey: string): Promise<JobsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
@@ -350,29 +399,39 @@ export async function decideVerification(input: unknown): Promise<JobsResult> {
   const outcome = a.approve ? null : a.outcome;
   if (!a.approve && outcome !== "cancel" && outcome !== "back_to_new")
     return { ok: false, errors: ["outcome_invalid"] };
-  const r = await call<null>(c, "decide_verification", {
-    p_job_id: a.jobId,
-    p_approve: a.approve,
-    p_note: note,
-    p_reject_outcome: outcome ?? "cancel",
-  });
+  const r = await call<null>(
+    c,
+    "decide_verification",
+    {
+      p_job_id: a.jobId,
+      p_approve: a.approve,
+      p_note: note,
+      p_reject_outcome: outcome ?? "cancel",
+    },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
 // ---------------------------------------------------------------- job details
 
-export async function setJobMobile(input: unknown): Promise<JobsResult> {
+export async function setJobMobile(input: unknown, requestKey: string): Promise<JobsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
   if (!a || !isUuid(a.jobId)) return invalid();
   const mobile = str(a.mobile, 20);
   if (!mobile) return { ok: false, errors: ["mobile_invalid"] };
-  const r = await call<string>(c, "set_job_mobile", { p_job_id: a.jobId, p_mobile: mobile });
+  const r = await call<string>(
+    c,
+    "set_job_mobile",
+    { p_job_id: a.jobId, p_mobile: mobile },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
-export async function setCustomValue(input: unknown): Promise<JobsResult> {
+export async function setCustomValue(input: unknown, requestKey: string): Promise<JobsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
@@ -382,12 +441,17 @@ export async function setCustomValue(input: unknown): Promise<JobsResult> {
   if (typeof v === "string" && v.length > 2000) return invalid();
   const reason = optStr(a.reason, 300);
   if (reason === undefined) return invalid();
-  const r = await call<null>(c, "set_job_custom_value", {
-    p_job_id: a.jobId,
-    p_field_id: a.fieldId,
-    p_value: v,
-    p_reason: reason,
-  });
+  const r = await call<null>(
+    c,
+    "set_job_custom_value",
+    {
+      p_job_id: a.jobId,
+      p_field_id: a.fieldId,
+      p_value: v,
+      p_reason: reason,
+    },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
@@ -408,7 +472,10 @@ const EXTENSIONS: Record<string, string> = {
  * browser sends the file straight to storage (review of PR 36, B1: a file sent through the server
  * was capped at 1 MB). If the upload fails, the browser calls abandonJobFile.
  */
-export async function prepareJobFile(input: unknown): Promise<JobsResult<UploadTicket>> {
+export async function prepareJobFile(
+  input: unknown,
+  requestKey: string,
+): Promise<JobsResult<UploadTicket>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);
@@ -424,6 +491,7 @@ export async function prepareJobFile(input: unknown): Promise<JobsResult<UploadT
   const ext = typeof a.mimeType === "string" ? EXTENSIONS[a.mimeType] : undefined;
   if (!ext) return invalid();
   const name = typeof a.fileName === "string" ? a.fileName.trim().slice(0, 200) : "";
+  if (!isRequestKey(requestKey)) return invalid();
 
   const { data: job } = await c.db
     .from("jobs")
@@ -431,35 +499,48 @@ export async function prepareJobFile(input: unknown): Promise<JobsResult<UploadT
     .eq("id", a.jobId)
     .maybeSingle();
   if (!job) return { ok: false, errors: ["not_found"] };
-  // A random name only: the original file name never reaches the stored path.
-  const path = `${c.me.tenantId}/customers/${job.customer_id}/jobs/${a.jobId}/${crypto.randomUUID()}.${ext}`;
-  const recorded = await call<string>(c, "add_job_attachment", {
-    p_job_id: a.jobId,
-    p_purpose: a.purpose,
-    p_storage_path: path,
-    p_file_name: name || "file",
-    p_mime_type: a.mimeType,
-    p_size_bytes: size,
-  });
+  // A random name only (made from the screen's random one-time key, so a repeated tap gets the
+  // same path as its first answer): the original file name never reaches the stored path.
+  const path = `${c.me.tenantId}/customers/${job.customer_id}/jobs/${a.jobId}/${partKey(requestKey, "file")}.${ext}`;
+  const recorded = await call<string>(
+    c,
+    "add_job_attachment",
+    {
+      p_job_id: a.jobId,
+      p_purpose: a.purpose,
+      p_storage_path: path,
+      p_file_name: name || "file",
+      p_mime_type: a.mimeType,
+      p_size_bytes: size,
+    },
+    requestKey,
+  );
   if (!recorded.ok) return recorded;
   // Signed as the person: storage grants the ticket only if its rules let them add this file.
   const signed = await c.db.storage.from("attachments").createSignedUploadUrl(path);
   if (signed.error || !signed.data) {
-    await abandonJobFile(recorded.data);
+    await abandonJobFile(recorded.data, partKey(requestKey, "undo"));
     return { ok: false, errors: ["failed"] };
   }
   return { ok: true, data: { attachmentId: recorded.data, path, token: signed.data.token } };
 }
 
 /** Clears away the record of a job file whose upload did not finish (the uploader's own, 24 h). */
-export async function abandonJobFile(attachmentId: unknown): Promise<JobsResult> {
+export async function abandonJobFile(
+  attachmentId: unknown,
+  requestKey: string,
+): Promise<JobsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(attachmentId)) return invalid();
-  await c.db
-    .from("attachments")
-    .update({ deleted_at: new Date().toISOString(), delete_reason: "Upload did not finish" })
-    .eq("id", attachmentId);
+  await keyedWrite(
+    c.db,
+    "attachments",
+    "update",
+    attachmentId,
+    { deleted_at: new Date().toISOString(), delete_reason: "Upload did not finish" },
+    requestKey,
+  );
   return { ok: true, data: undefined };
 }
 
@@ -472,18 +553,21 @@ export async function fileLink(storagePath: unknown): Promise<string | null> {
   return data?.signedUrl ?? null;
 }
 
-export async function restoreBinItem(id: unknown): Promise<JobsResult> {
+export async function restoreBinItem(id: unknown, requestKey: string): Promise<JobsResult> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!isUuid(id)) return invalid();
-  const r = await call<null>(c, "restore_recycle_bin_item", { p_item_id: id });
+  const r = await call<null>(c, "restore_recycle_bin_item", { p_item_id: id }, requestKey);
   return r.ok ? { ok: true, data: undefined } : r;
 }
 
 // ---------------------------------------------------------------- company settings (Owner)
 
 /** Adds or changes one cancel reason (Owner only; the database checks it again). */
-export async function saveCancelCategory(input: unknown): Promise<JobsResult<string>> {
+export async function saveCancelCategory(
+  input: unknown,
+  requestKey: string,
+): Promise<JobsResult<string>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
@@ -492,14 +576,19 @@ export async function saveCancelCategory(input: unknown): Promise<JobsResult<str
   const name = str(a.name, 60);
   if (!name || !name.trim()) return { ok: false, errors: ["category_name_invalid"] };
   if (typeof a.isTextRequired !== "boolean" || typeof a.isActive !== "boolean") return invalid();
-  return call<string>(c, "save_cancel_category", {
-    category: {
-      id: a.id ?? null,
-      name,
-      is_text_required: a.isTextRequired,
-      is_active: a.isActive,
+  return call<string>(
+    c,
+    "save_cancel_category",
+    {
+      category: {
+        id: a.id ?? null,
+        name,
+        is_text_required: a.isTextRequired,
+        is_active: a.isActive,
+      },
     },
-  });
+    requestKey,
+  );
 }
 
 /**
@@ -508,6 +597,7 @@ export async function saveCancelCategory(input: unknown): Promise<JobsResult<str
  */
 export async function saveJobSettings(
   input: unknown,
+  requestKey: string,
 ): Promise<JobsResult<{ autoCancelAt: string }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
@@ -517,10 +607,15 @@ export async function saveJobSettings(
     return invalid();
   const time = parseTimeOfDay(a.autoCancelAt);
   if (!time) return { ok: false, errors: ["value_invalid"] };
-  const r = await call<null>(c, "save_job_settings", {
-    auto_cancel_at: time,
-    is_completion_assigned_only: a.isCompletionAssignedOnly,
-  });
+  const r = await call<null>(
+    c,
+    "save_job_settings",
+    {
+      auto_cancel_at: time,
+      is_completion_assigned_only: a.isCompletionAssignedOnly,
+    },
+    requestKey,
+  );
   return r.ok ? { ok: true, data: { autoCancelAt: time } } : r;
 }
 
@@ -552,16 +647,21 @@ export async function saveAutoClose(input: unknown): Promise<JobsResult<{ at: st
  * the board: the delivered orders are kept and stay in lists, search and reports. The database
  * checks the Owner again, as the person, and writes the activity log.
  */
-export async function setDeliveredColumn(input: unknown): Promise<JobsResult<undefined>> {
+export async function setDeliveredColumn(
+  input: unknown,
+  requestKey: string,
+): Promise<JobsResult<undefined>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
   const a = asRecord(input);
   if (!a || !isUuid(a.workspaceId) || typeof a.on !== "boolean") return invalid();
-  const { error } = await c.db.rpc("set_workspace_delivered_column", {
-    p_workspace_id: a.workspaceId,
-    p_on: a.on,
-  });
+  const { error } = await keyedRpc(
+    c.db,
+    "set_workspace_delivered_column",
+    { p_workspace_id: a.workspaceId, p_on: a.on },
+    requestKey,
+  );
   if (error) return refuse<undefined>(error);
   return { ok: true, data: undefined };
 }

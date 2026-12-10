@@ -2,6 +2,8 @@ import { t } from "@/core/i18n";
 import type { CustomersRepository } from "./repository";
 import { CustomersError } from "../types";
 import { omit } from "../lib/omit";
+import { takeKey } from "@/core/idempotency/keyed";
+import { needsRequestKey } from "../server/handler";
 
 /**
  * The browser side of the customers door: every call goes to /api/customers, which acts as the
@@ -10,16 +12,19 @@ import { omit } from "../lib/omit";
  */
 export function createHttpCustomersRepository(): CustomersRepository {
   async function call<T = Record<string, unknown>>(payload: Record<string, unknown>): Promise<T> {
+    // A change carries a one-time key, kept until an answer arrives (standard 1.3, DL-2402).
+    const one = needsRequestKey(payload) ? takeKey("customers", payload) : null;
     let res: Response;
     try {
       res = await fetch("/api/customers", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(one ? { ...payload, requestKey: one.key } : payload),
       });
     } catch {
       throw new CustomersError(t("customers.errors.network"), null);
     }
+    one?.answered();
     const data = (await res.json().catch(() => ({}))) as {
       error?: string;
       message?: string;

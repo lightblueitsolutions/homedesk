@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -25,7 +27,7 @@ export function CompanySettingsForm({
   initial: CompanySettings;
   canEdit: boolean;
   emailReady: boolean;
-  save: (input: CompanySettingsInput) => Promise<AdminResult<{ ok: true }>>;
+  save: WithKey<(input: CompanySettingsInput) => Promise<AdminResult<{ ok: true }>>>;
 }) {
   const router = useRouter();
   const [v, setV] = useState({
@@ -51,7 +53,7 @@ export function CompanySettingsForm({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await save({
+    const r = await keyed(save)({
       ...v,
       idleSignOutMinutes: Number.parseInt(v.idleSignOutMinutes, 10),
       cashOverdueAfterHours: Number.parseInt(v.cashOverdueAfterHours, 10),

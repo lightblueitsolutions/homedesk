@@ -6,7 +6,8 @@ import {
   createSupabaseCustomersRepository,
   type SupabaseLike,
 } from "@/modules/customers/data/supabase";
-import { handleCustomers } from "@/modules/customers/server/handler";
+import { handleCustomers, needsRequestKey } from "@/modules/customers/server/handler";
+import { isRequestKey } from "@/core/idempotency/key";
 
 // The customer screens' door to the database. Acts as the signed-in person; never uses the
 // server key. Imports can be large (5,000 rows), so the body limit is higher than other routes.
@@ -27,10 +28,13 @@ export async function POST(request: Request) {
   const access = await getAccess();
   if (!access || access.kind !== "staff") return reply({ error: "signed_out" }, 401);
   const db = (await userClient()) as unknown as SupabaseLike;
+  const b = body as Record<string, unknown>;
+  // A change saves through the database's keyed doors with the screen's one-time key.
+  const requestKey = needsRequestKey(b) && isRequestKey(b.requestKey) ? b.requestKey : null;
   const result = await handleCustomers(
     { tenantId: access.tenantId, isOwner: access.isOwner, permissions: access.permissions },
-    createSupabaseCustomersRepository(db, access.tenantId),
-    body as Record<string, unknown>,
+    createSupabaseCustomersRepository(db, access.tenantId, undefined, requestKey),
+    b,
   );
   return reply(result.body, result.status);
 }

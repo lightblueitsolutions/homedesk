@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import {
   ROLE_KEYS,
   errorKeysFrom,
@@ -16,6 +16,7 @@ import {
   type RoleKey,
 } from "@/modules/insights/model";
 import { loadDashboard, loadDashboardAccess } from "@/modules/insights/server/data";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for the dashboard (DL-350 to DL-359). Reads run as the signed-in person and the
 // database decides what they may see. The two access changes are the Owner's only; each is checked
@@ -46,18 +47,24 @@ export async function reloadDashboardAccess(): Promise<DashboardAccess | null> {
   return loadDashboardAccess(await userClient());
 }
 
-async function door<T>(action: string, args: Record<string, unknown>): Promise<ActionResult<T>> {
+async function door<T>(
+  action: string,
+  args: Record<string, unknown>,
+  requestKey?: unknown,
+): Promise<ActionResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   if (!me.isOwner) return { ok: false, errors: ["not_allowed"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("dashboard_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "dashboard_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: errorKeysFrom(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -65,6 +72,7 @@ async function door<T>(action: string, args: Record<string, unknown>): Promise<A
 /** Switch one dashboard key of a custom role on or off. */
 export async function setRoleKey(
   input: unknown,
+  requestKey: string,
 ): Promise<ActionResult<{ role_id: string; key: RoleKey; on: boolean }>> {
   const r = asRecord(input);
   if (
@@ -75,12 +83,13 @@ export async function setRoleKey(
   ) {
     return { ok: false, errors: ["value_invalid"] };
   }
-  return door("set_role_key", { role_id: r.roleId, key: r.key, on: r.on });
+  return door("set_role_key", { role_id: r.roleId, key: r.key, on: r.on }, requestKey);
 }
 
 /** Create a view-only dashboard role. */
 export async function createViewerRole(
   input: unknown,
+  requestKey: string,
 ): Promise<ActionResult<{ role_id: string; name: string }>> {
   const r = asRecord(input);
   if (
@@ -94,5 +103,9 @@ export async function createViewerRole(
   }
   const name = r.name.trim();
   if (name.length < 2 || name.length > 60) return { ok: false, errors: ["name_invalid"] };
-  return door("create_viewer_role", { name, compare: r.compare, all_branches: r.allBranches });
+  return door(
+    "create_viewer_role",
+    { name, compare: r.compare, all_branches: r.allBranches },
+    requestKey,
+  );
 }

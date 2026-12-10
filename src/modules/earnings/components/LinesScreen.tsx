@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useMemo, useState } from "react";
 import { Button, Dialog, Input, PageHeader, RowToggle, Select, SelectAllToggle } from "@/core/ui";
@@ -22,15 +24,13 @@ export interface LinesActions {
     month: string | null;
     branchId: string | null;
   }) => Promise<LinesPage | null>;
-  approve: (lineIds: string[]) => Promise<EarningsResult<{ count: number }>>;
-  reject: (input: {
-    lineIds: string[];
-    reason: string;
-  }) => Promise<EarningsResult<{ count: number }>>;
-  settle: (input: {
-    lineIds: string[];
-    note: string;
-  }) => Promise<EarningsResult<{ count: number }>>;
+  approve: WithKey<(lineIds: string[]) => Promise<EarningsResult<{ count: number }>>>;
+  reject: WithKey<
+    (input: { lineIds: string[]; reason: string }) => Promise<EarningsResult<{ count: number }>>
+  >;
+  settle: WithKey<
+    (input: { lineIds: string[]; note: string }) => Promise<EarningsResult<{ count: number }>>
+  >;
 }
 
 /**
@@ -201,7 +201,7 @@ export function LinesScreen({
                   variant="primary"
                   disabled={busy || !decidable.length}
                   onClick={async () => {
-                    const r = await run(() => actions.approve(decidable.map((l) => l.id)));
+                    const r = await run(() => keyed(actions.approve)(decidable.map((l) => l.id)));
                     if (r) await finish(r.count);
                   }}
                 >
@@ -250,7 +250,7 @@ export function LinesScreen({
               disabled={busy || !text.trim()}
               onClick={async () => {
                 const r = await run(() =>
-                  actions.reject({ lineIds: decidable.map((l) => l.id), reason: text }),
+                  keyed(actions.reject)({ lineIds: decidable.map((l) => l.id), reason: text }),
                 );
                 if (r) await finish(r.count);
               }}
@@ -281,7 +281,7 @@ export function LinesScreen({
               disabled={busy}
               onClick={async () => {
                 const r = await run(() =>
-                  actions.settle({ lineIds: settleable.map((l) => l.id), note: text }),
+                  keyed(actions.settle)({ lineIds: settleable.map((l) => l.id), note: text }),
                 );
                 if (r) await finish(r.count);
               }}

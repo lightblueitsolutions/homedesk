@@ -45,7 +45,7 @@ begin
   v_entry := public.create_first_entry(jsonb_build_object(
     'branch_id', 'd1b00000-0000-4000-8000-000000000001', 'workspace_ids', jsonb_build_array(p_ws),
     'mobile', p_mobile, 'customer_name', 'Review Fix', 'order_source', 'phone', 'needs_text', 'Review fix test',
-    'requested_on', '2026-12-05',
+    'requested_on', to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD'),
     'new_address', jsonb_build_object('address_text', '7 Review Road', 'pin_code', '682020')));
   perform set_config('role', 'none', true);
   perform set_config('request.jwt.claims', '', true);

@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -38,7 +40,7 @@ export function BranchForm({
   workspaces: Array<{ id: string; name: string; isActive: boolean }>;
   managerCandidates: Array<{ id: string; name: string }>;
   staff: Array<{ id: string; name: string }>;
-  save: (input: BranchInput) => Promise<AdminResult<{ branch_id: string }>>;
+  save: WithKey<(input: BranchInput) => Promise<AdminResult<{ branch_id: string }>>>;
 }) {
   const router = useRouter();
   const isNew = initial === null;
@@ -74,7 +76,7 @@ export function BranchForm({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await save({
+    const r = await keyed(save)({
       branchId: initial?.id ?? null,
       ...v,
       parentBranchId: v.parentBranchId || null,

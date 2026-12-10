@@ -37,11 +37,14 @@ describe("Owner's SMS options", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Save SMS options" })),
     );
-    expect(save).toHaveBeenCalledWith({
-      ratingLinkBySms: true,
-      trackingLinkBySms: false,
-      mobileChangeCode: true,
-    });
+    expect(save).toHaveBeenCalledWith(
+      {
+        ratingLinkBySms: true,
+        trackingLinkBySms: false,
+        mobileChangeCode: true,
+      },
+      expect.any(String),
+    );
     expect(screen.getByRole("status").textContent).toBe("Saved.");
   });
 });
@@ -78,13 +81,16 @@ describe("cancel with the customer's code", () => {
       target: { value: "123 456" },
     });
     await act(async () => fireEvent.click(confirm));
-    expect(actions.cancelWithCode).toHaveBeenCalledWith({
-      jobId: id(9),
-      otpId: id(5),
-      code: "123456",
-      categoryId: id(1),
-      text: null,
-    });
+    expect(actions.cancelWithCode).toHaveBeenCalledWith(
+      {
+        jobId: id(9),
+        otpId: id(5),
+        code: "123456",
+        categoryId: id(1),
+        text: null,
+      },
+      expect.any(String),
+    );
     expect(onDone).toHaveBeenCalledWith("cancelled");
   });
 
@@ -118,11 +124,14 @@ describe("cancel with the customer's code", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Ask a manager instead" })),
     );
-    expect(actions.askManager).toHaveBeenCalledWith({
-      jobId: id(9),
-      categoryId: id(1),
-      text: null,
-    });
+    expect(actions.askManager).toHaveBeenCalledWith(
+      {
+        jobId: id(9),
+        categoryId: id(1),
+        text: null,
+      },
+      expect.any(String),
+    );
     expect(onDone).toHaveBeenCalledWith("requested");
   });
 });

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import {
   isUuid,
   offersErrorKeys,
@@ -14,6 +14,7 @@ import {
   type OffersResult,
   type SettingsPatch,
 } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for free delivery, the urgent surcharge and late-delivery compensation. Same
 // design as the money actions: check who is signed in and the shape of what the screen sent, then
@@ -23,17 +24,23 @@ import {
 
 const invalid: OffersResult = { ok: false, errors: ["value_invalid"] };
 
-async function call(action: string, args: Record<string, unknown>): Promise<OffersResult> {
+async function call(
+  action: string,
+  args: Record<string, unknown>,
+  requestKey?: unknown,
+): Promise<OffersResult> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { error } = await serverKeyClient().rpc("offers_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { error } = await keyedDoor(
+    "offers_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   return error ? { ok: false, errors: offersErrorKeys(error) } : { ok: true };
 }
 
@@ -97,34 +104,51 @@ export async function addFreeDelivery(input: {
   });
 }
 
-export async function removeFreeDelivery(input: {
-  entitlementId: string;
-  reason: string;
-}): Promise<OffersResult> {
+export async function removeFreeDelivery(
+  input: {
+    entitlementId: string;
+    reason: string;
+  },
+  requestKey: string,
+): Promise<OffersResult> {
   if (!isUuid(input?.entitlementId)) return invalid;
   const reason = typeof input.reason === "string" ? input.reason.trim() : "";
   if (!reason) return { ok: false, errors: ["reason_required"] };
-  return call("remove_free_delivery", {
-    entitlement_id: input.entitlementId,
-    reason: reason.slice(0, 300),
-  });
+  return call(
+    "remove_free_delivery",
+    {
+      entitlement_id: input.entitlementId,
+      reason: reason.slice(0, 300),
+    },
+    requestKey,
+  );
 }
 
-export async function decideCompensation(input: {
-  compensationId: string;
-  approve: boolean;
-  reason: string | null;
-}): Promise<OffersResult> {
+export async function decideCompensation(
+  input: {
+    compensationId: string;
+    approve: boolean;
+    reason: string | null;
+  },
+  requestKey: string,
+): Promise<OffersResult> {
   if (!isUuid(input?.compensationId) || typeof input.approve !== "boolean") return invalid;
   const reason = typeof input.reason === "string" ? input.reason.trim().slice(0, 300) : "";
   if (!input.approve && !reason) return { ok: false, errors: ["reason_required"] };
-  return call(input.approve ? "approve_compensation" : "decline_compensation", {
-    compensation_id: input.compensationId,
-    reason: reason || null,
-  });
+  return call(
+    input.approve ? "approve_compensation" : "decline_compensation",
+    {
+      compensation_id: input.compensationId,
+      reason: reason || null,
+    },
+    requestKey,
+  );
 }
 
-export async function saveOffersSettings(patch: SettingsPatch): Promise<OffersResult> {
+export async function saveOffersSettings(
+  patch: SettingsPatch,
+  requestKey: string,
+): Promise<OffersResult> {
   if (
     !patch ||
     !isUuid(patch.workspaceId) ||
@@ -139,17 +163,21 @@ export async function saveOffersSettings(patch: SettingsPatch): Promise<OffersRe
   }
   const problems = settingsProblems(patch);
   if (problems.length) return { ok: false, errors: problems };
-  return call("save_settings", {
-    workspace_id: patch.workspaceId,
-    promised_minutes: patch.promisedMinutes.trim(),
-    compensation_kind: patch.compensationKind,
-    compensation_points:
-      patch.compensationKind === "points" ? parsePoints(patch.compensationPoints) : null,
-    compensation_voucher_id:
-      patch.compensationKind === "voucher" ? patch.compensationVoucherId : null,
-    needs_approval: patch.needsApproval,
-    urgent_surcharge_amount: parseSurcharge(patch.urgentSurchargeAmount),
-  });
+  return call(
+    "save_settings",
+    {
+      workspace_id: patch.workspaceId,
+      promised_minutes: patch.promisedMinutes.trim(),
+      compensation_kind: patch.compensationKind,
+      compensation_points:
+        patch.compensationKind === "points" ? parsePoints(patch.compensationPoints) : null,
+      compensation_voucher_id:
+        patch.compensationKind === "voucher" ? patch.compensationVoucherId : null,
+      needs_approval: patch.needsApproval,
+      urgent_surcharge_amount: parseSurcharge(patch.urgentSurchargeAmount),
+    },
+    requestKey,
+  );
 }
 
 /** First entry: the workspaces with free delivery in force for the customer with this mobile. */

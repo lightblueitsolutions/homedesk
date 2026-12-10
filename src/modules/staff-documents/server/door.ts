@@ -3,8 +3,8 @@ import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient } from "@/core/auth/supabase";
 import { staffDocErrorKeys, type StaffDocResult } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 export type StaffDocAction = "add" | "update" | "remove" | "open" | "type_save";
 
@@ -16,17 +16,20 @@ export type StaffDocAction = "add" | "update" | "remove" | "open" | "type_save";
 export async function door<T>(
   action: StaffDocAction,
   args: Record<string, unknown>,
+  requestKey?: unknown,
 ): Promise<StaffDocResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("staff_documents_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "staff_documents_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: staffDocErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }

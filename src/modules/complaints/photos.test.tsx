@@ -120,7 +120,10 @@ describe("complaint photos panel", () => {
     });
     fireEvent.click(confirm);
     await waitFor(() =>
-      expect(a.remove).toHaveBeenCalledWith({ attachmentId: "a1", reason: "Wrong photo" }),
+      expect(a.remove).toHaveBeenCalledWith(
+        { attachmentId: "a1", reason: "Wrong photo" },
+        expect.any(String),
+      ),
     );
   });
 });
