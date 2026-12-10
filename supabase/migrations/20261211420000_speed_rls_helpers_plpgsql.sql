@@ -39,6 +39,9 @@ begin
     where n.nspname = 'app' and l.lanname = 'sql' and p.provolatile = 's' and not p.proretset
       and p.prokind = 'f' and t.typtype in ('b', 'd', 'e') and p.prosrc <> ''
       and coalesce(p.proargmodes::text, '') !~ '[obt]'
+      -- Only helpers Postgres can never inline (security definer or a SET clause); an inlinable
+      -- one is already fast and would lose inlining as plpgsql.
+      and (p.prosecdef or p.proconfig is not null)
   loop
     v_body := btrim(r.prosrc, E' \n\t;');
     if position(';' in v_body) > 0 then
