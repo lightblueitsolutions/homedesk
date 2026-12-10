@@ -111,7 +111,7 @@ export function parseAmount(input: string): string | null {
   return Number(s) > 0 ? s : null;
 }
 
-/** Money as the screens show it, in the company's currency (for example "1,250.00"). */
+/** Money as the screens show it, in the company's currency ("₹1,250.00"). */
 export function formatMoney(amount: number | string | null | undefined, currency = "INR"): string {
   const n = typeof amount === "string" ? Number(amount) : (amount ?? 0);
   try {
