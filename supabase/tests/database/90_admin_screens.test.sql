@@ -334,7 +334,9 @@ select is(pg_temp.door((select owner from s), 'save_company_settings', jsonb_bui
   'front_desk_label', 'Front desk', 'sign_in_method', 'password', 'is_own_password_change_allowed', true,
   'idle_sign_out_minutes', 45, 'is_front_desk_hub_tenant_wide', false, 'is_contact_sharing_on', true,
   'cash_overdue_after_hours', 12, 'external_driver_cash_limit_amount', 5000, 'cancellation_control', 'any_staff_with_reason',
-  'currency_code', 'USD', 'time_zone', 'UTC')),
+  'currency_code', 'USD', 'time_zone', 'UTC',
+  'support_name', 'Demo Help Desk', 'support_email', 'help@demo.test', 'support_phone', '+919800000001',
+  'country_code', 'IN', 'time_format', '12h', 'date_format', 'DD/MM/YYYY', 'number_format', 'indian')),
   'ok', 'the Owner saves company settings');
 select is((select idle_sign_out_minutes || ' ' || currency_code || ' ' || time_zone from public.tenant_settings where tenant_id = :tenant_a),
   '45 INR Asia/Kolkata', 'idle minutes change; currency and time zone stay with the super admin');

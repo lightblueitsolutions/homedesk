@@ -6,6 +6,7 @@ import { currentSessionId } from "@/core/auth/sign-in";
 import { userClient } from "@/core/auth/supabase";
 import { isRequestKey, keyedDoor, partKey } from "@/core/idempotency/server";
 import { t } from "@/core/i18n";
+import { getSupportContact } from "@/core/regional/server";
 import { expandShortMapLink, isMapLink } from "@/modules/customers/lib/mapLink";
 import {
   cleanPoint,
@@ -149,6 +150,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ action: st
       to: email,
       subject: t("locate.email.subject", { branch: link.tradeName }),
       text: t("locate.email.text", { branch: link.tradeName, url: link.url }),
+      // Standard 2.3: the company's support contact at the foot (DL-2346).
+      support: await getSupportContact(me.tenantId),
     });
     if (!sent.sent) {
       // The link would never reach the customer: stop it, so no unsent link stays live.

@@ -182,6 +182,17 @@ export interface CompanySettings {
   cashOverdueAfterHours: number;
   externalDriverCashLimitAmount: string;
   cancellationControl: "any_staff_with_reason" | "needs_approval" | "needs_customer_code";
+  /** Standard §2.3: empty until the Owner gives them (then required on every save). */
+  supportName: string;
+  supportEmail: string;
+  /** International form (+91...), or empty. */
+  supportPhone: string;
+  /** Standard §2.4. */
+  countryCode: string;
+  stateCode: string;
+  timeFormat: string;
+  dateFormat: string;
+  numberFormat: string;
 }
 
 export async function loadCompanySettings(tenantId: string): Promise<CompanySettings | null> {
@@ -191,7 +202,7 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     db
       .from("tenant_settings")
       .select(
-        "currency_code, time_zone, phone_country_code, customer_label_singular, customer_label_plural, front_desk_label, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control",
+        "currency_code, time_zone, phone_country_code, customer_label_singular, customer_label_plural, front_desk_label, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control, support_name, support_email, support_phone, country_code, state_code, time_format, date_format, number_format",
       )
       .eq("tenant_id", tenantId)
       .maybeSingle(),
@@ -220,6 +231,14 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     cashOverdueAfterHours: Number(s.cash_overdue_after_hours),
     externalDriverCashLimitAmount: String(s.external_driver_cash_limit_amount),
     cancellationControl: s.cancellation_control as CompanySettings["cancellationControl"],
+    supportName: (s.support_name as string | null) ?? "",
+    supportEmail: (s.support_email as string | null) ?? "",
+    supportPhone: (s.support_phone as string | null) ?? "",
+    countryCode: s.country_code as string,
+    stateCode: (s.state_code as string | null) ?? "",
+    timeFormat: s.time_format as string,
+    dateFormat: s.date_format as string,
+    numberFormat: s.number_format as string,
   };
 }
 
