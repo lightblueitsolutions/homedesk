@@ -1,5 +1,9 @@
 # Change log
 
+## One less database trip per click (11 Dec 2026)
+
+- Clicks inside the app no longer ask the database whether you are still signed in every time; it is asked at most once a minute, and always on a full page load or a save. If you are signed out from somewhere else, an open screen notices within a minute; it shows no new data meanwhile (DL-2834).
+
 ## Stronger customer links (11 Dec 2026)
 
 - Tracking and rating links sent to customers now use longer, harder-to-guess codes (32 random bytes). Links already sent keep working until they expire (DL-2500).

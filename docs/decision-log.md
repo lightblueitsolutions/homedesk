@@ -5044,3 +5044,10 @@ Question: The second independent review of PR 125 (READY, 5 should-fix) asked fo
 Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
+## DL-2834 · 11 Dec 2026
+
+Question: The gatekeeper asked the database "is this session live?" before every request, including every in-app click, prefetch and bell check. How is that trip saved without letting anyone see what they should not?
+Decision: For in-app GET requests only (Next.js navigations and prefetches, and background reads to /api that are not a page load), a "live" answer is remembered on each server for up to one minute per session (key: session id and user from the verified token), and never past the moment the session would turn idle. Full page loads, every save and every non-live answer always ask the database. Accepted catch: after sign-out everywhere, a lock or a company pause, an already-open screen can keep moving between pages for up to a minute; every page and route still checks the person and the database refuses every row, so nothing is shown or saved.
+Decided by: Builder (slow-clicks audit plan, step 3; the one-minute catch put to Ibrahim on its own card)
+Tier: C · Affects: Gatekeeper (proxy) · Supersedes: none

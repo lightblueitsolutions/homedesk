@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { routeModule } from "@/core/nav/modules";
+import { forget, mayUseMemory, memoryKey, recall, remember } from "@/core/auth/session-cache";
 
 // Runs before every page and route (Next.js "proxy"). It keeps the sign-in cookies fresh and sends
 // people to the right place: signed out -> sign-in; waiting for an email code -> code screen;
@@ -100,8 +101,20 @@ export async function proxy(request: NextRequest) {
     return isApi ? json(401) : redirectTo(request, signInPath(path), path);
   }
 
-  const { data: state } = await supabase.rpc("my_session");
-  const s = (state ?? { status: "unknown" }) as SessionState;
+  // A live answer may be remembered for up to a minute for in-app requests (DL-2834); full page
+  // loads and saves always ask the database.
+  const memKey = memoryKey(data?.claims as { sub?: unknown; session_id?: unknown } | undefined);
+  const useMemory =
+    memKey !== null && mayUseMemory({ method: request.method, headers: request.headers, isApi });
+  let s = useMemory ? (recall(memKey!) as SessionState | null) : null;
+  if (!s) {
+    const { data: state, error } = await supabase.rpc("my_session");
+    s = (state ?? { status: "unknown" }) as SessionState;
+    if (memKey) {
+      if (!error && state) remember(memKey, s);
+      else forget(memKey);
+    }
+  }
   const isCodeStep = CODE.some((r) => r.test(path));
 
   if (s.status === "needs_code") {
