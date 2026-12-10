@@ -85,7 +85,7 @@ $$;
 create function pg_temp.last_job(p_mobile text) returns public.jobs
 language sql as $$
   select j.* from public.jobs j join public.customers c on c.id = j.customer_id
-  where c.mobile = p_mobile order by j.created_at desc, j.job_number desc limit 1
+  where c.mobile = app.normalise_phone(p_mobile, '+91') order by j.created_at desc, j.job_number desc limit 1
 $$;
 create function pg_temp.category(p_tenant uuid, p_name text) returns uuid
 language sql as $$ select id from public.job_cancel_categories where tenant_id = p_tenant and name = p_name $$;
@@ -99,17 +99,17 @@ select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls,
   'the same number, ordering for someone else');
 select is((select p.name || ',' || p.relation from public.customer_people p where p.id = (pg_temp.last_job('9822200001')).person_id),
   'Mother of Holder,Mother', 'that person is listed under the number and the job is for them');
-select is((select count(*)::int from public.customers where mobile = '9822200001'), 1, 'still one customer per number (Build Brief 3.6)');
+select is((select count(*)::int from public.customers where mobile = '+919822200001'), 1, 'still one customer per number (Build Brief 3.6)');
 select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls, '9822200001',
   '{"location_kind": "typed", "person_name": "  mother of holder "}')), 'ok', 'the same name typed again');
-select is((select count(*)::int from public.customer_people p join public.customers c on c.id = p.customer_id where c.mobile = '9822200001'),
+select is((select count(*)::int from public.customer_people p join public.customers c on c.id = p.customer_id where c.mobile = '+919822200001'),
   1, 'is the same person, not a second one');
 select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls, '9822200001',
   '{"location_kind": "typed", "person_name": "Holder Person"}')), 'ok', 'the holder''s own name');
 select is((pg_temp.last_job('9822200001')).person_id, null, 'is the number holder');
 select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls, '9811100002',
   jsonb_build_object('location_kind', 'typed', 'person_id',
-    (select p.id from public.customer_people p join public.customers c on c.id = p.customer_id where c.mobile = '9822200001')))),
+    (select p.id from public.customer_people p join public.customers c on c.id = p.customer_id where c.mobile = '+919822200001')))),
   'person_invalid', 'a person from another number cannot be used');
 select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls, '9822200001',
   jsonb_build_object('location_kind', 'typed', 'person_id',
@@ -117,13 +117,13 @@ select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls,
   'person_invalid', 'nor a person of another company');
 select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls, '9822200001',
   jsonb_build_object('location_kind', 'typed', 'person_id',
-    (select p.id from public.customer_people p join public.customers c on c.id = p.customer_id where c.mobile = '9822200001')))),
+    (select p.id from public.customer_people p join public.customers c on c.id = p.customer_id where c.mobile = '+919822200001')))),
   'ok', 'choosing a listed person');
 select is(pg_temp.direct_as(:a_reception, format('update public.jobs set person_id = %L where id = %L',
-  (select p.id from public.customer_people p join public.customers c on c.id = p.customer_id where c.mobile = '9822200001'),
+  (select p.id from public.customer_people p join public.customers c on c.id = p.customer_id where c.mobile = '+919822200001'),
   (pg_temp.last_job('9811100002')).id)), '42501', 'staff have no direct write right on jobs');
 select throws_ok(format('update public.jobs set person_id = %L where id = %L',
-  (select p.id from public.customer_people p join public.customers c on c.id = p.customer_id where c.mobile = '9822200001'),
+  (select p.id from public.customer_people p join public.customers c on c.id = p.customer_id where c.mobile = '+919822200001'),
   (select id from public.jobs where tenant_id = :tenant_a order by created_at limit 1)), '23514', null,
   'even trusted code cannot point a job at another customer''s person');
 select is(pg_temp.value_as(:a_reception, $q$select string_agg(name, ',' order by name) from public.customer_people$q$),
@@ -138,7 +138,7 @@ select is(pg_temp.value_as(:a_reception, format($q$select j ->> 'customer_name' 
   'Mother of Holder', 'the board shows the person''s name');
 select is(pg_temp.value_as(:a_reception, format($q$select j ->> 'customer_mobile' from jsonb_array_elements(public.workspace_board(%L) -> 'jobs') j
   where j ->> 'id' = %L$q$, :ws_ls, (select j.id from public.jobs j where j.person_id is not null order by j.created_at limit 1))),
-  '9822200001', 'and the number to dial');
+  '+919822200001', 'and the number to dial');
 
 -- ======================================================================== location at first entry
 select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls, '9822200011',
@@ -215,7 +215,7 @@ select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_ls,
   'a job with a link, for a person under the number');
 do $$ begin
   perform pg_temp.login_as('d1c00000-0000-4000-8000-000000000001');
-  perform public.anonymise_customer((select id from public.customers where mobile = '9822200031'), 'Asked to be forgotten', 'REMOVE');
+  perform public.anonymise_customer((select id from public.customers where mobile = '+919822200031'), 'Asked to be forgotten', 'REMOVE');
 end $$;
 select is((select count(*)::int from public.jobs j join public.customers c on c.id = j.customer_id
            where c.name like 'Removed%' and j.location_link is not null and c.status = 'anonymised'
@@ -323,7 +323,7 @@ select is(pg_temp.direct_as(:a_manager, format($q$select public.merge_customers(
   'the two records are merged');
 select is((select count(*)::int from public.jobs j join public.customer_people p on p.id = j.person_id
            where p.name = 'Grandmother Merge' and j.customer_id = p.customer_id
-             and p.customer_id = (select id from public.customers where mobile = '9822200051')), 1,
+             and p.customer_id = (select id from public.customers where mobile = '+919822200051')), 1,
   'the grandmother and her job both moved to the kept customer');
 
 -- B1: names on the job sheet come from the staff directory (PR 28, DL-170).

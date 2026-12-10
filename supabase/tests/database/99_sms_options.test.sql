@@ -183,7 +183,7 @@ select is(pg_temp.plain_cancel(:a_manager, :j2), 'cancelled', 'a manager who app
 create temp table c1 as select pg_temp.data(pg_temp.opt(:a_reception, 'cancel_send_code',
   jsonb_build_object('job_id', :j1, 'request_key', 'c1000000-0000-4000-8000-000000000001'))) as d;
 select ok((select d ->> 'otp_id' from c1) is not null, 'reception sends the customer a code for the waiting job');
-select is((select d ->> 'to' from c1), '919811101401', 'to the job''s customer mobile');
+select is((select d ->> 'to' from c1), '+919811101401', 'to the job''s customer mobile');
 select is((select body_shown from public.sms_log where id = (select (d ->> 'sms_log_id')::uuid from c1)),
           'Your code to cancel your order is ••••••. Valid 10 minutes. -HomeDesk', 'the stored copy hides the code');
 select is((select purpose || ' ' || (job_id = :j1) from public.sms_otps where id = (select (d ->> 'otp_id')::uuid from c1)),
@@ -243,7 +243,7 @@ select is(pg_temp.opt(:a_reception, 'mobile_send_code', jsonb_build_object('cust
           'request_key', gen_random_uuid())), '42501', 'someone without "Change customer mobile" cannot send a code');
 create temp table m1 as select pg_temp.data(pg_temp.opt(:a_manager, 'mobile_send_code', jsonb_build_object(
   'customer_id', :c1, 'new_mobile', '9811101499', 'request_key', 'c1000000-0000-4000-8000-000000000002'))) as d;
-select is((select d ->> 'to' from m1), '919811101499', 'the code goes to the NEW number');
+select is((select d ->> 'to' from m1), '+919811101499', 'the code goes to the NEW number');
 select is(pg_temp.verify((select (d ->> 'otp_id')::uuid from m1), 'mobile_change', pg_temp.code_of((select d from m1)), :c1),
           'ok', 'the server checks the typed code');
 select is(pg_temp.opt(:a_manager, 'change_mobile', jsonb_build_object('customer_id', :c1, 'new_mobile', '9811101498',
@@ -255,7 +255,7 @@ select is(pg_temp.opt(:b_owner, 'change_mobile', jsonb_build_object('customer_id
 select is(pg_temp.data(pg_temp.opt(:a_manager, 'change_mobile', jsonb_build_object('customer_id', :c1, 'new_mobile', '9811101499',
           'reason', 'Customer has a new phone', 'otp_id', (select d ->> 'otp_id' from m1)))) ->> 'with_code', 'true',
           'with the code the mobile is changed');
-select is((select mobile from public.customers where id = :c1), '9811101499', 'the new number is saved');
+select is((select mobile from public.customers where id = :c1), '+919811101499', 'the new number is saved');
 select is((select count(*) from public.activity_log where record_id = :c1 and action = 'customers.customer.mobile_changed'),
           1::bigint, 'and logged as before');
 select is(pg_temp.data(pg_temp.opt(:a_manager, 'change_mobile', jsonb_build_object('customer_id', :c1, 'new_mobile', '9811101497',
@@ -264,14 +264,15 @@ select is(pg_temp.data(pg_temp.opt(:a_manager, 'change_mobile', jsonb_build_obje
 select is((select new_values ->> 'why' from public.activity_log where record_id = :c1
             and action = 'customers.customer.mobile_changed_without_code' order by created_at desc, id desc limit 1),
           'sms_not_set_up', 'and the change without a code is logged with why (DL-1561)');
--- Review S2 (DL-1560): a number that cannot get an SMS can never need a code. In an Indian company
--- a foreign number is not a valid customer mobile at all (Phase 1 phone rule, same as the SMS rule),
--- and the door would change a valid but unreachable number without a code, logged.
+-- Review S2 (DL-1560): a number that cannot get an SMS can never need a code. Since standard 12.4
+-- (DL-2641) a number from another country is a valid customer mobile ("Change country"), but it
+-- cannot get an SMS, so the door changes it without a code and logs why (DL-1561).
 select ok(not app.smsopt_can_text(:tenant_a, '+44 7700 900123') and app.smsopt_can_text(:tenant_a, '9811101495'),
           'a foreign number cannot get an SMS; an Indian mobile can');
 select is(pg_temp.opt(:a_manager, 'change_mobile', jsonb_build_object('customer_id', :c1,
-          'new_mobile', '+44 7700 900123', 'reason', 'Customer moved abroad')), '22023',
-          'a foreign number is refused by the phone rule, not stuck waiting for a code');
+          'new_mobile', '+44 7700 900123', 'reason', 'Customer moved abroad')),
+          'ok {"changed": true, "with_code": false}',
+          'a number from another country is changed without a code (it cannot get an SMS), not stuck waiting');
 update public.sms_templates set is_active = false where event_key = 'otp_mobile_change';
 select ok(not app.smsopt_mobile_code_needed(:tenant_a), 'no registered text (or no credits): no code is needed');
 select is(pg_temp.opt(:a_manager, 'mobile_send_code', jsonb_build_object('customer_id', :c1, 'new_mobile', '9811101496',

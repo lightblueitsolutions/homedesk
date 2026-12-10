@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Input } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { FlagChips } from "./FlagChips";
 import { formatDate } from "./format";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { formatPhone, isCompleteMobile, normalisePhone } from "../lib/phone";
 import type { CustomerCard } from "../types";
 
@@ -62,14 +62,11 @@ export function MobileLookup({
       required={required}
       hint={checking ? t("customers.lookup.checking") : t("customers.lookup.hint")}
     >
-      <Input
-        type="tel"
-        inputMode="tel"
-        autoComplete="off"
+      <PhoneInput
         autoFocus={autoFocus}
         value={value}
-        mono
-        onChange={(e) => change(e.target.value)}
+        defaultCode={viewer.countryCode}
+        onChange={change}
         aria-label={t("customers.fields.mobile")}
       />
     </Field>

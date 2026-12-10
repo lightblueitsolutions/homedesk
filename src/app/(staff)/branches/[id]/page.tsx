@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getRegionalSettings } from "@/core/regional/server";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -63,6 +64,7 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
       />
       {manages ? (
         <BranchForm
+          phoneCode={(await getRegionalSettings(me.tenantId, id))?.phoneCountryCode ?? ""}
           initial={branch}
           isOwner={me.isOwner}
           mayChooseInCharge={me.isOwner || parentManager}

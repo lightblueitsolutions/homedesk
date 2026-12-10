@@ -1,3 +1,4 @@
+import { whatsAppDigits } from "@/core/phone";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { moduleOn } from "@/core/auth/company-plan";
@@ -124,7 +125,7 @@ async function PointsSection({ customerId }: { customerId: string }) {
       customerId={customerId}
       data={data}
       timeZone={settings.timeZone}
-      whatsAppMobile={mobile ? `${code}${mobile}`.replace(/\D/g, "") : null}
+      whatsAppMobile={whatsAppDigits(mobile, code)}
       correct={can(me, "loyalty.manage_settings") ? correctPoints : null}
     />
   );
