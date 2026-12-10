@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StaffLayout({ children }: { children: ReactNode }) {
   const me = await requireStaff();
-  // The menu uses the company's own customer word ("Patients" for a clinic).
+  // The menu uses the company's own customer word (for example "Members" or "Clients").
   const supabase = await userClient();
   const { data } = await supabase
     .from("tenant_settings")

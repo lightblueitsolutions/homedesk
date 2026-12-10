@@ -4919,6 +4919,13 @@ Decision: Only record numbers, states, counts, amounts, dates and yes/no values,
 Decided by: Builder (review of PR 124)
 Tier: C · Affects: Security, Customers, All modules · Supersedes: DL-2400 in part (clean-up)
 
+## DL-2300 · 10 Dec 2026
+
+Question: Standard v4.1 section 16 says no industry or country words in general code. What changes in step 3?
+Decision: Screen hints, the AI connector's workspace text, the leads import column names, map starting view, platform billing labels and code comments no longer use healthcare or India words. Examples now read "Showroom or Depot", "Customer or Member", "Installation or Delivery", "for example USD" and "Europe/London"; the lead import accepts "client name" instead of "patient name"; the customer-location map opens on the whole world when no point is set; the platform money labels say "billing currency". The "Patient" label stays as the tenant's own customer word (settings), not core. Not changed on purpose: the fallback values "+91", "Asia/Kolkata" and "INR" in code, and the 10-digit and 6-digit PIN checks. Those are sign-in, phone and country logic that belong to later steps 4 and 6, so they are flagged here and left alone. Demo Healthcare seed data and old decision-log text keep their wording.
+Decided by: Builder (Ibrahim approved step 3 on 10 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none
+
 ## DL-2340 · 10 Dec 2026
 
 Question: Where does the company's support contact (standard 2.3) live, and how strict is it?

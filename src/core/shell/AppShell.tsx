@@ -113,7 +113,7 @@ export function searchHref(query: string): string | null {
 
 /**
  * The staff screens: left menu, top bar with search, live clock, refresh and the update banner.
- * `labelVars` fills tenant words in menu labels, e.g. {plural} = "Patients" (supplied by the layout).
+ * `labelVars` fills tenant words in menu labels, e.g. {plural} = "Clients" (supplied by the layout).
  */
 export function AppShell({
   children,
