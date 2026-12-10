@@ -5044,3 +5044,10 @@ Question: The second independent review of PR 125 (READY, 5 should-fix) asked fo
 Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any failure, even a thrown one, still sends the code. (2) The onboarding route refuses a phone code with no country on the list with the form's own "region" message, instead of a database error (DL-2342). (3) The code-only sign-in email now gets the footer too: a server-only lookup by username, run after the reply, so the answer time is unchanged (supersedes the exclusion in DL-2346). (4) The Help panel on phones is placed under its own button, not a fixed 64px. (5) Country names are worked out on the server and passed to the form, so server and browser show the same text.
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
+
+## DL-2835 · 11 Dec 2026
+
+Question: Why does every list and board read slowly even with two orders in the database, and how is it fixed without changing any rule?
+Decision: The security rule helpers (current_tenant_id, has_permission, is_owner, visible_branch_ids, can_see_job and the rest, 182 in schema app) were LANGUAGE sql functions that Postgres cannot inline (security definer or a fixed search path), so each call was planned again: about 0.2 ms a call, hundreds of calls per page. They are now LANGUAGE plpgsql with the very same query, copied from the live definition, so the plan is kept for the connection. Name, arguments, return type, STABLE, security definer, SET clauses, grants and comments are unchanged; "#variable_conflict use_column" and "limit 1" keep the answer identical to LANGUAGE sql. Helpers with several statements are left as they were. Test database: reading the jobs list 58 ms to 2 ms, a workspace board about 115 ms to 11 ms. The whole database test suite runs unchanged; 99_speed_rls_helpers keeps the rule. New helpers that rules call should be written in LANGUAGE plpgsql.
+Decided by: Builder (slow-clicks audit plan, steps 6 and 9b)
+Tier: C · Affects: Every security rule (speed only) · Supersedes: none

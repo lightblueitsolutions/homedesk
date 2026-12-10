@@ -1,5 +1,9 @@
 # Change log
 
+## Faster lists and boards (11 Dec 2026)
+
+- The database's security checks now prepare their work once per connection instead of on every row and every call. Lists and boards read about ten times faster; who may see what is unchanged (DL-2835).
+
 ## Stronger customer links (11 Dec 2026)
 
 - Tracking and rating links sent to customers now use longer, harder-to-guess codes (32 random bytes). Links already sent keep working until they expire (DL-2500).
