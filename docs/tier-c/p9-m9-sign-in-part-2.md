@@ -1,6 +1,6 @@
 # Tier C review cards: Sign-in part 2 (SaaS standard v4.1 step 9, sections 5.2, 5.3, 5.6, 7.1)
 
-Cards from P9-M9 (standard v4.1 step 9, approved for build by Ibrahim on 10 Dec 2026). Decisions: DL-2880 to DL-2891. Migration: 20261211710000_std_sign_in_part2.sql. Tests: 70 database tests (99_std_sign_in), updated admin-screen, catalogue, separation, permission and rule tests, and unit tests for the Owner-role check.
+Cards from P9-M9 (standard v4.1 step 9, approved for build by Ibrahim on 10 Dec 2026). Decisions: DL-2880 to DL-2894. Migration: 20261211710000_std_sign_in_part2.sql. Tests: 70 database tests (99_std_sign_in), updated admin-screen, catalogue, separation, permission and rule tests, and unit tests for the Owner-role check.
 
 ```
 TC-P9M9-01  ·  Ask for a new password
@@ -108,12 +108,19 @@ Area: staff form
 What changes
 Every staff save now needs an email, and one email belongs to one
 person in HomeDesk. People saved before without an email keep
-signing in with their password until someone adds one.
+signing in with their password until someone adds one. Because the
+email now signs the person in with a code, only the Owner or someone
+allowed to send password links may change it, an Owner's email only
+that Owner (or the HomeDesk super admin), and a change signs the
+person out everywhere.
 
 What could go wrong
 - Editing an old staff member fails until an email is typed.
+- Someone changes a person's email to their own and signs in as them.
 How we guard against it
-- The form says why. No one loses sign-in. Tested.
+- The form says why. No one loses sign-in.
+- The change rules above, checked in the database; a direct change
+  is refused even for the Owner (DL-2892). Tested.
 
 Can it be undone?
 Yes.

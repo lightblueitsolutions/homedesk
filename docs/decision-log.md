@@ -5655,7 +5655,7 @@ Tier: C · Affects: staff_profiles.released_username, username_released_at, app.
 ## DL-2863 · 11 Dec 2026
 
 Question: What can a person type to sign in (standard 5.4 and sign-in flow standard section 2)?
-Decision: Their username, their email or their mobile number. An exact username wins, then an exact email; anything else is read as a mobile number, which must match exactly one person who is not deactivated. A number typed without a country code is tried with each company's own code, so HomeDesk assumes no country. Two matches means no match (the screen looks the same).
+Decision: Their username, their email or their mobile number. An exact username wins, then an exact email; anything else is read as a mobile number, which must match exactly one person who is not deactivated. A number typed without a country code is tried with the country code of every company in HomeDesk (each company's own code), so HomeDesk assumes no country; because exactly one person must match, this cannot pick the wrong person. Two matches means no match (the screen looks the same).
 Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
 Tier: C · Affects: app.auth_find_staff, auth_password_sign_in, auth_begin_code_sign_in · Supersedes: none
 
@@ -5676,7 +5676,7 @@ Tier: C · Affects: app.auth_check_code · Supersedes: none
 ## DL-2866 · 11 Dec 2026
 
 Question: How many codes may be sent (standard 1.4)?
-Decision: At most 3 codes per person in any 5 minutes, all kinds together; over that no email goes and the screen looks the same. At most 10 code requests per internet address in 5 minutes, and 3 resends per sign-in.
+Decision: At most 3 codes per person in any 5 minutes, counted separately for codes after a password, codes asked for by name alone, and Owner handover codes (DL-2893); over that no email goes and the screen looks the same. At most 10 code requests per internet address in 5 minutes, and 3 resends per sign-in.
 Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
 Tier: C · Affects: app.auth_code_quota_ok, auth_resend_session_code, /api/auth/code-only/start · Supersedes: none
 
@@ -5791,3 +5791,24 @@ Question: The staff guard checks for the Owner role when a manager writes a staf
 Decision: Through a new permission helper, app.role_is_owner_like, open to signed-in people like app.role_assignable_by_caller. It only says whether a role is (a copy of) the Owner role. The sign-in building block app.auth_is_owner_role stays server-only, as the sign-in safety test requires; signed-out visitors can run neither.
 Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
 Tier: C · Affects: app.role_is_owner_like, app.tg_staff_profiles_guard · Supersedes: none
+
+## DL-2892 · 11 Dec 2026
+
+Question: The email now signs a person in with a code. Who may change it (review B1 of PR 157)?
+Decision: Only through the staff form, by the Owner or someone allowed to send password links for that person. An Owner's email only that Owner or the HomeDesk super admin may change. A changed email ends the person's sessions and any code waiting for them (the Owner's own current session stays when they change their own). A direct write of an email is refused, even for the Owner. Emailing the old address is not built yet (no server-side email step for staff saves).
+Decided by: Builder (independent review of PR 157, B1)
+Tier: C · Affects: app.admin_save_staff, app.tg_staff_profiles_guard, staff form · Supersedes: none
+
+## DL-2893 · 11 Dec 2026
+
+Question: Can a stranger use the "3 codes per 5 minutes" limit to stop someone signing in (review B2 of PR 157)?
+Decision: No. The limit is counted separately for codes after a correct password, codes asked for with only a username, email or mobile number, and Owner handover codes. Codes asked for by name never stop the person's own password sign-in. Over the limit, the stand-in code is stored exactly like the one for an unknown identity, so the answer reveals nothing (review S3).
+Decided by: Builder (independent review of PR 157, B2 and S3)
+Tier: C · Affects: app.auth_code_quota_ok, auth_begin_code_sign_in · Supersedes: DL-2866 (partly)
+
+## DL-2894 · 11 Dec 2026
+
+Question: May one Owner ask another Owner for a new password?
+Decision: No. Like suspending, only the HomeDesk super admin can ask an Owner for a new password, as card TC-P9M9-01 says.
+Decided by: Builder
+Tier: C · Affects: access_force_password · Supersedes: none

@@ -205,6 +205,11 @@ export default async function StaffDetailPage({
             .map((b) => ({ id: b.id, name: b.name }))}
           approvers={names}
           isOwner={me.isOwner}
+          canChangeEmail={
+            isOwnerLikeRole(staff.roleId, roles)
+              ? isSelf
+              : me.isOwner || can(me, "access.issue_reset_links")
+          }
           phoneCountryCode={basics.phoneCountryCode}
           save={saveStaff}
         />

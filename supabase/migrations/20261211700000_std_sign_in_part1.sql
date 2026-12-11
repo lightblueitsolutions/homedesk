@@ -374,15 +374,26 @@ create index sign_in_codes_recent_idx on app_auth.sign_in_codes (user_id, create
 comment on table app_auth.sign_in_codes is
   'Email codes, hashed. Single use, 10 minutes, 3 wrong tries; at most 3 per person in 5 minutes (standard 5.4, 1.4).';
 
--- May this person be sent another code now? At most 3 in any 5 minutes, every kind together.
-create or replace function app.auth_code_quota_ok(p_user_id uuid, p_staff_id uuid default null) returns boolean
+-- May this person be sent another code of this kind now? At most 3 in any 5 minutes, counted
+-- separately per kind (review B2), so that codes a stranger asks for by name never stop the person's
+-- own sign-in:
+--   session    codes after a correct password (only the person can cause these);
+--   code_only  codes asked for with just a username, email or mobile number;
+--   handover   Owner handover codes (asked for from a signed-in session).
+create or replace function app.auth_code_quota_ok(p_kind text, p_user_id uuid, p_staff_id uuid default null)
+returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
   select (select count(*) from app_auth.sign_in_codes c
           where c.created_at > now() - interval '5 minutes'
             and ((p_user_id is not null and c.user_id = p_user_id)
-                 or (p_staff_id is not null and c.staff_id = p_staff_id))) < 3
+                 or (p_staff_id is not null and c.staff_id = p_staff_id))
+            and case p_kind
+                  when 'session' then c.purpose = 'sign_in' and c.session_id is not null
+                  when 'code_only' then c.purpose = 'sign_in' and c.session_id is null
+                  when 'handover' then c.purpose in ('handover_from', 'handover_to')
+                  else true end) < 3
 $$;
 
 -- As before (20261122200100), plus the staff member for a person without a sign-in yet. Only the
@@ -479,11 +490,12 @@ begin
     returning id into v_id;
     return jsonb_build_object('outcome', 'sent', 'challenge_id', v_id);
   end if;
-  -- At most 3 codes in 5 minutes for one person (standard 1.4). Over that, the same answer and
-  -- no email, so nobody can flood an inbox or learn that the account exists.
-  if not app.auth_code_quota_ok(v_sp.user_id, v_sp.id) then
-    insert into app_auth.sign_in_codes (user_id, code_hash, expires_at, ip_address, cancelled_at)
-    values (null, 'x', now(), p_ip, now())
+  -- At most 3 codes asked for this way in 5 minutes for one person (standard 1.4). Over that, no
+  -- email, and a stand-in code stored exactly like the one for an unknown identity (review S3), so
+  -- typing any code against it answers the same and nobody learns that the account exists.
+  if not app.auth_code_quota_ok('code_only', v_sp.user_id, v_sp.id) then
+    insert into app_auth.sign_in_codes (user_id, code_hash, expires_at, ip_address)
+    values (null, extensions.crypt(app.auth_new_code(), extensions.gen_salt('bf', 6)), now() + interval '10 minutes', p_ip)
     returning id into v_id;
     return jsonb_build_object('outcome', 'sent', 'challenge_id', v_id);
   end if;
@@ -616,7 +628,7 @@ begin
   end if;
 
   if v_needs_code and not p_code_verified then
-    if not app.auth_code_quota_ok(p_user_id) then
+    if not app.auth_code_quota_ok('session', p_user_id) then
       return jsonb_build_object('needs_code', true, 'too_many_codes', true, 'landing', v_landing);
     end if;
     v_code := app.auth_issue_code(p_user_id, p_session_id, p_ip);
@@ -648,7 +660,7 @@ begin
              where c.session_id = p_session_id and c.created_at > now() - interval '30 seconds') then
     return jsonb_build_object('outcome', 'wait');
   end if;
-  if not app.auth_code_quota_ok(v_s.user_id) then
+  if not app.auth_code_quota_ok('session', v_s.user_id) then
     return jsonb_build_object('outcome', 'too_many_codes');
   end if;
   v_email := case v_s.kind
@@ -660,7 +672,7 @@ begin
 end;
 $$;
 
-revoke execute on function app.auth_code_quota_ok(uuid, uuid),
+revoke execute on function app.auth_code_quota_ok(text, uuid, uuid),
   app.auth_issue_code(uuid, uuid, inet, uuid, text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------

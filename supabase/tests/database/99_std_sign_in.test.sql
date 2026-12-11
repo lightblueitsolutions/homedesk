@@ -9,7 +9,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(70);
+select plan(88);
 
 select app.auth_store_password(sp.user_id, 'Right-pass-1') from public.staff_profiles sp where sp.user_id is not null;
 
@@ -171,6 +171,16 @@ select ok(not (public.auth_begin_code_sign_in('demo.reception', '10.3.4.8') ? 'c
   'a fourth code in 5 minutes is not sent');
 select is(public.auth_begin_code_sign_in('demo.reception', '10.3.4.8') ->> 'outcome', 'sent',
   'and the screen looks the same');
+insert into hold values ('over', public.auth_begin_code_sign_in('demo.reception', '10.3.4.9')),
+                        ('nobody', public.auth_begin_code_sign_in('nobody@test.invalid', '10.3.4.9'));
+select is(public.auth_verify_code_sign_in((select (v ->> 'challenge_id')::uuid from hold where k = 'over'), '123456', '10.3.4.10') ->> 'outcome',
+  (select public.auth_verify_code_sign_in((select (v ->> 'challenge_id')::uuid from hold where k = 'nobody'), '123456', '10.3.4.11') ->> 'outcome'),
+  'a code typed after the limit answers exactly like one for nobody (review S3)');
+-- Review B2: codes strangers ask for by name never stop the person's own password sign-in.
+update public.tenant_settings set sign_in_method = 'password_email_otp' where tenant_id = :tenant_a;
+select ok(public.auth_start_session('staff', :a_reception, gen_random_uuid(), '10.3.4.12', 'Test', false) ? 'code',
+  'after 3 codes asked for by name, the person''s password sign-in still gets its code');
+update public.tenant_settings set sign_in_method = 'password' where tenant_id = :tenant_a;
 
 -- --------------------------------------------------------------- 7. 7 days at most (5.5)
 select pg_temp.login_as(:a_cashier);
@@ -244,6 +254,31 @@ select is(pg_temp.door(:a_owner, 'save_staff', pg_temp.staff('emp.four', null, n
 select is(pg_temp.door(:a_owner, 'save_staff', pg_temp.staff('emp.five', 'emp.five@test.invalid', null, 'owner')),
   'owner_by_handover', 'the Owner role is not given in the staff form');
 
+-- --------------------------------------------------------------- 11b. changing an email (review B1)
+-- The staff form's save for an existing person, with one email changed.
+create function pg_temp.edit(p_staff uuid, p_email text) returns jsonb
+language sql as $$
+  select jsonb_build_object('staff_id', sp.id, 'full_name', sp.full_name, 'username', sp.username, 'mobile', sp.mobile,
+           'email', p_email, 'employee_id', sp.employee_id, 'role_id', sp.role_id,
+           'branch_ids', (select jsonb_agg(sb.branch_id) from public.staff_branches sb where sb.staff_id = sp.id and sb.is_active))
+  from public.staff_profiles sp where sp.id = p_staff
+$$;
+delete from public.role_permissions
+where tenant_id = :tenant_a and permission_key = 'access.issue_reset_links'
+  and role_id = (select id from public.roles where tenant_id = :tenant_a and base_key = 'branch_manager');
+select is(pg_temp.door(:a_manager, 'save_staff', pg_temp.edit(:a_field1, 'field1@test.invalid')), 'email_not_allowed',
+  'managing staff alone does not let someone change an email');
+insert into public.role_permissions (tenant_id, role_id, permission_key, scope)
+select :tenant_a, id, 'access.issue_reset_links', 'full' from public.roles where tenant_id = :tenant_a and base_key = 'branch_manager';
+select pg_temp.login_as(:a_field1);
+select is(pg_temp.door(:a_manager, 'save_staff', pg_temp.edit(:a_field1, 'field1@test.invalid')), 'ok',
+  'with the right to send password links it may');
+select is((select count(*)::int from app_auth.sessions where user_id = :a_field1 and revoked_at is null), 0,
+  'and the person''s sessions end');
+select is(pg_temp.val_as(:a_owner, $$with u as (update public.staff_profiles set email = 'x@test.invalid'
+          where id = 'd1c00000-0000-4000-8000-000000000006' returning 1) select count(*)::text from u$$),
+  'error 42501', 'an email never changes by a direct write');
+
 -- --------------------------------------------------------------- 12. the Owner handover (5.6)
 update public.staff_profiles set email = 'owner@test.invalid' where id = :a_owner;
 update public.staff_profiles set email = 'manager@test.invalid' where id = :a_manager;
@@ -265,6 +300,35 @@ select is(pg_temp.handover(:a_manager, 'confirm_to', (select jsonb_build_object(
   'ok', 'the receiver confirms with their own code');
 select ok((select bool_and(app.auth_is_owner_role(role_id)) from public.staff_profiles where id in (:a_owner, :a_manager)),
   'both are Owners now');
+select is(pg_temp.door(:a_owner, 'save_staff', pg_temp.edit(:a_manager, 'taken.over@test.invalid')), 'email_owner_only',
+  'one Owner cannot change another Owner''s email (review B1)');
+select is(pg_temp.door(:a_manager, 'save_staff', pg_temp.edit(:a_manager, 'manager.new@test.invalid')), 'ok',
+  'an Owner changes their own');
+select is(pg_temp.act(:a_owner, 'force_password', :a_manager), '42501',
+  'one Owner cannot ask another for a new password');
+
+-- Review S2: another company cannot see or use this company's handover.
+update public.staff_profiles set email = 'sept.owner@test.invalid' where id = :b_owner;
+insert into hold select 'h3', pg_temp.handover(:a_owner, 'start', jsonb_build_object('to_staff_id', :a_reception, 'kind', 'grant'));
+select is((select v ->> 'outcome' from hold where k = 'h3'), 'sent', 'a second handover starts in company A');
+select is(pg_temp.handover(:b_owner, 'start', jsonb_build_object('to_staff_id', :a_reception, 'kind', 'grant')) ->> 'refused',
+  'target_invalid', 'company B''s Owner cannot pick a person of company A');
+select is(pg_temp.handover(:b_owner, 'confirm_from', jsonb_build_object('handover_id', (select v ->> 'handover_id' from hold where k = 'h3'),
+                                                                       'code', (select v ->> 'code' from hold where k = 'h3'))) ->> 'refused',
+  'handover_gone', 'nor confirm company A''s handover');
+select is(pg_temp.handover(:b_owner, 'send_to', jsonb_build_object('handover_id', (select v ->> 'handover_id' from hold where k = 'h3'))) ->> 'refused',
+  'handover_gone', 'nor ask for its code');
+select is(pg_temp.handover(:b_owner, 'confirm_to', jsonb_build_object('handover_id', (select v ->> 'handover_id' from hold where k = 'h3'),
+                                                                     'code', '000000')) ->> 'refused',
+  'handover_gone', 'nor accept it');
+select is(pg_temp.handover(:b_owner, 'cancel', jsonb_build_object('handover_id', (select v ->> 'handover_id' from hold where k = 'h3'))) ->> 'refused',
+  'handover_gone', 'nor cancel it');
+select is(pg_temp.val_as(:b_owner, $$select count(*)::text from public.owner_handovers where tenant_id = 'd1000000-0000-4000-8000-000000000000'$$),
+  '0', 'nor read it');
+select is(pg_temp.val_as(:b_owner, $$select coalesce(public.owner_handover_mine() ->> 'id', 'none')$$), 'none',
+  'and has no handover of its own');
+select is((select status from public.owner_handovers where id = (select (v ->> 'handover_id')::uuid from hold where k = 'h3')),
+  'confirming', 'company A''s handover is untouched');
 select is(pg_temp.val_as(:a_owner, $$with u as (update public.staff_profiles set role_id = (select id from public.roles
           where tenant_id = 'd1000000-0000-4000-8000-000000000000' and base_key = 'owner')
           where id = 'd1c00000-0000-4000-8000-000000000003' returning 1) select count(*)::text from u$$),

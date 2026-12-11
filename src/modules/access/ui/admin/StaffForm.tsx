@@ -52,6 +52,7 @@ export function StaffForm({
   branches,
   approvers,
   isOwner,
+  canChangeEmail = true,
   phoneCountryCode,
   save,
 }: {
@@ -67,6 +68,11 @@ export function StaffForm({
   branches: Array<{ id: string; name: string }>;
   approvers: Array<{ id: string; name: string }>;
   isOwner: boolean;
+  /**
+   * The email signs the person in with a code, so changing it needs the right to send password
+   * links, and an Owner's email only that Owner (review B1). The database checks again.
+   */
+  canChangeEmail?: boolean;
   phoneCountryCode: string;
   save: WithKey<(input: StaffInput) => Promise<AdminResult<{ staff_id: string }>>>;
 }) {
@@ -231,7 +237,11 @@ export function StaffForm({
           </Field>
           <Field
             label={t("access.admin.staff.email")}
-            hint={t("access.admin.staff.emailRequired")}
+            hint={
+              isNew || canChangeEmail
+                ? t("access.admin.staff.emailRequired")
+                : t("access.admin.staff.emailLocked")
+            }
             required
           >
             <Input
@@ -240,6 +250,7 @@ export function StaffForm({
               value={email}
               maxLength={254}
               autoComplete="off"
+              disabled={!isNew && !canChangeEmail}
               onChange={(e) => setEmail(e.target.value)}
             />
           </Field>

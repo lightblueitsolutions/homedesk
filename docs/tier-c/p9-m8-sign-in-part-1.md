@@ -1,6 +1,6 @@
 # Tier C review cards: Sign-in part 1 (SaaS standard v4.1 step 8, sections 1.4, 5.1, 5.4, 5.5, 7.2)
 
-Cards from P9-M8 (standard v4.1 step 8, approved for build by Ibrahim on 10 Dec 2026, with his note that the "username taken" check runs only while adding a person or changing a username). Decisions: DL-2860 to DL-2871. Migration: 20261211700000_std_sign_in_part1.sql. Tests: 70 database tests (99_std_sign_in), updated sign-in, admin-screen, catalogue, separation and permission tests, and unit tests for the username rule, the code limits and the 7-day session memory.
+Cards from P9-M8 (standard v4.1 step 8, approved for build by Ibrahim on 10 Dec 2026, with his note that the "username taken" check runs only while adding a person or changing a username). Decisions: DL-2860 to DL-2871, DL-2892, DL-2893. Migration: 20261211700000_std_sign_in_part1.sql. Tests: 70 database tests (99_std_sign_in), updated sign-in, admin-screen, catalogue, separation and permission tests, and unit tests for the username rule, the code limits and the 7-day session memory.
 
 ```
 TC-P9M8-01  ·  New username rule
@@ -108,6 +108,9 @@ Every active staff member with an email can sign in with a 6-digit
 code sent to that email, whatever the company's sign-in method. A
 person who was added but never set up a password can sign in this
 way the first time (this replaces needing the set-up link).
+Plainly: a company that chose "password + email code" will now also
+let people in with the email code alone. That is one check instead
+of two for those people, so the email account becomes the key.
 
 What could go wrong
 - Someone who controls a wrong email address gets in.
@@ -115,7 +118,9 @@ What could go wrong
 How we guard against it
 - The code goes only to the email the company typed for that
   person. The screen looks the same for every identity, known or
-  not. Tested.
+  not. Changing someone's email needs the right to send password
+  links, and an Owner's email only that Owner can change; a change
+  signs the person out everywhere (DL-2892). Tested.
 
 Can it be undone?
 Yes.
@@ -131,7 +136,9 @@ Area: sign-in codes
 
 What changes
 A code ends after 3 wrong tries (was 5). A person gets at most 3
-codes in any 5 minutes; one connection at most 10.
+codes in any 5 minutes, counted separately for codes after their
+password, codes asked for by name only, and Owner handover codes;
+one connection at most 10.
 
 What could go wrong
 - Someone floods a person's inbox, or guesses a code.
@@ -139,7 +146,9 @@ What could go wrong
 How we guard against it
 - The limits above, checked in the database; extra requests send
   nothing but look the same. After 5 minutes codes flow again.
-  Tested.
+- Because the counts are separate, a stranger asking for codes in
+  someone's name cannot stop that person signing in with their
+  password (DL-2893). Tested.
 
 Can it be undone?
 Yes.

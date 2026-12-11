@@ -46,7 +46,7 @@ alter table app_auth.sessions
 alter table app_auth.sessions drop constraint sessions_revoked_reason_check;
 alter table app_auth.sessions add constraint sessions_revoked_reason_check
   check (revoked_reason in ('signed_out', 'idle', 'signed_out_everywhere', 'disabled', 'locked', 'password_changed',
-                            'too_many_code_tries', 'ai_disconnected', 'suspended'));
+                            'too_many_code_tries', 'ai_disconnected', 'suspended', 'email_changed'));
 
 -- Permission helper for the staff guard below (DL-2891): is this role the Owner role or a copy of
 -- it? The guard runs as the signed-in person when they write a staff row directly (a manager
@@ -56,7 +56,9 @@ create or replace function app.role_is_owner_like(p_role_id uuid) returns boolea
 language sql stable security definer
 set search_path = ''
 as $$
-  select app.auth_is_owner_role(p_role_id)
+  -- Answers only for the caller's own company's roles (review N4); another company's role is "no".
+  select exists (select 1 from public.roles r where r.id = p_role_id and r.tenant_id = app.current_tenant_id())
+         and app.auth_is_owner_role(p_role_id)
 $$;
 
 revoke execute on function app.role_is_owner_like(uuid) from public, anon;
@@ -102,6 +104,11 @@ begin
        or new.released_username is distinct from old.released_username
        or new.username_released_at is distinct from old.username_released_at then
       raise exception 'Status changes only through the account actions.' using errcode = '42501';
+    end if;
+    -- The email is a sign-in key (email codes, standard 5.4): it changes only through the staff
+    -- form's door, which checks reset-link rights (review B1), never by a direct write.
+    if new.email is distinct from old.email then
+      raise exception 'Change an email in the staff form.' using errcode = '42501';
     end if;
     if new.username is distinct from old.username and not v_is_owner then
       raise exception 'Only the Owner can change a username.' using errcode = '42501';
@@ -303,7 +310,7 @@ begin
   end if;
 
   if v_needs_code and not p_code_verified then
-    if not app.auth_code_quota_ok(p_user_id) then
+    if not app.auth_code_quota_ok('session', p_user_id) then
       return jsonb_build_object('needs_code', true, 'too_many_codes', true, 'landing', v_landing);
     end if;
     v_code := app.auth_issue_code(p_user_id, p_session_id, p_ip);
@@ -531,6 +538,9 @@ as $$
 declare
   v_sp public.staff_profiles%rowtype := app.auth_target_staff(p_staff_id, 'access.issue_reset_links');
 begin
+  if app.auth_is_owner_role(v_sp.role_id) and not app.is_super_admin() then
+    raise exception 'Only the HomeDesk super admin can ask an Owner for a new password.' using errcode = '42501';
+  end if;
   if v_sp.status = 'disabled' or (p_on and v_sp.user_id is null) then
     raise exception 'This person has no sign-in to change.' using errcode = '22023';
   end if;
@@ -669,6 +679,19 @@ begin
   if exists (select 1 from public.staff_profiles s where lower(s.email) = v_email and s.id is distinct from v_id) then
     perform app.admin_fail('email_taken', 'Another person already has this email address.');
   end if;
+  -- The email signs the person in with a code (standard 5.4), so changing it needs the same
+  -- rights as a password link (review B1): the Owner, or someone who may issue reset links for
+  -- the person. An Owner's email only the Owner themselves (here) or the super admin changes.
+  if not v_is_new and v_email is distinct from lower(v_old.email) then
+    if app.auth_is_owner_role(v_old.role_id) and v_id <> v_me then
+      perform app.admin_fail('email_owner_only',
+        'Only that Owner, or the HomeDesk super admin, can change an Owner''s email.', '42501');
+    end if;
+    if not v_is_owner and not app.has_permission('access.issue_reset_links') then
+      perform app.admin_fail('email_not_allowed',
+        'Changing someone''s email needs the right to send password links.', '42501');
+    end if;
+  end if;
   if v_employee is not null and char_length(v_employee) > 30 then
     perform app.admin_fail('employee_id_invalid', 'Employee IDs are up to 30 characters.');
   end if;
@@ -753,6 +776,17 @@ begin
         incentive_approver_staff_id = v_approver,
         username_released_at = case when v_username is null then v_old.username_released_at end
     where id = v_id;
+    -- A changed email ends the person's sessions and any code waiting for them (review B1), except
+    -- the Owner's own current session when they change their own email.
+    if v_email is distinct from lower(v_old.email) then
+      update app_auth.sign_in_codes set cancelled_at = now()
+      where used_at is null and cancelled_at is null
+        and ((v_old.user_id is not null and user_id = v_old.user_id) or staff_id = v_id);
+      if v_old.user_id is not null then
+        perform app.auth_revoke_sessions(v_old.user_id, 'email_changed',
+                                         case when v_id = v_me then app.auth_my_session_id() end);
+      end if;
+    end if;
   end if;
 
   insert into public.staff_branches (tenant_id, staff_id, branch_id)
@@ -860,7 +894,7 @@ begin
              where c.handover_id = p_handover_id and c.purpose = p_purpose and c.created_at > now() - interval '30 seconds') then
     return jsonb_build_object('outcome', 'wait');
   end if;
-  if not app.auth_code_quota_ok(p_user_id) then
+  if not app.auth_code_quota_ok('handover', p_user_id) then
     return jsonb_build_object('outcome', 'too_many_codes');
   end if;
   update app_auth.sign_in_codes set cancelled_at = now()

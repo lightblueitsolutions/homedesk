@@ -287,7 +287,9 @@
       "email_taken": "Another person in HomeDesk already has this email address.",
       "employee_id_invalid": "Employee IDs are up to 30 characters.",
       "employee_id_taken": "Another person in this company has this employee ID.",
-      "owner_by_handover": "The Owner role is given only with Make Owner on the person's page, confirmed by both of you."
+      "owner_by_handover": "The Owner role is given only with Make Owner on the person's page, confirmed by both of you.",
+      "email_owner_only": "Only that Owner, or the HomeDesk super admin, can change an Owner's email.",
+      "email_not_allowed": "Changing someone's email needs the right to send password links. Ask the Owner."
     },
     "modules": {
       "jobs": "Jobs",
@@ -367,7 +369,8 @@
       "suspendedReason": "Suspended because",
       "passwordAskedNote": "Asked for a new password: their next screen asks them to choose one.",
       "releasedNote": "Username {username} was freed for reuse 12 months after this person was deactivated.",
-      "ownerRoleNote": "To make someone an Owner, use Make Owner on their page."
+      "ownerRoleNote": "To make someone an Owner, use Make Owner on their page.",
+      "emailLocked": "The email signs this person in, so only the Owner or someone who may send password links can change it. An Owner's email only that Owner can change."
     },
     "roles": {
       "title": "Roles",

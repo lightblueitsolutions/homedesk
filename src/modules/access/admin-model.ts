@@ -73,6 +73,8 @@ export const ADMIN_ERRORS = [
   "time_zone_invalid",
   // Standard steps 8 and 9 (sign-in): email, employee ID, the Owner role by handover, re-enable.
   "email_taken",
+  "email_owner_only",
+  "email_not_allowed",
   "employee_id_invalid",
   "employee_id_taken",
   "owner_by_handover",
