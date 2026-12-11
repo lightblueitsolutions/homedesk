@@ -5,8 +5,6 @@ import { userClient } from "@/core/auth/supabase";
 import { loadLeadSoundSettings } from "@/modules/messaging/server/data";
 import { LeadSoundScreen } from "@/modules/messaging/components/LeadSoundScreen";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("messaging.sound.title")} · ${t("shell.product.name")}`,
 };

@@ -7,8 +7,6 @@ import { loadCampaignsReport, loadWithFallback } from "@/modules/campaign-report
 import { CampaignsScreen } from "@/modules/campaign-reports/components/CampaignsScreen";
 import "@/modules/campaign-reports/components/campaign-reports.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("campaignReports.nav.campaigns")} · ${t("shell.product.name")}`,
 };

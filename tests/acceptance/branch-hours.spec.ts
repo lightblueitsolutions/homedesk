@@ -78,8 +78,11 @@ test.describe("Phase 2 section 3: branch hours and holidays", () => {
     const monday = sql(`select ('${sunday}'::date + 1)::text`);
     const field = page.getByLabel(/^Requested for/);
     // A date typed before the page has finished starting up is lost (the same race as the bell in
-    // owner-flow): type it again until the warning shows. The check itself is unchanged.
+    // owner-flow): type it again until the warning shows. The box is cleared first, because the
+    // page keeps the early date as its own and would ignore the same date typed again (seen with
+    // the loading screens, DL-2830). The check itself is unchanged.
     await expect(async () => {
+      await field.fill("");
       await field.fill(sunday);
       await expect(
         page.getByText("The branch is closed on Sundays. You can still save the request."),

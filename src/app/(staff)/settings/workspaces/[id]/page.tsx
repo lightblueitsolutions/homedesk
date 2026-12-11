@@ -4,8 +4,6 @@ import { userClient } from "@/core/auth/supabase";
 import { loadSettings } from "@/modules/jobs/server/data";
 import { WorkspaceScreen } from "@/modules/settings/components/WorkspaceScreen";
 
-export const dynamic = "force-dynamic";
-
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**

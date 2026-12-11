@@ -18,8 +18,6 @@ import { BranchWordsPanel } from "@/modules/access/ui/admin/BranchWordsPanel";
 import { CompanySettingsForm } from "@/modules/access/ui/admin/CompanySettingsForm";
 import { getRegionCatalogue } from "@/core/regional/server";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("access.admin.company.title")} · ${t("shell.product.name")}`,
 };

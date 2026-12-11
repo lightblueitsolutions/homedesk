@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { ShellLoading } from "@/core/ui/PageLoading";
 import { CompanyWordsProvider } from "@/core/i18n/CompanyWordsProvider";
 import { AppShell } from "@/core/shell/AppShell";
 import { can, requireStaff } from "@/core/auth/access";
@@ -15,9 +16,7 @@ import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { getSupportContact } from "@/core/regional/server";
 
-export const dynamic = "force-dynamic";
-
-export default async function StaffLayout({ children }: { children: ReactNode }) {
+async function StaffFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
   // The menu uses the company's own customer word (for example "Members" or "Clients").
   const supabase = await userClient();
@@ -78,5 +77,17 @@ export default async function StaffLayout({ children }: { children: ReactNode })
         {children}
       </AppShell>
     </CompanyWordsProvider>
+  );
+}
+
+/**
+ * The frame reads who is signed in, so it waits inside Suspense: the loading screen shows at once
+ * and the real frame replaces it (slow-clicks audit, December 2026).
+ */
+export default function StaffLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<ShellLoading />}>
+      <StaffFrame>{children}</StaffFrame>
+    </Suspense>
   );
 }

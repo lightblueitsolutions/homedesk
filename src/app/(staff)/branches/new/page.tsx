@@ -15,8 +15,6 @@ import {
 import { saveBranch } from "@/modules/access/server/admin-actions";
 import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
 
-export const dynamic = "force-dynamic";
-
 // The title carries the company's word for a branch, known once the person is (standard 3.2).
 export async function generateMetadata(): Promise<Metadata> {
   await getAccess();

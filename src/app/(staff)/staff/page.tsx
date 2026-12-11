@@ -4,8 +4,6 @@ import { requireStaff } from "@/core/auth/access";
 import { loadBranches, loadRoles, loadStaffList } from "@/modules/access/server/admin-data";
 import { StaffList } from "@/modules/access/ui/admin/StaffList";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("access.admin.staff.title")} · ${t("shell.product.name")}`,
 };

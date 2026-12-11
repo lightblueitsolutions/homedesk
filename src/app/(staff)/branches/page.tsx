@@ -7,8 +7,6 @@ import { can, getAccess, requireStaff } from "@/core/auth/access";
 import { loadBranches } from "@/modules/access/server/admin-data";
 import "@/modules/access/ui/admin/admin.css";
 
-export const dynamic = "force-dynamic";
-
 // The title carries the company's word for a branch, known once the person is (standard 3.2).
 export async function generateMetadata(): Promise<Metadata> {
   await getAccess();

@@ -119,6 +119,12 @@ test("permission matrix spot checks (section 4.6)", async ({ browser, baseURL })
     const page = await ctx.newPage();
     for (const [path, ok] of pages) {
       await page.goto(path);
+      // A page that sends a person away now streams first and leaves with an in-page redirect
+      // (DL-2830): wait for it to finish, so the check sees where the person ended up. Nothing
+      // of the refused page is sent before the redirect; the test below still fails if they stay.
+      await page.waitForLoadState("networkidle");
+      if (await page.locator("#__next-page-redirect").count())
+        await page.waitForURL((u) => u.pathname !== path, { timeout: 5_000 }).catch(() => {});
       const samePage = new URL(page.url()).pathname === path;
       const refusal = page.locator("main p").filter({ hasText: REFUSAL });
       const opened = samePage && (await refusal.count()) === 0;

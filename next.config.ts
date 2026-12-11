@@ -19,6 +19,8 @@ const securityHeaders = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  cacheComponents: true,
+  partialPrefetching: true,
   env: { NEXT_PUBLIC_BUILD_ID: buildId },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

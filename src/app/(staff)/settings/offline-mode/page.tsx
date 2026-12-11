@@ -7,8 +7,6 @@ import { userClient } from "@/core/auth/supabase";
 import { OfflineSwitch } from "@/modules/offline/components/OfflineSwitch";
 import { saveOfflineSwitch } from "./actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("offline.settings.title")} · ${t("shell.product.name")}`,
 };

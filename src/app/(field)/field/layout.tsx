@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { ShellLoading } from "@/core/ui/PageLoading";
 import { CompanyWordsProvider } from "@/core/i18n/CompanyWordsProvider";
 import { FieldShell } from "@/core/shell/FieldShell";
 import { requireStaff } from "@/core/auth/access";
@@ -12,9 +13,7 @@ import { abandonJobFile, prepareJobFile } from "@/app/(staff)/jobs/actions";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { getSupportContact } from "@/core/regional/server";
 
-export const dynamic = "force-dynamic";
-
-export default async function FieldLayout({ children }: { children: ReactNode }) {
+async function FieldFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
   const db = await userClient();
   const [{ data }, { data: landing }, support] = await Promise.all([
@@ -43,5 +42,17 @@ export default async function FieldLayout({ children }: { children: ReactNode })
         {children}
       </FieldShell>
     </CompanyWordsProvider>
+  );
+}
+
+/**
+ * The frame reads who is signed in, so it waits inside Suspense: the loading screen shows at once
+ * and the real frame replaces it (slow-clicks audit, December 2026).
+ */
+export default function FieldLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<ShellLoading rail={false} />}>
+      <FieldFrame>{children}</FieldFrame>
+    </Suspense>
   );
 }

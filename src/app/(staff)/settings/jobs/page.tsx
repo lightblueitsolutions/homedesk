@@ -14,8 +14,6 @@ import {
 } from "../../jobs/actions";
 import "@/modules/jobs/components/jobs.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("jobs.settings.title")} · ${t("shell.product.name")}`,
 };

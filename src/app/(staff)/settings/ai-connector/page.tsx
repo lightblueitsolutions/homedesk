@@ -11,8 +11,6 @@ import {
 } from "@/modules/ai-connector/components/AiConnectorScreen";
 import { disconnectAssistant, setConnectorOn } from "./actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("aiConnector.settings.title")} · ${t("shell.product.name")}`,
 };

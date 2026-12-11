@@ -31,6 +31,9 @@ import {
 import { MembershipsCard } from "@/modules/memberships/ui/MembershipsCard";
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
+  // Checked here too, not only in the customers frame: since the frame waits inside Suspense, the
+  // page must not build anything for a person without the right (review S1, DL-2830).
+  await requireStaff("customers.view");
   const { id } = await params;
   // Loyalty parts (free delivery, points, VIP) are left out when the Loyalty module is off (DL-1519).
   const loyalty = isUuid(id) && (await moduleOn("loyalty"));
