@@ -36,7 +36,9 @@ export function ReferralJobCard({
   notSaved,
   timeZone,
   actions,
+  countryCode,
 }: {
+  countryCode: string;
   jobId: string;
   data: JobReferral;
   /** First entry could not save the referral: say so, and offer to add it here. */
@@ -145,6 +147,7 @@ export function ReferralJobCard({
         ) : (
           <>
             <ReferredByPicker
+              countryCode={countryCode}
               value={pick}
               onChange={setPick}
               find={actions.find}

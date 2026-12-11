@@ -29,7 +29,7 @@
     "whatsapp": "WhatsApp",
     "numberHidden": "The company does not share the customer's number with field staff.",
     "address": "Address",
-    "atBranch": "At the branch",
+    "atBranch": "At the {loc}",
     "openMaps": "Open in maps",
     "needs": "What is needed",
     "requested": "Requested",
@@ -88,7 +88,7 @@
     "externalNotice": "Do not pay the driver any extra charge.",
     "externalNoLink": "Orders with an external driver have no tracking link.",
     "distanceLine": "Distance: {value}",
-    "distanceValue": "{km} km in a straight line from the branch",
+    "distanceValue": "{km} km in a straight line from the {loc}",
     "distanceUnknown": "Unknown (no map position for the address yet)",
     "clash": "This vehicle is already out on job {number}.",
     "clashReason": "Reason to send it anyway",
@@ -110,7 +110,7 @@
     "mapNone": "No location yet. It appears once the field person starts the job.",
     "lastSeen": "Last update {time}",
     "open": "Dispatch",
-    "noVehicles": "No vehicles set up for this branch."
+    "noVehicles": "No vehicles set up for this {loc}."
   },
   "tracking": {
     "title": "Order tracking",
@@ -167,7 +167,7 @@
     "proof_needed": "Add the proof of delivery first.",
     "reason_too_long": "Keep the reason under 300 characters.",
     "stage_invalid": "The job has already moved on. Refresh to see it.",
-    "staff_invalid": "Choose active staff of this branch.",
+    "staff_invalid": "Choose active staff of this {loc}.",
     "staff_required": "Choose the assigned staff.",
     "team_not_allowed": "This workspace does not use teams.",
     "transport_required": "Choose the transport.",

@@ -134,7 +134,7 @@ describe("customer screens", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Add customer" }));
     await waitFor(() => expect(store.customers.some((c) => c.name === "New Person")).toBe(true));
     const added = store.customers.find((c) => c.name === "New Person")!;
-    expect(added.mobile).toBe("9000011111");
+    expect(added.mobile).toBe("+919000011111");
     expect(store.addresses.find((a) => a.customer_id === added.id)?.location_source).toBe(
       "pincode_centre",
     );
@@ -223,6 +223,6 @@ describe("memory sample follows the database rules", () => {
     await repo.importRows(rows, false);
     expect(store.customers).toHaveLength(4);
     expect(store.customers.find((c) => c.id === C1)?.name).toBe("Sample Customer One");
-    expect(store.customers.find((c) => c.id === C1)?.alternate_phone).toBe("9811155555");
+    expect(store.customers.find((c) => c.id === C1)?.alternate_phone).toBe("+919811155555");
   });
 });

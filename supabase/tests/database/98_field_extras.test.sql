@@ -141,7 +141,7 @@ select is(pg_temp.jobs((select reception from s), 'create_first_entry', jsonb_bu
                      'new_address', jsonb_build_object('address_text', '1 Far Road', 'pin_code', '682999')))),
   'ok', 'a first entry at a pin code outside the list');
 create temp table j as
-select jb.id, jb.customer_id, jb.tenant_id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '9811100093';
+select jb.id, jb.customer_id, jb.tenant_id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '+919811100093';
 grant select on j to authenticated;
 select is((select count(*)::int from public.activity_log where action = 'jobs.service_area.outside' and record_id = (select id from j)
            and new_values ->> 'reason' = 'No reason given'), 1,

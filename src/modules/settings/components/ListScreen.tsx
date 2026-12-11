@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
 import {
@@ -83,7 +84,7 @@ const linesToArray = (v: unknown) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-export function ListScreen({ config }: { config: ListConfig }) {
+export function ListScreen({ config, phoneCode = "" }: { config: ListConfig; phoneCode?: string }) {
   const repo = useSettingsRepository();
   const workspaces = useRows<Workspace>("workspaces");
   const branches = useRows<Branch>("branches");
@@ -362,6 +363,24 @@ export function ListScreen({ config }: { config: ListConfig }) {
                     />
                   </Field>
                 );
+              if (f.kind === "tel")
+                return (
+                  <Field
+                    key={f.key}
+                    id={`f-${f.key}`}
+                    label={label}
+                    hint={hint}
+                    required={f.required}
+                  >
+                    <PhoneInput
+                      id={`f-${f.key}`}
+                      value={String(values[f.key] ?? "")}
+                      defaultCode={phoneCode}
+                      disabled={locked}
+                      onChange={(v) => set(f.key, v)}
+                    />
+                  </Field>
+                );
               return (
                 <Field
                   key={f.key}
@@ -372,8 +391,7 @@ export function ListScreen({ config }: { config: ListConfig }) {
                 >
                   <Input
                     id={`f-${f.key}`}
-                    type={f.kind === "tel" ? "tel" : "text"}
-                    inputMode={f.kind === "tel" ? "numeric" : undefined}
+                    type="text"
                     value={String(values[f.key] ?? "")}
                     maxLength={f.maxLength}
                     disabled={locked}

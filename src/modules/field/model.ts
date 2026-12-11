@@ -1,5 +1,6 @@
 // Field module (Phase 1 section 8): shapes the screens use and small pure helpers (route links,
 // map links, WhatsApp and call links, how often a phone sends its location). No server code here.
+import { telHref } from "@/core/phone";
 
 export interface FieldCard {
   id: string;
@@ -274,12 +275,10 @@ export function whatsappUrl(number: string | null, text: string | null): string 
   return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
-/** A tap-to-call link. */
+/** A tap-to-call link for a stored +country number (an older national value takes the code). */
 export function telUrl(countryCode: string, mobile: string | null): string | null {
-  const digits = (mobile ?? "").replace(/\D/g, "");
-  if (!digits) return null;
-  const cc = countryCode.replace(/\D/g, "");
-  return `tel:+${cc}${digits}`;
+  if (!mobile || !mobile.replace(/\D/g, "")) return null;
+  return telHref(mobile, countryCode);
 }
 
 /** The customer's tracking link. */

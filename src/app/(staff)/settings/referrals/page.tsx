@@ -1,3 +1,4 @@
+import { getRegionalSettings } from "@/core/regional/server";
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { can, requireStaff } from "@/core/auth/access";
@@ -40,6 +41,7 @@ export default async function ReferralSettingsPage() {
   const s = (row.data as (ReferralSettings & { is_loyalty_on: boolean }) | null) ?? null;
   return (
     <ReferralSettingsScreen
+      countryCode={(await getRegionalSettings(me.tenantId))?.phoneCountryCode ?? ""}
       settings={
         s ?? {
           is_referrals_on: false,

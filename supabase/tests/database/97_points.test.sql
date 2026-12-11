@@ -257,7 +257,7 @@ create temp table c1 as select pg_temp.pt_do(:a_reception, 'send_code', jsonb_bu
 select ok((select v ->> 'otp_id' from c1) is not null and (select v ->> 'text' from c1) ~ '[0-9]{6}',
   'the receptionist sends the customer a code (the server gets the text to hand to the gateway)');
 select is((select mobile from public.sms_otps where id = (select (v ->> 'otp_id')::uuid from c1)),
-  '91' || (select mobile from public.customers where id = :cust3), 'to the job''s customer''s own number');
+  (select mobile from public.customers where id = :cust3), 'to the job''s customer''s own number');
 select is(pg_temp.verify('LS-970103', (select v from c1), '000000'), 'wrong', '[4.3] a wrong code is refused');
 select is((select tries::int from public.sms_otps where id = (select (v ->> 'otp_id')::uuid from c1)), 1,
   'and the try is counted (in its own call, so kept whatever happens next)');

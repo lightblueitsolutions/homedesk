@@ -73,7 +73,7 @@ create function pg_temp.entry(p_mobile text) returns jsonb language sql as $$
 $$;
 
 create function pg_temp.jobs_for(p_mobile text) returns bigint language sql as $$
-  select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = p_mobile
+  select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = app.normalise_phone(p_mobile, '+91')
 $$;
 
 -- ---------------------------------------------------------------------------

@@ -20,6 +20,7 @@ import {
   type ImportField,
 } from "../lib/csv";
 import type { ImportResult } from "../types";
+import { normalisePhone } from "../lib/phone";
 
 type Step = "upload" | "map" | "preview" | "done";
 
@@ -60,11 +61,15 @@ export function ImportScreen() {
     try {
       const rows = toImportRows(data, mapping);
       const local: ImportError[] = [];
-      const good = rows.filter((r) => {
-        const p = precheckRow(r, viewer.countryCode);
-        if (p) local.push({ line: r.line, message: p });
-        return !p;
-      });
+      // The server gets the number exactly as checked here, as a +country number (DL-2649), so a
+      // cell that already carries its country code is never given a second one.
+      const good = rows
+        .filter((r) => {
+          const p = precheckRow(r, viewer.countryCode);
+          if (p) local.push({ line: r.line, message: p });
+          return !p;
+        })
+        .map((r) => ({ ...r, mobile: normalisePhone(r.mobile, viewer.countryCode) ?? r.mobile }));
       const r = await repo.importRows(good, dryRun);
       setResult(r);
       setErrors([...local, ...r.errors].sort((a, b) => a.line - b.line));

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Input, Select, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { suggestUsername, type AdminErrorKey, type AdminResult } from "../../admin-model";
 import type { StaffInput } from "../../server/admin-actions";
 import { Errors } from "./Errors";
@@ -151,14 +152,7 @@ export function StaffForm({
             hint={t("access.admin.staff.mobileHint", { code: phoneCountryCode })}
             required
           >
-            <Input
-              type="tel"
-              inputMode="numeric"
-              value={mobile}
-              maxLength={15}
-              autoComplete="off"
-              onChange={(e) => setMobile(e.target.value.replace(/[^0-9]/g, ""))}
-            />
+            <PhoneInput value={mobile} defaultCode={phoneCountryCode} onChange={setMobile} />
           </Field>
           <Field
             label={t("access.admin.staff.email")}

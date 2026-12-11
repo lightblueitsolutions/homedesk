@@ -101,7 +101,7 @@ begin
                        'new_address', jsonb_build_object('address_text', '7 Rule Road', 'pin_code', '682020'))));
   if v <> 'ok' then raise exception 'first entry failed: %', v; end if;
   return (select j.id from public.jobs j join public.customers c on c.id = j.customer_id
-          where c.mobile = p_mobile and j.workspace_id = p_ws);
+          where c.mobile = app.normalise_phone(p_mobile, '+91') and j.workspace_id = p_ws);
 end;
 $$;
 create function pg_temp.move(p_session uuid, p_job uuid, p_stage uuid, p_reason text default null) returns text

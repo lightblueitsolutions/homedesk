@@ -28,7 +28,8 @@ describe("booking link shapes", () => {
     expect(cleanCode(" 123 456 ")).toBe("123456");
     expect(cleanCode("12345")).toBeNull();
     expect(cleanCode("12a456")).toBeNull();
-    expect(cleanMobile("+91 98765-43210")).toBe("919876543210");
+    expect(cleanMobile("+91 98765-43210")).toBe("+919876543210");
+    expect(cleanMobile("98765 43210")).toBe("9876543210");
     expect(cleanMobile("98765")).toBeNull();
     expect(cleanMobile("<script>")).toBeNull();
   });

@@ -3,6 +3,10 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { DashboardScreen } from "./components/DashboardScreen";
 import { DashboardAccessScreen } from "./components/DashboardAccessScreen";
 import type { Dashboard, DashboardAccess } from "./model";
+import { setBrowserWords, NEUTRAL_WORDS } from "@/core/i18n/words";
+
+// This company calls a branch a "Location" (the standard's default word, standard 3.2).
+setBrowserWords(NEUTRAL_WORDS);
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
