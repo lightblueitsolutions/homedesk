@@ -1,5 +1,6 @@
 "use client";
 
+import { useAddressSetup } from "@/core/address/AddressForm";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card, PageHeader, Select, StatTile } from "@/core/ui";
@@ -38,6 +39,12 @@ export function ImportScreen() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  // The company country's postal code rule (standard 12.5), from the page's address setup.
+  const setup = useAddressSetup();
+  const postalPattern = setup.catalogue.countries.find(
+    (c) => c.code === setup.defaults.countryCode,
+  )?.postalPattern;
+
   if (!viewer.permissions.import)
     return <p className="app-empty">{t("customers.errors.notAllowed")}</p>;
 
@@ -65,7 +72,7 @@ export function ImportScreen() {
       // cell that already carries its country code is never given a second one.
       const good = rows
         .filter((r) => {
-          const p = precheckRow(r, viewer.countryCode);
+          const p = precheckRow(r, viewer.countryCode, postalPattern);
           if (p) local.push({ line: r.line, message: p });
           return !p;
         })

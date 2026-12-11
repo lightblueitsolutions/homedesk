@@ -254,6 +254,12 @@
       "country_invalid": "Choose a country.",
       "state_invalid": "Choose a state from the list.",
       "format_invalid": "Choose a time, date and number format.",
+      "address_line1_invalid": "Give address line 1, up to 120 characters.",
+      "address_line_invalid": "Address lines 2 and 3 are up to 120 characters.",
+      "address_city_invalid": "Give the city, up to 80 characters.",
+      "address_country_invalid": "Choose the address's country.",
+      "address_state_invalid": "Choose the state for the address's country.",
+      "address_postal_invalid": "Give the postal code in the form the address's country uses.",
       "contact_email_invalid": "Give a valid contact email for the {loc}.",
       "code_invalid": "The {loc} ID does not fit the company's format.",
       "code_format": "The {loc} ID does not fit the company's format.",
@@ -383,8 +389,6 @@
       "parent": "Parent {loc}",
       "parentHint": "A child {loc} is managed by its parent's branch managers.",
       "noParent": "None",
-      "address": "Address",
-      "pinCode": "Pin code",
       "phone": "{Loc} phone",
       "mapLink": "Map link",
       "mapLinkHint": "Paste a Google Maps link. The location is read from it when it carries one.",
@@ -417,7 +421,8 @@
       "head": "{LocHead}",
       "headHint": "The person who heads this {loc}. Can stay empty until they have an account.",
       "noHead": "Nobody yet",
-      "formerHead": "Former staff member (no longer active)"
+      "formerHead": "Former staff member (no longer active)",
+      "addressTitle": "Address"
     },
     "company": {
       "title": "Company settings",
@@ -483,7 +488,9 @@
       "dateFormat": "Date format",
       "numberFormat": "Number format",
       "preview": "Example: {date}, {time} · {number}",
-      "regionDiffers": "{country} usually uses time zone {zone}, phone code {code} and currency {currency}. HomeDesk support changes those for you; your formats change when you save."
+      "regionDiffers": "{country} usually uses time zone {zone}, phone code {code} and currency {currency}. HomeDesk support changes those for you; your formats change when you save.",
+      "addressTitle": "Registered address",
+      "addressHint": "Optional until you first give it. Once given it can be changed but not removed."
     },
     "activity": {
       "title": "Activity log",

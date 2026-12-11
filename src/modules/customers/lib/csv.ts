@@ -112,12 +112,28 @@ export interface ImportError {
   message: string;
 }
 
-/** Quick checks before the file is sent, so obvious mistakes show at once. The server checks again. */
-export function precheckRow(row: ImportRow, countryCode = "+91"): string | null {
+/**
+ * Quick checks before the file is sent, so obvious mistakes show at once. The server checks again.
+ * `postalPattern` is the company country's postal code pattern (standard 12.5): null when the
+ * country uses none, undefined when not known (then any postal code passes here).
+ */
+export function precheckRow(
+  row: ImportRow,
+  countryCode = "+91",
+  postalPattern?: string | null,
+): string | null {
   const m = normalisePhone(row.mobile, countryCode);
   if (!m || !isCompleteMobile(m, countryCode)) return "invalidMobile";
   if (!row.name) return "missingName";
-  if (row.address && !/^[1-9][0-9]{5}$/.test(row.pin_code ?? "")) return "addressNeedsPin";
+  const pin = (row.pin_code ?? "").trim();
+  const pinForm =
+    postalPattern && !postalPattern.includes(" ")
+      ? pin.replace(/\s+/g, "").toUpperCase()
+      : pin.replace(/\s+/g, " ").toUpperCase();
+  if (postalPattern === null && pin) return "pinNotUsed";
+  if (row.address && postalPattern && !new RegExp(postalPattern).test(pinForm))
+    return "addressNeedsPin";
+  if (row.address && postalPattern === undefined && !pin) return "addressNeedsPin";
   if (!row.address && row.pin_code) return "pinNeedsAddress";
   return null;
 }

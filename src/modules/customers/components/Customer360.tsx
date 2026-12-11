@@ -11,6 +11,7 @@ import { Segmented } from "./Segmented";
 import { ReasonDialog } from "./ReasonDialog";
 import { AnonymiseDialog, ChangeMobileDialog, MergeDialog } from "./ActionDialogs";
 import { AddressFields, addressProblems, cleanAddress, emptyAddress } from "./AddressFields";
+import { useAddressSetup } from "@/core/address/AddressForm";
 import { errorText, formatDate, formatDateTime } from "./format";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { formatPhone } from "../lib/phone";
@@ -517,30 +518,39 @@ function AddressesCard({
 }) {
   const t = useLabelled();
   const [editing, setEditing] = useState<string | "new" | null>(null);
-  const [form, setForm] = useState<AddressInput>(emptyAddress());
+  const setup = useAddressSetup();
+  const [form, setForm] = useState<AddressInput>(() => emptyAddress(setup.defaults));
   const [touched, setTouched] = useState(false);
+  // Saved before addresses had parts: the old text is line 1 and there is no city yet.
+  const [legacy, setLegacy] = useState(false);
   const shown = addresses.filter(live);
-  const problems = addressProblems(form, true);
+  const problems = addressProblems(form, true, setup.catalogue);
   const start = (a?: Address) => {
     setTouched(false);
     setEditing(a ? a.id : "new");
+    setLegacy(!!a && !a.city);
     setForm(
       a
         ? {
             label: a.label,
             label_text: a.label_text ?? "",
-            address_text: a.address_text,
+            address_line1: a.address_line1 ?? a.address_text,
+            address_line2: a.address_line2 ?? "",
+            address_line3: a.address_line3 ?? "",
+            city: a.city ?? "",
+            state_code: a.state_code ?? "",
+            country_code: a.country_code ?? setup.defaults.countryCode,
             map_link: a.map_link ?? "",
             landmark: a.landmark ?? "",
             pin_code: a.pin_code ?? "",
           }
-        : emptyAddress(),
+        : emptyAddress(setup.defaults),
     );
   };
   const save = async () => {
     setTouched(true);
     if (Object.keys(problems).length) return;
-    const clean = cleanAddress(form);
+    const clean = cleanAddress(form, setup.catalogue);
     // A changed map link means new coordinates: the database works them out again.
     const body = { ...clean, latitude: null, longitude: null };
     await (editing === "new" ? onAdd(body) : onUpdate(editing!, body))
@@ -560,7 +570,12 @@ function AddressesCard({
     >
       {editing ? (
         <div className="cust-form">
-          <AddressFields value={form} onChange={setForm} errors={touched ? problems : {}} />
+          <AddressFields
+            value={form}
+            onChange={setForm}
+            errors={touched ? problems : {}}
+            legacy={legacy}
+          />
           <div className="cust-actions">
             <Button variant="ghost" onClick={() => setEditing(null)}>
               {t("customers.common.cancel")}

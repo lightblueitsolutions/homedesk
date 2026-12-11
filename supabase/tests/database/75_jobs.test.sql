@@ -389,8 +389,8 @@ select ok((select is_pending_lead and cancelled_at is null from public.jobs j jo
 select is(app.run_pending_lead_auto_cancel('2030-01-01 03:01:30+05:30'), 0, 'running again changes nothing');
 select ok((select count(*) = 0 from public.jobs where is_pending_lead and cancelled_at is null and created_at < '2030-01-01 03:00+05:30'),
   'no lead entered before the moment is left pending');
-select is((select count(*) from cron.job where jobname = 'homedesk-pending-lead-auto-cancel' and schedule = '* * * * *'), 1::bigint,
-  'the auto-cancel runs every minute on the database scheduler');
+select ok((select count(*)::int from cron.job where jobname = 'homedesk-every-minute' and schedule = '* * * * *' and command ilike '%app.run_every_minute()%') = 1 and ((select p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'run_every_minute') ~ ('app\.' || 'run_pending_lead_auto_cancel' || '\(')),
+  'the auto-cancel runs every minute on the database scheduler (inside the one every-minute run, DL-2832)');
 select is(pg_temp.try_as(:a_owner, 'select app.run_pending_lead_auto_cancel()'), '42501', 'signed-in users cannot run it');
 
 -- ---------------------------------------------------------------- recycle bin

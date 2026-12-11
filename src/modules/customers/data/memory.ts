@@ -5,6 +5,7 @@ import { precheckRow } from "../lib/csv";
 import {
   CustomersError,
   type Address,
+  type AddressInput,
   type Attachment,
   type BranchOption,
   type Customer,
@@ -222,10 +223,10 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
       customer_id: cid,
       label: input.label,
       label_text: input.label_text ?? null,
-      address_text: input.address_text.trim(),
+      ...memoryParts(input),
       map_link: input.map_link?.trim() || null,
       landmark: input.landmark?.trim() || null,
-      pin_code: input.pin_code,
+      pin_code: input.pin_code || null,
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
       location_source: null,
@@ -236,7 +237,8 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
       erased_at: null,
       created_at: now(),
     };
-    if (!/^[1-9][0-9]{5}$/.test(a.pin_code ?? "")) throw err("Enter a 6-digit pin code.", "23514");
+    if (a.pin_code !== null && !/^[0-9A-Z][0-9A-Z -]{1,9}$/.test(a.pin_code))
+      throw err("Give a postal code in this country's form.", "23514");
     locate(a);
     setDefault(a);
     s.addresses.push(a);
@@ -391,7 +393,7 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
         created_by: s.staffId,
       };
       s.customers.push(c);
-      if (input.address?.address_text.trim())
+      if (input.address?.address_line1?.trim() || input.address?.address_text?.trim())
         addAddressTo(c.id, { ...input.address, is_default: true });
       return { id: c.id, isExisting: false };
     },
@@ -410,7 +412,11 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
       const a = s.addresses.find((x) => x.id === aid)!;
       active(a.customer_id);
       if (a.deleted_at || a.erased_at) throw err("A deleted address cannot be changed.", "42501");
-      Object.assign(a, patch);
+      Object.assign(
+        a,
+        patch,
+        patch.address_line1 !== undefined ? memoryParts({ ...a, ...patch }) : {},
+      );
       locate(a);
       setDefault(a);
     },
@@ -734,5 +740,56 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
       if (snapshot) Object.assign(s, JSON.parse(snapshot));
       return { new: created, updated, errors, dry_run: dryRun };
     },
+  };
+}
+
+/**
+ * The address's one line as the database writes it (app.address_compose): from the parts when the
+ * form sent them, else the older one line as line 1. The state code stands for its name here.
+ */
+function memoryParts(input: {
+  [K in keyof AddressInput]?: AddressInput[K] | null;
+}): Pick<
+  Address,
+  | "address_text"
+  | "address_line1"
+  | "address_line2"
+  | "address_line3"
+  | "city"
+  | "state_code"
+  | "country_code"
+> {
+  const line1 = input.address_line1?.trim();
+  if (!line1) {
+    const text = (input.address_text ?? "").trim();
+    return {
+      address_text: text,
+      address_line1: text,
+      address_line2: null,
+      address_line3: null,
+      city: null,
+      state_code: null,
+      country_code: input.country_code ?? null,
+    };
+  }
+  const parts = {
+    address_line1: line1,
+    address_line2: input.address_line2?.trim() || null,
+    address_line3: input.address_line3?.trim() || null,
+    city: input.city?.trim() || null,
+    state_code: input.state_code?.trim() || null,
+    country_code: input.country_code?.trim() || null,
+  };
+  return {
+    ...parts,
+    address_text: [
+      parts.address_line1,
+      parts.address_line2,
+      parts.address_line3,
+      parts.city,
+      parts.state_code,
+    ]
+      .filter(Boolean)
+      .join(", "),
   };
 }
