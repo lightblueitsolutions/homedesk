@@ -1251,3 +1251,189 @@
   width: auto;
   max-width: 14rem;
 }
+
+/* ------------------------------------------------------------------------------------------
+   Today reorganised (DL-3010..3014): the day by stage as one strip, flags for what needs a look,
+   one short row per {loc}; Out now with the map beside announcements; the day's money, ratings
+   and checks as four equal panels. Same panel look, same 12px grid, every track minmax(0, 1fr).
+   ------------------------------------------------------------------------------------------ */
+.today-home__grid--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+}
+.today-flow__done {
+  display: inline-flex;
+  gap: 12px;
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+}
+.today-flow__done b {
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.today-flow__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.today-flow__strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.today-flow__stage {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.today-flow__stage .today-home__meter {
+  margin-top: 6px;
+}
+.today-flow__label {
+  font-size: 0.71875rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today-flow__count {
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+}
+/* A stage with nothing in it stays in its place, quiet, so the order of the queue never moves. */
+.today-flow__stage[data-zero="true"] {
+  background: var(--surface-sunken);
+  border-color: transparent;
+}
+.today-flow__stage[data-zero="true"] .today-flow__count {
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.today-flow__flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.today-flow__flags-label {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--ink-secondary);
+  margin-right: 2px;
+}
+.today-flow__locs {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.today-flow__locs-title {
+  margin: 0 0 4px 8px;
+  font-size: 0.71875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+.today-outnow .today-out {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.today-outnow .today-map {
+  height: clamp(180px, 28vh, 260px);
+  min-height: 0;
+}
+.today-outnow__list {
+  max-height: 26rem;
+  overflow-y: auto;
+}
+.today-outnow__row {
+  align-items: flex-start;
+}
+.today-outnow__line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.today-outnow__line .today-number {
+  flex: none;
+  font-size: 0.8125rem;
+}
+.today-outnow__timers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 2px;
+  font-size: 0.71875rem;
+}
+.today-small__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.today-small__sub {
+  margin: -6px 0 0;
+}
+.today-small p {
+  margin: 0;
+}
+.today-small__big {
+  font-family: var(--font-figures);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.today-small__big[data-alert="true"] {
+  color: var(--danger);
+}
+@media (max-width: 1180px) {
+  .today-home__grid--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .today-flow__strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .today-home__grid--four {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.today-flow__locs .today-home__row-meta {
+  white-space: normal;
+}
+@media (max-width: 420px) {
+  .today-flow__strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .today-flow__stage {
+    padding: 6px 8px 8px;
+  }
+  .today-flow__count {
+    font-size: 1.125rem;
+  }
+  .today-flow__done {
+    width: 100%;
+  }
+}

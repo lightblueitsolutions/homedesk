@@ -3,22 +3,23 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Card, Icon, PageHeader, Select } from "@/core/ui";
+import { Badge, Button, Icon, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatClockTime } from "@/core/dates";
 import { LiveTimer, ServerClock, useServerNow } from "@/modules/jobs/components/LiveTimer";
 import { formatDay } from "@/modules/field/model";
 import { formatMoney } from "@/modules/money/model";
 import {
-  DAY_COUNT_KEYS,
+  ATTENTION_KEYS,
   STAGE_COUNT_KEYS,
+  busyStages,
   hasAnyTile,
+  initials,
   isLastSeen,
   newLeadsSince,
+  openTotal,
   sheetHref,
   workspaceHref,
-  type CountKey,
-  type Counts,
   type OutNowJob,
   type TodayBoard as Board,
 } from "../model";
@@ -39,7 +40,7 @@ export interface HomeExtras {
   };
 }
 import { OutNowMap, type MapPin } from "./OutNowMap";
-import { HomePanels, type HomeLeadActions } from "./HomePanels";
+import { HomePanels, PanelHead, type HomeLeadActions } from "./HomePanels";
 import { ErrorList } from "@/modules/jobs/components/ErrorList";
 import type { CancelCategory, JobsErrorKey } from "@/modules/jobs/model";
 import type { HomePanels as Panels } from "../model";
@@ -128,6 +129,17 @@ export function TodayBoard({
 
   const go = (b: string | null) => router.push(b ? `/?b=${b}` : "/");
   const sheetBranch = branchId ?? board.branches[0]?.id ?? null;
+  const stagesPanel = board.stages ? (
+    <StagesPanel stages={board.stages} showLocs={branchId === null} />
+  ) : null;
+  const outNowPanel = board.out_now ? (
+    <OutNowTile
+      jobs={board.out_now}
+      timeZone={board.time_zone}
+      serverTime={board.server_time}
+      sheet={board.can.stages && sheetBranch ? sheetHref(sheetBranch, null) : null}
+    />
+  ) : null;
 
   return (
     <ServerClock serverTime={board.server_time}>
@@ -192,42 +204,51 @@ export function TodayBoard({
           <p className="app-empty">{t("today.board.nothing")}</p>
         ) : null}
 
+        {/* One page, read top to bottom by urgency (DL-3010..3014): what waits for a call, what is
+            late, the day's figures, what is open by stage and by workspace, who is out now, then
+            the day's money, ratings and checks. */}
         {home && panels ? (
           <HomePanels
             board={board}
             panels={panels}
             branchId={branchId}
             lead={home.lead}
+            stages={stagesPanel}
+            outNow={outNowPanel}
             onChanged={(message, errs) => {
               setErrors(errs ?? []);
               setNotice(message);
               void reload();
             }}
           />
-        ) : null}
+        ) : (
+          <>
+            {board.pending ? <PendingTile pending={board.pending} branchId={branchId} /> : null}
+            {stagesPanel || outNowPanel ? (
+              <div className="today-home__grid today-home__grid--main">
+                {stagesPanel}
+                {outNowPanel}
+              </div>
+            ) : null}
+          </>
+        )}
 
         {/* The per-workspace lead summary stays for people who see leads waiting but may not open
             a workspace board, so the home page shows them no lead rows (DL-2141). */}
-        {board.pending && panels?.leads == null ? (
+        {home && panels && board.pending && panels.leads == null ? (
           <PendingTile pending={board.pending} branchId={branchId} />
         ) : null}
-        {board.stages ? <StagesTile stages={board.stages} /> : null}
 
-        <div className="today-grid">
-          {board.out_now ? (
-            <OutNowTile
-              jobs={board.out_now}
-              timeZone={board.time_zone}
-              serverTime={board.server_time}
-            />
-          ) : null}
-          {board.sales ? <SalesTile sales={board.sales} currency={board.currency} /> : null}
-          {board.cash ? <CashTile cash={board.cash} currency={board.currency} /> : null}
-          {board.ratings ? <RatingsTile ratings={board.ratings} /> : null}
-          {board.verification ? (
-            <VerificationTile verification={board.verification} branchId={branchId} />
-          ) : null}
-        </div>
+        {board.sales || board.cash || board.ratings || board.verification ? (
+          <div className="today-home__grid today-home__grid--four">
+            {board.sales ? <SalesTile sales={board.sales} currency={board.currency} /> : null}
+            {board.cash ? <CashTile cash={board.cash} currency={board.currency} /> : null}
+            {board.ratings ? <RatingsTile ratings={board.ratings} /> : null}
+            {board.verification ? (
+              <VerificationTile verification={board.verification} branchId={branchId} />
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </ServerClock>
   );
@@ -286,42 +307,117 @@ function PendingTile({
   );
 }
 
-function CountChips({ counts }: { counts: Counts }) {
-  const keys: CountKey[] = [...STAGE_COUNT_KEYS, ...DAY_COUNT_KEYS];
+/**
+ * The day by stage (DL-3010, DL-3011): one strip of the open stages for the chosen scope, zero
+ * stages quiet; what was completed and cancelled today beside the title; counts that need a look
+ * (number pending, on hold, deferred) as plain flags; and, for all of a person's {locs}, one short
+ * row each that opens that {loc}'s Today. Replaces ten tiles repeated per {loc}.
+ */
+function StagesPanel({
+  stages,
+  showLocs,
+}: {
+  stages: NonNullable<Board["stages"]>;
+  showLocs: boolean;
+}) {
+  const totals = stages.totals;
+  const open = openTotal(totals);
+  const most = Math.max(1, ...STAGE_COUNT_KEYS.map((k) => totals[k] ?? 0));
+  const flags = ATTENTION_KEYS.filter((k) => (totals[k] ?? 0) > 0);
+  const locs = showLocs && stages.branches.length > 1 ? stages.branches : [];
   return (
-    <dl className="today-counts">
-      {keys.map((k) => (
-        <div
-          key={k}
-          className="today-count"
-          data-key={k}
-          data-zero={counts[k] ? undefined : "true"}
-        >
-          <dt>{t(`today.stages.${k}`)}</dt>
-          <dd>{counts[k] ?? 0}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function StagesTile({ stages }: { stages: NonNullable<Board["stages"]> }) {
-  const several = stages.branches.length > 1;
-  return (
-    <Card title={t("today.stages.title")} subtitle={t("today.stages.subtitle")}>
-      <div className="today-stack">
-        {several ? <h3 className="today-subhead">{t("today.stages.allBranches")}</h3> : null}
-        <CountChips counts={stages.totals} />
-        {several
-          ? stages.branches.map((b) => (
-              <div key={b.branch_id} className="today-stack">
-                <h3 className="today-subhead">{b.branch_name}</h3>
-                <CountChips counts={b.counts} />
-              </div>
-            ))
-          : null}
+    <section className="today-home__panel today-flow" aria-labelledby="today-flow-title">
+      <PanelHead
+        id="today-flow-title"
+        title={t("today.stages.title")}
+        pill={{ text: t("today.stages.open", { count: open }), tone: open ? "green" : "plain" }}
+        aside={
+          <span className="today-flow__done">
+            <span>
+              <b>{totals.completed_today ?? 0}</b> {t("today.stages.completedShort")}
+            </span>
+            <span>
+              <b>{totals.cancelled_today ?? 0}</b> {t("today.stages.cancelledShort")}
+            </span>
+          </span>
+        }
+      />
+      <div className="today-home__body today-flow__body">
+        <ol className="today-flow__strip" aria-label={t("today.stages.stripLabel")}>
+          {STAGE_COUNT_KEYS.map((k) => {
+            const n = totals[k] ?? 0;
+            return (
+              <li
+                key={k}
+                className="today-flow__stage"
+                data-key={k}
+                data-zero={n ? undefined : "true"}
+              >
+                <span className="today-flow__label">{t(`today.stages.${k}`)}</span>
+                <b className="today-flow__count">{n}</b>
+                <span className="today-home__meter" aria-hidden="true">
+                  <i style={{ width: `${(n / most) * 100}%` }} />
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        {flags.length ? (
+          <p className="today-flow__flags">
+            <span className="today-flow__flags-label">{t("today.stages.attention")}</span>
+            {flags.map((k) => (
+              <span
+                key={k}
+                className="today-home__pill"
+                data-tone={k === "number_pending" ? "red" : "amber"}
+              >
+                {t(`today.stages.${k}`)} · {totals[k]}
+              </span>
+            ))}
+          </p>
+        ) : null}
+        {locs.length ? (
+          <div className="today-flow__locs">
+            <h3 className="today-flow__locs-title">{t("today.stages.byLoc")}</h3>
+            <ul className="today-home__rows">
+              {locs.map((b) => {
+                const busy = busyStages(b.counts);
+                const n = openTotal(b.counts);
+                return (
+                  <li key={b.branch_id}>
+                    <Link href={`/?b=${b.branch_id}`} className="today-home__row">
+                      <span className="today-home__row-main">
+                        <b className="today-home__row-name">
+                          <span className="today-sr">{t("today.stages.showOnly")} </span>
+                          {b.branch_name}
+                        </b>
+                        <span className="today-home__row-meta">
+                          {busy.length
+                            ? busy
+                                .map((x) => `${t(`today.stages.${x.key}`)} ${x.count}`)
+                                .join(" · ")
+                            : t("today.stages.nothingOpen")}
+                        </span>
+                      </span>
+                      <span className="today-home__row-end">
+                        <b className="today-home__num">{n}</b>
+                        <span className="today-home__row-meta">
+                          {t("today.stages.doneLine", {
+                            completed: b.counts.completed_today ?? 0,
+                            cancelled: b.counts.cancelled_today ?? 0,
+                          })}
+                        </span>
+                      </span>
+                      <Icon name="chevronRight" size={16} />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -329,12 +425,15 @@ function OutNowTile({
   jobs,
   timeZone,
   serverTime,
+  sheet,
 }: {
   jobs: OutNowJob[];
   timeZone: string;
   serverTime: string;
+  sheet: string | null;
 }) {
   const now = useServerNow();
+  const people = new Set(jobs.map((j) => j.person_name).filter(Boolean)).size;
   // The map only moves when a refresh brings new points, not on every tick of the clock.
   const pins: MapPin[] = useMemo(
     () =>
@@ -350,151 +449,200 @@ function OutNowTile({
     [jobs, serverTime],
   );
   return (
-    <section className="today-tile today-tile--wide" aria-label={t("today.outNow.title")}>
-      <Card title={t("today.outNow.title")} subtitle={t("today.outNow.subtitle")}>
+    <section className="today-home__panel today-outnow" aria-labelledby="today-outnow-title">
+      <PanelHead
+        id="today-outnow-title"
+        title={t("today.outNow.title")}
+        dot={jobs.length ? "live" : undefined}
+        pill={
+          jobs.length
+            ? { text: t("today.outNow.summary", { jobs: jobs.length, people }), tone: "green" }
+            : undefined
+        }
+        aside={
+          sheet ? (
+            <Link className="today-home__text-link" href={sheet}>
+              {t("today.board.sheetLink")}
+            </Link>
+          ) : null
+        }
+      />
+      <div className="today-home__body today-home__body--rows">
         {jobs.length === 0 ? (
-          <p className="today-muted">{t("today.outNow.none")}</p>
+          <p className="today-home__empty">{t("today.outNow.none")}</p>
         ) : (
           <div className="today-out">
             {pins.length ? <OutNowMap pins={pins} /> : null}
-            <ul className="today-out__list">
+            <ul className="today-home__rows today-outnow__list">
               {jobs.map((j) => {
                 const stale = j.point ? isLastSeen(j.point.recorded_at, now) : true;
+                const name = j.is_number_pending
+                  ? t("today.outNow.numberPending")
+                  : (j.customer_name ?? "");
                 return (
-                  <li key={j.id} className="today-out__item">
-                    <div className="today-out__head">
-                      <Link href={`/jobs/${j.id}`} className="today-number">
-                        {j.job_number}
-                      </Link>
-                      <span className="today-out__name">
-                        {j.is_number_pending
-                          ? t("today.outNow.numberPending")
-                          : (j.customer_name ?? "")}
+                  <li key={j.id}>
+                    <Link href={`/jobs/${j.id}`} className="today-home__row today-outnow__row">
+                      <span
+                        className="today-home__avatar today-home__avatar--sm"
+                        aria-hidden="true"
+                      >
+                        {initials(j.person_name ?? j.job_number)}
                       </span>
-                    </div>
-                    <p className="today-muted today-out__meta">
-                      {[j.person_name, j.workspace_name, j.branch_name].filter(Boolean).join(" · ")}
-                    </p>
-                    <div className="today-out__foot">
-                      <LiveTimer since={j.entered_at} label={t("today.outNow.sinceEntry")} />
-                      <LiveTimer since={j.stage_changed_at} label={t("today.outNow.inStage")} />
-                      {j.point ? (
-                        stale ? (
-                          <Badge tone="warn" glyph={<Icon name="clock" size={12} />}>
-                            <span suppressHydrationWarning>
-                              {t("today.outNow.lastSeen", {
-                                time: formatClockTime(new Date(j.point.recorded_at), timeZone),
-                              })}
+                      <span className="today-home__row-main">
+                        <span className="today-outnow__line">
+                          <b className="today-number">{j.job_number}</b>
+                          <b className="today-home__row-name">{name}</b>
+                        </span>
+                        <span className="today-home__row-meta">
+                          {[j.person_name, j.stage_name, j.workspace_name, j.branch_name]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                        <span className="today-outnow__timers">
+                          <LiveTimer since={j.entered_at} label={t("today.outNow.sinceEntry")} />
+                          <LiveTimer since={j.stage_changed_at} label={t("today.outNow.inStage")} />
+                        </span>
+                      </span>
+                      <span className="today-home__row-end">
+                        {j.point ? (
+                          stale ? (
+                            <span className="today-home__pill" data-tone="amber">
+                              <span suppressHydrationWarning>
+                                {t("today.outNow.lastSeen", {
+                                  time: formatClockTime(new Date(j.point.recorded_at), timeZone),
+                                })}
+                              </span>
                             </span>
-                          </Badge>
+                          ) : (
+                            <span className="today-home__pill" data-tone="green">
+                              {t("today.outNow.live")}
+                            </span>
+                          )
                         ) : (
-                          <Badge tone="info" glyph={<Icon name="pin" size={12} />}>
-                            {t("today.outNow.live")}
-                          </Badge>
-                        )
-                      ) : (
-                        <Badge tone="neutral" dot={false}>
-                          {t("today.outNow.noPoint")}
-                        </Badge>
-                      )}
-                    </div>
+                          <span className="today-home__pill">{t("today.outNow.noPoint")}</span>
+                        )}
+                      </span>
+                    </Link>
                   </li>
                 );
               })}
             </ul>
             {jobs.length >= 200 ? (
-              <p className="today-muted">{t("today.outNow.more", { count: jobs.length })}</p>
+              <p className="today-home__empty">{t("today.outNow.more", { count: jobs.length })}</p>
             ) : null}
           </div>
         )}
-      </Card>
+      </div>
+    </section>
+  );
+}
+
+function SmallPanel({
+  id,
+  title,
+  sub,
+  link,
+  children,
+}: {
+  id: string;
+  title: string;
+  sub: string;
+  link?: { href: string; text: string };
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="today-home__panel today-small" aria-labelledby={id}>
+      <PanelHead
+        id={id}
+        title={title}
+        aside={
+          link ? (
+            <Link className="today-home__text-link" href={link.href}>
+              {link.text}
+            </Link>
+          ) : null
+        }
+      />
+      <div className="today-home__body today-small__body">
+        <p className="today-home__sub today-small__sub">{sub}</p>
+        {children}
+      </div>
     </section>
   );
 }
 
 function SalesTile({ sales, currency }: { sales: NonNullable<Board["sales"]>; currency: string }) {
   return (
-    <section className="today-tile">
-      <Card title={t("today.sales.title")} subtitle={t("today.sales.subtitle")}>
-        <div className="today-stack">
-          <p className="today-big">{formatMoney(sales.total, currency)}</p>
-          <p className="today-muted">{t("today.sales.jobs", { count: sales.jobs })}</p>
-          {sales.workspaces.length === 0 ? (
-            <p className="today-muted">{t("today.sales.none")}</p>
-          ) : (
-            <ul className="today-lines">
-              {sales.workspaces.map((w) => (
-                <li key={w.workspace_id} className="today-line">
-                  <span>{w.name}</span>
-                  <span className="today-figure">{formatMoney(w.total, currency)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </Card>
-    </section>
+    <SmallPanel id="today-sales" title={t("today.sales.title")} sub={t("today.sales.subtitle")}>
+      <p className="today-small__big">{formatMoney(sales.total, currency)}</p>
+      <p className="today-home__sub">{t("today.sales.jobs", { count: sales.jobs })}</p>
+      {sales.workspaces.length === 0 ? (
+        <p className="today-home__sub">{t("today.sales.none")}</p>
+      ) : (
+        <ul className="today-lines">
+          {sales.workspaces.map((w) => (
+            <li key={w.workspace_id} className="today-line">
+              <span>{w.name}</span>
+              <span className="today-figure">{formatMoney(w.total, currency)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SmallPanel>
   );
 }
 
 function CashTile({ cash, currency }: { cash: NonNullable<Board["cash"]>; currency: string }) {
   const more = cash.staff_count - cash.staff.length;
   return (
-    <section className="today-tile">
-      <Card
-        title={t("today.cash.title")}
-        subtitle={t("today.cash.subtitle")}
-        actions={
-          <Link className="today-text-link" href="/money/cash">
-            {t("today.cash.open")}
-          </Link>
-        }
-      >
-        <div className="today-stack">
-          <div className="today-pair">
-            <div>
-              <p className="today-muted">{t("today.cash.total")}</p>
-              <p className="today-big">{formatMoney(cash.total, currency)}</p>
-            </div>
-            <div>
-              <p className="today-muted">{t("today.cash.overdue")}</p>
-              <p className="today-big" data-alert={cash.overdue > 0 ? "true" : undefined}>
-                {formatMoney(cash.overdue, currency)}
-              </p>
-            </div>
-          </div>
-          {cash.staff.length === 0 ? (
-            <p className="today-muted">{t("today.cash.none")}</p>
-          ) : (
-            <ul className="today-lines">
-              {cash.staff.map((s) => (
-                <li key={s.staff_id} className="today-line">
-                  <span>
-                    {s.name}
-                    <span className="today-muted today-line__sub">{s.branch_name}</span>
-                  </span>
-                  <span className="today-figure">
-                    {formatMoney(s.cash_in_hand, currency)}
-                    {s.overdue > 0 ? (
-                      <Badge tone="danger" glyph={<Icon name="clock" size={12} />}>
-                        {formatMoney(s.overdue, currency)}
-                      </Badge>
-                    ) : null}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {more > 0 ? <p className="today-muted">{t("today.cash.more", { count: more })}</p> : null}
-          {cash.drivers_pending > 0 ? (
-            <p className="today-line">
-              <span>{t("today.cash.drivers")}</span>
-              <span className="today-figure">{formatMoney(cash.drivers_pending, currency)}</span>
-            </p>
-          ) : null}
+    <SmallPanel
+      id="today-cash"
+      title={t("today.cash.title")}
+      sub={t("today.cash.subtitle")}
+      link={{ href: "/money/cash", text: t("today.cash.open") }}
+    >
+      <div className="today-pair">
+        <div>
+          <p className="today-home__sub">{t("today.cash.total")}</p>
+          <p className="today-small__big">{formatMoney(cash.total, currency)}</p>
         </div>
-      </Card>
-    </section>
+        <div>
+          <p className="today-home__sub">{t("today.cash.overdue")}</p>
+          <p className="today-small__big" data-alert={cash.overdue > 0 ? "true" : undefined}>
+            {formatMoney(cash.overdue, currency)}
+          </p>
+        </div>
+      </div>
+      {cash.staff.length === 0 ? (
+        <p className="today-home__sub">{t("today.cash.none")}</p>
+      ) : (
+        <ul className="today-lines">
+          {cash.staff.map((s) => (
+            <li key={s.staff_id} className="today-line">
+              <span>
+                {s.name}
+                <span className="today-muted today-line__sub">{s.branch_name}</span>
+              </span>
+              <span className="today-figure">
+                {formatMoney(s.cash_in_hand, currency)}
+                {s.overdue > 0 ? (
+                  <Badge tone="danger" glyph={<Icon name="clock" size={12} />}>
+                    {formatMoney(s.overdue, currency)}
+                  </Badge>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {more > 0 ? <p className="today-home__sub">{t("today.cash.more", { count: more })}</p> : null}
+      {cash.drivers_pending > 0 ? (
+        <p className="today-line">
+          <span>{t("today.cash.drivers")}</span>
+          <span className="today-figure">{formatMoney(cash.drivers_pending, currency)}</span>
+        </p>
+      ) : null}
+    </SmallPanel>
   );
 }
 
@@ -506,62 +654,56 @@ function VerificationTile({
   branchId: string | null;
 }) {
   return (
-    <section className="today-tile">
-      <Card title={t("today.verification.title")} subtitle={t("today.verification.subtitle")}>
-        <div className="today-stack">
-          <p className="today-big">{verification.count}</p>
-          {verification.workspaces.length === 0 ? (
-            <p className="today-muted">{t("today.verification.none")}</p>
-          ) : (
-            <ul className="today-lines">
-              {verification.workspaces.map((w) => (
-                <li key={w.workspace_id} className="today-line">
-                  <Link className="today-text-link" href={workspaceHref(w.workspace_id, branchId)}>
-                    {w.name}
-                  </Link>
-                  <span className="today-figure">{w.count}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </Card>
-    </section>
+    <SmallPanel
+      id="today-verification"
+      title={t("today.verification.title")}
+      sub={t("today.verification.subtitle")}
+    >
+      <p className="today-small__big" data-alert={verification.count > 0 ? "true" : undefined}>
+        {verification.count}
+      </p>
+      {verification.workspaces.length === 0 ? (
+        <p className="today-home__sub">{t("today.verification.none")}</p>
+      ) : (
+        <ul className="today-lines">
+          {verification.workspaces.map((w) => (
+            <li key={w.workspace_id} className="today-line">
+              <Link className="today-text-link" href={workspaceHref(w.workspace_id, branchId)}>
+                {w.name}
+              </Link>
+              <span className="today-figure">{w.count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SmallPanel>
   );
 }
 
 function RatingsTile({ ratings }: { ratings: NonNullable<Board["ratings"]> }) {
   return (
-    <section className="today-tile">
-      <Card
-        title={t("today.ratings.title")}
-        subtitle={t("today.ratings.subtitle")}
-        actions={
-          <Link className="today-text-link" href="/ratings">
-            {t("today.ratings.open")}
-          </Link>
-        }
-      >
-        {ratings.count === 0 ? (
-          <p className="today-muted">{t("today.ratings.none")}</p>
-        ) : (
-          <div className="today-stack">
-            <div>
-              <p className="today-muted">{t("today.ratings.average")}</p>
-              <p className="today-big">
-                {ratings.average === null ? "" : Number(ratings.average).toFixed(1)}{" "}
-                <span className="today-muted today-unit">{t("today.ratings.outOf")}</span>
-              </p>
-            </div>
-            <p className="today-muted">{t("today.ratings.count", { count: ratings.count })}</p>
-            {ratings.low > 0 ? (
-              <Badge tone="danger" glyph={<Icon name="alert" size={12} />}>
-                {t("today.ratings.low", { count: ratings.low })}
-              </Badge>
-            ) : null}
-          </div>
-        )}
-      </Card>
-    </section>
+    <SmallPanel
+      id="today-ratings"
+      title={t("today.ratings.title")}
+      sub={t("today.ratings.subtitle")}
+      link={{ href: "/ratings", text: t("today.ratings.open") }}
+    >
+      {ratings.count === 0 ? (
+        <p className="today-home__sub">{t("today.ratings.none")}</p>
+      ) : (
+        <>
+          <p className="today-small__big">
+            {ratings.average === null ? "" : Number(ratings.average).toFixed(1)}{" "}
+            <span className="today-muted today-unit">{t("today.ratings.outOf")}</span>
+          </p>
+          <p className="today-home__sub">{t("today.ratings.count", { count: ratings.count })}</p>
+          {ratings.low > 0 ? (
+            <Badge tone="danger" glyph={<Icon name="alert" size={12} />}>
+              {t("today.ratings.low", { count: ratings.low })}
+            </Badge>
+          ) : null}
+        </>
+      )}
+    </SmallPanel>
   );
 }

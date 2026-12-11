@@ -169,33 +169,51 @@ describe("Today board", () => {
     ).toBe(`/jobs?w=${id(70)}`);
   });
 
-  it("shows every stage count, the day's totals and one row per branch", () => {
+  it("shows the day by stage as one strip, the day's totals and one short row per branch", () => {
     show(full);
-    for (const label of [
-      "New",
-      "Verification",
-      "Ready",
-      "Dispatched",
-      "In progress",
-      "On hold",
-      "Deferred",
-      "Number pending",
-      "Completed today",
-      "Cancelled today",
-    ]) {
-      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    }
-    expect(screen.getByRole("heading", { name: "Main clinic" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Collection centre" })).toBeTruthy();
+    const panel = screen.getByRole("heading", { name: "Jobs today by stage" }).closest("section")!;
+    const strip = within(panel).getByRole("list", { name: "Open jobs in each stage" });
+    const stages = within(strip).getAllByRole("listitem");
+    expect(stages.map((li) => li.textContent)).toEqual([
+      "New2",
+      "Verification0",
+      "Ready0",
+      "Dispatched0",
+      "In progress1",
+      "On hold0",
+      "Deferred1",
+    ]);
+    // A stage with nothing in it keeps its place but is quiet.
+    expect(stages[1]!.getAttribute("data-zero")).toBe("true");
+    expect(stages[0]!.getAttribute("data-zero")).toBeNull();
+    expect(within(panel).getByText("4 open")).toBeTruthy();
+    expect(panel.querySelector(".today-flow__done")!.textContent).toBe("4 completed0 cancelled");
+    // What needs a look is flagged apart from the strip.
+    expect(within(panel).getByText("Deferred · 1")).toBeTruthy();
+    // One row per branch, each opening that branch's Today; no ten tiles per branch any more.
+    const main = within(panel).getByText("Main clinic").closest("a")!;
+    expect(within(main).getByText("Show only")).toBeTruthy();
+    expect(main.getAttribute("href")).toBe(`/?b=${id(90)}`);
+    expect(within(main).getByText("New 2 · In progress 1")).toBeTruthy();
+    expect(within(panel).getByText("Collection centre").closest("a")!.textContent).toContain(
+      "Deferred 1",
+    );
+    expect(screen.queryByText("Completed today")).toBeNull();
+  });
+
+  it("shows no per-branch rows once one branch is chosen", () => {
+    render(<TodayBoard initialBoard={full} branchId={id(90)} refresh={vi.fn(async () => null)} />);
+    expect(screen.queryByText("Show only")).toBeNull();
+    expect(screen.getByRole("list", { name: "Open jobs in each stage" })).toBeTruthy();
   });
 
   it("lists who is out now with both live timers and a last-seen note for an old point", () => {
     show(full);
-    const first = screen.getByRole("link", { name: "PD-000001" }).closest("li")!;
+    const first = screen.getByRole("link", { name: /^PD-000001/ }).closest("li")!;
     expect(within(first).getByTitle("Since entry")).toBeTruthy();
     expect(within(first).getByTitle("In stage")).toBeTruthy();
     expect(within(first).getByText("Live")).toBeTruthy();
-    const second = screen.getByRole("link", { name: "PD-000002" }).closest("li")!;
+    const second = screen.getByRole("link", { name: /^PD-000002/ }).closest("li")!;
     expect(within(second).getByText(/Last seen/)).toBeTruthy();
     expect(within(second).getByText("Number pending")).toBeTruthy();
     expect(screen.getByTestId("map").textContent).toBe("2 pins");

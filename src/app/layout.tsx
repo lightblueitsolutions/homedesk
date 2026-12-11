@@ -12,6 +12,8 @@ import "@/core/ui/dialog-layer.css";
 // The approved look (3 Dec 2026): loaded last so it only restyles.
 import "@/core/ui/look.css";
 import "@/core/ui/look-density.css";
+import { EARLY_INPUT_SCRIPT } from "@/core/ui/early-input";
+import { EarlyInputKeeper } from "@/core/ui/EarlyInputKeeper";
 
 export const metadata: Metadata = {
   title: t("shell.product.name"),
@@ -28,7 +30,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {/* Keeps what is typed while the page is still starting up (DL-3000). First in <body> so it
+            runs before any box can be reached. */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_INPUT_SCRIPT }} />
+        {children}
+        <EarlyInputKeeper />
+      </body>
     </html>
   );
 }
