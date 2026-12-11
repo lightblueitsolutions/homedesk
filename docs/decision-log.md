@@ -5484,6 +5484,13 @@ Decision: The security rule helpers (current_tenant_id, has_permission, is_owner
 Decided by: Builder (slow-clicks audit plan, steps 6 and 9b)
 Tier: C · Affects: Every security rule (speed only) · Supersedes: none
 
+## DL-2837 · 11 Dec 2026
+
+Question: How does the office frame (left menu, top bar, banners) load in fewer database round trips (slow-clicks audit, step 4)?
+Decision: After the frame learns who is signed in (one call, my_access), it now makes all its other reads at the same time instead of in five rounds one after another: the company's customer word and time zone, the person's menu colour, the company plan, the menu counts, the workspace rows, the support contact and the person's home page. Every read is still made as the signed-in person, so row rules decide what comes back exactly as before; nothing is read with more rights and nothing is shared between people. The field frame already worked this way. Frame time falls from about six database waits to two. Home also reads the Owner's setup check and the Today board at the same time instead of one after the other.
+Decided by: Builder (audit /mnt/project-files/performance/homedesk-slow-clicks-audit.md, step 4)
+Tier: B · Affects: Office frame (src/app/(staff)/layout.tsx) · Supersedes: none
+
 ## DL-2839 · 11 Dec 2026
 
 Question: The lead browser test on main runs past its 30-second limit on the CI machines (about 33 s; 19 s locally). How is it fixed without weakening it?
