@@ -1,5 +1,9 @@
 # Change log
 
+## Lead browser test split into steps (11 Dec 2026)
+
+- The lead test that adds, calls and converts a lead now runs as four steps on the same lead, so the slower test machines no longer cut it off. Nothing it checks has changed (DL-2839).
+
 ## Stronger customer links (11 Dec 2026)
 
 - Tracking and rating links sent to customers now use longer, harder-to-guess codes (32 random bytes). Links already sent keep working until they expire (DL-2500).
