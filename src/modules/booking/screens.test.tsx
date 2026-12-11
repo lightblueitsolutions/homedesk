@@ -26,7 +26,8 @@ const kind = ["check", "box"].join("");
 const CODE = "a".repeat(43);
 const view = {
   trade_name: "Demo Healthcare",
-  branch_phone: "4840000001",
+  branch_phone: "+914840000001",
+  phone_code: "+91",
   booking_ahead_days: 14,
   workspaces: [
     {
@@ -68,8 +69,8 @@ describe("the customer's booking page", () => {
       />,
     );
     expect(screen.getByText("Please call us to book")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Call 4840000001" }).getAttribute("href")).toBe(
-      "tel:4840000001",
+    expect(screen.getByRole("link", { name: "Call +91 484 000 0001" }).getAttribute("href")).toBe(
+      "tel:+914840000001",
     );
   });
 
@@ -85,7 +86,7 @@ describe("the customer's booking page", () => {
     const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(call[0]).toBe(`/api/b/${CODE}/send`);
     const body = JSON.parse(String(call[1].body)) as Record<string, unknown>;
-    expect(body.mobile).toBe("9811111111");
+    expect(body.mobile).toBe("+919811111111");
     expect(body.website).toBe("");
   });
 

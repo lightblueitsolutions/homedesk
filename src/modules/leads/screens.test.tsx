@@ -344,7 +344,7 @@ describe("Add and import", () => {
     expect(submit).toHaveBeenCalledWith(
       expect.objectContaining({
         branchId: id(80),
-        mobile: "98470 60001",
+        mobile: "+919847060001",
         name: "Ravi",
         ownerId: null,
       }),

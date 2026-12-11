@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Card, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
 import {
   LEAD_SOURCES,
@@ -193,6 +194,7 @@ export function LeadCallScreen({
         editing ? (
           <EditLead
             lead={lead}
+            countryCode={countryCode}
             timeZone={timeZone}
             workspaces={workspaces}
             branches={branches}
@@ -222,6 +224,7 @@ export function LeadCallScreen({
 
 function EditLead({
   lead,
+  countryCode,
   timeZone,
   workspaces,
   branches,
@@ -229,6 +232,7 @@ function EditLead({
   save,
   onDone,
 }: {
+  countryCode: string;
   lead: LeadDetail;
   timeZone: string;
   workspaces: Option[];
@@ -285,12 +289,10 @@ function EditLead({
     <Card title={t("leads.edit.title")}>
       <div className="leads-form">
         <Field label={t("leads.fields.mobile")} required>
-          <Input
-            type="tel"
-            inputMode="tel"
+          <PhoneInput
             value={f.mobile}
-            maxLength={20}
-            onChange={(e) => set({ mobile: e.target.value })}
+            defaultCode={countryCode}
+            onChange={(mobile) => set({ mobile })}
           />
         </Field>
         <Field label={t("leads.fields.name")}>

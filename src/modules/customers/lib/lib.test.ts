@@ -12,23 +12,25 @@ import {
 } from "./csv";
 
 describe("phone numbers", () => {
-  it("keeps national digits only, like the database", () => {
-    expect(normalisePhone("+91 98470 12345")).toBe("9847012345");
-    expect(normalisePhone("098470-12345")).toBe("9847012345");
-    expect(normalisePhone("919847012345")).toBe("9847012345");
-    expect(normalisePhone("0091 9847012345")).toBe("9847012345");
-    expect(normalisePhone("(984) 701-2345")).toBe("9847012345");
+  it("stores a +country number, like the database", () => {
+    expect(normalisePhone("+91 98470 12345")).toBe("+919847012345");
+    expect(normalisePhone("098470-12345")).toBe("+919847012345");
+    expect(normalisePhone("919847012345")).toBe("+919847012345");
+    expect(normalisePhone("0091 9847012345")).toBe("+919847012345");
+    expect(normalisePhone("(984) 701-2345")).toBe("+919847012345");
+    expect(normalisePhone("+44 7911 123456")).toBe("+447911123456");
     expect(normalisePhone("   ")).toBeNull();
   });
-  it("knows a complete Indian mobile", () => {
-    expect(isCompleteMobile("9847012345")).toBe(true);
-    expect(isCompleteMobile("984701234")).toBe(false);
-    expect(isCompleteMobile("1847012345")).toBe(false);
-    expect(isCompleteMobile("123456", "+971")).toBe(true);
+  it("knows a complete mobile", () => {
+    expect(isCompleteMobile("+919847012345")).toBe(true);
+    expect(isCompleteMobile("+91984701234")).toBe(false);
+    expect(isCompleteMobile("+911847012345")).toBe(false);
+    expect(isCompleteMobile("9847012345")).toBe(false);
+    expect(isCompleteMobile("+971501234567", "+971")).toBe(true);
   });
   it("masks and formats", () => {
-    expect(maskPhone("9847012345")).toBe("******2345");
-    expect(formatPhone("9847012345")).toBe("98470 12345");
+    expect(maskPhone("+919847012345")).toBe("******2345");
+    expect(formatPhone("+919847012345")).toBe("+91 98470 12345");
   });
 });
 

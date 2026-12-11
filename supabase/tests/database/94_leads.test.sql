@@ -45,7 +45,7 @@ create function pg_temp.err(p_user uuid, p_action text, p_args jsonb) returns te
 language sql as $$ select pg_temp.act(p_user, p_action, p_args) ->> 'error' $$;
 
 create function pg_temp.lead(p_mobile text) returns public.leads
-language sql as $$ select * from public.leads where mobile = p_mobile order by created_at desc limit 1 $$;
+language sql as $$ select * from public.leads where mobile = app.normalise_phone(p_mobile, '+91') order by created_at desc limit 1 $$;
 create function pg_temp.call(p_user uuid, p_lead uuid, p_outcome text, p_extra jsonb default '{}') returns jsonb
 language sql as $$
   select pg_temp.act(p_user, 'record_call',
@@ -82,7 +82,7 @@ select is(pg_temp.act(:a_reception, 'add_lead', jsonb_build_object('branch_id', 
           'mobile', '+91 98470 60001', 'name', 'Walk-in Ravi', 'source', 'walk_in_enquiry', 'pin_code', '682001')) ? 'lead_id',
   true, 'a receptionist adds a walk-in enquiry as their own lead');
 select is((pg_temp.lead('9847060001')).owner_staff_id, :a_reception::uuid, 'the lead is theirs');
-select is((pg_temp.lead('9847060001')).mobile, '9847060001', 'the mobile is kept as national digits');
+select is((pg_temp.lead('9847060001')).mobile, '+919847060001', 'the mobile is kept as a +country number (standard 12.4)');
 select is((pg_temp.lead('9847060001')).status, 'new', 'status New');
 select ok((pg_temp.lead('9847060001')).next_call_at <= now(), 'next call on defaults to now (Today)');
 select is(pg_temp.err(:a_reception, 'add_lead', jsonb_build_object('branch_id', :a_branch_parent,
@@ -167,7 +167,7 @@ select pg_temp.act(:a_manager, 'import_leads', jsonb_build_object(
 
 select is((select (r ->> 'created')::integer from imported), 3, 'import: three new leads');
 select is((select (r ->> 'merged')::integer from imported), 1, 'a mobile twice in the file is merged into one lead');
-select is((select r -> 'skipped' from imported), '[{"row": 6, "mobile": "9847060001"}]'::jsonb,
+select is((select r -> 'skipped' from imported), '[{"row": 6, "mobile": "+919847060001"}]'::jsonb,
   'a mobile that is already an open lead is skipped and listed');
 select is((select jsonb_agg(i ->> 'problem' order by (i ->> 'row')::integer) from imported, jsonb_array_elements(r -> 'invalid') i),
   '["mobile_invalid", "pin_invalid"]'::jsonb, 'bad rows are listed with the problem, not imported');
@@ -180,7 +180,7 @@ select is(array[(pg_temp.lead('9847061001')).owner_staff_id, (pg_temp.lead('9847
 select is((pg_temp.lead('9847061002')).campaign_name, 'october-camp.xlsx', 'the campaign name defaults to the file name');
 select is((pg_temp.lead('9847061002')).source, 'import', 'source Import');
 select is((pg_temp.lead('9847061002')).interested_workspace_id, :ws_pd::uuid, 'interested in the chosen workspace');
-select is((select count(distinct import_batch_id) from public.leads where mobile in ('9847061001', '9847061002', '9847061004')),
+select is((select count(distinct import_batch_id) from public.leads where mobile in ('+919847061001', '+919847061002', '+919847061004')),
   1::bigint, 'one import batch');
 
 -- A large file arrives in parts (DL-611): the next part joins the same batch and the round-robin
@@ -327,11 +327,11 @@ select is(pg_temp.detail(:a_reception, (pg_temp.lead('9847060004')).id) ->> 'con
 select is(pg_temp.act(:a_manager, 'add_lead', jsonb_build_object('branch_id', :a_branch_parent, 'mobile', '9847060004')) ? 'lead_id',
   true, 'a converted lead''s mobile may become a new lead later');
 select is(pg_temp.err(:a_reception, 'convert_lead', jsonb_build_object('lead_id',
-          (select id from public.leads where tenant_id = :tenant_a and mobile = '9847060004' and status = 'new'),
+          (select id from public.leads where tenant_id = :tenant_a and mobile = '+919847060004' and status = 'new'),
           'job_id', 'd1e09400-0000-4000-8000-000000000002', 'request_key', gen_random_uuid())), 'lead_not_found',
   'the receptionist cannot convert the manager''s lead');
 select is(pg_temp.act(:a_manager, 'convert_lead', jsonb_build_object('lead_id',
-          (select id from public.leads where tenant_id = :tenant_a and mobile = '9847060004' and status = 'new'),
+          (select id from public.leads where tenant_id = :tenant_a and mobile = '+919847060004' and status = 'new'),
           'job_id', 'd1e09400-0000-4000-8000-000000000002', 'request_key', gen_random_uuid())) ->> 'status', 'converted',
   'the manager converts it with the job they entered');
 
@@ -357,7 +357,7 @@ language sql as $$ select coalesce(array_agg(r ->> 'id'), '{}') from jsonb_array
 
 select ok((pg_temp.lead('9847061002')).id::text <> all (pg_temp.fu_ids(pg_temp.fu(:a_manager), 'lead')),
   'closed leads are not on the Follow-up list');
-select ok((select id::text from public.leads where mobile = '9700000001' and tenant_id = :tenant_a)
+select ok((select id::text from public.leads where mobile = '+919700000001' and tenant_id = :tenant_a)
           = any (pg_temp.fu_ids(pg_temp.fu(:a_owner), 'lead')), 'lead calls due today are on the Follow-up list');
 select ok('d1e09400-0000-4000-8000-000000000004' = any (pg_temp.fu_ids(pg_temp.fu(:a_reception), 'deferred_entry')),
   'deferred first entries whose call-back day has come are on it');
@@ -450,7 +450,7 @@ select is(pg_temp.read_as(:b_owner, format('select to_jsonb(array(select id from
 select is(pg_temp.act(:b_owner, 'add_lead', jsonb_build_object('branch_id', :b_branch, 'mobile', '9847060004')) ? 'lead_id', true,
   'a mobile that is a lead in company A can be a lead in company B');
 select is(pg_temp.err(:b_owner, 'convert_lead', jsonb_build_object('lead_id',
-          (select id from public.leads where tenant_id = :tenant_b and mobile = '9847060004'),
+          (select id from public.leads where tenant_id = :tenant_b and mobile = '+919847060004'),
           'job_id', 'd1e09400-0000-4000-8000-000000000001', 'request_key', gen_random_uuid())), 'job_invalid',
   'company B cannot link its lead to company A''s job');
 

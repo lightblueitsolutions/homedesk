@@ -314,7 +314,7 @@
     },
     "ownerName": "Owner name",
     "ownerMobile": "Owner mobile",
-    "ownerMobileHint": "Without the country code ({code}).",
+    "ownerMobileHint": "Type the number without the country code. Use Change country for a number from another country.",
     "ownerEmail": "Owner email",
     "submit": "Create company and set-up link",
     "done": "{company} is ready. Send the Owner this set-up link. It works once and only for 24 hours, and it is shown only now.",

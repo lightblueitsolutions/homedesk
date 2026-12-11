@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Input, Select, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
   branchCodeFits,
   type AdminErrorKey,
@@ -37,6 +38,7 @@ export function BranchForm({
   staff,
   codeFormat,
   save,
+  phoneCode,
 }: {
   initial: BranchDetail | null;
   isOwner: boolean;
@@ -49,6 +51,8 @@ export function BranchForm({
   /** The company's branch ID format (standard 3.6). */
   codeFormat: BranchCodeFormat;
   save: WithKey<(input: BranchInput) => Promise<AdminResult<{ branch_id: string }>>>;
+  /** The branch's, else the company's phone country code (standard 12.4). */
+  phoneCode: string;
 }) {
   const router = useRouter();
   const isNew = initial === null;
@@ -235,11 +239,13 @@ export function BranchForm({
         </Field>
         <div className="adm-grid">
           {text("pinCode", t("access.admin.branches.pinCode"), { max: 6, inputMode: "numeric" })}
-          {text("phone", t("access.admin.branches.phone"), {
-            max: 15,
-            type: "tel",
-            inputMode: "tel",
-          })}
+          <Field label={t("access.admin.branches.phone")} required>
+            <PhoneInput
+              value={v.phone}
+              defaultCode={phoneCode}
+              onChange={(phone) => setV({ ...v, phone })}
+            />
+          </Field>
           {text("mapLink", t("access.admin.branches.mapLink"), {
             max: 500,
             type: "url",

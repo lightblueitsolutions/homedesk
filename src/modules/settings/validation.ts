@@ -3,6 +3,7 @@
  * enforces every one of these again (the screen is never the only check).
  * Phase 1 sections 5.2 to 5.8.
  */
+import { isValidPhone } from "@/core/phone";
 import type { CustomField, QuickEntryButton, Stage } from "./types";
 
 export const MAX_WORKSPACES = 10;
@@ -51,7 +52,8 @@ export function isVehicleNumber(value: string): boolean {
   return /^[A-Z0-9][A-Z0-9 -]{2,18}[A-Z0-9]$/.test(normaliseVehicleNumber(value));
 }
 
-export const isPhone = (v: string) => /^[0-9]{6,15}$/.test(v.trim());
+/** A whole +country number (standard 12.4); landlines allowed. */
+export const isPhone = (v: string) => isValidPhone(v.trim(), "any");
 
 export function canAddCustomField(fields: CustomField[], workspaceId: string): boolean {
   return (

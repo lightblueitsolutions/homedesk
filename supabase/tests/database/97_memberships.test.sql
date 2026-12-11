@@ -483,7 +483,7 @@ create temp table share as select pg_temp.ms_do(:a_reception, 'share_wallet',
 select ok((select s ->> 'token' from share) ~ '^[A-Za-z0-9_-]{43}$', 'Share wallet makes a random code');
 select is((select count(*)::int from public.wallet_share_links where token_hash = app.auth_hash_token((select s ->> 'token' from share))), 1,
   'only its fingerprint is kept');
-select is((select s ->> 'mobile' from share), '9811100071', 'the server gets the number for the WhatsApp link');
+select is((select s ->> 'mobile' from share), '+919811100071', 'the server gets the number for the WhatsApp link');
 create temp table page as select public.wallet_shared((select s ->> 'token' from share)) as p;
 select is((select p ->> 'state' from page), 'ok', 'the link opens the page');
 select is((select p ->> 'name' from page), 'Meera', 'with the customer''s first name only');

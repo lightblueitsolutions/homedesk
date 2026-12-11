@@ -17,6 +17,8 @@ import {
   Toggle,
 } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
+import { isValidPhone } from "@/core/phone";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -134,10 +136,13 @@ export function JobSheetScreen({
   categories = [],
   collect,
   codeCancel,
+  countryCode = "",
 }: {
   sheet: Sheet;
   serverTime: string;
   timeZone: string;
+  /** The company's phone country code, for the number box (standard 12.4). */
+  countryCode?: string;
   created: number;
   can: SheetPermissions;
   actions: JobSheetActions;
@@ -430,6 +435,7 @@ export function JobSheetScreen({
                 {job.is_number_pending ? (
                   <AddMobile
                     busy={busy}
+                    countryCode={countryCode}
                     onSave={(mobile) =>
                       void run(() => keyed(actions.setMobile)({ jobId: job.id, mobile }))
                     }
@@ -713,24 +719,26 @@ function VerificationBox({
   );
 }
 
-function AddMobile({ busy, onSave }: { busy: boolean; onSave: (mobile: string) => void }) {
+function AddMobile({
+  busy,
+  onSave,
+  countryCode,
+}: {
+  busy: boolean;
+  onSave: (mobile: string) => void;
+  countryCode: string;
+}) {
   const [mobile, setMobile] = useState("");
   return (
     <div className="jobs-inline">
       <p className="jobs-muted">{t("jobs.card.numberPending")}</p>
       <Field label={t("jobs.entry.mobile")}>
-        <Input
-          type="tel"
-          inputMode="tel"
-          mono
-          value={mobile}
-          onChange={(e) => setMobile(e.target.value)}
-        />
+        <PhoneInput value={mobile} defaultCode={countryCode} onChange={setMobile} />
       </Field>
       <Button
         variant="secondary"
-        disabled={busy || mobile.replace(/\D/g, "").length < 6}
-        onClick={() => onSave(mobile.replace(/[^\d+]/g, ""))}
+        disabled={busy || !isValidPhone(mobile)}
+        onClick={() => onSave(mobile)}
       >
         {t("jobs.sheet.addMobile")}
       </Button>

@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { Copy, Mail, MessageCircle, Phone } from "lucide-react";
 import { Button, Field, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { fullNumber, isEmail, whatsappTo, type LocateErrorKey, type NewLink } from "../model";
 import { postLocate } from "./client";
 
@@ -149,15 +150,7 @@ export function LinkSender({
       {mode === "other" ? (
         <div className="locate-inline">
           <Field id={otherId} label={t("locate.send.otherLabel")} hint={t("locate.send.otherHint")}>
-            <Input
-              id={otherId}
-              type="tel"
-              inputMode="tel"
-              autoComplete="off"
-              value={other}
-              maxLength={20}
-              onChange={(e) => setOther(e.target.value)}
-            />
+            <PhoneInput id={otherId} value={other} defaultCode={countryCode} onChange={setOther} />
           </Field>
           <Button
             type="button"

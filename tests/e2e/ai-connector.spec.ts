@@ -195,7 +195,7 @@ test.describe("an AI assistant connects to HomeDesk as the Owner", () => {
     expect(
       sql(`select count(*) from public.activity_log l join public.jobs j on j.id = l.record_id
            join public.customers c on c.id = j.customer_id
-           where c.mobile = '${mobile}' and l.via = 'ai_connector'`),
+           where c.mobile = app.normalise_phone('${mobile}', '+91') and l.via = 'ai_connector'`),
     ).not.toBe("0");
 
     // A tool the database refuses for an assistant: nothing here can cancel or pay, so try the
@@ -204,7 +204,7 @@ test.describe("an AI assistant connects to HomeDesk as the Owner", () => {
       name: "move_order_stage",
       arguments: {
         job_id: sql(
-          `select j.id from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '${mobile}' limit 1`,
+          `select j.id from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = app.normalise_phone('${mobile}', '+91') limit 1`,
         ),
         stage_id: "e2000000-0000-4000-8000-0000000000ff",
       },
