@@ -1,5 +1,9 @@
 # Change log
 
+## Speed gate (11 Dec 2026)
+
+- The automatic checks now count the database trips of five main pages and time them. A change that makes one of them slower (more trips, or over half a second) fails the checks (DL-2838).
+
 ## Screens change at once on a click (11 Dec 2026)
 
 - Every click now shows the new screen's outline straight away, with grey blocks where the data will appear, instead of leaving the old screen up until everything has loaded. The page frame is fetched before the click, as in ShiftDesk (DL-2830).
