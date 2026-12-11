@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CompanyWordsProvider } from "@/core/i18n/CompanyWordsProvider";
 import { AppShell } from "@/core/shell/AppShell";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
@@ -47,30 +48,35 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     ? { singular: data.customer_label_singular, plural: data.customer_label_plural }
     : sampleCustomerLabel;
   return (
-    <AppShell
-      labelVars={customerLabelVars(label)}
-      railTone={railTone}
-      railCounts={railCounts}
-      workspaces={workspaces}
-      railUser={{ name: me.fullName, role: me.roleName }}
-      homeHref={typeof landing === "string" ? landing : "/"}
-      menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
-      modulesOff={plan?.modulesOff ?? []}
-      account={
-        <>
-          <NotificationBell />
-          <HelpMenu contact={support} settingsHref={me.isOwner ? "/settings/company" : undefined} />
-          <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
-          <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
-        </>
-      }
-    >
-      <CompanyStatusBanner plan={plan} />
-      <AnnouncementBanner
-        timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
-        listPath="/announcements"
-      />
-      {children}
-    </AppShell>
+    <CompanyWordsProvider words={me.words}>
+      <AppShell
+        labelVars={customerLabelVars(label)}
+        railTone={railTone}
+        railCounts={railCounts}
+        workspaces={workspaces}
+        railUser={{ name: me.fullName, role: me.roleName }}
+        homeHref={typeof landing === "string" ? landing : "/"}
+        menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
+        modulesOff={plan?.modulesOff ?? []}
+        account={
+          <>
+            <NotificationBell />
+            <HelpMenu
+              contact={support}
+              settingsHref={me.isOwner ? "/settings/company" : undefined}
+            />
+            <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
+            <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
+          </>
+        }
+      >
+        <CompanyStatusBanner plan={plan} />
+        <AnnouncementBanner
+          timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
+          listPath="/announcements"
+        />
+        {children}
+      </AppShell>
+    </CompanyWordsProvider>
   );
 }
