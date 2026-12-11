@@ -1,5 +1,13 @@
 # Change log
 
+## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
+
+- Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).
+- The Activity log filters by location and by area, and each staff member has an Activity tab: what they did and what was done to their account (DL-2923, DL-2926, DL-2928).
+- The Owner, and roles given the new "Download activity log" permission, can download the log as a spreadsheet file; each download is itself logged (DL-2924, DL-2925).
+- My profile lists my own last 20 sign-ins (DL-2927).
+- Settings > Notification channels: in the app is always on; the Owner can switch browser push off for the company (DL-2940, DL-2941). Bell notifications older than 90 days are removed daily (DL-2942).
+
 ## Screens change at once on a click (11 Dec 2026)
 
 - Every click now shows the new screen's outline straight away, with grey blocks where the data will appear, instead of leaving the old screen up until everything has loaded. The page frame is fetched before the click, as in ShiftDesk (DL-2830).

@@ -478,10 +478,18 @@ export interface LogRow {
   old_values: Record<string, unknown> | null;
   new_values: Record<string, unknown> | null;
   ip_address: string | null;
+  /** The person's name when the row was written (standard 10.2); null on rows from before. */
+  actor_display_name: string | null;
+  /** The session's short device label, e.g. "Chrome on Windows"; null on rows from before. */
+  user_agent: string | null;
 }
 
 export interface LogQuery {
   staffId: string | null;
+  /** The per-person trail: what they did and what was done to their account (standard 10.3). */
+  aboutStaffId?: string | null;
+  branchId?: string | null;
+  module?: string | null;
   recordType: string | null;
   recordId: string | null;
   action: string | null;
@@ -503,6 +511,36 @@ export async function loadActivityPage(q: LogQuery, limit = 50): Promise<LogRow[
     p_before: q.before,
     p_before_id: q.beforeId,
     p_limit: limit,
+    p_branch_id: q.branchId ?? null,
+    p_module: q.module ?? null,
+    p_about_staff_id: q.aboutStaffId ?? null,
   });
   return (data ?? []) as LogRow[];
+}
+
+export interface SignIn {
+  startedAt: string;
+  lastSeenAt: string;
+  endedAt: string | null;
+  endedReason: string | null;
+  ip: string | null;
+  device: string | null;
+  isCurrent: boolean;
+  isAiConnector: boolean;
+}
+
+/** My profile: the signed-in person's own sign-ins, newest first (standard 10.3). */
+export async function loadMySignIns(limit = 30): Promise<SignIn[]> {
+  const db = await userClient();
+  const { data } = await db.rpc("my_sign_ins", { p_limit: limit });
+  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    startedAt: String(r.started_at),
+    lastSeenAt: String(r.last_seen_at),
+    endedAt: (r.ended_at as string | null) ?? null,
+    endedReason: (r.ended_reason as string | null) ?? null,
+    ip: (r.ip_address as string | null) ?? null,
+    device: (r.device_label as string | null) ?? null,
+    isCurrent: Boolean(r.is_current),
+    isAiConnector: Boolean(r.is_ai_connector),
+  }));
 }
