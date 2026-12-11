@@ -134,7 +134,7 @@ select is(pg_temp.jobs((select reception from s), 'create_first_entry', jsonb_bu
                      'new_address', jsonb_build_object('address_text', '9 Upload Road', 'pin_code', '682020')))),
   'ok', 'a first entry in the lab workspace');
 create temp table j as
-select jb.id, jb.customer_id, jb.tenant_id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '9811100092';
+select jb.id, jb.customer_id, jb.tenant_id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '+919811100092';
 grant select on j to authenticated;
 
 create function pg_temp.path(p_ext text) returns text language sql as $$
@@ -278,7 +278,7 @@ select is(pg_temp.jobs((select reception from s), 'create_first_entry', jsonb_bu
                      'new_address', jsonb_build_object('address_text', '10 Upload Road', 'pin_code', '682020')))),
   'ok', 'an order in a workspace without uploads');
 select is(pg_temp.up((select reception from s), 'add', jsonb_build_object('job_id',
-            (select jb.id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '9811100093'),
+            (select jb.id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '+919811100093'),
             'storage_path', 'x', 'file_name', 'a.jpg', 'mime_type', 'image/jpeg', 'size_bytes', 10)),
   'upload_off', 'no uploads where the workspace does not ask for them');
 
@@ -289,7 +289,7 @@ select is(pg_temp.jobs((select owner from s), 'create_first_entry', jsonb_build_
                      'new_address', jsonb_build_object('address_text', '11 Upload Road', 'pin_code', '682020')))),
   'ok', 'another lab order without its photo');
 select is(pg_temp.jobs((select owner from s), 'cancel_job', jsonb_build_object('job_id',
-            (select jb.id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '9811100094'),
+            (select jb.id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '+919811100094'),
             'reason', 'customer_cancelled')),
   'ok', 'a missing upload never stops a cancellation');
 
@@ -307,7 +307,7 @@ select is(pg_temp.jobs((select owner from s), 'create_first_entry', jsonb_build_
                      'new_address', jsonb_build_object('address_text', '12 Upload Road', 'pin_code', '682020')))),
   'ok', 'a lab order without its photo');
 create temp table h as
-select jb.id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '9811100095';
+select jb.id from public.jobs jb join public.customers c on c.id = jb.customer_id where c.mobile = '+919811100095';
 select is(pg_temp.jobs((select owner from s), 'move_job_stage', jsonb_build_object('job_id', (select id from h),
             'stage_id', (select id from public.workspace_stages where workspace_id = :ws_lab and tag = 'on_hold'),
             'reason_text', 'Waiting for the lab')),

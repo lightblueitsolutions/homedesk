@@ -5,10 +5,14 @@ import { userClient } from "@/core/auth/supabase";
 import { loadSettings } from "@/modules/jobs/server/data";
 import { JobSettingsScreen } from "@/modules/jobs/components/JobSettingsScreen";
 import { CancelReasonsPanel } from "@/modules/jobs/components/CancelReasonsPanel";
-import { listCancelCategories, saveCancelCategory, saveJobSettings } from "../../jobs/actions";
+import { AutoClosePanel } from "@/modules/jobs/components/AutoClosePanel";
+import {
+  listCancelCategories,
+  saveAutoClose,
+  saveCancelCategory,
+  saveJobSettings,
+} from "../../jobs/actions";
 import "@/modules/jobs/components/jobs.css";
-
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `${t("jobs.settings.title")} · ${t("shell.product.name")}`,
@@ -28,6 +32,12 @@ export default async function JobSettingsPage() {
         isCompletionAssignedOnly={s.isCompletionAssignedOnly}
         canEdit={me.isOwner}
         save={saveJobSettings}
+      />
+      <AutoClosePanel
+        isOn={s.isAutoCloseOn}
+        at={s.autoCloseAt}
+        canEdit={me.isOwner}
+        save={saveAutoClose}
       />
       <CancelReasonsPanel categories={categories} canEdit={me.isOwner} save={saveCancelCategory} />
     </div>

@@ -9,8 +9,6 @@ import { loadPermissionKeys, loadRoleGrants, loadRoles } from "@/modules/access/
 import { copyRole, saveRole } from "@/modules/access/server/admin-actions";
 import { CopyRoleButton, RoleEditor } from "@/modules/access/ui/admin/RoleEditor";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("access.admin.roles.editTitle")} · ${t("shell.product.name")}`,
 };

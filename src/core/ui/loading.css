@@ -1,0 +1,91 @@
+/* Loading screens (slow-clicks audit, December 2026). Same tokens as the rest of the product. */
+.hd-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.hd-loading--phone {
+  padding: var(--space-4);
+}
+.hd-loading__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.hd-loading__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-4);
+}
+.hd-loading__bar {
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--surface-sunken) 0%,
+    var(--surface-hover) 50%,
+    var(--surface-sunken) 100%
+  );
+  background-size: 200% 100%;
+  animation: hd-loading-sweep 1.2s ease-in-out infinite;
+}
+.hd-loading__bar--title {
+  height: 28px;
+  width: min(280px, 60%);
+}
+.hd-loading__bar--tile {
+  height: 72px;
+}
+.hd-loading__bar--block {
+  height: 180px;
+}
+.hd-loading__bar--line {
+  height: 16px;
+}
+.hd-loading__bar--short {
+  width: 55%;
+}
+.hd-loading-shell {
+  display: flex;
+  min-height: 100dvh;
+  background: var(--surface-page);
+}
+.hd-loading-shell__rail {
+  display: none;
+  flex: 0 0 232px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+.hd-loading-shell__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.hd-loading-shell__top {
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width: 1024px) {
+  .hd-loading-shell--rail .hd-loading-shell__rail {
+    display: block;
+  }
+}
+@keyframes hd-loading-sweep {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-loading__bar {
+    animation: none;
+  }
+}

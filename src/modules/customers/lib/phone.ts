@@ -1,33 +1,29 @@
-/**
- * Phone numbers are kept as national digits, the same way the database does it
- * (app.normalise_phone): "+91 98470 12345", "098470 12345" and "9847012345" are one number.
- */
+// Customer phone helpers now delegate to the one shared phone helper (standard 12.4, DL-2646):
+// numbers are +country numbers, "+91 98470 12345", "098470 12345" and "9847012345" are one number.
+import {
+  formatPhone as coreFormat,
+  isValidPhone,
+  maskPhone as coreMask,
+  toE164,
+} from "@/core/phone";
+
+/** Any typed form as a +country number; the company's code when none was typed. Null when empty. */
 export function normalisePhone(raw: string | null | undefined, countryCode = "+91"): string | null {
-  const input = (raw ?? "").trim();
-  let digits = input.replace(/\D/g, "");
-  const cc = countryCode.replace(/\D/g, "");
-  if (!digits) return null;
-  if (cc && input.startsWith("+") && digits.startsWith(cc)) digits = digits.slice(cc.length);
-  else if (cc && digits.startsWith(`00${cc}`)) digits = digits.slice(cc.length + 2);
-  else if (cc === "91" && digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
-  if (cc === "91" && digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
-  return digits;
+  return toE164(raw, countryCode);
 }
 
-/** A complete mobile number for the tenant's country: the country's own rule where one is configured, 6 to 15 digits otherwise. */
-export function isCompleteMobile(digits: string | null, countryCode = "+91"): boolean {
-  if (!digits) return false;
-  if (countryCode === "+91") return /^[6-9][0-9]{9}$/.test(digits);
-  return /^[0-9]{6,15}$/.test(digits);
+/** A complete mobile number (the country's number plan; India keeps its 10-digit 6-9 rule). */
+export function isCompleteMobile(value: string | null, _countryCode = "+91"): boolean {
+  void _countryCode;
+  return isValidPhone(value, "mobile");
 }
 
 /** Last four digits only, for anything that could end up in a log. */
-export function maskPhone(digits: string | null | undefined): string {
-  return digits ? `******${digits.slice(-4)}` : "";
+export function maskPhone(value: string | null | undefined): string {
+  return coreMask(value);
 }
 
-/** Grouped for reading: 98470 12345. */
-export function formatPhone(digits: string | null | undefined): string {
-  if (!digits) return "";
-  return digits.length === 10 ? `${digits.slice(0, 5)} ${digits.slice(5)}` : digits;
+/** Grouped for reading: +91 98470 12345. */
+export function formatPhone(value: string | null | undefined): string {
+  return coreFormat(value);
 }

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAccess } from "@/core/auth/access";
+import { withWords } from "@/core/i18n";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient, userClient } from "@/core/auth/supabase";
@@ -17,8 +18,6 @@ import {
   loadPointsReport,
   loadVouchersReport,
 } from "@/modules/campaign-reports/server/data";
-
-export const dynamic = "force-dynamic";
 
 /**
  * CSV download of one report (Phase 2 section 11.8 rules, DL-1495): the database checks "Export data"
@@ -37,15 +36,22 @@ export async function GET(request: Request) {
 
   const me = await getAccess();
   const sessionId = me && me.kind === "staff" ? await currentSessionId() : null;
-  if (!sessionId) return NextResponse.json({ error: "not_signed_in" }, { status: 401 });
+  if (!sessionId || !me || me.kind !== "staff")
+    return NextResponse.json({ error: "not_signed_in" }, { status: 401 });
 
   const db = await userClient();
   const built =
     key === "points"
-      ? await loadPointsReport(db, filters).then((r) => r && { r, body: pointsCsv(r) })
+      ? await loadPointsReport(db, filters).then(
+          (r) => r && { r, body: withWords(me.words, () => pointsCsv(r)) },
+        )
       : key === "vouchers"
-        ? await loadVouchersReport(db, filters).then((r) => r && { r, body: vouchersCsv(r) })
-        : await loadCampaignsReport(db, filters).then((r) => r && { r, body: campaignsCsv(r) });
+        ? await loadVouchersReport(db, filters).then(
+            (r) => r && { r, body: withWords(me.words, () => vouchersCsv(r)) },
+          )
+        : await loadCampaignsReport(db, filters).then(
+            (r) => r && { r, body: withWords(me.words, () => campaignsCsv(r)) },
+          );
   if (!built) return NextResponse.json({ error: "not_allowed" }, { status: 403 });
 
   // Log just before sending, only for a file that exists (review of PR 70, S2). The database

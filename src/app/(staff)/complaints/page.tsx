@@ -9,8 +9,6 @@ import {
 import { loadBranchOptions, loadComplaints } from "@/modules/complaints/server/data";
 import { refreshComplaints } from "@/modules/complaints/server/actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("complaints.list.title")} · ${t("shell.product.name")}`,
 };

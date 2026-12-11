@@ -21,7 +21,7 @@
       "hint": "The name people see, and what you call your customers."
     },
     "branch": {
-      "title": "First branch",
+      "title": "First {loc}",
       "hint": "Name, trade name, type, address, phone and Google review link."
     },
     "workspaces": {
@@ -38,7 +38,7 @@
     },
     "staff": {
       "title": "Staff",
-      "hint": "Add people with their role and branch; each gets a set-up link."
+      "hint": "Add people with their role and {loc}; each gets a set-up link."
     },
     "templates": {
       "title": "Message templates",
@@ -54,7 +54,7 @@
   },
   "errors": {
     "cannot_skip": "Steps 1 to 3 cannot be skipped.",
-    "branch_needed": "Add an active branch first.",
+    "branch_needed": "Add an active {loc} first.",
     "workspace_needed": "Add an active workspace first.",
     "steps_needed": "Finish steps 1 to 3 first.",
     "finished": "Setup is already finished.",

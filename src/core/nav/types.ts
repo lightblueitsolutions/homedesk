@@ -8,6 +8,8 @@ export interface NavItem {
   icon: string; // an Icon name from the design system
   /** Permission key checked before the item shows (wired up in the access module). */
   permission?: string;
+  /** Other permission keys, any one of which also shows the item. */
+  alsoPermissions?: readonly string[];
   /** Only the company owner sees it (pages with no permission key, such as Roles). */
   ownerOnly?: boolean;
   /**

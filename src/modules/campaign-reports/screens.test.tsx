@@ -14,6 +14,10 @@ import { CampaignsScreen } from "./components/CampaignsScreen";
 import { PointsScreen } from "./components/PointsScreen";
 import { VouchersScreen } from "./components/VouchersScreen";
 import { parseCampaigns, parsePoints, parseVouchers } from "./model";
+import { setBrowserWords, NEUTRAL_WORDS } from "@/core/i18n/words";
+
+// This company calls a branch a "Location" (the standard's default word, standard 3.2).
+setBrowserWords(NEUTRAL_WORDS);
 
 const banned = ["check", "box"].join("");
 const noCheckbox = (c: HTMLElement) =>

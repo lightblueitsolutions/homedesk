@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { Button, Field, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { whatsAppDigits } from "@/core/phone";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { errorKey, postJson } from "@/modules/access/ui/post";
 import { COUNTRIES, onboardProblems, type CountryCode, type OnboardForm } from "../model";
 import "./platform-console.css";
@@ -43,7 +45,7 @@ function Result({ made }: { made: Made }) {
     company: made.company,
     link: made.link,
   });
-  const wa = `https://wa.me/${made.phoneCode.replace(/\D/g, "")}${made.ownerMobile}?text=${encodeURIComponent(text)}`;
+  const wa = `https://wa.me/${whatsAppDigits(made.ownerMobile, made.phoneCode) ?? ""}?text=${encodeURIComponent(text)}`;
   const mail = `mailto:${encodeURIComponent(made.ownerEmail)}?subject=${encodeURIComponent(
     t("platform.onboard.mailSubject", { company: made.company }),
   )}&body=${encodeURIComponent(text)}`;
@@ -128,7 +130,7 @@ export function OnboardScreen({ plans }: { plans: PlanOption[] }) {
         allowed_branches: Number(f.allowedBranches),
         paid_until: f.paidUntil,
         owner_name: f.ownerName.trim(),
-        owner_mobile: f.ownerMobile.replace(/\D/g, ""),
+        owner_mobile: f.ownerMobile,
         owner_email: f.ownerEmail.trim(),
         appointments: f.appointments,
       },
@@ -231,11 +233,18 @@ export function OnboardScreen({ plans }: { plans: PlanOption[] }) {
 
       <h2 className="platform-h2 platform-form__wide">{t("platform.onboard.owner")}</h2>
       {text("ownerName", t("platform.onboard.ownerName"), { max: 120 })}
-      {text("ownerMobile", t("platform.onboard.ownerMobile"), {
-        hint: t("platform.onboard.ownerMobileHint", { code: country.phone }),
-        max: 20,
-        mode: "tel",
-      })}
+      <Field
+        label={t("platform.onboard.ownerMobile")}
+        hint={t("platform.onboard.ownerMobileHint")}
+        id="ob-ownerMobile"
+      >
+        <PhoneInput
+          id="ob-ownerMobile"
+          value={f.ownerMobile}
+          defaultCode={country.phone}
+          onChange={(ownerMobile) => setF({ ...f, ownerMobile })}
+        />
+      </Field>
       {text("ownerEmail", t("platform.onboard.ownerEmail"), {
         max: 254,
         type: "email",

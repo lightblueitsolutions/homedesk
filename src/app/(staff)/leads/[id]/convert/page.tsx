@@ -15,8 +15,6 @@ import "@/modules/leads/components/leads.css";
 import { listPeople } from "../../../jobs/actions";
 import { convertLead } from "../../actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("leads.convert.title")} · ${t("shell.product.name")}`,
 };

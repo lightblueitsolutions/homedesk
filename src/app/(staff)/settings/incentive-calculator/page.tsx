@@ -7,8 +7,6 @@ import { userClient } from "@/core/auth/supabase";
 import { CalculatorSwitch } from "@/modules/incentive-calculator/components/CalculatorSwitch";
 import { saveCalculatorSwitch } from "@/app/(staff)/earnings/calculator/actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("incentiveCalculator.settings.title")} · ${t("shell.product.name")}`,
 };

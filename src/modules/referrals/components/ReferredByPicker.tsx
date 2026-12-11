@@ -3,8 +3,9 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button, Input } from "@/core/ui";
+import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
 import { cleanMobile, type ReferrerMatch } from "../model";
 import "./referrals.css";
@@ -18,7 +19,10 @@ export function ReferredByPicker({
   onChange,
   find,
   disabled,
+  countryCode,
 }: {
+  /** The company's phone country code for the number box (standard 12.4). */
+  countryCode: string;
   value: ReferrerMatch | null;
   onChange: (m: ReferrerMatch | null) => void;
   find: WithKey<(mobile: string) => Promise<ReferrerMatch[]>>;
@@ -42,13 +46,12 @@ export function ReferredByPicker({
     <div className="ref-stack">
       <div className="ref-pick">
         <Field label={t("referrals.picker.mobile")} hint={t("referrals.picker.hint")}>
-          <Input
-            inputMode="tel"
+          <PhoneInput
             value={mobile}
-            maxLength={20}
+            defaultCode={countryCode}
             disabled={disabled}
-            onChange={(e) => {
-              setMobile(e.target.value);
+            onChange={(v) => {
+              setMobile(v);
               setMatches(null);
               onChange(null);
             }}
