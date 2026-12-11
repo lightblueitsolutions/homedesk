@@ -5449,6 +5449,13 @@ Decision: Turn on the two Next.js speed settings ShiftDesk uses (cacheComponents
 Decided by: Builder (audit /mnt/project-files/performance/homedesk-slow-clicks-audit.md, Ibrahim's request 10 Dec 2026)
 Tier: B · Affects: Every screen's first paint, Next.js config · Supersedes: none
 
+## DL-2831 · 11 Dec 2026
+
+Question: Which background checks should an open HomeDesk screen make, and how often (slow-clicks audit, calmer timers)?
+Decision: The bell asks every 20 seconds while HomeDesk is on screen and every 30 seconds while the tab is hidden, and never stops, so a new pending lead still rings and shows its alert (a missed lead is worse than a slow click). The workspace board refreshes every 30 seconds instead of 15, only while the tab is in view, and at once when it comes back into view; Home and the dashboard already worked that way. The bell's after-work (releasing due announcements and sending due phone pushes) runs at most once every 15 seconds per company on each server instead of once per open screen; it is safe to repeat, so nothing is lost.
+Decided by: Builder (slow-clicks audit plan, calmer-timers step)
+Tier: B · Affects: Bell, workspace board, phone pushes timing · Supersedes: none
+
 ## DL-2833 · 11 Dec 2026
 
 Question: The "who am I and what may I do" check (my_access) took about 100 ms of database work on every page, bell check and board refresh. How is it made fast without changing who may see what?

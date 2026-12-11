@@ -58,7 +58,9 @@ export interface WorkspaceHomeActions extends PendingLeadActions {
   >;
 }
 
-const POLL_MS = 15_000;
+// Every 30 seconds while the tab is in view (slow-clicks audit, DL-2831). The bell still checks for
+// new pending leads every 30 seconds even in a hidden tab.
+const POLL_MS = 30_000;
 
 type BoardFilter = "all" | "delayed" | "mine";
 
@@ -127,7 +129,7 @@ export function WorkspaceHome({
     setBoard(next);
   }, [actions, workspaceId, branchId]);
 
-  // Keeps the board live: every 15 seconds, and at once when the tab comes back into view.
+  // Keeps the board live: every 30 seconds while in view, and at once when the tab comes back into view.
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
