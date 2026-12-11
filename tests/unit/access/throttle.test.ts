@@ -52,3 +52,11 @@ describe("password checks at the same moment (re-review R1)", () => {
     expect(await gate.run(async () => "next")).toBe("next");
   });
 });
+
+describe("sign-in standard limits (DL-2866)", () => {
+  it("allows 10 email codes per address in 5 minutes and 60 username checks a minute", async () => {
+    const { CODES_PER_ADDRESS, USERNAME_CHECKS_PER_MINUTE } = await import("@/core/auth/throttle");
+    expect(CODES_PER_ADDRESS).toBe(10);
+    expect(USERNAME_CHECKS_PER_MINUTE).toBe(60);
+  });
+});

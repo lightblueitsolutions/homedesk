@@ -62,6 +62,8 @@ export interface StaffInput {
   username: string;
   mobile: string;
   email: string;
+  /** The company's own staff number (standard 5.3); empty for none. */
+  employeeId?: string;
   roleId: string;
   branchIds: string[];
   joinedOn: string;
@@ -83,6 +85,7 @@ export async function saveStaff(
     username: text(a.username, 30),
     mobile: text(a.mobile, 20),
     email: text(a.email, 254),
+    employee_id: text(a.employeeId ?? "", 30),
     joined_on: text(a.joinedOn, 10),
   };
   if (

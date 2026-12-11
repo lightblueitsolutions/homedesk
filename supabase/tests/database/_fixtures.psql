@@ -860,3 +860,11 @@ insert into public.request_keys (tenant_id, request_key, staff_id, scope, result
 -- loaded day each, so the separation checks have a row of each tenant. Off: no run ever fills them.
 insert into public.demo_sandboxes (tenant_id, is_on) values (:tenant_a, false), (:tenant_b, false);
 insert into public.demo_refresh_days (tenant_id, business_date) values (:tenant_a, '2000-01-01'), (:tenant_b, '2000-01-01');
+
+-- Standard step 9 (DL-2884): one ended Owner handover in each tenant, from the Owner to another person.
+insert into public.owner_handovers (tenant_id, from_staff_id, to_staff_id, kind, status, ended_at, expires_at, created_by)
+select t.tenant_id, o.id, x.id, 'grant', 'cancelled', now() - interval '1 day', now() - interval '1 day', o.id
+from (values (:tenant_a::uuid, :a_owner::uuid), (:tenant_b::uuid, :b_owner::uuid)) as t (tenant_id, owner_user)
+join public.staff_profiles o on o.user_id = t.owner_user
+join lateral (select s.id from public.staff_profiles s
+              where s.tenant_id = t.tenant_id and s.id <> o.id order by s.id limit 1) x on true;

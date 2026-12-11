@@ -74,3 +74,14 @@ export class Gate {
 /** Shared by every sign-in route of this server instance. */
 export const signInAttempts = new AttemptWindow();
 export const passwordChecks = new Gate();
+
+/**
+ * Email codes asked for from one internet address: at most 10 in 5 minutes, on top of the
+ * database's 3 per person in 5 minutes (standard 1.4 "also limit by IP", DL-2866).
+ */
+export const CODES_PER_ADDRESS = 10;
+export const codeRequests = new AttemptWindow(CODES_PER_ADDRESS, 5 * 60_000);
+
+/** The staff form's live username check: 60 a minute per internet address (standard 1.4). */
+export const USERNAME_CHECKS_PER_MINUTE = 60;
+export const usernameChecks = new AttemptWindow(USERNAME_CHECKS_PER_MINUTE);

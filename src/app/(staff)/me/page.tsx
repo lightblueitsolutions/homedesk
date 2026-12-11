@@ -27,11 +27,12 @@ export const metadata: Metadata = {
 export default async function MyProfilePage() {
   const me = await requireStaff();
   const db = await userClient();
-  const [location, profile, photo, choices] = await Promise.all([
+  const [location, profile, photo, choices, recovery] = await Promise.all([
     loadHistorySwitches(db, me.tenantId, me.staffId),
     db.from("staff_profiles").select("rail_tone, landing_page").eq("id", me.staffId).maybeSingle(),
     db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
     db.rpc("my_landing_choices"),
+    me.mayChangeOwnPassword ? db.rpc("my_password_recovery") : Promise.resolve({ data: false }),
   ]);
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
@@ -100,7 +101,7 @@ export default async function MyProfilePage() {
       </Card>
       {me.mayChangeOwnPassword ? (
         <Card title={t("access.profile.passwordTitle")} subtitle={t("access.profile.passwordHint")}>
-          <ProfilePasswordForm />
+          <ProfilePasswordForm recovery={recovery.data === true} />
         </Card>
       ) : null}
     </div>
