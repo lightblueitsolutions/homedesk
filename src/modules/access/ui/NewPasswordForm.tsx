@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Button, Field } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { passwordProblem } from "@/core/auth/password-policy";
@@ -9,6 +10,7 @@ import { errorKey, postJson } from "./post";
 
 /** The new password a manager asked for (standard step 9): two fields and a way out. */
 export function NewPasswordForm() {
+  const router = useRouter();
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,8 @@ export function NewPasswordForm() {
   async function leave() {
     setBusy(true);
     await postJson("/api/auth/sign-out", {});
-    window.location.assign("/sign-in");
+    router.replace("/sign-in");
+    router.refresh();
   }
 
   return (
