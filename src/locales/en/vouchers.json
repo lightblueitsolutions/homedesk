@@ -34,7 +34,7 @@
     "named": "Named customers",
     "newHint": "Customers with no completed job yet.",
     "namedLabel": "Their mobile numbers",
-    "namedHint": "One per line, 10 digits each."
+    "namedHint": "One per line. Type the number without the country code, or with + for another country."
   },
   "describe": {
     "percent": "{pct} off",

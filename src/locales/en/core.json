@@ -46,5 +46,13 @@
       "address_postal_invalid": "Give the {label} in this country's form, for example {example}.",
       "address_postal_invalid_plain": "Give the {label} in this country's form."
     }
+  },
+  "phone": {
+    "codeLabel": "Country code {code}",
+    "changeCountry": "Change country",
+    "closeCountries": "Keep this country",
+    "searchCountry": "Search country or code",
+    "noCountry": "No country matches.",
+    "invalid": "Enter a complete phone number."
   }
 }

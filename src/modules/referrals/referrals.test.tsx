@@ -47,7 +47,8 @@ describe("referrals model", () => {
     expect(cleanNumber("1,000")).toBe("1000");
     expect(cleanNumber("")).toBe("");
     expect(cleanNumber("12.345")).toBeNull();
-    expect(cleanMobile("+91 98765-43210")).toBe("919876543210");
+    expect(cleanMobile("+91 98765-43210")).toBe("+919876543210");
+    expect(cleanMobile("98765 43210")).toBe("9876543210");
     expect(cleanMobile("123")).toBeNull();
   });
   it("turns refusals into known keys only", () => {
@@ -130,6 +131,7 @@ describe("referral settings", () => {
     const a = actions();
     const { container } = render(
       <ReferralSettingsScreen
+        countryCode="+91"
         settings={{
           is_referrals_on: false,
           referrer_reward_points: "100.00",
@@ -168,6 +170,7 @@ describe("referral settings", () => {
     const a = actions();
     render(
       <ReferralSettingsScreen
+        countryCode="+91"
         settings={{
           is_referrals_on: true,
           referrer_reward_points: "100.00",
@@ -209,6 +212,7 @@ describe("referral settings", () => {
   it("says so when the company has no vouchers yet", async () => {
     render(
       <ReferralSettingsScreen
+        countryCode="+91"
         settings={{
           is_referrals_on: true,
           referrer_reward_points: "100.00",
@@ -240,6 +244,7 @@ describe("referral job card", () => {
     const a = actions();
     render(
       <ReferralJobCard
+        countryCode="+91"
         jobId={id(1)}
         data={{ is_referrals_on: true, can_record: true, can_cancel: false, referral: null }}
         timeZone="Asia/Kolkata"
@@ -264,6 +269,7 @@ describe("referral job card", () => {
   it("says the name is hidden when the person may not see the referring customer", () => {
     render(
       <ReferralJobCard
+        countryCode="+91"
         jobId={id(1)}
         data={{
           is_referrals_on: true,
@@ -289,6 +295,7 @@ describe("referral job card", () => {
   it("shows the voucher given with a rewarded referral", () => {
     render(
       <ReferralJobCard
+        countryCode="+91"
         jobId={id(1)}
         data={{
           is_referrals_on: true,
@@ -315,6 +322,7 @@ describe("referral job card", () => {
   it("says the voucher is taken back when the sale was cut to zero", () => {
     render(
       <ReferralJobCard
+        countryCode="+91"
         jobId={id(1)}
         data={{
           is_referrals_on: true,
@@ -347,6 +355,7 @@ describe("referral job card", () => {
   it("shows nothing when there is no referral and none can be added", () => {
     const { container } = render(
       <ReferralJobCard
+        countryCode="+91"
         jobId={id(1)}
         data={{ is_referrals_on: false, can_record: false, can_cancel: false, referral: null }}
         timeZone="Asia/Kolkata"

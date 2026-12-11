@@ -159,7 +159,7 @@ select is(pg_temp.door(:a_reception, 'open_template', jsonb_build_object(
   'job_id', (select id from t where name = 'pd'),
   'template_id', (select id from tpl where workspace_id = :ws_pd and when_used = 'job_received'))) ->> 'key',
   'no_mobile', 'a job without a customer mobile cannot be messaged');
-update public.customers set mobile = '9811100852'
+update public.customers set mobile = '+919811100852'
 where id = (select customer_id from public.jobs where id = (select id from t where name = 'pd'));
 
 -- ------------------------------------------------------------------ rating links

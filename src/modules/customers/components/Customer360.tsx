@@ -13,6 +13,7 @@ import { AnonymiseDialog, ChangeMobileDialog, MergeDialog } from "./ActionDialog
 import { AddressFields, addressProblems, cleanAddress, emptyAddress } from "./AddressFields";
 import { useAddressSetup } from "@/core/address/AddressForm";
 import { errorText, formatDate, formatDateTime } from "./format";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { formatPhone } from "../lib/phone";
 import {
   GENDERS,
@@ -383,6 +384,7 @@ function ProfileCard({
   onSave: (p: CustomerEdit) => Promise<void>;
 }) {
   const t = useLabelled();
+  const { viewer } = useCustomers();
   const c = detail.customer;
   const initial = useMemo<CustomerEdit>(
     () => ({
@@ -440,16 +442,19 @@ function ProfileCard({
           />
         </Field>
         <Field label={t("customers.fields.mobile")} hint={t("customers.detail.mobileHint")}>
-          <Input value={formatPhone(c.mobile)} disabled mono />
+          <PhoneInput
+            value={c.mobile ?? ""}
+            defaultCode={viewer.countryCode}
+            disabled
+            onChange={() => undefined}
+          />
         </Field>
         <Field label={t("customers.fields.alternatePhone")}>
-          <Input
-            type="tel"
-            inputMode="tel"
-            mono
+          <PhoneInput
             disabled={!canEdit}
             value={form.alternate_phone ?? ""}
-            onChange={(e) => set("alternate_phone", e.target.value)}
+            defaultCode={viewer.countryCode}
+            onChange={(v) => set("alternate_phone", v)}
           />
         </Field>
         <Field label={t("customers.fields.dateOfBirth")}>

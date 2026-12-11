@@ -5,6 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import { useState } from "react";
 import { Button, Card, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
 import type {
   NewCustomerReward,
@@ -52,7 +53,10 @@ export function ReferralSettingsScreen({
   currency,
   canEdit,
   actions,
+  countryCode,
 }: {
+  /** The company's phone country code for the promoter's number (standard 12.4). */
+  countryCode: string;
   settings: ReferralSettings;
   promoters: PromotersPage | null;
   vouchers: VoucherChoice[];
@@ -191,7 +195,12 @@ export function ReferralSettingsScreen({
         </div>
       </Card>
       {promoters ? (
-        <PromotersCard page={promoters} canEdit={canEdit} save={actions.savePromoter} />
+        <PromotersCard
+          page={promoters}
+          canEdit={canEdit}
+          save={actions.savePromoter}
+          countryCode={countryCode}
+        />
       ) : null}
     </div>
   );
@@ -201,7 +210,9 @@ function PromotersCard({
   page,
   canEdit,
   save,
+  countryCode,
 }: {
+  countryCode: string;
   page: PromotersPage;
   canEdit: boolean;
   save: ReferralSettingsActions["savePromoter"];
@@ -272,12 +283,7 @@ function PromotersCard({
                 <Input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
               </Field>
               <Field label={t("referrals.promoters.mobile")}>
-                <Input
-                  inputMode="tel"
-                  value={mobile}
-                  maxLength={20}
-                  onChange={(e) => setMobile(e.target.value)}
-                />
+                <PhoneInput value={mobile} defaultCode={countryCode} onChange={setMobile} />
               </Field>
             </div>
             <div className="ref-actions">

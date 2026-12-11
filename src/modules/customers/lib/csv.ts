@@ -1,4 +1,4 @@
-import { normalisePhone } from "./phone";
+import { isCompleteMobile, normalisePhone } from "./phone";
 
 /** The columns of a customer import file (Phase 1 section 6.4). */
 export const IMPORT_FIELDS = [
@@ -123,8 +123,7 @@ export function precheckRow(
   postalPattern?: string | null,
 ): string | null {
   const m = normalisePhone(row.mobile, countryCode);
-  if (!m || !/^[0-9]{6,15}$/.test(m) || (countryCode === "+91" && m.length !== 10))
-    return "invalidMobile";
+  if (!m || !isCompleteMobile(m, countryCode)) return "invalidMobile";
   if (!row.name) return "missingName";
   const pin = (row.pin_code ?? "").trim();
   const pinForm =

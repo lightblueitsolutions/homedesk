@@ -306,7 +306,7 @@ select is(pg_temp.door((select manager from s), 'save_branch', jsonb_build_objec
   'country_code', 'IN', 'postal_code', '682001', 'phone', '4840000099')),
   'ok', 'a branch manager edits their branch''s phone');
 select is((select name || ' ' || phone from public.branches where id = :a_branch_parent),
-  'Central Clinic 4840000099', 'the phone changes but the name does not (Owner only)');
+  'Central Clinic +914840000099', 'the phone changes but the name does not (Owner only)');
 select is(pg_temp.door((select manager from s), 'save_branch', jsonb_build_object(
   'branch_id', 'd1b00000-0000-4000-8000-0000000000a3', 'address_line1', '3 South Road, Kochi', 'city', 'Kochi', 'state_code', 'IN-KL',
   'country_code', 'IN', 'postal_code', '682003', 'phone', '4840000003')),

@@ -77,6 +77,7 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
       {manages ? (
         <AddressSetupProvider {...addressSetup}>
           <BranchForm
+            phoneCode={(await getRegionalSettings(me.tenantId, id))?.phoneCountryCode ?? ""}
             initial={branch}
             isOwner={me.isOwner}
             mayChooseInCharge={me.isOwner || parentManager}

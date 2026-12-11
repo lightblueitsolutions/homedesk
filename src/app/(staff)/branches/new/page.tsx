@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getRegionalSettings } from "@/core/regional/server";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -47,6 +48,7 @@ export default async function NewBranchPage() {
       />
       <AddressSetupProvider {...addressSetup}>
         <BranchForm
+          phoneCode={(await getRegionalSettings(me.tenantId, null))?.phoneCountryCode ?? ""}
           initial={null}
           isOwner
           mayChooseInCharge
