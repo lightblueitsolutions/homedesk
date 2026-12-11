@@ -5470,6 +5470,13 @@ Decision: my_access reads the session's three facts (AI assistant session, Owner
 Decided by: Builder (slow-clicks audit plan, step 2; Ibrahim asked for identical answers for every role, permission and branch, extra negative tests, independent review and his card)
 Tier: C · Affects: Sign-in, every page's access check · Supersedes: none
 
+## DL-2834 · 11 Dec 2026
+
+Question: The gatekeeper asked the database "is this session live?" before every request, including every in-app click, prefetch and bell check. How is that trip saved without letting anyone see what they should not?
+Decision: For in-app GET requests only (Next.js navigations and prefetches, and background reads to /api that are not a page load), a "live" answer is remembered on each server for up to one minute per session (key: session id and user from the verified token), and never past the moment the session would turn idle. Full page loads, every save, every non-live answer, the pages of switchable modules, companies that are not active and the Owner's download-only session always ask the database. The catch put to Ibrahim: after sign-out everywhere, a lock, a disable or a company pause, an already-open screen can keep moving between pages for up to a minute; every page and route still checks the session and the database refuses every row, so nothing is shown or saved. Not backed by the database: when a company is scheduled for removal, its Owner can keep moving between pages for up to a minute before the screen narrows to the download (independent review B1 fixed for switchable modules; S1 wording corrected).
+Decided by: Builder (slow-clicks audit plan, step 3; the one-minute catch put to Ibrahim on its own card)
+Tier: C · Affects: Gatekeeper (proxy) · Supersedes: none
+
 ## DL-2835 · 11 Dec 2026
 
 Question: Why does every list and board read slowly even with two orders in the database, and how is it fixed without changing any rule?
