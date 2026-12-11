@@ -5191,3 +5191,10 @@ Question: The browser test job hits its 25-minute limit with all tests passing (
 Decision: Its limit becomes 40 minutes (.github/workflows/ci.yml). No test is changed. Card TC-P9M35-01.
 Decided by: Builder (needs Ibrahim's card, as a change to the checks)
 Tier: C · Affects: CI · Supersedes: none
+
+## DL-2839 · 11 Dec 2026
+
+Question: The lead browser test on main runs past its 30-second limit on the CI machines (about 33 s; 19 s locally). How is it fixed without weakening it?
+Decision: The single long test is split into four tests that run in order on the same lead: add the lead and save a call; check the call screen at the narrower half of the staff widths, then the wider half; find it on My leads and convert it. Every check and every width is kept, and no time limit is raised. Each step now has its own 30 seconds.
+Decided by: Builder (speed thread, asked by the coordinator)
+Tier: B · Affects: CI · Supersedes: none
