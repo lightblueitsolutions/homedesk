@@ -49,7 +49,7 @@ set local session_replication_role = replica;
 create temp table ids as select gen_random_uuid() as x, gen_random_uuid() as y, gen_random_uuid() as pkg;
 grant select on ids to authenticated;
 insert into public.customers (id, tenant_id, mobile, name, source)
-select x, :tenant_a, '9811100771', 'Extras Customer', 'phone' from ids;
+select x, :tenant_a, '+919811100771', 'Extras Customer', 'phone' from ids;
 insert into public.customers (id, tenant_id, mobile, name, source, status, merged_into_customer_id)
 select y, :tenant_a, null, 'Extras Merged', 'phone', 'merged', x from ids;
 
