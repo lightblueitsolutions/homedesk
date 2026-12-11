@@ -3,7 +3,10 @@ import Image from "next/image";
 import { t } from "@/core/i18n";
 import "./auth.css";
 
-/** The frame of every sign-in, code and link screen. */
+/**
+ * The frame of every sign-in, code and link screen: the form on the left, the brand panel on the
+ * right (a strip above the form on a phone). After any sign-out everyone sees this same page.
+ */
 export function AuthFrame({
   title,
   subtitle,
@@ -15,22 +18,29 @@ export function AuthFrame({
 }) {
   return (
     <main id="main" className="auth">
-      <div className="auth-card">
-        <div className="auth-brand">
-          <Image
-            src="/brand/homedesk-lockup-horizontal.svg"
-            alt={t("shell.product.name")}
-            width={148}
-            height={32}
-            priority
-          />
+      <section className="auth-side">
+        <div className="auth-col">
+          <p className="auth-eyebrow">{t("access.signIn.eyebrow")}</p>
+          <h1 className="auth-title">{title}</h1>
+          {subtitle ? <p className="auth-sub">{subtitle}</p> : null}
+          <div className="auth-card">{children}</div>
         </div>
-        <div className="auth-head">
-          <h1>{title}</h1>
-          {subtitle ? <p>{subtitle}</p> : null}
+      </section>
+      <aside className="auth-panel" aria-label={t("shell.product.name")}>
+        <span className="auth-orb auth-orb--top" aria-hidden="true" />
+        <span className="auth-orb auth-orb--bottom" aria-hidden="true" />
+        <div className="auth-brandrow">
+          <div className="auth-frame">
+            <div className="auth-logo">
+              <Image src="/brand/homedesk-mark.svg" alt="" width={225} height={225} priority />
+            </div>
+          </div>
+          <div className="auth-brandtext">
+            <p className="auth-name">{t("shell.product.name")}</p>
+            <p className="auth-tagline">{t("access.signIn.tagline")}</p>
+          </div>
         </div>
-        {children}
-      </div>
+      </aside>
     </main>
   );
 }

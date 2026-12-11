@@ -533,11 +533,11 @@ test.describe("sign-in screen in the browser", () => {
     await expect(page).toHaveURL(/\/sign-in\?next=%2Ffield$/);
     await page.getByLabel("Username").fill("demo.field1");
     await page.getByLabel("Password", { exact: true }).fill("not-the-password-1");
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.getByRole("alert")).toBeVisible();
     await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
     await page.getByLabel("Password", { exact: true }).fill(testPassword());
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/field$/);
     sql(
       `update app_auth.sign_in_state set failed_password_count = 0 where user_id = (select user_id from public.staff_profiles where id = '${staffIds["demo.field1"]}')`,
@@ -552,7 +552,7 @@ test.describe("sign-in screen in the browser", () => {
     await page.goto("/sign-in");
     await page.getByLabel("Username").fill("demo.reception");
     await page.getByLabel("Password", { exact: true }).fill(testPassword());
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/sign-in\?reason=signed_out$/);
