@@ -5317,3 +5317,10 @@ Question: A change of the company's words redraws open screens; what happens to 
 Decision: The live update waits while a typing field or a choice list has focus or the tab is hidden, then redraws the screen so every label uses the new word. Text typed into a field that no longer has focus on an open, unsaved form is lost in that redraw; this only happens in the rare moment the Owner renames the company's word, and the person types it again. The Owner's own "Saved" note is carried in the address so it stays visible after the redraw, then the address is tidied.
 Decided by: Builder (review finding S8)
 Tier: A · Affects: Language, Settings · Supersedes: none
+
+## DL-2779 · 11 Dec 2026
+
+Question: The browser gate now takes 21 to 25 minutes on main and was stopped by its 25-minute limit on 11 Dec (no test failed; the job ran out of time). What changes?
+Decision: The browser job's time limit goes from 25 to 40 minutes. No test is skipped or shortened; only the limit on the whole job moves, so a slow runner no longer cancels a run that would pass.
+Decided by: Builder
+Tier: A · Affects: CI · Supersedes: none
