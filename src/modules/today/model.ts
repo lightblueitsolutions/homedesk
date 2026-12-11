@@ -16,6 +16,9 @@ export const STAGE_COUNT_KEYS = [
 /** Counts shown after the stages: the day's outcome and what still needs a mobile number. */
 export const DAY_COUNT_KEYS = ["number_pending", "completed_today", "cancelled_today"] as const;
 
+/** Counts that ask for someone to look, shown apart from the stage strip (DL-3011). */
+export const ATTENTION_KEYS = ["number_pending", "on_hold", "deferred"] as const;
+
 export type StageCountKey = (typeof STAGE_COUNT_KEYS)[number];
 export type DayCountKey = (typeof DAY_COUNT_KEYS)[number];
 export type CountKey = StageCountKey | DayCountKey | "pending_leads";
@@ -126,6 +129,19 @@ export interface DailySheet {
   jobs: SheetJob[];
   /** True when the day had more than 2,000 jobs and the oldest 2,000 are shown. */
   truncated: boolean;
+}
+
+/** Every job open in a stage now (pending leads, completed and cancelled not counted). */
+export function openTotal(counts: Counts): number {
+  return STAGE_COUNT_KEYS.reduce((n, k) => n + (counts[k] ?? 0), 0);
+}
+
+/** The stages that hold at least one job, in queue order, for a compact one-line summary. */
+export function busyStages(counts: Counts): Array<{ key: StageCountKey; count: number }> {
+  return STAGE_COUNT_KEYS.filter((k) => (counts[k] ?? 0) > 0).map((k) => ({
+    key: k,
+    count: counts[k],
+  }));
 }
 
 /** A phone point older than this shows as "last seen" (same rule as the field module, DL-081). */
