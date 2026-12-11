@@ -8,8 +8,6 @@ import { AppointmentsCalendar } from "@/modules/booking/components/AppointmentsC
 import { loadMoneySettings } from "@/modules/money/server/data";
 import { todayIn } from "@/modules/booking/model";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("booking.calendar.title")} · ${t("shell.product.name")}`,
 };

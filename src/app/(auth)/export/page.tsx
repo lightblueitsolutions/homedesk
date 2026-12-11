@@ -6,8 +6,6 @@ import { companyPlan } from "@/core/auth/company-plan";
 import { AuthFrame } from "@/modules/access/ui/AuthFrame";
 import { ExportScreen } from "@/modules/export/ui/ExportScreen";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("companyExport.title")} · ${t("shell.product.name")}`,
 };

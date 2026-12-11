@@ -10,6 +10,7 @@ import {
   isDateFormat,
   isNumberFormat,
   isTimeFormat,
+  resolveRegional,
   type RegionalSettings,
 } from "./formats";
 
@@ -101,5 +102,53 @@ describe("guards and names", () => {
   it("country names come from the built-in list", () => {
     expect(countryName("IN")).toBe("India");
     expect(countryName("AE")).toBe("United Arab Emirates");
+  });
+});
+
+describe("branch override, else company (standard 3.5)", () => {
+  const company = {
+    country_code: "IN",
+    state_code: "IN-KL",
+    phone_country_code: "+91",
+    time_zone: "Asia/Kolkata",
+    currency_code: "INR",
+    time_format: "12h",
+    date_format: "DD/MM/YYYY",
+    number_format: "indian",
+  };
+  const none = {
+    country_code: null,
+    state_code: null,
+    phone_country_code: null,
+    time_zone: null,
+    time_format: null,
+    date_format: null,
+    number_format: null,
+  };
+
+  it("gives the company's values with no branch or no override", () => {
+    expect(resolveRegional(company, null)).toEqual(resolveRegional(company, none));
+    expect(resolveRegional(company, null).timeZone).toBe("Asia/Kolkata");
+  });
+
+  it("takes each field the branch sets and inherits the rest", () => {
+    const rs = resolveRegional(company, {
+      ...none,
+      time_zone: "Asia/Dubai",
+      date_format: "DD.MM.YYYY",
+    });
+    expect(rs.timeZone).toBe("Asia/Dubai");
+    expect(rs.dateFormat).toBe("DD.MM.YYYY");
+    expect(rs.numberFormat).toBe("indian");
+    expect(rs.phoneCountryCode).toBe("+91");
+    expect(rs.currencyCode).toBe("INR");
+  });
+
+  it("does not carry the company's state into a branch in another country", () => {
+    expect(resolveRegional(company, { ...none, country_code: "AE" }).stateCode).toBeNull();
+    expect(
+      resolveRegional(company, { ...none, country_code: "AE", state_code: "AE-DU" }).stateCode,
+    ).toBe("AE-DU");
+    expect(resolveRegional(company, { ...none, state_code: "IN-TN" }).stateCode).toBe("IN-TN");
   });
 });

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Copy } from "lucide-react";
 import { Button, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
   DATE_FORMATS,
   NUMBER_FORMATS,
@@ -37,17 +38,6 @@ import "./admin.css";
 /** A fixed moment for the format preview, so the server and the browser draw the same text. */
 const SAMPLE = new Date(Date.UTC(2026, 11, 31, 10, 35, 0));
 
-/**
- * The country code a saved support number was stored with (longest known code first), else the
- * company's own. A number keeps its own code even if the company's code changes later (review S1).
- */
-function savedCode(phone: string, companyCode: string, codes: string[]): string {
-  if (!phone) return companyCode;
-  if (phone.startsWith(companyCode)) return companyCode;
-  const known = [...new Set(codes)].sort((a, b) => b.length - a.length);
-  return known.find((c) => phone.startsWith(c)) ?? companyCode;
-}
-
 export function CompanySettingsForm({
   initial,
   canEdit,
@@ -64,13 +54,6 @@ export function CompanySettingsForm({
   states: RegionState[];
 }) {
   const router = useRouter();
-  const [supportCode] = useState(() =>
-    savedCode(
-      initial.supportPhone,
-      initial.phoneCountryCode,
-      countries.map((c) => c.phoneCode),
-    ),
-  );
   const [v, setV] = useState({
     displayName: initial.displayName,
     customerLabelSingular: initial.customerLabelSingular,
@@ -86,7 +69,9 @@ export function CompanySettingsForm({
     cancellationControl: initial.cancellationControl,
     supportName: initial.supportName,
     supportEmail: initial.supportEmail,
-    supportDigits: initial.supportPhone.slice(supportCode.length),
+    // A saved number keeps its own code even if the company's code changes later (review S1):
+    // the shared phone box shows the code stored with it.
+    supportPhone: initial.supportPhone,
     countryCode: initial.countryCode,
     stateCode: initial.stateCode,
     timeFormat: initial.timeFormat,
@@ -150,11 +135,8 @@ export function CompanySettingsForm({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const { supportDigits, ...rest } = v;
-    const digits = supportDigits.replace(/\D/g, "");
     const r = await keyed(save)({
-      ...rest,
-      supportPhone: digits ? `${supportCode}${digits}` : "",
+      ...v,
       idleSignOutMinutes: Number.parseInt(v.idleSignOutMinutes, 10),
       cashOverdueAfterHours: Number.parseInt(v.cashOverdueAfterHours, 10),
     });
@@ -241,25 +223,15 @@ export function CompanySettingsForm({
           </Field>
           <Field
             label={t("access.admin.company.supportPhone")}
-            hint={t("access.admin.company.supportPhoneHint", { code: supportCode })}
+            hint={t("access.admin.company.supportPhoneHint")}
             required
           >
-            <span className="adm-phone">
-              <span className="adm-phone__code" aria-hidden="true">
-                {supportCode}
-              </span>
-              <Input
-                type="tel"
-                inputMode="numeric"
-                value={v.supportDigits}
-                maxLength={15}
-                disabled={d}
-                aria-label={t("access.admin.company.supportPhone")}
-                onChange={(e) =>
-                  setV({ ...v, supportDigits: e.target.value.replace(/[^0-9]/g, "") })
-                }
-              />
-            </span>
+            <PhoneInput
+              value={v.supportPhone}
+              defaultCode={initial.phoneCountryCode}
+              disabled={d}
+              onChange={(supportPhone) => setV({ ...v, supportPhone })}
+            />
           </Field>
         </div>
       </section>

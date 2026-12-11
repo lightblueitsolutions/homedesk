@@ -8,8 +8,6 @@ import { markSetupStep } from "@/modules/setup/server/actions";
 import { loadSetup } from "@/modules/setup/server/data";
 import { SetupWizard } from "@/modules/setup/ui/SetupWizard";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("setup.title")} · ${t("shell.product.name")}`,
 };

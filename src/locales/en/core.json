@@ -15,5 +15,13 @@
   },
   "email": {
     "supportFooter": "Need help? Contact {name}: {email}, {phone}"
+  },
+  "phone": {
+    "codeLabel": "Country code {code}",
+    "changeCountry": "Change country",
+    "closeCountries": "Keep this country",
+    "searchCountry": "Search country or code",
+    "noCountry": "No country matches.",
+    "invalid": "Enter a complete phone number."
   }
 }

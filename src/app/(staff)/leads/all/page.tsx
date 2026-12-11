@@ -13,8 +13,6 @@ import type { Option } from "@/modules/leads/model";
 import "@/modules/leads/components/leads.css";
 import { assignLeads, refreshLeads } from "../actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("leads.all.title")} · ${t("shell.product.name")}`,
 };

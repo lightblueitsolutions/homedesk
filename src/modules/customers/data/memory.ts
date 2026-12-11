@@ -37,6 +37,12 @@ export interface MemoryStore {
   removals: FileRemoval[];
   /** Test switch: storage refuses deletions, so removals stay waiting. */
   storageDown?: boolean;
+  /** Directory extras (orders, points, member) per customer id; off unless a test sets them. */
+  extras?: {
+    pointsOn: boolean;
+    membersOn: boolean;
+    rows: Record<string, { orders: number; points: number; isMember: boolean }>;
+  };
 }
 
 let seq = 0;
@@ -78,9 +84,9 @@ export function sampleCustomersStore(): MemoryStore {
     created_by: null,
   });
   const customers = [
-    c(1, "Sample Customer One", "9811100001", b1, 2),
-    c(2, "Sample Customer Two", "9811100002", b1, 40),
-    c(3, "Sample Customer Three", "9811100003", b2, null),
+    c(1, "Sample Customer One", "+919811100001", b1, 2),
+    c(2, "Sample Customer Two", "+919811100002", b1, 40),
+    c(3, "Sample Customer Three", "+919811100003", b2, null),
   ];
   const addr = (cust: Customer, text: string, pin: string, link: string | null): Address => {
     const coords = coordsFromMapLink(link);
@@ -241,18 +247,20 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
     async find(p) {
       const q = (p.query ?? "").trim();
       const phone = q !== "" && /^[+0-9 ()-]+$/.test(q);
+      // Like find_customers: the number as a +country number, the PIN code as typed (DL-2641).
+      const typed = phone ? q.replace(/\D/g, "") : "";
       const digits = phone ? (norm(q) ?? "") : "";
-      if (phone && digits.length < 3) return [];
+      if (phone && typed.length < 3) return [];
       if (!phone && q && q.length < 2) return [];
       const days = (d: number) => Date.now() - d * 86400000;
       const rows = s.customers.filter((c) => {
         if (c.status === "anonymised") return false;
         if (phone) {
           const pinMatch =
-            digits.length === 6 &&
+            typed.length === 6 &&
             s.addresses.some(
               (a) =>
-                a.customer_id === c.id && a.pin_code === digits && !a.deleted_at && !a.erased_at,
+                a.customer_id === c.id && a.pin_code === typed && !a.deleted_at && !a.erased_at,
             );
           if (!c.mobile?.startsWith(digits) && !c.alternate_phone?.startsWith(digits) && !pinMatch)
             return false;
@@ -309,6 +317,22 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
         };
       });
     },
+    async listExtras(ids) {
+      const e = s.extras;
+      return {
+        points_on: !!e?.pointsOn,
+        members_on: !!e?.membersOn,
+        rows: ids.map((cid) => {
+          const r = e?.rows[cid];
+          return {
+            id: cid,
+            orders: r?.orders ?? 0,
+            points: e?.pointsOn ? (r?.points ?? 0) : null,
+            is_member: e?.membersOn ? !!r?.isMember : null,
+          };
+        }),
+      };
+    },
     async byMobile(mobile) {
       const m = norm(mobile);
       const found = m ? s.customers.find((c) => c.mobile === m) : undefined;
@@ -348,8 +372,7 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
       if (m) {
         const existing = s.customers.find((c) => c.mobile === m);
         if (existing) return { id: resolve(existing.id).id, isExisting: true };
-        if (!isCompleteMobile(m, s.countryCode) && !/^[0-9]{6,15}$/.test(m))
-          throw err("Enter a valid mobile number.", "23514");
+        if (!isCompleteMobile(m, s.countryCode)) throw err("Enter a valid mobile number.", "23514");
       }
       if (!input.name.trim()) throw err("Name is required.", "23514");
       const c: Customer = {

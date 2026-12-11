@@ -42,7 +42,8 @@ describe("vehicle numbers", () => {
     expect(isVehicleNumber("x")).toBe(false);
   });
   it("checks phone numbers", () => {
-    expect(isPhone("9876543210")).toBe(true);
+    expect(isPhone("+919876543210")).toBe(true);
+    expect(isPhone("9876543210")).toBe(false);
     expect(isPhone("98 76")).toBe(false);
   });
 });

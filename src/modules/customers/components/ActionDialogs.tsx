@@ -7,6 +7,7 @@ import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { Segmented } from "./Segmented";
 import { errorText } from "./format";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { formatPhone, isCompleteMobile, normalisePhone } from "../lib/phone";
 import { CustomersError, type Customer, type CustomerListRow, type MergePreview } from "../types";
 
@@ -120,12 +121,10 @@ function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: 
     >
       <div className="cust-form">
         <Field label={t("customers.changeMobile.newMobile")} required>
-          <Input
-            type="tel"
-            inputMode="tel"
-            mono
+          <PhoneInput
             value={mobile}
-            onChange={(e) => (setMobile(e.target.value), setOtherId(null), setOtpId(null))}
+            defaultCode={viewer.countryCode}
+            onChange={(v) => (setMobile(v), setOtherId(null), setOtpId(null))}
           />
         </Field>
         <Field

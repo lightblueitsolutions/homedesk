@@ -108,7 +108,7 @@ create temp table c as
                (:tenant_a, '9811100843', 'Loyalty Off Three', 'phone'),
                (:tenant_b, '9811100844', 'Loyalty Off B', 'phone') returning id, tenant_id, mobile)
   select * from a;
-create function pg_temp.cust(p_mobile text) returns uuid language sql as $$ select id from c where mobile = p_mobile $$;
+create function pg_temp.cust(p_mobile text) returns uuid language sql as $$ select id from c where mobile = app.normalise_phone(p_mobile, '+91') $$;
 
 -- ===========================================================================
 -- Set-up while Loyalty is on: settings on, 1% earn, a points-paid bill, a voucher on a job, free

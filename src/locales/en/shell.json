@@ -112,5 +112,8 @@
     "title": "Need help? Contact",
     "none": "Your company has not added its support contact yet.",
     "ownerAdd": "Add it in company settings"
+  },
+  "loading": {
+    "page": "Loading"
   }
 }

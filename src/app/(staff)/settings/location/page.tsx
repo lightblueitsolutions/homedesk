@@ -6,8 +6,6 @@ import { userClient } from "@/core/auth/supabase";
 import { loadHistorySwitches } from "@/modules/field/server/data";
 import { HistorySwitch } from "@/modules/field/components/HistorySwitch";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("field.history.settingsTitle")} · ${t("shell.product.name")}`,
 };

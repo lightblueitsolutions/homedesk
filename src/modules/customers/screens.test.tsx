@@ -104,6 +104,53 @@ describe("customer screens", () => {
     expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
   });
 
+  it("directory: prototype columns, Member and Points only when on, filters behind one switch", async () => {
+    const store = sampleCustomersStore();
+    store.extras = {
+      pointsOn: true,
+      membersOn: true,
+      rows: { [C1]: { orders: 12, points: 640, isMember: true } },
+    };
+    const repo = createMemoryCustomersRepository(store);
+    const { container, unmount } = render(
+      <CustomersProvider repository={repo} viewer={receptionist}>
+        <CustomerDirectory />
+      </CustomersProvider>,
+    );
+    const table = () => container.querySelector(".cust-dir__table") as HTMLElement;
+    await waitFor(() => expect(within(table()).getByText("640")).toBeTruthy());
+    for (const h of ["Patient", "Mobile", "Area", "Orders", "Points", "Last order"])
+      expect(within(table()).getByRole("columnheader", { name: h })).toBeTruthy();
+    expect(within(table()).getByText("12")).toBeTruthy();
+    expect(within(table()).getAllByText("Member")).toHaveLength(1);
+    expect(screen.getByText("3 patients")).toBeTruthy();
+    // Filters are tucked away, but still there and still working.
+    expect(screen.queryByLabelText("Branch")).toBeNull();
+    fireEvent.click(screen.getByRole("switch", { name: "More filters" }));
+    expect(screen.getByLabelText("Branch")).toBeTruthy();
+    expect(screen.getByLabelText("Flag")).toBeTruthy();
+    expect(screen.getByLabelText("Last order")).toBeTruthy();
+    expect(screen.getByLabelText("Sort by")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Last order"), { target: { value: "never" } });
+    fireEvent.click(screen.getByRole("switch", { name: /More filters/ }));
+    await waitFor(() => expect(screen.getByText("1 in use")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("1 patient")).toBeTruthy());
+    expect(container.querySelectorAll(`input[type=${kind}], [role=${kind}]`).length).toBe(0);
+    unmount();
+
+    // Loyalty off (or a person who may not read it): no Points column, no Member chip.
+    store.extras = { pointsOn: false, membersOn: false, rows: store.extras.rows };
+    const off = render(
+      <CustomersProvider repository={repo} viewer={receptionist}>
+        <CustomerDirectory />
+      </CustomersProvider>,
+    );
+    const t2 = () => off.container.querySelector(".cust-dir__table") as HTMLElement;
+    await waitFor(() => expect(within(t2()).getByText("12")).toBeTruthy());
+    expect(within(t2()).queryByRole("columnheader", { name: "Points" })).toBeNull();
+    expect(within(t2()).queryByText("Member")).toBeNull();
+  });
+
   it("quick create: a known mobile shows the existing customer instead of a duplicate form", async () => {
     wrap(<CustomerDirectory />);
     fireEvent.click(await screen.findByRole("button", { name: "Add customer" }));
@@ -134,7 +181,7 @@ describe("customer screens", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Add customer" }));
     await waitFor(() => expect(store.customers.some((c) => c.name === "New Person")).toBe(true));
     const added = store.customers.find((c) => c.name === "New Person")!;
-    expect(added.mobile).toBe("9000011111");
+    expect(added.mobile).toBe("+919000011111");
     expect(store.addresses.find((a) => a.customer_id === added.id)?.location_source).toBe(
       "pincode_centre",
     );
@@ -223,6 +270,6 @@ describe("memory sample follows the database rules", () => {
     await repo.importRows(rows, false);
     expect(store.customers).toHaveLength(4);
     expect(store.customers.find((c) => c.id === C1)?.name).toBe("Sample Customer One");
-    expect(store.customers.find((c) => c.id === C1)?.alternate_phone).toBe("9811155555");
+    expect(store.customers.find((c) => c.id === C1)?.alternate_phone).toBe("+919811155555");
   });
 });

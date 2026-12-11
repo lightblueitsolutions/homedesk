@@ -60,6 +60,8 @@ type SessionState = {
   export_only?: boolean;
 };
 
+const SUPER_ADMIN_ONLY = [/^\/platform\/(users|sms|onboard)(\/|$)/];
+
 const EXPORT_ONLY = [/^\/export$/, /^\/api\/export\/company$/, /^\/api\/auth\//];
 
 export async function proxy(request: NextRequest) {
@@ -154,6 +156,14 @@ export async function proxy(request: NextRequest) {
   }
   if (s.kind === "staff" && onPlatform) {
     return isApi ? json(403) : redirectTo(request, "/");
+  }
+  // Super admin only pages: Support is sent back to the tenant list here, with a real redirect,
+  // because pages now stream behind a loading screen (DL-2830). The pages check again themselves.
+  if (s.kind === "platform" && !isApi && SUPER_ADMIN_ONLY.some((r) => r.test(path))) {
+    const { data: who } = await supabase.rpc("my_access");
+    if ((who as { platform_role?: string } | null)?.platform_role !== "super_admin") {
+      return redirectTo(request, "/platform");
+    }
   }
   // A module that is off in the company's plan: its pages and their actions are closed (the
   // database also refuses changes to its records).

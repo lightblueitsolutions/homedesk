@@ -1,3 +1,4 @@
+import { getRegionalSettings } from "@/core/regional/server";
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { can, requireStaff } from "@/core/auth/access";
@@ -6,8 +7,6 @@ import { loadMoneySettings } from "@/modules/money/server/data";
 import { ReferralSettingsScreen } from "@/modules/referrals/components/ReferralSettingsScreen";
 import type { PromotersPage, ReferralSettings, VoucherChoice } from "@/modules/referrals/model";
 import { savePromoter, saveReferralSettings } from "../../referrals/actions";
-
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `${t("referrals.settings.title")} · ${t("shell.product.name")}`,
@@ -42,6 +41,7 @@ export default async function ReferralSettingsPage() {
   const s = (row.data as (ReferralSettings & { is_loyalty_on: boolean }) | null) ?? null;
   return (
     <ReferralSettingsScreen
+      countryCode={(await getRegionalSettings(me.tenantId))?.phoneCountryCode ?? ""}
       settings={
         s ?? {
           is_referrals_on: false,

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { WorkspaceHome } from "./components/WorkspaceHome";
 import { JobSettingsScreen } from "./components/JobSettingsScreen";
+import { AutoClosePanel } from "./components/AutoClosePanel";
 import { DuplicateWarning } from "./components/DuplicateWarning";
 import type { Board, BoardJob } from "./model";
 
@@ -270,7 +271,7 @@ describe("workspace home", () => {
     };
     home({ refresh: vi.fn(async () => next) });
     await act(async () => {
-      vi.advanceTimersByTime(15_000);
+      vi.advanceTimersByTime(30_000);
     });
     vi.useRealTimers();
     expect(screen.getByRole("alert").textContent).toContain("New pending lead waiting (1)");
@@ -323,5 +324,28 @@ describe("job rules", () => {
       { autoCancelAt: "3.30pm", isCompletionAssignedOnly: true },
       expect.any(String),
     );
+  });
+});
+
+describe("auto-close orders (DL-2520)", () => {
+  it("is off with 11:59 PM by default, and the Owner switches it on with a time", async () => {
+    const save = vi.fn(async () => ({ ok: true as const, data: { at: "23:30" } }));
+    render(<AutoClosePanel isOn={false} at="23:59:00" canEdit save={save} />);
+    const sw = screen.getByRole("switch");
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    const input = screen.getByDisplayValue("11:59 PM");
+    fireEvent.change(input, { target: { value: "11.30pm" } });
+    fireEvent.click(sw);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save auto-close" }));
+    });
+    expect(save).toHaveBeenCalledWith({ isOn: true, at: "11.30pm" }, expect.any(String));
+    expect(screen.getByDisplayValue("11:30 PM")).toBeTruthy();
+  });
+
+  it("is read only for everyone but the Owner", () => {
+    render(<AutoClosePanel isOn at="23:59:00" canEdit={false} save={vi.fn()} />);
+    expect((screen.getByRole("switch") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save auto-close" })).toBeNull();
   });
 });

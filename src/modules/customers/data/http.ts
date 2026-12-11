@@ -51,6 +51,9 @@ export function createHttpCustomersRepository(): CustomersRepository {
     async find(params) {
       return (await call<{ rows: never }>({ op: "find", params })).rows;
     },
+    async listExtras(ids) {
+      return (await call<{ extras: never }>({ op: "listExtras", ids })).extras;
+    },
     async byMobile(mobile) {
       return (await call<{ card: never }>({ op: "byMobile", mobile })).card;
     },

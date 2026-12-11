@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Card, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
 import { isCompleteMobile, normalisePhone } from "@/modules/customers/lib/phone";
 import {
@@ -119,13 +120,12 @@ export function AddLeadForm({
             required
             error={mobile && !mobileOk ? t("leads.errors.mobile_invalid") : undefined}
           >
-            <Input
-              type="tel"
-              inputMode="tel"
+            <PhoneInput
               autoFocus
               value={mobile}
-              maxLength={20}
-              onChange={(e) => setMobile(e.target.value)}
+              defaultCode={countryCode}
+              invalid={Boolean(mobile) && !mobileOk}
+              onChange={setMobile}
             />
           </Field>
           <Field label={t("leads.fields.name")}>

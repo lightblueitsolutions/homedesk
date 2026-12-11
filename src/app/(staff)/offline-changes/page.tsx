@@ -6,8 +6,6 @@ import { userClient } from "@/core/auth/supabase";
 import { ConflictList, type ConflictRow } from "@/modules/offline/components/ConflictList";
 import { reviewOfflineConflict } from "../settings/offline-mode/actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("offline.conflicts.title")} · ${t("shell.product.name")}`,
 };
