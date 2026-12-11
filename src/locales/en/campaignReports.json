@@ -9,8 +9,8 @@
     "tabsLabel": "Reports on points and offers",
     "from": "From",
     "to": "To",
-    "branch": "Location",
-    "allBranches": "All locations",
+    "branch": "{Loc}",
+    "allBranches": "All {locs}",
     "show": "Show",
     "last30": "Last 30 days",
     "last90": "Last 90 days",
@@ -21,10 +21,10 @@
     "download": "Download CSV",
     "downloadHelp": "Downloading is recorded in the activity log.",
     "updatedAt": "Updated {time}",
-    "truncated": "Only the first 500 are shown. Narrow the dates or the location.",
+    "truncated": "Only the first 500 are shown. Narrow the dates or the {loc}.",
     "noAccess": "You may not view this report. Ask the Owner for the permission \"View reports\".",
     "totalRow": "Total",
-    "branchRule": "Branches are listed one by one. A figure for all locations adds up your own locations only."
+    "branchRule": "{Locs} are listed one by one. A figure for all {locs} adds up your own {locs} only."
   },
   "points": {
     "title": "Points issued, redeemed and expiring",
@@ -65,8 +65,8 @@
       "customers": "Customers: {count}"
     },
     "byBranch": {
-      "title": "By location",
-      "name": "Location",
+      "title": "By {loc}",
+      "name": "{Loc}",
       "issued": "Issued",
       "redeemed": "Redeemed",
       "expired": "Expired",
@@ -81,7 +81,7 @@
       "expired": "Expired",
       "reversed": "Given back"
     },
-    "note": "One point is worth one unit of your currency. Net to date per location is what the location issued less what it took back; points earned at one location and used at another can show it below zero, so use the total for the balance. No customer names are shown here: open a customer to see their points."
+    "note": "One point is worth one unit of your currency. Net to date per {loc} is what the {loc} issued less what it took back; points earned at one {loc} and used at another can show it below zero, so use the total for the balance. No customer names are shown here: open a customer to see their points."
   },
   "vouchers": {
     "title": "Voucher and offer usage",
@@ -126,8 +126,8 @@
     "noCodes": "Not a coupon",
     "noBudget": "No budget",
     "byBranch": {
-      "title": "By location",
-      "name": "Location",
+      "title": "By {loc}",
+      "name": "{Loc}",
       "netUses": "Net uses",
       "discount": "Discount",
       "sales": "Sales"

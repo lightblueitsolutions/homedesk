@@ -11,8 +11,8 @@
   "common": {
     "amount": "Amount",
     "back": "Back",
-    "branch": "Branch",
-    "allBranches": "All branches",
+    "branch": "{Loc}",
+    "allBranches": "All {locs}",
     "day": "Day",
     "direction": "Correct up or down",
     "minus": "Less (down)",
@@ -88,7 +88,7 @@
     "allowDriverHelp": "Lets this bill (every job of a trip) go to the driver. Your reason is kept.",
     "allowDriverSave": "Allow driver",
     "driver": "External driver",
-    "noDrivers": "This branch has no external drivers.",
+    "noDrivers": "This {loc} has no external drivers.",
     "allowedLine": "{driver} allowed by {by}: {reason}"
   },
   "pay": {
@@ -115,7 +115,7 @@
   "field": {
     "title": "Cash in hand",
     "inHand": "Cash you hold",
-    "overdue": "{amount} held for more than {hours} hours of branch opening time. Hand it over today.",
+    "overdue": "{amount} held for more than {hours} hours of {loc} opening time. Hand it over today.",
     "howTo": "To hand over cash, go to the desk. They count it and show you a 6-digit code to type here.",
     "nothing": "You hold no cash right now.",
     "deskCounted": "{name} at the desk counted {amount}.",
@@ -144,7 +144,7 @@
     "driversTitle": "External drivers",
     "noStaff": "Nobody has cash to hand over.",
     "noDrivers": "No external driver cash waiting.",
-    "notAllowed": "You cannot receive cash at this branch.",
+    "notAllowed": "You cannot receive cash at this {loc}.",
     "overdue": "{amount} overdue",
     "expected": "Expected: {amount}",
     "counted": "Cash counted",
@@ -229,7 +229,7 @@
     "goOpen": "Go to {day}",
     "recent": "Recent closes",
     "matched": "Matched",
-    "notAllowed": "You cannot close the day of this branch.",
+    "notAllowed": "You cannot close the day of this {loc}.",
     "dayHint": "Today by default. Pick an earlier day to close a day that was missed."
   },
   "errors": {
@@ -242,7 +242,7 @@
     "date_invalid": "Choose a valid day.",
     "day_closed": "That day is already closed.",
     "day_not_started": "That day has not started yet.",
-    "day_too_early": "That day is before this branch recorded any money. Days up to 31 days back can be closed.",
+    "day_too_early": "That day is before this {loc} recorded any money. Days up to 31 days back can be closed.",
     "difference_reason_required": "The cash counted differs from what is expected. Give the reason.",
     "driver_cash_limit": "This external driver holds more cash than the company limit. A branch manager can allow it with a reason.",
     "driver_invalid": "Choose an external driver of this company.",
@@ -345,7 +345,7 @@
     "setLimitHelp": "Leave it empty to use the company default ({amount}).",
     "settle": "Record settlement",
     "settleHelp": "The customer owes {amount}. The money pays the oldest unpaid jobs first.",
-    "settleBranch": "Branch that received it",
+    "settleBranch": "{Loc} that received it",
     "writeOff": "Write off",
     "writeOffHelp": "The customer owes {amount}. A write-off is kept with your reason and cannot be undone; a mistake is fixed by charging again.",
     "remind": "Send reminder on WhatsApp",

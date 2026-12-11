@@ -32,7 +32,7 @@
     "dueFilter": "Next call",
     "search": "Search",
     "searchHint": "Name or part of the mobile",
-    "allBranches": "All branches",
+    "allBranches": "All {locs}",
     "everyone": "Everyone",
     "anySource": "Any source",
     "count": "{n} leads",
@@ -103,7 +103,7 @@
     "source": "Source",
     "campaign": "Campaign name",
     "owner": "Lead owner",
-    "branch": "Branch",
+    "branch": "{Loc}",
     "nextCall": "Next call on",
     "attempts": "Unanswered calls",
     "notes": "Notes",
@@ -138,7 +138,7 @@
     "me": "Me",
     "save": "Add lead",
     "nextCallHint": "Leave empty to call today.",
-    "noBranch": "You do not work in any branch yet. Ask your manager to add you to one."
+    "noBranch": "You do not work in any {loc} yet. Ask your manager to add you to one."
   },
   "convert": {
     "title": "Convert lead",
@@ -147,7 +147,7 @@
     "closed": "This lead is closed or not yours, so it cannot be converted.",
     "itemClosed": "This call is already done or not yours.",
     "back": "Back",
-    "noWorkspaces": "No workspace is set up for your branches yet.",
+    "noWorkspaces": "No workspace is set up for your {locs} yet.",
     "unlinked": "The order was saved, but this was not marked as converted: {reason}"
   },
   "import": {
@@ -173,7 +173,7 @@
     "campaignHint": "Leave empty to use the file name ({file}).",
     "whoCalls": "Who will call them",
     "roundRobin": "The leads are shared out in turn, in file order, between the people switched on.",
-    "noOwners": "Nobody in this branch works leads yet.",
+    "noOwners": "Nobody in this {loc} works leads yet.",
     "previewTitle": "What will happen",
     "rows": "Rows in the file",
     "willBeLeads": "New leads",
@@ -243,8 +243,8 @@
     "not_allowed": "You are not allowed to do this.",
     "value_invalid": "Something in the form is not valid. Check it and try again.",
     "failed": "That did not work. Try again.",
-    "branch_invalid": "Choose one of your branches.",
-    "owner_invalid": "Choose someone who works leads in this branch.",
+    "branch_invalid": "Choose one of your {locs}.",
+    "owner_invalid": "Choose someone who works leads in this {loc}.",
     "source_invalid": "Choose where the lead came from.",
     "mobile_invalid": "Enter a valid mobile number.",
     "workspace_invalid": "Choose one of the company's workspaces.",

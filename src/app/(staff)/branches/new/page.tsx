@@ -3,8 +3,9 @@ import { getRegionalSettings } from "@/core/regional/server";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+import { getAccess, requireStaff } from "@/core/auth/access";
 import {
+  loadBranchCodeFormat,
   loadBranches,
   loadRoles,
   loadStaffList,
@@ -16,20 +17,23 @@ import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `${t("access.admin.branches.addTitle")} · ${t("shell.product.name")}`,
-};
+// The title carries the company's word for a branch, known once the person is (standard 3.2).
+export async function generateMetadata(): Promise<Metadata> {
+  await getAccess();
+  return { title: `${t("access.admin.branches.addTitle")} · ${t("shell.product.name")}` };
+}
 
 /** Add a branch (Owner only). */
 export default async function NewBranchPage() {
   const me = await requireStaff();
   if (!me.isOwner) redirect("/branches");
-  const [branches, workspaces, staff, roles, basics] = await Promise.all([
+  const [branches, workspaces, staff, roles, basics, codeFormat] = await Promise.all([
     loadBranches(),
     loadWorkspaces(),
     loadStaffList(me.tenantId),
     loadRoles(),
     loadTenantBasics(me.tenantId),
+    loadBranchCodeFormat(me.tenantId),
   ]);
   const bmRoles = new Set(roles.filter((r) => r.isBranchManager).map((r) => r.id));
   const live = staff.filter((s) => s.status !== "disabled");
@@ -51,6 +55,7 @@ export default async function NewBranchPage() {
           .filter((s) => bmRoles.has(s.roleId))
           .map((s) => ({ id: s.id, name: s.fullName }))}
         staff={live.map((s) => ({ id: s.id, name: s.fullName }))}
+        codeFormat={codeFormat}
         save={saveBranch}
       />
     </div>
