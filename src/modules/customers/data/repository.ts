@@ -7,6 +7,7 @@ import type {
   CustomerDetail,
   CustomerEdit,
   CustomerListRow,
+  CustomerListExtras,
   FileRemoval,
   FindParams,
   FlagType,
@@ -24,6 +25,8 @@ import type { ImportRow } from "../lib/csv";
  */
 export interface CustomersRepository {
   find(params: FindParams): Promise<CustomerListRow[]>;
+  /** Orders, points and member flag for one page of the directory (at most 200 ids). */
+  listExtras(ids: string[]): Promise<CustomerListExtras>;
   byMobile(mobile: string): Promise<CustomerCard | null>;
   get(id: string): Promise<CustomerDetail | null>;
   create(input: NewCustomer): Promise<{ id: string; isExisting: boolean }>;
