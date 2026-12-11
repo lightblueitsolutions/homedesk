@@ -1,6 +1,8 @@
 {
   "title": "Announcements",
-  "nav": { "title": "Announcements" },
+  "nav": {
+    "title": "Announcements"
+  },
   "banner": "Announcements for you",
   "from": "From {name}",
   "showMore": "Show more",
@@ -14,7 +16,9 @@
   "moreWaiting": "{count} more announcements are waiting.",
   "openList": "Open all announcements",
   "empty": "No announcements for you right now.",
-  "mine": { "title": "For you" },
+  "mine": {
+    "title": "For you"
+  },
   "mustBadge": "Must be read",
   "whoRead": "Who has read it",
   "withdraw": "Take down",
@@ -30,9 +34,9 @@
   },
   "audience": {
     "everyone": "Everyone",
-    "branches": "{branches} branches",
+    "branches": "{branches} {locs}",
     "roles": "{roles} roles",
-    "both": "{branches} branches, {roles} roles"
+    "both": "{branches} {locs}, {roles} roles"
   },
   "counts": {
     "recipients": "{count} people",
@@ -47,9 +51,9 @@
     "title": "New announcement",
     "titleLabel": "Title",
     "messageLabel": "Message",
-    "branches": "Branches",
-    "branchesHintAll": "Switch on the branches it is for. Leave all off to send it to every branch.",
-    "branchesHintOwn": "Switch on the branches it is for. You can send to your own branches only.",
+    "branches": "{Locs}",
+    "branchesHintAll": "Switch on the {locs} it is for. Leave all off to send it to every {loc}.",
+    "branchesHintOwn": "Switch on the {locs} it is for. You can send to your own {locs} only.",
     "roles": "Roles",
     "rolesHint": "Switch on the roles it is for. Leave all off to send it to every role.",
     "must": "Must be acknowledged",
@@ -59,7 +63,7 @@
     "until": "Show until",
     "untilHint": "Leave blank to show it for 7 days.",
     "zone": "Times are in the company's time zone ({zone}).",
-    "needBranch": "Switch on at least one branch.",
+    "needBranch": "Switch on at least one {loc}.",
     "send": "Send announcement",
     "sent": "Sent. It shows at the top of everyone's screen and in their bell.",
     "repeat": "This announcement was already sent a moment ago."
@@ -77,8 +81,8 @@
     "not_allowed": "You may not do that.",
     "not_found": "That announcement is no longer there.",
     "value_invalid": "Add a title and a message.",
-    "audience_invalid": "Pick branches and roles of your company.",
-    "branch_not_allowed": "Pick the branches you work in.",
+    "audience_invalid": "Pick {locs} and roles of your company.",
+    "branch_not_allowed": "Pick the {locs} you work in.",
     "dates_invalid": "The end must be after the start, and still to come.",
     "failed": "Something went wrong. Please try again."
   }

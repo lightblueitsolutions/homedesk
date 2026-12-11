@@ -47,6 +47,8 @@ begin
     'idle_minutes', v_ts.idle_sign_out_minutes,
     'may_change_own_password', v_ts.is_own_password_change_allowed,
     'branch_ids', to_jsonb(app.visible_branch_ids()),
+    'words', jsonb_build_object('branch', v_ts.branch_label_singular, 'branches', v_ts.branch_label_plural,
+                                'head', v_ts.branch_head_label),
     'permissions', coalesce((
       select jsonb_object_agg(pk.key, app.permission_scope(pk.key))
       from public.permission_keys pk

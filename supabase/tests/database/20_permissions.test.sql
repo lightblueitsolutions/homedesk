@@ -45,6 +45,8 @@ insert into expected_matrix values
   ('jobs.restore_recycle_bin',  'B----'),
   -- "See all branches" (DL-014): Owner only.
   ('access.all_branches',       '-----'),
+  -- Branch formats (standard 3.4, DL-2768): Owner only by default; given to a custom role.
+  ('access.branch_formats',     '-----'),
   -- Phase 2 section 12 (DL-201). Owner-only rows are '-----': the Owner has every key.
   ('leads.work_own',                   'YY---'),
   ('leads.import_assign',              'Y----'),

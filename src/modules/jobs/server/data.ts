@@ -13,6 +13,9 @@ export interface JobsSettings {
   labelPlural: string;
   autoCancelAt: string; // "HH:MM:SS"
   isCompletionAssignedOnly: boolean;
+  /** Auto-close orders (DL-2520): off by default; time "HH:MM:SS" in the company time zone. */
+  isAutoCloseOn: boolean;
+  autoCloseAt: string;
 }
 
 export interface JobsContext {
@@ -29,7 +32,7 @@ export async function loadSettings(db: SupabaseClient, tenantId: string): Promis
   const { data } = await db
     .from("tenant_settings")
     .select(
-      "time_zone, phone_country_code, customer_label_singular, customer_label_plural, pending_auto_cancel_at, is_completion_assigned_only",
+      "time_zone, phone_country_code, customer_label_singular, customer_label_plural, pending_auto_cancel_at, is_completion_assigned_only, is_auto_close_on, auto_close_at",
     )
     .eq("tenant_id", tenantId)
     .maybeSingle();
@@ -41,6 +44,8 @@ export async function loadSettings(db: SupabaseClient, tenantId: string): Promis
     labelPlural: (s.customer_label_plural as string) ?? "Customers",
     autoCancelAt: (s.pending_auto_cancel_at as string) ?? "03:00:00",
     isCompletionAssignedOnly: Boolean(s.is_completion_assigned_only),
+    isAutoCloseOn: Boolean(s.is_auto_close_on),
+    autoCloseAt: (s.auto_close_at as string) ?? "23:59:00",
   };
 }
 

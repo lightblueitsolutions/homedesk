@@ -4,10 +4,12 @@
 begin;
 \ir _fixtures.psql
 
-select plan(13);
+select plan(16);
 
 create temp table cron_runs (fn text primary key);
-insert into cron_runs values ('run_pending_lead_auto_cancel'), ('run_pending_lead_reminders'), ('run_delay_alerts');
+insert into cron_runs values ('run_pending_lead_auto_cancel'), ('run_pending_lead_reminders'), ('run_delay_alerts'),
+  -- Day-end auto-close of orders (DL-2520).
+  ('run_order_auto_close');
 
 -- 1. Each run waits at most 200 ms for any lock (well below the 1 s deadlock check).
 select is((select p.proconfig @> array['lock_timeout=200ms'] from pg_proc p join pg_namespace n on n.oid = p.pronamespace
