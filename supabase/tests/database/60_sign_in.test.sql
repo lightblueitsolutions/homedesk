@@ -473,7 +473,8 @@ select is_empty($$
 $$, 'signed-in users cannot call the internal sign-in building blocks');
 select is_empty($$
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'app' and p.proname <> 'session_user_id' and p.prolang = (select oid from pg_language where lanname = 'sql')
+  -- Any language (DL-2835 rewrote these helpers in plpgsql, so a language filter would check nothing).
+  where n.nspname = 'app' and p.proname <> 'session_user_id'
     and p.proname in ('current_staff_id', 'current_tenant_id', 'is_super_admin', 'is_owner', 'permission_scope',
                       'visible_branch_ids', 'manages_branch', 'can_see_staff')
     and p.prosrc like '%auth.uid()%'

@@ -5235,7 +5235,7 @@ Tier: B · Affects: UX · Supersedes: none
 ## DL-2640 · 11 Dec 2026
 
 Question: Standard v4.1 section 12.4 [NN] asks for every phone number to be stored in international (E.164) form. HomeDesk stored most numbers as national digits (10 columns) and SMS logs as country code plus digits without "+". What is stored now?
-Decision: Every stored phone number is "+" then the country code then the number, 7 to 15 digits in all, in 12 columns: staff mobile, branch phone, customer mobile and alternate phone, lead mobile, outside driver phone, promoter mobile, booking request mobile, booking session mobile, company WhatsApp API number, SMS log number and sign-in code mobile. A database CHECK named <table>_<column>_e164 refuses anything else. The old national-digit CHECKs are removed.
+Decision: Every stored phone number is "+" then the country code then the number, 7 to 15 digits in all, in 12 columns: staff mobile, branch phone, customer mobile and alternate phone, lead mobile, outside driver phone, promoter mobile, booking request mobile, booking session mobile, company WhatsApp API number, SMS log number and sign-in code mobile. A database CHECK named <table>\_<column>\_e164 refuses anything else. The old national-digit CHECKs are removed.
 Decided by: Ibrahim (standard v4.1 step 5, approved in chat 10 Dec 2026, message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg)
 Tier: C · Affects: all phone numbers · Supersedes: the national-digit storage in DL-183 (country code kept per company) and the 10-digit CHECKs of Phase 1 and 2
 
@@ -5477,6 +5477,13 @@ Decision: For in-app GET requests only (Next.js navigations and prefetches, and 
 Decided by: Builder (slow-clicks audit plan, step 3; the one-minute catch put to Ibrahim on its own card)
 Tier: C · Affects: Gatekeeper (proxy) · Supersedes: none
 
+## DL-2835 · 11 Dec 2026
+
+Question: Why does every list and board read slowly even with two orders in the database, and how is it fixed without changing any rule?
+Decision: The security rule helpers (current_tenant_id, has_permission, is_owner, visible_branch_ids, can_see_job and the rest: 182 helpers in schema app, including some that build screen data) were LANGUAGE sql functions that Postgres cannot inline (security definer or a fixed search path), so each call was planned again: about 0.2 ms a call, hundreds of calls per page. They are now LANGUAGE plpgsql with the very same query, copied from the live definition, so the plan is kept for the connection. Name, arguments, return type, STABLE, security definer, SET clauses, grants and comments are unchanged; "#variable_conflict use_column" and "limit 1" keep the answer identical to LANGUAGE sql. Four helpers whose body holds a semicolon (in a comment) are left as they were; no rule calls them. A sign-in guard test (60_sign_in) now checks these helpers in any language. Test database: reading the jobs list 58 ms to 2 ms, a workspace board about 115 ms to 11 ms. The whole database test suite runs unchanged; 99_speed_rls_helpers keeps the rule. New helpers that rules call should be written in LANGUAGE plpgsql.
+Decided by: Builder (slow-clicks audit plan, steps 6 and 9b)
+Tier: C · Affects: Every security rule (speed only) · Supersedes: none
+
 ## DL-2839 · 11 Dec 2026
 
 Question: The lead browser test on main runs past its 30-second limit on the CI machines (about 33 s; 19 s locally). How is it fixed without weakening it?
@@ -5564,7 +5571,7 @@ Tier: A · Affects: Approvals · Supersedes: none
 ## DL-2710 · 11 Dec 2026
 
 Question: Steps 5 (phones) and 7 (branch fields) change the same tables and functions at the same time. How do they not undo each other?
-Decision: Agreed between the three threads on 10 Dec 2026: step 6 owns the address columns (address_line1..3, city, state_code, country_code on branches; the registered address on tenant_settings) and redefines app.admin_save_branch, app.admin_save_company_settings, public.create_customer and app.jobs_address_for_entry. Step 5 redefines admin_save_branch and create_customer for phone lines only; step 7 does not redefine either save and uses its own override_* columns. Whoever merges second rebuilds its redefinition on top of the merged one and keeps the other's lines.
+Decision: Agreed between the three threads on 10 Dec 2026: step 6 owns the address columns (address*line1..3, city, state_code, country_code on branches; the registered address on tenant_settings) and redefines app.admin_save_branch, app.admin_save_company_settings, public.create_customer and app.jobs_address_for_entry. Step 5 redefines admin_save_branch and create_customer for phone lines only; step 7 does not redefine either save and uses its own override*\* columns. Whoever merges second rebuilds its redefinition on top of the merged one and keeps the other's lines.
 Decided by: Builder (thread coordination)
 Tier: A · Affects: migrations · Supersedes: none
 

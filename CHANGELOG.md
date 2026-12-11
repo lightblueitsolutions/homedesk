@@ -1,5 +1,9 @@
 # Change log
 
+## Faster lists and boards (11 Dec 2026)
+
+- The database's security checks now prepare their work once per connection instead of on every row and every call. Lists and boards read about ten times faster; who may see what is unchanged (DL-2835).
+
 ## One less database trip per click (11 Dec 2026)
 
 - Clicks inside the app no longer ask the database whether you are still signed in every time; it is asked at most once a minute, and always on a full page load or a save. If you are signed out from somewhere else, an open screen notices within a minute; it shows no new data meanwhile (DL-2834).
