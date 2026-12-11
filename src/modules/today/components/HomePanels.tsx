@@ -14,11 +14,9 @@ import {
 import type { CancelCategory, JobsErrorKey } from "@/modules/jobs/model";
 import { formatMoney } from "@/modules/money/model";
 import {
-  fieldPeople,
   initials,
   onTimePercent,
   overdueMs,
-  sheetHref,
   sparkPath,
   workspaceHref,
   type HomePanels as Panels,
@@ -45,10 +43,16 @@ export function HomePanels({
   branchId,
   lead,
   onChanged,
+  stages,
+  outNow,
 }: {
   board: Board;
   panels: Panels;
   branchId: string | null;
+  /** The day's stage panel, set beside the open orders per workspace (DL-3010). */
+  stages?: React.ReactNode;
+  /** Who is out now with the map, set beside the announcements (DL-3012). */
+  outNow?: React.ReactNode;
   lead: {
     canConfirm: boolean;
     canCancel: boolean;
@@ -59,7 +63,6 @@ export function HomePanels({
 }) {
   const showLeads = panels.leads !== null && (board.pending !== null || panels.leads.length > 0);
   const showTop = showLeads || panels.delayed !== null;
-  const sheetBranch = branchId ?? board.branches[0]?.id ?? null;
   return (
     <div className="today-home">
       {showTop ? (
@@ -73,25 +76,30 @@ export function HomePanels({
         </div>
       ) : null}
       <Figures board={board} panels={panels} />
-      <div className="today-home__grid today-home__grid--three">
-        {panels.workspaces !== null ? (
-          <WorkspacesPanel workspaces={panels.workspaces} branchId={branchId} />
-        ) : null}
-        {board.out_now !== null ? (
-          <FieldPanel
-            jobs={board.out_now}
-            sheet={board.can.stages && sheetBranch ? sheetHref(sheetBranch, null) : null}
-          />
-        ) : null}
-        {panels.announcements !== null ? (
-          <AnnouncementsPanel list={panels.announcements} timeZone={board.time_zone} />
-        ) : null}
-      </div>
+      {/* What is open, by stage and by workspace, side by side (DL-3010). */}
+      {stages || panels.workspaces !== null ? (
+        <div className="today-home__grid today-home__grid--main">
+          {stages}
+          {panels.workspaces !== null ? (
+            <WorkspacesPanel workspaces={panels.workspaces} branchId={branchId} />
+          ) : null}
+        </div>
+      ) : null}
+      {/* Who is out now, with the map, beside the announcements. The old separate "Field staff
+          now" list said the same as Out now, so it is folded into it (DL-3012). */}
+      {outNow || panels.announcements !== null ? (
+        <div className="today-home__grid today-home__grid--main">
+          {outNow}
+          {panels.announcements !== null ? (
+            <AnnouncementsPanel list={panels.announcements} timeZone={board.time_zone} />
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function PanelHead({
+export function PanelHead({
   title,
   id,
   dot,
@@ -480,71 +488,6 @@ function WorkspacesPanel({
             ))}
           </ul>
         )}
-      </div>
-    </section>
-  );
-}
-
-function FieldPanel({
-  jobs,
-  sheet,
-}: {
-  jobs: NonNullable<Board["out_now"]>;
-  sheet: string | null;
-}) {
-  const now = useServerNow();
-  const people = fieldPeople(jobs, now);
-  return (
-    <section className="today-home__panel" aria-labelledby="today-home-field">
-      <PanelHead
-        id="today-home-field"
-        title={t("today.home.fieldTitle")}
-        aside={
-          sheet ? (
-            <Link className="today-home__text-link" href={sheet}>
-              {t("today.board.sheetLink")}
-            </Link>
-          ) : null
-        }
-      />
-      <div className="today-home__body today-home__body--rows">
-        {people.length === 0 ? (
-          <p className="today-home__empty">{t("today.home.fieldNone")}</p>
-        ) : (
-          <ul className="today-home__rows">
-            {people.slice(0, 6).map((p) => (
-              <li key={p.name}>
-                <Link href={`/jobs/${p.latest.id}`} className="today-home__row">
-                  <span className="today-home__avatar today-home__avatar--sm" aria-hidden="true">
-                    {initials(p.name)}
-                  </span>
-                  <span className="today-home__row-main">
-                    <b className="today-home__row-name">{p.name}</b>
-                    <span className="today-home__row-meta">
-                      {[p.latest.stage_name, p.latest.workspace_name].filter(Boolean).join(" · ")}
-                    </span>
-                  </span>
-                  <span
-                    className="today-home__pill"
-                    data-tone={p.isLastSeen ? "amber" : "green"}
-                    title={p.isLastSeen ? t("today.home.fieldStale") : t("today.outNow.live")}
-                  >
-                    {t("today.home.fieldJobs", { count: p.jobs })}
-                    <span className="today-sr">
-                      {" "}
-                      {p.isLastSeen ? t("today.home.fieldStale") : t("today.outNow.live")}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {people.length > 6 ? (
-          <p className="today-home__empty">
-            {t("today.home.fieldMore", { count: people.length - 6 })}
-          </p>
-        ) : null}
       </div>
     </section>
   );

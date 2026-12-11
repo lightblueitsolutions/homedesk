@@ -5630,3 +5630,31 @@ Question: The customer import still required a 6-digit Indian PIN code. What rul
 Decision: The company country's postal code rule, in the database and in the file check on screen: spaces allowed, a code must fit the country's form, and a country without postal codes takes none. The error names the country's word (PIN code, ZIP code, postcode). Rows still import as one line (the file has no city or state columns). Review B2.
 Decided by: Builder
 Tier: C · Affects: import_customers, customer import screen · Supersedes: none
+
+## DL-3010 · 11 Dec 2026
+
+Question: Ibrahim called the Today page "a really bad view": the day by stage repeated ten big number tiles for all branches and again for every branch, mostly zeros, and pushed Out now far down. How should it be laid out?
+Decision: One page read top to bottom by urgency: pending leads and Delayed now, the four figures, then "Jobs today by stage" beside "Workspaces", then Out now beside Announcements, then the day's sales, cash in hand, ratings and verification as four equal panels in the same look as the rest of the home page. No new read: the page uses the same board and panel data as before.
+Decided by: Builder (Ibrahim asked for a neater, more useful view)
+Tier: B · Affects: Today page (src/modules/today) · Supersedes: the layout part of DL-2140
+
+## DL-3011 · 11 Dec 2026
+
+Question: How should the day by stage show?
+Decision: One strip of the seven open stages in queue order for the chosen scope, each with its count and a short bar; a stage with nothing in it stays in place but is quiet (grey). The panel title carries the open total, and completed and cancelled today sit beside it. Number pending, on hold and deferred, when above zero, show as "Needs a look" flags. With all branches chosen and more than one branch, one short row per branch lists only its busy stages, its open total and its done and cancelled counts; the row opens that branch's Today. Stages are not links: the workspace home has no stage filter to link to.
+Decided by: Builder
+Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3012 · 11 Dec 2026
+
+Question: The home page showed both "Field staff now" (one row per person) and "Out now" (one row per job with the map). Keep both?
+Decision: No. Out now stays (it has the map, both live timers per job and the last-seen note) and takes the Daily job sheet link and a "2 out · 2 staff" summary; the separate Field staff now panel is removed. The map is shorter (180 to 260 px) so the list shows without scrolling far.
+Decided by: Builder
+Tier: B · Affects: Today page · Supersedes: the Field staff now panel of DL-2140
+
+## DL-3013 · 11 Dec 2026
+
+Question: Which widths were checked for sideways scrolling?
+Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
+Decided by: Builder
+Tier: B · Affects: Today page · Supersedes: none

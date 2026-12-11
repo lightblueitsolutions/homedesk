@@ -238,8 +238,10 @@ describe("home page panels", () => {
 
     const ws = screen.getByRole("heading", { name: "Workspaces" }).closest("section")!;
     expect(within(ws).getByText("1 late")).toBeTruthy();
-    const field = screen.getByRole("heading", { name: "Field staff now" }).closest("section")!;
-    expect(within(field).getByText("2 out")).toBeTruthy();
+    // Out now holds who is out (the separate field staff list said the same, DL-3012).
+    expect(screen.queryByRole("heading", { name: "Field staff now" })).toBeNull();
+    const out = screen.getByRole("heading", { name: "Out now" }).closest("section")!;
+    expect(within(out).getByRole("link", { name: "Daily job sheet" })).toBeTruthy();
     const ann = screen.getByRole("heading", { name: "Announcements" }).closest("section")!;
     expect(within(ann).getByText("Fasting samples before 9 AM")).toBeTruthy();
     expect(within(ann).getByText("New")).toBeTruthy();
