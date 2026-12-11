@@ -281,6 +281,11 @@ begin
     if not found then
       raise exception 'This account cannot sign in.' using errcode = '42501';
     end if;
+    -- A code alone never starts a session in a password-plus-code company (DL-2895).
+    if p_code_verified and (select ts.sign_in_method from public.tenant_settings ts
+                            where ts.tenant_id = v_sp.tenant_id) = 'password_email_otp' then
+      raise exception 'This account cannot sign in.' using errcode = '42501';
+    end if;
     v_needs_code := coalesce(app.auth_staff_needs_code(v_sp.id), false);
     v_email := v_sp.email;
     v_landing := app.auth_landing(v_sp.id);
@@ -376,14 +381,18 @@ grant execute on function public.auth_set_new_password(uuid, text, inet) to serv
 -- 4. Forgot password: a fresh code sign-in may set a new password without the old one
 -- ---------------------------------------------------------------------------
 
--- True while the signed-in person's session began with an email code less than 15 minutes ago.
+-- True while the signed-in person's session began with an email code less than 15 minutes ago,
+-- and never in a password-plus-code company (there a forgotten password needs a reset link from a
+-- manager, DL-2895).
 create or replace function app.auth_session_is_recovery(p_session_id uuid) returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
   select exists (select 1 from app_auth.sessions s
-                 where s.session_id = p_session_id and s.signed_in_by = 'code'
-                   and s.code_verified_at > now() - interval '15 minutes')
+                 join public.tenant_settings ts on ts.tenant_id = s.tenant_id
+                 where s.session_id = p_session_id and s.kind = 'staff' and s.signed_in_by = 'code'
+                   and s.code_verified_at > now() - interval '15 minutes'
+                   and ts.sign_in_method <> 'password_email_otp')
 $$;
 
 -- For the My profile screen: may the person leave out the current password right now?

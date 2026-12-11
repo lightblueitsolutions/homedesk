@@ -29,7 +29,7 @@
     "anotherWay": "Sign in another way",
     "backToPassword": "Back to password",
     "chooseLine": "Choose how to get a one-time password (OTP).",
-    "forgotLine": "Forgot your password? Sign in with a one-time password (OTP) sent to your email. My profile then opens, where you can choose a new password if your company allows it.",
+    "forgotLine": "Forgot your password? Sign in with a one-time password (OTP) sent to your email. My profile then opens, where you can choose a new password if your company allows it. If your company asks for a password and an OTP together, ask your manager for a reset link instead.",
     "viaEmail": "Send an OTP via email",
     "viaEmailHelp": "To the email address on your account",
     "otherWays": "Other ways to sign in"
@@ -50,7 +50,7 @@
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again."
     },
     "emailTitle": "Send an OTP via email",
-    "emailLine": "If we find your account, we email a 6-digit OTP to its address. It works for 10 minutes.",
+    "emailLine": "If we find your account and your company allows sign-in with an OTP alone, we email a 6-digit OTP to its address. It works for 10 minutes.",
     "sendOtp": "Send OTP",
     "identityMissing": "Enter your username, email or mobile number.",
     "enterTitle": "Enter the OTP",

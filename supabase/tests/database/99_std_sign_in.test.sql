@@ -9,7 +9,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(88);
+select plan(96);
 
 select app.auth_store_password(sp.user_id, 'Right-pass-1') from public.staff_profiles sp where sp.user_id is not null;
 
@@ -224,6 +224,41 @@ select public.auth_start_session('staff', :a_field1, (select (v ->> 'session_id'
 select is(public.auth_change_own_password((select (v ->> 'session_id')::uuid from hold where k = 'pw_session2'), '',
                                           'Other-pass-33', '10.5.5.6'),
   'wrong_current', 'after a password sign-in it is');
+
+-- --------------------------------------------------------------- 9b. password-plus-code companies: no code alone (DL-2895)
+-- Ibrahim's card answer (11 Dec 2026): where the company asks for a password AND an email code,
+-- an email code alone never signs anyone in, and so can never be used to reset a password.
+insert into hold select 'pc_before', public.auth_begin_code_sign_in('new.person@test.invalid', '10.5.6.1');
+select ok((select v ? 'code' from hold where k = 'pc_before'), 'before the switch, a person with an email gets a code');
+insert into hold values ('pc_session', jsonb_build_object('session_id', gen_random_uuid()));
+select public.auth_start_session('staff', :a_manager, (select (v ->> 'session_id')::uuid from hold where k = 'pc_session'),
+                                 '10.5.6.1', 'Test', true);
+update public.tenant_settings set sign_in_method = 'password_email_otp' where tenant_id = :tenant_a;
+insert into hold select 'pc_code', public.auth_begin_code_sign_in('new.person', '10.5.6.2');
+select ok(not (select v ? 'code' from hold where k = 'pc_code') and (select v ->> 'outcome' from hold where k = 'pc_code') = 'sent',
+  'in a password-plus-code company no code is sent for a code-only sign-in, and the screen looks the same');
+insert into hold select 'pc_nobody', public.auth_begin_code_sign_in('nobody.at.all@test.invalid', '10.5.6.3');
+select is(public.auth_verify_code_sign_in((select (v ->> 'challenge_id')::uuid from hold where k = 'pc_code'), '123456', '10.5.6.4') ->> 'outcome',
+  (select public.auth_verify_code_sign_in((select (v ->> 'challenge_id')::uuid from hold where k = 'pc_nobody'), '123456', '10.5.6.5') ->> 'outcome'),
+  'typing a code answers exactly like one for nobody');
+insert into public.staff_profiles (id, tenant_id, full_name, username, mobile, email, role_id)
+select 'd1c00000-0000-4000-8000-0000000000a2', :tenant_a, 'Invited Two', 'invited.two', '+919000000082',
+       'invited.two@test.invalid', id
+from public.roles where tenant_id = :tenant_a and base_key = 'receptionist';
+select ok(not (public.auth_begin_code_sign_in('invited.two@test.invalid', '10.5.6.6') ? 'code'),
+  'an invited person there gets no code either (they use the set-up link)');
+select is(public.auth_verify_code_sign_in((select (v ->> 'challenge_id')::uuid from hold where k = 'pc_before'),
+                                          (select v ->> 'code' from hold where k = 'pc_before'), '10.5.6.7') ->> 'outcome',
+  'expired', 'a code sent before the company switched no longer signs in, even when right');
+select throws_ok(format($$select public.auth_start_session('staff', %L::uuid, gen_random_uuid(), '10.5.6.8', 'Test', true)$$, :a_verifier),
+  '42501', null, 'a session can never start on a code alone there');
+select is(public.auth_change_own_password((select (v ->> 'session_id')::uuid from hold where k = 'pc_session'), '',
+                                          'Other-pass-44', '10.5.6.9'),
+  'wrong_current', 'a code session from before the switch cannot reset the password without the current one');
+reset role;
+select is(app.auth_session_is_recovery((select (v ->> 'session_id')::uuid from hold where k = 'pc_session')), false,
+  'and it is not treated as a forgot-password session');
+update public.tenant_settings set sign_in_method = 'password' where tenant_id = :tenant_a;
 
 -- --------------------------------------------------------------- 10. suspend (7.1)
 select is(pg_temp.act(:a_manager, 'suspend', :a_field1, 'x'), '22023', 'a suspension needs a reason');

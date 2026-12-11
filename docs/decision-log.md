@@ -5812,3 +5812,10 @@ Question: May one Owner ask another Owner for a new password?
 Decision: No. Like suspending, only the HomeDesk super admin can ask an Owner for a new password, as card TC-P9M9-01 says.
 Decided by: Builder
 Tier: C · Affects: access_force_password · Supersedes: none
+
+## DL-2895 · 11 Dec 2026
+
+Question: For companies using password plus email code, should an email code alone also sign in?
+Decision: No (Ibrahim, decision card cmsg_018iPxArNKZrka8CPzWioQG1Ci2cD1CHfKgwJgKwAEV21k, 11 Dec 2026). In a company whose sign-in method is password plus email code, code-only sign-in sends no code and answers like an unknown identity; a code sent before the company switched answers "expired"; a session never starts on a code alone; and a code session never counts as a forgot-password session there. Forgotten passwords there go through a manager's reset link. Companies using password only or email code only keep code-only sign-in and the forgot-password path.
+Decided by: Ibrahim
+Tier: C · Affects: auth_begin_code_sign_in, auth_verify_code_sign_in, auth_attach_code_user, auth_start_session, app.auth_session_is_recovery · Supersedes: DL-2864 in part

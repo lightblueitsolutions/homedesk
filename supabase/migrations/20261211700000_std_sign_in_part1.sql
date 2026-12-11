@@ -469,8 +469,11 @@ $$;
 
 -- Code-only sign-in, step 1. Always answers with a challenge id, so the screen looks the same
 -- whether or not the identity names someone; the code and email come back only when it does.
--- Now open to every active staff member with an email, whatever the company's sign-in method
--- (standard 5.4), including a person who has not set up a sign-in yet (standard 7.1, invited).
+-- Now open to every active staff member with an email (standard 5.4), including a person who has
+-- not set up a sign-in yet (standard 7.1, invited), EXCEPT in a company whose sign-in method is
+-- password plus email code: there both checks stay required and a code alone never signs anyone
+-- in (Ibrahim, decision card 11 Dec 2026, DL-2895). Such a person gets the same stand-in answer as
+-- an unknown identity, so the screen does not tell which company or method an account has.
 create or replace function public.auth_begin_code_sign_in(p_username text, p_ip inet) returns jsonb
 language plpgsql volatile security definer
 set search_path = ''
@@ -486,7 +489,9 @@ begin
   end if;
   select sp.* into v_sp
   from public.staff_profiles sp
-  where sp.id = app.auth_find_staff(p_username) and sp.status = 'active' and sp.email is not null;
+  join public.tenant_settings ts on ts.tenant_id = sp.tenant_id
+  where sp.id = app.auth_find_staff(p_username) and sp.status = 'active' and sp.email is not null
+    and ts.sign_in_method <> 'password_email_otp';
   if not found then
     perform app.auth_record_address_failure(p_ip);
     insert into app_auth.sign_in_codes (user_id, code_hash, expires_at, ip_address)
@@ -534,6 +539,13 @@ begin
     return jsonb_build_object('outcome', v_outcome);
   end if;
   select * into v_c from app_auth.sign_in_codes c where c.id = p_challenge_id;
+  -- The company may have moved to password plus email code since the code was sent (DL-2895).
+  if exists (select 1 from public.staff_profiles sp
+             join public.tenant_settings ts on ts.tenant_id = sp.tenant_id
+             where (sp.id = v_c.staff_id or (v_c.user_id is not null and sp.user_id = v_c.user_id))
+               and ts.sign_in_method = 'password_email_otp') then
+    return jsonb_build_object('outcome', 'expired');
+  end if;
   if v_c.user_id is null then
     -- Invited, no sign-in yet: still active and still without a sign-in?
     if not exists (select 1 from public.staff_profiles sp
@@ -568,6 +580,8 @@ begin
   end if;
   select * into v_sp from public.staff_profiles where id = v_c.staff_id for update;
   if v_sp.status <> 'active' or v_sp.user_id is not null
+     or (select ts.sign_in_method from public.tenant_settings ts where ts.tenant_id = v_sp.tenant_id)
+        = 'password_email_otp'
      or (select u.email from auth.users u where u.id = p_user_id) is distinct from v_c.login_email
      or exists (select 1 from public.platform_admins pa where pa.user_id = p_user_id) then
     return jsonb_build_object('outcome', 'expired');

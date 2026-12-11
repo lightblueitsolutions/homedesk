@@ -1,6 +1,6 @@
 # Tier C review cards: Sign-in part 1 (SaaS standard v4.1 step 8, sections 1.4, 5.1, 5.4, 5.5, 7.2)
 
-Cards from P9-M8 (standard v4.1 step 8, approved for build by Ibrahim on 10 Dec 2026, with his note that the "username taken" check runs only while adding a person or changing a username). Decisions: DL-2860 to DL-2871, DL-2892, DL-2893. Migration: 20261211700000_std_sign_in_part1.sql. Tests: 88 database tests (99_std_sign_in), updated sign-in, admin-screen, catalogue, separation and permission tests, and unit tests for the username rule, the code limits and the 7-day session memory.
+Cards from P9-M8 (standard v4.1 step 8, approved for build by Ibrahim on 10 Dec 2026, with his note that the "username taken" check runs only while adding a person or changing a username). Decisions: DL-2860 to DL-2871, DL-2892, DL-2893, DL-2895. Migration: 20261211700000_std_sign_in_part1.sql. Tests: 96 database tests (99_std_sign_in), updated sign-in, admin-screen, catalogue, separation and permission tests, and unit tests for the username rule, the code limits and the 7-day session memory.
 
 ```
 TC-P9M8-01  ·  New username rule
@@ -105,12 +105,14 @@ Area: email code sign-in, invited people
 
 What changes
 Every active staff member with an email can sign in with a 6-digit
-code sent to that email, whatever the company's sign-in method. A
-person who was added but never set up a password can sign in this
-way the first time (this replaces needing the set-up link).
-Plainly: a company that chose "password + email code" will now also
-let people in with the email code alone. That is one check instead
-of two for those people, so the email account becomes the key.
+code sent to that email, in companies that use "password only" or
+"email code only". A person who was added but never set up a
+password can sign in this way the first time there (this replaces
+needing the set-up link).
+A company that chose "password + email code" keeps both checks: an
+email code alone never signs anyone in there, and people there use
+the set-up link and manager reset links as today (your answer on
+11 Dec, DL-2895).
 
 What could go wrong
 - Someone who controls a wrong email address gets in.
@@ -118,7 +120,9 @@ What could go wrong
 How we guard against it
 - The code goes only to the email the company typed for that
   person. The screen looks the same for every identity, known or
-  not. Changing someone's email needs the right to send password
+  not, and for people in "password + email code" companies. A code
+  sent before a company switched to "password + email code" stops
+  working. Changing someone's email needs the right to send password
   links, and an Owner's email only that Owner can change; a change
   signs the person out everywhere (DL-2892). Tested.
 
