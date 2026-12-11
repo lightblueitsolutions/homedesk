@@ -5819,3 +5819,24 @@ Question: For companies using password plus email code, should an email code alo
 Decision: No (Ibrahim, decision card cmsg_018iPxArNKZrka8CPzWioQG1Ci2cD1CHfKgwJgKwAEV21k, 11 Dec 2026). In a company whose sign-in method is password plus email code, code-only sign-in sends no code and answers like an unknown identity; a code sent before the company switched answers "expired"; a session never starts on a code alone; and a code session never counts as a forgot-password session there. Forgotten passwords there go through a manager's reset link. Companies using password only or email code only keep code-only sign-in and the forgot-password path.
 Decided by: Ibrahim
 Tier: C · Affects: auth_begin_code_sign_in, auth_verify_code_sign_in, auth_attach_code_user, auth_start_session, app.auth_session_is_recovery · Supersedes: DL-2864 in part
+
+## DL-3000 · 11 Dec 2026
+
+Question: Text typed, a list item chosen or a file picked in the first moment after a page opens (before the page's code has taken over the box) is shown in the box but never reaches the screen: the save sends it empty ("enter your username") or the next redraw wipes it. How is this fixed for every screen at once, without slowing pages?
+Decision: Two shared parts in the root layout, nothing per screen. (1) A tiny inline script, first in the page body, notes every box, text area, list or file picker changed before React owns it. (2) Once React is live, a keeper waits until React owns each noted box and then reports the change to it as if it had just been typed (text boxes and text areas through React's own change check; lists and file pickers as a change). Every noted box is read before any is replayed, so one redraw cannot empty the others. Boxes React already knows about are left alone, and a box React never takes over within 30 seconds is dropped. Normal page loads with nothing typed early do nothing at all. Chosen over "lock the boxes until the page is ready", which makes people wait and would flash on every page. Not covered: switches and buttons pressed before the page is ready (nothing changes on screen, so nothing is silently lost; the person presses again).
+Decided by: Builder (asked by the coordinator after the speed thread's finding)
+Tier: B · Affects: src/app/layout.tsx, src/core/ui/early-input.ts, src/core/ui/EarlyInputKeeper.tsx · Supersedes: none
+
+## DL-3001 · 11 Dec 2026
+
+Question: Pressing Enter (or a send button) in a form before the page's code has started makes the browser send the form itself, as a plain web address with every box in it. On the sign-in page that put the username and password in the address bar, the browser history and the server's request log. What happens now?
+Decision: The same inline script holds back any form sent before React owns it, when the form has no address of its own (forms that React handles). Once React is live and the boxes are replayed (DL-3000), the form is sent once through React's own handler, as the person meant. Forms with their own address (plain links and sign-out forms) are untouched. No sign-in code changed. Found while reproducing DL-3000.
+Decided by: Builder
+Tier: B · Affects: every form handled by React; sign-in page most of all · Supersedes: none
+
+## DL-3002 · 11 Dec 2026
+
+Question: How is "typed before the page is ready" tested, when on a fast machine the gap is too short to hit?
+Decision: A browser test (tests/e2e/early-typing.spec.ts) holds the page's code back, fills the form, checks the box is not yet owned by React (so the test cannot pass by accident), then lets the code run. Three screens: sign-in (username, password and Enter, and the address never holds the password), new lead (two boxes and a list, then saved and shown), lead import (a file picked early is read). Unit tests cover text areas, lists, files, a held form sent once, forms with their own address left alone, and the give-up time.
+Decided by: Builder
+Tier: B · Affects: CI · Supersedes: none
