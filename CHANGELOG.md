@@ -1,5 +1,10 @@
 # Change log
 
+## Typing while a page opens is kept (11 Dec 2026)
+
+- Text typed, a list item chosen or a file picked in the first moment after a page opens is now kept and saved. Before, the box showed it but the screen treated it as empty, and a save could send nothing (DL-3000).
+- Pressing Enter on a form in that first moment no longer makes the browser send the form as a web address. On the sign-in page this could put the password in the address bar and the browser history; the form is now sent normally once the page is ready (DL-3001).
+
 ## Speed gate (11 Dec 2026)
 
 - The automatic checks now count the database trips of five main pages and time them. A change that makes one of them slower (more trips, or over half a second) fails the checks (DL-2838).
