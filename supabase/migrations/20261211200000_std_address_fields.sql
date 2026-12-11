@@ -721,7 +721,7 @@ begin
 end;
 $$;
 
--- The branch save (P1-M6 version, otherwise unchanged): the address parts in place of one line and a
+-- The branch save (step 5 phone version of 20261211100000, otherwise unchanged): the address parts in place of one line and a
 -- 6-digit pin code. The insert sends no one-line address: the trigger writes it from the parts.
 create or replace function app.admin_save_branch(p jsonb) returns jsonb
 language plpgsql volatile security definer
@@ -736,7 +736,7 @@ declare
   v_parent     uuid;
   v_addr       record;
   v_map        text := app.admin_text(p, 'map_link');
-  v_phone      text := regexp_replace(coalesce(p ->> 'phone', ''), '[^0-9]', '', 'g');
+  v_phone      text := btrim(coalesce(p ->> 'phone', ''));
   v_review     text := app.admin_text(p, 'google_review_link');
   v_in_charge  uuid := nullif(p ->> 'in_charge_staff_id', '')::uuid;
   v_ws         uuid[] := app.admin_uuid_list(p -> 'workspace_ids');
@@ -763,7 +763,10 @@ begin
   -- Fields every editor may change.
   -- Standard 12.5 (step 6): the address parts, checked by the one shared rule.
   select * into v_addr from app.admin_address_parts(p);
-  if v_phone !~ '^[0-9]{6,15}$' then
+  -- Stored as +country number (standard 12.4, DL-2641; step 5, migration 20261211100000). A landline
+  -- is allowed, so only the shape is checked.
+  v_phone := app.normalise_phone(v_phone, app.tenant_phone_country_code(v_tenant));
+  if v_phone is null or not app.is_e164(v_phone) then
     perform app.admin_fail('phone_invalid', 'Give a valid branch phone number.');
   end if;
   if (v_map is not null and (v_map !~ '^https://' or char_length(v_map) > 500))

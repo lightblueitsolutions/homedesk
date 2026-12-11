@@ -12,9 +12,13 @@ test.describe("structured addresses", () => {
     browser,
     baseURL,
   }) => {
-    // Back to the seeded one-line shape (an older writer's save), so the run can repeat.
+    // Back to the seeded one-line shape, so the run can repeat. The database refuses a one-line
+    // overwrite of an address kept in parts (DL-2712), so this test-only reset skips the triggers.
     sql(
-      `update public.branches set address = '12 Demo Road, Kochi', pin_code = '682001' where id = '${BRANCH}'`,
+      `set session_replication_role = replica;
+       update public.branches set address = '12 Demo Road, Kochi', address_line1 = '12 Demo Road, Kochi',
+         address_line2 = null, address_line3 = null, city = null, state_code = null, pin_code = '682001'
+       where id = '${BRANCH}'`,
     );
     const owner = await contextAs(browser, baseURL!, "demo.owner");
     const page = await owner.newPage();
@@ -49,6 +53,9 @@ test.describe("structured addresses", () => {
 
     await form.getByRole("textbox", { name: "City" }).fill("Kochi");
     await state.selectOption({ label: "Kerala" });
+    // Standard step 7: every branch save from the screen needs a contact email.
+    const email = page.getByLabel("Contact email");
+    if ((await email.inputValue()) === "") await email.fill("demo.branch@example.invalid");
     await form.getByRole("textbox", { name: "PIN code" }).fill("682 001");
     await page.getByRole("button", { name: "Save" }).first().click();
     await expect
