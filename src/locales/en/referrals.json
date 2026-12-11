@@ -120,7 +120,7 @@
     "name_required": "Give the promoter's name.",
     "new_points_invalid": "Give the points for the new customer.",
     "not_allowed": "You are not allowed to do this.",
-    "not_found": "Not found. It may have been removed or belong to another branch.",
+    "not_found": "Not found. It may have been removed or belong to another {loc}.",
     "not_new_customer": "Only a new customer (no completed job yet) can be referred.",
     "not_signed_in": "Sign in again.",
     "note_invalid": "Keep the note to 200 characters.",

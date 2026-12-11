@@ -24,6 +24,7 @@ function fakeRepo(): CustomersServer {
   const r: Record<string, unknown> = {};
   for (const m of [
     "find",
+    "listExtras",
     "byMobile",
     "get",
     "create",
@@ -88,6 +89,19 @@ describe("customers route handler", () => {
     ).toBe(403);
     expect(repo.merge).not.toHaveBeenCalled();
     expect(repo.anonymise).not.toHaveBeenCalled();
+  });
+
+  it("directory extras: needs View customers, takes at most 200 ids, and only ids (DL-2201)", async () => {
+    const repo = fakeRepo();
+    const nobody: Who = { tenantId: TENANT, isOwner: false, permissions: {} };
+    expect((await handleCustomers(nobody, repo, { op: "listExtras", ids: [C1] })).status).toBe(403);
+    expect(repo.listExtras).not.toHaveBeenCalled();
+    for (const ids of [undefined, "x", [C1, "not-an-id"], Array.from({ length: 201 }, () => C1)])
+      expect((await handleCustomers(owner, repo, { op: "listExtras", ids })).status).toBe(400);
+    expect((await handleCustomers(field, repo, { op: "listExtras", ids: [C1, C2] })).status).toBe(
+      200,
+    );
+    expect(repo.listExtras).toHaveBeenCalledWith([C1, C2]);
   });
 
   it("refuses fields a person may never send", async () => {

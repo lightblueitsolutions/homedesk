@@ -18,7 +18,7 @@ import path from "node:path";
  * The text may hold a one-time code: it is never logged, here or by the caller.
  */
 export interface SmsToSend {
-  /** Digits with country code, e.g. 919876543210. */
+  /** A +country number, e.g. +919876543210 (the gateway sends the digits only). */
   to: string;
   text: string;
   dltTemplateId: string;
@@ -78,7 +78,8 @@ async function msg91(sms: SmsToSend): Promise<GatewayResult> {
       route: "4",
       country: "0",
       DLT_TE_ID: sms.dltTemplateId,
-      sms: [{ message: sms.text, to: [sms.to] }],
+      // Numbers are stored as +country number (DL-2644); MSG91 wants the digits only (country "0").
+      sms: [{ message: sms.text, to: [sms.to.replace(/\D/g, "")] }],
     }),
     // A person may be waiting for a code: give up rather than hang (they can ask again).
     signal: AbortSignal.timeout(10_000),

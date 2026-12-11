@@ -17,8 +17,6 @@ import {
 import { isUuid } from "@/modules/complaints/model";
 import { loadSettings } from "@/modules/jobs/server/data";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("complaints.detail.title")} · ${t("shell.product.name")}`,
 };

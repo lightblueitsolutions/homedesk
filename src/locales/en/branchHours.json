@@ -1,7 +1,7 @@
 {
   "title": "Opening hours",
-  "hint": "First entry warns when a request is for a day this branch is closed. Recurring orders and delay alerts follow these hours.",
-  "managerOnly": "Only the Owner or this branch's manager changes its hours.",
+  "hint": "First entry warns when a request is for a day this {loc} is closed. Recurring orders and delay alerts follow these hours.",
+  "managerOnly": "Only the Owner or this {loc}'s manager changes its hours.",
   "open": "Open",
   "closed": "Closed",
   "opensAt": "Opens",
@@ -19,7 +19,7 @@
   },
   "holidays": {
     "title": "Holidays",
-    "hint": "Days the branch is closed on top of its weekly hours. Past holidays stay on record.",
+    "hint": "Days the {loc} is closed on top of its weekly hours. Past holidays stay on record.",
     "none": "No upcoming holidays.",
     "date": "Date",
     "name": "Name",
@@ -30,12 +30,12 @@
     "removed": "Holiday removed."
   },
   "entryWarning": {
-    "holiday": "The branch is closed on this day ({name}). You can still save the request.",
-    "weekday": "The branch is closed on {day}s. You can still save the request."
+    "holiday": "The {loc} is closed on this day ({name}). You can still save the request.",
+    "weekday": "The {loc} is closed on {day}s. You can still save the request."
   },
   "errors": {
     "not_signed_in": "Please sign in again.",
-    "not_allowed": "You cannot change the hours of this branch.",
+    "not_allowed": "You cannot change the hours of this {loc}.",
     "value_invalid": "Something entered is not valid. Check the form and try again.",
     "week_invalid": "Give all seven days of the week.",
     "time_invalid": "Give opening and closing times for each open day.",

@@ -8,8 +8,6 @@ import { leadsViewer, loadLeads, loadLeadsContext } from "@/modules/leads/server
 import "@/modules/leads/components/leads.css";
 import { refreshLeads } from "./actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("leads.mine.title")} · ${t("shell.product.name")}`,
 };

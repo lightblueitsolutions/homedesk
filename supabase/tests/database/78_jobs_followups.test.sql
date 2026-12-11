@@ -110,7 +110,7 @@ $$;
 create function pg_temp.job_of(p_ws uuid, p_mobile text) returns uuid
 language sql as $$
   select j.id from public.jobs j join public.customers c on c.id = j.customer_id
-  where j.workspace_id = p_ws and c.mobile = p_mobile order by j.created_at desc, j.job_number desc limit 1
+  where j.workspace_id = p_ws and c.mobile = app.normalise_phone(p_mobile, '+91') order by j.created_at desc, j.job_number desc limit 1
 $$;
 create function pg_temp.stage(p_ws uuid, p_tag text) returns uuid
 language sql as $$ select id from public.workspace_stages where workspace_id = p_ws and tag = p_tag $$;
@@ -189,7 +189,7 @@ select is(pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_i
    where c.name = 'Trip Walk-in Two' and j.workspace_id = :ws_ls), 'mobile', '9811100421')), 'ok', 'the mobile is added');
 select is((select c.name || ',' || j.is_number_pending from public.jobs j join public.customers c on c.id = j.customer_id
            where j.workspace_id = :ws_iv and j.trip_id = (select trip_id from public.jobs j2 join public.customers c2 on c2.id = j2.customer_id
-                                                         where c2.mobile = '9811100421' and j2.workspace_id = :ws_ls)),
+                                                         where c2.mobile = '+919811100421' and j2.workspace_id = :ws_ls)),
   'Trip Walk-in Two,true', 'the cancelled job of the trip is left as it was');
 
 select * from finish();

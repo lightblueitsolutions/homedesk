@@ -48,28 +48,28 @@ select is(pg_temp.door((select reception from s), '198.51.100.23', 'create_first
 select is((select host(l.ip_address) from public.activity_log l
            join public.jobs j on j.id = l.record_id
            join public.customers c on c.id = j.customer_id
-           where c.mobile = '9811100071' and l.record_type = 'jobs' limit 1),
+           where c.mobile = '+919811100071' and l.record_type = 'jobs' limit 1),
   '198.51.100.23', 'the activity log records the visitor''s verified address');
 select is((select l.created_by from public.activity_log l
            join public.jobs j on j.id = l.record_id
            join public.customers c on c.id = j.customer_id
-           where c.mobile = '9811100071' and l.record_type = 'jobs' limit 1),
+           where c.mobile = '+919811100071' and l.record_type = 'jobs' limit 1),
   :a_reception::uuid, 'and the person who did it');
 
 select is(pg_temp.door((select reception from s), '198.51.100.23', 'move_job_stage',
   jsonb_build_object('job_id', (select j.id from public.jobs j join public.customers c on c.id = j.customer_id
-                                where c.mobile = '9811100071'),
+                                where c.mobile = '+919811100071'),
                      'stage_id', (select id from public.workspace_stages where workspace_id = :ws_pd and tag = 'completed'))),
   'pending_lead', 'the database''s rules and plain reasons come through unchanged');
 
 select is(pg_temp.door((select reception from s), '198.51.100.24', 'confirm_pending_lead',
   jsonb_build_object('job_id', (select j.id from public.jobs j join public.customers c on c.id = j.customer_id
-                                where c.mobile = '9811100071'))),
+                                where c.mobile = '+919811100071'))),
   'ok', 'confirming a lead through the door');
 select is((select host(l.ip_address) from public.activity_log l
            join public.jobs j on j.id = l.record_id
            join public.customers c on c.id = j.customer_id
-           where c.mobile = '9811100071' and l.record_type = 'jobs' and l.action like '%updated'
+           where c.mobile = '+919811100071' and l.record_type = 'jobs' and l.action like '%updated'
            order by l.created_at desc, l.id desc limit 1),
   '198.51.100.24', 'each change records its own address');
 

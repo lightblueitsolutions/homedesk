@@ -7,7 +7,6 @@ import { countUse, handleMcp } from "@/modules/ai-connector/server/mcp";
 
 // The connector link (DL-1007): HomeDesk's MCP server. Every request must carry an access token
 // from HomeDesk's own sign-in; without one the assistant is told where to sign in.
-export const dynamic = "force-dynamic";
 
 const MAX_BODY = 65_536;
 

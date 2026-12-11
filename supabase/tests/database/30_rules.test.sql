@@ -151,7 +151,7 @@ select throws_ok($$ update public.branches set parent_branch_id = 'd1b00000-0000
 
 select pg_temp.login_as(:a_manager);
 set local role authenticated;
-select lives_ok($$ update public.branches set phone = '4840000077', in_charge_staff_id = 'd1c00000-0000-4000-8000-000000000006'
+select lives_ok($$ update public.branches set phone = '+914840000077', in_charge_staff_id = 'd1c00000-0000-4000-8000-000000000006'
                    where id = 'd1b00000-0000-4000-8000-000000000002' $$,
   'parent branch manager edits the child branch phone and in-charge');
 select throws_ok($$ update public.branches set name = 'Renamed' where id = 'd1b00000-0000-4000-8000-000000000001' $$,

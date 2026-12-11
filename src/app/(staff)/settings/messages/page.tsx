@@ -6,8 +6,6 @@ import { loadRatingSettings } from "@/modules/messaging/server/data";
 import { saveRatingSettings, saveReviewLink } from "@/modules/messaging/server/actions";
 import { RatingSettingsScreen } from "@/modules/messaging/components/RatingSettingsScreen";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("messaging.settings.title")} · ${t("shell.product.name")}`,
 };

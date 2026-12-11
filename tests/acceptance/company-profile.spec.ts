@@ -24,7 +24,7 @@ test.describe("company profile and regional settings", () => {
         `select coalesce(support_name, '') from public.tenant_settings where tenant_id = '${DEMO}'`,
       )
     ) {
-      await page.getByRole("button", { name: "Save" }).click();
+      await page.getByRole("button", { name: "Save", exact: true }).click();
       await expect(page.locator(".adm-errors")).toContainText("support name");
     }
 
@@ -34,7 +34,7 @@ test.describe("company profile and regional settings", () => {
     await page.getByLabel("State or region").selectOption("IN-KL");
     await page.getByLabel("Time format").selectOption("24h");
     await expect(page.getByText(/Example: .*1,00,000\.00/)).toBeVisible();
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("status")).toBeVisible();
     expect(
       sql(

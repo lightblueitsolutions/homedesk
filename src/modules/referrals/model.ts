@@ -61,10 +61,16 @@ export function cleanNumber(input: string): string | null {
   return /^[0-9]{1,9}(\.[0-9]{1,2})?$/.test(s) ? s : null;
 }
 
-/** Digits of a typed mobile number (spaces, dashes and a leading + dropped), or null. */
+/**
+ * A typed mobile for the server: digits, keeping a leading + of a +country number (DL-2641); the
+ * database turns it into the stored +country number.
+ */
 export function cleanMobile(input: string): string | null {
-  const s = input.replace(/[\s\-()]/g, "").replace(/^\+/, "");
-  return /^[0-9]{6,15}$/.test(s) ? s : null;
+  const s = input.replace(/[\s\-()]/g, "");
+  const plus = s.startsWith("+");
+  const digits = s.replace(/^\+/, "");
+  if (!/^[0-9]{6,15}$/.test(digits)) return null;
+  return plus ? `+${digits}` : digits;
 }
 
 export const NEW_CUSTOMER_REWARDS = ["none", "points", "voucher"] as const;

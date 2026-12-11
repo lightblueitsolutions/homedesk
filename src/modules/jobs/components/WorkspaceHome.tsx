@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
 import {
@@ -293,6 +294,7 @@ export function WorkspaceHome({
 
         {quick && entryBranch ? (
           <QuickEntryDialog
+            countryCode={countryCode}
             button={quick}
             branchId={entryBranch}
             onClose={() => setQuick(null)}
@@ -489,7 +491,9 @@ function QuickEntryDialog({
   onClose,
   onDone,
   submit,
+  countryCode,
 }: {
+  countryCode: string;
   button: QuickButton;
   branchId: string;
   onClose: () => void;
@@ -552,14 +556,7 @@ function QuickEntryDialog({
           </Field>
         ) : (
           <Field label={t("jobs.entry.mobile")} required>
-            <Input
-              type="tel"
-              inputMode="tel"
-              mono
-              autoFocus
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value)}
-            />
+            <PhoneInput autoFocus value={mobile} defaultCode={countryCode} onChange={setMobile} />
           </Field>
         )}
         <ErrorList errors={errors} />

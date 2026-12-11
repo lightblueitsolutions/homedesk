@@ -25,8 +25,6 @@ import {
 } from "@/modules/staff-documents/ui/StaffDocuments";
 import "@/modules/staff-documents/ui/staff-documents.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("staffDocuments.overview.title")} · ${t("shell.product.name")}`,
 };

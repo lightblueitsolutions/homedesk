@@ -366,6 +366,8 @@ export const CustomFieldsScreen = () => <ListScreen config={customFields} />;
 export const QuickEntryScreen = () => <ListScreen config={quickEntry} />;
 export const TransportScreen = () => <ListScreen config={transport} />;
 export const VehiclesScreen = () => <ListScreen config={vehicles} />;
-export const ExternalDriversScreen = () => <ListScreen config={externalDrivers} />;
+export const ExternalDriversScreen = ({ phoneCode }: { phoneCode: string }) => (
+  <ListScreen config={externalDrivers} phoneCode={phoneCode} />
+);
 export const TemplatesScreen = () => <ListScreen config={templates} />;
 export { placeholders };

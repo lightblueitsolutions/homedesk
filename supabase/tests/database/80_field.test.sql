@@ -177,7 +177,7 @@ select ok(pg_temp.read_as(:b_field, 'select public.field_home()::text')::jsonb::
 select is(pg_temp.read_as(:a_field1, format('select public.field_job(%L)::text', pg_temp.job('LS-000001'))), 'error not_found',
   'the field job view is refused to someone not on the team');
 select is(pg_temp.read_as(:a_field2, format('select public.field_job(%L) -> ''customer'' ->> ''mobile''', pg_temp.job('LS-000001'))),
-  '9811100001', 'with contact sharing on, the field person sees the customer''s number');
+  '+919811100001', 'with contact sharing on, the field person sees the customer''s number');
 update public.tenant_settings set is_contact_sharing_on = false where tenant_id = :tenant_a;
 select is(pg_temp.read_as(:a_field2, format('select public.field_job(%L) -> ''customer'' ->> ''mobile''', pg_temp.job('LS-000001'))),
   null, 'with contact sharing off, the number is not sent to the phone at all');

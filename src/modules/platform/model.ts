@@ -1,6 +1,8 @@
 // Phase 4 console: shapes and small rules shared by the platform screens and their server code.
 // No secrets and no database access here, so the browser may import it.
 
+import { isValidPhone, toE164 } from "@/core/phone/phone";
+
 export const TENANT_STATUSES = [
   "active",
   "read_only",
@@ -230,7 +232,8 @@ export function onboardProblems(f: OnboardForm): string[] {
     out.push("branches");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.paidUntil)) out.push("paid_until");
   if (f.ownerName.trim().length < 2) out.push("owner_name");
-  if (!/^\d{6,15}$/.test(f.ownerMobile.replace(/\D/g, ""))) out.push("owner_mobile");
+  const phoneCode = COUNTRIES.find((c) => c.code === f.country)?.phone ?? "";
+  if (!isValidPhone(toE164(f.ownerMobile, phoneCode), "mobile")) out.push("owner_mobile");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.ownerEmail.trim())) out.push("owner_email");
   return out;
 }
