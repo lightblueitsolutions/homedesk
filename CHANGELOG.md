@@ -4,6 +4,10 @@
 
 - The three checks the database made every minute (cancel unconfirmed pending leads at the daily time, remind about waiting leads, delay alerts) now run together and are skipped when there is nothing they could do. Same results, far less database time (DL-2832).
 
+## Fewer background checks (11 Dec 2026)
+
+- The bell checks for new notifications every 20 seconds while HomeDesk is on screen and every 30 seconds while the tab is in the background; it never stops, so a new pending lead still rings. The workspace board refreshes every 30 seconds (was 15) while it is on screen, and at once when you come back to it. This leaves the database free for your clicks (DL-2831).
+
 ## Screens change at once on a click (11 Dec 2026)
 
 - Every click now shows the new screen's outline straight away, with grey blocks where the data will appear, instead of leaving the old screen up until everything has loaded. The page frame is fetched before the click, as in ShiftDesk (DL-2830).
