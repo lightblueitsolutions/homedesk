@@ -44,7 +44,7 @@
     "stripLabel": "Open jobs in each stage",
     "attention": "Needs a look",
     "byLoc": "By {loc}",
-    "openLoc": "Show only {name}",
+    "showOnly": "Show only",
     "nothingOpen": "Nothing open",
     "doneLine": "{completed} done · {cancelled} cancelled"
   },

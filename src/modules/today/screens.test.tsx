@@ -191,18 +191,19 @@ describe("Today board", () => {
     // What needs a look is flagged apart from the strip.
     expect(within(panel).getByText("Deferred · 1")).toBeTruthy();
     // One row per branch, each opening that branch's Today; no ten tiles per branch any more.
-    const main = within(panel).getByRole("link", { name: "Show only Main clinic" });
+    const main = within(panel).getByText("Main clinic").closest("a")!;
+    expect(within(main).getByText("Show only")).toBeTruthy();
     expect(main.getAttribute("href")).toBe(`/?b=${id(90)}`);
     expect(within(main).getByText("New 2 · In progress 1")).toBeTruthy();
-    expect(
-      within(panel).getByRole("link", { name: "Show only Collection centre" }).textContent,
-    ).toContain("Deferred 1");
+    expect(within(panel).getByText("Collection centre").closest("a")!.textContent).toContain(
+      "Deferred 1",
+    );
     expect(screen.queryByText("Completed today")).toBeNull();
   });
 
   it("shows no per-branch rows once one branch is chosen", () => {
     render(<TodayBoard initialBoard={full} branchId={id(90)} refresh={vi.fn(async () => null)} />);
-    expect(screen.queryByRole("link", { name: /Show only/ })).toBeNull();
+    expect(screen.queryByText("Show only")).toBeNull();
     expect(screen.getByRole("list", { name: "Open jobs in each stage" })).toBeTruthy();
   });
 

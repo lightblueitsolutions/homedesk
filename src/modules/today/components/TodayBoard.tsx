@@ -385,13 +385,12 @@ function StagesPanel({
                 const n = openTotal(b.counts);
                 return (
                   <li key={b.branch_id}>
-                    <Link
-                      href={`/?b=${b.branch_id}`}
-                      className="today-home__row"
-                      aria-label={t("today.stages.openLoc", { name: b.branch_name })}
-                    >
+                    <Link href={`/?b=${b.branch_id}`} className="today-home__row">
                       <span className="today-home__row-main">
-                        <b className="today-home__row-name">{b.branch_name}</b>
+                        <b className="today-home__row-name">
+                          <span className="today-sr">{t("today.stages.showOnly")} </span>
+                          {b.branch_name}
+                        </b>
                         <span className="today-home__row-meta">
                           {busy.length
                             ? busy
@@ -482,11 +481,7 @@ function OutNowTile({
                   : (j.customer_name ?? "");
                 return (
                   <li key={j.id}>
-                    <Link
-                      href={`/jobs/${j.id}`}
-                      className="today-home__row today-outnow__row"
-                      aria-label={[j.job_number, name, j.person_name].filter(Boolean).join(" · ")}
-                    >
+                    <Link href={`/jobs/${j.id}`} className="today-home__row today-outnow__row">
                       <span
                         className="today-home__avatar today-home__avatar--sm"
                         aria-hidden="true"
