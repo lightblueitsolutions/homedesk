@@ -17,8 +17,6 @@ import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
 import { AddressSetupProvider } from "@/core/address/AddressForm";
 import { getAddressSetup } from "@/core/address/server";
 
-export const dynamic = "force-dynamic";
-
 // The title carries the company's word for a branch, known once the person is (standard 3.2).
 export async function generateMetadata(): Promise<Metadata> {
   await getAccess();

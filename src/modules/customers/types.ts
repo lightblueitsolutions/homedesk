@@ -118,6 +118,23 @@ export interface CustomerListRow {
   total_count: number;
 }
 
+/** Extra directory columns for one page of customers (prototype match, DL-2200..2206). */
+export interface CustomerListExtra {
+  id: string;
+  /** Orders the person may see: no pending leads, no cancelled orders, merged records included. */
+  orders: number;
+  /** Points balance; null when points are not shown to this person. */
+  points: number | string | null;
+  /** Has a membership running today; null when the Member chip is not shown to this person. */
+  is_member: boolean | null;
+}
+
+export interface CustomerListExtras {
+  points_on: boolean;
+  members_on: boolean;
+  rows: CustomerListExtra[];
+}
+
 /** The card shown when a mobile is typed (first-entry form and quick create). */
 export interface CustomerCard {
   id: string;

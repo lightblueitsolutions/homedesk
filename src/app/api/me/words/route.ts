@@ -1,7 +1,5 @@
 import { getAccess } from "@/core/auth/access";
 
-export const dynamic = "force-dynamic";
-
 /**
  * The signed-in person's company words (standard 3.2). Open screens ask every half minute and
  * refresh when the Owner has changed them, so everyone sees the new word without reloading.

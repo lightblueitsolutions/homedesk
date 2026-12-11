@@ -4818,6 +4818,53 @@ Tier: B · Affects: UX · Supersedes: DL-800 in part (Settings page grid of area
 
 Question: The prototype's row chips say "Each person", "Owner" or "Owner only". What should HomeDesk's chips say?
 Decision: They come from the same rule that already hides the row, so they cannot disagree with it: "Each person" for your own preferences, "Owner only" for screens only the Owner may open, "Owner and roles" for screens any role given that permission may open, and "Everyone" for a setting with no limit. The prototype's plain "Owner" is not used, because the Owner can give most settings to other roles and the chip would mislead. Display only: each screen still checks permission on the server and in the database.
+
+## DL-2200 · 5 Dec 2026
+
+Question: Ibrahim chose the full layout match with the approved prototype (4 Dec), with the menu kept on the left. How does the customer directory change?
+Decision: The directory follows the prototype's Patients list. One line holds the count ("2,481 patients", in the company's own word), one search box (name, mobile or pin code, as before), a "More filters" switch, and Import / Add. Branch, Flag, Last order and Sort sit behind "More filters" and keep working exactly as before; while they are hidden, the switch says how many are in use. The table shows the person's initials circle, name, Member chip and flag chips (VIP and the rest), then Mobile, Area (default address and pin code), Branch (only when the company has more than one branch), Orders, Points and Last order. Phones keep the stacked list, now with orders, points and last order in one line. Nothing is removed: the address, flags, branch and every filter stay.
+Decided by: Builder (approved prototype; Ibrahim's layout choice)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2201 · 5 Dec 2026
+
+Question: Orders, Points and the Member chip are not in the directory's read. Where do they come from?
+Decision: A new read, public.customer_list_extras, called once per page of the directory (at most 200 customers) after the list itself loads. It changes nothing and adds no permission. It answers only for the signed-in person's own company and only for the customers the customers table already lets them see (View customers full, or their own jobs' customers). The screen's server door also checks View customers before calling it. If the read fails, the columns stay empty and the list still works. A new database function on customer and loyalty data, so Tier C: card TC-P3M63-01.
+Decided by: Builder
+Tier: C · Affects: Customers, Loyalty (read only) · Card: TC-P3M63-01 · Supersedes: none
+
+## DL-2202 · 5 Dec 2026
+
+Question: What does the Orders column count?
+Decision: Orders the person may see under the jobs table's own rule (their queue branches or their own jobs), for the customer and every record merged into them (as Customer 360 does, DL-063). Pending leads that were never confirmed and cancelled orders are left out, the same as "Orders today" on the home page (DL-2142).
+Decided by: Builder
+Tier: C · Affects: Customers (read only) · Card: TC-P3M63-01 · Supersedes: none
+
+## DL-2203 · 5 Dec 2026
+
+Question: When do the Points column and the Member chip show?
+Decision: Only for people who may read loyalty (the rule Customer 360's points panel already uses) and only while the company's Loyalty module is on. Points also need the company's loyalty points switched on; it is the same balance as Customer 360 (may be below zero). Member shows when the customer, or a record merged into them, has a membership running today, the same as Customer 360, even if the company has since switched its packages off (memberships are part of the Loyalty module; there is no separate memberships switch). Anyone else gets no Points column and no chip, never an empty one.
+Decided by: Builder
+Tier: C · Affects: Loyalty (read only) · Card: TC-P3M63-01 · Supersedes: none
+
+## DL-2204 · 5 Dec 2026
+
+Question: The prototype writes the last order as "Today", "Yesterday", "2 days ago", "Last week". What does the product show?
+Decision: Today, Yesterday, then "3 days ago" up to six days, then the date (for example "20 Nov 2026"), counted in calendar days. "Last week" is not used because it hides how long ago it really was. Customers with no order show "Never". The filter and sort keep their meaning and are renamed "Last order" to match the column.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2205 · 5 Dec 2026
+
+Question: Should "More filters" remember being open, or reset the filters when switched off?
+Decision: Neither. Switching it off only hides the controls; the filters stay applied and the switch shows "2 in use" (for example), so nothing is filtered without the person seeing it. It starts closed on each visit, as in the prototype.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2206 · 5 Dec 2026
+
+Question: The prototype's directory has no Branch column. Is it dropped?
+Decision: No: Ibrahim's rule is that nothing is removed. With more than one branch (with one branch it says nothing), Branch is its own column from 1280px wide; on narrower screens it moves under the area in the same row, and on phones it sits on the card. The Branch filter stays behind "More filters".
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
 
@@ -5045,195 +5092,6 @@ Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
 
-## DL-2700 · 11 Dec 2026
-
-Question: How does HomeDesk store an address (standard v4.1 §12.5, build step 6, approved by Ibrahim on 10 Dec 2026)?
-Decision: Every address (company registered address, branch, customer) has line 1 (required, up to 120 characters), line 2, line 3 (shown behind "Add line"), city (required, up to 80), state (required where the country has states; a code from the ISO 3166-2 list where HomeDesk has one, else typed text), country (ISO 3166-1 alpha-2, required) and postal code (required where the country uses one, checked against that country's pattern). One rule in the database (app.address_problem) and the same rule in the shared form (src/core/address).
-Decided by: Builder (standard §12.5)
-Tier: C · Affects: branches, customer_addresses, tenant_settings · Supersedes: the one free-text line plus 6-digit pin code (Phase 1 sections 4.5, 6.3)
-
-## DL-2701 · 11 Dec 2026
-
-Question: What happens to the old one-line address columns that slips, field screens, messages and older code read?
-Decision: They stay. branches.address and customer_addresses.address_text are now written by the database from the parts (line 1, line 2, line 3, city, state name), so every reader keeps working unchanged. The postal code stays in pin_code (database name kept, like tenant_id and branch, audit section C) and now holds any country's postal code; it is not part of the one line, as before.
-Decided by: Builder
-Tier: C · Affects: every screen that shows an address · Supersedes: none
-
-## DL-2702 · 11 Dec 2026
-
-Question: Which countries get a state list, and what is the postal code called?
-Decision: State lists (ISO 3166-2): India and UAE (step 4), plus United States (50 states and DC), Canada (13), Australia (8) and Malaysia (16). Those six need a state in an address; elsewhere the state is optional text. Postal code names: PIN code (India), ZIP code (United States), Postcode (UK, Netherlands, Australia, New Zealand, Malaysia), Eircode (Ireland), Postal code elsewhere. UAE and Qatar use none (field hidden). A company in US, CA, AU or MY whose state was typed before the list existed has it emptied (none exist today).
-Decided by: Builder
-Tier: C · Affects: region_countries, region_states · Supersedes: none
-
-## DL-2703 · 11 Dec 2026
-
-Question: Existing branches and customer addresses have one line and no city. What happens to them?
-Decision: The old line moves into line 1 word for word (nothing is lost), the country is the company's country and the postal code is the old pin code. City stays empty until the next edit of that address, when the form says "Saved before addresses had separate parts. Check line 1 and add the city" and asks for the city like any address.
-Decided by: Builder (coordinator brief: "keep old text for existing rows")
-Tier: C · Affects: existing data · Supersedes: none
-
-## DL-2704 · 11 Dec 2026
-
-Question: Which address writers send the parts now, and which still send one line?
-Decision: The shared address form is used on Company settings (registered address), branch add/edit, customer quick create, customer addresses (add/edit) and the first entry's new address (also lead and follow-up conversion). These send the parts. Writers without a form of ours still send one line and keep working (the line becomes line 1 in the company's country): the public booking page, the AI connector's "create customer" tool, the customer import file and seeds. Lead "area" and pin code are an area hint, not an address, and are unchanged. Follow-up: give the booking page and the import the parts when those screens are next changed.
-Decided by: Builder
-Tier: C · Affects: booking page, AI connector, import · Supersedes: none
-
-## DL-2705 · 11 Dec 2026
-
-Question: How is a postal code stored?
-Decision: Trimmed, upper case, single spaces. Where the country's form has no space (PIN code, ZIP code), spaces are removed, so "682 016" is stored as 682016. UK, Irish, Dutch and Canadian codes are accepted with or without the space.
-Decided by: Builder
-Tier: C · Affects: pin_code, address_postal_code · Supersedes: none
-
-## DL-2706 · 11 Dec 2026
-
-Question: Is the company's registered address (standard §2.3) required?
-Decision: Optional until the Owner first gives it, then it can be changed but not removed (same pattern as the support contact, step 4), so the Owner of an existing company is not blocked from saving other settings. When any part is typed, the whole address is checked. It starts in the company's own country and state.
-Decided by: Builder
-Tier: C · Affects: Company settings · Supersedes: none
-
-## DL-2707 · 11 Dec 2026
-
-Question: What does a new address start with?
-Decision: The country and state from getRegionalSettings: the branch's override (build step 7) on a branch's page, else the company's. Changing the country clears the state and loads the new country's list; a postal code is dropped when the new country uses none.
-Decided by: Builder (standard §12.5)
-Tier: B · Affects: every address form · Supersedes: none
-
-## DL-2708 · 11 Dec 2026
-
-Question: Does the activity log show the new address parts?
-Decision: No. The customer address activity trigger already hid the address text, pin code, landmark and map link; it now also hides line 1 to 3, city and state. Branch and company address changes are logged as before (business addresses, not personal data).
-Decided by: Builder
-Tier: C · Affects: activity log · Supersedes: none
-
-## DL-2709 · 11 Dec 2026
-
-Question: Which card ids does standard step 6 use?
-Decision: TC-P9M6-01 to TC-P9M6-04 (docs/tier-c/p9-m6-address-fields.md), following the standard-step numbering TC-P9M<step> used by step 10.
-Decided by: Builder
-Tier: A · Affects: Approvals · Supersedes: none
-
-## DL-2710 · 11 Dec 2026
-
-Question: Steps 5 (phones) and 7 (branch fields) change the same tables and functions at the same time. How do they not undo each other?
-Decision: Agreed between the three threads on 10 Dec 2026: step 6 owns the address columns (address_line1..3, city, state_code, country_code on branches; the registered address on tenant_settings) and redefines app.admin_save_branch, app.admin_save_company_settings, public.create_customer and app.jobs_address_for_entry. Step 5 redefines admin_save_branch and create_customer for phone lines only; step 7 does not redefine either save and uses its own override_* columns. Whoever merges second rebuilds its redefinition on top of the merged one and keeps the other's lines.
-Decided by: Builder (thread coordination)
-Tier: A · Affects: migrations · Supersedes: none
-
-## DL-2711 · 11 Dec 2026
-
-Question: Should moving existing addresses into line 1 show up in the activity log?
-Decision: No. The one-time copy runs with the tables' own triggers switched off: it writes no activity rows (so no address text reaches the log) and leaves "last changed" times alone. Review finding B1/S1 on PR 138.
-Decided by: Builder
-Tier: C · Affects: branches, customer_addresses, tenant_settings · Supersedes: none
-
-## DL-2712 · 11 Dec 2026
-
-Question: What if an older writer sends only the one-line text for an address that is already kept in parts?
-Decision: Refused with "Give address line 1" (address_line1_invalid). Taking it would empty the city, state and other lines without anyone choosing to. New addresses from one-line writers still work (DL-2704). Review S2.
-Decided by: Builder
-Tier: C · Affects: branches, customer_addresses · Supersedes: none
-
-## DL-2713 · 11 Dec 2026
-
-Question: How long may the one-line address be?
-Decision: Up to 1,000 characters (was 500), since it is now built from three lines, city and state. Each part keeps its own limit. Review S3.
-Decided by: Builder
-Tier: C · Affects: branches.address, customer_addresses.address_text · Supersedes: none
-
-## DL-2714 · 11 Dec 2026
-
-Question: A company in the US, Canada, Australia or Malaysia typed its state before the list existed. What happens to it?
-Decision: Matched to the list by name ("Texas"), short code ("TX") or full code ("US-TX"); only text that matches nothing is emptied for the Owner to pick again. Refines DL-2702. Review S6.
-Decided by: Builder
-Tier: C · Affects: tenant_settings.state_code · Supersedes: DL-2702 (partly)
-
-## DL-2715 · 11 Dec 2026
-
-Question: A one-line writer (the public booking page) sends a postal code that does not fit the company's country. Refuse it?
-Decision: No. The booking page cannot show a field error, so the address is kept, with the postal code added to the end of the text, and the postal code itself left empty. The next edit by staff asks for it. A missing postal code is still refused where the country uses one, as before. Review S4 and re-review NS1.
-Decided by: Builder
-Tier: C · Affects: branches, customer_addresses · Supersedes: none
-
-## DL-2716 · 11 Dec 2026
-
-Question: The customer import still required a 6-digit Indian PIN code. What rule now?
-Decision: The company country's postal code rule, in the database and in the file check on screen: spaces allowed, a code must fit the country's form, and a country without postal codes takes none. The error names the country's word (PIN code, ZIP code, postcode). Rows still import as one line (the file has no city or state columns). Review B2.
-Decided by: Builder
-Tier: C · Affects: import_customers, customer import screen · Supersedes: none
-
-## DL-2640 · 11 Dec 2026
-
-Question: Standard v4.1 section 12.4 [NN] asks for every phone number to be stored in international (E.164) form. HomeDesk stored most numbers as national digits (10 columns) and SMS logs as country code plus digits without "+". What is stored now?
-Decision: Every stored phone number is "+" then the country code then the number, 7 to 15 digits in all, in 12 columns: staff mobile, branch phone, customer mobile and alternate phone, lead mobile, outside driver phone, promoter mobile, booking request mobile, booking session mobile, company WhatsApp API number, SMS log number and sign-in code mobile. A database CHECK named <table>_<column>_e164 refuses anything else. The old national-digit CHECKs are removed.
-Decided by: Ibrahim (standard v4.1 step 5, approved in chat 10 Dec 2026, message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg)
-Tier: C · Affects: all phone numbers · Supersedes: the national-digit storage in DL-183 (country code kept per company) and the 10-digit CHECKs of Phase 1 and 2
-
-## DL-2641 · 11 Dec 2026
-
-Question: How are existing numbers converted, and what if one cannot be?
-Decision: One migration converts each column in place using the company's phone country code (app.phone_e164_convert). A number already starting with "+" is kept; "00" is read as an international prefix; one leading trunk 0 is removed (except Italy, +39); a 12-digit Indian number starting 91 is read as already carrying the code. SMS log and sign-in code rows already carry the code, so they only gain the "+". The conversion switches off each table's own triggers by name while it runs, so no activity log rows, notifications or guards fire for a format change, then switches exactly those back on. After converting, app.phone_e164_report() lists every value that still fails; if the list is not empty the whole migration stops and nothing is changed. Only then are the new CHECKs added. Running it again changes nothing. No number is ever deleted or blanked.
-Decided by: Builder (brief: convert first, check zero failures, then add the CHECK; never lose data)
-Tier: C · Affects: database migration 20261211100000
-
-## DL-2642 · 11 Dec 2026
-
-Question: Older code paths, seed files and imports still write national digits. Do they all need changing at once?
-Decision: A safety-net trigger a1_phone_e164 (app.tg_phone_e164) on the 10 tables without one turns national digits into international form with the row's company code before the CHECK runs. The customers table already had its own normalising trigger, which now produces international form. Saves that already send "+" pass through unchanged. The trigger never reads another company's settings for an untrusted caller.
-Decided by: Builder
-Tier: C · Affects: every insert or update of a phone column
-
-## DL-2643 · 11 Dec 2026
-
-Question: What counts as a valid number now?
-Decision: Shape: "+" and 7 to 15 digits, first digit 1 to 9. Mobile rules: an Indian (+91) mobile must be 10 digits starting 6 to 9; a number in the company's own country needs at least 6 national digits. Branch phones may be landlines, so only the shape is checked there. On screen the same rules come from libphonenumber (isValidPhone) plus the same Indian rule, so the screen and the database agree.
-Decided by: Builder
-Tier: C · Affects: staff, customer, lead, branch, driver, promoter and booking forms
-
-## DL-2644 · 11 Dec 2026
-
-Question: How do SMS, WhatsApp and call links use the new numbers?
-Decision: WhatsApp links (wa.me) use the stored number without its "+" instead of gluing the company code to national digits. Call links use tel:+number. SMS is still sent only to Indian mobiles (+91 then 6 to 9) through MSG91, as before (DL-1560, DL-1561): app.sms_to_mobile returns the international number, and the SMS log stores it with "+". A customer's foreign mobile is accepted and stored, and simply gets no SMS.
-Decided by: Builder (brief: keep SMS and WhatsApp working)
-Tier: C · Affects: SMS, WhatsApp, calls, Pay Later reminders, tracking link messages
-
-## DL-2645 · 11 Dec 2026
-
-Question: What does the phone field look like?
-Decision: One shared phone box (src/core/phone/PhoneInput) on every phone field: a locked, greyed country prefix set from the branch's country (step 7 adds per-branch codes; until then the company's), the national number typed by the person, and a small "Change country" button that opens a searchable country list. When a saved number is edited, its own country code is shown. Pasting a number that starts with "+" or "00" switches the country itself. It has no tick-boxes and fits 320 px.
-Decided by: Ibrahim (standard v4.1 step 5 brief, same approval)
-Tier: B · Affects: staff, branch, company support, customer, lead, first entry, quick entry, job sheet, referral, promoter, outside driver, booking page, location link and onboarding forms
-
-## DL-2646 · 11 Dec 2026
-
-Question: Searching customers by part of a number: what does a typed search match now that numbers carry a code?
-Decision: find_customers and the lookups compare the typed digits against the stored number without its code, so typing 98470 still finds +919847012345, and the 6-digit PIN match is unchanged. Exact lookups normalise the typed number with the company code first.
-Decided by: Builder
-Tier: C · Affects: customer search, first entry lookup, lead lookup
-
-## DL-2647 · 11 Dec 2026
-
-Question: Hidden onboarding: the owner's mobile was typed without a code. What now?
-Decision: The onboarding screen uses the phone box; the database normalises the owner's mobile with the new company's own phone code and checks it with the same rules, so an owner in another country gets the right code.
-Decided by: Builder
-Tier: C · Affects: super admin onboarding
-
-## DL-2648 · 11 Dec 2026
-
-Question: The public booking page needs to know the country code for the customer's mobile. Is that personal data?
-Decision: The open booking page now also returns phone_code, the company's country code (for example "+91"). It is company configuration, not personal data; the "no personal data" test lists it.
-Decided by: Builder
-Tier: C · Affects: public booking page
-
-## DL-2649 · 11 Dec 2026
-
-Question: The independent review of PR 139 (NOT READY, 2 blockers, 4 should-fix) asked for changes. What changed?
-Decision: (B1) The phone box keeps the country picked with "Change country" while a number is typed digit by digit; an unfinished foreign number no longer flips back to the company's code (a test types a UK number one digit at a time). (B2) Named-customer vouchers read the typed mobiles as +country numbers with the company's code before looking customers up. (S1) The SMS gateway sends MSG91 the digits only, without the "+". (S2) A number typed or imported with its own country code but no "+" (971501234567 for a +971 company) is no longer doubled: the customer import now sends the number exactly as checked on screen (+country form); the screen helper keeps such a number when that reading is a real number and the doubled one is not; and the database keeps it when the rest is exactly a national number of that country (India, US/Canada, UK, UAE, Saudi Arabia, Qatar, Oman, Kuwait, Bahrain). The sandbox holds only a +91 company, so no stored data is affected. Round 2 of the review also found the phone box could drop digits of a half-typed foreign number (+48 482345678): the box now always puts its own country code in front of what is typed, with tests typing +48, +1 and +971 numbers digit by digit. After main gained the daily demo data (PR 129), its look-up of demo customers by mobile also compares the +country number. (S3) In the SMS log and sign-in codes, bare national digits (10 or fewer) are no longer given a "+": the database refuses them, and the conversion leaves them for the report, which stops the migration. (S4) The shared phone schema's comment now says where it is used. Booking page send button and onboarding owner-mobile check use the same validity rule as the phone box.
-Decided by: Builder (review std-s5-pr139-phone-e164-review.md)
-Tier: C · Affects: phone box, vouchers, SMS gateway, imports, SMS log
-
 ## DL-2520 · 10 Dec 2026
 
 Question: Ibrahim asked for an option that closes orders by themselves at 11:59 PM. What is it?
@@ -5374,12 +5232,75 @@ Decision: On screen only: the list of methods (email only), Forgot password open
 Decided by: Builder (Ibrahim's brief, 10 Dec 2026)
 Tier: B · Affects: UX · Supersedes: none
 
-## DL-2839 · 11 Dec 2026
+## DL-2640 · 11 Dec 2026
 
-Question: The lead browser test on main runs past its 30-second limit on the CI machines (about 33 s; 19 s locally). How is it fixed without weakening it?
-Decision: The single long test is split into four tests that run in order on the same lead: add the lead and save a call; check the call screen at the narrower half of the staff widths, then the wider half; find it on My leads and convert it. Every check and every width is kept, and no time limit is raised. Each step now has its own 30 seconds.
-Decided by: Builder (speed thread, asked by the coordinator)
-Tier: B · Affects: CI · Supersedes: none
+Question: Standard v4.1 section 12.4 [NN] asks for every phone number to be stored in international (E.164) form. HomeDesk stored most numbers as national digits (10 columns) and SMS logs as country code plus digits without "+". What is stored now?
+Decision: Every stored phone number is "+" then the country code then the number, 7 to 15 digits in all, in 12 columns: staff mobile, branch phone, customer mobile and alternate phone, lead mobile, outside driver phone, promoter mobile, booking request mobile, booking session mobile, company WhatsApp API number, SMS log number and sign-in code mobile. A database CHECK named <table>_<column>_e164 refuses anything else. The old national-digit CHECKs are removed.
+Decided by: Ibrahim (standard v4.1 step 5, approved in chat 10 Dec 2026, message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg)
+Tier: C · Affects: all phone numbers · Supersedes: the national-digit storage in DL-183 (country code kept per company) and the 10-digit CHECKs of Phase 1 and 2
+
+## DL-2641 · 11 Dec 2026
+
+Question: How are existing numbers converted, and what if one cannot be?
+Decision: One migration converts each column in place using the company's phone country code (app.phone_e164_convert). A number already starting with "+" is kept; "00" is read as an international prefix; one leading trunk 0 is removed (except Italy, +39); a 12-digit Indian number starting 91 is read as already carrying the code. SMS log and sign-in code rows already carry the code, so they only gain the "+". The conversion switches off each table's own triggers by name while it runs, so no activity log rows, notifications or guards fire for a format change, then switches exactly those back on. After converting, app.phone_e164_report() lists every value that still fails; if the list is not empty the whole migration stops and nothing is changed. Only then are the new CHECKs added. Running it again changes nothing. No number is ever deleted or blanked.
+Decided by: Builder (brief: convert first, check zero failures, then add the CHECK; never lose data)
+Tier: C · Affects: database migration 20261211100000
+
+## DL-2642 · 11 Dec 2026
+
+Question: Older code paths, seed files and imports still write national digits. Do they all need changing at once?
+Decision: A safety-net trigger a1_phone_e164 (app.tg_phone_e164) on the 10 tables without one turns national digits into international form with the row's company code before the CHECK runs. The customers table already had its own normalising trigger, which now produces international form. Saves that already send "+" pass through unchanged. The trigger never reads another company's settings for an untrusted caller.
+Decided by: Builder
+Tier: C · Affects: every insert or update of a phone column
+
+## DL-2643 · 11 Dec 2026
+
+Question: What counts as a valid number now?
+Decision: Shape: "+" and 7 to 15 digits, first digit 1 to 9. Mobile rules: an Indian (+91) mobile must be 10 digits starting 6 to 9; a number in the company's own country needs at least 6 national digits. Branch phones may be landlines, so only the shape is checked there. On screen the same rules come from libphonenumber (isValidPhone) plus the same Indian rule, so the screen and the database agree.
+Decided by: Builder
+Tier: C · Affects: staff, customer, lead, branch, driver, promoter and booking forms
+
+## DL-2644 · 11 Dec 2026
+
+Question: How do SMS, WhatsApp and call links use the new numbers?
+Decision: WhatsApp links (wa.me) use the stored number without its "+" instead of gluing the company code to national digits. Call links use tel:+number. SMS is still sent only to Indian mobiles (+91 then 6 to 9) through MSG91, as before (DL-1560, DL-1561): app.sms_to_mobile returns the international number, and the SMS log stores it with "+". A customer's foreign mobile is accepted and stored, and simply gets no SMS.
+Decided by: Builder (brief: keep SMS and WhatsApp working)
+Tier: C · Affects: SMS, WhatsApp, calls, Pay Later reminders, tracking link messages
+
+## DL-2645 · 11 Dec 2026
+
+Question: What does the phone field look like?
+Decision: One shared phone box (src/core/phone/PhoneInput) on every phone field: a locked, greyed country prefix set from the branch's country (step 7 adds per-branch codes; until then the company's), the national number typed by the person, and a small "Change country" button that opens a searchable country list. When a saved number is edited, its own country code is shown. Pasting a number that starts with "+" or "00" switches the country itself. It has no tick-boxes and fits 320 px.
+Decided by: Ibrahim (standard v4.1 step 5 brief, same approval)
+Tier: B · Affects: staff, branch, company support, customer, lead, first entry, quick entry, job sheet, referral, promoter, outside driver, booking page, location link and onboarding forms
+
+## DL-2646 · 11 Dec 2026
+
+Question: Searching customers by part of a number: what does a typed search match now that numbers carry a code?
+Decision: find_customers and the lookups compare the typed digits against the stored number without its code, so typing 98470 still finds +919847012345, and the 6-digit PIN match is unchanged. Exact lookups normalise the typed number with the company code first.
+Decided by: Builder
+Tier: C · Affects: customer search, first entry lookup, lead lookup
+
+## DL-2647 · 11 Dec 2026
+
+Question: Hidden onboarding: the owner's mobile was typed without a code. What now?
+Decision: The onboarding screen uses the phone box; the database normalises the owner's mobile with the new company's own phone code and checks it with the same rules, so an owner in another country gets the right code.
+Decided by: Builder
+Tier: C · Affects: super admin onboarding
+
+## DL-2648 · 11 Dec 2026
+
+Question: The public booking page needs to know the country code for the customer's mobile. Is that personal data?
+Decision: The open booking page now also returns phone_code, the company's country code (for example "+91"). It is company configuration, not personal data; the "no personal data" test lists it.
+Decided by: Builder
+Tier: C · Affects: public booking page
+
+## DL-2649 · 11 Dec 2026
+
+Question: The independent review of PR 139 (NOT READY, 2 blockers, 4 should-fix) asked for changes. What changed?
+Decision: (B1) The phone box keeps the country picked with "Change country" while a number is typed digit by digit; an unfinished foreign number no longer flips back to the company's code (a test types a UK number one digit at a time). (B2) Named-customer vouchers read the typed mobiles as +country numbers with the company's code before looking customers up. (S1) The SMS gateway sends MSG91 the digits only, without the "+". (S2) A number typed or imported with its own country code but no "+" (971501234567 for a +971 company) is no longer doubled: the customer import now sends the number exactly as checked on screen (+country form); the screen helper keeps such a number when that reading is a real number and the doubled one is not; and the database keeps it when the rest is exactly a national number of that country (India, US/Canada, UK, UAE, Saudi Arabia, Qatar, Oman, Kuwait, Bahrain). The sandbox holds only a +91 company, so no stored data is affected. Round 2 of the review also found the phone box could drop digits of a half-typed foreign number (+48 482345678): the box now always puts its own country code in front of what is typed, with tests typing +48, +1 and +971 numbers digit by digit. After main gained the daily demo data (PR 129), its look-up of demo customers by mobile also compares the +country number. (S3) In the SMS log and sign-in codes, bare national digits (10 or fewer) are no longer given a "+": the database refuses them, and the conversion leaves them for the report, which stops the migration. (S4) The shared phone schema's comment now says where it is used. Booking page send button and onboarding owner-mobile check use the same validity rule as the phone box.
+Decided by: Builder (review std-s5-pr139-phone-e164-review.md)
+Tier: C · Affects: phone box, vouchers, SMS gateway, imports, SMS log
 
 ## DL-2760 · 10 Dec 2026
 
@@ -5433,7 +5354,7 @@ Tier: C · Affects: branches · Supersedes: none
 ## DL-2767 · 10 Dec 2026
 
 Question: Which fields can a branch have of its own ("uses a different format", standard 3.4)?
-Decision: Country, state, phone country code, time zone, time format, date format and number format. Not currency (it stays the company's, DL-2347) and not clock display options (HomeDesk has none yet; when added they must be added here too). Stored as nullable override_* columns on branches; NULL means the company's value; a value equal to the company's is stored as NULL so later company changes flow through; switching off clears them all. A state is checked against the branch's own country, else the company's.
+Decision: Country, state, phone country code, time zone, time format, date format and number format. Not currency (it stays the company's, DL-2347) and not clock display options (HomeDesk has none yet; when added they must be added here too). Stored as nullable override\_\* columns on branches; NULL means the company's value; a value equal to the company's is stored as NULL so later company changes flow through; switching off clears them all. A state is checked against the branch's own country, else the company's.
 Decided by: Builder (standard 3.4)
 Tier: C · Affects: branches · Supersedes: none
 
@@ -5520,3 +5441,150 @@ Question: The browser gate now takes 21 to 25 minutes on main and was stopped by
 Decision: The browser job's time limit goes from 25 to 40 minutes. No test is skipped or shortened; only the limit on the whole job moves, so a slow runner no longer cancels a run that would pass.
 Decided by: Builder
 Tier: A · Affects: CI · Supersedes: none
+
+## DL-2830 · 11 Dec 2026
+
+Question: How does a click inside HomeDesk show the next screen at once instead of waiting 1 to 2 seconds with nothing on screen (slow-clicks audit, step 1)?
+Decision: Turn on the two Next.js speed settings ShiftDesk uses (cacheComponents and partialPrefetching) and remove the 66 "force-dynamic" lines that they replace. Every signed-in area (office, field, platform, customer directory) and the sign-in and customer pages get a loading screen of grey blocks, and each frame that reads who is signed in waits inside Suspense behind it. Pages that read the session or the database still run fresh on every request, exactly as before: nothing signed-in is cached or shared between people. The version check route is now built once per deployment, which is what it reports. Because a signed-in page now streams behind its loading screen, a page that sends a person elsewhere (for example a missing permission sends them to Home) now does so with a redirect inside the page (HTTP 200 with an immediate refresh) instead of an HTTP 307; nothing of the protected page is sent first, and the gatekeeper's own redirects (signed out, ended session, wrong side) are still real 307s. With these settings Next.js answers every redirect made inside a page that way, so the gatekeeper now sends Support away from the three Super admin pages (users, SMS, onboarding) itself, with a real redirect, after asking my_access for the platform role; the pages check again. Database reads in pages now wait for a real request (connection()), so nothing is read while Next.js builds or prefetches a page ahead. The components test waits for the gallery to appear, as the page now streams. The customer list and customer page now check the customers.view right themselves as well as in their frame (independent review /mnt/project-files/reviews/speed-pr134-pr137-review.md, B1 and S1).
+Decided by: Builder (audit /mnt/project-files/performance/homedesk-slow-clicks-audit.md, Ibrahim's request 10 Dec 2026)
+Tier: B · Affects: Every screen's first paint, Next.js config · Supersedes: none
+
+## DL-2833 · 11 Dec 2026
+
+Question: The "who am I and what may I do" check (my_access) took about 100 ms of database work on every page, bell check and board refresh. How is it made fast without changing who may see what?
+Decision: my_access reads the session's three facts (AI assistant session, Owner, live-session user) once and the person's role grants in one grouped query, instead of calling permission_scope twice for each of the 56 rights. The rules are the same as permission_scope's, including the AI-session clause (DL-1005), and permission_scope itself is unchanged. 54 ms became 4 ms on the test database. Test 99_speed_my_access compares it with a copy of the old function for every person and many grant changes, and checks that people who must get nothing get nothing.
+Decided by: Builder (slow-clicks audit plan, step 2; Ibrahim asked for identical answers for every role, permission and branch, extra negative tests, independent review and his card)
+Tier: C · Affects: Sign-in, every page's access check · Supersedes: none
+
+## DL-2839 · 11 Dec 2026
+
+Question: The lead browser test on main runs past its 30-second limit on the CI machines (about 33 s; 19 s locally). How is it fixed without weakening it?
+Decision: The single long test is split into four tests that run in order on the same lead: add the lead and save a call; check the call screen at the narrower half of the staff widths, then the wider half; find it on My leads and convert it. Every check and every width is kept, and no time limit is raised. Each step now has its own 30 seconds.
+Decided by: Builder (speed thread, asked by the coordinator)
+Tier: B · Affects: CI · Supersedes: none
+
+## DL-2850 · 11 Dec 2026
+
+Question: The patient directory database test fails on main since phone numbers must carry a country code. How is it fixed without weakening anything?
+Decision: The test's one customer mobile number is written in the +91 form, as every saved phone number now must be. No rule, constraint or other test is changed.
+Decided by: Builder (asked by the coordinator)
+Tier: A · Affects: CI · Supersedes: none
+
+## DL-2700 · 11 Dec 2026
+
+Question: How does HomeDesk store an address (standard v4.1 §12.5, build step 6, approved by Ibrahim on 10 Dec 2026)?
+Decision: Every address (company registered address, branch, customer) has line 1 (required, up to 120 characters), line 2, line 3 (shown behind "Add line"), city (required, up to 80), state (required where the country has states; a code from the ISO 3166-2 list where HomeDesk has one, else typed text), country (ISO 3166-1 alpha-2, required) and postal code (required where the country uses one, checked against that country's pattern). One rule in the database (app.address_problem) and the same rule in the shared form (src/core/address).
+Decided by: Builder (standard §12.5)
+Tier: C · Affects: branches, customer_addresses, tenant_settings · Supersedes: the one free-text line plus 6-digit pin code (Phase 1 sections 4.5, 6.3)
+
+## DL-2701 · 11 Dec 2026
+
+Question: What happens to the old one-line address columns that slips, field screens, messages and older code read?
+Decision: They stay. branches.address and customer_addresses.address_text are now written by the database from the parts (line 1, line 2, line 3, city, state name), so every reader keeps working unchanged. The postal code stays in pin_code (database name kept, like tenant_id and branch, audit section C) and now holds any country's postal code; it is not part of the one line, as before.
+Decided by: Builder
+Tier: C · Affects: every screen that shows an address · Supersedes: none
+
+## DL-2702 · 11 Dec 2026
+
+Question: Which countries get a state list, and what is the postal code called?
+Decision: State lists (ISO 3166-2): India and UAE (step 4), plus United States (50 states and DC), Canada (13), Australia (8) and Malaysia (16). Those six need a state in an address; elsewhere the state is optional text. Postal code names: PIN code (India), ZIP code (United States), Postcode (UK, Netherlands, Australia, New Zealand, Malaysia), Eircode (Ireland), Postal code elsewhere. UAE and Qatar use none (field hidden). A company in US, CA, AU or MY whose state was typed before the list existed has it emptied (none exist today).
+Decided by: Builder
+Tier: C · Affects: region_countries, region_states · Supersedes: none
+
+## DL-2703 · 11 Dec 2026
+
+Question: Existing branches and customer addresses have one line and no city. What happens to them?
+Decision: The old line moves into line 1 word for word (nothing is lost), the country is the company's country and the postal code is the old pin code. City stays empty until the next edit of that address, when the form says "Saved before addresses had separate parts. Check line 1 and add the city" and asks for the city like any address.
+Decided by: Builder (coordinator brief: "keep old text for existing rows")
+Tier: C · Affects: existing data · Supersedes: none
+
+## DL-2704 · 11 Dec 2026
+
+Question: Which address writers send the parts now, and which still send one line?
+Decision: The shared address form is used on Company settings (registered address), branch add/edit, customer quick create, customer addresses (add/edit) and the first entry's new address (also lead and follow-up conversion). These send the parts. Writers without a form of ours still send one line and keep working (the line becomes line 1 in the company's country): the public booking page, the AI connector's "create customer" tool, the customer import file and seeds. Lead "area" and pin code are an area hint, not an address, and are unchanged. Follow-up: give the booking page and the import the parts when those screens are next changed.
+Decided by: Builder
+Tier: C · Affects: booking page, AI connector, import · Supersedes: none
+
+## DL-2705 · 11 Dec 2026
+
+Question: How is a postal code stored?
+Decision: Trimmed, upper case, single spaces. Where the country's form has no space (PIN code, ZIP code), spaces are removed, so "682 016" is stored as 682016. UK, Irish, Dutch and Canadian codes are accepted with or without the space.
+Decided by: Builder
+Tier: C · Affects: pin_code, address_postal_code · Supersedes: none
+
+## DL-2706 · 11 Dec 2026
+
+Question: Is the company's registered address (standard §2.3) required?
+Decision: Optional until the Owner first gives it, then it can be changed but not removed (same pattern as the support contact, step 4), so the Owner of an existing company is not blocked from saving other settings. When any part is typed, the whole address is checked. It starts in the company's own country and state.
+Decided by: Builder
+Tier: C · Affects: Company settings · Supersedes: none
+
+## DL-2707 · 11 Dec 2026
+
+Question: What does a new address start with?
+Decision: The country and state from getRegionalSettings: the branch's override (build step 7) on a branch's page, else the company's. Changing the country clears the state and loads the new country's list; a postal code is dropped when the new country uses none.
+Decided by: Builder (standard §12.5)
+Tier: B · Affects: every address form · Supersedes: none
+
+## DL-2708 · 11 Dec 2026
+
+Question: Does the activity log show the new address parts?
+Decision: No. The customer address activity trigger already hid the address text, pin code, landmark and map link; it now also hides line 1 to 3, city and state. Branch and company address changes are logged as before (business addresses, not personal data).
+Decided by: Builder
+Tier: C · Affects: activity log · Supersedes: none
+
+## DL-2709 · 11 Dec 2026
+
+Question: Which card ids does standard step 6 use?
+Decision: TC-P9M6-01 to TC-P9M6-04 (docs/tier-c/p9-m6-address-fields.md), following the standard-step numbering TC-P9M<step> used by step 10.
+Decided by: Builder
+Tier: A · Affects: Approvals · Supersedes: none
+
+## DL-2710 · 11 Dec 2026
+
+Question: Steps 5 (phones) and 7 (branch fields) change the same tables and functions at the same time. How do they not undo each other?
+Decision: Agreed between the three threads on 10 Dec 2026: step 6 owns the address columns (address_line1..3, city, state_code, country_code on branches; the registered address on tenant_settings) and redefines app.admin_save_branch, app.admin_save_company_settings, public.create_customer and app.jobs_address_for_entry. Step 5 redefines admin_save_branch and create_customer for phone lines only; step 7 does not redefine either save and uses its own override_* columns. Whoever merges second rebuilds its redefinition on top of the merged one and keeps the other's lines.
+Decided by: Builder (thread coordination)
+Tier: A · Affects: migrations · Supersedes: none
+
+## DL-2711 · 11 Dec 2026
+
+Question: Should moving existing addresses into line 1 show up in the activity log?
+Decision: No. The one-time copy runs with the tables' own triggers switched off: it writes no activity rows (so no address text reaches the log) and leaves "last changed" times alone. Review finding B1/S1 on PR 138.
+Decided by: Builder
+Tier: C · Affects: branches, customer_addresses, tenant_settings · Supersedes: none
+
+## DL-2712 · 11 Dec 2026
+
+Question: What if an older writer sends only the one-line text for an address that is already kept in parts?
+Decision: Refused with "Give address line 1" (address_line1_invalid). Taking it would empty the city, state and other lines without anyone choosing to. New addresses from one-line writers still work (DL-2704). Review S2.
+Decided by: Builder
+Tier: C · Affects: branches, customer_addresses · Supersedes: none
+
+## DL-2713 · 11 Dec 2026
+
+Question: How long may the one-line address be?
+Decision: Up to 1,000 characters (was 500), since it is now built from three lines, city and state. Each part keeps its own limit. Review S3.
+Decided by: Builder
+Tier: C · Affects: branches.address, customer_addresses.address_text · Supersedes: none
+
+## DL-2714 · 11 Dec 2026
+
+Question: A company in the US, Canada, Australia or Malaysia typed its state before the list existed. What happens to it?
+Decision: Matched to the list by name ("Texas"), short code ("TX") or full code ("US-TX"); only text that matches nothing is emptied for the Owner to pick again. Refines DL-2702. Review S6.
+Decided by: Builder
+Tier: C · Affects: tenant_settings.state_code · Supersedes: DL-2702 (partly)
+
+## DL-2715 · 11 Dec 2026
+
+Question: A one-line writer (the public booking page) sends a postal code that does not fit the company's country. Refuse it?
+Decision: No. The booking page cannot show a field error, so the address is kept, with the postal code added to the end of the text, and the postal code itself left empty. The next edit by staff asks for it. A missing postal code is still refused where the country uses one, as before. Review S4 and re-review NS1.
+Decided by: Builder
+Tier: C · Affects: branches, customer_addresses · Supersedes: none
+
+## DL-2716 · 11 Dec 2026
+
+Question: The customer import still required a 6-digit Indian PIN code. What rule now?
+Decision: The company country's postal code rule, in the database and in the file check on screen: spaces allowed, a code must fit the country's form, and a country without postal codes takes none. The error names the country's word (PIN code, ZIP code, postcode). Rows still import as one line (the file has no city or state columns). Review B2.
+Decided by: Builder
+Tier: C · Affects: import_customers, customer import screen · Supersedes: none

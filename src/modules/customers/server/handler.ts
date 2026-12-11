@@ -145,6 +145,12 @@ export async function handleCustomers(
         });
         return out(200, { rows });
       }
+      case "listExtras": {
+        if (!view) return out(403, { error: "forbidden" });
+        const ids = body.ids;
+        if (!Array.isArray(ids) || ids.length > 200 || !ids.every(isId)) return bad();
+        return out(200, { extras: await repo.listExtras(ids) });
+      }
       case "byMobile":
         if (!view) return out(403, { error: "forbidden" });
         if (!text(body.mobile, 30)) return bad();

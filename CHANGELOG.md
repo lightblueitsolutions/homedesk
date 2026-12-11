@@ -1,5 +1,13 @@
 # Change log
 
+## Screens change at once on a click (11 Dec 2026)
+
+- Every click now shows the new screen's outline straight away, with grey blocks where the data will appear, instead of leaving the old screen up until everything has loaded. The page frame is fetched before the click, as in ShiftDesk (DL-2830).
+
+## Faster access check on every click (11 Dec 2026)
+
+- The check of who you are and what you may do, made on every page, now takes about a thirteenth of the time. Who may see what is unchanged (DL-2833).
+
 ## Lead browser test split into steps (11 Dec 2026)
 
 - The lead test that adds, calls and converts a lead now runs as four steps on the same lead, so the slower test machines no longer cut it off. Nothing it checks has changed (DL-2839).

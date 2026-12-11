@@ -7,8 +7,6 @@ import { isEmailConfigured } from "@/core/auth/email";
 import { loadLocateSettings } from "@/modules/locate/server/data";
 import { LocateSettingsForm } from "@/modules/locate/components/LocateSettingsForm";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("locate.settings.title")} · ${t("shell.product.name")}`,
 };

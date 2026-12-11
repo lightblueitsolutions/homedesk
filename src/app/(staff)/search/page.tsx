@@ -4,8 +4,6 @@ import { SearchResults } from "@/modules/customers/components/SearchResults";
 import { customersViewer } from "@/modules/customers/server/viewer";
 import "@/modules/customers/components/customers.css";
 
-export const dynamic = "force-dynamic";
-
 /** Global search results: /search?q=… (the top bar's search box opens this page). */
 export default async function SearchPage({
   searchParams,

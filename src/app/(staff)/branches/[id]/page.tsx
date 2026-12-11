@@ -29,8 +29,6 @@ import { loadPincodes } from "@/modules/field-extras/server/data";
 import { savePincodes } from "@/modules/field-extras/server/actions";
 import { PincodePanel } from "@/modules/field-extras/ui/PincodePanel";
 
-export const dynamic = "force-dynamic";
-
 // The title carries the company's word for a branch, known once the person is (standard 3.2).
 export async function generateMetadata(): Promise<Metadata> {
   await getAccess();

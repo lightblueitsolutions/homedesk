@@ -6,8 +6,6 @@ import { loadDocumentTypes } from "@/modules/staff-documents/server/data";
 import { saveDocumentType } from "@/modules/staff-documents/server/actions";
 import { DocumentTypesScreen } from "@/modules/staff-documents/ui/DocumentTypesScreen";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("staffDocuments.types.title")} · ${t("shell.product.name")}`,
 };

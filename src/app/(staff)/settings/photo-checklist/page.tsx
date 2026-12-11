@@ -6,8 +6,6 @@ import { loadChecklistSettings } from "@/modules/field-extras/server/data";
 import { saveChecklistItem } from "@/modules/field-extras/server/actions";
 import { ChecklistSettingsScreen } from "@/modules/field-extras/ui/ChecklistSettingsScreen";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("fieldExtras.checklist.title")} · ${t("shell.product.name")}`,
 };

@@ -9,8 +9,6 @@ import { loadRetentionSettings } from "@/modules/retention/server/data";
 import { previewRetention, saveRetention } from "@/modules/retention/server/actions";
 import { RetentionScreen } from "@/modules/retention/ui/RetentionScreen";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("retention.title")} · ${t("shell.product.name")}`,
 };

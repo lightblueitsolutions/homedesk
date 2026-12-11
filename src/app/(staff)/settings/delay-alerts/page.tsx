@@ -6,8 +6,6 @@ import { loadDelaySettings } from "@/modules/delay-alerts/server/data";
 import { saveDelaySettings } from "@/modules/delay-alerts/server/actions";
 import { DelayAlertsScreen } from "@/modules/delay-alerts/ui/DelayAlertsScreen";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("delayAlerts.title")} · ${t("shell.product.name")}`,
 };
