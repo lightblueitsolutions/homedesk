@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { can, requireStaff } from "@/core/auth/access";
+import { can, getAccess, requireStaff } from "@/core/auth/access";
 import { isUuid } from "@/core/auth/route";
 import {
+  loadBranchCodeFormat,
   loadBranchDetail,
   loadBranches,
   loadRoles,
@@ -13,7 +14,9 @@ import {
   loadWorkspaces,
   managesBranch,
 } from "@/modules/access/server/admin-data";
-import { saveBranch } from "@/modules/access/server/admin-actions";
+import { saveBranch, saveBranchFormat } from "@/modules/access/server/admin-actions";
+import { BranchFormatPanel } from "@/modules/access/ui/admin/BranchFormatPanel";
+import { getRegionCatalogue, getRegionalSettings } from "@/core/regional/server";
 import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
 import { AddressSetupProvider } from "@/core/address/AddressForm";
 import { getAddressSetup } from "@/core/address/server";
@@ -28,24 +31,31 @@ import { PincodePanel } from "@/modules/field-extras/ui/PincodePanel";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `${t("access.admin.branches.detailTitle")} · ${t("shell.product.name")}`,
-};
+// The title carries the company's word for a branch, known once the person is (standard 3.2).
+export async function generateMetadata(): Promise<Metadata> {
+  await getAccess();
+  return { title: `${t("access.admin.branches.detailTitle")} · ${t("shell.product.name")}` };
+}
 
 /** Branch detail: the Owner edits everything; a branch manager edits their branch's contact fields. */
 export default async function BranchPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireStaff();
-  if (!me.isOwner && !can(me, "access.manage_staff")) redirect("/");
+  const mayFormat = me.isOwner || can(me, "access.branch_formats");
+  if (!me.isOwner && !can(me, "access.manage_staff") && !mayFormat) redirect("/");
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [branch, branches, workspaces, staff, roles, basics] = await Promise.all([
-    loadBranchDetail(id),
-    loadBranches(),
-    loadWorkspaces(),
-    loadStaffList(me.tenantId),
-    loadRoles(),
-    loadTenantBasics(me.tenantId),
-  ]);
+  const [branch, branches, workspaces, staff, roles, basics, codeFormat, region, company] =
+    await Promise.all([
+      loadBranchDetail(id),
+      loadBranches(),
+      loadWorkspaces(),
+      loadStaffList(me.tenantId),
+      loadRoles(),
+      loadTenantBasics(me.tenantId),
+      loadBranchCodeFormat(me.tenantId),
+      getRegionCatalogue(),
+      getRegionalSettings(me.tenantId),
+    ]);
   if (!branch) notFound();
   const addressSetup = await getAddressSetup(me.tenantId, id);
   const manages = me.isOwner || (await managesBranch(id, me.staffId));
@@ -77,6 +87,7 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
               .filter((s) => bmRoles.has(s.roleId))
               .map((s) => ({ id: s.id, name: s.fullName }))}
             staff={live.map((s) => ({ id: s.id, name: s.fullName }))}
+            codeFormat={codeFormat}
             save={saveBranch}
           />
         </AddressSetupProvider>
@@ -93,6 +104,19 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
           saveWeek={saveWeek}
           addHoliday={addHoliday}
           removeHoliday={removeHoliday}
+        />
+      ) : null}
+      {/* Standard 3.4: "This branch uses a different format". */}
+      {company && (manages || mayFormat) ? (
+        <BranchFormatPanel
+          branchId={id}
+          initial={branch.format}
+          company={company}
+          countries={region.countries}
+          states={region.states}
+          timeZones={Intl.supportedValuesOf("timeZone")}
+          mayEdit={mayFormat}
+          save={saveBranchFormat}
         />
       ) : null}
       {pincodes ? <PincodePanel branchId={id} initial={pincodes} save={savePincodes} /> : null}

@@ -59,6 +59,18 @@ export const ADMIN_ERRORS = [
   "address_country_invalid",
   "address_state_invalid",
   "address_postal_invalid",
+  // Standard step 7: branch ID, contact email, head, company words, branch formats.
+  "contact_email_invalid",
+  "code_invalid",
+  "code_taken",
+  "code_format",
+  "code_format_locked",
+  "head_invalid",
+  "branch_label_invalid",
+  "branch_label_brand",
+  "head_label_invalid",
+  "phone_code_invalid",
+  "time_zone_invalid",
   "failed",
 ] as const;
 export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];
@@ -212,3 +224,37 @@ export const statusTone: Record<string, "brand" | "warn" | "neutral" | "info"> =
 export function statusKey(r: Pick<StaffRow, "status" | "hasSignIn">): string {
   return r.status === "active" && !r.hasSignIn ? "noSignIn" : r.status;
 }
+
+/** Branch ID formats (standard 3.6): 2-6 digits, 2-8 letters, 2-10 letters and digits. */
+export type BranchCodeFormat = "numeric" | "alphabetic" | "alphanumeric";
+export const BRANCH_CODE_FORMATS: readonly BranchCodeFormat[] = [
+  "numeric",
+  "alphabetic",
+  "alphanumeric",
+];
+
+/** The same check as the database's app.branch_code_fits, for the form's hint before saving. */
+export function branchCodeFits(format: BranchCodeFormat, code: string): boolean {
+  const c = code.trim().toUpperCase();
+  if (format === "numeric") return /^[0-9]{2,6}$/.test(c);
+  if (format === "alphabetic") return /^[A-Z]{2,8}$/.test(c);
+  return /^[A-Z0-9]{2,10}$/.test(c);
+}
+
+/** Ready-made words the Owner can pick (standard 3.2, 3.3); "custom" lets them type their own. */
+export const BRANCH_WORD_CHOICES = [
+  { singular: "Location", plural: "Locations" },
+  { singular: "Store", plural: "Stores" },
+  { singular: "Outlet", plural: "Outlets" },
+  { singular: "Branch", plural: "Branches" },
+  { singular: "Site", plural: "Sites" },
+  { singular: "Office", plural: "Offices" },
+  { singular: "Unit", plural: "Units" },
+] as const;
+export const HEAD_WORD_CHOICES = [
+  "Location head",
+  "Branch head",
+  "Branch manager",
+  "Store manager",
+  "Site lead",
+] as const;

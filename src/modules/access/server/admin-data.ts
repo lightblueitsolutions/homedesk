@@ -1,7 +1,12 @@
 import "server-only";
 import { fromColumns, type AddressParts } from "@/core/address/model";
 import { userClient } from "@/core/auth/supabase";
-import type { StaffRow, StaffStatus } from "../admin-model";
+import {
+  BRANCH_CODE_FORMATS,
+  type BranchCodeFormat,
+  type StaffRow,
+  type StaffStatus,
+} from "../admin-model";
 
 // Reads for the company admin screens. All run as the signed-in person: row level security
 // decides which staff, branches and log rows they see (a branch manager: their branches only;
@@ -28,6 +33,8 @@ export interface BranchInfo {
   parentBranchId: string | null;
   typeLabel: string;
   isActive: boolean;
+  /** Standard 3.6. */
+  branchCode: string;
 }
 
 export async function loadRoles(db?: Db): Promise<RoleInfo[]> {
@@ -51,7 +58,7 @@ export async function loadBranches(db?: Db): Promise<BranchInfo[]> {
   const client = db ?? (await userClient());
   const { data } = await client
     .from("branches")
-    .select("id, name, parent_branch_id, type_label, is_active")
+    .select("id, name, parent_branch_id, type_label, is_active, branch_code")
     .order("name");
   return ((data ?? []) as Array<Record<string, unknown>>).map((b) => ({
     id: b.id as string,
@@ -59,6 +66,7 @@ export async function loadBranches(db?: Db): Promise<BranchInfo[]> {
     parentBranchId: (b.parent_branch_id as string | null) ?? null,
     typeLabel: b.type_label as string,
     isActive: Boolean(b.is_active),
+    branchCode: (b.branch_code as string | null) ?? "",
   }));
 }
 
@@ -277,6 +285,18 @@ export async function loadTenantBasics(tenantId: string): Promise<{
   };
 }
 
+/** The company's branch ID format (standard 3.6). */
+export async function loadBranchCodeFormat(tenantId: string): Promise<BranchCodeFormat> {
+  const db = await userClient();
+  const { data } = await db
+    .from("tenant_settings")
+    .select("branch_code_format")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  const f = data?.branch_code_format as string | undefined;
+  return BRANCH_CODE_FORMATS.includes(f as BranchCodeFormat) ? (f as BranchCodeFormat) : "numeric";
+}
+
 export interface PermissionKey {
   key: string;
   module: string;
@@ -328,6 +348,21 @@ export interface BranchDetail {
   inChargeCan: string[];
   workspaceIds: string[];
   managers: Array<{ staffId: string; maySeeComparisons: boolean }>;
+  /** Standard 3.3 / 3.6. */
+  branchCode: string;
+  contactEmail: string | null;
+  headStaffId: string | null;
+  /** Standard 3.4: the branch's own formats; null = the company's. */
+  format: {
+    usesOwnFormat: boolean;
+    countryCode: string | null;
+    stateCode: string | null;
+    phoneCountryCode: string | null;
+    timeZone: string | null;
+    timeFormat: string | null;
+    dateFormat: string | null;
+    numberFormat: string | null;
+  };
 }
 
 export async function loadBranchDetail(branchId: string): Promise<BranchDetail | null> {
@@ -336,7 +371,7 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
     db
       .from("branches")
       .select(
-        "id, name, trade_name, type_label, parent_branch_id, address, address_line1, address_line2, address_line3, city, state_code, country_code, map_link, latitude, longitude, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer",
+        "id, name, trade_name, type_label, parent_branch_id, address, address_line1, address_line2, address_line3, city, state_code, country_code, map_link, latitude, longitude, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer, branch_code, contact_email, head_staff_id, uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
       )
       .eq("id", branchId)
       .maybeSingle(),
@@ -379,6 +414,19 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
     managers: ((mgrs.data ?? []) as Array<{ staff_id: string; may_see_comparisons: boolean }>).map(
       (m) => ({ staffId: m.staff_id, maySeeComparisons: m.may_see_comparisons }),
     ),
+    branchCode: r.branch_code as string,
+    contactEmail: (r.contact_email as string | null) ?? null,
+    headStaffId: (r.head_staff_id as string | null) ?? null,
+    format: {
+      usesOwnFormat: Boolean(r.uses_own_format),
+      countryCode: (r.override_country_code as string | null) ?? null,
+      stateCode: (r.override_state_code as string | null) ?? null,
+      phoneCountryCode: (r.override_phone_country_code as string | null) ?? null,
+      timeZone: (r.override_time_zone as string | null) ?? null,
+      timeFormat: (r.override_time_format as string | null) ?? null,
+      dateFormat: (r.override_date_format as string | null) ?? null,
+      numberFormat: (r.override_number_format as string | null) ?? null,
+    },
   };
 }
 

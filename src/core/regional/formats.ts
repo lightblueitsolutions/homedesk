@@ -197,3 +197,49 @@ export function formatMoney(
 ): string {
   return `${rs.currencyCode} ${formatNumber(value, rs)}`;
 }
+
+/** The company row fields that regional settings come from. */
+export interface CompanyRegionalRow {
+  country_code: string;
+  state_code: string | null;
+  phone_country_code: string;
+  time_zone: string;
+  currency_code: string;
+  time_format: string;
+  date_format: string;
+  number_format: string;
+}
+
+/** A branch's own formats; every field null means "use the company's" (standard 3.4). */
+export interface BranchOverrides {
+  country_code: string | null;
+  state_code: string | null;
+  phone_country_code: string | null;
+  time_zone: string | null;
+  time_format: string | null;
+  date_format: string | null;
+  number_format: string | null;
+}
+
+/** Branch value where set, else company value (standard 3.5). Pure, so it is unit tested. */
+export function resolveRegional(
+  row: CompanyRegionalRow,
+  own: BranchOverrides | null,
+): RegionalSettings {
+  const pick = <K extends keyof BranchOverrides>(k: K): string => (own?.[k] ?? row[k]) as string;
+  const time = pick("time_format");
+  const date = pick("date_format");
+  const number = pick("number_format");
+  // A branch in another country has no company state: its own state, or none.
+  const stateCode = own?.country_code ? own.state_code : (own?.state_code ?? row.state_code);
+  return {
+    countryCode: pick("country_code"),
+    stateCode: stateCode ?? null,
+    phoneCountryCode: pick("phone_country_code"),
+    timeZone: pick("time_zone"),
+    currencyCode: row.currency_code,
+    timeFormat: isTimeFormat(time) ? time : "24h",
+    dateFormat: isDateFormat(date) ? date : "YYYY-MM-DD",
+    numberFormat: isNumberFormat(number) ? number : "comma_dot",
+  };
+}
