@@ -64,6 +64,14 @@ test("a branch gets its ID, contact email, head and own formats", async ({ page,
   await expect(page.getByLabel("Branch ID")).toHaveValue(/^\d{3}$/);
   await page.getByLabel("Contact email").fill("test.branch@example.invalid");
   await page.getByLabel("Branch head").selectOption({ label: "Test Owner" });
+  // A branch saved before structured addresses (standard 12.5, DL-2703) is asked for its city,
+  // and its state where the country has a list, on its next save.
+  const address = page.getByTestId("address-form");
+  const city = address.getByRole("textbox", { name: "City" });
+  if ((await city.inputValue()) === "") await city.fill("Kochi");
+  const state = address.getByRole("combobox", { name: "State / region" });
+  if ((await state.count()) > 0 && (await state.inputValue()) === "")
+    await state.selectOption({ index: 1 });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").first()).toContainText("Saved");
 

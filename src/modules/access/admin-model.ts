@@ -52,6 +52,13 @@ export const ADMIN_ERRORS = [
   "country_invalid",
   "state_invalid",
   "format_invalid",
+  // Standard 12.5 (step 6): the shared address rule (app.address_problem).
+  "address_line1_invalid",
+  "address_line_invalid",
+  "address_city_invalid",
+  "address_country_invalid",
+  "address_state_invalid",
+  "address_postal_invalid",
   // Standard step 7: branch ID, contact email, head, company words, branch formats.
   "contact_email_invalid",
   "code_invalid",

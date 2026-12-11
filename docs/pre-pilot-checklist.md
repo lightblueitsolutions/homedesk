@@ -37,4 +37,4 @@ Things that must be done, by a person or with a paid plan, before the first real
 
 - All 25 migrations up to jobs are applied (`supabase_migrations` matches `supabase/migrations`).
 - `log_statement` is `ddl`, `log_min_duration_statement` is `-1`, `pgaudit.log` is `none`. The one gap is `auto_explain` above: it logs only statements slower than 10 seconds and only their text, but DL-030 asks for it off.
-- pg_cron is on and the job `homedesk-pending-lead-auto-cancel` runs every minute.
+- pg_cron is on and the job `homedesk-every-minute` (pending lead auto-cancel, pending lead reminders, delay alerts; DL-2832) runs every minute.

@@ -47,9 +47,18 @@ export interface Address {
   customer_id: string;
   label: AddressLabel;
   label_text: string | null;
+  /** One line the database writes from the parts (standard 12.5); older rows: the old text. */
   address_text: string;
+  /** Standard 12.5 parts. Older rows have the whole old text in line 1 and no city. */
+  address_line1?: string | null;
+  address_line2?: string | null;
+  address_line3?: string | null;
+  city?: string | null;
+  state_code?: string | null;
+  country_code?: string | null;
   map_link: string | null;
   landmark: string | null;
+  /** Postal code of any country (the database name is kept). */
   pin_code: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -175,7 +184,14 @@ export interface FindParams {
 export interface AddressInput {
   label: AddressLabel;
   label_text?: string | null;
-  address_text: string;
+  /** Older callers only: one line, saved as line 1. Forms send the parts below. */
+  address_text?: string;
+  address_line1?: string;
+  address_line2?: string | null;
+  address_line3?: string | null;
+  city?: string;
+  state_code?: string | null;
+  country_code?: string;
   map_link?: string | null;
   landmark?: string | null;
   pin_code: string;

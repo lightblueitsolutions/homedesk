@@ -1,4 +1,5 @@
 import "server-only";
+import { fromColumns, type AddressParts } from "@/core/address/model";
 import { userClient } from "@/core/auth/supabase";
 import {
   BRANCH_CODE_FORMATS,
@@ -201,6 +202,8 @@ export interface CompanySettings {
   timeFormat: string;
   dateFormat: string;
   numberFormat: string;
+  /** Standard §2.3 / §12.5 registered address; all empty until the Owner first gives it. */
+  registeredAddress: AddressParts;
 }
 
 export async function loadCompanySettings(tenantId: string): Promise<CompanySettings | null> {
@@ -210,7 +213,7 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     db
       .from("tenant_settings")
       .select(
-        "currency_code, time_zone, phone_country_code, customer_label_singular, customer_label_plural, front_desk_label, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control, support_name, support_email, support_phone, country_code, state_code, time_format, date_format, number_format",
+        "currency_code, time_zone, phone_country_code, customer_label_singular, customer_label_plural, front_desk_label, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control, support_name, support_email, support_phone, country_code, state_code, time_format, date_format, number_format, address_line1, address_line2, address_line3, address_city, address_state_code, address_country_code, address_postal_code",
       )
       .eq("tenant_id", tenantId)
       .maybeSingle(),
@@ -247,6 +250,15 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     timeFormat: s.time_format as string,
     dateFormat: s.date_format as string,
     numberFormat: s.number_format as string,
+    registeredAddress: {
+      line1: (s.address_line1 as string | null) ?? "",
+      line2: (s.address_line2 as string | null) ?? "",
+      line3: (s.address_line3 as string | null) ?? "",
+      city: (s.address_city as string | null) ?? "",
+      stateCode: (s.address_state_code as string | null) ?? "",
+      countryCode: (s.address_country_code as string | null) ?? "",
+      postalCode: (s.address_postal_code as string | null) ?? "",
+    },
   };
 }
 
@@ -321,7 +333,10 @@ export interface BranchDetail {
   tradeName: string;
   typeLabel: string;
   parentBranchId: string | null;
+  /** One-line address the database writes from the parts. */
   address: string;
+  /** Standard 12.5 parts; older branches have the whole old address in line 1 and no city. */
+  addressParts: AddressParts;
   mapLink: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -356,7 +371,7 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
     db
       .from("branches")
       .select(
-        "id, name, trade_name, type_label, parent_branch_id, address, map_link, latitude, longitude, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer, branch_code, contact_email, head_staff_id, uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
+        "id, name, trade_name, type_label, parent_branch_id, address, address_line1, address_line2, address_line3, city, state_code, country_code, map_link, latitude, longitude, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer, branch_code, contact_email, head_staff_id, uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
       )
       .eq("id", branchId)
       .maybeSingle(),
@@ -380,10 +395,11 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
     typeLabel: r.type_label as string,
     parentBranchId: (r.parent_branch_id as string | null) ?? null,
     address: r.address as string,
+    addressParts: fromColumns(r as Parameters<typeof fromColumns>[0]),
     mapLink: (r.map_link as string | null) ?? null,
     latitude: r.latitude === null ? null : Number(r.latitude),
     longitude: r.longitude === null ? null : Number(r.longitude),
-    pinCode: r.pin_code as string,
+    pinCode: (r.pin_code as string | null) ?? "",
     phone: r.phone as string,
     googleReviewLink: (r.google_review_link as string | null) ?? null,
     isActive: Boolean(r.is_active),

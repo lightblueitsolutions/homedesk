@@ -24,6 +24,17 @@ import {
 import type { AdminErrorKey, AdminResult } from "../../admin-model";
 import type { CompanySettingsInput } from "../../server/admin-actions";
 import type { CompanySettings } from "../../server/admin-data";
+import { AddressForm } from "@/core/address/AddressForm";
+import {
+  addressProblems,
+  cleanAddress,
+  isAddressProblem,
+  isEmptyAddress,
+  PROBLEM_FIELD,
+  type AddressField,
+  type AddressParts,
+  type AddressProblem,
+} from "@/core/address/model";
 import { Errors } from "./Errors";
 import { Field } from "./Field";
 import "./admin.css";
@@ -126,25 +137,59 @@ export function CompanySettingsForm({
       setCopied(false);
     }
   };
+  // Registered address (standard 2.3 / 12.5): starts in the company's country and state.
+  const catalogue = useMemo(() => ({ countries, states }), [countries, states]);
+  const hadAddress = initial.registeredAddress.line1 !== "";
+  const [addr, setAddr] = useState<AddressParts>(() =>
+    hadAddress
+      ? initial.registeredAddress
+      : {
+          ...initial.registeredAddress,
+          countryCode: initial.countryCode,
+          stateCode: initial.stateCode,
+        },
+  );
+  const [addrErrors, setAddrErrors] = useState<Partial<Record<AddressField, AddressProblem>>>({});
   const [errors, setErrors] = useState<AdminErrorKey[]>([]);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const d = !canEdit;
 
   const submit = async () => {
-    setBusy(true);
     setErrors([]);
     setSaved(false);
+    const problems = addressProblems(addr, catalogue, hadAddress);
+    setAddrErrors(problems);
+    if (Object.keys(problems).length) return;
+    setBusy(true);
     const r = await keyed(save)({
       ...v,
       idleSignOutMinutes: Number.parseInt(v.idleSignOutMinutes, 10),
       cashOverdueAfterHours: Number.parseInt(v.cashOverdueAfterHours, 10),
+      // Nothing typed and none saved yet: no registered address is sent.
+      registeredAddress:
+        !hadAddress && isEmptyAddress(addr)
+          ? {
+              line1: "",
+              line2: "",
+              line3: "",
+              city: "",
+              stateCode: "",
+              countryCode: "",
+              postalCode: "",
+            }
+          : cleanAddress(addr, catalogue),
     });
     setBusy(false);
     if (r.ok) {
       setSaved(true);
       router.refresh();
-    } else setErrors(r.errors);
+    } else {
+      const fieldErrors: Partial<Record<AddressField, AddressProblem>> = {};
+      for (const e of r.errors) if (isAddressProblem(e)) fieldErrors[PROBLEM_FIELD[e]] = e;
+      setAddrErrors(fieldErrors);
+      setErrors(r.errors.filter((e) => !isAddressProblem(e)));
+    }
   };
 
   return (
@@ -234,6 +279,19 @@ export function CompanySettingsForm({
             />
           </Field>
         </div>
+      </section>
+
+      <section className="adm-panel">
+        <h2 className="adm-panel__title">{t("access.admin.company.addressTitle")}</h2>
+        {!hadAddress ? <p className="adm-muted">{t("access.admin.company.addressHint")}</p> : null}
+        <AddressForm
+          value={addr}
+          onChange={setAddr}
+          errors={addrErrors}
+          catalogue={catalogue}
+          disabled={d}
+          required={hadAddress || !isEmptyAddress(addr)}
+        />
       </section>
 
       <section className="adm-panel">

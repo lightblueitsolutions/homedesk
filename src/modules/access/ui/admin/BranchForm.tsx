@@ -16,6 +16,17 @@ import {
 } from "../../admin-model";
 import type { BranchInput } from "../../server/admin-actions";
 import type { BranchDetail } from "../../server/admin-data";
+import { AddressForm, useAddressSetup } from "@/core/address/AddressForm";
+import {
+  addressProblems,
+  cleanAddress,
+  emptyAddress,
+  isAddressProblem,
+  PROBLEM_FIELD,
+  type AddressField,
+  type AddressParts,
+  type AddressProblem,
+} from "@/core/address/model";
 import { Errors } from "./Errors";
 import { Field } from "./Field";
 import "./admin.css";
@@ -61,9 +72,7 @@ export function BranchForm({
     tradeName: initial?.tradeName ?? defaultTradeName,
     typeLabel: initial?.typeLabel ?? t("access.admin.branches.defaultType"),
     parentBranchId: initial?.parentBranchId ?? "",
-    address: initial?.address ?? "",
     mapLink: initial?.mapLink ?? "",
-    pinCode: initial?.pinCode ?? "",
     phone: initial?.phone ?? "",
     googleReviewLink: initial?.googleReviewLink ?? "",
     isActive: initial?.isActive ?? true,
@@ -72,6 +81,13 @@ export function BranchForm({
     contactEmail: initial?.contactEmail ?? "",
     headStaffId: initial?.headStaffId ?? "",
   });
+  const setup = useAddressSetup();
+  const [addr, setAddr] = useState<AddressParts>(
+    () => initial?.addressParts ?? emptyAddress(setup.defaults),
+  );
+  // Saved before addresses had parts: the whole old address is in line 1 and there is no city.
+  const legacyAddress = !!initial && !initial.addressParts.city;
+  const [addrErrors, setAddrErrors] = useState<Partial<Record<AddressField, AddressProblem>>>({});
   const [ws, setWs] = useState<string[]>(initial?.workspaceIds ?? []);
   const [mgrs, setMgrs] = useState<string[]>(initial?.managers.map((m) => m.staffId) ?? []);
   const [cmp, setCmp] = useState<string[]>(
@@ -88,12 +104,16 @@ export function BranchForm({
   const nameOf = new Map([...managerCandidates, ...staff].map((s) => [s.id, s.name]));
 
   const submit = async () => {
-    setBusy(true);
     setErrors([]);
     setSaved(false);
+    const problems = addressProblems(addr, setup.catalogue);
+    setAddrErrors(problems);
+    if (Object.keys(problems).length) return;
+    setBusy(true);
     const r = await keyed(save)({
       branchId: initial?.id ?? null,
       ...v,
+      address: cleanAddress(addr, setup.catalogue),
       parentBranchId: v.parentBranchId || null,
       inChargeStaffId: isChild && v.inChargeStaffId ? v.inChargeStaffId : null,
       workspaceIds: ws,
@@ -106,7 +126,11 @@ export function BranchForm({
     });
     setBusy(false);
     if (!r.ok) {
-      setErrors(r.errors);
+      // An address refusal shows beside its field; the rest at the top.
+      const fieldErrors: Partial<Record<AddressField, AddressProblem>> = {};
+      for (const e of r.errors) if (isAddressProblem(e)) fieldErrors[PROBLEM_FIELD[e]] = e;
+      setAddrErrors(fieldErrors);
+      setErrors(r.errors.filter((e) => !isAddressProblem(e)));
       return;
     }
     if (isNew) router.push(`/branches/${r.data.branch_id}`);
@@ -230,15 +254,7 @@ export function BranchForm({
             />
           </Field>
         </div>
-        <Field label={t("access.admin.branches.address")} required>
-          <Input
-            value={v.address}
-            maxLength={500}
-            onChange={(e) => setV({ ...v, address: e.target.value })}
-          />
-        </Field>
         <div className="adm-grid">
-          {text("pinCode", t("access.admin.branches.pinCode"), { max: 6, inputMode: "numeric" })}
           <Field label={t("access.admin.branches.phone")} required>
             <PhoneInput
               value={v.phone}
@@ -274,6 +290,16 @@ export function BranchForm({
             hint={t("access.admin.branches.activeHint")}
           />
         ) : null}
+      </section>
+
+      <section className="adm-panel">
+        <h2 className="adm-panel__title">{t("access.admin.branches.addressTitle")}</h2>
+        <AddressForm
+          value={addr}
+          onChange={setAddr}
+          errors={addrErrors}
+          legacy={legacyAddress && addr.line1 === initial?.addressParts.line1}
+        />
       </section>
 
       {owner ? (

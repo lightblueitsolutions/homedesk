@@ -14,6 +14,8 @@ import {
 } from "@/modules/access/server/admin-data";
 import { saveBranch } from "@/modules/access/server/admin-actions";
 import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
+import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { getAddressSetup } from "@/core/address/server";
 
 // The title carries the company's word for a branch, known once the person is (standard 3.2).
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,6 +35,7 @@ export default async function NewBranchPage() {
     loadTenantBasics(me.tenantId),
     loadBranchCodeFormat(me.tenantId),
   ]);
+  const addressSetup = await getAddressSetup(me.tenantId);
   const bmRoles = new Set(roles.filter((r) => r.isBranchManager).map((r) => r.id));
   const live = staff.filter((s) => s.status !== "disabled");
   return (
@@ -41,21 +44,23 @@ export default async function NewBranchPage() {
         title={t("access.admin.branches.addTitle")}
         breadcrumbs={[t("access.admin.nav.group"), t("access.admin.branches.title")]}
       />
-      <BranchForm
-        phoneCode={(await getRegionalSettings(me.tenantId, null))?.phoneCountryCode ?? ""}
-        initial={null}
-        isOwner
-        mayChooseInCharge
-        defaultTradeName={basics.displayName}
-        parents={branches.filter((b) => !b.parentBranchId && b.isActive)}
-        workspaces={workspaces}
-        managerCandidates={live
-          .filter((s) => bmRoles.has(s.roleId))
-          .map((s) => ({ id: s.id, name: s.fullName }))}
-        staff={live.map((s) => ({ id: s.id, name: s.fullName }))}
-        codeFormat={codeFormat}
-        save={saveBranch}
-      />
+      <AddressSetupProvider {...addressSetup}>
+        <BranchForm
+          phoneCode={(await getRegionalSettings(me.tenantId, null))?.phoneCountryCode ?? ""}
+          initial={null}
+          isOwner
+          mayChooseInCharge
+          defaultTradeName={basics.displayName}
+          parents={branches.filter((b) => !b.parentBranchId && b.isActive)}
+          workspaces={workspaces}
+          managerCandidates={live
+            .filter((s) => bmRoles.has(s.roleId))
+            .map((s) => ({ id: s.id, name: s.fullName }))}
+          staff={live.map((s) => ({ id: s.id, name: s.fullName }))}
+          codeFormat={codeFormat}
+          save={saveBranch}
+        />
+      </AddressSetupProvider>
     </div>
   );
 }
