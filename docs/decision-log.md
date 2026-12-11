@@ -5455,3 +5455,10 @@ Question: The lead browser test on main runs past its 30-second limit on the CI 
 Decision: The single long test is split into four tests that run in order on the same lead: add the lead and save a call; check the call screen at the narrower half of the staff widths, then the wider half; find it on My leads and convert it. Every check and every width is kept, and no time limit is raised. Each step now has its own 30 seconds.
 Decided by: Builder (speed thread, asked by the coordinator)
 Tier: B · Affects: CI · Supersedes: none
+
+## DL-2850 · 11 Dec 2026
+
+Question: The patient directory database test fails on main since phone numbers must carry a country code. How is it fixed without weakening anything?
+Decision: The test's one customer mobile number is written in the +91 form, as every saved phone number now must be. No rule, constraint or other test is changed.
+Decided by: Builder (asked by the coordinator)
+Tier: A · Affects: CI · Supersedes: none
