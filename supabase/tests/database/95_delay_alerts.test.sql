@@ -107,8 +107,8 @@ select ok(not has_function_privilege('authenticated', 'app.run_delay_alerts(time
   'signed-in people cannot run the alert run');
 select ok(not has_table_privilege('authenticated', 'app.delay_alerts_sent', 'select'),
   'signed-in people cannot read the sent-alert store');
-select ok(exists (select 1 from cron.job where jobname = 'homedesk-delay-alerts' and schedule = '* * * * *'),
-  'the alert run is scheduled every minute');
+select ok((select count(*)::int from cron.job where jobname = 'homedesk-every-minute' and schedule = '* * * * *' and command ilike '%app.run_every_minute()%') = 1 and ((select p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'run_every_minute') ~ ('app\.' || 'run_delay_alerts' || '\(')),
+  'the alert run is scheduled every minute (inside the one every-minute run, DL-2832)');
 select ok('jobs.delay_not_dispatched' = any (app.push_events()) and 'jobs.delay_not_completed' = any (app.push_events()),
   'delay alerts also go out as a push');
 

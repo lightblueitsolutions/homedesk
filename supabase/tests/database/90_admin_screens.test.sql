@@ -278,7 +278,7 @@ select is(pg_temp.door((select b_owner from s), 'save_role', jsonb_build_object(
 -- ---------------------------------------------------------------- branches (13)
 select is(pg_temp.door((select owner from s), 'save_branch', jsonb_build_object(
   'name', 'East Clinic', 'trade_name', 'Demo Healthcare East', 'type_label', 'Clinic',
-  'address', '9 East Road, Kochi', 'pin_code', '682009', 'phone', '4840000009',
+  'address_line1', '9 East Road, Kochi', 'city', 'Kochi', 'state_code', 'IN-KL', 'country_code', 'IN', 'postal_code', '682009', 'phone', '4840000009',
   'map_link', 'https://www.google.com/maps/place/East/@9.9312,76.2673,15z',
   'workspace_ids', jsonb_build_array(:ws_pd), 'manager_ids', jsonb_build_array(:a_manager),
   'comparison_manager_ids', jsonb_build_array(:a_manager))),
@@ -290,39 +290,39 @@ select is((select count(*)::int from public.branch_managers bm join public.branc
   'with its manager, who may see comparisons');
 select is(pg_temp.door((select owner from s), 'save_branch', jsonb_build_object(
   'name', 'Grandchild', 'trade_name', 'Demo', 'type_label', 'Point', 'parent_branch_id', :a_branch_child,
-  'address', '1 Small Lane', 'pin_code', '682010', 'phone', '4840000010', 'workspace_ids', jsonb_build_array(:ws_pd))),
+  'address_line1', '1 Small Lane', 'city', 'Kochi', 'state_code', 'IN-KL', 'country_code', 'IN', 'postal_code', '682010', 'phone', '4840000010', 'workspace_ids', jsonb_build_array(:ws_pd))),
   'parent_invalid', 'a child branch cannot be a parent');
 select is(pg_temp.door((select owner from s), 'save_branch', jsonb_build_object(
   'name', 'No Work', 'trade_name', 'Demo', 'type_label', 'Clinic',
-  'address', '1 Empty Lane', 'pin_code', '682011', 'phone', '4840000011')),
+  'address_line1', '1 Empty Lane', 'city', 'Kochi', 'state_code', 'IN-KL', 'country_code', 'IN', 'postal_code', '682011', 'phone', '4840000011')),
   'workspaces_required', 'a branch needs at least one workspace');
 select is(pg_temp.door((select owner from s), 'save_branch', jsonb_build_object(
   'name', 'Wrong Manager', 'trade_name', 'Demo', 'type_label', 'Clinic',
-  'address', '1 Wrong Lane', 'pin_code', '682012', 'phone', '4840000012',
+  'address_line1', '1 Wrong Lane', 'city', 'Kochi', 'state_code', 'IN-KL', 'country_code', 'IN', 'postal_code', '682012', 'phone', '4840000012',
   'workspace_ids', jsonb_build_array(:ws_pd), 'manager_ids', jsonb_build_array(:a_reception))),
   'managers_invalid', 'only people with the Branch Manager role can manage a branch');
 select is(pg_temp.door((select manager from s), 'save_branch', jsonb_build_object(
-  'branch_id', :a_branch_parent, 'name', 'Taken Over Clinic', 'address', '12 Demo Road, Kochi',
-  'pin_code', '682001', 'phone', '4840000099')),
+  'branch_id', :a_branch_parent, 'name', 'Taken Over Clinic', 'address_line1', '12 Demo Road, Kochi', 'city', 'Kochi', 'state_code', 'IN-KL',
+  'country_code', 'IN', 'postal_code', '682001', 'phone', '4840000099')),
   'ok', 'a branch manager edits their branch''s phone');
 select is((select name || ' ' || phone from public.branches where id = :a_branch_parent),
   'Central Clinic +914840000099', 'the phone changes but the name does not (Owner only)');
 select is(pg_temp.door((select manager from s), 'save_branch', jsonb_build_object(
-  'branch_id', 'd1b00000-0000-4000-8000-0000000000a3', 'address', '3 South Road, Kochi',
-  'pin_code', '682003', 'phone', '4840000003')),
+  'branch_id', 'd1b00000-0000-4000-8000-0000000000a3', 'address_line1', '3 South Road, Kochi', 'city', 'Kochi', 'state_code', 'IN-KL',
+  'country_code', 'IN', 'postal_code', '682003', 'phone', '4840000003')),
   'not_allowed', 'a branch manager cannot edit a branch they do not manage');
 select is(pg_temp.door((select manager from s), 'save_branch', jsonb_build_object(
   'name', 'Manager Branch', 'trade_name', 'Demo', 'type_label', 'Clinic',
-  'address', '1 Mgr Lane', 'pin_code', '682013', 'phone', '4840000013', 'workspace_ids', jsonb_build_array(:ws_pd))),
+  'address_line1', '1 Mgr Lane', 'city', 'Kochi', 'state_code', 'IN-KL', 'country_code', 'IN', 'postal_code', '682013', 'phone', '4840000013', 'workspace_ids', jsonb_build_array(:ws_pd))),
   'not_allowed', 'only the Owner adds branches');
 select is(pg_temp.door((select owner from s), 'save_branch', jsonb_build_object(
   'branch_id', :a_branch_parent, 'name', 'Central Clinic', 'trade_name', 'Demo Healthcare', 'type_label', 'Clinic',
-  'address', '12 Demo Road, Kochi', 'pin_code', '682001', 'phone', '4840000001', 'is_active', false,
+  'address_line1', '12 Demo Road, Kochi', 'city', 'Kochi', 'state_code', 'IN-KL', 'country_code', 'IN', 'postal_code', '682001', 'phone', '4840000001', 'is_active', false,
   'workspace_ids', jsonb_build_array(:ws_pd))),
   'branch_has_children', 'a branch with active child branches cannot be switched off');
 select is(pg_temp.door((select b_owner from s), 'save_branch', jsonb_build_object(
   'branch_id', :a_branch_parent, 'name', 'Taken', 'trade_name', 'Taken', 'type_label', 'Clinic',
-  'address', '12 Demo Road, Kochi', 'pin_code', '682001', 'phone', '4840000001',
+  'address_line1', '12 Demo Road, Kochi', 'city', 'Kochi', 'state_code', 'IN-KL', 'country_code', 'IN', 'postal_code', '682001', 'phone', '4840000001',
   'workspace_ids', jsonb_build_array(:ws_pd))),
   'not_allowed', 'another company''s Owner cannot edit this company''s branch');
 select is((select count(*)::int from public.branch_workspaces bw join public.branches b on b.id = bw.branch_id

@@ -135,7 +135,7 @@ describe("CSV import", () => {
     for (let i = 0; i < 2; i += 1) data.push([String(9500000000 + i), "No pin", "Somewhere", ""]);
     const rows = toImportRows(data, guessMapping(header));
     const errors = rows
-      .map((r) => ({ line: r.line, message: precheckRow(r) }))
+      .map((r) => ({ line: r.line, message: precheckRow(r, "+91", "^[1-9][0-9]{5}$") }))
       .filter((e): e is { line: number; message: string } => e.message !== null);
     expect(errors).toHaveLength(10);
     expect(rows.length - errors.length).toBe(990);
