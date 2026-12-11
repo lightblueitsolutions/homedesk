@@ -1,6 +1,6 @@
 # Tier C review cards: Sign-in part 1 (SaaS standard v4.1 step 8, sections 1.4, 5.1, 5.4, 5.5, 7.2)
 
-Cards from P9-M8 (standard v4.1 step 8, approved for build by Ibrahim on 10 Dec 2026, with his note that the "username taken" check runs only while adding a person or changing a username). Decisions: DL-2860 to DL-2871, DL-2892, DL-2893. Migration: 20261211700000_std_sign_in_part1.sql. Tests: 70 database tests (99_std_sign_in), updated sign-in, admin-screen, catalogue, separation and permission tests, and unit tests for the username rule, the code limits and the 7-day session memory.
+Cards from P9-M8 (standard v4.1 step 8, approved for build by Ibrahim on 10 Dec 2026, with his note that the "username taken" check runs only while adding a person or changing a username). Decisions: DL-2860 to DL-2871, DL-2892, DL-2893. Migration: 20261211700000_std_sign_in_part1.sql. Tests: 88 database tests (99_std_sign_in), updated sign-in, admin-screen, catalogue, separation and permission tests, and unit tests for the username rule, the code limits and the 7-day session memory.
 
 ```
 TC-P9M8-01  ·  New username rule

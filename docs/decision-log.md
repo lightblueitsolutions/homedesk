@@ -5802,7 +5802,7 @@ Tier: C · Affects: app.admin_save_staff, app.tg_staff_profiles_guard, staff for
 ## DL-2893 · 11 Dec 2026
 
 Question: Can a stranger use the "3 codes per 5 minutes" limit to stop someone signing in (review B2 of PR 157)?
-Decision: No. The limit is counted separately for codes after a correct password, codes asked for with only a username, email or mobile number, and Owner handover codes. Codes asked for by name never stop the person's own password sign-in. Over the limit, the stand-in code is stored exactly like the one for an unknown identity, so the answer reveals nothing (review S3).
+Decision: No. The limit is counted separately for codes after a correct password, codes asked for with only a username, email or mobile number, and Owner handover codes. Codes asked for by name never stop the person's own password sign-in. Only codes not yet entered correctly count, so a person who finishes several sign-ins in a row is never stopped by codes they already used. Over the limit, the stand-in code is stored exactly like the one for an unknown identity, so the answer reveals nothing (review S3).
 Decided by: Builder (independent review of PR 157, B2 and S3)
 Tier: C · Affects: app.auth_code_quota_ok, auth_begin_code_sign_in · Supersedes: DL-2866 (partly)
 

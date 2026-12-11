@@ -1,6 +1,6 @@
 # Tier C review cards: Sign-in part 2 (SaaS standard v4.1 step 9, sections 5.2, 5.3, 5.6, 7.1)
 
-Cards from P9-M9 (standard v4.1 step 9, approved for build by Ibrahim on 10 Dec 2026). Decisions: DL-2880 to DL-2894. Migration: 20261211710000_std_sign_in_part2.sql. Tests: 70 database tests (99_std_sign_in), updated admin-screen, catalogue, separation, permission and rule tests, and unit tests for the Owner-role check.
+Cards from P9-M9 (standard v4.1 step 9, approved for build by Ibrahim on 10 Dec 2026). Decisions: DL-2880 to DL-2894. Migration: 20261211710000_std_sign_in_part2.sql. Tests: 88 database tests (99_std_sign_in), updated admin-screen, catalogue, separation, permission and rule tests, and unit tests for the Owner-role check.
 
 ```
 TC-P9M9-01  ·  Ask for a new password

@@ -380,6 +380,7 @@ comment on table app_auth.sign_in_codes is
 --   session    codes after a correct password (only the person can cause these);
 --   code_only  codes asked for with just a username, email or mobile number;
 --   handover   Owner handover codes (asked for from a signed-in session).
+-- Codes already entered correctly do not count.
 create or replace function app.auth_code_quota_ok(p_kind text, p_user_id uuid, p_staff_id uuid default null)
 returns boolean
 language sql stable security definer
@@ -387,6 +388,9 @@ set search_path = ''
 as $$
   select (select count(*) from app_auth.sign_in_codes c
           where c.created_at > now() - interval '5 minutes'
+            -- A code the person entered correctly is done with: only codes still unconfirmed count,
+            -- so someone who finishes three sign-ins in a row can sign in a fourth time.
+            and c.used_at is null
             and ((p_user_id is not null and c.user_id = p_user_id)
                  or (p_staff_id is not null and c.staff_id = p_staff_id))
             and case p_kind
