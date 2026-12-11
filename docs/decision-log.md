@@ -5624,7 +5624,6 @@ Decision: The company country's postal code rule, in the database and in the fil
 Decided by: Builder
 Tier: C · Affects: import_customers, customer import screen · Supersedes: none
 
-
 ## DL-2920 · 11 Dec 2026
 
 Question: Standard 10.2 asks for the user agent on every audit row. Store the full browser string?
