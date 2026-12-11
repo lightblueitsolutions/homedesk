@@ -167,6 +167,7 @@ function EntryForm({
   checkArea,
   logOutsideArea,
   locate,
+  viewer,
 }: Parameters<typeof FirstEntryForm>[0]) {
   const router = useRouter();
   const [referred, setReferred] = useState(false);
@@ -770,7 +771,12 @@ function EntryForm({
                 hint={t("referrals.picker.hint")}
               />
               {referred ? (
-                <ReferredByPicker value={referrer} onChange={setReferrer} find={referral.find} />
+                <ReferredByPicker
+                  countryCode={viewer.countryCode}
+                  value={referrer}
+                  onChange={setReferrer}
+                  find={referral.find}
+                />
               ) : null}
             </>
           ) : null}

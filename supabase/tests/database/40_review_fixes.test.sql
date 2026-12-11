@@ -46,13 +46,13 @@ select pg_temp.login_as(:a_manager);
 set local role authenticated;
 select throws_ok($$ update public.staff_profiles set email = 'attacker@example.com' where id = 'd1c00000-0000-4000-8000-000000000001' $$,
   '42501', null, 'B1: a manager cannot change the Owner''s email');
-select throws_ok($$ update public.staff_profiles set mobile = '9999999999' where id = 'd1c00000-0000-4000-8000-000000000001' $$,
+select throws_ok($$ update public.staff_profiles set mobile = '+919999999999' where id = 'd1c00000-0000-4000-8000-000000000001' $$,
   '42501', null, 'B1: a manager cannot change the Owner''s mobile');
 select throws_ok($$ update public.staff_profiles set email = 'attacker@example.com' where id = 'd1c00000-0000-4000-8000-0000000000b2' $$,
   '42501', null, 'B1: a manager cannot change a peer manager''s email');
 select throws_ok($$ update public.staff_profiles set full_name = 'Renamed Peer' where id = 'd1c00000-0000-4000-8000-0000000000b2' $$,
   '42501', null, 'B1: a manager cannot edit a peer manager at all');
-select lives_ok($$ update public.staff_profiles set mobile = '9000000033' where id = 'd1c00000-0000-4000-8000-000000000003' $$,
+select lives_ok($$ update public.staff_profiles set mobile = '+919000000033' where id = 'd1c00000-0000-4000-8000-000000000003' $$,
   'B1: a manager still edits a receptionist''s mobile in their branch');
 reset role;
 select is((select count(*) from public.notifications where recipient_staff_id = :a_reception

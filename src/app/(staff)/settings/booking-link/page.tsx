@@ -6,8 +6,6 @@ import { userClient } from "@/core/auth/supabase";
 import { loadBookingSettings } from "@/modules/booking/server/data";
 import { BookingSettings } from "@/modules/booking/components/BookingSettings";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("booking.settings.title")} · ${t("shell.product.name")}`,
 };

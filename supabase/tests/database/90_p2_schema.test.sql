@@ -428,13 +428,13 @@ select is(pg_temp.err($$insert into public.driver_payouts (tenant_id, branch_id,
 select is(pg_temp.err($$insert into public.leads (tenant_id, branch_id, owner_staff_id, mobile) values
                         ('d1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', 'd1c00000-0000-4000-8000-000000000003', '9700000001')$$),
   '23505', 'a mobile already an open lead cannot be a second open lead');
-update public.leads set status = 'closed_invalid' where tenant_id = :tenant_a and mobile = '9700000001';
+update public.leads set status = 'closed_invalid' where tenant_id = :tenant_a and mobile = '+919700000001';
 select is(pg_temp.err($$insert into public.leads (tenant_id, branch_id, owner_staff_id, mobile) values
                         ('d1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', 'd1c00000-0000-4000-8000-000000000003', '9700000001')$$),
   'ok', 'after the lead is closed, the mobile can be a lead again');
-select is(pg_temp.err($$update public.leads set status = 'closed_unreachable' where tenant_id = 'd1000000-0000-4000-8000-000000000000' and mobile = '9700000001' and status = 'new'$$),
+select is(pg_temp.err($$update public.leads set status = 'closed_unreachable' where tenant_id = 'd1000000-0000-4000-8000-000000000000' and mobile = '+919700000001' and status = 'new'$$),
   '23514', 'a lead closes as unreachable only after 5 unanswered calls');
-select is(pg_temp.err($$update public.leads set status = 'converted' where tenant_id = 'd1000000-0000-4000-8000-000000000000' and mobile = '9700000001' and status = 'new'$$),
+select is(pg_temp.err($$update public.leads set status = 'converted' where tenant_id = 'd1000000-0000-4000-8000-000000000000' and mobile = '+919700000001' and status = 'new'$$),
   '23514', 'a converted lead links to its job');
 select is(pg_temp.err($$delete from public.leads where tenant_id = 'd1000000-0000-4000-8000-000000000000'$$), '42501', 'leads are never deleted');
 select is(pg_temp.err($$insert into public.lead_calls (tenant_id, branch_id, outcome, request_key, created_by)

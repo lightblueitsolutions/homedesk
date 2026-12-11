@@ -9,6 +9,7 @@ import {
   type Attachment,
   type CustomerDetail,
   type CustomerListRow,
+  type CustomerListExtras,
   type FileRemoval,
   type FlagType,
   type Note,
@@ -208,6 +209,13 @@ export function createSupabaseCustomersRepository(
         p_limit: p.limit ?? 50,
         p_offset: p.offset ?? 0,
       });
+    },
+    async listExtras(ids) {
+      if (ids.length === 0) return { points_on: false, members_on: false, rows: [] };
+      const r = await rpc<CustomerListExtras | null>("customer_list_extras", {
+        p_customer_ids: ids,
+      });
+      return r ?? { points_on: false, members_on: false, rows: [] };
     },
     async byMobile(mobile) {
       return rpc("customer_by_mobile", { p_mobile: mobile });

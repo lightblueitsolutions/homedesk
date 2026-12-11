@@ -19,7 +19,7 @@ export function mayOpen(item: NavItem, access: MenuAccess): boolean {
   if (access === "all") return true;
   if (item.ownerOnly) return false;
   if (!item.permission) return true;
-  return access.includes(item.permission);
+  return [item.permission, ...(item.alsoPermissions ?? [])].some((p) => access.includes(p));
 }
 
 /**

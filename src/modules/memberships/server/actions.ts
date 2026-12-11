@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { whatsAppDigits } from "@/core/phone";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
@@ -172,7 +173,7 @@ export async function shareWallet(
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
   const proto = h.get("x-forwarded-proto") ?? "https";
   const url = `${proto}://${host}/w/${r.data.token}`;
-  const digits = `${r.data.phone_code ?? ""}${r.data.mobile ?? ""}`.replace(/\D/g, "");
+  const digits = whatsAppDigits(r.data.mobile, r.data.phone_code ?? "");
   return {
     ok: true,
     data: { url, whatsApp: r.data.mobile && digits ? `https://wa.me/${digits}` : null },

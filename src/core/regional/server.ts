@@ -6,6 +6,8 @@ import {
   isDateFormat,
   isNumberFormat,
   isTimeFormat,
+  resolveRegional,
+  type BranchOverrides,
   type RegionalSettings,
   type RegionCountry,
   type RegionState,
@@ -19,25 +21,19 @@ import {
  *   const rs = await getRegionalSettings(me.tenantId);            // company default
  *   const rs = await getRegionalSettings(me.tenantId, branchId);  // a branch's record or screen
  *
- * `branchId` is accepted now so callers are written once: until build step 7 adds the per-branch
- * overrides it returns the company's values for every branch. Null means "All branches" and always
- * gives the company's values. Returns null only when the company row cannot be read.
+ * With a branch, each value is the branch's own (when "This branch uses a different format" is on
+ * and that field is set), else the company's (§3.4, §3.5). Null branch means "All branches" and
+ * gives the company's values. A branch the person cannot see also gives the company's values.
+ * Returns null only when the company row cannot be read.
  */
 export const getRegionalSettings = cache(
   async (tenantId: string, branchId?: string | null): Promise<RegionalSettings | null> => {
-    void branchId; // Step 7: branch override, else company default.
-    const row = await companyRow(tenantId);
+    const [row, own] = await Promise.all([
+      companyRow(tenantId),
+      branchId ? branchOverrides(tenantId, branchId) : Promise.resolve(null),
+    ]);
     if (!row) return null;
-    return {
-      countryCode: row.country_code,
-      stateCode: row.state_code,
-      phoneCountryCode: row.phone_country_code,
-      timeZone: row.time_zone,
-      currencyCode: row.currency_code,
-      timeFormat: isTimeFormat(row.time_format) ? row.time_format : "24h",
-      dateFormat: isDateFormat(row.date_format) ? row.date_format : "YYYY-MM-DD",
-      numberFormat: isNumberFormat(row.number_format) ? row.number_format : "comma_dot",
-    };
+    return resolveRegional(row, own);
   },
 );
 
@@ -107,6 +103,34 @@ interface CompanyRow {
   support_email: string | null;
   support_phone: string | null;
 }
+
+// One read of a branch's own formats per request (row level security: a branch the person cannot
+// see reads as nothing, so the company's values are used).
+const branchOverrides = cache(
+  async (tenantId: string, branchId: string): Promise<BranchOverrides | null> => {
+    const db = await userClient();
+    const { data } = await db
+      .from("branches")
+      .select(
+        "uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
+      )
+      .eq("tenant_id", tenantId)
+      .eq("id", branchId)
+      .maybeSingle();
+    const r = data as Record<string, string | boolean | null> | null;
+    if (!r?.uses_own_format) return null;
+    const v = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : null);
+    return {
+      country_code: v("override_country_code"),
+      state_code: v("override_state_code"),
+      phone_country_code: v("override_phone_country_code"),
+      time_zone: v("override_time_zone"),
+      time_format: v("override_time_format"),
+      date_format: v("override_date_format"),
+      number_format: v("override_number_format"),
+    };
+  },
+);
 
 // One read of the company's row per request, shared by both helpers above.
 const companyRow = cache(async (tenantId: string): Promise<CompanyRow | null> => {

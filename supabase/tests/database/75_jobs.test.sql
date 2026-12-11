@@ -107,7 +107,7 @@ select is(pg_temp.try_as(:a_reception, pg_temp.entry(:ws_pd, '+91 98111 00055'))
   'the same mobile written another way is found, and warns of the open job (duplicate guard, DL-076)');
 select is(pg_temp.try_as(:a_reception, pg_temp.entry(:ws_pd, '+91 98111 00055', '{"duplicate_reason": "Second order"}')), 'ok',
   'continued with a reason');
-select is((select count(*) from public.customers where tenant_id = :tenant_a and mobile = '9811100055'), 1::bigint,
+select is((select count(*) from public.customers where tenant_id = :tenant_a and mobile = '+919811100055'), 1::bigint,
   'one customer per mobile: a second entry reuses the customer');
 select is(pg_temp.try_as(:a_verifier, pg_temp.entry(:ws_pd, '9811100056')), 'not_allowed', 'a verifier cannot record first entries');
 select is(pg_temp.try_as(:a_reception, pg_temp.entry(:ws_pd, '9811100056', '{"new_address": null}')), 'address_required',
@@ -132,12 +132,12 @@ select is(pg_temp.try_as(:a_reception, pg_temp.entry(:ws_pd, '9811100060',
   jsonb_build_object('is_deferred', true, 'defer_reason', 'will_call_back', 'call_back_on', (current_date + 2)::text))), 'ok',
   'deliver later is saved with its call-back date');
 select is((select is_deferred::text || ',' || is_pending_lead::text from public.jobs j join public.customers c on c.id = j.customer_id
-           where c.mobile = '9811100060'), 'true,false', 'a deferred entry is not a pending lead and is marked Deferred');
+           where c.mobile = '+919811100060'), 'true,false', 'a deferred entry is not a pending lead and is marked Deferred');
 
 -- Field staff record requests from the field and may add the customer (T5 note: definer function).
 select is(pg_temp.try_as(:a_field1, pg_temp.entry(:ws_ls, '9811100061', '{"order_source": "field_staff"}')), 'ok',
   'field staff record a first entry with a new customer');
-select is(pg_temp.value_as(:a_field1, $$select count(*)::text from public.customers where mobile = '9811100061'$$), '1',
+select is(pg_temp.value_as(:a_field1, $$select count(*)::text from public.customers where mobile = '+919811100061'$$), '1',
   'field staff then see the customer of their own request');
 select is(pg_temp.value_as(:a_field1, $$select count(*)::text from public.jobs$$), '1', 'field staff see only their own jobs');
 select is(pg_temp.value_as(:a_field2, $$select count(*)::text from public.customers where id = 'd1d00000-0000-4000-8000-000000000001'$$), '1',
@@ -374,18 +374,18 @@ select is(pg_temp.try_as(:a_reception, pg_temp.entry(:ws_pd, '9811100068')), 'ok
 -- Entry times are frozen by the row-defaults trigger; the test sets them as the database owner.
 alter table public.jobs disable trigger jobs_row_defaults;
 update public.jobs set created_at = '2030-01-01 02:59+05:30'
-where customer_id = (select id from public.customers where mobile = '9811100067');
+where customer_id = (select id from public.customers where mobile = '+919811100067');
 update public.jobs set created_at = '2030-01-01 03:01+05:30'
-where customer_id = (select id from public.customers where mobile = '9811100068');
+where customer_id = (select id from public.customers where mobile = '+919811100068');
 alter table public.jobs enable trigger jobs_row_defaults;
 select ok(app.run_pending_lead_auto_cancel('2030-01-01 03:00:30+05:30') >= 1, 'the daily run cancels pending leads');
 select is((select cancel_reason || ',' || (cancelled_by is null)::text from public.jobs j join public.customers c on c.id = j.customer_id
-           where c.mobile = '9811100067'), 'pending_not_confirmed,true', 'a lead still pending at the auto-cancel time is cancelled by the system');
+           where c.mobile = '+919811100067'), 'pending_not_confirmed,true', 'a lead still pending at the auto-cancel time is cancelled by the system');
 select is((select h.event || ',' || (h.created_by is null)::text from public.job_stage_history h join public.jobs j on j.id = h.job_id
-           join public.customers c on c.id = j.customer_id where c.mobile = '9811100067' order by h.created_at desc limit 1),
+           join public.customers c on c.id = j.customer_id where c.mobile = '+919811100067' order by h.created_at desc limit 1),
   'auto_cancelled,true', 'the stage history records the automatic cancel');
 select ok((select is_pending_lead and cancelled_at is null from public.jobs j join public.customers c on c.id = j.customer_id
-           where c.mobile = '9811100068'), 'a lead entered after the moment waits for the next day');
+           where c.mobile = '+919811100068'), 'a lead entered after the moment waits for the next day');
 select is(app.run_pending_lead_auto_cancel('2030-01-01 03:01:30+05:30'), 0, 'running again changes nothing');
 select ok((select count(*) = 0 from public.jobs where is_pending_lead and cancelled_at is null and created_at < '2030-01-01 03:00+05:30'),
   'no lead entered before the moment is left pending');

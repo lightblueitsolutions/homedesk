@@ -10,8 +10,6 @@ import { leadsViewer, loadFollowUpItem } from "@/modules/leads/server/data";
 import "@/modules/leads/components/leads.css";
 import { itemCall } from "../../leads/actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("leads.followUps.callTitle")} · ${t("shell.product.name")}`,
 };

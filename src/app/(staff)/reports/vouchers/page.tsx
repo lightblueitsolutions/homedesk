@@ -7,8 +7,6 @@ import { loadVouchersReport, loadWithFallback } from "@/modules/campaign-reports
 import { VouchersScreen } from "@/modules/campaign-reports/components/VouchersScreen";
 import "@/modules/campaign-reports/components/campaign-reports.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("campaignReports.nav.vouchers")} · ${t("shell.product.name")}`,
 };

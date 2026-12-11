@@ -12,23 +12,25 @@ import {
 } from "./csv";
 
 describe("phone numbers", () => {
-  it("keeps national digits only, like the database", () => {
-    expect(normalisePhone("+91 98470 12345")).toBe("9847012345");
-    expect(normalisePhone("098470-12345")).toBe("9847012345");
-    expect(normalisePhone("919847012345")).toBe("9847012345");
-    expect(normalisePhone("0091 9847012345")).toBe("9847012345");
-    expect(normalisePhone("(984) 701-2345")).toBe("9847012345");
+  it("stores a +country number, like the database", () => {
+    expect(normalisePhone("+91 98470 12345")).toBe("+919847012345");
+    expect(normalisePhone("098470-12345")).toBe("+919847012345");
+    expect(normalisePhone("919847012345")).toBe("+919847012345");
+    expect(normalisePhone("0091 9847012345")).toBe("+919847012345");
+    expect(normalisePhone("(984) 701-2345")).toBe("+919847012345");
+    expect(normalisePhone("+44 7911 123456")).toBe("+447911123456");
     expect(normalisePhone("   ")).toBeNull();
   });
-  it("knows a complete Indian mobile", () => {
-    expect(isCompleteMobile("9847012345")).toBe(true);
-    expect(isCompleteMobile("984701234")).toBe(false);
-    expect(isCompleteMobile("1847012345")).toBe(false);
-    expect(isCompleteMobile("123456", "+971")).toBe(true);
+  it("knows a complete mobile", () => {
+    expect(isCompleteMobile("+919847012345")).toBe(true);
+    expect(isCompleteMobile("+91984701234")).toBe(false);
+    expect(isCompleteMobile("+911847012345")).toBe(false);
+    expect(isCompleteMobile("9847012345")).toBe(false);
+    expect(isCompleteMobile("+971501234567", "+971")).toBe(true);
   });
   it("masks and formats", () => {
-    expect(maskPhone("9847012345")).toBe("******2345");
-    expect(formatPhone("9847012345")).toBe("98470 12345");
+    expect(maskPhone("+919847012345")).toBe("******2345");
+    expect(formatPhone("+919847012345")).toBe("+91 98470 12345");
   });
 });
 
@@ -140,5 +142,18 @@ describe("CSV import", () => {
     const csv = buildErrorCsv(header, data, errors, "Problem");
     expect(csv.trim().split("\r\n")).toHaveLength(11);
     expect(csv.split("\r\n")[1]).toBe("12,Bad mobile 0,,,invalidMobile");
+  });
+});
+
+describe("directory last order words (DL-2204)", () => {
+  it("counts calendar days in the company's time zone", async () => {
+    const { formatLastOrder, initials } = await import("../components/format");
+    const now = new Date("2026-12-05T06:00:00+05:30");
+    expect(formatLastOrder("2026-12-05T00:10:00+05:30", now)).toBe("Today");
+    expect(formatLastOrder("2026-12-04T23:50:00+05:30", now)).toBe("Yesterday");
+    expect(formatLastOrder("2026-12-02T10:00:00+05:30", now)).toBe("3 days ago");
+    expect(formatLastOrder("2026-11-20T10:00:00+05:30", now)).toBe("20 Nov 2026");
+    expect(formatLastOrder(null, now)).toBe("Never");
+    expect(initials("  Meera   Krishnan Nair ")).toBe("MK");
   });
 });

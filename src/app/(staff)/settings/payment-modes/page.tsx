@@ -12,8 +12,6 @@ import {
   setPaymentModeCashLike,
 } from "./actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("paymentModes.screen.title")} · ${t("shell.product.name")}`,
 };

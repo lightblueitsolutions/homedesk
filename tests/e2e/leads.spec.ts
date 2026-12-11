@@ -12,10 +12,13 @@ const randomMobile = () => `9${String(Math.floor(Math.random() * 1e9)).padStart(
 test.describe("a branch manager works a lead", () => {
   test.use({ storageState: storageStateFor("staff") });
 
-  test("add a lead, save an unanswered call, and see it on My leads and the call screen", async ({
-    page,
-  }) => {
-    const mobile = randomMobile();
+  // One lead flows through four steps. They are separate tests (run in order, serial mode) so
+  // each step has its own time limit: on the slower CI machines the whole journey, with a page
+  // load at each of the staff widths, ran past one 30-second limit (DL-2839). Every check is kept.
+  const mobile = randomMobile();
+  let leadUrl = "";
+
+  test("add a lead and save an unanswered call", async ({ page }) => {
     await page.goto("/leads/new");
     await page.getByRole("textbox", { name: "Mobile", exact: true }).fill(mobile);
     await page.getByRole("textbox", { name: "Name", exact: true }).fill("Browser Lead");
@@ -24,23 +27,37 @@ test.describe("a branch manager works a lead", () => {
     await interestedIn.selectOption(firstWorkspace!);
     await page.getByRole("button", { name: "Add lead" }).click();
     await page.waitForURL(/\/leads\/[0-9a-f-]{36}$/);
-    const leadUrl = page.url();
+    leadUrl = page.url();
 
     await page.getByRole("button", { name: "No answer" }).click();
     await page.getByRole("button", { name: "Save call" }).click();
     await expect(page.getByText("Call saved: No answer.")).toBeVisible();
     await expect(page.getByText("1 of 5 unanswered").first()).toBeVisible();
+  });
 
-    // The call screen stays inside the window at every staff width.
-    for (const width of staffWidths) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(leadUrl);
-      const sideways = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-      );
-      expect(sideways, `sideways scroll at ${width}px`).toBe(false);
-    }
+  // The widths are checked in two halves, each a test of its own, for the same reason.
+  const half = Math.ceil(staffWidths.length / 2);
+  for (const [label, widths] of [
+    ["narrower", staffWidths.slice(0, half)],
+    ["wider", staffWidths.slice(half)],
+  ] as const) {
+    test(`the call screen stays inside the window at the ${label} staff widths`, async ({
+      page,
+    }) => {
+      expect(leadUrl, "the lead from the first step").not.toBe("");
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(leadUrl);
+        const sideways = await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        );
+        expect(sideways, `sideways scroll at ${width}px`).toBe(false);
+      }
+    });
+  }
 
+  test("the lead is on My leads, and converting it links the new order", async ({ page }) => {
+    expect(leadUrl, "the lead from the first step").not.toBe("");
     // Found on My leads (searched by number: the full-size import test adds 5,000 more leads).
     await page.goto("/leads");
     await page.getByRole("searchbox", { name: "Search", exact: true }).fill(mobile);

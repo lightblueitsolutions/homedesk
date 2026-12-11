@@ -11,8 +11,6 @@ import {
 import { saveStaff } from "@/modules/access/server/admin-actions";
 import { StaffForm } from "@/modules/access/ui/admin/StaffForm";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("access.admin.staff.addTitle")} · ${t("shell.product.name")}`,
 };
