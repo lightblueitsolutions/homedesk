@@ -5456,6 +5456,13 @@ Decision: The bell asks every 20 seconds while HomeDesk is on screen and every 3
 Decided by: Builder (slow-clicks audit plan, calmer-timers step)
 Tier: B · Affects: Bell, workspace board, phone pushes timing · Supersedes: none
 
+## DL-2832 · 11 Dec 2026
+
+Question: The three every-minute database runs (pending lead auto-cancel, pending lead reminders, delay alerts) took 91% of all database time on the sandbox while doing nothing most minutes. How do they stop competing with people's clicks?
+Decision: One pg_cron job, homedesk-every-minute, runs app.run_every_minute(): one connection a minute instead of three. The two pending lead runs are skipped when no uncancelled pending lead exists, and the delay alert run is skipped when no open order exists. The three run functions are unchanged (200 ms lock wait, one step per job, same rows written); the order is cancel, then remind, then alerts. A failure in one run is written to the database log as a warning and the others still run, as when they were separate jobs. The lock-safety, delay alert, reminder and auto-cancel tests now check the one job and that it calls each run, and prove the one run still cancels a pending lead at the daily moment. Updated 11 Dec 2026 after PR 129 landed: its every-minute day-end auto-close of orders (homedesk-order-auto-close) is folded into the same run as a fourth step, skipped while no company has auto-close on; its own job is removed, and 99_auto_close_demo checks this. Its 200 ms lock wait and rules are unchanged.
+Decided by: Builder (slow-clicks audit plan, step 9)
+Tier: C · Affects: Background runs, pre-pilot checklist · Supersedes: none
+
 ## DL-2833 · 11 Dec 2026
 
 Question: The "who am I and what may I do" check (my_access) took about 100 ms of database work on every page, bell check and board refresh. How is it made fast without changing who may see what?
