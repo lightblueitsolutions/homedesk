@@ -1,5 +1,9 @@
 # Change log
 
+## Speed gate no longer counts other tests' work (11 Dec 2026)
+
+- The automatic speed check now waits until the other browser checks are quiet before it counts a page's database trips, and needs two counts that agree. Before, it sometimes counted other tests' trips and failed pull requests that were not slower (DL-2838).
+
 ## Typing while a page opens is kept (11 Dec 2026)
 
 - Text typed, a list item chosen or a file picked in the first moment after a page opens is now kept and saved. Before, the box showed it but the screen treated it as empty, and a save could send nothing (DL-3000).
