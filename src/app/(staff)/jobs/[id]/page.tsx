@@ -178,6 +178,7 @@ export default async function JobSheetPage({
         sheet={sheet}
         serverTime={new Date().toISOString()}
         timeZone={settings.timeZone}
+        countryCode={settings.countryCode}
         created={Math.min(10, Math.max(0, Number(created) || 0))}
         categories={categories}
         collect={collect}
@@ -304,6 +305,7 @@ export default async function JobSheetPage({
             ) : null}
             {referred ? (
               <ReferralJobCard
+                countryCode={settings.countryCode}
                 jobId={id}
                 data={referred}
                 notSaved={referralFlag === "not_saved"}

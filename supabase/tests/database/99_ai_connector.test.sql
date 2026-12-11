@@ -206,11 +206,11 @@ select is(pg_temp.try(format('select public.jobs_action(%L, %L, %L, %L)', (selec
   'ok', 'it makes a first entry through the screens'' own door');
 select is((select l.via from public.activity_log l join public.jobs j on j.id = l.record_id
            join public.customers c on c.id = j.customer_id
-           where c.mobile = '9811100991' and l.record_type = 'jobs' limit 1), 'ai_connector',
+           where c.mobile = '+919811100991' and l.record_type = 'jobs' limit 1), 'ai_connector',
   'the new order is marked via AI connector in the activity log');
 select isnt(pg_temp.try(format('select public.jobs_action(%L, null, %L, %L)', (select session_id from tok where who = 'owner'),
           'cancel_job', jsonb_build_object('job_id', (select j.id from public.jobs j join public.customers c on c.id = j.customer_id
-                                                       where c.mobile = '9811100991' limit 1), 'reason', 'customer_cancelled'))),
+                                                       where c.mobile = '+919811100991' limit 1), 'reason', 'customer_cancelled'))),
   'ok', 'it cannot cancel an order');
 select is(pg_temp.try(format('select public.ai_connector_action(%L, null, %L, %L)', (select session_id from tok where who = 'owner'),
           'set_on', '{"on": false}')), 'not_allowed', 'it cannot touch the AI connector switch');
@@ -256,13 +256,13 @@ select is(pg_temp.try(format('select public.jobs_action(%L, null, %L, %L)', (sel
 select isnt(pg_temp.try(format('select public.jobs_action(%L, null, %L, %L)', (select session_id from tok where who = 'owner'),
           'move_job_stage', jsonb_build_object(
             'job_id', (select j.id from public.jobs j join public.customers c on c.id = j.customer_id
-                       where c.mobile = '9811100991' limit 1),
+                       where c.mobile = '+919811100991' limit 1),
             'stage_id', (select id from public.workspace_stages where workspace_id = :ws_pd and tag = 'completed')))),
   'ok', 'it cannot move an order to Completed');
 select pg_temp.act_as((select session_id from tok where who = 'owner'), :a_owner);
 select is(pg_temp.try(format('update public.jobs set completed_at = now() where id = %L',
           (select j.id from public.jobs j join public.customers c on c.id = j.customer_id
-           where c.mobile = '9811100991' limit 1))),
+           where c.mobile = '+919811100991' limit 1))),
   'ai_cannot_close', 'and the database refuses a completion from an assistant''s session on any path');
 select set_config('request.jwt.claims', '', true);
 

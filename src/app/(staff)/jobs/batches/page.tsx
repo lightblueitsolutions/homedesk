@@ -7,8 +7,6 @@ import { loadDispatchOptions } from "@/modules/field/server/data";
 import { loadBatches } from "@/modules/field-extras/server/data";
 import { BatchesScreen, type BatchWithOptions } from "@/modules/field-extras/ui/BatchesScreen";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("fieldExtras.batches.title")} · ${t("shell.product.name")}`,
 };

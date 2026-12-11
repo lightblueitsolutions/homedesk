@@ -83,7 +83,7 @@ export function precheckLeadRow(
   countryCode: string,
 ): PreviewCounts["invalid"][number]["problem"] | null {
   const m = normalisePhone(r.mobile, countryCode);
-  if (!m || !/^[0-9]{6,15}$/.test(m) || !isCompleteMobile(m, countryCode)) return "mobile_invalid";
+  if (!m || !isCompleteMobile(m, countryCode)) return "mobile_invalid";
   if ((r.name?.length ?? 0) > 120 || (r.area_text?.length ?? 0) > 120) return "text_too_long";
   if ((r.notes?.length ?? 0) > 2000) return "text_too_long";
   if (r.pin_code && !/^[0-9A-Za-z -]{3,10}$/.test(r.pin_code)) return "pin_invalid";

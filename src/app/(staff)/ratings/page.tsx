@@ -8,8 +8,6 @@ import { loadRatings } from "@/modules/messaging/server/data";
 import { loadSettings } from "@/modules/jobs/server/data";
 import "@/modules/messaging/components/messaging.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("messaging.ratings.title")} · ${t("shell.product.name")}`,
 };

@@ -101,7 +101,7 @@ select ok((select count(*) from public.roles where tenant_id = (select id from t
           'with the default roles and payment modes');
 select is((select sp.full_name || '/' || sp.mobile || '/' || sp.email || '/' || r.base_key || '/' || (sp.user_id is null)
            from public.staff_profiles sp join public.roles r on r.id = sp.role_id where sp.tenant_id = (select id from t)),
-          'Anitha Menon/9847012345/anitha@example.com/owner/true', 'the Owner is added, with no sign-in yet');
+          'Anitha Menon/+919847012345/anitha@example.com/owner/true', 'the Owner is added, with no sign-in yet');
 select is(public.auth_check_link((select token from t)) ->> 'purpose', 'owner_setup', 'the set-up link is an Owner set-up link');
 select ok((select expires_at between now() + interval '23 hours 59 minutes' and now() + interval '24 hours 1 minute'
            from app_auth.one_time_links where tenant_id = (select id from t)), 'valid for 24 hours');

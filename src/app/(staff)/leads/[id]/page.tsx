@@ -15,8 +15,6 @@ import {
 import "@/modules/leads/components/leads.css";
 import { recordCall, updateLead } from "../actions";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("leads.call.title")} · ${t("shell.product.name")}`,
 };

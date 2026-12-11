@@ -9,8 +9,6 @@ import { copyRole } from "@/modules/access/server/admin-actions";
 import { CopyRoleButton } from "@/modules/access/ui/admin/RoleEditor";
 import "@/modules/access/ui/admin/admin.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("access.admin.roles.title")} · ${t("shell.product.name")}`,
 };

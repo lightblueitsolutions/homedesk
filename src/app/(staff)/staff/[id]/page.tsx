@@ -22,8 +22,6 @@ import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/a
 import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
 import "@/modules/access/ui/admin/admin.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("access.admin.staff.detailTitle")} · ${t("shell.product.name")}`,
 };

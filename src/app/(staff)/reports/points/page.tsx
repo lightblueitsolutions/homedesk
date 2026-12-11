@@ -7,8 +7,6 @@ import { loadPointsReport, loadWithFallback } from "@/modules/campaign-reports/s
 import { PointsScreen } from "@/modules/campaign-reports/components/PointsScreen";
 import "@/modules/campaign-reports/components/campaign-reports.css";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: `${t("campaignReports.nav.points")} · ${t("shell.product.name")}`,
 };

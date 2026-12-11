@@ -128,7 +128,7 @@ select is((select d ->> 'state' from p1), 'open', 'now the page is open');
 select ok((select d ->> 'trade_name' from p1) is not null and (select jsonb_array_length(d -> 'workspaces') from p1) >= 1,
           'it shows the trade name and the workspaces');
 select is((select array_agg(x order by x) from p1, jsonb_object_keys(d) x),
-          array['booking_ahead_days', 'branch_phone', 'needs_pin', 'sms_ready', 'state', 'time_zone', 'trade_name', 'workspaces'],
+          array['booking_ahead_days', 'branch_phone', 'needs_pin', 'phone_code', 'sms_ready', 'state', 'time_zone', 'trade_name', 'workspaces'],
           'the open page carries no personal data');
 select is((select d ->> 'needs_pin' from p1), 'true', 'a branch that lists pin codes asks for one');
 
@@ -256,10 +256,10 @@ select is((select location_kind || ' ' || location_link from j1), 'map_link http
           'the phone''s location is kept as a map link');
 select is((select a.latitude::text || ',' || a.pin_code from j1 join public.customer_addresses a on a.id = j1.address_id), '9.981636,682001',
           'the address has the point and the pin code');
-select is((select c.name || ' ' || c.mobile from j1 join public.customers c on c.id = j1.customer_id), 'Asha Booking 9811111111',
+select is((select c.name || ' ' || c.mobile from j1 join public.customers c on c.id = j1.customer_id), 'Asha Booking +919811111111',
           'a new customer under the proved mobile');
 select is((select count(*)::int from public.booking_requests where tenant_id = :tenant_a and job_id = (select id from j1)
-           and status = 'job_created' and mobile = '9811111111' and ip_address = '203.0.113.2'), 1, 'the request is recorded');
+           and status = 'job_created' and mobile = '+919811111111' and ip_address = '203.0.113.2'), 1, 'the request is recorded');
 select is((select count(*)::int from public.notifications n where n.tenant_id = :tenant_a and n.event_key = 'jobs.booking_request'
            and n.record_id = (select id from j1)) > 0, true, 'the branch''s queue is told');
 select is(pg_temp.submit((select d ->> 'token' from s1), (select r from base) || jsonb_build_object('request_key', (select id from key1),
@@ -324,7 +324,7 @@ select is(pg_temp.submit((select t from s2), (select r from base) || jsonb_build
           'new_address', jsonb_build_object('address_text', '4 Lake Road', 'pin_code', '682001'))) ->> 'state', 'slot_full',
           'and refused if sent anyway');
 select is((select count(*)::int from public.jobs where tenant_id = :tenant_a and customer_id =
-           (select id from public.customers where tenant_id = :tenant_a and mobile = '9855555555')), 1,
+           (select id from public.customers where tenant_id = :tenant_a and mobile = '+919855555555')), 1,
           'the refused request left no job behind');
 select is((select requested_window from public.jobs where tenant_id = :tenant_a and job_number = (select d ->> 'job_number' from r2)),
           '09:00 to 10:00', 'the job carries the slot as its time window');
@@ -352,7 +352,7 @@ select is(pg_temp.submit((select t from s2), (select r from base) || jsonb_build
           'new_address', jsonb_build_object('address_text', '4 Lake Road', 'pin_code', '682001'))) ->> 'state', 'slot_invalid',
           'a slot on another day than the requested one is refused');
 select is((select count(*)::int from public.jobs where tenant_id = :tenant_a and customer_id =
-           (select id from public.customers where tenant_id = :tenant_a and mobile = '9855555555')), 1,
+           (select id from public.customers where tenant_id = :tenant_a and mobile = '+919855555555')), 1,
           'and leaves no job behind');
 select is(jsonb_array_length(public.booking_slots((select t from s2), (select ws_id from k), app.tenant_today(:tenant_a) + 30) -> 'slots'), 0,
           'no slots are listed beyond the booking window (7 days)');

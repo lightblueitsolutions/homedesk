@@ -77,7 +77,7 @@ select is(pg_temp.try($$ select app.sms_fill('A {#var#}', array[repeat('x', 31)]
 
 select is(pg_temp.balance(:tenant_a), 49, 'tenant A starts with 49 credits (fixture: 50 topped up, 1 used)');
 create temp table q1 as select pg_temp.queue(:tenant_a, 'aaaa0000-0000-4000-8000-000000000001') as d;
-select is((select d ->> 'to' from q1), '919876543210', 'a 10-digit Indian mobile gets the country code');
+select is((select d ->> 'to' from q1), '+919876543210', 'a 10-digit Indian mobile is sent as a +country number');
 select is((select d ->> 'text' from q1), 'Your code to use points is 123456. Valid 10 minutes. -HomeDesk',
           'the server gets the real text to send');
 select is((select body_shown from public.sms_log where id = (select (d ->> 'sms_log_id')::uuid from q1)),

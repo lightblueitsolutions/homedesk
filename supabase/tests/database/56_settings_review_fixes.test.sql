@@ -23,11 +23,11 @@ set local role authenticated;
 select is(pg_temp.rows_changed($$ select 1 from public.vehicles where id = 'd1f00000-0000-4000-8000-0000000000f1' $$), 0::bigint,
   'the manager cannot see the far van');
 select lives_ok($$ update public.vehicles set is_active = false $$, 'manager switches off vehicles with no WHERE');
-select lives_ok($$ update public.external_drivers set phone = '9111111111' $$, 'manager changes drivers with no WHERE');
+select lives_ok($$ update public.external_drivers set phone = '+919111111111' $$, 'manager changes drivers with no WHERE');
 reset role;
 select is((select is_active from public.vehicles where id = 'd1f00000-0000-4000-8000-0000000000f1'), true,
   'the far van was not switched off');
-select is((select phone from public.external_drivers where id = 'd1f10000-0000-4000-8000-0000000000f1'), '9000000999',
+select is((select phone from public.external_drivers where id = 'd1f10000-0000-4000-8000-0000000000f1'), '+919000000999',
   'the far driver''s phone was not rewritten');
 
 -- P6-B1: an own stage cannot be called Verification, and switching Verification on always gives

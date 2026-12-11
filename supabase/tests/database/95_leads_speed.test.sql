@@ -78,7 +78,7 @@ union all select 'All leads, overdue', pg_temp.ms_as(:a_owner, $q$select public.
 union all select 'Follow-up list (receptionist)', pg_temp.ms_as(:a_reception, $q$select public.follow_up_list('{}')$q$)
 union all select 'Follow-up list (Owner)', pg_temp.ms_as(:a_owner, $q$select public.follow_up_list('{}')$q$)
 union all select 'Call screen', pg_temp.ms_as(:a_reception,
-  format('select public.lead_detail(%L)', (select id from public.leads where mobile = '9000000002')));
+  format('select public.lead_detail(%L)', (select id from public.leads where mobile = '+919000000002')));
 
 select diag(what || ': ' || ms || ' ms') from speed order by what;
 select is((select string_agg(what || ' ' || ms || ' ms', '; ') from speed where ms >= 500), null,
@@ -86,7 +86,7 @@ select is((select string_agg(what || ' ' || ms || ' ms', '; ') from speed where 
 
 create temp table c as
 select * from pg_temp.act_ms(:a_reception, 'record_call', jsonb_build_object(
-  'lead_id', (select id from public.leads where mobile = '9000000002'), 'outcome', 'no_answer', 'request_key', gen_random_uuid()));
+  'lead_id', (select id from public.leads where mobile = '+919000000002'), 'outcome', 'no_answer', 'request_key', gen_random_uuid()));
 select diag('one call saved: ' || ms || ' ms') from c;
 select cmp_ok((select ms from c), '<', 100::numeric, 'a call is saved in under 100 ms');
 

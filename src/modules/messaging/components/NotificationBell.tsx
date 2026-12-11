@@ -15,8 +15,19 @@ import {
 } from "../sound/player";
 import "./messaging.css";
 
-/** How often an open screen asks for new notifications (and lets the server send due pushes). */
+/** How often a screen on view asks for new notifications (and lets the server send due pushes). */
 export const BELL_POLL_MS = 20_000;
+
+/**
+ * How often a hidden tab asks. It never stops, so a pending lead still rings and alerts while
+ * HomeDesk is in the background (slow-clicks audit, DL-2831).
+ */
+export const BELL_HIDDEN_POLL_MS = 30_000;
+
+/** The wait before the bell's next check: 20 seconds on view, 30 seconds in a hidden tab. */
+export function bellDelay(visibility: DocumentVisibilityState): number {
+  return visibility === "hidden" ? BELL_HIDDEN_POLL_MS : BELL_POLL_MS;
+}
 
 /**
  * The bell in the top bar (Phase 1 section 11.4): unread count, the last 50 notifications, tap
@@ -62,13 +73,14 @@ export function NotificationBell() {
   }, []);
 
   useEffect(() => {
-    const first = window.setTimeout(() => void load(), 0);
-    const timer = window.setInterval(() => void load(), BELL_POLL_MS);
+    let timer = window.setTimeout(function tick() {
+      void load();
+      timer = window.setTimeout(tick, bellDelay(document.visibilityState));
+    }, 0);
     const onFocus = () => void load();
     window.addEventListener("focus", onFocus);
     return () => {
-      window.clearTimeout(first);
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       window.removeEventListener("focus", onFocus);
     };
   }, [load]);

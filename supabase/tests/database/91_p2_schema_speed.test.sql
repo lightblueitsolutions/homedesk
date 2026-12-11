@@ -131,7 +131,7 @@ select cmp_ok(pg_temp.ms_as(:a_field1,
 select cmp_ok(pg_temp.ms_as(:a_manager, $$select status, count(*) from public.leads group by status$$), '<', 500::numeric,
   'All leads by status (branch manager, 20,000) in under 0.5 s');
 select cmp_ok(pg_temp.ms_as(:a_manager,
-  $$select c.* from public.lead_calls c join public.leads l on l.id = c.lead_id where l.mobile = '9500012345'$$), '<', 500::numeric,
+  $$select c.* from public.lead_calls c join public.leads l on l.id = c.lead_id where l.mobile = '+919500012345'$$), '<', 500::numeric,
   'a lead''s calls (branch manager) in under 0.5 s');
 select cmp_ok(pg_temp.ms_as(:a_reception,
   $$select * from public.follow_up_items where status = 'open' and due_at < now() + interval '1 day' order by due_at limit 100$$),
@@ -154,7 +154,7 @@ select cmp_ok(pg_temp.ms_as(:a_owner, $$select public.pay_later_list('9600', fal
   '<', 500::numeric, 'the Pay-later list with a search and everyone shown in under 0.5 s');
 select cmp_ok(pg_temp.ms_as(:a_reception,
   $$select e.* from public.wallet_entries e join public.wallets w on w.id = e.wallet_id
-    join public.customers c on c.id = w.customer_id where c.mobile = '9600004321' order by e.created_at$$),
+    join public.customers c on c.id = w.customer_id where c.mobile = '+919600004321' order by e.created_at$$),
   '<', 500::numeric, 'one customer''s Pay Later entries (receptionist, 20,000 entries) in under 0.5 s');
 select cmp_ok(pg_temp.ms_as(:a_cashier,
   $$select staff_id, sum(payout_amount) from public.driver_payouts where status = 'approved' group by staff_id$$),
@@ -168,7 +168,7 @@ select cmp_ok(pg_temp.ms(
                                    collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
       select j.tenant_id, j.branch_id, j.id, j.id, 'final', m.id, m.is_cash_like, 1,
              'd1c00000-0000-4000-8000-000000000003', true, current_date, gen_random_uuid(), 'd1c00000-0000-4000-8000-000000000003'
-      from public.jobs j join public.customers c on c.id = j.customer_id and c.mobile = '9600000777'
+      from public.jobs j join public.customers c on c.id = j.customer_id and c.mobile = '+919600000777'
       join public.payment_modes m on m.tenant_id = j.tenant_id and m.base_key = 'pay_later'
       order by j.created_at limit 1
       returning id, job_id, amount)
@@ -176,7 +176,7 @@ select cmp_ok(pg_temp.ms(
                                        business_date, request_key, created_by)
     select w.tenant_id, 'd1b00000-0000-4000-8000-000000000001', w.id, w.customer_id, 'charge', p.amount, p.job_id, p.id,
            current_date, gen_random_uuid(), 'd1c00000-0000-4000-8000-000000000002'
-    from p, public.wallets w join public.customers c on c.id = w.customer_id where c.mobile = '9600000777'$$),
+    from p, public.wallets w join public.customers c on c.id = w.customer_id where c.mobile = '+919600000777'$$),
   '<', 100::numeric, 'one Pay Later payment and its charge, with every wallet check, in under 0.1 s');
 select is((select count(*) from public.wallets w
            where w.pay_later_balance_amount <> (select coalesce(sum(e.signed_amount), 0) from public.wallet_entries e where e.wallet_id = w.id)),

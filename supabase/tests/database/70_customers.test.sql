@@ -57,7 +57,7 @@ select is(pg_temp.try_as(:a_reception, $$insert into public.customers (tenant_id
 select is(pg_temp.try_as(:a_reception, $$insert into public.customers (tenant_id, mobile, name)
   values ('d1000000-0000-4000-8000-000000000000', '+91 98111 00001', 'Duplicate')$$), '23505',
   'the same mobile written with +91 and spaces is still the same mobile');
-select is((select count(*) from public.customers where mobile = '9811100001'), 2::bigint,
+select is((select count(*) from public.customers where mobile = '+919811100001'), 2::bigint,
   'the same mobile exists once in each of the two tenants');
 select is(pg_temp.value_as(:a_reception, $$select customer_id::text || '/' || is_existing::text
   from public.create_customer('098111 00002', 'Someone Else')$$),
@@ -66,8 +66,8 @@ select is(pg_temp.value_as(:a_reception, $$select customer_id::text || '/' || is
 select is(pg_temp.value_as(:a_reception, $$select is_existing::text from public.create_customer(
   '+91 90000 11111', 'New Person', 'phone', 'd1b00000-0000-4000-8000-000000000001', null, 'not_given', null,
   '{"address_text": "3 New Road", "pin_code": "682016"}')$$), 'false', 'create_customer adds a new customer');
-select is((select mobile from public.customers where name = 'New Person'), '9000011111',
-  'the mobile is stored as 10 national digits');
+select is((select mobile from public.customers where name = 'New Person'), '+919000011111',
+  'the mobile is stored as a +country number (standard 12.4)');
 select is((select count(*) from public.customer_addresses a join public.customers c on c.id = a.customer_id
            where c.name = 'New Person' and a.is_default), 1::bigint, 'the first address becomes the default');
 
@@ -86,7 +86,7 @@ select is(pg_temp.value_as(:a_field1, 'select count(*)::text from public.custome
   'field staff see no addresses of other customers');
 select is(pg_temp.try_as(:a_cashier, $$update public.customers set name = 'Anita V.' where id = 'd1d00000-0000-4000-8000-000000000001'$$),
   'ok', 'a cashier can edit a customer name');
-select is(pg_temp.try_as(:a_cashier, $$update public.customers set mobile = '9811100099' where id = 'd1d00000-0000-4000-8000-000000000001'$$),
+select is(pg_temp.try_as(:a_cashier, $$update public.customers set mobile = '+919811100099' where id = 'd1d00000-0000-4000-8000-000000000001'$$),
   '42501', 'nobody changes a mobile with a plain edit');
 select is(pg_temp.try_as(:a_owner, $$update public.customers set status = 'merged' where id = 'd1d00000-0000-4000-8000-000000000001'$$),
   '42501', 'even the Owner cannot set a status by hand');
@@ -322,7 +322,7 @@ select is(pg_temp.value_as(:a_manager, $$select (r ->> 'new') || '/' || (r ->> '
   'the import saves 990 rows and reports the 10 bad rows by line');
 select is((select count(*) from public.customers where tenant_id = :tenant_a), (select n + 989 from count_before),
   '989 new customers are added');
-select is((select name || '/' || alternate_phone from public.customers where id = :c3), 'Fathima Rasheed/9811155555',
+select is((select name || '/' || alternate_phone from public.customers where id = :c3), 'Fathima Rasheed/+919811155555',
   'an existing customer keeps their name; the empty alternate phone is filled');
 select is((select count(*) from public.customer_flags f join public.customers c on c.id = f.customer_id
            where c.name like 'Imported %' and f.removed_at is null), 18::bigint, 'flags in the file are added (case does not matter)');
