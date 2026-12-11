@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Toggle } from "@/core/ui";
@@ -14,7 +16,7 @@ export function CalculatorSwitch({
 }: {
   initial: boolean;
   disabled?: boolean;
-  save: (on: boolean) => Promise<CalcResult<{ is_on: boolean }>>;
+  save: WithKey<(on: boolean) => Promise<CalcResult<{ is_on: boolean }>>>;
 }) {
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -23,7 +25,10 @@ export function CalculatorSwitch({
   const change = async (next: boolean) => {
     setBusy(true);
     setNote(null);
-    const r = await save(next).catch(() => ({ ok: false as const, errors: ["failed" as const] }));
+    const r = await keyed(save)(next).catch(() => ({
+      ok: false as const,
+      errors: ["failed" as const],
+    }));
     setBusy(false);
     if (r.ok) {
       setOn(r.data.is_on);

@@ -1,0 +1,146 @@
+import "server-only";
+import { cache } from "react";
+import { userClient } from "@/core/auth/supabase";
+import {
+  countryName,
+  isDateFormat,
+  isNumberFormat,
+  isTimeFormat,
+  resolveRegional,
+  type BranchOverrides,
+  type RegionalSettings,
+  type RegionCountry,
+  type RegionState,
+} from "./formats";
+
+/**
+ * THE one place that reads regional settings (standard v4.1 §3.5). Read as the signed-in person
+ * (row level security applies) and cached for the request, so every screen and component that asks
+ * in the same request shares one database read.
+ *
+ *   const rs = await getRegionalSettings(me.tenantId);            // company default
+ *   const rs = await getRegionalSettings(me.tenantId, branchId);  // a branch's record or screen
+ *
+ * With a branch, each value is the branch's own (when "This branch uses a different format" is on
+ * and that field is set), else the company's (§3.4, §3.5). Null branch means "All branches" and
+ * gives the company's values. A branch the person cannot see also gives the company's values.
+ * Returns null only when the company row cannot be read.
+ */
+export const getRegionalSettings = cache(
+  async (tenantId: string, branchId?: string | null): Promise<RegionalSettings | null> => {
+    const [row, own] = await Promise.all([
+      companyRow(tenantId),
+      branchId ? branchOverrides(tenantId, branchId) : Promise.resolve(null),
+    ]);
+    if (!row) return null;
+    return resolveRegional(row, own);
+  },
+);
+
+/** The company's support contact (standard §2.3), or null when the Owner has not given one yet. */
+export interface SupportContact {
+  name: string;
+  email: string;
+  /** International form, e.g. +919876543210. */
+  phone: string;
+}
+
+export const getSupportContact = cache(async (tenantId: string): Promise<SupportContact | null> => {
+  const row = await companyRow(tenantId);
+  if (!row?.support_name || !row.support_email || !row.support_phone) return null;
+  return { name: row.support_name, email: row.support_email, phone: row.support_phone };
+});
+
+/** The country and state lists (the same for every company), for forms that pick a country or state. */
+export const getRegionCatalogue = cache(
+  async (): Promise<{ countries: RegionCountry[]; states: RegionState[] }> => {
+    const db = await userClient();
+    const [c, s] = await Promise.all([
+      db
+        .from("region_countries")
+        .select(
+          "code, phone_code, time_zone, currency_code, time_format, date_format, number_format, sort_order",
+        )
+        .order("sort_order"),
+      db.from("region_states").select("code, country_code, name").order("name"),
+    ]);
+    type Row = Record<string, string>;
+    const countries = ((c.data ?? []) as Row[]).flatMap((r): RegionCountry[] =>
+      isTimeFormat(r.time_format) && isDateFormat(r.date_format) && isNumberFormat(r.number_format)
+        ? [
+            {
+              code: String(r.code),
+              name: countryName(String(r.code)),
+              phoneCode: String(r.phone_code),
+              timeZone: String(r.time_zone),
+              currencyCode: String(r.currency_code),
+              timeFormat: r.time_format,
+              dateFormat: r.date_format,
+              numberFormat: r.number_format,
+            },
+          ]
+        : [],
+    );
+    const states = ((s.data ?? []) as Row[]).map((r): RegionState => ({
+      code: String(r.code),
+      countryCode: String(r.country_code),
+      name: String(r.name),
+    }));
+    return { countries, states };
+  },
+);
+
+interface CompanyRow {
+  country_code: string;
+  state_code: string | null;
+  phone_country_code: string;
+  time_zone: string;
+  currency_code: string;
+  time_format: string;
+  date_format: string;
+  number_format: string;
+  support_name: string | null;
+  support_email: string | null;
+  support_phone: string | null;
+}
+
+// One read of a branch's own formats per request (row level security: a branch the person cannot
+// see reads as nothing, so the company's values are used).
+const branchOverrides = cache(
+  async (tenantId: string, branchId: string): Promise<BranchOverrides | null> => {
+    const db = await userClient();
+    const { data } = await db
+      .from("branches")
+      .select(
+        "uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
+      )
+      .eq("tenant_id", tenantId)
+      .eq("id", branchId)
+      .maybeSingle();
+    const r = data as Record<string, string | boolean | null> | null;
+    if (!r?.uses_own_format) return null;
+    const v = (k: string) => (typeof r[k] === "string" ? (r[k] as string) : null);
+    return {
+      country_code: v("override_country_code"),
+      state_code: v("override_state_code"),
+      phone_country_code: v("override_phone_country_code"),
+      time_zone: v("override_time_zone"),
+      time_format: v("override_time_format"),
+      date_format: v("override_date_format"),
+      number_format: v("override_number_format"),
+    };
+  },
+);
+
+// One read of the company's row per request, shared by both helpers above.
+const companyRow = cache(async (tenantId: string): Promise<CompanyRow | null> => {
+  const db = await userClient();
+  const { data } = await db
+    .from("tenant_settings")
+    .select(
+      "country_code, state_code, phone_country_code, time_zone, currency_code, time_format, date_format, number_format, support_name, support_email, support_phone",
+    )
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  return (data as CompanyRow | null) ?? null;
+});

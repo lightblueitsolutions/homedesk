@@ -261,7 +261,7 @@ describe("home page panels", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Accept order" }));
     });
-    expect(home.lead.actions.confirm).toHaveBeenCalledWith(id(5));
+    expect(home.lead.actions.confirm).toHaveBeenCalledWith(id(5), expect.any(String));
     expect(home.refresh).toHaveBeenCalled();
   });
 

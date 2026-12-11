@@ -3,8 +3,10 @@ import { isEmailConfigured, sendEmail } from "@/core/auth/email";
 import { isUuid, readRequest, reply, str } from "@/core/auth/route";
 import { siteOrigin } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
+import { isRequestKey, keyedDoor, partKey } from "@/core/idempotency/server";
 import { t } from "@/core/i18n";
+import { getSupportContact } from "@/core/regional/server";
 import { expandShortMapLink, isMapLink } from "@/modules/customers/lib/mapLink";
 import {
   cleanPoint,
@@ -117,12 +119,15 @@ export async function POST(request: Request, ctx: { params: Promise<{ action: st
   }
   if (!args) return fail("value_invalid");
 
-  const { data, error } = await serverKeyClient().rpc("locate_action", {
-    p_session_id: sessionId,
-    p_ip: r.visitor.ip,
-    p_action: action,
-    p_args: args,
-  });
+  const requestKey = (body as { requestKey?: unknown }).requestKey;
+  const { data, error } = await keyedDoor(
+    "locate_action",
+    sessionId,
+    r.visitor.ip,
+    action,
+    args,
+    requestKey,
+  );
   if (error) {
     const key = locateErrorKey(error.hint);
     if (key === "failed") return fail("failed", 503);
@@ -145,15 +150,19 @@ export async function POST(request: Request, ctx: { params: Promise<{ action: st
       to: email,
       subject: t("locate.email.subject", { branch: link.tradeName }),
       text: t("locate.email.text", { branch: link.tradeName, url: link.url }),
+      // Standard 2.3: the company's support contact at the foot (DL-2346).
+      support: await getSupportContact(me.tenantId),
     });
     if (!sent.sent) {
       // The link would never reach the customer: stop it, so no unsent link stays live.
-      await serverKeyClient().rpc("locate_action", {
-        p_session_id: sessionId,
-        p_ip: r.visitor.ip,
-        p_action: "revoke",
-        p_args: { request_id: link.requestId },
-      });
+      await keyedDoor(
+        "locate_action",
+        sessionId,
+        r.visitor.ip,
+        "revoke",
+        { request_id: link.requestId },
+        isRequestKey(requestKey) ? partKey(requestKey, "undo") : null,
+      );
       return fail(sent.reason === "not_configured" ? "email_not_configured" : "email_failed", 503);
     }
   }

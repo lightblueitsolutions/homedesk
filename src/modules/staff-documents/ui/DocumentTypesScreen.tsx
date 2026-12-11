@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,14 +13,14 @@ import "./staff-documents.css";
 
 type Save = (input: unknown) => Promise<StaffDocResult>;
 
-function TypeRow({ type, save }: { type: DocumentType; save: Save }) {
+function TypeRow({ type, save }: { type: DocumentType; save: WithKey<Save> }) {
   const router = useRouter();
   const [label, setLabel] = useState(type.label);
   const [errors, setErrors] = useState<StaffDocErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
   const send = async (next: { label: string; isActive: boolean }) => {
     setBusy(true);
-    const r = await save({ id: type.id, sortOrder: type.sort_order, ...next });
+    const r = await keyed(save)({ id: type.id, sortOrder: type.sort_order, ...next });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);
@@ -52,7 +54,13 @@ function TypeRow({ type, save }: { type: DocumentType; save: Save }) {
 }
 
 /** The company's list of staff document types: rename, switch off (kept for old documents), add. */
-export function DocumentTypesScreen({ types, save }: { types: DocumentType[]; save: Save }) {
+export function DocumentTypesScreen({
+  types,
+  save,
+}: {
+  types: DocumentType[];
+  save: WithKey<Save>;
+}) {
   const router = useRouter();
   const [label, setLabel] = useState("");
   const [errors, setErrors] = useState<StaffDocErrorKey[]>([]);
@@ -60,7 +68,7 @@ export function DocumentTypesScreen({ types, save }: { types: DocumentType[]; sa
   const add = async () => {
     setBusy(true);
     const next = types.reduce((m, x) => Math.max(m, x.sort_order), 0) + 1;
-    const r = await save({ label, isActive: true, sortOrder: Math.min(next, 999) });
+    const r = await keyed(save)({ label, isActive: true, sortOrder: Math.min(next, 999) });
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setErrors([]);

@@ -727,7 +727,7 @@ try {
   // Phase 3 step 9 (card TC-P3M9-05): the booking link. A request takes a lock on the customer's
   // number, then one on the slot, so two at once run one after the other.
   const link = await one(
-    `select link_code from public.booking_links where tenant_id = '${tenantA}';`,
+    `select 'fixture-link-' || substr(md5(tenant_id::text), 1, 12) from public.booking_links where tenant_id = '${tenantA}';`,
   );
   const linkWs = await one(
     `select workspace_ids[1] from public.booking_links where tenant_id = '${tenantA}';`,
@@ -1132,6 +1132,38 @@ try {
     "one credit taken, not two",
     `${before25} -> ${after25}`,
   );
+
+  // Race 26 (standard 1.3, step 10): the same first entry sent twice at once with one one-time key
+  // (a double tap on a weak signal). The second waits for the first, then gets the first answer.
+  const k26 = key();
+  const entry26 = {
+    entry: {
+      branch_id: "d1b00000-0000-4000-8000-000000000001",
+      workspace_ids: ["d1a00000-0000-4000-8000-000000000001"],
+      mobile: "9811100926",
+      customer_name: "Race Key",
+      order_source: "phone",
+      needs_text: "Race key request",
+      new_address: { address_text: "26 Race Road", pin_code: "682020" },
+    },
+  };
+  const keyedEntry = `select public.keyed_action('jobs_action', '${manager}'::uuid, '198.51.100.26'::inet,
+    'create_first_entry', '${JSON.stringify(entry26)}'::jsonb, '${k26}') is not null;`;
+  const r26 = await hold(keyedEntry, keyedEntry);
+  check(r26.blocked, "race 26: a repeated save with the same one-time key waits for the first");
+  check(
+    !r26.bErr,
+    "and is then answered with the first answer, not refused",
+    r26.bErr?.message ?? "",
+  );
+  const n26 = await one(
+    `select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '9811100926';`,
+  );
+  check(n26 === "1", "one job saved, not two", n26);
+  const k26rows = await one(
+    `select count(*) from public.request_keys where request_key = '${k26}';`,
+  );
+  check(k26rows === "1", "one key record", k26rows);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

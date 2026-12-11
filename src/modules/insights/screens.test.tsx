@@ -3,6 +3,10 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { DashboardScreen } from "./components/DashboardScreen";
 import { DashboardAccessScreen } from "./components/DashboardAccessScreen";
 import type { Dashboard, DashboardAccess } from "./model";
+import { setBrowserWords, NEUTRAL_WORDS } from "@/core/i18n/words";
+
+// This company calls a branch a "Location" (the standard's default word, standard 3.2).
+setBrowserWords(NEUTRAL_WORDS);
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
@@ -180,11 +184,14 @@ describe("dashboard access", () => {
     );
     const switches = screen.getAllByRole("switch", { name: "Compare all locations" });
     await act(async () => fireEvent.click(switches[0]!));
-    expect(setRoleKey).toHaveBeenCalledWith({
-      roleId: id(31),
-      key: "insights.compare_branches",
-      on: true,
-    });
+    expect(setRoleKey).toHaveBeenCalledWith(
+      {
+        roleId: id(31),
+        key: "insights.compare_branches",
+        on: true,
+      },
+      expect.any(String),
+    );
     expect(screen.getByRole("status").textContent).toBe("Saved");
     await act(async () =>
       fireEvent.click(screen.getAllByRole("switch", { name: "View dashboard" })[0]!),
@@ -221,11 +228,14 @@ describe("dashboard access", () => {
     );
     fireEvent.change(screen.getByLabelText("Role name"), { target: { value: "Area head" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Create role" })));
-    expect(createViewerRole).toHaveBeenCalledWith({
-      name: "Area head",
-      compare: false,
-      allBranches: true,
-    });
+    expect(createViewerRole).toHaveBeenCalledWith(
+      {
+        name: "Area head",
+        compare: false,
+        allBranches: true,
+      },
+      expect.any(String),
+    );
     expect(screen.getByRole("status").textContent).toContain("Role created");
   });
 });

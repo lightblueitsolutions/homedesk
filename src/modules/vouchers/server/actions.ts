@@ -5,7 +5,7 @@ import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import {
   AUDIENCES,
   HOWS,
@@ -25,6 +25,7 @@ import {
   type VoucherKind,
   type VoucherResult,
 } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for vouchers, coupons and VIP (Phase 3 section 5). Same design as the money and
 // points actions: each checks who is signed in and the shape of what the screen sent, then ONE
@@ -34,17 +35,23 @@ import {
 const invalid = <T>(): VoucherResult<T> => ({ ok: false, errors: ["value_invalid"] });
 const fail = <T>(...errors: VoucherErrorKey[]): VoucherResult<T> => ({ ok: false, errors });
 
-async function call<T>(action: string, args: Record<string, unknown>): Promise<VoucherResult<T>> {
+async function call<T>(
+  action: string,
+  args: Record<string, unknown>,
+  requestKey?: unknown,
+): Promise<VoucherResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return fail("not_signed_in");
   const sessionId = await currentSessionId();
   if (!sessionId) return fail("not_signed_in");
-  const { data, error } = await serverKeyClient().rpc("vouchers_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "vouchers_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: voucherErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -67,7 +74,10 @@ async function companyTimeZone(): Promise<string> {
  * Makes or changes a voucher (Settings, Vouchers). Dates are typed in the company's time zone;
  * named customers are typed as their mobile numbers and found among the company's customers.
  */
-export async function saveVoucher(input: unknown): Promise<VoucherResult<{ id: string }>> {
+export async function saveVoucher(
+  input: unknown,
+  requestKey: string,
+): Promise<VoucherResult<{ id: string }>> {
   const a = rec(input);
   if (!a) return invalid();
   if (a.id !== null && a.id !== undefined && !isUuid(a.id)) return invalid();
@@ -151,47 +161,57 @@ export async function saveVoucher(input: unknown): Promise<VoucherResult<{ id: s
     namedIds = rows.map((r) => r.id);
   }
 
-  return call("save", {
-    id: a.id ?? null,
-    name,
-    kind,
-    value: kind === "free_delivery" ? "" : value,
-    max_discount: max,
-    min_invoice: min,
-    workspace_ids: workspaceIds,
-    branch_ids: branchIds,
-    audience,
-    named_customer_ids: namedIds,
-    how_applied: how === "coupon" ? "code" : how,
-    is_coupon: how === "coupon",
-    code: code ?? "",
-    valid_from: from,
-    valid_to: to,
-    weekdays,
-    time_from: timeFrom,
-    time_to: timeTo,
-    budget,
-    uses_limit: usesLimit,
-    per_customer_limit: perCustomer,
-    apply_role_ids: roleIds,
-    is_active: a.isActive,
-  });
+  return call(
+    "save",
+    {
+      id: a.id ?? null,
+      name,
+      kind,
+      value: kind === "free_delivery" ? "" : value,
+      max_discount: max,
+      min_invoice: min,
+      workspace_ids: workspaceIds,
+      branch_ids: branchIds,
+      audience,
+      named_customer_ids: namedIds,
+      how_applied: how === "coupon" ? "code" : how,
+      is_coupon: how === "coupon",
+      code: code ?? "",
+      valid_from: from,
+      valid_to: to,
+      weekdays,
+      time_from: timeFrom,
+      time_to: timeTo,
+      budget,
+      uses_limit: usesLimit,
+      per_customer_limit: perCustomer,
+      apply_role_ids: roleIds,
+      is_active: a.isActive,
+    },
+    requestKey,
+  );
 }
 
 /** Switches a voucher on or off. */
-export async function switchVoucher(input: unknown): Promise<VoucherResult<unknown>> {
+export async function switchVoucher(
+  input: unknown,
+  requestKey: string,
+): Promise<VoucherResult<unknown>> {
   const a = rec(input);
   if (!a || !isUuid(a.id) || typeof a.isActive !== "boolean") return invalid();
-  return call("switch", { id: a.id, is_active: a.isActive });
+  return call("switch", { id: a.id, is_active: a.isActive }, requestKey);
 }
 
 /** Makes single-use codes for a coupon voucher (1 to 1,000 at a time). */
-export async function makeCoupons(input: unknown): Promise<VoucherResult<{ made: number }>> {
+export async function makeCoupons(
+  input: unknown,
+  requestKey: string,
+): Promise<VoucherResult<{ made: number }>> {
   const a = rec(input);
   if (!a || !isUuid(a.voucherId)) return invalid();
   const n = parseOptionalCount(a.count);
   if (!n || Number(n) > 1000) return fail("coupon_count_invalid");
-  return call("make_coupons", { voucher_id: a.voucherId, count: n });
+  return call("make_coupons", { voucher_id: a.voucherId, count: n }, requestKey);
 }
 
 /** A coupon voucher's codes as a CSV file's text, for the download (voucher managers only). */
@@ -239,17 +259,23 @@ export async function removeVoucher(input: unknown): Promise<VoucherResult<unkno
 }
 
 /** Switches a customer's VIP on or off ("Set VIP"). */
-export async function setVip(input: unknown): Promise<VoucherResult<{ is_vip: boolean }>> {
+export async function setVip(
+  input: unknown,
+  requestKey: string,
+): Promise<VoucherResult<{ is_vip: boolean }>> {
   const a = rec(input);
   if (!a || !isUuid(a.customerId) || typeof a.isVip !== "boolean") return invalid();
-  return call("set_vip", { customer_id: a.customerId, is_vip: a.isVip });
+  return call("set_vip", { customer_id: a.customerId, is_vip: a.isVip }, requestKey);
 }
 
 /** The automatic VIP amount (blank: VIP is set by hand only). */
-export async function saveVipSettings(input: unknown): Promise<VoucherResult<unknown>> {
+export async function saveVipSettings(
+  input: unknown,
+  requestKey: string,
+): Promise<VoucherResult<unknown>> {
   const a = rec(input);
   if (!a) return invalid();
   const amount = parseOptionalAmount(a.autoVipSalesAmount);
   if (amount === null) return fail("amount_invalid");
-  return call("vip_settings", { auto_vip_sales_amount: amount });
+  return call("vip_settings", { auto_vip_sales_amount: amount }, requestKey);
 }

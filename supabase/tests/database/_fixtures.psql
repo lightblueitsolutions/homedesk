@@ -779,8 +779,10 @@ begin
     values (v_t, v_branch, v_job.id, v_cust, 'points', 20, 35, v_owner);
 
     -- Booking link (off) with one request that made the fixture job, and its booked slot.
-    insert into public.booking_links (tenant_id, branch_id, link_code, workspace_ids, created_by)
-    values (v_t, v_branch, 'fixture-link-' || substr(md5(v_t::text), 1, 12), array[v_ws], v_owner) returning id into v_link;
+    -- Only the code's hash is stored (DL-2501); tests rebuild the code from the company id.
+    insert into public.booking_links (tenant_id, branch_id, link_code_hash, workspace_ids, created_by)
+    values (v_t, v_branch, extensions.digest('fixture-link-' || substr(md5(v_t::text), 1, 12), 'sha256'), array[v_ws], v_owner)
+    returning id into v_link;
     insert into public.booking_requests (tenant_id, branch_id, booking_link_id, workspace_id, mobile, customer_id, job_id,
                                          requested_on, status, request_key)
     values (v_t, v_branch, v_link, v_ws, '919700000001', v_cust, v_job.id, current_date + 1, 'job_created', gen_random_uuid());
@@ -848,3 +850,13 @@ insert into public.subscription_payments (tenant_id, entry_kind, paid_on, amount
 insert into public.sms_price (tenant_id, price_per_credit, note, set_by_user_id, request_key) values
   (:tenant_a, 0.25, 'Fixture price', :super_admin, gen_random_uuid()),
   (:tenant_b, 0.30, 'Fixture price', :super_admin, gen_random_uuid());
+
+-- Standard 1.3 (step 10): one used one-time key in each tenant (the shared record of saves' keys).
+insert into public.request_keys (tenant_id, request_key, staff_id, scope, result) values
+  (:tenant_a, gen_random_uuid(), (select id from public.staff_profiles where user_id = :a_owner), 'jobs_action:fixture', '{"ok": true}'),
+  (:tenant_b, gen_random_uuid(), (select id from public.staff_profiles where user_id = :b_owner), 'jobs_action:fixture', '{"ok": true}');
+
+-- Demo data (DL-2530): both companies on the platform's sandbox list, switched off, with one old
+-- loaded day each, so the separation checks have a row of each tenant. Off: no run ever fills them.
+insert into public.demo_sandboxes (tenant_id, is_on) values (:tenant_a, false), (:tenant_b, false);
+insert into public.demo_refresh_days (tenant_id, business_date) values (:tenant_a, '2000-01-01'), (:tenant_b, '2000-01-01');

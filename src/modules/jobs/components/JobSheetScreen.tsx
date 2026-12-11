@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -40,27 +42,37 @@ import type { JobPanel, JobPayment } from "@/modules/money/model";
 type Done = JobsResult<unknown>;
 
 export interface JobSheetActions {
-  confirm: (jobId: string) => Promise<Done>;
-  move: (input: { jobId: string; stageId: string; reason: string | null }) => Promise<Done>;
+  confirm: WithKey<(jobId: string) => Promise<Done>>;
+  move: WithKey<
+    (input: { jobId: string; stageId: string; reason: string | null }) => Promise<Done>
+  >;
   /** Cancel with one of the company's reasons and an explanation (DL-322). */
-  cancel: (input: { jobId: string; categoryId: string; text: string | null }) => Promise<Done>;
-  decideCancel: (input: { jobId: string; approve: boolean; note: string | null }) => Promise<Done>;
-  decideVerification: (input: {
-    jobId: string;
-    approve: boolean;
-    note: string | null;
-    outcome: "cancel" | "back_to_new" | null;
-  }) => Promise<Done>;
-  setMobile: (input: { jobId: string; mobile: string }) => Promise<Done>;
-  setValue: (input: {
-    jobId: string;
-    fieldId: string;
-    value: string | number | boolean | null;
-    reason: string | null;
-  }) => Promise<Done>;
+  cancel: WithKey<
+    (input: { jobId: string; categoryId: string; text: string | null }) => Promise<Done>
+  >;
+  decideCancel: WithKey<
+    (input: { jobId: string; approve: boolean; note: string | null }) => Promise<Done>
+  >;
+  decideVerification: WithKey<
+    (input: {
+      jobId: string;
+      approve: boolean;
+      note: string | null;
+      outcome: "cancel" | "back_to_new" | null;
+    }) => Promise<Done>
+  >;
+  setMobile: WithKey<(input: { jobId: string; mobile: string }) => Promise<Done>>;
+  setValue: WithKey<
+    (input: {
+      jobId: string;
+      fieldId: string;
+      value: string | number | boolean | null;
+      reason: string | null;
+    }) => Promise<Done>
+  >;
   /** Records a job file and returns a one-time upload ticket (the browser then sends the file). */
-  prepareUpload: (meta: FileMeta) => Promise<JobsResult<UploadTicket>>;
-  abandonUpload: (attachmentId: string) => Promise<Done>;
+  prepareUpload: WithKey<(meta: FileMeta) => Promise<JobsResult<UploadTicket>>>;
+  abandonUpload: WithKey<(attachmentId: string) => Promise<Done>>;
   fileLink: (path: string) => Promise<string | null>;
 }
 
@@ -73,6 +85,27 @@ export interface SheetCollect {
   payment: JobPayment;
   currency: string;
   action: CompleteAndCollect;
+}
+
+const AUTO_CLOSE_REASONS = new Set([
+  "invoice_missing",
+  "balance_due",
+  "payment_due",
+  "fields_missing",
+  "proof_needed",
+  "upload_needed",
+  "mobile_pending",
+  "verification_required",
+  "checklist_needed",
+]);
+
+/** Why the day-end auto-close left an order open (DL-2522): the rules' keys, in plain words. */
+function autoCloseReasons(reason: string | null): string {
+  const keys = (reason ?? "").split(",").filter(Boolean);
+  const words = keys.map((k) =>
+    t(`jobs.autoCloseReason.${AUTO_CLOSE_REASONS.has(k) ? k : "other"}`),
+  );
+  return [...new Set(words)].join(", ") || t("jobs.autoCloseReason.other");
 }
 
 /** Money reasons a job cannot be completed: the collect window asks for them instead. */
@@ -121,7 +154,7 @@ export function JobSheetScreen({
    * Cancel with the customer's code (Phase 3 section 14): given when the company asks for it and a
    * code can be sent now. A manager who approves cancellations keeps the plain cancel.
    */
-  codeCancel?: CodeCancelActions | null;
+  codeCancel?: WithKey<CodeCancelActions | null>;
 }) {
   const router = useRouter();
   const { job } = sheet;
@@ -261,7 +294,7 @@ export function JobSheetScreen({
                   variant="primary"
                   disabled={busy}
                   icon={<Icon name="check" size={16} />}
-                  onClick={() => void run(() => actions.confirm(job.id))}
+                  onClick={() => void run(() => keyed(actions.confirm)(job.id))}
                 >
                   {t("jobs.home.confirm")}
                 </Button>
@@ -295,7 +328,7 @@ export function JobSheetScreen({
                 busy={busy}
                 onApprove={(note) =>
                   void run(() =>
-                    actions.decideVerification({
+                    keyed(actions.decideVerification)({
                       jobId: job.id,
                       approve: true,
                       note,
@@ -317,7 +350,7 @@ export function JobSheetScreen({
                       s.tag === "completed" && moneyDue
                         ? setCollecting(true)
                         : void run(() =>
-                            actions.move({ jobId: job.id, stageId: s.id, reason: null }),
+                            keyed(actions.move)({ jobId: job.id, stageId: s.id, reason: null }),
                           )
                     }
                   >
@@ -337,7 +370,11 @@ export function JobSheetScreen({
                     disabled={busy}
                     onClick={() =>
                       void run(() =>
-                        actions.move({ jobId: job.id, stageId: moves.back!.id, reason: null }),
+                        keyed(actions.move)({
+                          jobId: job.id,
+                          stageId: moves.back!.id,
+                          reason: null,
+                        }),
                       )
                     }
                   >
@@ -394,7 +431,7 @@ export function JobSheetScreen({
                   <AddMobile
                     busy={busy}
                     onSave={(mobile) =>
-                      void run(() => actions.setMobile({ jobId: job.id, mobile }))
+                      void run(() => keyed(actions.setMobile)({ jobId: job.id, mobile }))
                     }
                   />
                 ) : (
@@ -476,7 +513,9 @@ export function JobSheetScreen({
                   stageName={stageName(f.required_before_stage_id)}
                   disabled={!sheet.can_edit || busy}
                   onSave={(value, reason) =>
-                    run(() => actions.setValue({ jobId: job.id, fieldId: f.id, value, reason }))
+                    run(() =>
+                      keyed(actions.setValue)({ jobId: job.id, fieldId: f.id, value, reason }),
+                    )
                   }
                 />
               ))}
@@ -533,8 +572,12 @@ export function JobSheetScreen({
                   {t(`jobs.event.${h.event}`, {
                     from: stageName(h.from_stage_id),
                     to: stageName(h.to_stage_id),
+                    reason: h.event === "auto_close_skipped" ? autoCloseReasons(h.reason) : "",
                   })}
-                  {h.reason && h.reason !== "category"
+                  {h.reason &&
+                  h.reason !== "category" &&
+                  h.event !== "auto_closed" &&
+                  h.event !== "auto_close_skipped"
                     ? ` · ${t(`jobs.cancelReason.${h.reason}`)}`
                     : ""}
                   {h.reason_text ? ` · ${h.reason_text}` : ""}
@@ -568,7 +611,7 @@ export function JobSheetScreen({
               router.refresh();
             }}
             cancel={async (input) => {
-              const r = await actions.cancel(input);
+              const r = await keyed(actions.cancel)(input);
               return r.ok ? { ok: true as const, data: "cancelled" as const } : r;
             }}
           />
@@ -580,7 +623,9 @@ export function JobSheetScreen({
             errors={errors}
             onClose={() => setDialog(null)}
             onSave={(reason) =>
-              void run(() => actions.move({ jobId: job.id, stageId: moves.onHold!.id, reason }))
+              void run(() =>
+                keyed(actions.move)({ jobId: job.id, stageId: moves.onHold!.id, reason }),
+              )
             }
           />
         ) : null}
@@ -591,7 +636,7 @@ export function JobSheetScreen({
             onClose={() => setDialog(null)}
             onSave={(note, outcome) =>
               void run(() =>
-                actions.decideVerification({ jobId: job.id, approve: false, note, outcome }),
+                keyed(actions.decideVerification)({ jobId: job.id, approve: false, note, outcome }),
               )
             }
           />
@@ -602,7 +647,7 @@ export function JobSheetScreen({
             errors={errors}
             onClose={() => setDialog(null)}
             onDecide={(approve, note) =>
-              void run(() => actions.decideCancel({ jobId: job.id, approve, note }))
+              void run(() => keyed(actions.decideCancel)({ jobId: job.id, approve, note }))
             }
           />
         ) : null}

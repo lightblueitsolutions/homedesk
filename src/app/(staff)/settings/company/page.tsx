@@ -4,9 +4,19 @@ import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { isEmailConfigured } from "@/core/auth/email";
-import { loadCompanySettings } from "@/modules/access/server/admin-data";
-import { saveCompanySettings } from "@/modules/access/server/admin-actions";
+import {
+  loadBranchCodeFormat,
+  loadBranches,
+  loadCompanySettings,
+} from "@/modules/access/server/admin-data";
+import {
+  changeBranchCodeFormat,
+  saveBranchWords,
+  saveCompanySettings,
+} from "@/modules/access/server/admin-actions";
+import { BranchWordsPanel } from "@/modules/access/ui/admin/BranchWordsPanel";
 import { CompanySettingsForm } from "@/modules/access/ui/admin/CompanySettingsForm";
+import { getRegionCatalogue } from "@/core/regional/server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +25,19 @@ export const metadata: Metadata = {
 };
 
 /** Company settings. Everyone with "Manage settings" sees them; only the Owner changes them. */
-export default async function CompanySettingsPage() {
+export default async function CompanySettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ saved?: string }>;
+}) {
+  const { saved } = await searchParams;
   const me = await requireStaff("access.manage_settings");
-  const s = await loadCompanySettings(me.tenantId);
+  const [s, region, codeFormat, branches] = await Promise.all([
+    loadCompanySettings(me.tenantId),
+    getRegionCatalogue(),
+    me.isOwner ? loadBranchCodeFormat(me.tenantId) : Promise.resolve(null),
+    me.isOwner ? loadBranches() : Promise.resolve([]),
+  ]);
   if (!s) notFound();
   return (
     <div className="app-stack">
@@ -27,7 +47,20 @@ export default async function CompanySettingsPage() {
         canEdit={me.isOwner}
         emailReady={isEmailConfigured()}
         save={saveCompanySettings}
+        countries={region.countries}
+        states={region.states}
       />
+      {/* Standard 3.2, 3.3, 3.6: the Owner's words for a branch and its head, and the ID format. */}
+      {me.isOwner && codeFormat ? (
+        <BranchWordsPanel
+          initial={me.words}
+          codeFormat={codeFormat}
+          branchCount={branches.length}
+          saveWords={saveBranchWords}
+          changeFormat={changeBranchCodeFormat}
+          justSaved={saved === "words"}
+        />
+      ) : null}
     </div>
   );
 }

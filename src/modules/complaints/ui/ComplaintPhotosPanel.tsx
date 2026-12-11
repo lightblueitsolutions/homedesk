@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -23,9 +25,9 @@ import { ComplaintsErrors } from "./ComplaintsErrors";
 import "./complaints.css";
 
 export interface PhotoActions {
-  prepare: (meta: FileMeta) => Promise<ComplaintsResult<UploadTicket>>;
-  abandon: (attachmentId: string) => Promise<ComplaintsResult>;
-  remove: (input: { attachmentId: string; reason: string }) => Promise<ComplaintsResult>;
+  prepare: WithKey<(meta: FileMeta) => Promise<ComplaintsResult<UploadTicket>>>;
+  abandon: WithKey<(attachmentId: string) => Promise<ComplaintsResult>>;
+  remove: WithKey<(input: { attachmentId: string; reason: string }) => Promise<ComplaintsResult>>;
   link: (path: string) => Promise<string | null>;
 }
 
@@ -189,7 +191,7 @@ export function ComplaintPhotosPanel({
               variant="danger"
               disabled={busy || !reason.trim()}
               onClick={() =>
-                void run(() => actions.remove({ attachmentId: removing!, reason })).then(
+                void run(() => keyed(actions.remove)({ attachmentId: removing!, reason })).then(
                   (ok) => ok && setRemoving(null),
                 )
               }

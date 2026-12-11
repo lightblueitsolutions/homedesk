@@ -22,6 +22,17 @@ export async function POST(request: Request) {
   if (!values || typeof values !== "object" || Array.isArray(values))
     return reply({ error: "invalid" }, 400);
 
+  // A new company's country comes from its phone code (DL-2342): a code with no country on
+  // HomeDesk's list is refused here with the form's own message, not as a database error.
+  const phone = (values as Record<string, unknown>).phone_country_code;
+  const { data: country } = await serverKeyClient()
+    .from("region_countries")
+    .select("code")
+    .eq("phone_code", typeof phone === "string" ? phone.trim() : "")
+    .limit(1)
+    .maybeSingle();
+  if (!country) return reply({ error: "region" }, 400);
+
   const { data, error } = await serverKeyClient().rpc("platform_onboard_tenant", {
     p_session_id: sessionId,
     p_ip: r.visitor.ip,

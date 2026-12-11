@@ -1,4 +1,5 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -64,7 +65,7 @@ function SentRow({ item, timeZone }: { item: SentAnnouncement; timeZone: string 
               onClick={async () => {
                 setBusy(true);
                 setErrors([]);
-                const r = await withdrawAnnouncement(item.id);
+                const r = await keyed(withdrawAnnouncement)(item.id);
                 setBusy(false);
                 if (r.ok) router.refresh();
                 else setErrors(r.errors);

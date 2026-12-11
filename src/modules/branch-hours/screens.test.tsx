@@ -80,11 +80,14 @@ describe("branch hours panel", () => {
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Founders day" } });
     fireEvent.click(screen.getByRole("button", { name: "Add holiday" }));
     await waitFor(() =>
-      expect(addHoliday).toHaveBeenCalledWith({
-        branchId: BRANCH,
-        on: "2030-03-01",
-        name: "Founders day",
-      }),
+      expect(addHoliday).toHaveBeenCalledWith(
+        {
+          branchId: BRANCH,
+          on: "2030-03-01",
+          name: "Founders day",
+        },
+        expect.any(String),
+      ),
     );
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(removeHoliday).toHaveBeenCalledOnce());

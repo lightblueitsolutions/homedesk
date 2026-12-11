@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { handleSettings, type Db, type Who } from "./handler";
 
 const W = "11111111-1111-4111-8111-111111111111";
+/** The screen's one-time key (standard 1.3). */
+const K = "22222222-2222-4222-8222-222222222222";
 const owner: Who = { tenantId: "t-1", isOwner: true, permissions: {} };
 const manager: Who = {
   tenantId: "t-1",
@@ -35,7 +37,18 @@ function fakeDb(
         ),
       }),
     }),
-    rpc: vi.fn(async () => ({ error: result.error ?? null })),
+    // Changes go through the keyed doors; recorded in the same shape as a direct insert/update.
+    rpc: vi.fn(async (name: string, a: Record<string, unknown>) => {
+      if (name === "keyed_write" && a.p_op === "insert")
+        calls.push(["insert", [a.p_table, a.p_row]]);
+      if (name === "keyed_write" && a.p_op === "update")
+        calls.push(["update", [a.p_table, a.p_row, "id", a.p_id]]);
+      if (name === "keyed_write" || name === "keyed_rpc") calls.push(["key", a.p_request_key]);
+      return {
+        data: result.error ? null : (result.data ?? { id: "x" }),
+        error: result.error ?? null,
+      };
+    }),
   } as unknown as Db;
   return { db, calls };
 }
@@ -60,6 +73,7 @@ describe("settings door", () => {
       (
         await handleSettings(owner, db, {
           op: "insert",
+          requestKey: K,
           table: "vehicles",
           row: { name: "V", tenant_id: "other" },
         })
@@ -69,6 +83,7 @@ describe("settings door", () => {
       (
         await handleSettings(owner, db, {
           op: "update",
+          requestKey: K,
           table: "vehicles",
           id: W,
           patch: { created_by: W },
@@ -82,6 +97,7 @@ describe("settings door", () => {
     const { db, calls } = fakeDb();
     await handleSettings(owner, db, {
       op: "insert",
+      requestKey: K,
       table: "vehicles",
       row: { name: "Van", vehicle_number: "KL 01 AB 1234" },
     });
@@ -96,8 +112,14 @@ describe("settings door", () => {
     expect((await handleSettings(manager, db, { op: "list", table: "branches" })).status).toBe(200);
     expect((await handleSettings(nobody, db, { op: "list", table: "branches" })).status).toBe(403);
     expect(
-      (await handleSettings(owner, db, { op: "insert", table: "branches", row: { name: "x" } }))
-        .status,
+      (
+        await handleSettings(owner, db, {
+          op: "insert",
+          requestKey: K,
+          table: "branches",
+          row: { name: "x" },
+        })
+      ).status,
     ).toBe(403);
   });
 
@@ -125,6 +147,7 @@ describe("settings door", () => {
       (
         await handleSettings(owner, db, {
           op: "update",
+          requestKey: K,
           table: "vehicles",
           id: "not-an-id",
           patch: { name: "V" },
@@ -142,49 +165,119 @@ describe("settings door", () => {
   it("re-orders only with the settings permission and real ids", async () => {
     const { db } = fakeDb();
     expect(
-      (await handleSettings(manager, db, { op: "reorder", workspaceId: W, stageIds: [W] })).status,
+      (
+        await handleSettings(manager, db, {
+          op: "reorder",
+          requestKey: K,
+          workspaceId: W,
+          stageIds: [W],
+        })
+      ).status,
     ).toBe(403);
     expect(
-      (await handleSettings(owner, db, { op: "reorder", workspaceId: W, stageIds: ["x"] })).status,
+      (
+        await handleSettings(owner, db, {
+          op: "reorder",
+          requestKey: K,
+          workspaceId: W,
+          stageIds: ["x"],
+        })
+      ).status,
     ).toBe(400);
     expect(
-      (await handleSettings(owner, db, { op: "reorder", workspaceId: W, stageIds: [W] })).status,
+      (
+        await handleSettings(owner, db, {
+          op: "reorder",
+          requestKey: K,
+          workspaceId: W,
+          stageIds: [W],
+        })
+      ).status,
     ).toBe(200);
   });
 
   it("sets every workspace's payment default in one statement (review S4)", async () => {
     const calls: unknown[] = [];
     const db = {
-      from: (t: string) => ({
-        update: (p: Record<string, unknown>) => ({
-          eq: (c: string, v: string) => ({
-            neq: (c2: string, v2: unknown) => (
-              calls.push([t, p, c, v, c2, v2]),
-              Promise.resolve({ error: null })
-            ),
-          }),
-        }),
-      }),
+      rpc: async (name: string, a: unknown) => (
+        calls.push([name, a]),
+        { data: { count: 2 }, error: null }
+      ),
     } as unknown as Db;
     expect(
-      (await handleSettings(manager, db, { op: "payment_default_all", isAdvance: true })).status,
+      (
+        await handleSettings(manager, db, {
+          op: "payment_default_all",
+          requestKey: K,
+          isAdvance: true,
+        })
+      ).status,
     ).toBe(403);
     expect(
-      (await handleSettings(owner, db, { op: "payment_default_all", isAdvance: "yes" })).status,
+      (
+        await handleSettings(owner, db, {
+          op: "payment_default_all",
+          requestKey: K,
+          isAdvance: "yes",
+        })
+      ).status,
     ).toBe(400);
     expect(
-      (await handleSettings(owner, db, { op: "payment_default_all", isAdvance: true })).status,
+      (
+        await handleSettings(owner, db, {
+          op: "payment_default_all",
+          requestKey: K,
+          isAdvance: true,
+        })
+      ).status,
     ).toBe(200);
+    // One keyed statement: every workspace of the company whose value differs (row security).
     expect(calls).toEqual([
       [
-        "workspaces",
-        { is_advance_payment_default: true },
-        "tenant_id",
-        "t-1",
-        "is_advance_payment_default",
-        true,
+        "keyed_write",
+        {
+          p_table: "workspaces",
+          p_op: "update_all",
+          p_id: null,
+          p_row: { is_advance_payment_default: true },
+          p_request_key: K,
+        },
       ],
     ]);
+  });
+
+  it("refuses a change without a one-time key, after the person's rights (standard 1.3)", async () => {
+    const { db, calls } = fakeDb();
+    expect(
+      (await handleSettings(nobody, db, { op: "insert", table: "vehicles", row: { name: "V" } }))
+        .status,
+    ).toBe(403);
+    const r = await handleSettings(owner, db, {
+      op: "insert",
+      table: "vehicles",
+      row: { name: "V" },
+    });
+    expect(r.status).toBe(400);
+    expect(r.body).toEqual({ error: "refused", message: "Refresh the page and try again." });
+    expect(
+      (
+        await handleSettings(owner, db, {
+          op: "update",
+          table: "vehicles",
+          id: W,
+          patch: { name: "V" },
+          requestKey: "x",
+        })
+      ).status,
+    ).toBe(400);
+    expect(calls).toEqual([]);
+    await handleSettings(owner, db, {
+      op: "insert",
+      table: "vehicles",
+      row: { name: "V" },
+      requestKey: K,
+    });
+    expect(calls).toContainEqual(["key", K]);
   });
 
   it("turns database refusals into plain answers", async () => {
@@ -193,6 +286,7 @@ describe("settings door", () => {
       (
         await handleSettings(owner, forbid, {
           op: "update",
+          requestKey: K,
           table: "vehicles",
           id: W,
           patch: { name: "V" },
@@ -203,8 +297,14 @@ describe("settings door", () => {
       error: { code: "23505", message: "duplicate key value violates unique constraint" },
     }).db;
     expect(
-      (await handleSettings(owner, dup, { op: "insert", table: "vehicles", row: { name: "V" } }))
-        .body,
+      (
+        await handleSettings(owner, dup, {
+          op: "insert",
+          requestKey: K,
+          table: "vehicles",
+          row: { name: "V" },
+        })
+      ).body,
     ).toEqual({ error: "duplicate" });
     const rule = fakeDb({
       error: {
@@ -216,6 +316,7 @@ describe("settings door", () => {
       (
         await handleSettings(owner, rule, {
           op: "insert",
+          requestKey: K,
           table: "quick_entry_buttons",
           row: { label: "x" },
         })
@@ -231,6 +332,7 @@ describe("settings door", () => {
       (
         await handleSettings(owner, raw, {
           op: "insert",
+          requestKey: K,
           table: "quick_entry_buttons",
           row: { label: "x" },
         })
@@ -259,16 +361,12 @@ describe("settings door", () => {
         });
         return {
           select: () => q,
-          update: (p: Record<string, unknown>) => (
-            updates.push(p),
-            {
-              eq: () => ({
-                select: () => ({ single: () => Promise.resolve({ data: { id: W }, error: null }) }),
-              }),
-            }
-          ),
         };
       },
+      rpc: async (_n: string, a: { p_row: Record<string, unknown> }) => (
+        updates.push(a.p_row),
+        { data: { id: W }, error: null }
+      ),
     } as unknown as Db;
     const res = await handleSettings(owner, db, { op: "list", table: "workspaces" });
     expect(res.status).toBe(200);
@@ -277,6 +375,7 @@ describe("settings door", () => {
     ).toEqual([true, false, false]);
     await handleSettings(owner, db, {
       op: "update",
+      requestKey: K,
       table: "workspaces",
       id: W,
       patch: { display_name: "  Home care  " },
@@ -287,6 +386,7 @@ describe("settings door", () => {
       (
         await handleSettings(owner, db, {
           op: "update",
+          requestKey: K,
           table: "workspaces",
           id: W,
           patch: { has_jobs: false },
@@ -309,6 +409,7 @@ describe("settings door", () => {
       const { db, calls } = fakeDb();
       const r = await handleSettings(settingsManager, db, {
         op: "update",
+        requestKey: K,
         table: "workspaces",
         id: W,
         patch,
@@ -317,6 +418,7 @@ describe("settings door", () => {
       expect(calls.some(([k]) => k === "update")).toBe(false);
       const ins = await handleSettings(settingsManager, db, {
         op: "insert",
+        requestKey: K,
         table: "workspaces",
         row: { display_name: "New line", job_number_prefix: "NL", ...patch },
       });
@@ -328,6 +430,7 @@ describe("settings door", () => {
       (
         await handleSettings(settingsManager, db, {
           op: "update",
+          requestKey: K,
           table: "workspaces",
           id: W,
           patch: { display_name: "Visits", is_pending_leads_on: true },
@@ -340,6 +443,7 @@ describe("settings door", () => {
       (
         await handleSettings(owner, o.db, {
           op: "update",
+          requestKey: K,
           table: "workspaces",
           id: W,
           patch: { payment_collect_stage_id: W, completion_rule: "anyone_allowed" },

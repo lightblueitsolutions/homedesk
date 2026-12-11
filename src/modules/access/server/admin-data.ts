@@ -1,6 +1,11 @@
 import "server-only";
 import { userClient } from "@/core/auth/supabase";
-import type { StaffRow, StaffStatus } from "../admin-model";
+import {
+  BRANCH_CODE_FORMATS,
+  type BranchCodeFormat,
+  type StaffRow,
+  type StaffStatus,
+} from "../admin-model";
 
 // Reads for the company admin screens. All run as the signed-in person: row level security
 // decides which staff, branches and log rows they see (a branch manager: their branches only;
@@ -27,6 +32,8 @@ export interface BranchInfo {
   parentBranchId: string | null;
   typeLabel: string;
   isActive: boolean;
+  /** Standard 3.6. */
+  branchCode: string;
 }
 
 export async function loadRoles(db?: Db): Promise<RoleInfo[]> {
@@ -50,7 +57,7 @@ export async function loadBranches(db?: Db): Promise<BranchInfo[]> {
   const client = db ?? (await userClient());
   const { data } = await client
     .from("branches")
-    .select("id, name, parent_branch_id, type_label, is_active")
+    .select("id, name, parent_branch_id, type_label, is_active, branch_code")
     .order("name");
   return ((data ?? []) as Array<Record<string, unknown>>).map((b) => ({
     id: b.id as string,
@@ -58,6 +65,7 @@ export async function loadBranches(db?: Db): Promise<BranchInfo[]> {
     parentBranchId: (b.parent_branch_id as string | null) ?? null,
     typeLabel: b.type_label as string,
     isActive: Boolean(b.is_active),
+    branchCode: (b.branch_code as string | null) ?? "",
   }));
 }
 
@@ -182,6 +190,17 @@ export interface CompanySettings {
   cashOverdueAfterHours: number;
   externalDriverCashLimitAmount: string;
   cancellationControl: "any_staff_with_reason" | "needs_approval" | "needs_customer_code";
+  /** Standard §2.3: empty until the Owner gives them (then required on every save). */
+  supportName: string;
+  supportEmail: string;
+  /** International form (+91...), or empty. */
+  supportPhone: string;
+  /** Standard §2.4. */
+  countryCode: string;
+  stateCode: string;
+  timeFormat: string;
+  dateFormat: string;
+  numberFormat: string;
 }
 
 export async function loadCompanySettings(tenantId: string): Promise<CompanySettings | null> {
@@ -191,7 +210,7 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     db
       .from("tenant_settings")
       .select(
-        "currency_code, time_zone, phone_country_code, customer_label_singular, customer_label_plural, front_desk_label, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control",
+        "currency_code, time_zone, phone_country_code, customer_label_singular, customer_label_plural, front_desk_label, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control, support_name, support_email, support_phone, country_code, state_code, time_format, date_format, number_format",
       )
       .eq("tenant_id", tenantId)
       .maybeSingle(),
@@ -220,6 +239,14 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     cashOverdueAfterHours: Number(s.cash_overdue_after_hours),
     externalDriverCashLimitAmount: String(s.external_driver_cash_limit_amount),
     cancellationControl: s.cancellation_control as CompanySettings["cancellationControl"],
+    supportName: (s.support_name as string | null) ?? "",
+    supportEmail: (s.support_email as string | null) ?? "",
+    supportPhone: (s.support_phone as string | null) ?? "",
+    countryCode: s.country_code as string,
+    stateCode: (s.state_code as string | null) ?? "",
+    timeFormat: s.time_format as string,
+    dateFormat: s.date_format as string,
+    numberFormat: s.number_format as string,
   };
 }
 
@@ -244,6 +271,18 @@ export async function loadTenantBasics(tenantId: string): Promise<{
     signInMethod: (s.data?.sign_in_method as string) ?? "password",
     displayName: (tnt.data?.display_name as string) ?? "",
   };
+}
+
+/** The company's branch ID format (standard 3.6). */
+export async function loadBranchCodeFormat(tenantId: string): Promise<BranchCodeFormat> {
+  const db = await userClient();
+  const { data } = await db
+    .from("tenant_settings")
+    .select("branch_code_format")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  const f = data?.branch_code_format as string | undefined;
+  return BRANCH_CODE_FORMATS.includes(f as BranchCodeFormat) ? (f as BranchCodeFormat) : "numeric";
 }
 
 export interface PermissionKey {
@@ -294,6 +333,21 @@ export interface BranchDetail {
   inChargeCan: string[];
   workspaceIds: string[];
   managers: Array<{ staffId: string; maySeeComparisons: boolean }>;
+  /** Standard 3.3 / 3.6. */
+  branchCode: string;
+  contactEmail: string | null;
+  headStaffId: string | null;
+  /** Standard 3.4: the branch's own formats; null = the company's. */
+  format: {
+    usesOwnFormat: boolean;
+    countryCode: string | null;
+    stateCode: string | null;
+    phoneCountryCode: string | null;
+    timeZone: string | null;
+    timeFormat: string | null;
+    dateFormat: string | null;
+    numberFormat: string | null;
+  };
 }
 
 export async function loadBranchDetail(branchId: string): Promise<BranchDetail | null> {
@@ -302,7 +356,7 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
     db
       .from("branches")
       .select(
-        "id, name, trade_name, type_label, parent_branch_id, address, map_link, latitude, longitude, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer",
+        "id, name, trade_name, type_label, parent_branch_id, address, map_link, latitude, longitude, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer, branch_code, contact_email, head_staff_id, uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
       )
       .eq("id", branchId)
       .maybeSingle(),
@@ -344,6 +398,19 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
     managers: ((mgrs.data ?? []) as Array<{ staff_id: string; may_see_comparisons: boolean }>).map(
       (m) => ({ staffId: m.staff_id, maySeeComparisons: m.may_see_comparisons }),
     ),
+    branchCode: r.branch_code as string,
+    contactEmail: (r.contact_email as string | null) ?? null,
+    headStaffId: (r.head_staff_id as string | null) ?? null,
+    format: {
+      usesOwnFormat: Boolean(r.uses_own_format),
+      countryCode: (r.override_country_code as string | null) ?? null,
+      stateCode: (r.override_state_code as string | null) ?? null,
+      phoneCountryCode: (r.override_phone_country_code as string | null) ?? null,
+      timeZone: (r.override_time_zone as string | null) ?? null,
+      timeFormat: (r.override_time_format as string | null) ?? null,
+      dateFormat: (r.override_date_format as string | null) ?? null,
+      numberFormat: (r.override_number_format as string | null) ?? null,
+    },
   };
 }
 

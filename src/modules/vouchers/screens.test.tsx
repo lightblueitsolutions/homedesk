@@ -230,7 +230,10 @@ describe("vouchers settings", () => {
     expect(screen.getByText(/Given ₹600.00 in 3 uses/)).toBeTruthy();
     expect(screen.getByText(/₹400.00 of the budget left/)).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Make codes" })));
-    expect(a.makeCoupons.mock.calls[0]).toEqual([{ voucherId: id(2), count: "50" }]);
+    expect(a.makeCoupons.mock.calls[0]).toEqual([
+      { voucherId: id(2), count: "50" },
+      expect.any(String),
+    ]);
     expect(screen.getByRole("status").textContent).toMatch(/50 codes made/);
   });
 
@@ -264,6 +267,7 @@ describe("vouchers settings", () => {
         perCustomerLimit: "1",
         howApplied: "staff_picks",
       }),
+      expect.any(String),
     ]);
   });
 
@@ -301,6 +305,6 @@ describe("VIP on Customer 360", () => {
     );
     expect(screen.getByText(/VIP since/)).toBeTruthy();
     await act(async () => fireEvent.click(screen.getByRole("switch")));
-    expect(setVip.mock.calls[0]).toEqual([{ customerId: id(1), isVip: false }]);
+    expect(setVip.mock.calls[0]).toEqual([{ customerId: id(1), isVip: false }, expect.any(String)]);
   });
 });

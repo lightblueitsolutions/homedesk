@@ -1,4 +1,5 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
 
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, Input } from "@/core/ui";
@@ -63,7 +64,7 @@ function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: 
     setError(null);
     try {
       if (mobileCode) {
-        const r = await mobileCode.change({
+        const r = await keyed(mobileCode.change)({
           customerId: customer.id,
           newMobile: digits!,
           reason: reason.trim(),

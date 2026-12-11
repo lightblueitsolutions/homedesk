@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CompanyWordsProvider } from "@/core/i18n/CompanyWordsProvider";
 import { AppShell } from "@/core/shell/AppShell";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
@@ -11,12 +12,14 @@ import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/
 import { companyPlan } from "@/core/auth/company-plan";
 import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
 import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
+import { HelpMenu } from "@/core/shell/HelpMenu";
+import { getSupportContact } from "@/core/regional/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function StaffLayout({ children }: { children: ReactNode }) {
   const me = await requireStaff();
-  // The menu uses the company's own customer word ("Patients" for a clinic).
+  // The menu uses the company's own customer word (for example "Members" or "Clients").
   const supabase = await userClient();
   const { data } = await supabase
     .from("tenant_settings")
@@ -31,10 +34,12 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     .maybeSingle();
   // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
   const plan = await companyPlan();
-  const [railCounts, workspaces] = await Promise.all([
+  const [railCounts, workspaces, support] = await Promise.all([
     loadRailCounts(supabase, me.staffId),
     // The workspaces as rows under Workspace home, for people who may open it.
     can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
+    // The help menu's support contact (standard 2.3).
+    getSupportContact(me.tenantId),
   ]);
   const { data: landing } = await supabase.rpc("my_landing_path");
   const railTone =
@@ -43,29 +48,35 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     ? { singular: data.customer_label_singular, plural: data.customer_label_plural }
     : sampleCustomerLabel;
   return (
-    <AppShell
-      labelVars={customerLabelVars(label)}
-      railTone={railTone}
-      railCounts={railCounts}
-      workspaces={workspaces}
-      railUser={{ name: me.fullName, role: me.roleName }}
-      homeHref={typeof landing === "string" ? landing : "/"}
-      menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
-      modulesOff={plan?.modulesOff ?? []}
-      account={
-        <>
-          <NotificationBell />
-          <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
-          <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
-        </>
-      }
-    >
-      <CompanyStatusBanner plan={plan} />
-      <AnnouncementBanner
-        timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
-        listPath="/announcements"
-      />
-      {children}
-    </AppShell>
+    <CompanyWordsProvider words={me.words}>
+      <AppShell
+        labelVars={customerLabelVars(label)}
+        railTone={railTone}
+        railCounts={railCounts}
+        workspaces={workspaces}
+        railUser={{ name: me.fullName, role: me.roleName }}
+        homeHref={typeof landing === "string" ? landing : "/"}
+        menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
+        modulesOff={plan?.modulesOff ?? []}
+        account={
+          <>
+            <NotificationBell />
+            <HelpMenu
+              contact={support}
+              settingsHref={me.isOwner ? "/settings/company" : undefined}
+            />
+            <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
+            <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
+          </>
+        }
+      >
+        <CompanyStatusBanner plan={plan} />
+        <AnnouncementBanner
+          timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
+          listPath="/announcements"
+        />
+        {children}
+      </AppShell>
+    </CompanyWordsProvider>
   );
 }

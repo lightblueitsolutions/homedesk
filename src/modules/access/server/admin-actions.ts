@@ -6,8 +6,14 @@ import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { isEmailConfigured } from "@/core/auth/email";
-import { serverKeyClient } from "@/core/auth/supabase";
-import { adminErrorKeys, permissionScopes, type AdminResult } from "../admin-model";
+import {
+  adminErrorKeys,
+  BRANCH_CODE_FORMATS,
+  permissionScopes,
+  type AdminResult,
+  type BranchCodeFormat,
+} from "../admin-model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for the company admin screens. Same design as the login module's account actions
 // and the jobs, money and earnings doors: each checks who is signed in and the shape of what the
@@ -19,17 +25,23 @@ import { adminErrorKeys, permissionScopes, type AdminResult } from "../admin-mod
 
 const invalid = <T>(): AdminResult<T> => ({ ok: false, errors: ["value_invalid"] });
 
-async function call<T>(action: string, args: Record<string, unknown>): Promise<AdminResult<T>> {
+async function call<T>(
+  action: string,
+  args: Record<string, unknown>,
+  requestKey?: unknown,
+): Promise<AdminResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("admin_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "admin_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: adminErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -56,7 +68,10 @@ export interface StaffInput {
   incentiveApproverStaffId: string | null;
 }
 
-export async function saveStaff(input: unknown): Promise<AdminResult<{ staff_id: string }>> {
+export async function saveStaff(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ staff_id: string }>> {
   const a = rec(input);
   if (!a) return invalid();
   const staffId = optionalId(a.staffId);
@@ -79,21 +94,28 @@ export async function saveStaff(input: unknown): Promise<AdminResult<{ staff_id:
   ) {
     return invalid();
   }
-  return call("save_staff", {
-    ...(staffId ? { staff_id: staffId } : {}),
-    ...fields,
-    role_id: a.roleId,
-    branch_ids: branchIds,
-    is_incentive_approval_needed: a.isIncentiveApprovalNeeded !== false,
-    incentive_approver_staff_id: approver,
-  });
+  return call(
+    "save_staff",
+    {
+      ...(staffId ? { staff_id: staffId } : {}),
+      ...fields,
+      role_id: a.roleId,
+      branch_ids: branchIds,
+      is_incentive_approval_needed: a.isIncentiveApprovalNeeded !== false,
+      incentive_approver_staff_id: approver,
+    },
+    requestKey,
+  );
 }
 
-export async function copyRole(input: unknown): Promise<AdminResult<{ role_id: string }>> {
+export async function copyRole(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ role_id: string }>> {
   const a = rec(input);
   const name = text(a?.name, 60);
   if (!a || !isUuid(a.sourceRoleId) || !name) return invalid();
-  return call("copy_role", { source_role_id: a.sourceRoleId, name });
+  return call("copy_role", { source_role_id: a.sourceRoleId, name }, requestKey);
 }
 
 export interface RoleInput {
@@ -104,7 +126,10 @@ export interface RoleInput {
   permissions: Record<string, string>;
 }
 
-export async function saveRole(input: unknown): Promise<AdminResult<{ role_id: string }>> {
+export async function saveRole(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ role_id: string }>> {
   const a = rec(input);
   const perms = rec(a?.permissions);
   const name = text(a?.name, 60);
@@ -116,13 +141,17 @@ export async function saveRole(input: unknown): Promise<AdminResult<{ role_id: s
       return { ok: false, errors: ["permission_invalid"] };
     }
   }
-  return call("save_role", {
-    role_id: a.roleId,
-    name,
-    is_driver: a.isDriver === true,
-    is_active: a.isActive !== false,
-    permissions: perms,
-  });
+  return call(
+    "save_role",
+    {
+      role_id: a.roleId,
+      name,
+      is_driver: a.isDriver === true,
+      is_active: a.isActive !== false,
+      permissions: perms,
+    },
+    requestKey,
+  );
 }
 
 export interface BranchInput {
@@ -142,11 +171,19 @@ export interface BranchInput {
   comparisonManagerIds: string[];
   inChargeStaffId: string | null;
   inChargeCan: string[];
+  contactEmail: string;
+  /** Empty keeps the ID filled in automatically. Owner only. */
+  branchCode?: string;
+  /** Owner only; null = nobody yet. */
+  headStaffId?: string | null;
 }
 
 const IN_CHARGE_CAN = ["cancel_approver", "completed_editor", "cash_receiver", "day_closer"];
 
-export async function saveBranch(input: unknown): Promise<AdminResult<{ branch_id: string }>> {
+export async function saveBranch(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ branch_id: string }>> {
   const a = rec(input);
   if (!a) return invalid();
   const branchId = optionalId(a.branchId);
@@ -165,11 +202,18 @@ export async function saveBranch(input: unknown): Promise<AdminResult<{ branch_i
     pin_code: text(a.pinCode, 10),
     phone: text(a.phone, 20),
     google_review_link: text(a.googleReviewLink, 500),
+    // Standard 3.3 / 3.6: required contact email (the database checks it); branch ID (empty keeps
+    // the one filled in automatically).
+    contact_email: text(a.contactEmail, 254),
   };
+  const code = a.branchCode === undefined ? undefined : text(a.branchCode, 10);
+  if (code === null) return invalid();
+  const head = optionalId(a.headStaffId);
   if (
     branchId === undefined ||
     parent === undefined ||
     inCharge === undefined ||
+    head === undefined ||
     !ws ||
     !mgrs ||
     !cmp ||
@@ -178,17 +222,24 @@ export async function saveBranch(input: unknown): Promise<AdminResult<{ branch_i
   ) {
     return invalid();
   }
-  return call("save_branch", {
-    ...(branchId ? { branch_id: branchId } : {}),
-    ...fields,
-    parent_branch_id: parent,
-    is_active: a.isActive !== false,
-    workspace_ids: ws,
-    manager_ids: mgrs,
-    comparison_manager_ids: cmp,
-    in_charge_staff_id: inCharge,
-    in_charge_can: can,
-  });
+  return call(
+    "save_branch",
+    {
+      ...(branchId ? { branch_id: branchId } : {}),
+      ...fields,
+      parent_branch_id: parent,
+      is_active: a.isActive !== false,
+      workspace_ids: ws,
+      manager_ids: mgrs,
+      comparison_manager_ids: cmp,
+      in_charge_staff_id: inCharge,
+      in_charge_can: can,
+      // Only the Owner sends the head (the database refuses a change from anyone else).
+      ...(a.headStaffId !== undefined ? { head_staff_id: head } : {}),
+      ...(code !== undefined ? { branch_code: code } : {}),
+    },
+    requestKey,
+  );
 }
 
 export interface CompanySettingsInput {
@@ -204,9 +255,21 @@ export interface CompanySettingsInput {
   cashOverdueAfterHours: number;
   externalDriverCashLimitAmount: string;
   cancellationControl: "any_staff_with_reason" | "needs_approval" | "needs_customer_code";
+  supportName: string;
+  supportEmail: string;
+  /** International form: + country code and digits, e.g. +919876543210. */
+  supportPhone: string;
+  countryCode: string;
+  stateCode: string;
+  timeFormat: string;
+  dateFormat: string;
+  numberFormat: string;
 }
 
-export async function saveCompanySettings(input: unknown): Promise<AdminResult<{ ok: true }>> {
+export async function saveCompanySettings(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ ok: true }>> {
   const a = rec(input);
   if (!a) return invalid();
   const strings = {
@@ -216,6 +279,14 @@ export async function saveCompanySettings(input: unknown): Promise<AdminResult<{
     front_desk_label: text(a.frontDeskLabel, 40),
     sign_in_method: text(a.signInMethod, 30),
     cancellation_control: text(a.cancellationControl, 30),
+    support_name: text(a.supportName, 120),
+    support_email: text(a.supportEmail, 254),
+    support_phone: text(a.supportPhone, 16),
+    country_code: text(a.countryCode, 2),
+    state_code: text(a.stateCode, 80),
+    time_format: text(a.timeFormat, 3),
+    date_format: text(a.dateFormat, 10),
+    number_format: text(a.numberFormat, 20),
   };
   const limit =
     typeof a.externalDriverCashLimitAmount === "string"
@@ -233,13 +304,90 @@ export async function saveCompanySettings(input: unknown): Promise<AdminResult<{
   if (strings.sign_in_method !== "password" && !isEmailConfigured()) {
     return { ok: false, errors: ["email_not_ready"] };
   }
-  return call("save_company_settings", {
-    ...strings,
-    is_own_password_change_allowed: a.isOwnPasswordChangeAllowed === true,
-    idle_sign_out_minutes: a.idleSignOutMinutes,
-    is_front_desk_hub_tenant_wide: a.isFrontDeskHubTenantWide === true,
-    is_contact_sharing_on: a.isContactSharingOn !== false,
-    cash_overdue_after_hours: a.cashOverdueAfterHours,
-    external_driver_cash_limit_amount: limit,
-  });
+  return call(
+    "save_company_settings",
+    {
+      ...strings,
+      is_own_password_change_allowed: a.isOwnPasswordChangeAllowed === true,
+      idle_sign_out_minutes: a.idleSignOutMinutes,
+      is_front_desk_hub_tenant_wide: a.isFrontDeskHubTenantWide === true,
+      is_contact_sharing_on: a.isContactSharingOn !== false,
+      cash_overdue_after_hours: a.cashOverdueAfterHours,
+      external_driver_cash_limit_amount: limit,
+    },
+    requestKey,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Standard v4.1 step 7 (§3.2-3.6): the company's words, the branch ID format and a branch's formats.
+// ---------------------------------------------------------------------------------------------
+
+export interface BranchWordsInput {
+  branchLabelSingular: string;
+  branchLabelPlural: string;
+  branchHeadLabel: string;
+}
+
+/** Owner: the company's word for a branch (one and many) and for its head. */
+export async function saveBranchWords(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ ok: boolean }>> {
+  const a = rec(input);
+  if (!a) return invalid();
+  const fields = {
+    branch_label_singular: text(a.branchLabelSingular, 40),
+    branch_label_plural: text(a.branchLabelPlural, 40),
+    branch_head_label: text(a.branchHeadLabel, 40),
+  };
+  if (Object.values(fields).some((v) => v === null)) return invalid();
+  return call("save_branch_words", fields, requestKey);
+}
+
+/** Owner: a new branch ID format; every branch gets a new ID in it (the screen asks first). */
+export async function changeBranchCodeFormat(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ changed: number }>> {
+  const a = rec(input);
+  if (!a || !BRANCH_CODE_FORMATS.includes(a.format as BranchCodeFormat)) return invalid();
+  return call("change_branch_code_format", { format: a.format }, requestKey);
+}
+
+export interface BranchFormatInput {
+  branchId: string;
+  usesOwnFormat: boolean;
+  /** Empty means "use the company's". */
+  countryCode: string;
+  stateCode: string;
+  phoneCountryCode: string;
+  timeZone: string;
+  timeFormat: string;
+  dateFormat: string;
+  numberFormat: string;
+}
+
+/** Owner, or a role with access.branch_formats: "This branch uses a different format" (§3.4). */
+export async function saveBranchFormat(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ branch_id: string }>> {
+  const a = rec(input);
+  if (!a || !isUuid(a.branchId) || typeof a.usesOwnFormat !== "boolean") return invalid();
+  const fields = {
+    country_code: text(a.countryCode, 2),
+    state_code: text(a.stateCode, 80),
+    phone_country_code: text(a.phoneCountryCode, 5),
+    time_zone: text(a.timeZone, 64),
+    time_format: text(a.timeFormat, 3),
+    date_format: text(a.dateFormat, 10),
+    number_format: text(a.numberFormat, 14),
+  };
+  if (Object.values(fields).some((v) => v === null)) return invalid();
+  return call(
+    "save_branch_format",
+    { branch_id: a.branchId, uses_own_format: a.usesOwnFormat, ...fields },
+    requestKey,
+  );
 }

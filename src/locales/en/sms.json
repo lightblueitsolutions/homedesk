@@ -56,7 +56,7 @@
     "title": "SMS texts",
     "intro": "Every SMS text must be registered on DLT before it can be sent. Paste each registered text exactly, with its DLT template id. A text never changes: to change one, add the new registered text and it replaces the old one.",
     "addTitle": "Add a registered text",
-    "addHint": "Put {#var#} where each value goes, exactly as registered. A code text has one {#var#}: the code. A link text has one {#url#} for the link, and may have one {#var#} for the branch trade name.",
+    "addHint": "Put {#var#} where each value goes, exactly as registered. A code text has one {#var#}: the code. A link text has one {#url#} for the link, and may have one {#var#} for the {loc} trade name.",
     "event": "Used for",
     "language": "Language",
     "dltId": "DLT template id",
@@ -109,7 +109,7 @@
     "dlt_id_invalid": "Give the DLT template id (digits only).",
     "body_invalid": "Paste the registered text (10 to 640 letters) with {#var#} where each value goes.",
     "body_one_value": "A code text has exactly one {#var#}: the code.",
-    "body_link_value": "A link text has exactly one {#url#} (the link) and at most one {#var#} (the branch trade name).",
+    "body_link_value": "A link text has exactly one {#url#} (the link) and at most one {#var#} (the {loc} trade name).",
     "template_not_found": "This text is not on the list."
   }
 }

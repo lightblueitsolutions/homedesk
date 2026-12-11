@@ -16,6 +16,7 @@ import {
   type SmsOptionResult,
 } from "../model";
 import { smsLinkBase } from "./data";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for the SMS options (Phase 3 section 14). Same design as the points actions (PR 65):
 // each checks who is signed in and the shape of what the screen sent, then ONE server-only database
@@ -48,13 +49,16 @@ async function call<T>(
   c: Ctx,
   action: string,
   args: Record<string, unknown>,
+  requestKey?: unknown,
 ): Promise<SmsOptionResult<T>> {
-  const { data, error } = await serverKeyClient().rpc("sms_options_action", {
-    p_session_id: c.sessionId,
-    p_ip: c.ip,
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "sms_options_action",
+    c.sessionId,
+    c.ip,
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, ...smsOptionErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -118,6 +122,7 @@ export async function sendCancelCode(
 /** Cancels the job with the customer's code: checked first, then used once by the door. */
 export async function cancelWithCode(
   input: unknown,
+  requestKey: string,
 ): Promise<SmsOptionResult<{ outcome: "cancelled" | "requested" }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
@@ -145,12 +150,17 @@ export async function cancelWithCode(
     jobId: a.jobId,
   });
   if (refused) return refused;
-  return call(c, "cancel_with_code", {
-    job_id: a.jobId,
-    otp_id: a.otpId,
-    category_id: a.categoryId,
-    reason_text: note,
-  });
+  return call(
+    c,
+    "cancel_with_code",
+    {
+      job_id: a.jobId,
+      otp_id: a.otpId,
+      category_id: a.categoryId,
+      reason_text: note,
+    },
+    requestKey,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -185,6 +195,7 @@ export async function sendMobileCode(
  */
 export async function changeMobile(
   input: unknown,
+  requestKey: string,
 ): Promise<SmsOptionResult<{ changed: boolean; with_code: boolean }>> {
   const c = await ctx();
   if (!c) return notSignedIn();
@@ -214,7 +225,7 @@ export async function changeMobile(
   } else if (!isSmsConfigured()) {
     args.no_sms = true;
   }
-  return call(c, "change_mobile", args);
+  return call(c, "change_mobile", args, requestKey);
 }
 
 // ---------------------------------------------------------------------------
@@ -257,16 +268,24 @@ export async function sendTrackingSms(input: unknown): Promise<SmsOptionResult<{
 // The Owner's switches
 // ---------------------------------------------------------------------------
 
-export async function saveSmsSwitches(input: unknown): Promise<SmsOptionResult<unknown>> {
+export async function saveSmsSwitches(
+  input: unknown,
+  requestKey: string,
+): Promise<SmsOptionResult<unknown>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
   const a = rec(input);
   const keys = ["ratingLinkBySms", "trackingLinkBySms", "mobileChangeCode"] as const;
   if (!a || keys.some((k) => typeof a[k] !== "boolean")) return invalid();
-  return call(c, "save_settings", {
-    is_rating_link_by_sms: a.ratingLinkBySms,
-    is_tracking_link_by_sms: a.trackingLinkBySms,
-    is_mobile_change_otp: a.mobileChangeCode,
-  });
+  return call(
+    c,
+    "save_settings",
+    {
+      is_rating_link_by_sms: a.ratingLinkBySms,
+      is_tracking_link_by_sms: a.trackingLinkBySms,
+      is_mobile_change_otp: a.mobileChangeCode,
+    },
+    requestKey,
+  );
 }

@@ -5,7 +5,6 @@ import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient } from "@/core/auth/supabase";
 import {
   branchHoursErrorKeys,
   isIsoDate,
@@ -14,6 +13,7 @@ import {
   type BranchHoursResult,
   type DayHours,
 } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for branch hours and holidays. Same design as the admin screens: each checks who
 // is signed in and the shape of what the screen sent, then the change goes through ONE server-only
@@ -27,17 +27,20 @@ const invalid = <T>(): BranchHoursResult<T> => ({ ok: false, errors: ["value_inv
 async function call<T>(
   action: string,
   args: Record<string, unknown>,
+  requestKey?: unknown,
 ): Promise<BranchHoursResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("branch_hours_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "branch_hours_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: branchHoursErrorKeys(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -45,10 +48,13 @@ async function call<T>(
 const rec = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
-export async function saveWeek(input: {
-  branchId: string;
-  days: DayHours[];
-}): Promise<BranchHoursResult<{ changed_days: number }>> {
+export async function saveWeek(
+  input: {
+    branchId: string;
+    days: DayHours[];
+  },
+  requestKey: string,
+): Promise<BranchHoursResult<{ changed_days: number }>> {
   const a = rec(input);
   if (!a || !isUuid(a.branchId) || !Array.isArray(a.days) || a.days.length !== 7) return invalid();
   const days: Array<Record<string, unknown>> = [];
@@ -66,28 +72,38 @@ export async function saveWeek(input: {
         : { weekday: d.weekday, is_open: false },
     );
   }
-  return call("save_week", { branch_id: a.branchId, days });
+  return call("save_week", { branch_id: a.branchId, days }, requestKey);
 }
 
-export async function addHoliday(input: {
-  branchId: string;
-  on: string;
-  name: string;
-}): Promise<BranchHoursResult<{ holiday_id: string }>> {
+export async function addHoliday(
+  input: {
+    branchId: string;
+    on: string;
+    name: string;
+  },
+  requestKey: string,
+): Promise<BranchHoursResult<{ holiday_id: string }>> {
   const a = rec(input);
   if (!a || !isUuid(a.branchId)) return invalid();
   if (!isIsoDate(a.on)) return { ok: false, errors: ["date_invalid"] };
   if (typeof a.name !== "string" || !a.name.trim() || a.name.trim().length > 80) {
     return { ok: false, errors: ["holiday_name_invalid"] };
   }
-  return call("add_holiday", { branch_id: a.branchId, holiday_on: a.on, name: a.name.trim() });
+  return call(
+    "add_holiday",
+    { branch_id: a.branchId, holiday_on: a.on, name: a.name.trim() },
+    requestKey,
+  );
 }
 
-export async function removeHoliday(input: {
-  branchId: string;
-  holidayId: string;
-}): Promise<BranchHoursResult<{ holiday_id: string }>> {
+export async function removeHoliday(
+  input: {
+    branchId: string;
+    holidayId: string;
+  },
+  requestKey: string,
+): Promise<BranchHoursResult<{ holiday_id: string }>> {
   const a = rec(input);
   if (!a || !isUuid(a.branchId) || !isUuid(a.holidayId)) return invalid();
-  return call("remove_holiday", { branch_id: a.branchId, holiday_id: a.holidayId });
+  return call("remove_holiday", { branch_id: a.branchId, holiday_id: a.holidayId }, requestKey);
 }

@@ -30,8 +30,7 @@
 :root .da-card,
 :root .insights-filters,
 :root .pc-card,
-:root .msg-rate__card,
-:root .auth-card {
+:root .msg-rate__card {
   border-radius: var(--radius-panel);
   border-color: var(--line);
   box-shadow: var(--shadow-raise);
@@ -276,8 +275,6 @@
 :root .da-note,
 :root .aic-warn,
 :root .aic-note,
-:root .auth-error,
-:root .auth-note,
 :root .msg-alert,
 :root .msg-note,
 :root .pc-error,
@@ -404,39 +401,7 @@
 }
 
 /* ---------- Sign-in and the pages that look like it ---------- */
-:root .auth-card {
-  border-radius: 18px;
-  box-shadow: var(--shadow-modal);
-  position: relative;
-  animation: look-pop 0.45s var(--ease-out);
-}
-:root .auth-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 4px;
-  border-radius: 18px 18px 0 0;
-  background: var(--grad-logo);
-  background-size: 280% 100%;
-  animation: look-drift var(--drift) ease-in-out infinite;
-}
-:root .auth-form input {
-  border-radius: 10px;
-}
-:root .auth-link,
-:root .auth-links a,
-:root .auth-help a {
-  color: var(--brand-strong);
-}
-:root .auth-password__toggle {
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-:root .auth-password__toggle:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
-}
+/* The sign-in pages carry their own look: modules/access/ui/auth.css (sign-in flow standard). */
 
 /* ---------- Customer tracking and rating pages ---------- */
 :root .msg-rate__card {

@@ -62,13 +62,17 @@ describe("delay alerts screen", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Receptionists of the branch" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
-    expect(save).toHaveBeenCalledWith(ID, {
-      dispatchWithinMinutes: 45,
-      completeWithinMinutes: 180,
-      isAssignedAlerted: true,
-      isBranchManagerAlerted: true,
-      isReceptionistAlerted: true,
-    });
+    expect(save).toHaveBeenCalledWith(
+      ID,
+      {
+        dispatchWithinMinutes: 45,
+        completeWithinMinutes: 180,
+        isAssignedAlerted: true,
+        isBranchManagerAlerted: true,
+        isReceptionistAlerted: true,
+      },
+      expect.any(String),
+    );
     expect(await screen.findByText("Saved.")).toBeTruthy();
   });
 

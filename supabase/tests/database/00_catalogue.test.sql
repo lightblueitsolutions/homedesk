@@ -15,6 +15,8 @@ insert into allow_list values ('sms_templates');
 -- Landing pages: one fixed list of screens, the same for every company (DL-1930).
 insert into allow_list values ('landing_pages');
 insert into allow_list values ('plans'), ('plan_modules'), ('sms_price_defaults'), ('platform_activity_log');
+-- Standard step 4: the country and state lists, the same for every company (DL-2341).
+insert into allow_list values ('region_countries'), ('region_states');
 
 -- Append-only tables. Money tables are added here by their modules.
 create temp table append_only (table_name text primary key);
@@ -40,6 +42,8 @@ insert into append_only values ('point_entries'), ('voucher_uses'), ('membership
 insert into append_only values ('subscription_payments'), ('tenant_status_history'), ('sms_price');
 -- Offline mode (P3 step 15): one receipt per change a phone sent, kept for good.
 insert into append_only values ('offline_changes');
+-- Standard 1.3 (step 10): the shared record of used one-time keys (DL-2400).
+insert into append_only values ('request_keys');
 
 create temp table app_tables as
   select c.oid, c.relname::text as table_name, c.relrowsecurity as rls

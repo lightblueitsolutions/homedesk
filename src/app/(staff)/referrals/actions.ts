@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import {
   cleanMobile,
   cleanNumber,
@@ -20,6 +20,7 @@ import {
   type ReferralSettings,
   type ReferrerMatch,
 } from "@/modules/referrals/model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Referrals and promoter pay (DL-1400 to DL-1412). Every change goes through ONE server-only
 // database call (referrals_action) that acts as the person's live session and records the visitor
@@ -28,17 +29,23 @@ import {
 
 const invalid = <T>(): ReferralResult<T> => ({ ok: false, errors: ["value_invalid"] });
 
-async function door<T>(action: string, args: Record<string, unknown>): Promise<ReferralResult<T>> {
+async function door<T>(
+  action: string,
+  args: Record<string, unknown>,
+  requestKey?: unknown,
+): Promise<ReferralResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, errors: ["not_signed_in"] };
-  const { data, error } = await serverKeyClient().rpc("referrals_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "referrals_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, errors: errorKeysFrom(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -50,6 +57,7 @@ const rec = (v: unknown): Record<string, unknown> | null =>
 
 export async function saveReferralSettings(
   input: unknown,
+  requestKey: string,
 ): Promise<ReferralResult<ReferralSettings>> {
   const a = rec(input);
   if (!a || typeof a.isOn !== "boolean") return invalid();
@@ -70,17 +78,24 @@ export async function saveReferralSettings(
   if (a.newCustomerReward === "voucher" && !isUuid(voucherId)) {
     return { ok: false, errors: ["voucher_invalid"] };
   }
-  return door<ReferralSettings>("save_settings", {
-    is_referrals_on: a.isOn,
-    referrer_reward_points: points,
-    new_customer_reward: a.newCustomerReward,
-    new_customer_reward_points: newPoints,
-    new_customer_voucher_id: voucherId,
-    promoter_pay_amount: pay,
-  });
+  return door<ReferralSettings>(
+    "save_settings",
+    {
+      is_referrals_on: a.isOn,
+      referrer_reward_points: points,
+      new_customer_reward: a.newCustomerReward,
+      new_customer_reward_points: newPoints,
+      new_customer_voucher_id: voucherId,
+      promoter_pay_amount: pay,
+    },
+    requestKey,
+  );
 }
 
-export async function savePromoter(input: unknown): Promise<ReferralResult<Promoter>> {
+export async function savePromoter(
+  input: unknown,
+  requestKey: string,
+): Promise<ReferralResult<Promoter>> {
   const a = rec(input);
   if (!a) return invalid();
   const id = a.id === undefined || a.id === null ? null : a.id;
@@ -94,13 +109,17 @@ export async function savePromoter(input: unknown): Promise<ReferralResult<Promo
     mobile = cleanMobile(a.mobile);
     if (!mobile) return { ok: false, errors: ["mobile_invalid"] };
   }
-  return door<Promoter>("save_promoter", {
-    id,
-    staff_id: staffId,
-    name,
-    mobile,
-    is_active: isActive,
-  });
+  return door<Promoter>(
+    "save_promoter",
+    {
+      id,
+      staff_id: staffId,
+      name,
+      mobile,
+      is_active: isActive,
+    },
+    requestKey,
+  );
 }
 
 // ---------------------------------------------------------------- "Referred by"
@@ -118,24 +137,32 @@ export async function findReferrer(mobile: unknown): Promise<ReferrerMatch[]> {
 
 export async function recordReferral(
   input: unknown,
+  requestKey: string,
 ): Promise<ReferralResult<{ id: string; status: string }>> {
   const a = rec(input);
   if (!a || !isUuid(a.jobId)) return invalid();
   if (a.kind !== "customer" && a.kind !== "promoter") return invalid();
   if (!isUuid(a.referrerId)) return invalid();
-  return door("record", {
-    job_id: a.jobId,
-    referrer_customer_id: a.kind === "customer" ? a.referrerId : null,
-    promoter_id: a.kind === "promoter" ? a.referrerId : null,
-  });
+  return door(
+    "record",
+    {
+      job_id: a.jobId,
+      referrer_customer_id: a.kind === "customer" ? a.referrerId : null,
+      promoter_id: a.kind === "promoter" ? a.referrerId : null,
+    },
+    requestKey,
+  );
 }
 
-export async function cancelReferral(input: unknown): Promise<ReferralResult<{ id: string }>> {
+export async function cancelReferral(
+  input: unknown,
+  requestKey: string,
+): Promise<ReferralResult<{ id: string }>> {
   const a = rec(input);
   if (!a || !isUuid(a.referralId) || typeof a.reason !== "string") return invalid();
   const reason = a.reason.trim();
   if (!reason || reason.length > 300) return { ok: false, errors: ["reason_required"] };
-  return door("cancel", { referral_id: a.referralId, reason });
+  return door("cancel", { referral_id: a.referralId, reason }, requestKey);
 }
 
 export async function loadJobReferral(jobId: unknown): Promise<JobReferral | null> {
@@ -167,6 +194,7 @@ const idList = (v: unknown): string[] | null =>
 
 export async function decidePromoterPay(
   input: unknown,
+  requestKey: string,
 ): Promise<ReferralResult<{ count: number }>> {
   const a = rec(input);
   const ids = idList(a?.ids);
@@ -174,18 +202,19 @@ export async function decidePromoterPay(
   if (!a.approve) {
     const reason = typeof a.reason === "string" ? a.reason.trim() : "";
     if (!reason || reason.length > 300) return { ok: false, errors: ["reason_required"] };
-    return door("reject", { line_ids: ids, reason });
+    return door("reject", { line_ids: ids, reason }, requestKey);
   }
-  return door("approve", { line_ids: ids });
+  return door("approve", { line_ids: ids }, requestKey);
 }
 
 export async function settlePromoterPay(
   input: unknown,
+  requestKey: string,
 ): Promise<ReferralResult<{ count: number }>> {
   const a = rec(input);
   const ids = idList(a?.ids);
   if (!a || !ids) return invalid();
   const note = typeof a.note === "string" ? a.note.trim() : "";
   if (note.length > 200) return { ok: false, errors: ["note_invalid"] };
-  return door("settle", { line_ids: ids, note: note || null });
+  return door("settle", { line_ids: ids, note: note || null }, requestKey);
 }

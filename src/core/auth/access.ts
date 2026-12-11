@@ -2,6 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { userClient } from "./supabase";
+import { NEUTRAL_WORDS, parseWords, type CompanyWords } from "@/core/i18n/words";
+import { setRequestWords } from "@/core/i18n/words";
 
 export type Scope = "full" | "own" | "verification_only";
 
@@ -20,6 +22,8 @@ export interface StaffAccess {
   mayChangeOwnPassword: boolean;
   branchIds: string[];
   permissions: Record<string, Scope>;
+  /** The company's words for a branch and its head (standard 3.2). */
+  words: CompanyWords;
 }
 
 export type PlatformRole = "super_admin" | "support";
@@ -51,6 +55,7 @@ interface RawAccess {
   may_change_own_password?: boolean;
   branch_ids?: string[];
   permissions?: Record<string, Scope>;
+  words?: unknown;
 }
 
 /**
@@ -71,6 +76,9 @@ export const getAccess = cache(async (): Promise<Access | null> => {
       idleMinutes: a.idle_minutes,
     };
   }
+  const words = parseWords(a.words) ?? NEUTRAL_WORDS;
+  // Every t() in this request's server components now writes the company's own words.
+  setRequestWords(words);
   return {
     kind: "staff",
     userId: a.user_id,
@@ -86,6 +94,7 @@ export const getAccess = cache(async (): Promise<Access | null> => {
     mayChangeOwnPassword: Boolean(a.may_change_own_password),
     branchIds: a.branch_ids ?? [],
     permissions: a.permissions ?? {},
+    words,
   };
 });
 

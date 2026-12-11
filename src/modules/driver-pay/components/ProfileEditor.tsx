@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Button, Icon, Input, PageHeader, Select, Toggle } from "@/core/ui";
@@ -23,7 +25,9 @@ import {
 import { DriverPayErrors, Segmented, useAction } from "./shared";
 
 export interface ProfileEditorActions {
-  save: (args: Record<string, unknown>) => Promise<DriverPayResult<{ profile_id: string }>>;
+  save: WithKey<
+    (args: Record<string, unknown>) => Promise<DriverPayResult<{ profile_id: string }>>
+  >;
   preview: (input: {
     rules: Array<Record<string, string>>;
     tipsPassThrough: boolean;
@@ -63,7 +67,7 @@ export function ProfileEditor({
     const p = draftProblems(d);
     setProblems(p);
     if (p.length) return;
-    const r = await run(() => actions.save(profileArgs(d)));
+    const r = await run(() => keyed(actions.save)(profileArgs(d)));
     if (r) onClose(true);
   };
 

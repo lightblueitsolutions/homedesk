@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,13 +20,15 @@ import { ComplaintsErrors } from "./ComplaintsErrors";
 import "./complaints.css";
 
 export interface SettingsActions {
-  saveSettings: (s: EscalationSettings) => Promise<ComplaintsResult<{ id: string }>>;
-  saveCategory: (c: {
-    id: string | null;
-    label: string;
-    isActive: boolean;
-    sortOrder: number;
-  }) => Promise<ComplaintsResult<{ id: string }>>;
+  saveSettings: WithKey<(s: EscalationSettings) => Promise<ComplaintsResult<{ id: string }>>>;
+  saveCategory: WithKey<
+    (c: {
+      id: string | null;
+      label: string;
+      isActive: boolean;
+      sortOrder: number;
+    }) => Promise<ComplaintsResult<{ id: string }>>
+  >;
 }
 
 function CategoryItem({
@@ -44,7 +48,7 @@ function CategoryItem({
     setBusy(true);
     setSaved(false);
     setErrors([]);
-    const r = await save({
+    const r = await keyed(save)({
       id: row?.id ?? null,
       label,
       isActive: active,
@@ -124,7 +128,7 @@ export function ComplaintSettingsScreen({
     if (problems.length) return setErrors(problems);
     setBusy(true);
     setErrors([]);
-    const r = await actions.saveSettings(next);
+    const r = await keyed(actions.saveSettings)(next);
     setBusy(false);
     if (!r.ok) return setErrors(r.errors);
     setSaved(true);

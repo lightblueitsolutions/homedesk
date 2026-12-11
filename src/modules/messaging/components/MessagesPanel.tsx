@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -12,12 +14,13 @@ import { LinkSmsButton } from "@/modules/sms-options/ui/LinkSmsButton";
 import "./messaging.css";
 
 export interface MessagesPanelActions {
-  openTemplate: (input: {
-    jobId: string;
-    templateId: string;
-  }) => Promise<MessagingResult<PreparedMessage>>;
-  sendRatingLink: (input: { jobId: string }) => Promise<MessagingResult<PreparedMessage>>;
-  openGoogleReview: (input: { jobId: string }) => Promise<MessagingResult<PreparedMessage>>;
+  openTemplate: WithKey<
+    (input: { jobId: string; templateId: string }) => Promise<MessagingResult<PreparedMessage>>
+  >;
+  sendRatingLink: WithKey<(input: { jobId: string }) => Promise<MessagingResult<PreparedMessage>>>;
+  openGoogleReview: WithKey<
+    (input: { jobId: string }) => Promise<MessagingResult<PreparedMessage>>
+  >;
 }
 
 const fmt = (iso: string, timeZone: string) =>
@@ -153,7 +156,7 @@ export function MessagesPanel({
                 disabled={busy}
                 onClick={() =>
                   send(replacesOf(tpl.when_used), () =>
-                    actions.openTemplate({ jobId, templateId: tpl.id }),
+                    keyed(actions.openTemplate)({ jobId, templateId: tpl.id }),
                   )
                 }
               >
@@ -172,7 +175,7 @@ export function MessagesPanel({
           <Button
             variant="primary"
             disabled={busy}
-            onClick={() => send("rating", () => actions.sendRatingLink({ jobId }))}
+            onClick={() => send("rating", () => keyed(actions.sendRatingLink)({ jobId }))}
           >
             {t("messaging.panel.sendRating")}
           </Button>
@@ -224,7 +227,7 @@ export function MessagesPanel({
               <Button
                 variant="primary"
                 disabled={busy}
-                onClick={() => void run(() => actions.openGoogleReview({ jobId }))}
+                onClick={() => void run(() => keyed(actions.openGoogleReview)({ jobId }))}
               >
                 {t("messaging.panel.googleButton")}
               </Button>

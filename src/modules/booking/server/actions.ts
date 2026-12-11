@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { serverKeyClient, userClient } from "@/core/auth/supabase";
+import { userClient } from "@/core/auth/supabase";
 import {
   bookingErrorKey,
   isIsoDay,
@@ -13,6 +13,7 @@ import {
   type CalendarDay,
   type FreeSlot,
 } from "../model";
+import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for the booking link and appointment screens. Same design as the other modules:
 // each checks who is signed in and the shape of what the screen sent, then the change goes through
@@ -21,17 +22,23 @@ import {
 // permission again (the Owner for company switches, "Manage settings" for a branch's link and
 // slots, job rights for a job's slot); its refusals come back as language keys.
 
-async function call<T>(action: string, args: Record<string, unknown>): Promise<BookingResult<T>> {
+async function call<T>(
+  action: string,
+  args: Record<string, unknown>,
+  requestKey?: unknown,
+): Promise<BookingResult<T>> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, error: "not_signed_in" };
   const sessionId = await currentSessionId();
   if (!sessionId) return { ok: false, error: "not_signed_in" };
-  const { data, error } = await serverKeyClient().rpc("booking_action", {
-    p_session_id: sessionId,
-    p_ip: visitorIp(await headers()),
-    p_action: action,
-    p_args: args,
-  });
+  const { data, error } = await keyedDoor(
+    "booking_action",
+    sessionId,
+    visitorIp(await headers()),
+    action,
+    args,
+    requestKey ?? (args as { request_key?: unknown }).request_key,
+  );
   if (error) return { ok: false, error: bookingErrorKey(error) };
   return { ok: true, data: (data as { data: T }).data };
 }
@@ -40,25 +47,35 @@ const invalid = <T>(): BookingResult<T> => ({ ok: false, error: "value_invalid" 
 const int = (v: unknown, lo: number, hi: number) =>
   typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
 
-export async function saveCompanySwitches(input: {
-  bookingLinkOn: boolean;
-  appointmentsOn: boolean;
-}): Promise<BookingResult<unknown>> {
+export async function saveCompanySwitches(
+  input: {
+    bookingLinkOn: boolean;
+    appointmentsOn: boolean;
+  },
+  requestKey: string,
+): Promise<BookingResult<unknown>> {
   if (typeof input?.bookingLinkOn !== "boolean" || typeof input?.appointmentsOn !== "boolean")
     return invalid();
-  return call("save_company", {
-    booking_link_on: input.bookingLinkOn,
-    appointments_on: input.appointmentsOn,
-  });
+  return call(
+    "save_company",
+    {
+      booking_link_on: input.bookingLinkOn,
+      appointments_on: input.appointmentsOn,
+    },
+    requestKey,
+  );
 }
 
-export async function saveBranchLink(input: {
-  branchId: string;
-  isOn: boolean;
-  workspaceIds: string[];
-  aheadDays: number;
-  dailyLimit: number;
-}): Promise<BookingResult<{ link_code: string }>> {
+export async function saveBranchLink(
+  input: {
+    branchId: string;
+    isOn: boolean;
+    workspaceIds: string[];
+    aheadDays: number;
+    dailyLimit: number;
+  },
+  requestKey: string,
+): Promise<BookingResult<{ link_code: string | null; code_made_at: string | null }>> {
   if (
     !isUuid(input?.branchId) ||
     typeof input.isOn !== "boolean" ||
@@ -68,28 +85,38 @@ export async function saveBranchLink(input: {
     !int(input.dailyLimit, 1, 20)
   )
     return invalid();
-  return call("save_link", {
-    branch_id: input.branchId,
-    is_on: input.isOn,
-    workspace_ids: input.workspaceIds,
-    booking_ahead_days: input.aheadDays,
-    daily_limit_per_mobile: input.dailyLimit,
-  });
+  return call(
+    "save_link",
+    {
+      branch_id: input.branchId,
+      is_on: input.isOn,
+      workspace_ids: input.workspaceIds,
+      booking_ahead_days: input.aheadDays,
+      daily_limit_per_mobile: input.dailyLimit,
+    },
+    requestKey,
+  );
 }
 
-export async function newLinkCode(branchId: string): Promise<BookingResult<{ link_code: string }>> {
+export async function newLinkCode(
+  branchId: string,
+  requestKey: string,
+): Promise<BookingResult<{ link_code: string; code_made_at: string | null }>> {
   if (!isUuid(branchId)) return invalid();
-  return call("new_code", { branch_id: branchId });
+  return call("new_code", { branch_id: branchId }, requestKey);
 }
 
-export async function saveSlotSettings(input: {
-  branchId: string;
-  workspaceId: string;
-  isOn: boolean;
-  slotMinutes: number;
-  jobsPerSlot: number;
-  aheadDays: number;
-}): Promise<BookingResult<unknown>> {
+export async function saveSlotSettings(
+  input: {
+    branchId: string;
+    workspaceId: string;
+    isOn: boolean;
+    slotMinutes: number;
+    jobsPerSlot: number;
+    aheadDays: number;
+  },
+  requestKey: string,
+): Promise<BookingResult<unknown>> {
   if (
     !isUuid(input?.branchId) ||
     !isUuid(input.workspaceId) ||
@@ -99,28 +126,36 @@ export async function saveSlotSettings(input: {
     !int(input.aheadDays, 0, 90)
   )
     return invalid();
-  return call("save_appointments", {
-    branch_id: input.branchId,
-    workspace_id: input.workspaceId,
-    is_slots_on: input.isOn,
-    slot_minutes: input.slotMinutes,
-    jobs_per_slot: input.jobsPerSlot,
-    booking_ahead_days: input.aheadDays,
-  });
+  return call(
+    "save_appointments",
+    {
+      branch_id: input.branchId,
+      workspace_id: input.workspaceId,
+      is_slots_on: input.isOn,
+      slot_minutes: input.slotMinutes,
+      jobs_per_slot: input.jobsPerSlot,
+      booking_ahead_days: input.aheadDays,
+    },
+    requestKey,
+  );
 }
 
 export async function bookJobSlot(
   jobId: string,
   startsAt: string,
+  requestKey: string,
 ): Promise<BookingResult<{ label: string; starts_at: string }>> {
   if (!isUuid(jobId) || typeof startsAt !== "string" || Number.isNaN(Date.parse(startsAt)))
     return invalid();
-  return call("book_slot", { job_id: jobId, slot_starts_at: startsAt });
+  return call("book_slot", { job_id: jobId, slot_starts_at: startsAt }, requestKey);
 }
 
-export async function freeJobSlot(jobId: string): Promise<BookingResult<{ freed: boolean }>> {
+export async function freeJobSlot(
+  jobId: string,
+  requestKey: string,
+): Promise<BookingResult<{ freed: boolean }>> {
   if (!isUuid(jobId)) return invalid();
-  return call("free_slot", { job_id: jobId });
+  return call("free_slot", { job_id: jobId }, requestKey);
 }
 
 /** Free slots of a day for a branch and workspace the person sees (reads as the person). */

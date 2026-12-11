@@ -1,4 +1,6 @@
 "use client";
+import { keyed } from "@/core/idempotency/keyed";
+import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { Button, Input, PageHeader, Select, Toggle, ToggleList } from "@/core/ui";
@@ -27,7 +29,7 @@ function BranchLink({
 }: {
   branch: RatingSettings["branches"][number];
   canEdit: boolean;
-  save: (input: { branchId: string; link: string }) => Promise<MessagingResult<null>>;
+  save: WithKey<(input: { branchId: string; link: string }) => Promise<MessagingResult<null>>>;
 }) {
   const [value, setValue] = useState(branch.googleReviewLink ?? "");
   const [errors, setErrors] = useState<MessagingErrorKey[]>([]);
@@ -57,7 +59,7 @@ function BranchLink({
             onClick={async () => {
               setBusy(true);
               setErrors([]);
-              const r = await save({ branchId: branch.id, link: value });
+              const r = await keyed(save)({ branchId: branch.id, link: value });
               setBusy(false);
               if (r.ok) setSaved(true);
               else setErrors(r.errors);
@@ -86,8 +88,8 @@ export function RatingSettingsScreen({
 }: {
   initial: RatingSettings;
   canEdit: boolean;
-  save: (input: RatingSettingsInput) => Promise<MessagingResult<null>>;
-  saveLink: (input: { branchId: string; link: string }) => Promise<MessagingResult<null>>;
+  save: WithKey<(input: RatingSettingsInput) => Promise<MessagingResult<null>>>;
+  saveLink: WithKey<(input: { branchId: string; link: string }) => Promise<MessagingResult<null>>>;
 }) {
   const [on, setOn] = useState(initial.isRatingRequestSent);
   const [after, setAfter] = useState(initial.googleReviewPromptAfter);
@@ -103,7 +105,7 @@ export function RatingSettingsScreen({
     setBusy(true);
     setErrors([]);
     setSaved(false);
-    const r = await save({
+    const r = await keyed(save)({
       isRatingRequestSent: on,
       googleReviewPromptAfter: after,
       ratingVisibility: visibility,
