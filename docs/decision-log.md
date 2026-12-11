@@ -5255,13 +5255,6 @@ Decision: On screen only: the list of methods (email only), Forgot password open
 Decided by: Builder (Ibrahim's brief, 10 Dec 2026)
 Tier: B · Affects: UX · Supersedes: none
 
-## DL-2839 · 11 Dec 2026
-
-Question: The lead browser test on main runs past its 30-second limit on the CI machines (about 33 s; 19 s locally). How is it fixed without weakening it?
-Decision: The single long test is split into four tests that run in order on the same lead: add the lead and save a call; check the call screen at the narrower half of the staff widths, then the wider half; find it on My leads and convert it. Every check and every width is kept, and no time limit is raised. Each step now has its own 30 seconds.
-Decided by: Builder (speed thread, asked by the coordinator)
-Tier: B · Affects: CI · Supersedes: none
-
 ## DL-2760 · 10 Dec 2026
 
 Question: How is standard v4.1 step 7 (branch word, head word, branch ID, contact email, branch head, branch formats; sections 3.2 to 3.6) built?
@@ -5314,7 +5307,7 @@ Tier: C · Affects: branches · Supersedes: none
 ## DL-2767 · 10 Dec 2026
 
 Question: Which fields can a branch have of its own ("uses a different format", standard 3.4)?
-Decision: Country, state, phone country code, time zone, time format, date format and number format. Not currency (it stays the company's, DL-2347) and not clock display options (HomeDesk has none yet; when added they must be added here too). Stored as nullable override_* columns on branches; NULL means the company's value; a value equal to the company's is stored as NULL so later company changes flow through; switching off clears them all. A state is checked against the branch's own country, else the company's.
+Decision: Country, state, phone country code, time zone, time format, date format and number format. Not currency (it stays the company's, DL-2347) and not clock display options (HomeDesk has none yet; when added they must be added here too). Stored as nullable override\_\* columns on branches; NULL means the company's value; a value equal to the company's is stored as NULL so later company changes flow through; switching off clears them all. A state is checked against the branch's own country, else the company's.
 Decided by: Builder (standard 3.4)
 Tier: C · Affects: branches · Supersedes: none
 
@@ -5401,3 +5394,17 @@ Question: The browser gate now takes 21 to 25 minutes on main and was stopped by
 Decision: The browser job's time limit goes from 25 to 40 minutes. No test is skipped or shortened; only the limit on the whole job moves, so a slow runner no longer cancels a run that would pass.
 Decided by: Builder
 Tier: A · Affects: CI · Supersedes: none
+
+## DL-2833 · 11 Dec 2026
+
+Question: The "who am I and what may I do" check (my_access) took about 100 ms of database work on every page, bell check and board refresh. How is it made fast without changing who may see what?
+Decision: my_access reads the session's three facts (AI assistant session, Owner, live-session user) once and the person's role grants in one grouped query, instead of calling permission_scope twice for each of the 56 rights. The rules are the same as permission_scope's, including the AI-session clause (DL-1005), and permission_scope itself is unchanged. 54 ms became 4 ms on the test database. Test 99_speed_my_access compares it with a copy of the old function for every person and many grant changes, and checks that people who must get nothing get nothing.
+Decided by: Builder (slow-clicks audit plan, step 2; Ibrahim asked for identical answers for every role, permission and branch, extra negative tests, independent review and his card)
+Tier: C · Affects: Sign-in, every page's access check · Supersedes: none
+
+## DL-2839 · 11 Dec 2026
+
+Question: The lead browser test on main runs past its 30-second limit on the CI machines (about 33 s; 19 s locally). How is it fixed without weakening it?
+Decision: The single long test is split into four tests that run in order on the same lead: add the lead and save a call; check the call screen at the narrower half of the staff widths, then the wider half; find it on My leads and convert it. Every check and every width is kept, and no time limit is raised. Each step now has its own 30 seconds.
+Decided by: Builder (speed thread, asked by the coordinator)
+Tier: B · Affects: CI · Supersedes: none
