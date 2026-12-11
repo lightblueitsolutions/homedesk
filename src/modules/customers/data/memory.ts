@@ -37,6 +37,12 @@ export interface MemoryStore {
   removals: FileRemoval[];
   /** Test switch: storage refuses deletions, so removals stay waiting. */
   storageDown?: boolean;
+  /** Directory extras (orders, points, member) per customer id; off unless a test sets them. */
+  extras?: {
+    pointsOn: boolean;
+    membersOn: boolean;
+    rows: Record<string, { orders: number; points: number; isMember: boolean }>;
+  };
 }
 
 let seq = 0;
@@ -310,6 +316,22 @@ export function createMemoryCustomersRepository(s: MemoryStore): CustomersReposi
           total_count: rows.length,
         };
       });
+    },
+    async listExtras(ids) {
+      const e = s.extras;
+      return {
+        points_on: !!e?.pointsOn,
+        members_on: !!e?.membersOn,
+        rows: ids.map((cid) => {
+          const r = e?.rows[cid];
+          return {
+            id: cid,
+            orders: r?.orders ?? 0,
+            points: e?.pointsOn ? (r?.points ?? 0) : null,
+            is_member: e?.membersOn ? !!r?.isMember : null,
+          };
+        }),
+      };
     },
     async byMobile(mobile) {
       const m = norm(mobile);
