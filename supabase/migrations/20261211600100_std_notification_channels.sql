@@ -69,6 +69,10 @@ begin
   end if;
   v_on := (p_args ->> 'push')::boolean;
   update public.tenant_settings set is_push_notifications_on = v_on where tenant_id = v_tenant;
+  -- Alerts that were waiting while push was off are never pushed later (DL-2941, review S3): on
+  -- either switch, everything not yet pushed counts as handled. The bell still shows them.
+  update public.notifications set pushed_at = now()
+  where tenant_id = v_tenant and pushed_at is null;
   return jsonb_build_object('is_push_on', v_on);
 end;
 $$;

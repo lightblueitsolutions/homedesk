@@ -263,5 +263,7 @@ export async function saveNotificationChannels(
   const c = await ctx();
   if (!c) return notSignedIn();
   if (typeof isPushOn !== "boolean") return invalid();
+  // Checked here and again in the database (review S5).
+  if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
   return call<{ is_push_on: boolean }>(c, "save_channels", { push: isPushOn }, requestKey);
 }

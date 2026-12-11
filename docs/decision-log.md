@@ -5649,7 +5649,7 @@ Tier: C · Affects: app.tg_activity_log_actor · Supersedes: none
 ## DL-2923 · 11 Dec 2026
 
 Question: What counts as "done to their account" in the per-person trail?
-Decision: Changes to the staff record itself and to rows that belong to one person: their branches, the branches they manage, their photo, their documents, their driver profile, and their per-branch module limits (step 12). Orders assigned to them are work, not their account, and are not included.
+Decision: Changes to the staff record itself and to rows that belong to one person: their branches, the branches they manage, their photo, their documents, and their driver profile. It is stored once per row (a computed column), so the per-person page stays fast under row level security (review B1). Orders assigned to them are work, not their account, and are not included.
 Decided by: Builder
 Tier: C · Affects: app.activity_subject_staff, activity_log_page · Supersedes: none
 
@@ -5698,7 +5698,7 @@ Tier: B · Affects: tenant_settings.is_push_notifications_on, Settings > Notific
 ## DL-2941 · 11 Dec 2026
 
 Question: What happens to waiting pushes when the company switches push off?
-Decision: They are not sent. Pushes are only sent for 24 hours after a notification, so turning push back on does not send old alerts later than that. Staff devices show "Your company has switched browser push off".
+Decision: They are not sent, then or later: switching push either way marks every waiting alert as handled, so turning push back on never sends a burst of old alerts (review S3). The bell still shows them. Staff devices show "Your company has switched browser push off".
 Decided by: Builder
 Tier: B · Affects: push_take_due · Supersedes: none
 

@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { getAccess } from "@/core/auth/access";
+import { can, getAccess } from "@/core/auth/access";
 import { t, withWords } from "@/core/i18n";
 import { visitorIp } from "@/core/auth/request";
 import { currentSessionId } from "@/core/auth/sign-in";
@@ -22,6 +22,10 @@ const PAGE = 200;
  * screen, so the file holds exactly what they may see. At most EXPORT_MAX_ROWS rows. Never cached.
  */
 export async function GET(request: Request) {
+  // Only from a HomeDesk page: a link on another website cannot start a download (review N5).
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none")
+    return NextResponse.json({ error: "not_allowed" }, { status: 403 });
   const url = new URL(request.url);
   const q = parseActivityFilters(Object.fromEntries(url.searchParams));
   q.before = null;
@@ -31,6 +35,12 @@ export async function GET(request: Request) {
   const sessionId = me && me.kind === "staff" ? await currentSessionId() : null;
   if (!sessionId || !me || me.kind !== "staff")
     return NextResponse.json({ error: "not_signed_in" }, { status: 401 });
+  // Checked here and again in the database (review S5).
+  if (
+    !me.isOwner &&
+    !(can(me, "access.view_activity_log") && can(me, "access.export_activity_log"))
+  )
+    return NextResponse.json({ error: "not_allowed" }, { status: 403 });
 
   const { data: begun, error } = await serverKeyClient().rpc("activity_export_begin", {
     p_session_id: sessionId,
@@ -38,6 +48,7 @@ export async function GET(request: Request) {
     p_filters: {
       who: q.staffId,
       type: q.recordType,
+      record: q.recordId,
       action: q.action,
       from: q.from,
       to: q.to,

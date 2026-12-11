@@ -68,7 +68,7 @@ create trigger activity_log_actor before insert on public.activity_log
 
 -- The person a log row is about, when it is about a staff account: the staff record itself, or a
 -- row of a table that belongs to one person (their branches, managed branches, photo, documents,
--- driver profile, branch module limits). Null otherwise.
+-- driver profile). Null otherwise.
 create or replace function app.activity_subject_staff(p_record_type text, p_record_id uuid, p_new jsonb, p_old jsonb)
 returns uuid
 language plpgsql immutable
@@ -80,8 +80,9 @@ begin
   if p_record_type = 'staff_profiles' then
     return p_record_id;
   end if;
+  -- Never change this list in place: the stored column below depends on it (add a new column instead).
   if p_record_type not in ('staff_branches', 'branch_managers', 'staff_photos', 'staff_documents',
-                           'driver_profile_assignments', 'staff_branch_module_exclusions') then
+                           'driver_profile_assignments') then
     return null;
   end if;
   v := coalesce(p_new ->> 'staff_id', p_old ->> 'staff_id');
@@ -98,9 +99,16 @@ drop index if exists public.activity_log_actor_idx;
 create index activity_log_actor_idx on public.activity_log (tenant_id, created_by, created_at desc, id desc);
 drop index if exists public.activity_log_branch_idx;
 create index activity_log_branch_idx on public.activity_log (tenant_id, branch_id, created_at desc, id desc);
-create index activity_log_subject_idx on public.activity_log
-  (tenant_id, app.activity_subject_staff(record_type, record_id, new_values, old_values), created_at desc, id desc)
-  where app.activity_subject_staff(record_type, record_id, new_values, old_values) is not null;
+-- Stored once per row, so the per-person trail can use a plain index under row level security (a
+-- function call in the condition would not be used as an index condition there; review B1).
+-- Adding it computes the value for existing rows; no row's recorded facts change.
+alter table public.activity_log
+  add column subject_staff_id uuid
+  generated always as (app.activity_subject_staff(record_type, record_id, new_values, old_values)) stored;
+comment on column public.activity_log.subject_staff_id is
+  'The staff account this row is about, if any (standard 10.3 per-person trail). Computed by the database.';
+create index activity_log_subject_idx on public.activity_log (tenant_id, subject_staff_id, created_at desc, id desc)
+  where subject_staff_id is not null;
 
 -- ===========================================================================
 -- 3. The activity page: branch and module filters, and one person's trail
@@ -162,6 +170,10 @@ begin
     (select l.*
      from public.activity_log l
      where l.tenant_id = v_tenant and l.created_by = p_about_staff_id
+       and (p_staff_id is null or l.created_by = p_staff_id)
+       and (p_record_type is null or l.record_type = p_record_type)
+       and (p_record_id is null or l.record_id = p_record_id)
+       and (p_action is null or left(l.action, char_length(p_action)) = p_action)
        and (p_module is null or split_part(l.action, '.', 1) = p_module)
        and (p_branch_id is null or l.branch_id = p_branch_id)
        and (v_from is null or l.created_at >= v_from)
@@ -173,7 +185,11 @@ begin
     (select l.*
      from public.activity_log l
      where l.tenant_id = v_tenant
-       and app.activity_subject_staff(l.record_type, l.record_id, l.new_values, l.old_values) = p_about_staff_id
+       and l.subject_staff_id = p_about_staff_id
+       and (p_staff_id is null or l.created_by = p_staff_id)
+       and (p_record_type is null or l.record_type = p_record_type)
+       and (p_record_id is null or l.record_id = p_record_id)
+       and (p_action is null or left(l.action, char_length(p_action)) = p_action)
        and (p_module is null or split_part(l.action, '.', 1) = p_module)
        and (p_branch_id is null or l.branch_id = p_branch_id)
        and (v_from is null or l.created_at >= v_from)
@@ -234,7 +250,7 @@ begin
     raise exception 'Not valid.' using errcode = '22023', hint = 'value_invalid';
   end if;
   -- Only short, known filter values go into the log row.
-  foreach v_key in array array['who', 'type', 'action', 'from', 'to', 'branch', 'module', 'about'] loop
+  foreach v_key in array array['who', 'type', 'record', 'action', 'from', 'to', 'branch', 'module', 'about'] loop
     if jsonb_typeof(v_f -> v_key) = 'string' and char_length(v_f ->> v_key) <= 80 then
       v_keep := v_keep || jsonb_build_object(v_key, v_f ->> v_key);
     end if;

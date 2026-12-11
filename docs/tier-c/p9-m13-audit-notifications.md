@@ -4,7 +4,7 @@ Cards for standard v4.1 step 13 (sections 10.2, 10.3) and step 14 (section 11). 
 v4.1 work, not a phase (DL-2505).
 Decisions: DL-2920 to DL-2928, DL-2940 to DL-2942.
 Migrations: 20261211600000_std_audit_trail.sql, 20261211600100_std_notification_channels.sql.
-Tests: 50 database tests in 99_std_audit_trail; permission fixture in 20_permissions; 11 screen-model
+Tests: 56 database tests in 99_std_audit_trail; permission fixture in 20_permissions; 11 screen-model
 tests in src/modules/access/activity-model.test.ts; three new routes in the browser width,
 tick-box and accessibility gates.
 
@@ -168,6 +168,8 @@ How we guard against it
   off (tested).
 - The bell keeps every alert; only the push to closed screens stops.
 - Default stays on; the other company's pushes still go (tested).
+- Alerts made while push was off are never pushed later in a burst
+  (tested).
 
 Tested
 99_std_audit_trail (section 6), 85_messaging.

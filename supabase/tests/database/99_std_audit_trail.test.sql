@@ -8,7 +8,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(50);
+select plan(56);
 
 create function pg_temp.try(p_sql text) returns text
 language plpgsql as $$
@@ -43,7 +43,7 @@ where session_id = (select owner from s);
 
 select columns_are('public', 'activity_log', array['id', 'tenant_id', 'created_at', 'created_by', 'actor_user_id',
   'actor_kind', 'action', 'record_type', 'record_id', 'branch_id', 'old_values', 'new_values', 'ip_address', 'via',
-  'actor_display_name', 'user_agent'], 'the log has the name snapshot and device columns');
+  'actor_display_name', 'user_agent', 'subject_staff_id'], 'the log has the name snapshot and device columns');
 
 -- The Owner changes a staff member's name through the staff door.
 select pg_temp.login_as(:a_owner);
@@ -132,6 +132,12 @@ select ok((select count(*) from public.activity_log_page(p_about_staff_id => 'd1
 select is((select count(*)::int from (select id from public.activity_log_page(p_about_staff_id => 'd1c00000-0000-4000-8000-000000000007', p_limit => 200)) x),
           (select count(distinct id)::int from public.activity_log_page(p_about_staff_id => 'd1c00000-0000-4000-8000-000000000007', p_limit => 200)),
           'a row in both halves shows once');
+select is((select count(*)::int from public.activity_log_page(p_about_staff_id => 'd1c00000-0000-4000-8000-000000000007',
+                                                               p_action => 'zzz')), 0,
+          'the per-person trail applies the other filters too');
+select is((select count(*)::int from public.activity_log_page(p_about_staff_id => 'd1c00000-0000-4000-8000-000000000007',
+                                                               p_module => 'jobs', p_limit => 200) p
+           where p.action like '%test%'), 1, 'and the area filter');
 select is((select count(*)::int from public.activity_log_page(p_about_staff_id => 'd1c00000-0000-4000-8000-000000000007', p_limit => 1)), 1,
           'the per-person page size is respected');
 select ok((select x.created_at >= y.created_at
@@ -139,6 +145,21 @@ select ok((select x.created_at >= y.created_at
                 public.activity_log_page(p_about_staff_id => 'd1c00000-0000-4000-8000-000000000007',
                                          p_before => x.created_at, p_before_id => x.id, p_limit => 1) y),
           'the per-person trail pages to older rows');
+create temp table plan_lines (line text);
+grant insert, select on plan_lines to authenticated;
+do $$
+declare r record;
+begin
+  for r in explain select l.id from public.activity_log l
+           where l.tenant_id = 'd1000000-0000-4000-8000-000000000000'
+             and l.subject_staff_id = 'd1c00000-0000-4000-8000-000000000007'
+           order by l.created_at desc, l.id desc limit 50 loop
+    insert into plan_lines values (r."QUERY PLAN");
+  end loop;
+end;
+$$;
+select ok(exists (select 1 from plan_lines where line like '%activity_log_subject_idx%'),
+          'as a signed-in person the per-person trail uses its index (review B1)');
 select is((select count(*)::int from public.activity_log_page(p_limit => 200) p where p.tenant_id <> :tenant_a), 0,
           'the Owner never sees another company''s rows');
 reset role;
@@ -211,11 +232,18 @@ select is(pg_temp.try(format('select public.messaging_action(%L, null, %L, %L)',
           'save_channels', '{"push":false}')), 'ok', 'the Owner switches browser push off');
 select is((select is_push_notifications_on from public.tenant_settings where tenant_id = :tenant_b), true,
           'the other company keeps push on');
+select is((select count(*)::int from public.notifications where tenant_id = :tenant_a and pushed_at is null), 0,
+          'alerts waiting when push is switched off are never pushed later');
+select app.notify(:tenant_a, :a_owner, 'jobs.pending_lead_waiting', '{}', null, null, '/');
 select is((select count(*)::int from public.push_take_due(null, 1000) d
            join public.push_subscriptions ps on ps.id = d.subscription_id where ps.tenant_id = :tenant_a), 0,
           'no push goes to a company that switched it off');
 select ok((select count(*) from public.notifications where tenant_id = :tenant_b and pushed_at is not null) >= 1,
           'the other company''s pushes still go');
+select is(pg_temp.try(format('select public.messaging_action(%L, null, %L, %L)', (select owner from s),
+          'save_channels', '{"push":true}')), 'ok', 'the Owner switches push back on');
+select is((select count(*)::int from public.notifications where tenant_id = :tenant_a and pushed_at is null), 0,
+          'alerts made while push was off are not sent in a burst later (review S3)');
 
 -- 90-day clean-up.
 create temp table n_before as select count(*)::int as n from public.notifications;
