@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button, Dialog, Field, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { whatsAppDigits } from "@/core/phone";
 import { takeKey } from "@/core/idempotency/keyed";
 import { errorKey, postJson } from "./post";
 import "./auth.css";
@@ -87,7 +88,7 @@ export function StaffAccessActions({
   };
   const order: Action[] = ["unblock", "link", "sign-out-everywhere", "disable", "reenable"];
   const waHref = link?.mobile
-    ? `https://wa.me/${(phoneCountryCode + link.mobile).replace(/\D/g, "")}?text=${encodeURIComponent(
+    ? `https://wa.me/${whatsAppDigits(link.mobile, phoneCountryCode) ?? ""}?text=${encodeURIComponent(
         t("access.actions.whatsAppText", { name: staff.fullName, url: link.url }),
       )}`
     : undefined;

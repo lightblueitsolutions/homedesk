@@ -284,7 +284,7 @@ select is(public.jobs_action(pg_temp.session(:a_reception), :ip::inet, 'create_f
                      'needs_text', 'Location link test', 'duplicate_reason', 'test', 'location_kind', 'location_link',
                      'new_address', jsonb_build_object('address_text', '5 Link Road', 'pin_code', '682020'))))
   -> 'data' -> 'jobs' -> 0 ->> 'id' is not null, true, 'a first entry can say "Location link sent"');
-select is((select location_kind from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '9833300001'),
+select is((select location_kind from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '+919833300001'),
   'location_link', 'and keeps it');
 
 -- ======================================================================== staff change the point any time
@@ -477,7 +477,7 @@ select is(pg_temp.capture((select d ->> 'code' from s1b), '{"latitude": 12.9, "l
 
 -- ======================================================================== a link that never reached its order (review S3)
 select is(pg_temp.value_as(:a_reception, format('select public.locate_job(%L) ->> ''link_missing''',
-  (select j.id from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '9833300001'))), 'true',
+  (select j.id from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '+919833300001'))), 'true',
   'an order saved as "Location link" with no link tied to it says so');
 select is(pg_temp.value_as(:a_reception, format('select public.locate_job(%L) ->> ''link_missing''', (select id from e6))), 'false',
   'an order with its link does not');

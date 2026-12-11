@@ -4818,6 +4818,53 @@ Tier: B · Affects: UX · Supersedes: DL-800 in part (Settings page grid of area
 
 Question: The prototype's row chips say "Each person", "Owner" or "Owner only". What should HomeDesk's chips say?
 Decision: They come from the same rule that already hides the row, so they cannot disagree with it: "Each person" for your own preferences, "Owner only" for screens only the Owner may open, "Owner and roles" for screens any role given that permission may open, and "Everyone" for a setting with no limit. The prototype's plain "Owner" is not used, because the Owner can give most settings to other roles and the chip would mislead. Display only: each screen still checks permission on the server and in the database.
+
+## DL-2200 · 5 Dec 2026
+
+Question: Ibrahim chose the full layout match with the approved prototype (4 Dec), with the menu kept on the left. How does the customer directory change?
+Decision: The directory follows the prototype's Patients list. One line holds the count ("2,481 patients", in the company's own word), one search box (name, mobile or pin code, as before), a "More filters" switch, and Import / Add. Branch, Flag, Last order and Sort sit behind "More filters" and keep working exactly as before; while they are hidden, the switch says how many are in use. The table shows the person's initials circle, name, Member chip and flag chips (VIP and the rest), then Mobile, Area (default address and pin code), Branch (only when the company has more than one branch), Orders, Points and Last order. Phones keep the stacked list, now with orders, points and last order in one line. Nothing is removed: the address, flags, branch and every filter stay.
+Decided by: Builder (approved prototype; Ibrahim's layout choice)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2201 · 5 Dec 2026
+
+Question: Orders, Points and the Member chip are not in the directory's read. Where do they come from?
+Decision: A new read, public.customer_list_extras, called once per page of the directory (at most 200 customers) after the list itself loads. It changes nothing and adds no permission. It answers only for the signed-in person's own company and only for the customers the customers table already lets them see (View customers full, or their own jobs' customers). The screen's server door also checks View customers before calling it. If the read fails, the columns stay empty and the list still works. A new database function on customer and loyalty data, so Tier C: card TC-P3M63-01.
+Decided by: Builder
+Tier: C · Affects: Customers, Loyalty (read only) · Card: TC-P3M63-01 · Supersedes: none
+
+## DL-2202 · 5 Dec 2026
+
+Question: What does the Orders column count?
+Decision: Orders the person may see under the jobs table's own rule (their queue branches or their own jobs), for the customer and every record merged into them (as Customer 360 does, DL-063). Pending leads that were never confirmed and cancelled orders are left out, the same as "Orders today" on the home page (DL-2142).
+Decided by: Builder
+Tier: C · Affects: Customers (read only) · Card: TC-P3M63-01 · Supersedes: none
+
+## DL-2203 · 5 Dec 2026
+
+Question: When do the Points column and the Member chip show?
+Decision: Only for people who may read loyalty (the rule Customer 360's points panel already uses) and only while the company's Loyalty module is on. Points also need the company's loyalty points switched on; it is the same balance as Customer 360 (may be below zero). Member shows when the customer, or a record merged into them, has a membership running today, the same as Customer 360, even if the company has since switched its packages off (memberships are part of the Loyalty module; there is no separate memberships switch). Anyone else gets no Points column and no chip, never an empty one.
+Decided by: Builder
+Tier: C · Affects: Loyalty (read only) · Card: TC-P3M63-01 · Supersedes: none
+
+## DL-2204 · 5 Dec 2026
+
+Question: The prototype writes the last order as "Today", "Yesterday", "2 days ago", "Last week". What does the product show?
+Decision: Today, Yesterday, then "3 days ago" up to six days, then the date (for example "20 Nov 2026"), counted in calendar days. "Last week" is not used because it hides how long ago it really was. Customers with no order show "Never". The filter and sort keep their meaning and are renamed "Last order" to match the column.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2205 · 5 Dec 2026
+
+Question: Should "More filters" remember being open, or reset the filters when switched off?
+Decision: Neither. Switching it off only hides the controls; the filters stay applied and the switch shows "2 in use" (for example), so nothing is filtered without the person seeing it. It starts closed on each visit, as in the prototype.
+Decided by: Builder
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2206 · 5 Dec 2026
+
+Question: The prototype's directory has no Branch column. Is it dropped?
+Decision: No: Ibrahim's rule is that nothing is removed. With more than one branch (with one branch it says nothing), Branch is its own column from 1280px wide; on narrower screens it moves under the area in the same row, and on phones it sits on the card. The Branch filter stays behind "More filters".
 Decided by: Builder
 Tier: B · Affects: UX · Supersedes: none
 
@@ -5045,6 +5092,356 @@ Decision: (1) Every footer lookup on a sign-in code email is wrapped so that any
 Decided by: Builder (review std-s4-pr125-company-profile-review.md)
 Tier: C · Affects: Sign-in emails, onboarding, help menu, Company settings · Supersedes: DL-2346 in part
 
+## DL-2520 · 10 Dec 2026
+
+Question: Ibrahim asked for an option that closes orders by themselves at 11:59 PM. What is it?
+Decision: A company switch "Auto-close orders", off by default, with a time of day (default 11:59 PM, company time zone), Owner only (Settings > Job rules). A run every minute completes still-open orders in the hour after that time. Ibrahim chose on the decision card: all open orders the rules allow.
+Decided by: Ibrahim (decision card, 10 Dec 2026)
+Tier: C · Affects: orders, money (follows from Completed) · Supersedes: none
+
+## DL-2521 · 10 Dec 2026
+
+Question: Which open orders does auto-close never touch?
+Decision: Pending leads (their own daily auto-cancel), orders on hold, orders put off to a call-back date, orders waiting for a cancellation decision, and orders asked for a later day.
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2522 · 10 Dec 2026
+
+Question: What happens to an order a rule stops from completing?
+Decision: It stays open. Its history notes once per day "Not closed at day end" with the reasons in plain words (payment due, no invoice, field empty, proof, upload, checklist, verification).
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2523 · 10 Dec 2026
+
+Question: If the scheduler misses the minute, or a payment is taken the next morning, does auto-close still act?
+Decision: The run acts only in the hour after the company's time, so a short gap is caught up, but an order paid at 10 AM is not closed at 10:01 AM by surprise.
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2524 · 10 Dec 2026
+
+Question: Do the "who may complete" rules (assigned person only) apply to auto-close?
+Decision: No. Those rules are about which person may complete; auto-close is the system, recorded with no person. Every money and data rule of completion applies.
+Decided by: Builder
+Tier: C · Affects: orders · Supersedes: none
+
+## DL-2530 · 10 Dec 2026
+
+Question: How does the Demo Healthcare sandbox get large demo data every day without hard-coding a company into the product?
+Decision: A platform-only list of sandbox companies (public.demo_sandboxes) with a demo pack (names, places, what is ordered) on the row. A generic generator uses only the company's own set-up. The pack for Demo Healthcare is written on the hosted row only, not in git (standard section 14: made-up personal data stays out of the repository; section 16: no industry words in product code).
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2531 · 10 Dec 2026
+
+Question: Why does the generator write rows directly instead of going through the screens' database doors?
+Decision: The doors stamp the current time and need a signed-in person; only the Demo Owner has a sign-in on the sandbox, and earlier days could not get their own dates. Direct rows in a server-only function, the same shape the doors write, and every deferred money check of the database still runs. Today's completions use the same stage change, so points, driver pay and incentives follow from the database's own rules.
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2532 · 10 Dec 2026
+
+Question: How is the demo refresh safe to run again?
+Decision: Fixed ids from the company and a natural key (day and slot), one row per loaded day (public.demo_refresh_days), one company at a time under a lock. A second run the same day adds nothing.
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2533 · 10 Dec 2026
+
+Question: When does the demo data load each day?
+Decision: Every 15 minutes the run loads each sandbox company's day once it is past 12:05 AM company time, after Ibrahim's 11:59 PM auto-close. Earlier days (14 by default) are written in their final state; today's orders open in every stage.
+Decided by: Ibrahim (10 Dec 2026 message) and Builder (12:05 AM, 15 minutes)
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2534 · 10 Dec 2026
+
+Question: What is not in the demo data?
+Decision: Files (job photos, proof photos, staff documents), because a record without its file would show a broken link; memberships, prepaid balances and vouchers, which need their own sale flows; day closes, so "Close day" stays free to try. Points and driver pay for earlier days are dated the day of the load (the database's own rules date them).
+Decided by: Builder
+Tier: B · Affects: data · Supersedes: none
+
+## DL-2535 · 10 Dec 2026
+
+Question: Which close times may a company choose for auto-close?
+Decision: Only evening times, 6:00 PM to 11:59 PM (company time zone), checked by the screen, the door and the database. A time after midnight would close the new day's orders minutes after they were taken (independent review B2).
+Decided by: Builder
+Tier: C · Affects: data, settings · Supersedes: none
+
+## DL-2536 · 10 Dec 2026
+
+Question: Does an order closed by the day-end auto-close earn late-delivery compensation?
+Decision: No. The close time is the end of the day, not the time the customer was served, so the late-compensation rule is skipped for the auto-close (and for the demo run's finishing of earlier days' demo orders). A person's completion still gives it. Tested both ways (independent review B1).
+Decided by: Builder
+Tier: C · Affects: money (compensation points or vouchers) · Supersedes: none
+
+## DL-2537 · 10 Dec 2026
+
+Question: What if the Owner switches auto-close on, or changes its time, just after the close moment?
+Decision: The time of the save is kept; a close moment that passed before the save is not acted on. The first close is the next one (independent review S2).
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2538 · 10 Dec 2026
+
+Question: Does the auto-close setting use the one-time save key (standard 1.3)?
+Decision: Yes. The save goes through the one-time key door (public.keyed_action), which now lists auto_close_action; the same key again saves nothing new.
+Decided by: Builder (standard 1.3, DL-2400)
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2539 · 10 Dec 2026
+
+Question: How does the demo data stay tidy day after day, when the auto-close leaves unpaid orders open?
+Decision: Each daily run first finishes the demo orders of earlier days that are still open, including ones left on hold (not pending leads or cancel requests): invoice (never less than what is already paid), payment at the desk by UPI (cash if no UPI), missing extra fields, then Completed. Each order is locked and checked again first. Orders that other rules still hold (proof photo, verification) stay open. Demo call-backs whose date has passed are cancelled as "not reachable". Each run also hands over the field staff's and outside drivers' cash of every earlier day, never more than the person held at that evening's time less every handover they have made (cash already handed over at the desk is not handed over twice); a handover for a day the desk has already closed is dated the branch's next open day, as are the finishing invoice and payment, except one person's cash of yesterday, left in hand on purpose; the next run hands it over. A waiting handover past its time is marked expired first, as the handover door does (independent review S5, S6, re-review B1, N1, N2).
+Decided by: Builder
+Tier: C · Affects: data, money (demo sandbox only) · Supersedes: none
+
+## DL-2540 · 10 Dec 2026
+
+Question: What happens when the database refuses one demo order?
+Decision: That order is left out and the run goes on; the last error and the time of the run are kept on the sandbox row (last_error, last_run_at). Before the run ends every deferred money check is run, so a broken run fails as a whole. The refresh waits at most 5 seconds for a lock (independent review S3, S4, N3).
+Decided by: Builder
+Tier: C · Affects: data · Supersedes: none
+
+## DL-2541 · 10 Dec 2026
+
+Question: Review points not taken.
+Decision: (1) Demo customer numbers stay valid-looking 10-digit numbers: invalid ones would be refused when a tester edits a demo customer, and no SMS provider is connected (review N7). (2) The demo run's first daily start is 12:05 AM (schedule 5, 20, 35, 50 minutes past the hour). (3) Known and rare: when the sandbox was switched off for some days, the catch-up writes those days' demo payments with their own dates even if a tester closed one of those desk days, and the two demo Pay Later settlements are dated today; both only in the sandbox.
+Decided by: Builder
+Tier: B · Affects: data · Supersedes: none
+
+## DL-2600 · 10 Dec 2026
+
+Question: How should the sign-in page and its one-time password (OTP) screens look?
+Decision: They follow the sign-in flow standard exactly in layout, spacing, order and wording: the form on the left (Secure sign-in, Welcome to HomeDesk, subtitle, card), the brand panel on the right (HomeDesk logo in a thin white frame of 8 px, the name and the tagline "Every visit, on track."). Only the brand changes: HomeDesk's bright green gradient, logo, name, and the Inter font from the design system token. Tablet (1100 px) and phone (760 px) layouts follow the standard. The page has no toggles to change and no checkboxes.
+Decided by: Builder, as asked by Ibrahim (10 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2601 · 10 Dec 2026
+
+Question: Does the sign-in page still say why someone was signed out?
+Decision: No. The banner and every sign-out reason text are removed. After any sign-out everyone sees the same plain sign-in page, with no product or year footer. The sign-out redirects still carry a reason in the address because the server and its tests use it; the page ignores it. Removing it from the address is left to the sign-in logic step.
+Decided by: Builder, as asked by Ibrahim (10 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2602 · 10 Dec 2026
+
+Question: Which parts of the OTP standard does the screen do now, without touching sign-in rules?
+Decision: On screen only: the list of methods (email only), Forgot password opening the same list, six code boxes with auto-advance, Backspace and paste, the 30 second resend countdown, a limit of three sends per attempt with "That was the last resend. Start again", and the standard wording for wrong or expired codes. The server rules (limits, finding an account by email or mobile, masked address, logging) are unchanged and listed as differences for the sign-in logic step.
+Decided by: Builder (Ibrahim's brief, 10 Dec 2026)
+Tier: B · Affects: UX · Supersedes: none
+
+## DL-2640 · 11 Dec 2026
+
+Question: Standard v4.1 section 12.4 [NN] asks for every phone number to be stored in international (E.164) form. HomeDesk stored most numbers as national digits (10 columns) and SMS logs as country code plus digits without "+". What is stored now?
+Decision: Every stored phone number is "+" then the country code then the number, 7 to 15 digits in all, in 12 columns: staff mobile, branch phone, customer mobile and alternate phone, lead mobile, outside driver phone, promoter mobile, booking request mobile, booking session mobile, company WhatsApp API number, SMS log number and sign-in code mobile. A database CHECK named <table>_<column>_e164 refuses anything else. The old national-digit CHECKs are removed.
+Decided by: Ibrahim (standard v4.1 step 5, approved in chat 10 Dec 2026, message cmsg_018iPxArNKZrka8CPzWioQG16EUNhKEdn85EpoA1mTbaPg)
+Tier: C · Affects: all phone numbers · Supersedes: the national-digit storage in DL-183 (country code kept per company) and the 10-digit CHECKs of Phase 1 and 2
+
+## DL-2641 · 11 Dec 2026
+
+Question: How are existing numbers converted, and what if one cannot be?
+Decision: One migration converts each column in place using the company's phone country code (app.phone_e164_convert). A number already starting with "+" is kept; "00" is read as an international prefix; one leading trunk 0 is removed (except Italy, +39); a 12-digit Indian number starting 91 is read as already carrying the code. SMS log and sign-in code rows already carry the code, so they only gain the "+". The conversion switches off each table's own triggers by name while it runs, so no activity log rows, notifications or guards fire for a format change, then switches exactly those back on. After converting, app.phone_e164_report() lists every value that still fails; if the list is not empty the whole migration stops and nothing is changed. Only then are the new CHECKs added. Running it again changes nothing. No number is ever deleted or blanked.
+Decided by: Builder (brief: convert first, check zero failures, then add the CHECK; never lose data)
+Tier: C · Affects: database migration 20261211100000
+
+## DL-2642 · 11 Dec 2026
+
+Question: Older code paths, seed files and imports still write national digits. Do they all need changing at once?
+Decision: A safety-net trigger a1_phone_e164 (app.tg_phone_e164) on the 10 tables without one turns national digits into international form with the row's company code before the CHECK runs. The customers table already had its own normalising trigger, which now produces international form. Saves that already send "+" pass through unchanged. The trigger never reads another company's settings for an untrusted caller.
+Decided by: Builder
+Tier: C · Affects: every insert or update of a phone column
+
+## DL-2643 · 11 Dec 2026
+
+Question: What counts as a valid number now?
+Decision: Shape: "+" and 7 to 15 digits, first digit 1 to 9. Mobile rules: an Indian (+91) mobile must be 10 digits starting 6 to 9; a number in the company's own country needs at least 6 national digits. Branch phones may be landlines, so only the shape is checked there. On screen the same rules come from libphonenumber (isValidPhone) plus the same Indian rule, so the screen and the database agree.
+Decided by: Builder
+Tier: C · Affects: staff, customer, lead, branch, driver, promoter and booking forms
+
+## DL-2644 · 11 Dec 2026
+
+Question: How do SMS, WhatsApp and call links use the new numbers?
+Decision: WhatsApp links (wa.me) use the stored number without its "+" instead of gluing the company code to national digits. Call links use tel:+number. SMS is still sent only to Indian mobiles (+91 then 6 to 9) through MSG91, as before (DL-1560, DL-1561): app.sms_to_mobile returns the international number, and the SMS log stores it with "+". A customer's foreign mobile is accepted and stored, and simply gets no SMS.
+Decided by: Builder (brief: keep SMS and WhatsApp working)
+Tier: C · Affects: SMS, WhatsApp, calls, Pay Later reminders, tracking link messages
+
+## DL-2645 · 11 Dec 2026
+
+Question: What does the phone field look like?
+Decision: One shared phone box (src/core/phone/PhoneInput) on every phone field: a locked, greyed country prefix set from the branch's country (step 7 adds per-branch codes; until then the company's), the national number typed by the person, and a small "Change country" button that opens a searchable country list. When a saved number is edited, its own country code is shown. Pasting a number that starts with "+" or "00" switches the country itself. It has no tick-boxes and fits 320 px.
+Decided by: Ibrahim (standard v4.1 step 5 brief, same approval)
+Tier: B · Affects: staff, branch, company support, customer, lead, first entry, quick entry, job sheet, referral, promoter, outside driver, booking page, location link and onboarding forms
+
+## DL-2646 · 11 Dec 2026
+
+Question: Searching customers by part of a number: what does a typed search match now that numbers carry a code?
+Decision: find_customers and the lookups compare the typed digits against the stored number without its code, so typing 98470 still finds +919847012345, and the 6-digit PIN match is unchanged. Exact lookups normalise the typed number with the company code first.
+Decided by: Builder
+Tier: C · Affects: customer search, first entry lookup, lead lookup
+
+## DL-2647 · 11 Dec 2026
+
+Question: Hidden onboarding: the owner's mobile was typed without a code. What now?
+Decision: The onboarding screen uses the phone box; the database normalises the owner's mobile with the new company's own phone code and checks it with the same rules, so an owner in another country gets the right code.
+Decided by: Builder
+Tier: C · Affects: super admin onboarding
+
+## DL-2648 · 11 Dec 2026
+
+Question: The public booking page needs to know the country code for the customer's mobile. Is that personal data?
+Decision: The open booking page now also returns phone_code, the company's country code (for example "+91"). It is company configuration, not personal data; the "no personal data" test lists it.
+Decided by: Builder
+Tier: C · Affects: public booking page
+
+## DL-2649 · 11 Dec 2026
+
+Question: The independent review of PR 139 (NOT READY, 2 blockers, 4 should-fix) asked for changes. What changed?
+Decision: (B1) The phone box keeps the country picked with "Change country" while a number is typed digit by digit; an unfinished foreign number no longer flips back to the company's code (a test types a UK number one digit at a time). (B2) Named-customer vouchers read the typed mobiles as +country numbers with the company's code before looking customers up. (S1) The SMS gateway sends MSG91 the digits only, without the "+". (S2) A number typed or imported with its own country code but no "+" (971501234567 for a +971 company) is no longer doubled: the customer import now sends the number exactly as checked on screen (+country form); the screen helper keeps such a number when that reading is a real number and the doubled one is not; and the database keeps it when the rest is exactly a national number of that country (India, US/Canada, UK, UAE, Saudi Arabia, Qatar, Oman, Kuwait, Bahrain). The sandbox holds only a +91 company, so no stored data is affected. Round 2 of the review also found the phone box could drop digits of a half-typed foreign number (+48 482345678): the box now always puts its own country code in front of what is typed, with tests typing +48, +1 and +971 numbers digit by digit. After main gained the daily demo data (PR 129), its look-up of demo customers by mobile also compares the +country number. (S3) In the SMS log and sign-in codes, bare national digits (10 or fewer) are no longer given a "+": the database refuses them, and the conversion leaves them for the report, which stops the migration. (S4) The shared phone schema's comment now says where it is used. Booking page send button and onboarding owner-mobile check use the same validity rule as the phone box.
+Decided by: Builder (review std-s5-pr139-phone-e164-review.md)
+Tier: C · Affects: phone box, vouchers, SMS gateway, imports, SMS log
+
+## DL-2760 · 10 Dec 2026
+
+Question: How is standard v4.1 step 7 (branch word, head word, branch ID, contact email, branch head, branch formats; sections 3.2 to 3.6) built?
+Decision: Approved for build by Ibrahim on 10 Dec 2026 (audit step 7). Database names stay tenant_id and branch (audit section C item 3). One migration, 20261211300000_std_branch_fields.sql. The existing branch save (app.admin_save_branch) is not redefined: save_branch now runs app.admin_save_branch_std, which calls it first and then writes the new fields, so the phone (step 5) and address (step 6) threads change app.admin_save_branch without clashing. New admin actions save_branch_words, change_branch_code_format and save_branch_format, all through the admin door, so every save carries a one-time key. Cards TC-P9M7-01 to TC-P9M7-05.
+Decided by: Builder
+Tier: C · Affects: tenant_settings, branches, admin door, my_access · Supersedes: none
+
+## DL-2761 · 10 Dec 2026
+
+Question: Which word does a company see for a branch after this change?
+Decision: Companies that existed before the change keep "Branch" / "Branches" and "Branch head", so nothing their staff read changes. A new company starts with the standard's default, "Location" / "Locations" and "Location head". The demo and test companies' seed keeps "Branch" while the words are still the default. "Brand" is refused (standard 3.2).
+Decided by: Builder (assumption, to confirm with Ibrahim)
+Tier: C · Affects: tenant_settings · Supersedes: none
+
+## DL-2762 · 10 Dec 2026
+
+Question: How does every screen show the company's word without passing it to each of 160 texts?
+Decision: Language texts write the word as {Loc}, {loc}, {Locs}, {locs} (and {LocHead}, {locHead}). t() fills them by itself: in server components from the signed-in person's access (my_access now returns the words, no extra read), kept for the request with React cache(); in client components from CompanyWordsProvider (staff and field layouts). Code with no company (sign-in, HomeDesk console, AI connector tool descriptions) keeps its own words. The phrase "branch manager" stays: it names the built-in Branch Manager role. The language-file check fails the build if a fixed "branch" word comes back.
+Decided by: Builder
+Tier: B · Affects: All screens · Supersedes: none
+
+## DL-2763 · 10 Dec 2026
+
+Question: How are branch IDs given and kept unique?
+Decision: Formats: numeric 2 to 6 digits, alphabetic 2 to 8 letters, alphanumeric 2 to 10 letters and digits, stored in capitals. Automatic IDs: numeric is one more than the highest number used, at least three digits (001); alphabetic is the first letters of the name (MLP), then other letters of the name, then AA, AB...; alphanumeric is up to three letters of the name and a counter (MLP01). Existing branches were numbered oldest first. A unique index per company (not across HomeDesk) and a company lock while an ID is chosen. An ID cannot be removed.
+Decided by: Builder (standard 3.6)
+Tier: C · Affects: branches · Supersedes: none
+
+## DL-2764 · 10 Dec 2026
+
+Question: Who chooses the branch ID format, and how does it change after the first branch?
+Decision: The Owner (the standard's "Super Admin", audit section C item 3). The format locks once the company has a branch; the Owner's "Change format" (with a confirmation saying how many branches change) gives every branch a new ID in the new format, oldest first, in one step. The old IDs stay only in the activity log.
+Decided by: Builder (standard 3.6 "migration action with confirmation")
+Tier: C · Affects: Company settings · Supersedes: none
+
+## DL-2765 · 10 Dec 2026
+
+Question: Who may change a branch's ID, head and contact email?
+Decision: The Owner: all three. The branch's manager: the contact email only (like the phone, DL-184). The head is any staff member of the company who is not disabled, or nobody yet.
+Decided by: Builder (DL-184 pattern)
+Tier: C · Affects: branches · Supersedes: none
+
+## DL-2766 · 10 Dec 2026
+
+Question: How is the contact email "required" (standard 3.3) when existing branches have none?
+Decision: The branch screen always sends it and the database refuses an empty or invalid one. A save that leaves the field out entirely (older callers and other modules' tests) keeps the email the branch has. Once given, it can be changed but not removed, also directly. Existing branches get one at their next save from the screen.
+Decided by: Builder (same pattern as the support contact, DL-2341)
+Tier: C · Affects: branches · Supersedes: none
+
+## DL-2767 · 10 Dec 2026
+
+Question: Which fields can a branch have of its own ("uses a different format", standard 3.4)?
+Decision: Country, state, phone country code, time zone, time format, date format and number format. Not currency (it stays the company's, DL-2347) and not clock display options (HomeDesk has none yet; when added they must be added here too). Stored as nullable override\_\* columns on branches; NULL means the company's value; a value equal to the company's is stored as NULL so later company changes flow through; switching off clears them all. A state is checked against the branch's own country, else the company's.
+Decided by: Builder (standard 3.4)
+Tier: C · Affects: branches · Supersedes: none
+
+## DL-2768 · 10 Dec 2026
+
+Question: Who may give a branch its own formats?
+Decision: The Owner, or a role given the new permission access.branch_formats ("Give a branch its own formats"), for a branch the person can see. No built-in role has it. Time zone and phone code are offered per branch as the standard says; DL-183 (the company's own currency, time zone and phone code stay with HomeDesk support) is unchanged.
+Decided by: Builder (standard 3.4; DL-183 kept)
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-2769 · 10 Dec 2026
+
+Question: Where does a branch's own time zone apply?
+Decision: Through getRegionalSettings(tenantId, branchId): the branch's value where set, else the company's (standard 3.5). Screens adopt the helper step by step (step 4 left existing screens on the company value). Day close, auto-cancel, delay alerts and reports across branches stay on the company time zone; the form says so.
+Decided by: Builder
+Tier: C · Affects: regional helper · Supersedes: none
+
+## DL-2770 · 10 Dec 2026
+
+Question: How does a changed word reach other people's open screens (standard 3.2 "propagation")?
+Decision: The standard names Supabase Realtime. HomeDesk has no database connection in the browser (sign-in cookies are server-only by design), so open screens ask the server every 30 seconds while in view, and when the app comes back into view, and refresh when the words changed. A refresh never happens while the person is typing in a field. The person who saved sees the new word at once.
+Decided by: Builder (deviation from standard 3.2, logged)
+Tier: B · Affects: Staff and field screens · Supersedes: none
+
+## DL-2771 · 10 Dec 2026
+
+Question: Which card ids does standard step 7 use?
+Decision: TC-P9M7-01 to TC-P9M7-05 (docs/tier-c/p9-m7-branch-fields.md), following the TC-P9M<step> pattern of the standard's steps.
+Decided by: Builder
+Tier: A · Affects: Approvals · Supersedes: none
+
+## DL-2772 · 10 Dec 2026
+
+Question: Route handlers and server actions keep no per-request store, so how do downloads and push text get the company's word for a branch?
+Decision: They wrap the text-building step in withWords(me.words, ...), a synchronous scope that refuses a function returning a promise, so one company's words can never leak into another request. The reports download (points, vouchers, campaigns) and the push notification text use it. Public booking pages have no signed-in company, so their three texts no longer name a branch at all ("call us", "ask the business").
+Decided by: Builder (review finding B1)
+Tier: B · Affects: Language, Reports, Notifications, Booking · Supersedes: none
+
+## DL-2773 · 10 Dec 2026
+
+Question: How are new branch IDs and the change-format step kept safe when two saves run at once?
+Decision: A per-company advisory lock held to the end of the transaction (not a row lock on the company record, which other saves also take). Change-format placeholders are ten characters and skip any ID already in use; generated IDs are at most eight characters, so the two never meet. Only a clash on the branch ID index is answered "Another branch has that ID"; any other duplicate is raised as before.
+Decided by: Builder (review findings S1-S3)
+Tier: C · Affects: Branches · Supersedes: none
+
+## DL-2774 · 10 Dec 2026
+
+Question: What happens to a branch whose head has since been disabled?
+Decision: The head is checked only when it changes, so other edits to the branch still save. The screen shows "Former staff member (no longer active)" until the Owner chooses someone else.
+Decided by: Builder (review finding S4)
+Tier: B · Affects: Branches · Supersedes: none
+
+## DL-2775 · 10 Dec 2026
+
+Question: Can a role given only "Give a branch its own formats" reach the branch screens?
+Decision: Yes. The branch list and menu entry open for that permission as well as for "Manage staff"; a menu item may now name other permissions that also show it. What it can change is still decided by the database.
+Decided by: Builder (review finding S5)
+Tier: C · Affects: Permissions, Menu · Supersedes: none
+
+## DL-2776 · 10 Dec 2026
+
+Question: How do texts say "a" or "an" before the company's word?
+Decision: Two more placeholders, {aLoc} and {ALoc}, pick "a" or "an" by the word's sound in the common cases ("an outlet", "a unit", "an HQ"). The eleven texts that said "a {loc}" use them.
+Decided by: Builder (review finding S6)
+Tier: A · Affects: Language · Supersedes: none
+
+## DL-2777 · 10 Dec 2026
+
+Question: Where is the branch ID shown in this step, and when can a branch's own formats be set?
+Decision: On the branch list and the branch page only. Showing it in branch pickers, reports and printed documents is a later step. A new branch gets its own formats from its page after it is created (the create form stays short).
+Decided by: Builder (review finding S7)
+Tier: A · Affects: Branches · Supersedes: none
+
+## DL-2778 · 10 Dec 2026
+
+Question: A change of the company's words redraws open screens; what happens to half-typed work?
+Decision: The live update waits while a typing field or a choice list has focus or the tab is hidden, then redraws the screen so every label uses the new word. Text typed into a field that no longer has focus on an open, unsaved form is lost in that redraw; this only happens in the rare moment the Owner renames the company's word, and the person types it again. The Owner's own "Saved" note is carried in the address so it stays visible after the redraw, then the address is tidied.
+Decided by: Builder (review finding S8)
+Tier: A · Affects: Language, Settings · Supersedes: none
+
+## DL-2779 · 11 Dec 2026
+
+Question: The browser gate now takes 21 to 25 minutes on main and was stopped by its 25-minute limit on 11 Dec (no test failed; the job ran out of time). What changes?
+Decision: The browser job's time limit goes from 25 to 40 minutes. No test is skipped or shortened; only the limit on the whole job moves, so a slow runner no longer cancels a run that would pass.
+Decided by: Builder
+Tier: A · Affects: CI · Supersedes: none
+
 ## DL-2830 · 11 Dec 2026
 
 Question: How does a click inside HomeDesk show the next screen at once instead of waiting 1 to 2 seconds with nothing on screen (slow-clicks audit, step 1)?
@@ -5052,9 +5449,37 @@ Decision: Turn on the two Next.js speed settings ShiftDesk uses (cacheComponents
 Decided by: Builder (audit /mnt/project-files/performance/homedesk-slow-clicks-audit.md, Ibrahim's request 10 Dec 2026)
 Tier: B · Affects: Every screen's first paint, Next.js config · Supersedes: none
 
+## DL-2831 · 11 Dec 2026
+
+Question: Which background checks should an open HomeDesk screen make, and how often (slow-clicks audit, calmer timers)?
+Decision: The bell asks every 20 seconds while HomeDesk is on screen and every 30 seconds while the tab is hidden, and never stops, so a new pending lead still rings and shows its alert (a missed lead is worse than a slow click). The workspace board refreshes every 30 seconds instead of 15, only while the tab is in view, and at once when it comes back into view; Home and the dashboard already worked that way. The bell's after-work (releasing due announcements and sending due phone pushes) runs at most once every 15 seconds per company on each server instead of once per open screen; it is safe to repeat, so nothing is lost.
+Decided by: Builder (slow-clicks audit plan, calmer-timers step)
+Tier: B · Affects: Bell, workspace board, phone pushes timing · Supersedes: none
+
+## DL-2833 · 11 Dec 2026
+
+Question: The "who am I and what may I do" check (my_access) took about 100 ms of database work on every page, bell check and board refresh. How is it made fast without changing who may see what?
+Decision: my_access reads the session's three facts (AI assistant session, Owner, live-session user) once and the person's role grants in one grouped query, instead of calling permission_scope twice for each of the 56 rights. The rules are the same as permission_scope's, including the AI-session clause (DL-1005), and permission_scope itself is unchanged. 54 ms became 4 ms on the test database. Test 99_speed_my_access compares it with a copy of the old function for every person and many grant changes, and checks that people who must get nothing get nothing.
+Decided by: Builder (slow-clicks audit plan, step 2; Ibrahim asked for identical answers for every role, permission and branch, extra negative tests, independent review and his card)
+Tier: C · Affects: Sign-in, every page's access check · Supersedes: none
+
 ## DL-2837 · 11 Dec 2026
 
 Question: How does the office frame (left menu, top bar, banners) load in fewer database round trips (slow-clicks audit, step 4)?
 Decision: After the frame learns who is signed in (one call, my_access), it now makes all its other reads at the same time instead of in five rounds one after another: the company's customer word and time zone, the person's menu colour, the company plan, the menu counts, the workspace rows, the support contact and the person's home page. Every read is still made as the signed-in person, so row rules decide what comes back exactly as before; nothing is read with more rights and nothing is shared between people. The field frame already worked this way. Frame time falls from about six database waits to two. Home also reads the Owner's setup check and the Today board at the same time instead of one after the other.
 Decided by: Builder (audit /mnt/project-files/performance/homedesk-slow-clicks-audit.md, step 4)
 Tier: B · Affects: Office frame (src/app/(staff)/layout.tsx) · Supersedes: none
+
+## DL-2839 · 11 Dec 2026
+
+Question: The lead browser test on main runs past its 30-second limit on the CI machines (about 33 s; 19 s locally). How is it fixed without weakening it?
+Decision: The single long test is split into four tests that run in order on the same lead: add the lead and save a call; check the call screen at the narrower half of the staff widths, then the wider half; find it on My leads and convert it. Every check and every width is kept, and no time limit is raised. Each step now has its own 30 seconds.
+Decided by: Builder (speed thread, asked by the coordinator)
+Tier: B · Affects: CI · Supersedes: none
+
+## DL-2850 · 11 Dec 2026
+
+Question: The patient directory database test fails on main since phone numbers must carry a country code. How is it fixed without weakening anything?
+Decision: The test's one customer mobile number is written in the +91 form, as every saved phone number now must be. No rule, constraint or other test is changed.
+Decided by: Builder (asked by the coordinator)
+Tier: A · Affects: CI · Supersedes: none

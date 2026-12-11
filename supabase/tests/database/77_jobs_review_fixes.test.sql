@@ -111,7 +111,7 @@ $$;
 create function pg_temp.job_of(p_ws uuid, p_mobile text) returns uuid
 language sql as $$
   select j.id from public.jobs j join public.customers c on c.id = j.customer_id
-  where j.workspace_id = p_ws and c.mobile = p_mobile order by j.created_at desc, j.job_number desc limit 1
+  where j.workspace_id = p_ws and c.mobile = app.normalise_phone(p_mobile, '+91') order by j.created_at desc, j.job_number desc limit 1
 $$;
 create function pg_temp.stage(p_ws uuid, p_tag text) returns uuid
 language sql as $$ select id from public.workspace_stages where workspace_id = p_ws and tag = p_tag $$;
@@ -164,7 +164,7 @@ select is(pg_temp.door_detail(:a_reception, 'create_first_entry', pg_temp.entry(
             -> 0 ->> 'job_number',
           (select job_number from public.jobs where id = pg_temp.job_of(:ws_ls, '9811100302')),
   'the warning names the open job, so the screen can link to it');
-select is((select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '9811100302'),
+select is((select count(*) from public.jobs j join public.customers c on c.id = j.customer_id where c.mobile = '+919811100302'),
   1::bigint, 'nothing is saved until staff continue');
 select is(pg_temp.door(:a_reception, 'create_first_entry',
   pg_temp.entry(:ws_ls, '9811100302', '{"duplicate_reason": "   "}')), 'duplicate_open_job',
@@ -187,7 +187,7 @@ select is(pg_temp.door(:a_reception, 'create_quick_entry', jsonb_build_object(
 -- (Row triggers keep created_at as it was; switch them off for this one back-dating.)
 set local session_replication_role = replica;
 update public.jobs set created_at = now() - interval '25 hours'
-where customer_id = (select id from public.customers where mobile = '9811100302') and workspace_id = :ws_iv;
+where customer_id = (select id from public.customers where mobile = '+919811100302') and workspace_id = :ws_iv;
 set local session_replication_role = origin;
 select is(pg_temp.door(:a_reception, 'create_first_entry', pg_temp.entry(:ws_iv, '9811100302')), 'ok',
   'an open job older than 24 hours does not warn');

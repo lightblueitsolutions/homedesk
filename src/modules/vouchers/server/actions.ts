@@ -70,6 +70,12 @@ async function companyTimeZone(): Promise<string> {
   return (data as { time_zone?: string } | null)?.time_zone ?? "Asia/Kolkata";
 }
 
+async function companyPhoneCode(): Promise<string> {
+  const db = await userClient();
+  const { data } = await db.from("tenant_settings").select("phone_country_code").maybeSingle();
+  return (data as { phone_country_code?: string } | null)?.phone_country_code ?? "+91";
+}
+
 /**
  * Makes or changes a voucher (Settings, Vouchers). Dates are typed in the company's time zone;
  * named customers are typed as their mobile numbers and found among the company's customers.
@@ -135,7 +141,7 @@ export async function saveVoucher(
 
   let mobiles: string[] = [];
   if (audience === "named") {
-    const m = parseMobiles(a.namedMobiles);
+    const m = parseMobiles(a.namedMobiles, await companyPhoneCode());
     if (m === null) errors.push("voucher_named_unknown");
     else if (!m.length) errors.push("voucher_named_required");
     else mobiles = m;

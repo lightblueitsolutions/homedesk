@@ -3,6 +3,8 @@
 // and give the same keys. HomeDesk checks and records a voucher; the discount itself is given in the
 // company's billing software (assumption 03-5).
 
+import { isValidPhone, toE164 } from "@/core/phone/phone";
+
 export const VOUCHER_ERRORS = [
   "not_signed_in",
   "not_allowed",
@@ -112,16 +114,19 @@ export function cleanVoucherCode(v: unknown): string | null {
 export const isTime = (v: unknown): v is string =>
   typeof v === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v);
 
-/** Mobile numbers typed one per line or separated by commas (spaces inside are fine), as 10 digits each. */
-export function parseMobiles(v: unknown): string[] | null {
+/**
+ * Mobile numbers typed one per line or separated by commas (spaces inside are fine), as +country
+ * numbers (standard 12.4, DL-2649). A number without a code takes the company's code.
+ */
+export function parseMobiles(v: unknown, countryCode = "+91"): string[] | null {
   if (typeof v !== "string") return null;
   const parts = v
     .split(/[\n,;]+/)
-    .map((p) => p.replace(/\D/g, ""))
-    .filter(Boolean)
-    .map((p) => (p.length === 12 && p.startsWith("91") ? p.slice(2) : p));
-  if (parts.some((p) => !/^[0-9]{10}$/.test(p))) return null;
-  return [...new Set(parts)];
+    .map((p) => p.trim())
+    .filter((p) => /\d/.test(p))
+    .map((p) => toE164(p, countryCode));
+  if (parts.some((p) => !p || !isValidPhone(p, "mobile"))) return null;
+  return [...new Set(parts as string[])];
 }
 
 /** The wall-clock parts of a moment in a time zone. */

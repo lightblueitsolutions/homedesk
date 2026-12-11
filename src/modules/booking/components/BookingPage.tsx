@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { t } from "@/core/i18n";
+import { formatPhone, isValidPhone } from "@/core/phone";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import type {
   FreeSlot,
   PageState,
@@ -64,7 +66,7 @@ export function BookingPage({
   const [done, setDone] = useState<{ job: string; day: string; slot: string | null } | null>(null);
 
   const trade = view.trade_name ?? "";
-  const phone = view.branch_phone ?? "";
+  const phone = formatPhone(view.branch_phone ?? "");
 
   const sendCode = async () => {
     setBusy(true);
@@ -130,15 +132,13 @@ export function BookingPage({
             <label className="bk-label" htmlFor="bk-mobile">
               {t("booking.public.mobileLabel")}
             </label>
-            <input
+            <PhoneInput
               id="bk-mobile"
-              className="bk-input"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              maxLength={20}
+              inputClassName="bk-input"
+              size="lg"
               value={mobile}
-              onChange={(e) => setMobile(e.target.value)}
+              defaultCode={view.phone_code ?? ""}
+              onChange={setMobile}
             />
             <input
               className="bk-honey"
@@ -154,7 +154,7 @@ export function BookingPage({
             <button
               type="button"
               className="bk-primary"
-              disabled={busy || mobile.replace(/\D/g, "").length < 6}
+              disabled={busy || !isValidPhone(mobile, "mobile")}
               onClick={() => void sendCode()}
             >
               {busy ? t("booking.public.sending") : t("booking.public.sendCode")}

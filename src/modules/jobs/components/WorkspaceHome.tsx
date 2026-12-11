@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
 import {
@@ -57,7 +58,9 @@ export interface WorkspaceHomeActions extends PendingLeadActions {
   >;
 }
 
-const POLL_MS = 15_000;
+// Every 30 seconds while the tab is in view (slow-clicks audit, DL-2831). The bell still checks for
+// new pending leads every 30 seconds even in a hidden tab.
+const POLL_MS = 30_000;
 
 type BoardFilter = "all" | "delayed" | "mine";
 
@@ -126,7 +129,7 @@ export function WorkspaceHome({
     setBoard(next);
   }, [actions, workspaceId, branchId]);
 
-  // Keeps the board live: every 15 seconds, and at once when the tab comes back into view.
+  // Keeps the board live: every 30 seconds while in view, and at once when the tab comes back into view.
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
@@ -291,6 +294,7 @@ export function WorkspaceHome({
 
         {quick && entryBranch ? (
           <QuickEntryDialog
+            countryCode={countryCode}
             button={quick}
             branchId={entryBranch}
             onClose={() => setQuick(null)}
@@ -487,7 +491,9 @@ function QuickEntryDialog({
   onClose,
   onDone,
   submit,
+  countryCode,
 }: {
+  countryCode: string;
   button: QuickButton;
   branchId: string;
   onClose: () => void;
@@ -550,14 +556,7 @@ function QuickEntryDialog({
           </Field>
         ) : (
           <Field label={t("jobs.entry.mobile")} required>
-            <Input
-              type="tel"
-              inputMode="tel"
-              mono
-              autoFocus
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value)}
-            />
+            <PhoneInput autoFocus value={mobile} defaultCode={countryCode} onChange={setMobile} />
           </Field>
         )}
         <ErrorList errors={errors} />

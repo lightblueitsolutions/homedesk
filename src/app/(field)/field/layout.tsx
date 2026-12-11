@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { ShellLoading } from "@/core/ui/PageLoading";
+import { CompanyWordsProvider } from "@/core/i18n/CompanyWordsProvider";
 import { FieldShell } from "@/core/shell/FieldShell";
 import { requireStaff } from "@/core/auth/access";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
@@ -21,24 +22,26 @@ async function FieldFrame({ children }: { children: ReactNode }) {
     getSupportContact(me.tenantId),
   ]);
   return (
-    <FieldShell
-      homeHref={typeof landing === "string" ? landing : "/field"}
-      account={
-        <>
-          <HelpMenu contact={support} />
-          <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
-          <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
-        </>
-      }
-    >
-      {/* Offline mode (Phase 3 section 15): the bar, the saved jobs and sending what waits. */}
-      <OfflineBar photos={{ prepare: prepareJobFile, abandon: abandonJobFile }} />
-      <AnnouncementBanner
-        timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
-        listPath="/field/announcements"
-      />
-      {children}
-    </FieldShell>
+    <CompanyWordsProvider words={me.words}>
+      <FieldShell
+        homeHref={typeof landing === "string" ? landing : "/field"}
+        account={
+          <>
+            <HelpMenu contact={support} />
+            <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
+            <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
+          </>
+        }
+      >
+        {/* Offline mode (Phase 3 section 15): the bar, the saved jobs and sending what waits. */}
+        <OfflineBar photos={{ prepare: prepareJobFile, abandon: abandonJobFile }} />
+        <AnnouncementBanner
+          timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
+          listPath="/field/announcements"
+        />
+        {children}
+      </FieldShell>
+    </CompanyWordsProvider>
   );
 }
 

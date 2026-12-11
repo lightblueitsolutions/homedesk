@@ -52,7 +52,9 @@ export function cleanMobile(v: unknown): string | null {
   const s = v.trim();
   if (!/^[0-9+\-() ]{6,20}$/.test(s)) return null;
   const digits = s.replace(/[^0-9]/g, "");
-  return digits.length >= 6 && digits.length <= 15 ? digits : null;
+  if (digits.length < 6 || digits.length > 15) return null;
+  // A +country number keeps its + so the database stores it as typed (DL-2641).
+  return s.startsWith("+") ? `+${digits}` : digits;
 }
 
 /** States the public page can be in before the code. */
@@ -115,6 +117,8 @@ export interface PublicWorkspace {
 export interface PublicView {
   trade_name: string | null;
   branch_phone: string | null;
+  /** The company's phone country code, for the number box (standard 12.4). */
+  phone_code?: string | null;
   booking_ahead_days: number;
   workspaces: PublicWorkspace[];
   needs_pin: boolean;

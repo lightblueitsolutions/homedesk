@@ -7,6 +7,7 @@ import type { SheetCollect } from "@/modules/jobs/components/JobSheetScreen";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
+import { whatsAppDigits } from "@/core/phone";
 import { Badge, Button, Dialog, Field } from "@/core/ui";
 import { LiveTimer, ServerClock } from "@/modules/jobs/components/LiveTimer";
 import {
@@ -192,10 +193,7 @@ export function FieldJobView({
     : job.completion_blockers;
   const main = mainAction(job);
   const call = telUrl(countryCode, job.customer?.mobile ?? null);
-  const wa = whatsappUrl(
-    job.customer?.mobile ? `${countryCode}${job.customer.mobile}` : null,
-    null,
-  );
+  const wa = whatsappUrl(whatsAppDigits(job.customer?.mobile ?? null, countryCode), null);
   const maps = jobMapsUrl(job.address, job.location_link);
   const photos = job.files.filter((f) => f.purpose === "job_photo");
   const proofs = job.files.filter((f) => f.purpose === "proof_of_delivery");

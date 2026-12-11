@@ -6,7 +6,13 @@ import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { isEmailConfigured } from "@/core/auth/email";
-import { adminErrorKeys, permissionScopes, type AdminResult } from "../admin-model";
+import {
+  adminErrorKeys,
+  BRANCH_CODE_FORMATS,
+  permissionScopes,
+  type AdminResult,
+  type BranchCodeFormat,
+} from "../admin-model";
 import { keyedDoor } from "@/core/idempotency/server";
 
 // Server actions for the company admin screens. Same design as the login module's account actions
@@ -165,6 +171,11 @@ export interface BranchInput {
   comparisonManagerIds: string[];
   inChargeStaffId: string | null;
   inChargeCan: string[];
+  contactEmail: string;
+  /** Empty keeps the ID filled in automatically. Owner only. */
+  branchCode?: string;
+  /** Owner only; null = nobody yet. */
+  headStaffId?: string | null;
 }
 
 const IN_CHARGE_CAN = ["cancel_approver", "completed_editor", "cash_receiver", "day_closer"];
@@ -191,11 +202,18 @@ export async function saveBranch(
     pin_code: text(a.pinCode, 10),
     phone: text(a.phone, 20),
     google_review_link: text(a.googleReviewLink, 500),
+    // Standard 3.3 / 3.6: required contact email (the database checks it); branch ID (empty keeps
+    // the one filled in automatically).
+    contact_email: text(a.contactEmail, 254),
   };
+  const code = a.branchCode === undefined ? undefined : text(a.branchCode, 10);
+  if (code === null) return invalid();
+  const head = optionalId(a.headStaffId);
   if (
     branchId === undefined ||
     parent === undefined ||
     inCharge === undefined ||
+    head === undefined ||
     !ws ||
     !mgrs ||
     !cmp ||
@@ -216,6 +234,9 @@ export async function saveBranch(
       comparison_manager_ids: cmp,
       in_charge_staff_id: inCharge,
       in_charge_can: can,
+      // Only the Owner sends the head (the database refuses a change from anyone else).
+      ...(a.headStaffId !== undefined ? { head_staff_id: head } : {}),
+      ...(code !== undefined ? { branch_code: code } : {}),
     },
     requestKey,
   );
@@ -294,6 +315,79 @@ export async function saveCompanySettings(
       cash_overdue_after_hours: a.cashOverdueAfterHours,
       external_driver_cash_limit_amount: limit,
     },
+    requestKey,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Standard v4.1 step 7 (§3.2-3.6): the company's words, the branch ID format and a branch's formats.
+// ---------------------------------------------------------------------------------------------
+
+export interface BranchWordsInput {
+  branchLabelSingular: string;
+  branchLabelPlural: string;
+  branchHeadLabel: string;
+}
+
+/** Owner: the company's word for a branch (one and many) and for its head. */
+export async function saveBranchWords(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ ok: boolean }>> {
+  const a = rec(input);
+  if (!a) return invalid();
+  const fields = {
+    branch_label_singular: text(a.branchLabelSingular, 40),
+    branch_label_plural: text(a.branchLabelPlural, 40),
+    branch_head_label: text(a.branchHeadLabel, 40),
+  };
+  if (Object.values(fields).some((v) => v === null)) return invalid();
+  return call("save_branch_words", fields, requestKey);
+}
+
+/** Owner: a new branch ID format; every branch gets a new ID in it (the screen asks first). */
+export async function changeBranchCodeFormat(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ changed: number }>> {
+  const a = rec(input);
+  if (!a || !BRANCH_CODE_FORMATS.includes(a.format as BranchCodeFormat)) return invalid();
+  return call("change_branch_code_format", { format: a.format }, requestKey);
+}
+
+export interface BranchFormatInput {
+  branchId: string;
+  usesOwnFormat: boolean;
+  /** Empty means "use the company's". */
+  countryCode: string;
+  stateCode: string;
+  phoneCountryCode: string;
+  timeZone: string;
+  timeFormat: string;
+  dateFormat: string;
+  numberFormat: string;
+}
+
+/** Owner, or a role with access.branch_formats: "This branch uses a different format" (§3.4). */
+export async function saveBranchFormat(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ branch_id: string }>> {
+  const a = rec(input);
+  if (!a || !isUuid(a.branchId) || typeof a.usesOwnFormat !== "boolean") return invalid();
+  const fields = {
+    country_code: text(a.countryCode, 2),
+    state_code: text(a.stateCode, 80),
+    phone_country_code: text(a.phoneCountryCode, 5),
+    time_zone: text(a.timeZone, 64),
+    time_format: text(a.timeFormat, 3),
+    date_format: text(a.dateFormat, 10),
+    number_format: text(a.numberFormat, 14),
+  };
+  if (Object.values(fields).some((v) => v === null)) return invalid();
+  return call(
+    "save_branch_format",
+    { branch_id: a.branchId, uses_own_format: a.usesOwnFormat, ...fields },
     requestKey,
   );
 }
