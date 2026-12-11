@@ -18,6 +18,8 @@ import { saveBranch, saveBranchFormat } from "@/modules/access/server/admin-acti
 import { BranchFormatPanel } from "@/modules/access/ui/admin/BranchFormatPanel";
 import { getRegionCatalogue, getRegionalSettings } from "@/core/regional/server";
 import { BranchForm } from "@/modules/access/ui/admin/BranchForm";
+import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { getAddressSetup } from "@/core/address/server";
 import { userClient } from "@/core/auth/supabase";
 import { companyDay, HOLIDAY_DAYS_AHEAD } from "@/modules/branch-hours/model";
 import { loadBranchHours } from "@/modules/branch-hours/server/data";
@@ -53,6 +55,7 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
       getRegionalSettings(me.tenantId),
     ]);
   if (!branch) notFound();
+  const addressSetup = await getAddressSetup(me.tenantId, id);
   const manages = me.isOwner || (await managesBranch(id, me.staffId));
   const parentManager =
     !me.isOwner && branch.parentBranchId
@@ -70,21 +73,23 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
         breadcrumbs={[t("access.admin.nav.group"), t("access.admin.branches.title")]}
       />
       {manages ? (
-        <BranchForm
-          phoneCode={(await getRegionalSettings(me.tenantId, id))?.phoneCountryCode ?? ""}
-          initial={branch}
-          isOwner={me.isOwner}
-          mayChooseInCharge={me.isOwner || parentManager}
-          defaultTradeName={basics.displayName}
-          parents={branches.filter((b) => !b.parentBranchId && b.isActive)}
-          workspaces={workspaces}
-          managerCandidates={live
-            .filter((s) => bmRoles.has(s.roleId))
-            .map((s) => ({ id: s.id, name: s.fullName }))}
-          staff={live.map((s) => ({ id: s.id, name: s.fullName }))}
-          codeFormat={codeFormat}
-          save={saveBranch}
-        />
+        <AddressSetupProvider {...addressSetup}>
+          <BranchForm
+            phoneCode={(await getRegionalSettings(me.tenantId, id))?.phoneCountryCode ?? ""}
+            initial={branch}
+            isOwner={me.isOwner}
+            mayChooseInCharge={me.isOwner || parentManager}
+            defaultTradeName={basics.displayName}
+            parents={branches.filter((b) => !b.parentBranchId && b.isActive)}
+            workspaces={workspaces}
+            managerCandidates={live
+              .filter((s) => bmRoles.has(s.roleId))
+              .map((s) => ({ id: s.id, name: s.fullName }))}
+            staff={live.map((s) => ({ id: s.id, name: s.fullName }))}
+            codeFormat={codeFormat}
+            save={saveBranch}
+          />
+        </AddressSetupProvider>
       ) : (
         <p className="adm-muted">{t("access.admin.branches.notYours")}</p>
       )}

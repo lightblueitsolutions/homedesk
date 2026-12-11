@@ -51,7 +51,10 @@ create function pg_temp.branch_args(p_extra jsonb default '{}') returns jsonb
 language sql as $$
   select jsonb_build_object(
     'branch_id', 'd1b00000-0000-4000-8000-000000000001', 'name', b.name, 'trade_name', b.trade_name,
-    'type_label', b.type_label, 'address', b.address, 'pin_code', b.pin_code, 'phone', b.phone,
+    'type_label', b.type_label, 'phone', b.phone,
+    -- Standard 12.5 (step 6): a branch save sends the address parts.
+    'address_line1', b.address_line1, 'city', coalesce(b.city, 'Kochi'),
+    'state_code', coalesce(b.state_code, 'IN-KL'), 'country_code', b.country_code, 'postal_code', b.pin_code,
     'workspace_ids', coalesce((select jsonb_agg(bw.workspace_id) from public.branch_workspaces bw
                                where bw.branch_id = b.id and bw.is_enabled), '[]'::jsonb),
     'manager_ids', coalesce((select jsonb_agg(bm.staff_id) from public.branch_managers bm

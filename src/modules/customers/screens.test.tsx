@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { CustomersProvider, sampleViewer } from "./components/CustomersProvider";
+import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { sampleAddressCatalogue, sampleAddressDefaults } from "@/core/address/sample";
 import { CustomerDirectory } from "./components/CustomerDirectory";
 import { Customer360 } from "./components/Customer360";
 import { createMemoryCustomersRepository, sampleCustomersStore } from "./data/memory";
@@ -38,7 +40,9 @@ function wrap(ui: React.ReactNode, viewer: Viewer = sampleViewer) {
     store,
     ...render(
       <CustomersProvider repository={repo} viewer={viewer}>
-        {ui}
+        <AddressSetupProvider catalogue={sampleAddressCatalogue} defaults={sampleAddressDefaults}>
+          {ui}
+        </AddressSetupProvider>
       </CustomersProvider>,
     ),
   };
@@ -174,14 +178,23 @@ describe("customer screens", () => {
     fireEvent.change(within(dialog).getByLabelText(/^Mobile/), { target: { value: "9000011111" } });
     await waitFor(() => expect(within(dialog).getByLabelText(/^Name/)).toBeTruthy());
     fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: "New Person" } });
-    fireEvent.change(within(dialog).getByLabelText(/^Address\*?$/), {
+    fireEvent.change(within(dialog).getByLabelText(/^Address line 1/), {
       target: { value: "3 New Road" },
     });
-    fireEvent.change(within(dialog).getByLabelText(/^Pin code/), { target: { value: "682016" } });
+    fireEvent.change(within(dialog).getByLabelText(/^City/), { target: { value: "Kochi" } });
+    fireEvent.change(within(dialog).getByLabelText(/^PIN code/), { target: { value: "682 016" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Add customer" }));
     await waitFor(() => expect(store.customers.some((c) => c.name === "New Person")).toBe(true));
     const added = store.customers.find((c) => c.name === "New Person")!;
     expect(added.mobile).toBe("+919000011111");
+    const addr = store.addresses.find((a) => a.customer_id === added.id)!;
+    // Standard 12.5: the parts are kept, the one line is written from them, the PIN has no space.
+    expect(addr.address_line1).toBe("3 New Road");
+    expect(addr.city).toBe("Kochi");
+    expect(addr.state_code).toBe("IN-KL");
+    expect(addr.country_code).toBe("IN");
+    expect(addr.pin_code).toBe("682016");
+    expect(addr.address_text).toBe("3 New Road, Kochi, IN-KL");
     expect(store.addresses.find((a) => a.customer_id === added.id)?.location_source).toBe(
       "pincode_centre",
     );

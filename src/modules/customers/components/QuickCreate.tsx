@@ -5,7 +5,14 @@ import { Button, Dialog, Input, Select } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { ExistingCustomerCard, MobileLookup } from "./MobileLookup";
-import { AddressFields, addressProblems, cleanAddress, emptyAddress } from "./AddressFields";
+import {
+  AddressFields,
+  addressProblems,
+  cleanAddress,
+  emptyAddress,
+  isBlankAddress,
+} from "./AddressFields";
+import { useAddressSetup } from "@/core/address/AddressForm";
 import { errorText } from "./format";
 import { isCompleteMobile, normalisePhone } from "../lib/phone";
 import {
@@ -40,7 +47,8 @@ function QuickCreateBody({ open, onClose, onDone }: QuickCreateProps) {
   const [source, setSource] = useState<Source>("phone");
   const [branchId, setBranchId] = useState("");
   const [branches, setBranches] = useState<BranchOption[]>([]);
-  const [address, setAddress] = useState<AddressInput>(emptyAddress());
+  const setup = useAddressSetup();
+  const [address, setAddress] = useState<AddressInput>(() => emptyAddress(setup.defaults));
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +65,7 @@ function QuickCreateBody({ open, onClose, onDone }: QuickCreateProps) {
 
   const digits = normalisePhone(mobile, viewer.countryCode);
   const mobileOk = isCompleteMobile(digits, viewer.countryCode);
-  const addrProblems = addressProblems(address, false);
+  const addrProblems = addressProblems(address, false, setup.catalogue);
   const valid = mobileOk && name.trim().length > 0 && Object.keys(addrProblems).length === 0;
 
   const save = async () => {
@@ -66,13 +74,13 @@ function QuickCreateBody({ open, onClose, onDone }: QuickCreateProps) {
     setSaving(true);
     setError(null);
     try {
-      const hasAddress = address.address_text.trim().length > 0;
+      const hasAddress = !isBlankAddress(address);
       const r = await repo.create({
         mobile: digits!,
         name: name.trim(),
         source,
         preferred_branch_id: branchId || null,
-        address: hasAddress ? cleanAddress(address) : null,
+        address: hasAddress ? cleanAddress(address, setup.catalogue) : null,
       });
       onDone(r.id);
     } catch (e) {

@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(57);
+select plan(58);
 
 create temp table t as
 select (select j.id from public.jobs j where j.tenant_id = :tenant_a and j.job_number = 'LS-000001') as a_job,
@@ -63,6 +63,12 @@ select ok((select auto_close_set_at is not null from public.tenant_settings wher
 select set_config('request.jwt.claims', '', true);
 select is((select auto_close_at from public.tenant_settings where tenant_id = :tenant_a), time '23:59', 'the time is kept to the minute');
 select is((select is_auto_close_on from public.tenant_settings where tenant_id = :tenant_b), false, 'the other company is unchanged');
+
+-- The run is part of the one every-minute job (DL-2832), not a job of its own.
+select ok((select count(*)::int from cron.job where jobname = 'homedesk-order-auto-close') = 0
+          and (select count(*)::int from cron.job where jobname = 'homedesk-every-minute' and command ilike '%app.run_every_minute()%') = 1
+          and ((select p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'run_every_minute') ~ ('app\.' || 'run_order_auto_close' || '\(')),
+          'the auto-close run is part of the one every-minute job');
 
 set local role authenticated;
 select throws_ok($$select app.run_order_auto_close()$$, '42501', null, 'a signed-in person cannot start the run');
