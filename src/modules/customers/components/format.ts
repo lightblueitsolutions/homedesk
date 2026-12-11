@@ -36,6 +36,7 @@ export function importMessage(message: string): string {
     "invalidMobile",
     "missingName",
     "addressNeedsPin",
+    "pinNotUsed",
     "pinNeedsAddress",
     "duplicateInFile",
     "unknownFlag",

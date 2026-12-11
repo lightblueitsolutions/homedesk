@@ -139,7 +139,9 @@ select is(pg_temp.door(:a_owner, 'save_staff', jsonb_build_object(
   'an Indian mobile that breaks the 6-9 rule is refused');
 select is(pg_temp.door(:a_owner, 'save_branch', (select jsonb_build_object(
           'branch_id', b.id, 'name', b.name, 'trade_name', b.trade_name, 'type_label', b.type_label,
-          'address', b.address, 'pin_code', b.pin_code, 'phone', '0484 231 2345', 'is_active', true,
+          -- Standard 12.5 (step 6): a branch save sends the address parts.
+          'address_line1', b.address_line1, 'city', coalesce(b.city, 'Kochi'), 'state_code', coalesce(b.state_code, 'IN-KL'),
+          'country_code', b.country_code, 'postal_code', b.pin_code, 'phone', '0484 231 2345', 'is_active', true,
           'workspace_ids', (select coalesce(jsonb_agg(bw.workspace_id), '[]') from public.branch_workspaces bw where bw.branch_id = b.id))
           from public.branches b where b.id = :a_branch_parent)), 'ok', 'a branch landline is saved');
 select is((select phone from public.branches where id = :a_branch_parent), '+914842312345', 'as a +country number');

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
+import { AddressSetupProvider } from "@/core/address/AddressForm";
+import { getAddressSetup } from "@/core/address/server";
 import { userClient } from "@/core/auth/supabase";
 import { moduleOn } from "@/core/auth/company-plan";
 import { customersViewer } from "@/modules/customers/server/viewer";
@@ -65,24 +67,26 @@ export default async function NewEntryPage({
     lastDay,
   );
   return (
-    <FirstEntryForm
-      branches={branches}
-      workspaces={ctx.workspaces}
-      initialWorkspaceId={ctx.workspaces.some((x) => x.id === w) ? (w ?? null) : null}
-      today={today}
-      lastDay={lastDay}
-      viewer={await customersViewer(me)}
-      submit={createEntry}
-      listPeople={listPeople}
-      setPaymentChoices={setPaymentChoices}
-      setUrgent={loyaltyOn ? setUrgent : undefined}
-      freeDeliveryFor={loyaltyOn ? freeDeliveryFor : undefined}
-      calendars={calendars}
-      referral={referralsOn ? { find: findReferrer, record: recordReferral } : undefined}
-      checkArea={checkEntryArea}
-      logOutsideArea={logOutsideArea}
+    <AddressSetupProvider {...await getAddressSetup(me.tenantId)}>
+      <FirstEntryForm
+        branches={branches}
+        workspaces={ctx.workspaces}
+        initialWorkspaceId={ctx.workspaces.some((x) => x.id === w) ? (w ?? null) : null}
+        today={today}
+        lastDay={lastDay}
+        viewer={await customersViewer(me)}
+        submit={createEntry}
+        listPeople={listPeople}
+        setPaymentChoices={setPaymentChoices}
+        setUrgent={loyaltyOn ? setUrgent : undefined}
+        freeDeliveryFor={loyaltyOn ? freeDeliveryFor : undefined}
+        calendars={calendars}
+        referral={referralsOn ? { find: findReferrer, record: recordReferral } : undefined}
+        checkArea={checkEntryArea}
+        logOutsideArea={logOutsideArea}
 
-      locate={{ on: locateOn, countryCode: ctx.settings.countryCode }}
-    />
+        locate={{ on: locateOn, countryCode: ctx.settings.countryCode }}
+      />
+    </AddressSetupProvider>
   );
 }

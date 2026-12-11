@@ -57,7 +57,26 @@ export interface RegionCountry {
   timeFormat: TimeFormat;
   dateFormat: DateFormat;
   numberFormat: NumberFormat;
+  /** Standard 12.5 (step 6): what the postal code is called here. */
+  postalLabel?: PostalLabel;
+  /** Postal code pattern after trimming and upper case; null when the country uses none. */
+  postalPattern?: string | null;
+  /** A sample postal code, shown as the field's placeholder. */
+  postalExample?: string | null;
+  /** Addresses here need a state or region. */
+  hasStates?: boolean;
 }
+
+export const POSTAL_LABELS = [
+  "pin_code",
+  "zip_code",
+  "postcode",
+  "postal_code",
+  "eircode",
+] as const;
+export type PostalLabel = (typeof POSTAL_LABELS)[number];
+export const isPostalLabel = (v: unknown): v is PostalLabel =>
+  typeof v === "string" && (POSTAL_LABELS as readonly string[]).includes(v);
 
 export interface RegionState {
   code: string;

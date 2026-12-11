@@ -51,6 +51,18 @@ export function freshMobile(): string {
   return `9${String(Date.now()).slice(-6)}${Math.floor(100 + Math.random() * 900)}`;
 }
 
+/**
+ * Fills the shared address form (standard 12.5) with a Kochi address: line 1, city, the state when
+ * the company has none set, and the PIN code.
+ */
+export async function fillAddress(page: Page, line1: string): Promise<void> {
+  await page.getByRole("textbox", { name: "Address line 1" }).fill(line1);
+  await page.getByRole("textbox", { name: "City" }).fill("Kochi");
+  const state = page.getByRole("combobox", { name: "State / region" });
+  if ((await state.inputValue()) === "") await state.selectOption({ label: "Kerala" });
+  await page.getByRole("textbox", { name: "PIN code" }).fill("682001");
+}
+
 /** Fills the one-screen first entry (workspace, customer, address, how the location came, need) and saves it. */
 export async function firstEntry(
   page: Page,
@@ -62,8 +74,7 @@ export async function firstEntry(
   const started = Date.now();
   await page.getByRole("textbox", { name: "Mobile", exact: true }).fill(input.mobile);
   await page.getByRole("textbox", { name: "Name", exact: true }).fill(input.name);
-  await page.getByRole("textbox", { name: "Address", exact: true }).fill("12 Acceptance Street");
-  await page.getByRole("textbox", { name: "Pin code" }).fill("682001");
+  await fillAddress(page, "12 Acceptance Street");
   // How the location came (DL-321): asked for deliveries and home visits only.
   const typed = page.getByRole("button", { name: "Typed address only" });
   if (await typed.isVisible()) await typed.click();

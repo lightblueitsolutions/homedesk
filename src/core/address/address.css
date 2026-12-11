@@ -1,0 +1,33 @@
+/* The shared address form (standard 12.5): one grid, two columns, one column on narrow screens. */
+.addr-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+.addr-grid > * {
+  min-width: 0;
+}
+.addr-span-2 {
+  grid-column: 1 / -1;
+}
+.addr-line3 {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.addr-line3 > :first-child {
+  justify-self: stretch;
+}
+.addr-note {
+  margin: 0;
+  align-self: end;
+  color: var(--ink-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .addr-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
