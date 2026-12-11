@@ -5185,6 +5185,13 @@ Decision: On screen only: the list of methods (email only), Forgot password open
 Decided by: Builder (Ibrahim's brief, 10 Dec 2026)
 Tier: B · Affects: UX · Supersedes: none
 
+## DL-2839 · 11 Dec 2026
+
+Question: The lead browser test on main runs past its 30-second limit on the CI machines (about 33 s; 19 s locally). How is it fixed without weakening it?
+Decision: The single long test is split into four tests that run in order on the same lead: add the lead and save a call; check the call screen at the narrower half of the staff widths, then the wider half; find it on My leads and convert it. Every check and every width is kept, and no time limit is raised. Each step now has its own 30 seconds.
+Decided by: Builder (speed thread, asked by the coordinator)
+Tier: B · Affects: CI · Supersedes: none
+
 ## DL-2760 · 10 Dec 2026
 
 Question: How is standard v4.1 step 7 (branch word, head word, branch ID, contact email, branch head, branch formats; sections 3.2 to 3.6) built?
