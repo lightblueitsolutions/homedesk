@@ -41,7 +41,8 @@ interface StaffRow {
   id: string;
   full_name: string;
   username: string;
-  status: "active" | "locked" | "disabled";
+  status: "active" | "locked" | "suspended" | "disabled";
+  force_password_reset: boolean;
   mobile: string;
   role_id: string;
 }
@@ -90,7 +91,7 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
     supabase.rpc("organisation_ids"),
     supabase
       .from("staff_profiles")
-      .select("id, full_name, username, status, mobile, role_id")
+      .select("id, full_name, username, status, mobile, role_id, force_password_reset")
       .eq("tenant_id", tenantId)
       .order("full_name"),
     supabase.from("roles").select("id, name").eq("tenant_id", tenantId),
@@ -266,9 +267,20 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
                         fullName: p.full_name,
                         status: p.status,
                         hasSignIn: Boolean(f?.has_sign_in),
+                        passwordAsked: p.force_password_reset,
                         mobile: p.mobile,
                       }}
-                      allowed={["unblock", "disable", "reenable", "sign-out-everywhere", "link"]}
+                      allowed={[
+                        "unblock",
+                        "unsuspend",
+                        "disable",
+                        "reenable",
+                        "sign-out-everywhere",
+                        "link",
+                        "suspend",
+                        "force-password",
+                        "cancel-force-password",
+                      ]}
                       phoneCountryCode={s.phone_country_code}
                     />
                   ) : null}

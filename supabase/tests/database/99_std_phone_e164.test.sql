@@ -128,6 +128,7 @@ select ok(not has_function_privilege('authenticated', 'app.phone_e164_convert(re
 -- ------------------------------------------------------------------ screens' saves
 select is(pg_temp.door(:a_owner, 'save_staff', jsonb_build_object(
           'full_name', 'Phone Abroad', 'username', 'phone.abroad', 'mobile', '+44 7911 123456',
+          'email', 'phone.abroad@test.invalid',
           'role_id', (select id from public.roles where tenant_id = :tenant_a and base_key = 'receptionist'),
           'branch_ids', jsonb_build_array(:a_branch_parent))), 'ok',
   'staff can have a number from another country');

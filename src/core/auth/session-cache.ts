@@ -10,6 +10,7 @@
  *   - any save (every method but GET and HEAD);
  *   - any answer but "live" (waiting for a code, ended, idle, unknown) is never remembered;
  *   - the idle limit: a remembered answer ends no later than the moment the session would turn idle;
+ *   - the 7-day limit: nor later than the moment the session ends (DL-2867);
  *   - the pages of switchable modules (the gatekeeper alone closes them when a module is off);
  *   - sessions of a company that is not active, and the Owner's download-only session.
  * The catch: after a sign-out elsewhere, a lock, a disable or a pause, an open screen can keep
@@ -30,6 +31,8 @@ export interface LiveState {
   company_status?: string | null;
   last_seen_at?: string | null;
   idle_minutes?: number | null;
+  /** The 7-day end of the session (standard 5.5); null for an AI assistant's connection. */
+  expires_at?: string | null;
 }
 
 interface Entry {
@@ -99,6 +102,10 @@ export function remember(
   } else {
     // Without the idle facts the answer is not remembered at all.
     return;
+  }
+  if (s.expires_at) {
+    const end = Date.parse(s.expires_at);
+    if (Number.isFinite(end)) until = Math.min(until, end);
   }
   if (until <= now) return;
   memory.set(key, { until, state: s });

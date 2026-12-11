@@ -11,12 +11,28 @@ import "./auth.css";
 export interface StaffRowFacts {
   id: string;
   fullName: string;
-  status: "active" | "locked" | "disabled";
+  status: "active" | "locked" | "suspended" | "disabled";
   hasSignIn: boolean;
+  /** A new password has been asked for and not yet chosen (standard step 9). */
+  passwordAsked?: boolean;
   mobile?: string;
 }
 
-type Action = "unblock" | "disable" | "reenable" | "sign-out-everywhere" | "link";
+export type Action =
+  | "unblock"
+  | "disable"
+  | "reenable"
+  | "sign-out-everywhere"
+  | "link"
+  | "suspend"
+  | "unsuspend"
+  | "force-password"
+  | "cancel-force-password";
+
+/** Actions that carry a written reason. */
+const WITH_REASON: Action[] = ["disable", "reenable", "suspend", "unsuspend"];
+/** Actions that run on the first tap, with no confirmation. */
+const DIRECT: Action[] = ["unblock", "link", "cancel-force-password"];
 
 /**
  * The account actions for one staff member, as the signed-in person is allowed to use them.
@@ -44,13 +60,20 @@ export function StaffAccessActions({
       (a === "disable" && staff.status !== "disabled") ||
       (a === "reenable" && staff.status === "disabled") ||
       (a === "sign-out-everywhere" && staff.hasSignIn && staff.status !== "disabled") ||
-      (a === "link" && staff.status !== "disabled"));
+      (a === "link" && staff.status !== "disabled") ||
+      (a === "suspend" && (staff.status === "active" || staff.status === "locked")) ||
+      (a === "unsuspend" && staff.status === "suspended") ||
+      (a === "force-password" &&
+        staff.hasSignIn &&
+        !staff.passwordAsked &&
+        staff.status !== "disabled") ||
+      (a === "cancel-force-password" && !!staff.passwordAsked && staff.status !== "disabled"));
 
   async function run(a: Action) {
     setBusy(true);
     setError(null);
     // One key per tap, kept when the network dropped so a retry cannot act twice (DL-2402).
-    const values = a === "disable" || a === "reenable" ? { reason } : {};
+    const values = WITH_REASON.includes(a) ? { reason } : {};
     const one = takeKey(`access:${staff.id}:${a}`, values);
     const res = await postJson(`/api/access/staff/${staff.id}/${a}`, {
       ...values,
@@ -78,6 +101,9 @@ export function StaffAccessActions({
     disable: t("access.actions.confirmDisable", { name: staff.fullName }),
     reenable: t("access.actions.confirmReenable", { name: staff.fullName }),
     "sign-out-everywhere": t("access.actions.confirmSignOut", { name: staff.fullName }),
+    suspend: t("access.actions.confirmSuspend", { name: staff.fullName }),
+    unsuspend: t("access.actions.confirmUnsuspend", { name: staff.fullName }),
+    "force-password": t("access.actions.confirmForcePassword", { name: staff.fullName }),
   };
   const labels: Record<Action, string> = {
     unblock: t("access.actions.unblock"),
@@ -85,8 +111,22 @@ export function StaffAccessActions({
     reenable: t("access.actions.reenable"),
     "sign-out-everywhere": t("access.actions.signOutEverywhere"),
     link: staff.hasSignIn ? t("access.actions.issueLink") : t("access.actions.issueSetupLink"),
+    suspend: t("access.actions.suspend"),
+    unsuspend: t("access.actions.unsuspend"),
+    "force-password": t("access.actions.forcePassword"),
+    "cancel-force-password": t("access.actions.cancelForcePassword"),
   };
-  const order: Action[] = ["unblock", "link", "sign-out-everywhere", "disable", "reenable"];
+  const order: Action[] = [
+    "unblock",
+    "unsuspend",
+    "link",
+    "force-password",
+    "cancel-force-password",
+    "sign-out-everywhere",
+    "suspend",
+    "disable",
+    "reenable",
+  ];
   const waHref = link?.mobile
     ? `https://wa.me/${whatsAppDigits(link.mobile, phoneCountryCode) ?? ""}?text=${encodeURIComponent(
         t("access.actions.whatsAppText", { name: staff.fullName, url: link.url }),
@@ -99,11 +139,11 @@ export function StaffAccessActions({
         <Button
           key={a}
           size="sm"
-          variant={a === "disable" ? "danger" : "secondary"}
+          variant={a === "disable" || a === "suspend" ? "danger" : "secondary"}
           onClick={() => {
             setReason("");
             setError(null);
-            if (a === "unblock" || a === "link") void run(a);
+            if (DIRECT.includes(a)) void run(a);
             else setOpen(a);
           }}
         >
@@ -127,10 +167,8 @@ export function StaffAccessActions({
               {t("access.actions.cancel")}
             </Button>
             <Button
-              variant={open === "disable" ? "danger" : "primary"}
-              disabled={
-                busy || ((open === "disable" || open === "reenable") && reason.trim().length < 3)
-              }
+              variant={open === "disable" || open === "suspend" ? "danger" : "primary"}
+              disabled={busy || (!!open && WITH_REASON.includes(open) && reason.trim().length < 3)}
               onClick={() => open && void run(open)}
             >
               {t("access.actions.confirm")}
@@ -138,7 +176,7 @@ export function StaffAccessActions({
           </>
         }
       >
-        {open === "disable" || open === "reenable" ? (
+        {open && WITH_REASON.includes(open) ? (
           <Field
             label={t("access.actions.reason")}
             hint={t("access.actions.reasonHint")}

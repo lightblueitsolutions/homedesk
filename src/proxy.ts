@@ -49,9 +49,16 @@ const PUBLIC = [
   /^\/oauth\/(authorize|consent)$/,
 ];
 const CODE = [/^\/sign-in\/code$/, /^\/platform\/sign-in\/code$/, /^\/api\/auth\/code(\/resend)?$/];
+// A session whose manager asked for a new password (standard 5.2, DL-2880) may open only these.
+const NEW_PASSWORD = [
+  /^\/sign-in\/new-password$/,
+  /^\/api\/auth\/new-password$/,
+  /^\/api\/auth\/sign-out$/,
+  /^\/api\/auth\/heartbeat$/,
+];
 
 type SessionState = {
-  status: "live" | "needs_code" | "ended" | "idle" | "unknown";
+  status: "live" | "needs_code" | "needs_password" | "ended" | "idle" | "unknown";
   ended_reason?: string | null;
   kind?: "staff" | "platform";
   /** Switchable modules that are off in the company's plan (Phase 4 section 6.4). */
@@ -131,6 +138,11 @@ export async function proxy(request: NextRequest) {
       ? json(401)
       : redirectTo(request, s.kind === "platform" ? "/platform/sign-in/code" : "/sign-in/code");
   }
+  const isNewPasswordStep = NEW_PASSWORD.some((r) => r.test(path));
+  if (s.status === "needs_password") {
+    if (isNewPasswordStep) return response;
+    return isApi ? json(401) : redirectTo(request, "/sign-in/new-password");
+  }
   if (s.status !== "live") {
     await supabase.auth.signOut({ scope: "local" });
     const reason = s.status === "idle" ? "idle" : (s.ended_reason ?? "ended");
@@ -141,7 +153,8 @@ export async function proxy(request: NextRequest) {
   }
 
   // Live. Keep each kind of person on their own side.
-  if (isCodeStep && !isApi) return redirectTo(request, s.kind === "platform" ? "/platform" : "/");
+  if ((isCodeStep || path === "/sign-in/new-password") && !isApi)
+    return redirectTo(request, s.kind === "platform" ? "/platform" : "/");
   // A company scheduled for removal: its Owner may only download the company's data (DL-1529).
   if (s.export_only && !EXPORT_ONLY.some((r) => r.test(path))) {
     return isApi ? json(403) : redirectTo(request, "/export");

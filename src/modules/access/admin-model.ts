@@ -2,7 +2,7 @@
 // settings, activity log). Framework-free so they can be tested without a browser.
 
 export type Scope = "full" | "own" | "verification_only";
-export type StaffStatus = "active" | "locked" | "disabled";
+export type StaffStatus = "active" | "locked" | "suspended" | "disabled";
 
 export const ADMIN_ERRORS = [
   "not_signed_in",
@@ -71,6 +71,11 @@ export const ADMIN_ERRORS = [
   "head_label_invalid",
   "phone_code_invalid",
   "time_zone_invalid",
+  // Standard steps 8 and 9 (sign-in): email, employee ID, the Owner role by handover, re-enable.
+  "email_taken",
+  "employee_id_invalid",
+  "employee_id_taken",
+  "owner_by_handover",
   "failed",
 ] as const;
 export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];
@@ -118,26 +123,33 @@ export function groupPermissions(
   return [...groups].map(([module, ks]) => ({ module, keys: ks }));
 }
 
-/** A username suggestion from a full name: lowercase letters and numbers joined by dots, 4-30. */
+/** A username suggestion from a full name: lowercase letters and numbers joined by dots, 3-30. */
 export function suggestUsername(fullName: string): string {
   const parts = fullName
     .normalize("NFKD")
     .toLowerCase()
-    .replace(/[^a-z0-9\s.-]/g, "")
-    .split(/[\s.-]+/)
+    .replace(/[^a-z0-9\s._-]/g, "")
+    .split(/[\s._-]+/)
     .filter(Boolean);
-  let u = parts.join(".").slice(0, 30).replace(/\.+$/, "");
-  while (u.length > 0 && u.length < 4) u += "1";
+  let u = parts
+    .join(".")
+    .slice(0, 30)
+    .replace(/[._-]+$/, "");
+  while (u.length > 0 && u.length < 3) u += "1";
   return u;
 }
 
-export const USERNAME_RE = /^[a-z0-9.-]{4,30}$/;
+/** Standard 5.1 (DL-2860), the same rule as the database's app.username_is_valid. */
+export { USERNAME_PATTERN as USERNAME_RE } from "@/core/auth/password-policy";
 
 export interface StaffRow {
   id: string;
   fullName: string;
+  /** Empty once a deactivated person's username has been freed (DL-2862). */
   username: string;
   mobile: string;
+  /** The company's own staff number (standard 5.3), optional. */
+  employeeId?: string | null;
   roleId: string;
   roleName: string;
   status: StaffStatus;
@@ -163,6 +175,7 @@ export function filterStaff(rows: StaffRow[], f: StaffFilter): StaffRow[] {
       (!q ||
         r.fullName.toLowerCase().includes(q) ||
         r.username.includes(q) ||
+        (r.employeeId ?? "").toLowerCase().includes(q) ||
         (digits.length >= 3 && r.mobile.includes(digits))) &&
       (!f.branchId || r.branchIds.includes(f.branchId)) &&
       (!f.roleId || r.roleId === f.roleId) &&
@@ -175,7 +188,8 @@ export function filterStaff(rows: StaffRow[], f: StaffFilter): StaffRow[] {
 
 /** Locked people first (they are waiting for someone), then by name. */
 export function sortStaff(rows: StaffRow[]): StaffRow[] {
-  const rank = (s: StaffStatus) => (s === "locked" ? 0 : s === "active" ? 1 : 2);
+  const rank = (s: StaffStatus) =>
+    s === "locked" ? 0 : s === "active" ? 1 : s === "suspended" ? 2 : 3;
   return [...rows].sort(
     (a, b) => rank(a.status) - rank(b.status) || a.fullName.localeCompare(b.fullName),
   );
@@ -216,11 +230,15 @@ export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const statusTone: Record<string, "brand" | "warn" | "neutral" | "info"> = {
   active: "brand",
   locked: "warn",
+  suspended: "warn",
   disabled: "neutral",
   noSignIn: "info",
 };
 
-/** "No sign-in" for an active person who has no sign-in yet; otherwise their status. */
+/**
+ * "Invited" (language key noSignIn) for an active person who has no sign-in yet; otherwise their
+ * status. Disabled shows as "Deactivated" (standard 7.1, DL-2882).
+ */
 export function statusKey(r: Pick<StaffRow, "status" | "hasSignIn">): string {
   return r.status === "active" && !r.hasSignIn ? "noSignIn" : r.status;
 }
@@ -258,3 +276,21 @@ export const HEAD_WORD_CHOICES = [
   "Store manager",
   "Site lead",
 ] as const;
+
+/**
+ * True for the Owner role and any role copied from it (the database's app.auth_is_owner_role).
+ * Such a role is given only through the Owner handover (standard 5.4, DL-2884), so the staff form
+ * never offers it.
+ */
+export function isOwnerLikeRole(
+  roleId: string,
+  roles: ReadonlyArray<{ id: string; baseKey?: string | null; copiedFromRoleId?: string | null }>,
+): boolean {
+  const byId = new Map(roles.map((r) => [r.id, r]));
+  let cur = byId.get(roleId);
+  for (let depth = 0; cur && depth < 20; depth++) {
+    if (cur.baseKey === "owner") return true;
+    cur = cur.copiedFromRoleId ? byId.get(cur.copiedFromRoleId) : undefined;
+  }
+  return false;
+}

@@ -167,8 +167,10 @@ async function main() {
   if (saPassword) {
     const username = (process.env.SUPER_ADMIN_USERNAME ?? "").trim().toLowerCase();
     const email = (process.env.SUPER_ADMIN_EMAIL ?? "").trim().toLowerCase();
-    if (!/^[a-z0-9.-]{4,30}$/.test(username))
-      fail("SUPER_ADMIN_USERNAME must be 4 to 30 lowercase letters, numbers, dots or dashes.");
+    if (!/^[a-z0-9][a-z0-9._-]{1,28}[a-z0-9]$/.test(username))
+      fail(
+        "SUPER_ADMIN_USERNAME must be 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
+      );
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
       fail("SUPER_ADMIN_EMAIL must be a real email address (it receives the sign-in codes).");
     checkPassword("SUPER_ADMIN_PASSWORD", saPassword);
@@ -185,8 +187,10 @@ async function main() {
   const demoPassword = process.env.DEMO_OWNER_PASSWORD ?? "";
   if (demoPassword) {
     const username = (process.env.DEMO_OWNER_USERNAME ?? "demo").trim().toLowerCase();
-    if (!/^[a-z0-9.-]{4,30}$/.test(username))
-      fail("DEMO_OWNER_USERNAME must be 4 to 30 lowercase letters, numbers, dots or dashes.");
+    if (!/^[a-z0-9][a-z0-9._-]{1,28}[a-z0-9]$/.test(username))
+      fail(
+        "DEMO_OWNER_USERNAME must be 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
+      );
     checkPassword("DEMO_OWNER_PASSWORD", demoPassword);
     await provisionStaff(DEMO_TENANT_OWNER_STAFF_ID, demoPassword, username);
     console.log(

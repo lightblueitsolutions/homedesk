@@ -27,6 +27,7 @@ export function OtpCard({
   onStartAgain,
   backHref,
   startAgainHref,
+  nextPath,
 }: {
   mode: "session" | "codeOnly";
   /** What was typed on the identify step (kept in memory only), used to ask for a fresh code. */
@@ -35,6 +36,8 @@ export function OtpCard({
   onStartAgain?: () => void;
   backHref?: string;
   startAgainHref?: string;
+  /** Forgot password: after the code, open My profile to choose a new password (DL-2881). */
+  nextPath?: string;
 }) {
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +93,10 @@ export function OtpCard({
       { code },
     );
     if (res.ok && typeof res.data.next === "string") {
-      window.location.assign(res.data.next);
+      // The forgot-password path goes to My profile, unless the server sends the person elsewhere
+      // first (a new password asked for, or the company is read-only).
+      const usual = res.data.next === "/" || res.data.next === "/field";
+      window.location.assign(nextPath && usual ? nextPath : res.data.next);
       return;
     }
     const key = errorKey(res.data, "wrong");

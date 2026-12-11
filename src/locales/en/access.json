@@ -15,7 +15,8 @@
       "address_blocked": "Too many attempts. Try again in 15 minutes.",
       "code_not_sent": "We could not send your sign-in code. Ask your Owner to check your email address, then try again.",
       "unavailable": "Sign-in is not available right now. Try again in a minute.",
-      "missing": "Enter your username, email or mobile number and your password."
+      "missing": "Enter your username, email or mobile number and your password.",
+      "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again."
     },
     "eyebrow": "Secure sign-in",
     "welcome": "Welcome to {product}",
@@ -28,7 +29,7 @@
     "anotherWay": "Sign in another way",
     "backToPassword": "Back to password",
     "chooseLine": "Choose how to get a one-time password (OTP).",
-    "forgotLine": "Forgot your password? Sign in with a one-time password (OTP), then change it in My profile.",
+    "forgotLine": "Forgot your password? Sign in with a one-time password (OTP) sent to your email. My profile then opens, where you can choose a new password if your company allows it.",
     "viaEmail": "Send an OTP via email",
     "viaEmailHelp": "To the email address on your account",
     "otherWays": "Other ways to sign in"
@@ -45,7 +46,8 @@
       "wait": "Wait a few seconds before asking for another code.",
       "not_waiting": "Start again to get a new code.",
       "code_not_sent": "We could not send the code. Try again in a minute.",
-      "unavailable": "This is not available right now. Try again in a minute."
+      "unavailable": "This is not available right now. Try again in a minute.",
+      "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again."
     },
     "emailTitle": "Send an OTP via email",
     "emailLine": "If we find your account, we email a 6-digit OTP to its address. It works for 10 minutes.",
@@ -69,7 +71,7 @@
     "greeting": "{name}, {company}",
     "usernameIs": "Your username is {username}.",
     "chooseUsername": "Choose your username",
-    "usernameHint": "4 to 30 characters: lowercase letters, numbers, dot and dash. Unique across HomeDesk.",
+    "usernameHint": "3 to 30 characters: lowercase letters, numbers, dot, dash and underscore. Starts and ends with a letter or number. Unique across HomeDesk.",
     "newPassword": "New password",
     "confirmPassword": "Type the password again",
     "passwordHint": "At least 8 characters, with at least one letter and one number.",
@@ -86,7 +88,7 @@
       "too_long": "This password is too long.",
       "needs_letter": "Add at least one letter.",
       "needs_number": "Add at least one number.",
-      "username_format": "Use 4 to 30 lowercase letters, numbers, dots or dashes.",
+      "username_format": "Use 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
       "username_taken": "This username is already taken. Choose another.",
       "invalid": "This link no longer works. Ask for a new one.",
       "unavailable": "This is not available right now. Try again in a minute."
@@ -115,13 +117,15 @@
     "errors": {
       "forbidden": "Your company does not let staff change their own password.",
       "wrong_current": "Your current password is not right. 5 wrong tries in a row lock your account.",
-      "unavailable": "This is not available right now. Try again in a minute."
-    }
+      "unavailable": "This is not available right now. Try again in a minute.",
+      "too_short": "Use at least 8 characters."
+    },
+    "recoveryLine": "You signed in with an email code, so you can set a new password now without the old one."
   },
   "actions": {
     "unblock": "Unblock",
-    "disable": "Disable",
-    "reenable": "Re-enable",
+    "disable": "Deactivate",
+    "reenable": "Re-activate",
     "signOutEverywhere": "Sign out of all devices",
     "issueLink": "Create password link",
     "issueSetupLink": "Create set-up link",
@@ -140,17 +144,26 @@
       "not_possible": "This cannot be done for this account in its current state.",
       "reason_needed": "Give a reason of at least 3 characters.",
       "unavailable": "This is not available right now. Try again in a minute.",
-      "last_owner": "A company always keeps at least one Owner. Add another Owner first."
+      "last_owner": "A company always keeps at least one Owner. Add another Owner first.",
+      "needs_username": "This person's username was freed for reuse. Give them a new username in the form below first."
     },
-    "confirmDisable": "Disable {name}? They are signed out at once and cannot sign in until the Owner re-enables them.",
-    "confirmReenable": "Re-enable {name}? They can sign in again.",
-    "confirmSignOut": "Sign {name} out of every device now?"
+    "confirmDisable": "Deactivate {name}? They are signed out at once and cannot sign in until the Owner re-activates them. Their username is freed for someone else 12 months later.",
+    "confirmReenable": "Re-activate {name}? They can sign in again.",
+    "confirmSignOut": "Sign {name} out of every device now?",
+    "suspend": "Suspend",
+    "unsuspend": "End suspension",
+    "forcePassword": "Ask for a new password",
+    "cancelForcePassword": "Cancel the password request",
+    "confirmSuspend": "Suspend {name}? They are signed out at once and cannot sign in until the suspension ends.",
+    "confirmUnsuspend": "End {name}'s suspension? They can sign in again.",
+    "confirmForcePassword": "Ask {name} for a new password? Their next screen, on every device, asks them to choose one before anything else."
   },
   "status": {
     "active": "Active",
     "locked": "Locked",
-    "disabled": "Disabled",
-    "noSignIn": "No sign-in yet"
+    "disabled": "Deactivated",
+    "noSignIn": "Invited",
+    "suspended": "Suspended"
   },
   "email": {
     "codeSubject": "Your HomeDesk sign-in code",
@@ -210,11 +223,11 @@
       "not_allowed": "You are not allowed to do this.",
       "value_invalid": "Something on this form is not valid. Check it and try again.",
       "name_invalid": "Give a name of the right length.",
-      "username_invalid": "Usernames are 4 to 30 lowercase letters, numbers, dots or dashes.",
+      "username_invalid": "Usernames are 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
       "username_taken": "That username is already used somewhere in HomeDesk. Choose another.",
       "mobile_invalid": "Give a valid mobile number for your company's country.",
       "email_invalid": "Give a valid email address.",
-      "email_required": "This company signs in with an email code, so an email is needed.",
+      "email_required": "Give an email address: it is needed to sign in with an email code and for Forgot password.",
       "role_invalid": "Choose an active role.",
       "role_not_assignable": "Only the Owner can give this role.",
       "own_role": "You cannot change your own role.",
@@ -270,7 +283,11 @@
       "branch_label_brand": "A brand is not a place. Choose another word.",
       "head_label_invalid": "Give the word for the person who heads {aLoc}, 2 to 40 characters.",
       "phone_code_invalid": "Give a phone code such as +971.",
-      "time_zone_invalid": "Choose a time zone."
+      "time_zone_invalid": "Choose a time zone.",
+      "email_taken": "Another person in HomeDesk already has this email address.",
+      "employee_id_invalid": "Employee IDs are up to 30 characters.",
+      "employee_id_taken": "Another person in this company has this employee ID.",
+      "owner_by_handover": "The Owner role is given only with Make Owner on the person's page, confirmed by both of you."
     },
     "modules": {
       "jobs": "Jobs",
@@ -313,13 +330,13 @@
       "profileTitle": "Profile",
       "fullName": "Full name",
       "username": "Username",
-      "usernameHint": "Used to sign in. Lowercase letters, numbers, dots or dashes; 4 to 30.",
+      "usernameHint": "Used to sign in. 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
       "usernameOwnerOnly": "Only the Owner can rename a username.",
       "mobile": "Mobile",
       "mobileHint": "Type the number without the country code. Use Change country for a number from another country.",
       "email": "Email",
-      "emailHint": "Needed only if the company signs in with an email code.",
-      "emailRequired": "Needed: this company signs in with an email code.",
+      "emailHint": "Needed to sign in with an email code, and for Forgot password. Each email belongs to one person in HomeDesk.",
+      "emailRequired": "Needed to sign in with an email code, and for Forgot password. Each email belongs to one person in HomeDesk.",
       "chooseRole": "Choose a role",
       "joinedOn": "Joined on",
       "branchesTitle": "{Locs}",
@@ -334,13 +351,23 @@
       "lastSignIn": "Last sign-in",
       "linkOpen": "Password link",
       "linkUntil": "Open until {time}",
-      "disabledReason": "Disabled because",
+      "disabledReason": "Deactivated because",
       "lockedNote": "Locked after 5 wrong passwords. Unblock to let them sign in again.",
-      "noSignInNote": "No sign-in yet. Create a set-up link and send it to them.",
+      "noSignInNote": "Invited: no sign-in yet. Create a set-up link and send it to them, or they can sign in with an email code.",
       "addedNote": "Staff member added. Create a set-up link below and send it by WhatsApp.",
       "history": "See this person's history in the activity log",
       "selfNote": "Change your own name and phone in My profile.",
-      "ownerOnlyNote": "Only the Owner can edit this person."
+      "ownerOnlyNote": "Only the Owner can edit this person.",
+      "usernameChecking": "Checking…",
+      "usernameAvailable": "Available",
+      "usernameTaken": "Taken: choose another",
+      "usernameFormat": "Not a valid username yet",
+      "employeeId": "Employee ID",
+      "employeeIdHint": "Optional. Up to 30 characters, different for each person in the company.",
+      "suspendedReason": "Suspended because",
+      "passwordAskedNote": "Asked for a new password: their next screen asks them to choose one.",
+      "releasedNote": "Username {username} was freed for reuse 12 months after this person was deactivated.",
+      "ownerRoleNote": "To make someone an Owner, use Make Owner on their page."
     },
     "roles": {
       "title": "Roles",
@@ -590,6 +617,73 @@
       "zoneNote": "The {loc}'s screens and documents use these. Day close, auto-cancel and reports across {locs} stay on the company's time zone.",
       "save": "Save formats",
       "notAllowed": "Only the Owner, or a role allowed to change {loc} formats, can change these."
+    }
+  },
+  "newPassword": {
+    "title": "Choose a new password",
+    "line": "Your manager asked you to choose a new password before you carry on.",
+    "password": "New password",
+    "confirm": "New password again",
+    "hint": "At least 8 characters, with a letter and a number.",
+    "submit": "Save and continue",
+    "working": "Saving…",
+    "signOut": "Sign out",
+    "errors": {
+      "mismatch": "The two passwords are not the same.",
+      "same_as_before": "Choose a password different from the one you had.",
+      "too_short": "Use at least 8 characters.",
+      "too_long": "That password is too long. Use 72 characters or fewer.",
+      "needs_letter": "Use at least one letter.",
+      "needs_number": "Use at least one number.",
+      "not_needed": "Your password does not need changing. Sign in again if this page stays.",
+      "unavailable": "This is not available right now. Try again in a minute."
+    }
+  },
+  "handover": {
+    "title": "Owner handover",
+    "breadcrumb": "Account",
+    "makeOwner": "Make Owner",
+    "startTitle": "Make {name} an Owner",
+    "startLine": "Both of you confirm with a code sent by email. {name} must also confirm before anything changes.",
+    "kind": "What should happen",
+    "kindGrant": "Add {name} as another Owner",
+    "kindTransfer": "Hand over to {name} and step down",
+    "newRole": "Your role afterwards",
+    "chooseRole": "Choose your role",
+    "sendCode": "Send a code to my email",
+    "codeSentTo": "We emailed a 6-digit code to {email}. It works for 10 minutes.",
+    "confirm": "Confirm",
+    "resend": "Send a new code",
+    "cancel": "Cancel",
+    "waitingLine": "Waiting for {name} to confirm with their own code. The request ends after 24 hours.",
+    "cancelHandover": "Cancel this handover",
+    "incomingTitle": "{name} wants to make you an Owner",
+    "incomingGrant": "You would become another Owner of the company.",
+    "incomingTransfer": "You would become the Owner and {name} would step down to {role}.",
+    "incomingSend": "Send me a code",
+    "accept": "Accept and become Owner",
+    "decline": "Decline",
+    "none": "There is no Owner handover waiting for you.",
+    "done": "Done. Every Owner of the company has been told.",
+    "ended": "The handover was cancelled.",
+    "errors": {
+      "wrong": "That code is not right. Check the email and try again.",
+      "expired": "That code or this request has expired. Start again.",
+      "too_many": "That code was tried too many times. Ask for a new code.",
+      "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
+      "wait": "Wait a few seconds before asking for another code.",
+      "code_not_sent": "We could not send the code. Try again in a minute.",
+      "no_email": "Add an email address to this account first: the code goes there.",
+      "target_invalid": "This person must be active, have signed in once, have an email address, and not already be an Owner.",
+      "role_invalid": "Choose the role you will have afterwards.",
+      "handover_open": "Another Owner has a handover waiting. Ask them to finish or cancel it first.",
+      "handover_gone": "This handover is no longer open.",
+      "not_allowed": "You are not allowed to do this.",
+      "unavailable": "This is not available right now. Try again in a minute.",
+      "value_invalid": "Choose whether to add an Owner or hand over.",
+      "not_found": "This is not available.",
+      "signed_out": "You are signed out. Sign in again.",
+      "address_blocked": "Too many tries from this connection. Wait a minute and try again."
     }
   }
 }
