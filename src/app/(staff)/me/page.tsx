@@ -16,6 +16,9 @@ import { loadTenantBasics } from "@/modules/access/server/admin-data";
 import { setLandingPage, setRailTone } from "./actions";
 import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/actions";
 import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
+import { SessionList } from "@/modules/access/ui/SessionList";
+import { loadSessions } from "@/modules/access/server/sessions-data";
+import { endMyOtherSessions, endSession } from "@/modules/access/server/session-actions";
 import "@/modules/access/ui/auth.css";
 
 export const metadata: Metadata = {
@@ -29,12 +32,13 @@ export const metadata: Metadata = {
 export default async function MyProfilePage() {
   const me = await requireStaff();
   const db = await userClient();
-  const [location, profile, photo, choices, recovery, basics] = await Promise.all([
+  const [location, profile, photo, choices, recovery, sessions, basics] = await Promise.all([
     loadHistorySwitches(db, me.tenantId, me.staffId),
     db.from("staff_profiles").select("rail_tone, landing_page").eq("id", me.staffId).maybeSingle(),
     db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
     db.rpc("my_landing_choices"),
     me.mayChangeOwnPassword ? db.rpc("my_password_recovery") : Promise.resolve({ data: false }),
+    loadSessions(me.tenantId, "mine"),
     loadTenantBasics(me.tenantId),
   ]);
   const railTone =
@@ -101,6 +105,9 @@ export default async function MyProfilePage() {
       </Card>
       <Card title={t("messaging.push.title")}>
         <PushToggle />
+      </Card>
+      <Card title={t("access.sessions.mineTitle")} subtitle={t("access.sessions.mineHint")}>
+        <SessionList rows={sessions} endOne={endSession} endOthers={endMyOtherSessions} />
       </Card>
       <MySignIns timeZone={basics.timeZone} />
       {me.mayChangeOwnPassword ? (

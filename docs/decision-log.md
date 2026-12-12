@@ -5974,6 +5974,41 @@ Decision: Follow the standard. Only wrong tries in the last 10 minutes count tow
 Decided by: Builder (Ibrahim: "where in doubt, follow the standard")
 Tier: C · Affects: sign-in codes · Supersedes: DL-2893 (per-kind counting)
 
+## DL-3110 · 12 Dec 2026
+
+Question: Standard 6.1 §5.5: automatic sign-out after inactivity is 1 hour to 30 days, default 8 hours, plus an optional fixed daily sign-out time. HomeDesk allowed 5 to 480 minutes and had no daily time.
+Decision: Ibrahim, answer 12 to the 6.1 audit (12 Dec 2026): follow the standard. Any change is 60 to 43,200 minutes (1 hour to 30 days); new companies keep 8 hours. Companies already below 1 hour (the demo and test companies at 30 minutes) keep their value until they change it, so nothing changes for them on the day this lands. The Product Admin's tenant screen may still set 5 minutes up for test companies.
+Decided by: Ibrahim (audit answer 12)
+Tier: C · Affects: tenant_settings, sign-in · Supersedes: the 5-480 range of Phase 1 section 4.4
+
+## DL-3111 · 12 Dec 2026
+
+Question: How does the daily sign-out time work?
+Decision: The Super Admin may set one time of day. Each session started from then on is given its end: the next time that clock time comes round in the company's time zone (tenant_settings.time_zone), worked out day by day in local time so clock changes are handled. The live-session check refuses a session past that time and the gatekeeper says "daily_sign_out". A change applies from each person's next sign-in (sessions already running keep the end they were given). The standard says "the active location's timezone"; HomeDesk sessions are not tied to one branch, so the company's time zone is used.
+Decided by: Builder
+Tier: C · Affects: sign-in, live-session check · Supersedes: none
+
+## DL-3112 · 12 Dec 2026
+
+Question: Where does a session's "approximate place" come from?
+Decision: From the city, region and country headers Vercel adds to every request (x-vercel-ip-city, x-vercel-ip-country-region, x-vercel-ip-country), read only when running on Vercel, cleaned to plain text and capped at 120 characters. No paid IP lookup and nothing extra sent anywhere. Local and CI runs show "Place unknown".
+Decided by: Builder
+Tier: C · Affects: sessions · Supersedes: none
+
+## DL-3113 · 12 Dec 2026
+
+Question: Who sees which signed-in devices, and who may sign out which?
+Decision: Every person sees their own devices on My profile and may sign out any other one, or all others at once. The Owner (shown as Super Admin) sees each person's devices on their staff page and may sign out a chosen device. Nobody ends the device they are using this way (Sign out does that). Each ending is in the activity log with device, place and who ended it. Session lists never show the sign-in token. The company-wide list waits for the new Settings structure (Audit Trail area) and is added there.
+Decided by: Builder (standard 5.5)
+Tier: C · Affects: sessions, My profile, staff page · Supersedes: none
+
+## DL-3115 · 12 Dec 2026
+
+Question: Do the new sign-in saves (end a device, sign-out rules) need a one-time request key?
+Decision: No. They go through one new server-only door, public.sign_in_action, acting as the person's live session with the visitor address (the account-actions pattern), but not through keyed_action: ending a device twice or saving the same rules twice changes nothing more, and sign-in already sits outside one-time keys (DL-2400 list). Keeping it out of keyed_action also avoids every thread redefining that door's list at the same time.
+Decided by: Builder
+Tier: C · Affects: sign-in door · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
