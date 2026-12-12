@@ -688,5 +688,22 @@
       "signed_out": "You are signed out. Sign in again.",
       "address_blocked": "Too many tries from this connection. Wait a minute and try again."
     }
+  },
+  "suspended": {
+    "title": "Subscription suspended",
+    "intro": "{company}'s HomeDesk subscription is suspended, so HomeDesk is closed for now. Nothing has been deleted.",
+    "since": "Suspended since {date}.",
+    "keptUntil": "Your company's records are kept until {date}. Renew before then to carry on where you left off.",
+    "keptPlain": "Your company's records are kept for 90 days after the suspension. Renew before then to carry on where you left off.",
+    "staffHelp": "Ask your Super Admin to renew the subscription. You can sign in again as soon as it is renewed.",
+    "adminHelp": "To renew, contact HomeDesk and pay what is due. Everyone in your company can sign in again as soon as the payment is recorded.",
+    "subscriptionTitle": "Your subscription",
+    "plan": "Plan",
+    "cycle": "Billing",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "paidUntil": "Paid until",
+    "notSet": "Not set",
+    "signOut": "Sign out"
   }
 }
