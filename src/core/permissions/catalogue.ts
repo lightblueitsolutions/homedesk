@@ -395,3 +395,36 @@ export const PERMISSION_KEYS: readonly string[] = PERMISSIONS.map((p) => p.key);
 export function scopesOf(key: string): readonly Scope[] {
   return PERMISSIONS.find((p) => p.key === key)?.scopes ?? ["full"];
 }
+
+/**
+ * Areas a company can switch off for one person at one location (standard 6.4): the parts of
+ * HomeDesk whose records belong to a location. Customers, staff and settings are company-wide, so
+ * they follow the role only.
+ */
+export const EXCLUDABLE_AREAS = [
+  "jobs",
+  "leads",
+  "field",
+  "money",
+  "loyalty",
+  "earnings",
+  "messages",
+  "insights",
+] as const;
+export type ExcludableArea = (typeof EXCLUDABLE_AREAS)[number];
+
+/**
+ * The area a key belongs to for standard 6.4 (its grid row's area; reports belong to insights), or
+ * null for company-wide keys (customers, staff, settings, switches), which no location can remove.
+ */
+export function areaOf(key: string): ExcludableArea | null {
+  const def = PERMISSIONS.find((p) => p.key === key);
+  if (!def) return null;
+  const pl = def.place;
+  let area: string | null = null;
+  if ("row" in pl) area = ROWS.find((r) => r.id === pl.row)?.area ?? null;
+  else if (pl.kind === "report" || pl.kind === "reportsMaster") area = "insights";
+  return (EXCLUDABLE_AREAS as readonly string[]).includes(area ?? "")
+    ? (area as ExcludableArea)
+    : null;
+}

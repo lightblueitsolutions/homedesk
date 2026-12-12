@@ -264,3 +264,31 @@ a.adm-row__title:focus-visible {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
+
+/* Standard 6.4: what a person can do at each location */
+.adm-note--warn {
+  background: var(--danger-soft);
+}
+.adm-location-limits {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  min-width: 0;
+}
+.adm-location-limits__branch {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-width: 0;
+}
+.adm-location-limits__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

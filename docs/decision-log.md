@@ -5975,3 +5975,33 @@ Decided by: Builder · Tier: C · Affects: roles · Supersedes: none
 Question: How do the report switches read for a role holding "View reports" without "Download data" (the built-in Branch Manager)?
 Decision: "Full access to all reports" shows "Some"; every report it covers reads View on, locked with "Given by Full access to all reports"; Download stays off and can be given per report. Money reports keep their own key and are not covered, so they read from that key alone. This fixes the 11 Dec review's B1 and N2.
 Decided by: Builder · Tier: C · Affects: roles screens · Supersedes: none
+
+## DL-3220 · 12 Dec 2026
+
+Question: How does standard 6.4 ("a person's role can be limited per location") fit HomeDesk's roles?
+Decision: A new list of exclusions (person, location, area). Each switch removes one area of the person's role at one location; it never adds. Areas: Jobs, Leads, Field work, Money, Loyalty, Staff pay, Messages, Dashboard and reports. Customers, staff and settings are company-wide in HomeDesk and cannot be limited per location. The Owner is never limited. Rows are switched off, never deleted.
+Decided by: Builder (standard 6.4) · Tier: C · Affects: staff_module_exclusions, staff form · Supersedes: none
+
+## DL-3221 · 12 Dec 2026
+
+Question: Where is an exclusion enforced so no screen or door can miss it?
+Decision: In the database location helpers every area already uses (the queue, money, close-day, dispatch, field, earnings and dashboard location lists, branch_ids_with and report_scope_for) and in the about 50 functions that checked a single location directly. Each now asks "which locations for this area" instead of "which locations". With no exclusion the answer is the same as before, so nothing changes for anyone until a switch is turned off (whole database suite run). A guard test fails if a later change drops this from a helper or from the admin door.
+Decided by: Builder · Tier: C · Affects: app location helpers, row rules · Supersedes: none
+
+## DL-3222 · 12 Dec 2026
+
+Question: Which key belongs to which area?
+Decision: From the code catalogue: each key's grid row carries its area; report keys belong to Dashboard and reports. The generator writes app.permission_area next to app.permission_scopes, so the database and the screen always agree.
+Decided by: Builder · Tier: C · Affects: catalogue, generator · Supersedes: none
+
+## DL-3223 · 12 Dec 2026
+
+Question: Who may set exclusions, and who can read them?
+Decision: The Owner, or someone with Manage staff who can see the person and could give their role, only at locations they manage, never for themselves. Only at the person's own locations. A person reads their own exclusions; staff managers read those at their locations; nobody writes the table directly (only the staff save does). Every change is in the activity log.
+Decided by: Builder · Tier: C · Affects: admin_save_module_exclusions, row rules · Supersedes: none
+
+## DL-3224 · 12 Dec 2026
+
+Question: How does the staff form show it?
+Decision: Under the locations, a panel "What they can do at each location": for each chosen location, the chosen role's areas as switches, all on by default, with "Turn all on/off" when there are more than three. Saved right after the person. If a new person is saved but the limits fail, the person's page opens with a note to set them again. Hidden for the Owner role.
+Decided by: Builder · Tier: B · Affects: StaffForm, LocationLimits · Supersedes: none

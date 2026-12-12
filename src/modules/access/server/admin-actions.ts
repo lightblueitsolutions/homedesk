@@ -6,7 +6,7 @@ import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { isEmailConfigured } from "@/core/auth/email";
-import { PERMISSION_KEYS } from "@/core/permissions/catalogue";
+import { EXCLUDABLE_AREAS, PERMISSION_KEYS } from "@/core/permissions/catalogue";
 import {
   adminErrorKeys,
   BRANCH_CODE_FORMATS,
@@ -432,4 +432,38 @@ export async function saveBranchFormat(
     { branch_id: a.branchId, uses_own_format: a.usesOwnFormat, ...fields },
     requestKey,
   );
+}
+
+export interface ExclusionsInput {
+  staffId: string;
+  /** The areas switched OFF, per location. Everything not listed is switched back on. */
+  exclusions: Array<{ branchId: string; area: string }>;
+}
+
+/**
+ * Standard 6.4: switch areas of a person's role off at some of their locations. Only removes
+ * access. The database checks who may change whom, the person's own locations and the caller's.
+ */
+export async function saveModuleExclusions(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ staff_id: string }>> {
+  const a = rec(input);
+  if (!a || !isUuid(a.staffId) || !Array.isArray(a.exclusions) || a.exclusions.length > 500) {
+    return invalid();
+  }
+  const list: Array<{ branch_id: string; area: string }> = [];
+  for (const raw of a.exclusions) {
+    const e = rec(raw);
+    if (
+      !e ||
+      !isUuid(e.branchId) ||
+      typeof e.area !== "string" ||
+      !(EXCLUDABLE_AREAS as readonly string[]).includes(e.area)
+    ) {
+      return invalid();
+    }
+    list.push({ branch_id: e.branchId, area: e.area });
+  }
+  return call("save_module_exclusions", { staff_id: a.staffId, exclusions: list }, requestKey);
 }
