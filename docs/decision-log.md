@@ -5631,6 +5631,90 @@ Decision: The company country's postal code rule, in the database and in the fil
 Decided by: Builder
 Tier: C · Affects: import_customers, customer import screen · Supersedes: none
 
+## DL-2920 · 11 Dec 2026
+
+Question: Standard 10.2 asks for the user agent on every audit row. Store the full browser string?
+Decision: No. The row keeps the session's short device label ("Chrome on Windows"), which HomeDesk already records at sign-in (no full user agent is stored, a choice made in PR 5). It is read by the database from the live session, never sent by the caller, so it cannot be faked. The column is named user_agent as the standard asks.
+Decided by: Builder
+Tier: C · Affects: activity_log.user_agent, app.tg_activity_log_actor · Supersedes: none
+
+## DL-2921 · 11 Dec 2026
+
+Question: Old activity log rows have no name or device. Fill them in?
+Decision: No. Activity log rows can never change (project rule 8.8). Old rows show today's name of the person, as before; new rows show the name kept when they were written.
+Decided by: Builder
+Tier: C · Affects: activity_log · Supersedes: none
+
+## DL-2922 · 11 Dec 2026
+
+Question: Which name is kept for HomeDesk support (super admin) rows?
+Decision: The platform person's own name from the platform list. Automatic rows keep no name and show "HomeDesk (automatic)".
+Decided by: Builder
+Tier: C · Affects: app.tg_activity_log_actor · Supersedes: none
+
+## DL-2923 · 11 Dec 2026
+
+Question: What counts as "done to their account" in the per-person trail?
+Decision: Changes to the staff record itself and to rows that belong to one person: their branches, the branches they manage, their photo, their documents, and their driver profile. It is stored once per row (a computed column), so the per-person page stays fast under row level security (review B1). Orders assigned to them are work, not their account, and are not included.
+Decided by: Builder
+Tier: C · Affects: app.activity_subject_staff, activity_log_page · Supersedes: none
+
+## DL-2924 · 11 Dec 2026
+
+Question: Who may download the activity log (standard 10.3 "export permission-gated")?
+Decision: A new permission, "Download activity log" (access.export_activity_log), off for every built-in role. The Owner always may. A custom role needs both "View activity log" and the new permission. A connected AI assistant never may. Each download is written to the activity log with its filters.
+Decided by: Builder
+Tier: C · Affects: permission_keys, activity_export_begin · Supersedes: none
+
+## DL-2925 · 11 Dec 2026
+
+Question: How large may one download be, and what time format does it use?
+Decision: Up to 10,000 rows that match the filters (50 pages of 200). Times are written as YYYY-MM-DD HH:MM:SS in the company's time zone, so a spreadsheet sorts them correctly whatever the company's date format.
+Decided by: Builder
+Tier: B · Affects: /activity/download · Supersedes: none
+
+## DL-2926 · 11 Dec 2026
+
+Question: Where does the per-person Activity tab live?
+Decision: On its own page, /staff/<id>/activity, with Profile and Activity tabs at the top of both staff pages. Same permission as the activity log; row level security decides which rows show, so a branch manager sees only their branches' rows.
+Decided by: Builder
+Tier: B · Affects: staff pages · Supersedes: none
+
+## DL-2927 · 11 Dec 2026
+
+Question: Own sign-in history: what does it show?
+Decision: My profile lists my last 20 sign-ins from the session table: when, device, internet address, last active, and whether it is this device, still signed in, or how it ended. Failed sign-in tries are not listed there (they stay in the activity log for managers).
+Decided by: Builder
+Tier: C · Affects: my_sign_ins, My profile · Supersedes: none
+
+## DL-2928 · 11 Dec 2026
+
+Question: How is the module filter built?
+Decision: From the first part of each logged action (jobs, money, access...), as a fixed list in code with plain names; an unknown value is ignored. The free-text "Action starts with" filter stays.
+Decided by: Builder
+Tier: B · Affects: activity page · Supersedes: none
+
+## DL-2940 · 11 Dec 2026
+
+Question: Standard 11 asks for an on/off switch per channel. Which channels does HomeDesk have for staff?
+Decision: Two: in the app (the bell) and browser push. In-app is shown as always on and cannot be switched off. Browser push gets a company switch (Owner only, default on, as today). Email and SMS are not used for staff alerts; customer text messages keep their own switches (SMS options). A switch for a channel HomeDesk does not use would do nothing, so none is shown.
+Decided by: Builder
+Tier: B · Affects: tenant_settings.is_push_notifications_on, Settings > Notification channels · Supersedes: none
+
+## DL-2941 · 11 Dec 2026
+
+Question: What happens to waiting pushes when the company switches push off?
+Decision: They are not sent, then or later: switching push either way marks every waiting alert as handled, so turning push back on never sends a burst of old alerts (review S3). The bell still shows them. Staff devices show "Your company has switched browser push off".
+Decided by: Builder
+Tier: B · Affects: push_take_due · Supersedes: none
+
+## DL-2942 · 11 Dec 2026
+
+Question: Standard 11 says notifications expire after 90 days. How?
+Decision: A daily job at 02:35 UTC (08:05 IST) removes bell notifications older than 90 days, up to 200,000 a run. Notifications are reminders, not business records; what happened stays in the activity log and on the records themselves.
+Decided by: Builder
+Tier: C · Affects: app.run_notification_cleanup, pg_cron homedesk-notification-cleanup · Supersedes: none
+
 ## DL-2860 · 11 Dec 2026
 
 Question: What usernames are allowed (standard 5.1)?
@@ -5917,3 +6001,10 @@ Decided by: Ibrahim (card of 11 Dec, option A) · Tier: C · Affects: Branch Man
 Question: Custom roles copied from Branch Manager before today do not get "Mark incentives settled". Give it to them too?
 Decision: No: that would give a money right to roles the Owner set by hand. People in such a role cannot give the Cashier role until the Owner adds the right to their role. Only the Demo Healthcare sandbox exists today.
 Decided by: Builder · Tier: C · Affects: custom roles · Supersedes: none
+
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
