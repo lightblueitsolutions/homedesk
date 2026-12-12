@@ -27,6 +27,7 @@
     "test:e2e:guard": "node scripts/check-tests-ran.mjs browser"
   },
   "dependencies": {
+    "@sentry/nextjs": "^11.27.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "leaflet": "^1.9.4",
