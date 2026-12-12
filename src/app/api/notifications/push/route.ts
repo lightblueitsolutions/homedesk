@@ -4,11 +4,20 @@ import { userClient } from "@/core/auth/supabase";
 import { pushPublicKey } from "@/modules/messaging/server/push";
 
 // Push on this device (My profile toggle, Phase 1 section 11.4).
-// GET: the site's public push key, or null when push is not set up yet.
+// GET: the site's public push key, or null when push is not set up yet, and whether the company
+// switched browser push off (standard 11: per-company channel switch).
 export async function GET() {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return reply({ error: "signed_out" }, 401);
-  return reply({ publicKey: pushPublicKey() });
+  const db = await userClient();
+  const { data } = await db
+    .from("tenant_settings")
+    .select("is_push_notifications_on")
+    .eq("tenant_id", me.tenantId)
+    .maybeSingle();
+  const companyOff =
+    (data as { is_push_notifications_on?: boolean } | null)?.is_push_notifications_on === false;
+  return reply({ publicKey: pushPublicKey(), companyOff });
 }
 
 // POST: switch this device on or off for the signed-in person. The database moves a browser to
