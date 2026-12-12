@@ -5988,6 +5988,13 @@ Decision: The top bar shows a "{Loc}" picker ("All branches" plus the person's o
 Decided by: Builder (standard 6.1 section 9.2; Ibrahim's answer 11)
 Tier: B · Affects: Top bar, Home, workspace home, dashboard, job sheet, route batches · Supersedes: none
 
+## DL-3461 · 12 Dec 2026
+
+Question: The top-bar branch picker (DL-3460) needs the names of the person's branches on every staff page, which is one more database read for people in two or more branches. The speed gate allowed the customer list 17 reads, and it now makes 18. Can the read be avoided?
+Decision: No, not cleanly: the branch names are not in the sign-in data, and folding them into another read would mean changing the shared permission function or embedding through tables an Owner may have no rows in. The read runs alongside the frame's other reads (the same wave), so pages wait no longer. As the speed gate itself says, the customer list's limit moves from 17 to 18 on purpose; no other page's limit changes.
+Decided by: Builder (standard 6.1 section 9.2; speed gate rule DL-2838)
+Tier: B · Affects: Speed gate (customer list) · Supersedes: none
+
 ## DL-3410 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.3 wants a one-click Sign Out pinned at the bottom of the side menu, visible without scrolling. Where does it go?
