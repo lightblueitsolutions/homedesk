@@ -14,7 +14,7 @@ import {
 import { notificationScreenLinks } from "@/modules/messaging/server/screen-links";
 
 export const metadata: Metadata = {
-  title: `${t("settings.screens6.names.settings-notifications")} · ${t("shell.product.name")}`,
+  title: `${t("settings.screens6.names.messaging-channels")} · ${t("shell.product.name")}`,
 };
 
 /**
@@ -28,7 +28,7 @@ export default async function NotificationsPage() {
   return (
     <div className="app-stack">
       <PageHeader
-        title={t("settings.screens6.names.settings-notifications")}
+        title={t("settings.screens6.names.messaging-channels")}
         breadcrumbs={[t("settings.nav.group")]}
       />
       <p className="adm-muted">{t("messaging.rules.intro")}</p>

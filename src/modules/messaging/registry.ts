@@ -30,7 +30,7 @@ const registry: ModuleRegistry = {
           permission: "access.manage_settings",
         },
         {
-          id: "settings-notifications",
+          id: "messaging-channels",
           labelKey: "messaging.nav.channels",
           section: "company",
           descriptionKey: "messaging.channels.description",

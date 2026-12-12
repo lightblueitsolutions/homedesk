@@ -91,7 +91,7 @@ export default async function ActivityPage({
             })
           : t("access.admin.activity.chainNone")}
       </p>
-      {mayDownload || me.isOwner ? (
+      {mayDownload ? (
         <div className="adm-buttons">
           {mayDownload ? (
             <>
@@ -107,13 +107,15 @@ export default async function ActivityPage({
               </span>
             </>
           ) : null}
-          {me.isOwner ? (
-            // Standard 6.1 §8.8: the company export belongs to the Audit Trail, not its own menu item.
-            <Link href="/export" className="hd-focusable">
-              {t("access.admin.activity.exportTab")}
-            </Link>
-          ) : null}
         </div>
+      ) : null}
+      {me.isOwner ? (
+        // Standard 6.1 §8.8: the company export belongs to the Audit Trail, not its own menu item.
+        <p>
+          <Link href="/export" className="hd-focusable">
+            {t("access.admin.activity.exportTab")}
+          </Link>
+        </p>
       ) : null}
       <form className="adm-filters" method="get" action="/activity" role="search">
         <label className="adm-muted" htmlFor="f-who">
