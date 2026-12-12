@@ -103,8 +103,9 @@ function AuthenticatorSetupBox({
       </svg>
       <p className="auth-line-note">{t("access.twoFactor.keyLine")}</p>
       <code className="tf-setup__key">{setup.key}</code>
-      <Field label={t("access.twoFactor.codeLabel")}>
+      <Field label={t("access.twoFactor.codeLabel")} id="tf-setup-code">
         <Input
+          id="tf-setup-code"
           value={code}
           inputMode="numeric"
           autoComplete="one-time-code"
@@ -365,8 +366,13 @@ export function RoleTwoFactor({
 
   return (
     <div className="app-stack">
-      <Field label={t("access.twoFactor.roleMode")} hint={t(`access.twoFactor.modeHint.${v.mode}`)}>
+      <Field
+        label={t("access.twoFactor.roleMode")}
+        hint={t(`access.twoFactor.modeHint.${v.mode}`)}
+        id="tf-role-mode"
+      >
         <Select
+          id="tf-role-mode"
           value={v.mode}
           onChange={(e) => setV({ ...v, mode: e.target.value as RoleTwoFactorValues["mode"] })}
           options={(["off", "optional", "mandatory"] as const).map((m) => ({
@@ -391,8 +397,10 @@ export function RoleTwoFactor({
           <Field
             label={t("access.twoFactor.rememberDays")}
             hint={t("access.twoFactor.rememberDaysHint")}
+            id="tf-remember-days"
           >
             <Input
+              id="tf-remember-days"
               type="number"
               inputMode="numeric"
               min={0}
