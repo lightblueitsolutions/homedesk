@@ -147,7 +147,7 @@
     "failed": "Push could not be switched on. Please try again.",
     "on": "Push notifications are on for this device.",
     "off": "Push notifications are off for this device.",
-    "companyOff": "Your company has switched browser push off. Alerts still show on the bell in HomeDesk."
+    "companyOff": "Your company has switched browser push off. Alerts still show on the bell in {Product}."
   },
   "ratings": {
     "title": "Ratings",
@@ -250,12 +250,12 @@
   },
   "channels": {
     "title": "Notification channels",
-    "description": "Which ways HomeDesk alerts staff: in the app, and browser push",
-    "intro": "HomeDesk alerts staff on the bell in the app, and, when switched on here and on their device, as browser push. Customer text messages have their own settings.",
+    "description": "Which ways {Product} alerts staff: in the app, and browser push",
+    "intro": "{Product} alerts staff on the bell in the app, and, when switched on here and on their device, as browser push. Customer text messages have their own settings.",
     "inApp": "In the app (bell)",
     "inAppHint": "Always on. Every alert shows on the bell.",
     "push": "Browser push",
-    "pushHint": "Alerts also reach staff devices that switched push on in My profile, even when HomeDesk is closed.",
+    "pushHint": "Alerts also reach staff devices that switched push on in My profile, even when {Product} is closed.",
     "ownerOnly": "Only the Owner can change these.",
     "expiry": "Bell notifications are kept for 90 days, then removed. What happened stays in the activity log.",
     "saved": "Saved.",
