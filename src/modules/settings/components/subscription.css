@@ -1,0 +1,48 @@
+/* Subscription screen (standard 6.1 §8.5): view only. */
+.sub-intro {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.sub-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+  min-width: 0;
+}
+.sub-facts > div {
+  min-width: 0;
+}
+.sub-facts dt {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.sub-facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.sub-modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sub-modules li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.sub-modules li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

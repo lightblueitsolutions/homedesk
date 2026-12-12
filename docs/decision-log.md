@@ -5896,3 +5896,10 @@ Question: Where do the activity log and the company data download go?
 Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
 Decided by: Builder (standard 6.1)
 Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
+
+## DL-3330 · 12 Dec 2026
+
+Question: Standard 6.1 §8.5 wants a Subscription screen that every company can view but never edit. What does it show?
+Decision: Settings > Master Settings > Organisation > Subscription (/settings/subscription): the company's state (Active, Read-only ...), plan, paid-until date, locations in use against the plan's limit and every module On or Off, from the existing my_company_plan answer; a line says plans change only in HomeDesk's console. Super Admin only by default (§8.5); nothing on it can be changed, so no new permission or database change.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings · Supersedes: none

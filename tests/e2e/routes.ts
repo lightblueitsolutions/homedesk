@@ -29,6 +29,8 @@ export const routes: RouteEntry[] = [
   { path: "/platform", kind: "staff", as: "platform" },
   { path: "/platform/tenants/d1000000-0000-4000-8000-000000000000", kind: "staff", as: "platform" },
   { path: "/settings", kind: "staff", as: "owner" },
+  // Standard 6.1 §8.5 (DL-3330): the view-only Subscription screen.
+  { path: "/settings/subscription", kind: "staff", as: "owner" },
   { path: "/staff-documents", kind: "staff", as: "owner" },
   {
     path: "/staff-documents?staff=d1c00000-0000-4000-8000-000000000006",
