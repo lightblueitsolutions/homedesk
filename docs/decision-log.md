@@ -6102,6 +6102,20 @@ Question: Per-screen Settings keys (§8.5) and Settings rows in the role grid (�
 Decision: Not in this pull request. Today about 25 Settings screens share one key (Company settings) and several more share module keys; the database checks those keys in about 35 functions and 23 table rules, and many rule screens save to company settings that only the Owner may change. Giving per-screen keys that the database does not honour would show screens a person cannot use. It is built as its own step: per-screen keys that the database accepts alongside today's keys (nobody loses access), one rewrite per screen's saves, then the grid rows. Logged as the remaining §8.5/§8.6 gap.
 Decided by: Builder · Tier: C · Affects: roles, Settings · Supersedes: none
 
+## DL-3450 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
+Decision: Both, by device. Wherever the screen is used with a finger (phones, tablets, touch laptops: the browser reports a coarse pointer), every button, menu row, box and list is at least 44 px tall and icon buttons at least 44 px wide; the toggle switch keeps its size but its tap area grows to 44 px around it. Office desktops used with a mouse keep the approved dense look. One style sheet, src/core/ui/touch-and-sheets.css.
+Decided by: Builder (standard 6.1 section 9.7; Ibrahim: keep the design)
+Tier: B · Affects: Every screen on touch devices · Supersedes: none
+
+## DL-3451 · 12 Dec 2026
+
+Question: Dialogs stayed centred boxes on phones (standard 6.1 section 9.7 wants full-screen sheets). What changes?
+Decision: Up to 640 px wide every dialog is a full-screen sheet: title at the top, content scrolling in the middle, buttons fixed at the bottom across the width within thumb reach, respecting the phone's safe areas. It fades in (no motion when the phone asks for reduced motion) and never sits outside the screen. Desktop dialogs are unchanged.
+Decided by: Builder (standard 6.1 section 9.7)
+Tier: B · Affects: Every dialog on phones · Supersedes: none
+
 ## DL-3440 · 12 Dec 2026
 
 Question: The shared design-system dialog had no Escape and no focus trap (standard 6.1 section 9.11). How is it fixed for every dialog at once?
@@ -6115,3 +6129,31 @@ Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 
 Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3650 · 12 Dec 2026
+
+Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?
+Decision: Local, CI, Preview and Production (sandbox), each with its database and Vercel project, how code and migrations reach it, and the two gaps: previews share the sandbox database (a separate one costs money) and there is no `release` branch yet. No secrets, no project keys.
+Decided by: Builder (standard text)
+Tier: B · Affects: docs/environments.md · Supersedes: none
+
+## DL-3651 · 12 Dec 2026
+
+Question: Standard 6.1 §19.3 asks for `docs/runbook.md`. What goes in it?
+Decision: Who holds each account, rolling back a deploy (Vercel Instant Rollback; migrations are fixed forward, never edited), restoring the database (only with the owner's written approval, into a new project first; point-in-time recovery and the restore drill are owner items), rotating a secret, and a short slow-app check. The existing password-log runbook stays in docs/incidents.md.
+Decided by: Builder (standard text, project rules)
+Tier: B · Affects: docs/runbook.md · Supersedes: none
+
+## DL-3652 · 12 Dec 2026
+
+Question: Standard 6.1 §20 asks for `docs/progress.md`. What goes in it?
+Decision: What works (by area), how to try it (live link and the DEMO sign-in; the password is never written down), and a table of what the owner must provide, with when each is needed. docs/pre-pilot-checklist.md stays the detailed go-live list.
+Decided by: Builder (standard text)
+Tier: B · Affects: docs/progress.md · Supersedes: none
+
+## DL-3653 · 12 Dec 2026
+
+Question: Standard 6.1 §20 asks for the product specification to be copied into `docs/spec/`. The repository is public today. Copy it now?
+Decision: Not yet. The spec and phase documents describe the business in detail and the repository is still public (Ibrahim will make it private, clash question 1). Copy them in unchanged, as Markdown, in the first pull request after the repository is private.
+Decided by: Builder (waiting for the owner's repository change)
+Tier: B · Affects: docs/spec/ · Supersedes: none
