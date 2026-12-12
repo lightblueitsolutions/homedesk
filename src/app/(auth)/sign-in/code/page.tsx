@@ -5,8 +5,6 @@ import { AuthFrame } from "@/modules/access/ui/AuthFrame";
 import { OtpCard } from "@/modules/access/ui/OtpCard";
 import { EmailStepExtras, TwoFactorCard } from "@/modules/access/ui/TwoFactorCard";
 
-export const dynamic = "force-dynamic";
-
 /**
  * The second step of a staff sign-in: the email code, or (standard 6.1 §5.7) the authenticator
  * app's code, setting the app up, or a Super Admin's backup code. The database says which.
