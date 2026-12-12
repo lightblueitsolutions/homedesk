@@ -159,7 +159,7 @@ describe("urgent and late delivery settings", () => {
   it("is read-only for people who cannot change it", () => {
     render(<OffersSettingsScreen settings={{ ...settings, can_edit: false }} save={vi.fn()} />);
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    expect(screen.getByText(/Only the Owner/)).toBeTruthy();
+    expect(screen.getByText(/Only the Super Admin/)).toBeTruthy();
   });
 });
 

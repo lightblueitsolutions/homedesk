@@ -5967,6 +5967,13 @@ Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SE
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3310 · 12 Dec 2026
+
+Question: Standard 6.1 §0.1 names the company's main admin "Super Admin" and the product's own staff "Product Admin". HomeDesk said "Owner" and "super admin". What changes?
+Decision: Ibrahim's answer 3: on screens Owner becomes Super Admin and HomeDesk staff become Product Admin; database names stay (base_key 'owner', is_owner, platform_role 'super_admin'). All language files changed; the built-in Owner role of every company is renamed "Super Admin" (unless the company renamed it or already has a role of that name) and new companies get that name. "Lead owner" (the person a lead belongs to) is a different word and stays.
+Decided by: Ibrahim (answer 3)
+Tier: C (TC-P9M613-01) · Affects: every screen text, roles · Supersedes: none
+
 ## DL-3650 · 12 Dec 2026
 
 Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?

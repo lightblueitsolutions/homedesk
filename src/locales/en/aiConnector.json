@@ -29,9 +29,9 @@
     "invalidTitle": "This sign-in link is not valid",
     "invalid": "Start again from your AI assistant. If it keeps happening, remove the HomeDesk connector there and add it again.",
     "offTitle": "The AI connector is off",
-    "off": "Your company has not turned on the AI connector. The Owner can turn it on in Settings, AI connector.",
+    "off": "Your company has not turned on the AI connector. The Super Admin can turn it on in Settings, AI connector.",
     "noPermissionTitle": "Your role cannot connect an AI assistant",
-    "noPermission": "Ask the Owner to give your role \"Connect an AI assistant\" in Settings, Roles.",
+    "noPermission": "Ask the Super Admin to give your role \"Connect an AI assistant\" in Settings, Roles.",
     "staffOnly": "Only company staff can connect an AI assistant.",
     "back": "Back to the assistant",
     "unknownHost": "{host} is not Claude or ChatGPT. Allow only if you added this connector yourself and you trust it.",
@@ -45,7 +45,7 @@
       "title": "For the whole company",
       "toggle": "AI connector",
       "hint": "Off by default. When it is on, people whose role has \"Connect an AI assistant\" can connect one. Turning it off disconnects every assistant at once.",
-      "ownerOnly": "Only the Owner turns the AI connector on or off.",
+      "ownerOnly": "Only the Super Admin turns the AI connector on or off.",
       "on": "The AI connector is on for your company.",
       "off": "The AI connector is off for your company."
     },
@@ -55,8 +55,8 @@
       "copy": "Copy link",
       "copied": "Link copied.",
       "copyFailed": "Your browser did not allow copying. Select the link and copy it by hand.",
-      "noPermission": "Your role does not include \"Connect an AI assistant\". Ask the Owner if you need it.",
-      "off": "The link works only while the Owner has the AI connector turned on."
+      "noPermission": "Your role does not include \"Connect an AI assistant\". Ask the Super Admin if you need it.",
+      "off": "The link works only while the Super Admin has the AI connector turned on."
     },
     "how": {
       "title": "How to connect",

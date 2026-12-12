@@ -77,7 +77,7 @@ test.describe("two-tenant separation", () => {
 // Phase 1 section 4.6, spot checks: [person, page, may open it]. A refused page sends the person
 // back to their home screen ("/") or, where the database decides per branch, opens with a plain
 // "you cannot" message and no data; the server and database refuse the actions behind it too.
-const REFUSAL = /^(Only the Owner|You cannot)/;
+const REFUSAL = /^(Only the Super Admin|You cannot)/;
 const matrix: Array<[string, string, boolean]> = [
   ["demo.field1", "/jobs", false],
   ["demo.field1", "/jobs/new", true],

@@ -74,7 +74,7 @@
   "owner": {
     "title": "SMS credits",
     "subtitle": "SMS is used for customer codes (points, booking link) and, if switched on, rating and tracking links. Each SMS part uses 1 credit.",
-    "ownerOnly": "Only the Owner sees the company's SMS credits.",
+    "ownerOnly": "Only the Super Admin sees the company's SMS credits.",
     "low": "Credits are running low (20% or less of the last top-up). Ask Light Blue IT Solutions for a top-up.",
     "finished": "SMS credits finished. No SMS is sent; staff are asked to use WhatsApp instead. Ask Light Blue IT Solutions for a top-up.",
     "howToTopUp": "Credits are added by Light Blue IT Solutions."

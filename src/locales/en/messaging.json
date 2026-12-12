@@ -10,7 +10,7 @@
     "intro": "Each button opens WhatsApp on your phone or WhatsApp Web with the message typed in. HomeDesk notes that it was opened; it cannot see whether you sent it.",
     "noMobile": "This job has no customer mobile yet, so there is nobody to message.",
     "notAllowed": "Only staff on this job, or desk staff who see customer numbers, can message the customer.",
-    "noTemplates": "No message is switched on for this workspace. The Owner can add messages in Settings.",
+    "noTemplates": "No message is switched on for this workspace. The Super Admin can add messages in Settings.",
     "sendRating": "Send rating link",
     "ratingsOff": "Rating requests are switched off for this company.",
     "ratingAfterCompleted": "The rating link can be sent once the job is Completed.",
@@ -92,10 +92,10 @@
       "contact_changed": "Your contact details were changed.",
       "role_changed": "Your role or {locs} were changed. Your role is now {role}.",
       "staff_document_expiring": "{type} of {name} expires on {date}. Open to check or replace it.",
-      "owner_handover_waiting": "{staff_name} wants to make you an Owner. Open to confirm with your own code.",
-      "owner_handover_done": "{to_name} is now an Owner of the company (started by {from_name}).",
-      "owner_handover_cancelled": "{staff_name} cancelled the Owner handover.",
-      "owner_handover_declined": "{staff_name} declined the Owner handover."
+      "owner_handover_waiting": "{staff_name} wants to make you a Super Admin. Open to confirm with your own code.",
+      "owner_handover_done": "{to_name} is now a Super Admin of the company (started by {from_name}).",
+      "owner_handover_cancelled": "{staff_name} cancelled the Super Admin handover.",
+      "owner_handover_declined": "{staff_name} declined the Super Admin handover."
     },
     "jobs": {
       "new_job": "New job in the queue: {job_number}",
@@ -112,7 +112,7 @@
       "delay_not_completed": "Not finished yet after {minutes} open minutes: {job_number} ({workspace}).",
       "complaint_assigned": "Complaint {complaint_number} was given to you.",
       "complaint_escalated_bm": "Complaint {complaint_number} is still open after {hours} hours. Please look into it.",
-      "complaint_escalated_ow": "Complaint {complaint_number} is still open after {hours} hours and needs the owner."
+      "complaint_escalated_ow": "Complaint {complaint_number} is still open after {hours} hours and needs the Super Admin."
     },
     "field": {
       "vehicle_clash_overridden": "A vehicle already out was sent again: {job_number}"
@@ -174,7 +174,7 @@
     "visibility": "Ratings are shown to",
     "byRole": "Roles with \"View ratings\"",
     "byNamed": "Only the people switched on below",
-    "namedHint": "The Owner always sees ratings.",
+    "namedHint": "The Super Admin always sees ratings.",
     "linksTitle": "Google review link per {loc}",
     "linksHint": "The link customers get when they rate well. It must start with https://.",
     "linkLabel": "Google review link for {branch}",
@@ -182,7 +182,7 @@
     "linkSaved": "Link saved.",
     "save": "Save",
     "saved": "Rating settings saved.",
-    "ownerOnly": "Only the Owner can change these settings.",
+    "ownerOnly": "Only the Super Admin can change these settings.",
     "templatesNote": "The message texts themselves are under Settings, Message templates."
   },
   "errors": {

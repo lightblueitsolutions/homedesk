@@ -27,7 +27,7 @@
     "confirm": "Accept order",
     "confirmed": "{number} accepted and moved to the first stage.",
     "stageEmpty": "Nothing here.",
-    "noWorkspaces": "No workspace is switched on for your {locs} yet. Ask the Owner to set one up in Settings.",
+    "noWorkspaces": "No workspace is switched on for your {locs} yet. Ask the Super Admin to set one up in Settings.",
     "dial": "Call {name} on {number}",
     "cancelLead": "Cancel",
     "addLocation": "Add map link",
@@ -250,7 +250,7 @@
     "assignedOnlyHint": "On: only the person assigned to the job may complete it, mark it delivered or take payment. Off: anyone whose role allows it.",
     "driversNote": "Whether drivers may record payments is set per role, in Roles.",
     "saved": "Saved.",
-    "ownerOnly": "Only the Owner can change these rules.",
+    "ownerOnly": "Only the Super Admin can change these rules.",
     "cancelTitle": "Cancel reasons",
     "cancelHelp": "Staff pick one of these when they cancel an order or a pending lead, and can add an explanation. Reasons in use are switched off, never deleted.",
     "cancelAdd": "Add reason",
@@ -376,7 +376,7 @@
     "remove": "Remove",
     "removeTitle": "Remove this file?",
     "reason": "Why remove it?",
-    "reasonHint": "Kept in the activity log. The branch manager or Owner can restore it from the recycle bin for 90 days.",
+    "reasonHint": "Kept in the activity log. The branch manager or Super Admin can restore it from the recycle bin for 90 days.",
     "tooBig": "This file is {size} MB. This order takes files up to {mb} MB. Take the photo again at a lower size, or choose a smaller file."
   },
   "locationKind": {

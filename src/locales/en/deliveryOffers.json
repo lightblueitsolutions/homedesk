@@ -6,7 +6,7 @@
   "settings": {
     "title": "Urgent and late delivery",
     "hint": "For each workspace: what an urgent order adds to the bill, how long after Dispatched an order should be completed, and what the customer gets when it is late.",
-    "readOnly": "Only the Owner (or a role given Manage loyalty settings) can change these settings.",
+    "readOnly": "Only the Super Admin (or a role given Manage loyalty settings) can change these settings.",
     "none": "No workspaces yet.",
     "surcharge": "Urgent surcharge",
     "surchargeHint": "Added on top of the grand total when an order is marked Urgent. 0 means urgent with no charge.",

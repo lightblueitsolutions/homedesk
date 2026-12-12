@@ -185,9 +185,9 @@ describe("Settings page in the prototype layout (DL-2240)", () => {
     const names = Array.from(nav.querySelectorAll("button")).map((b) => b.textContent);
     expect(names).toEqual(["Your preferences", "Orders"]);
     expect(screen.getByRole("heading", { name: "Orders" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Stages.*Owner and roles/ }).getAttribute("href")).toBe(
-      "/settings/stages",
-    );
-    expect(screen.getByRole("link", { name: /Roles.*Owner only/ })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Stages.*Super Admin and roles/ }).getAttribute("href"),
+    ).toBe("/settings/stages");
+    expect(screen.getByRole("link", { name: /Roles.*Super Admin only/ })).toBeTruthy();
   });
 });

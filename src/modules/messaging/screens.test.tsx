@@ -444,6 +444,6 @@ describe("Rating settings", () => {
       <RatingSettingsScreen initial={initial} canEdit={false} save={vi.fn()} saveLink={vi.fn()} />,
     );
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-    expect(screen.getByText("Only the Owner can change these settings.")).toBeTruthy();
+    expect(screen.getByText("Only the Super Admin can change these settings.")).toBeTruthy();
   });
 });
