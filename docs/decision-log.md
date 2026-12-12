@@ -5868,3 +5868,17 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3450 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
+Decision: Both, by device. Wherever the screen is used with a finger (phones, tablets, touch laptops: the browser reports a coarse pointer), every button, menu row, box and list is at least 44 px tall and icon buttons at least 44 px wide; the toggle switch keeps its size but its tap area grows to 44 px around it. Office desktops used with a mouse keep the approved dense look. One style sheet, src/core/ui/touch-and-sheets.css.
+Decided by: Builder (standard 6.1 section 9.7; Ibrahim: keep the design)
+Tier: B · Affects: Every screen on touch devices · Supersedes: none
+
+## DL-3451 · 12 Dec 2026
+
+Question: Dialogs stayed centred boxes on phones (standard 6.1 section 9.7 wants full-screen sheets). What changes?
+Decision: Up to 640 px wide every dialog is a full-screen sheet: title at the top, content scrolling in the middle, buttons fixed at the bottom across the width within thumb reach, respecting the phone's safe areas. It slides up gently (no motion when the phone asks for reduced motion). Desktop dialogs are unchanged.
+Decided by: Builder (standard 6.1 section 9.7)
+Tier: B · Affects: Every dialog on phones · Supersedes: none
