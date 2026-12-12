@@ -5868,3 +5868,45 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3600 · 12 Dec 2026
+
+Question: How does the every-minute run stop using most of the database's time (standard 6.1 §13.3 B9, C7)?
+Decision: One remembered row (app.every_minute_state) keeps, for each part of the run (delay alerts, pending leads, day-end close), the earliest moment it could next have work and when it last ran in full. A quiet minute reads that row and a handful of index probes, and does nothing else.
+Decided by: Builder (standard 6.1, owner's order to cut scheduled-job load, 12 Dec)
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3601 · 12 Dec 2026
+
+Question: How does the run notice that something it reads has changed?
+Decision: Every table the parts read stamps updated_at on insert and update. The run looks for any row changed since two minutes before its last check (index on jobs.updated_at; the settings tables are small). Two minutes covers a save that started before the check and finished after it. Removed holidays have a small trigger that clears the remembered delay moment.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3602 · 12 Dec 2026
+
+Question: How is "the next possible moment" worked out without missing an alert?
+Decision: Delay alerts: for each open order not yet alerted, its clock start plus its limit; when that wall-clock moment has passed but open hours have not, now plus the open seconds still missing (open time cannot grow faster than the clock). Pending leads: the next daily cancel moment after each lead and each lead's next reminder, using the same queries as the runs. Day-end close: every minute inside the hour after today's close moment, as before; otherwise the next close moment. A test walks four days of minutes and proves none falls due earlier.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3603 · 12 Dec 2026
+
+Question: What if a rule the remembered moment does not see changes (a removed holiday, the go-live moment)?
+Decision: A removed holiday clears the remembered delay moment through a statement trigger. Anything else is covered by a full run at least every 30 minutes; this is a safety net, never the normal path. The go-live moment of delay alerts (app.delay_alerts_live) only ever stops alerts, never brings one earlier.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3604 · 12 Dec 2026
+
+Question: Do the alert, reminder, cancel and close functions change?
+Decision: No. Only app.run_every_minute decides whether to call them; their rules, once-only rows and lock rules (PR 67) are unchanged, and a test run with the clock going backwards (as the tests do) always runs in full.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3605 · 12 Dec 2026
+
+Question: What about the other scheduled jobs (complaint escalation every 5 minutes, money reminders every 15, SMS sweep every 10, demo refresh every 15)?
+Decision: Left as they are. Together they use about a tenth of what the every-minute run used, most of it the cost of a fresh connection, and changing their timing would change when people are told. Measured again in the before-and-after audit.
+Decided by: Builder
+Tier: B · Affects: scheduled jobs · Supersedes: none
