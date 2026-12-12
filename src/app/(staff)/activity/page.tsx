@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Button, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { formatClockTime, formatShortDate } from "@/core/dates";
 import { can, requireStaff } from "@/core/auth/access";
 import {
   EXPORT_MAX_ROWS,
@@ -11,6 +12,7 @@ import {
   parseActivityFilters,
 } from "@/modules/access/activity-model";
 import {
+  loadActivityChainStatus,
   loadActivityPage,
   loadBranches,
   loadStaffNames,
@@ -57,11 +59,12 @@ export default async function ActivityPage({
 }) {
   const me = await requireStaff("access.view_activity_log");
   const q = parseActivityFilters(await searchParams);
-  const [rows, names, basics, branches] = await Promise.all([
+  const [rows, names, basics, branches, chain] = await Promise.all([
     loadActivityPage(q, PAGE),
     loadStaffNames(),
     loadTenantBasics(me.tenantId),
     loadBranches(),
+    loadActivityChainStatus(),
   ]);
   const nameOf = new Map(names.map((n) => [n.id, n.name]));
   const branchOf = new Map(branches.map((b) => [b.id, b.name]));
@@ -79,6 +82,15 @@ export default async function ActivityPage({
         breadcrumbs={[t("access.admin.nav.group")]}
       />
       <p className="adm-muted">{t("access.admin.activity.hint")}</p>
+      {/* Standard 6.1 §10.2: the result of the nightly tamper check, in plain words. */}
+      <p className={chain && !chain.isOk ? "adm-errors" : "adm-muted"} role="status">
+        {chain
+          ? t(chain.isOk ? "access.admin.activity.chainOk" : "access.admin.activity.chainBad", {
+              count: chain.checkedLinks,
+              when: `${formatShortDate(new Date(chain.checkedAt), basics.timeZone)}, ${formatClockTime(new Date(chain.checkedAt), basics.timeZone)}`,
+            })
+          : t("access.admin.activity.chainNone")}
+      </p>
       {mayDownload || me.isOwner ? (
         <div className="adm-buttons">
           {mayDownload ? (

@@ -68,6 +68,7 @@ export const routes: RouteEntry[] = [
   { path: "/settings/vehicles", kind: "staff", as: "staff" },
   { path: "/settings/external-drivers", kind: "staff", as: "staff" },
   { path: "/settings/message-templates", kind: "staff", as: "owner" },
+  { path: "/settings/message-templates?type=alerts", kind: "staff", as: "owner" },
   { path: "/customers", kind: "staff", as: "owner" },
   { path: "/customers/d1d00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },
   { path: "/customers/import", kind: "staff", as: "owner" },
