@@ -49,7 +49,8 @@ async function stillFor(ms: number, deadline: number): Promise<number | null> {
 const LIMITS: { path: string; as: "demo.owner" | "demo.manager" | "demo.field1"; max: number }[] = [
   { path: "/", as: "demo.owner", max: 37 },
   { path: "/jobs", as: "demo.manager", max: 25 },
-  { path: "/customers", as: "demo.owner", max: 17 },
+  // 18: one more for the top-bar branch picker's branch names, read in the same wave (DL-3461).
+  { path: "/customers", as: "demo.owner", max: 18 },
   { path: "/money/statement", as: "demo.manager", max: 18 },
   { path: "/field", as: "demo.field1", max: 10 },
 ];

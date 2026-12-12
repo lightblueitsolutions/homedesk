@@ -5981,6 +5981,20 @@ Decision: The migration reads the list that is live and appends the new name, so
 Decided by: Builder
 Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
 
+## DL-3460 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.2 (Ibrahim's answer 11): a branch picker in the top bar for companies with more than one branch. How does it work with the branch choices already on some pages?
+Decision: The top bar shows a "{Loc}" picker ("All branches" plus the person's own active branches) only to people who work in two or more branches. From 1440 px wide it sits in the top bar; on narrower screens it sits at the top of the left menu (the drawer on phones), so the top bar never pushes the page sideways. Picking one is remembered on that device (a cookie holding only one of the person's own branch ids; nothing in the database). Switching reads the open page again without a browser reload, so the data, the clock's time zone and the formats follow the branch (the branch's own format when "This branch uses a different format" is on, else the company's). Home, the workspace home, the dashboard, the daily job sheet and route batches open on the picked branch unless their address names one. The branch choices on those pages stay; picking "All" there is written as b=all so it wins over the top-bar pick on that page. The pick only chooses what to show: every read still passes row level security, so it can never show a branch the person may not see.
+Decided by: Builder (standard 6.1 section 9.2; Ibrahim's answer 11)
+Tier: B · Affects: Top bar, Home, workspace home, dashboard, job sheet, route batches · Supersedes: none
+
+## DL-3461 · 12 Dec 2026
+
+Question: The top-bar branch picker (DL-3460) needs the names of the person's branches on every staff page, which is one more database read for people in two or more branches. The speed gate allowed the customer list 17 reads, and it now makes 18. Can the read be avoided?
+Decision: No, not cleanly: the branch names are not in the sign-in data, and folding them into another read would mean changing the shared permission function or embedding through tables an Owner may have no rows in. The read runs alongside the frame's other reads (the same wave), so pages wait no longer. As the speed gate itself says, the customer list's limit moves from 17 to 18 on purpose; no other page's limit changes.
+Decided by: Builder (standard 6.1 section 9.2; speed gate rule DL-2838)
+Tier: B · Affects: Speed gate (customer list) · Supersedes: none
+
 ## DL-3410 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.3 wants a one-click Sign Out pinned at the bottom of the side menu, visible without scrolling. Where does it go?

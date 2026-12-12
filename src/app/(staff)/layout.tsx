@@ -15,6 +15,9 @@ import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
 import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { getRegionalSettings, getSupportContact } from "@/core/regional/server";
+import { activeBranch } from "@/core/branch/active";
+import { setActiveBranch } from "@/core/branch/actions";
+import { BranchPicker } from "@/core/branch/BranchPicker";
 
 async function StaffFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
@@ -22,7 +25,9 @@ async function StaffFrame({ children }: { children: ReactNode }) {
   // is made as the signed-in person, so row rules still decide what comes back; none depends on
   // another, so they run side by side instead of one after another.
   const supabase = await userClient();
-  const [settings, profile, plan, railCounts, workspaces, support, landing, regional] =
+  // The branch picked in the top bar (standard 6.1 section 9.2); null is "All".
+  const picked = await activeBranch(me.branchIds);
+  const [settings, profile, plan, railCounts, workspaces, support, landing, regional, branchList] =
     await Promise.all([
       // The menu uses the company's own customer word (for example "Members" or "Clients").
       supabase
@@ -40,9 +45,18 @@ async function StaffFrame({ children }: { children: ReactNode }) {
       // The help menu's support contact (standard 2.3).
       getSupportContact(me.tenantId),
       supabase.rpc("my_landing_path"),
-      // The clock's time zone and formats: the company's (standard 9.4; the browser's zone is never
-      // used). Shared with every screen in the same request that asks for them.
-      getRegionalSettings(me.tenantId),
+      // The clock's time zone and formats: the picked branch's, else the company's (standard 9.4;
+      // the browser's zone is never used). Shared with every screen in the same request that asks for them.
+      getRegionalSettings(me.tenantId, picked),
+      // The top-bar branch picker, for people who work in two or more branches (section 9.2).
+      me.branchIds.length > 1
+        ? supabase
+            .from("branches")
+            .select("id, name")
+            .eq("is_active", true)
+            .in("id", me.branchIds)
+            .order("name")
+        : Promise.resolve({ data: [] as { id: string; name: string }[] }),
     ]);
   const data = settings.data;
   const railTone =
@@ -66,6 +80,14 @@ async function StaffFrame({ children }: { children: ReactNode }) {
                 showDate: (data as { clock_show_date?: boolean } | null)?.clock_show_date === true,
               }
             : undefined
+        }
+        branchPicker={
+          <BranchPicker
+            key={picked ?? "all"}
+            branches={(branchList.data ?? []) as { id: string; name: string }[]}
+            active={picked}
+            save={setActiveBranch}
+          />
         }
         railUser={{ name: me.fullName, role: me.roleName }}
         homeHref={typeof landing.data === "string" ? landing.data : "/"}

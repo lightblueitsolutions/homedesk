@@ -30,7 +30,9 @@
     "searchPlaceholder": "Search",
     "back": "Back",
     "pageActions": "Page actions",
-    "logoHome": "Go to my landing page"
+    "logoHome": "Go to my landing page",
+    "branchPicker": "Show {loc}",
+    "allBranches": "All {locs}"
   },
   "update": {
     "message": "A new version of HomeDesk is available.",

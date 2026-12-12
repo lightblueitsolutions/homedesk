@@ -9,6 +9,7 @@ import { DailySheetScreen } from "@/modules/today/components/DailySheetScreen";
 import "@/modules/customers/components/customers.css";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/today/components/today.css";
+import { pageBranch } from "@/core/branch/active";
 
 export const metadata: Metadata = {
   title: `${t("today.sheet.title")} · ${t("shell.product.name")}`,
@@ -21,7 +22,9 @@ export default async function DailySheetPage({
   searchParams: Promise<{ b?: string; d?: string }>;
 }) {
   const me = await requireStaff("jobs.view_queue");
-  const { b, d } = await searchParams;
+  const { b: fromAddress, d } = await searchParams;
+  // The page's own ?b=, else the branch picked in the top bar (standard 6.1 section 9.2).
+  const b = await pageBranch(fromAddress, me.branchIds);
   const db = await userClient();
   const [branchRows, settings] = await Promise.all([
     db.from("branches").select("id, name").eq("is_active", true).order("name"),
