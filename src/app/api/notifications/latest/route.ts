@@ -2,7 +2,8 @@ import { getAccess } from "@/core/auth/access";
 import { reply } from "@/core/auth/route";
 import { userClient } from "@/core/auth/supabase";
 import { t, withWords } from "@/core/i18n";
-import { PUSH_EVENTS, bellText, safeLinkPath } from "@/modules/messaging/model";
+import { bellText, safeLinkPath } from "@/modules/messaging/model";
+import { companyText, loadCompanyAlerts } from "@/modules/messaging/server/company-texts";
 
 // Asked by HomeDesk's page script on the device when a push wakes it (pushes carry no content,
 // DL-133): the person's newest unread notification as words, read as the person. Signed out, it
@@ -11,11 +12,14 @@ export async function GET() {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return reply({ error: "signed_out" }, 401);
   const db = await userClient();
+  const company = await loadCompanyAlerts(db, me.tenantId);
   const { data, error } = await db
     .from("notifications")
     .select("id, event_key, params, link_path")
     .is("read_at", null)
-    .in("event_key", [...PUSH_EVENTS])
+    // The events whose push is on for this company (standard 6.1 §11.3, DL-3522), so a push never
+    // shows a bell-only notice (review N6).
+    .in("event_key", [...company.pushEvents])
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -30,12 +34,14 @@ export async function GET() {
         link: "/",
       })),
     );
-  const { key, vars } = bellText(data as { event_key: string; params: Record<string, unknown> });
+  const item = data as { event_key: string; params: Record<string, unknown> };
+  const { key, vars } = bellText(item);
+  const own = companyText(company.texts, item);
   return reply(
     withWords(words, () => ({
       id: data.id,
       title: t("messaging.bell.pushTitle"),
-      body: t(key, vars),
+      body: own ?? t(key, vars),
       link: safeLinkPath(data.link_path as string | null) ?? "/",
     })),
   );
