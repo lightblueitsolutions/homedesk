@@ -28,7 +28,9 @@
     "colour": "Colour",
     "yes": "Yes",
     "no": "No",
-    "loading": "Loading"
+    "loading": "Loading",
+    "switchedOn": "{name} switched on.",
+    "switchedOff": "{name} switched off."
   },
   "errors": {
     "load": "The list could not be loaded. Refresh and try again.",
