@@ -6008,3 +6008,10 @@ Question: Standard 6.1 §20 asks for the product specification to be copied into
 Decision: Not yet. The spec and phase documents describe the business in detail and the repository is still public (Ibrahim will make it private, clash question 1). Copy them in unchanged, as Markdown, in the first pull request after the repository is private.
 Decided by: Builder (waiting for the owner's repository change)
 Tier: B · Affects: docs/spec/ · Supersedes: none
+
+## DL-3660 · 12 Dec 2026
+
+Question: Standard 6.1 §3.7 asks CI to fail when a default label is written literally instead of through the label helper. What does the check cover?
+Decision: A unit test (tests/unit/company-words-scan.test.ts, runs in G4) scans every English language file for the default branch words ("branch", "branches", "location head") outside placeholders and fails on any. Allowed: "branch manager", because it is the name of a default role, not the company's word for a place; values and template placeholders in braces; platform.json, because HomeDesk's own console has no company words. Today the scan finds none. Hard-coded text in components is already caught by the lint rule (G14). When the Terminology screen (thread C, answer 2) makes more nouns renameable, add their default words to the scan in the same pull request.
+Decided by: Builder (standard text)
+Tier: B · Affects: CI unit tests · Supersedes: none
