@@ -1,3 +1,4 @@
+import { errorCodesFrom } from "@/core/errors/codes";
 // Retention clean-up (Phase 3 section 16): the Owner's two limits as the screen sees them, and the
 // same ranges the database checks (photos 3 to 120 months; location history 7 to 30 days, never
 // longer than the 30 days staff agreed to, DL-1703).
@@ -42,15 +43,11 @@ const KNOWN = new Set<string>(RETENTION_ERRORS);
 export function retentionErrorKeys(
   e: { hint?: string | null; code?: string | null } | null,
 ): RetentionErrorKey[] {
-  if (!e) return ["failed"];
-  const parts = (e.hint ?? "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter((p) => KNOWN.has(p)) as RetentionErrorKey[];
-  if (parts.length) return parts;
-  if (e.code === "42501") return ["not_allowed"];
-  if (e.code === "22023") return ["value_invalid"];
-  return ["failed"];
+  // One shared parser for every module (standard 6.1 §1.9, DL-3643); same answers as before.
+  return errorCodesFrom<RetentionErrorKey>(e, KNOWN, {
+    "42501": "not_allowed",
+    "22023": "value_invalid",
+  });
 }
 
 const inRange = (n: unknown, [lo, hi]: readonly [number, number]) =>

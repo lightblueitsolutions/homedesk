@@ -134,6 +134,10 @@ jobs:
         run: |
           psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "create extension if not exists pgtap with schema extensions"
           node scripts/db-test.mjs
+      # Standard 6.1 §1.8 (DL-3641): the functions a browser can reach are exactly those listed in
+      # docs/security-review.md.
+      - name: G5 Function exposure matches docs/security-review.md
+        run: node scripts/check-function-exposure.mjs
       # Last on purpose: this step commits rows (two connections must see them).
       - name: G8 Two-connection race checks (earnings settle or reject versus a recalculation)
         run: node scripts/db-race-test.mjs

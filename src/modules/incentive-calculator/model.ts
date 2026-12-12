@@ -4,6 +4,7 @@
 // the person typed (in whole paise, so no rounding drift).
 
 export type Basis = "percent_of_sales" | "flat_per_job" | "tiered";
+import { errorCodesFrom } from "@/core/errors/codes";
 
 export interface PlanTier {
   from_value: number;
@@ -84,14 +85,8 @@ export type CalcResult<T> = { ok: true; data: T } | { ok: false; errors: CalcErr
 export function calcErrorKeys(
   e: { hint?: string | null; code?: string | null } | null,
 ): CalcErrorKey[] {
-  if (!e) return ["failed"];
-  const parts = (e.hint ?? "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter((p) => KNOWN.has(p)) as CalcErrorKey[];
-  if (parts.length) return parts;
-  if (e.code === "42501") return ["not_allowed"];
-  return ["failed"];
+  // One shared parser for every module (standard 6.1 §1.9, DL-3643); same answers as before.
+  return errorCodesFrom<CalcErrorKey>(e, KNOWN, { "42501": "not_allowed" });
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

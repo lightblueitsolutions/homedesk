@@ -1,6 +1,7 @@
 // The jobs module's shared shapes and small pure helpers. No framework and no database here, so
 // the screens, the server actions and the unit tests all use the same rules.
 import { formatPhone, telHref as coreTelHref } from "@/core/phone";
+import { errorCodesFrom } from "@/core/errors/codes";
 
 export type StageTag =
   | "new"
@@ -365,14 +366,8 @@ const KNOWN = new Set<string>(ERROR_KEYS);
 export function errorKeysFrom(
   e: { hint?: string | null; code?: string | null } | null,
 ): JobsErrorKey[] {
-  if (!e) return ["failed"];
-  const parts = (e.hint ?? "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter((p) => KNOWN.has(p)) as JobsErrorKey[];
-  if (parts.length) return parts;
-  if (e.code === "42501") return ["not_allowed"];
-  return ["failed"];
+  // One shared parser for every module (standard 6.1 §1.9, DL-3643); same answers as before.
+  return errorCodesFrom<JobsErrorKey>(e, KNOWN, { "42501": "not_allowed" });
 }
 
 /**
