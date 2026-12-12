@@ -5868,3 +5868,52 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3610 · 12 Dec 2026
+
+Question: How do access rules stop calling a helper once per row (standard 6.1 §13.2, §13.3 A4)?
+Decision: Three new helpers return lists worked out once per query: the staff a person may see (same rule as can_see_staff), the branches they manage (manages_branch) and the staff whose documents a desk user may open (staff_doc_is_desk without its Owner part). Rules compare the row's column with the list. Customer, job and branch checks use the existing lists (own_customer_ids, queue_branch_ids, my_job_ids, visible_branch_ids) and permission_scope. The old helpers stay, because doors and functions still use them.
+Decided by: Builder (standard 6.1)
+Tier: C (TC-P10M13-02) · Affects: access rules · Supersedes: none
+
+## DL-3611 · 12 Dec 2026
+
+Question: How were the 29 rules rewritten without changing who sees what?
+Decision: Each rule's stored text was taken from the database and only the per-row helper calls were replaced by their list form; everything else is the old text. ALTER POLICY keeps each rule's name, roles and kind. A test compares old and new text row by row for every seeded person and many grant changes. A rule lets a row through only when it is true, so "unknown" and "no" count the same in that comparison.
+Decided by: Builder
+Tier: C (TC-P10M13-02) · Affects: access rules · Supersedes: none
+
+## DL-3612 · 12 Dec 2026
+
+Question: How is "one permissive rule per table and action" (standard 6.1 §13.3 A5) met with Support's read access?
+Decision: The Support mirror (DL-1508) no longer adds a second rule. It folds "or (is Support and (the rule with Support in place of Super admin))" into each Super admin read rule and records what it folded (app.p4_support_folds), so the next run can unfold before folding again. Migrations that change a read rule still end with app.p4_mirror_support_reads(). A rule that also writes would still get a separate read-only twin (none today).
+Decided by: Builder
+Tier: C (TC-P10M13-02) · Affects: Support access · Supersedes: DL-1508 (how, not what)
+
+## DL-3613 · 12 Dec 2026
+
+Question: What about the two demo tables with an Owner read rule and a Super admin read rule?
+Decision: Each gets one read rule: "the company's own Owner, or the Super admin" (and Support through the fold). Same people as before.
+Decided by: Builder
+Tier: C (TC-P10M13-02) · Affects: demo sandbox tables · Supersedes: none
+
+## DL-3614 · 12 Dec 2026
+
+Question: How is this kept from coming back (standard 6.1 §13.2 CI test)?
+Decision: 99_rls_once_per_query runs the standard's bare auth.uid()/auth.jwt() query, the same count for any app or auth helper, a check that no rule passes a row's column to a helper, and a check for more than one permissive rule per table, action and role. Any match fails the database gate.
+Decided by: Builder
+Tier: C (TC-P10M13-02) · Affects: CI · Supersedes: none
+
+## DL-3615 · 12 Dec 2026
+
+Question: Are any per-row checks left?
+Decision: Yes, by design: the file storage rules (storage.objects) check each file's path, which is only known per file. Files are opened one at a time, never listed in bulk, so the cost does not grow with lists. Recorded as an exception to §13.3 A4.
+Decided by: Builder
+Tier: B · Affects: file storage rules · Supersedes: none
+
+## DL-3616 · 12 Dec 2026
+
+Question: Does my_access (§13.3 A1, B5, C2) still need work?
+Decision: No. PR 141 (DL-2833) already reads it in one grouped query; locally it takes 3 to 5 ms for a receptionist. The hosted average of 76 ms in pg_stat_statements is the total since 22 Nov, mostly before PR 141; the before-and-after audit reads fresh figures.
+Decided by: Builder
+Tier: B · Affects: none · Supersedes: none
