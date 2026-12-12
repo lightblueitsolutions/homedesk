@@ -5,11 +5,17 @@ import {
   mayOpen,
   railGroups,
   settingsItems,
-  settingsSections,
+  settingsTree,
 } from "@/core/nav/visible";
+import {
+  SETTINGS_GROUPS,
+  SETTINGS_SCREENS,
+  screenByNavId,
+  screenKeys,
+} from "@/core/nav/settings-screens";
 import type { NavGroup } from "@/core/nav/types";
 import { moduleRegistries } from "@/modules/registry.generated";
-import { SettingsHome } from "@/modules/settings/components/SettingsHome";
+import { SettingsFrame } from "@/modules/settings/components/SettingsMenu";
 import { AppShell } from "@/core/shell/AppShell";
 import { t } from "@/core/i18n";
 
@@ -31,7 +37,7 @@ window.matchMedia ??= ((query: string) => ({
 
 const all = moduleRegistries.flatMap((r) => r.nav);
 
-describe("Settings is one page, not a list in the left menu", () => {
+describe("Settings is not a list in the left menu", () => {
   it("keeps every settings item out of the left menu", () => {
     const rail = railGroups(all, "all");
     expect(rail.find((g) => g.id === "settings")).toBeUndefined();
@@ -53,7 +59,7 @@ describe("Settings is one page, not a list in the left menu", () => {
     expect(items.map((i) => i.href)).toContain("/settings/payment-modes");
   });
 
-  it("lists an unsorted new setting under More settings instead of losing it", () => {
+  it("lists an unsorted new setting under Rule Settings > General instead of losing it", () => {
     const g: NavGroup[] = [
       {
         id: "settings",
@@ -61,7 +67,9 @@ describe("Settings is one page, not a list in the left menu", () => {
         items: [{ id: "n", labelKey: "n", href: "/n", icon: "grid" }],
       },
     ];
-    expect(settingsSections(settingsItems(g, "all")).map((s) => s.id)).toEqual(["more"]);
+    const tree = settingsTree(settingsItems(g, "all"));
+    expect(tree.map((h) => h.id)).toEqual(["rule"]);
+    expect(tree[0]!.groups[0]!.id).toBe("generalRules");
   });
 
   it("hides what a role cannot open, and owner-only screens from everyone but the owner", () => {
@@ -109,85 +117,96 @@ describe("Settings is one page, not a list in the left menu", () => {
   });
 });
 
-describe("Settings page", () => {
-  const sections = [
-    {
-      id: "orders",
-      title: "Workspaces and orders",
-      hint: "h",
-      icon: "orders",
-      items: [
-        {
-          id: "a",
-          label: "Stages",
-          description: "The steps an order goes through",
-          href: "/settings/stages",
-          icon: "orders",
-          scope: "roles" as const,
-        },
-        {
-          id: "b",
-          label: "Order uploads",
-          description: "Photos and files",
-          href: "/settings/uploads",
-          icon: "package",
-          scope: "ownerOnly" as const,
-        },
-      ],
-    },
-  ];
-  it("finds a setting by a few letters and says when nothing matches", () => {
-    render(
-      <SettingsHome sections={sections} preferences={<p>prefs</p>} youTitle="Your preferences" />,
-    );
-    expect(screen.getByText("prefs")).toBeTruthy();
-    const box = screen.getByLabelText("Find a setting");
-    fireEvent.change(box, { target: { value: "photo" } });
-    expect(screen.queryByText("Stages")).toBeNull();
-    expect(screen.getByText("Order uploads")).toBeTruthy();
-    fireEvent.change(box, { target: { value: "zzzz" } });
-    expect(screen.getByRole("status").textContent).toMatch(/No setting matches/);
+describe("Settings structure (standard 6.1 §8, DL-3300..3303)", () => {
+  const items = settingsItems(all, "all");
+  const tree = settingsTree(items);
+
+  it("has exactly three headings, in order", () => {
+    expect(tree.map((h) => h.id)).toEqual(["master", "rule", "audit"]);
+    expect(tree.map((h) => t(`settings.screens6.heads.${h.id}`))).toEqual([
+      "Master Settings",
+      "Rule Settings",
+      "Audit Trail",
+    ]);
+  });
+
+  it("places every settings screen of every module, none dropped (§8.9)", () => {
+    for (const i of items) expect(screenByNavId(i.id), i.id).toBeTruthy();
+    const inTree = tree.flatMap((h) => h.groups.flatMap((g) => g.items.map((i) => i.id)));
+    expect(new Set(inTree)).toEqual(new Set(items.map((i) => i.id)));
+    // The audit trail moved into Settings; it is no longer in the left menu.
+    expect(inTree).toContain("company-activity");
+    const rail = railGroups(all, "all").flatMap((g) => g.items.map((i) => i.id));
+    expect(rail).not.toContain("company-activity");
+  });
+
+  it("keeps the §8.3 order at the top of Master Settings", () => {
+    const master = tree[0]!.groups.flatMap((g) => g.items.map((i) => t(i.labelKey)));
+    const want = [
+      "Organisation Profile",
+      "Location Master",
+      "User Master",
+      "Role Master",
+      "Template Master",
+    ];
+    expect(master.filter((n) => want.includes(n))).toEqual(want);
+  });
+
+  it("uses Master only on the four list screens (§8.2), with names in Title Case", () => {
+    for (const s of SETTINGS_SCREENS) {
+      const name = t(`settings.screens6.names.${s.navId}`);
+      expect(name, s.navId).not.toBe(`settings.screens6.names.${s.navId}`);
+      expect(name[0], name).toBe(name[0]!.toUpperCase());
+      if (name.includes("Master"))
+        expect(["Location Master", "User Master", "Role Master", "Template Master"]).toContain(
+          name,
+        );
+    }
+    for (const g of SETTINGS_GROUPS)
+      expect(t(`settings.screens6.groups.${g.id}`)).not.toBe(`settings.screens6.groups.${g.id}`);
+  });
+
+  it("gives every screen its own keys by screen type (§8.5)", () => {
+    const prefixes = new Set<string>();
+    for (const s of SETTINGS_SCREENS) {
+      expect(prefixes.has(s.prefix), s.prefix).toBe(false);
+      prefixes.add(s.prefix);
+      const head = SETTINGS_GROUPS.find((g) => g.id === s.group)!.head;
+      const keys = screenKeys(s);
+      expect(keys).toContain(`${s.prefix}.view`);
+      if (head === "rule") expect(s.actions).toEqual(["view", "manage"]);
+      if (head === "audit" || s.prefix === "subscription") expect(s.actions).toEqual(["view"]);
+    }
+  });
+
+  it("shows a screen to someone holding only its new view key", () => {
+    const ids = settingsItems(all, ["stages.view"]).map((i) => i.id);
+    expect(ids).toEqual(["settings-stages"]);
   });
 });
 
-describe("Settings page in the prototype layout (DL-2240)", () => {
-  const sections = [
-    {
-      id: "orders",
-      title: "Orders",
-      hint: "h",
-      icon: "orders",
-      items: [
-        {
-          id: "a",
-          label: "Stages",
-          description: "d",
-          href: "/settings/stages",
-          icon: "orders",
-          scope: "roles" as const,
-        },
-        {
-          id: "b",
-          label: "Roles",
-          description: "d",
-          href: "/staff/roles",
-          icon: "users",
-          scope: "ownerOnly" as const,
-        },
-      ],
-    },
-  ];
-  it("lists the sections on the left and shows who may change each row", () => {
+describe("Settings menu frame", () => {
+  const tree = settingsTree(settingsItems(all, "all"));
+  it("shows the headings, opens and closes a group, finds a screen and marks the open one", () => {
     render(
-      <SettingsHome sections={sections} preferences={<p>prefs</p>} youTitle="Your preferences" />,
+      <SettingsFrame tree={tree}>
+        <p>screen</p>
+      </SettingsFrame>,
     );
-    const nav = screen.getByRole("navigation", { name: "Settings sections" });
-    const names = Array.from(nav.querySelectorAll("button")).map((b) => b.textContent);
-    expect(names).toEqual(["Your preferences", "Orders"]);
-    expect(screen.getByRole("heading", { name: "Orders" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Stages.*Owner and roles/ }).getAttribute("href")).toBe(
-      "/settings/stages",
-    );
-    expect(screen.getByRole("link", { name: /Roles.*Owner only/ })).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "Settings menu" });
+    expect(nav.textContent).toMatch(/Master Settings.*Rule Settings.*Audit Trail/);
+    // usePathname is /settings/stages.
+    const current = nav.querySelector('[aria-current="page"]');
+    expect(current?.textContent).toBe("Stages");
+    const people = screen.getByRole("button", { name: "Show or hide People & Access" });
+    expect(people.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(people);
+    expect(people.getAttribute("aria-expanded")).toBe("false");
+    expect(nav.textContent).not.toMatch(/User Master/);
+    fireEvent.change(screen.getByLabelText("Search settings"), { target: { value: "vehic" } });
+    expect(nav.querySelectorAll("a").length).toBe(1);
+    fireEvent.change(screen.getByLabelText("Search settings"), { target: { value: "zzzz" } });
+    expect(screen.getByRole("status").textContent).toMatch(/No screen matches/);
+    expect(screen.getByText("screen")).toBeTruthy();
   });
 });

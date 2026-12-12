@@ -523,7 +523,7 @@
       "addressHint": "Optional until you first give it. Once given it can be changed but not removed."
     },
     "activity": {
-      "title": "Activity log",
+      "title": "Audit Trail",
       "hint": "Who did what, when, and from which internet address. Nothing here can be changed or deleted.",
       "who": "Person",
       "anyone": "Anyone",
@@ -575,7 +575,8 @@
         "signed_out_everywhere": "signed out everywhere",
         "issued": "link issued",
         "password_changed": "password changed"
-      }
+      },
+      "exportTab": "Download all company data"
     },
     "branchWords": {
       "title": "{Loc} words and IDs",
