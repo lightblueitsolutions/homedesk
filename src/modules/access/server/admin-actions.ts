@@ -124,10 +124,13 @@ export async function copyRole(
 }
 
 export interface RoleInput {
-  roleId: string;
+  /** Null creates a role (New Role, or a duplicate saved on Proceed). */
+  roleId: string | null;
   name: string;
+  description: string;
   isDriver: boolean;
   isActive: boolean;
+  copiedFromRoleId: string | null;
   permissions: Record<string, string>;
 }
 
@@ -138,7 +141,18 @@ export async function saveRole(
   const a = rec(input);
   const perms = rec(a?.permissions);
   const name = text(a?.name, 60);
-  if (!a || !isUuid(a.roleId) || !perms || !name || Object.keys(perms).length > 200) {
+  const description = typeof a?.description === "string" ? a.description.trim() : "";
+  const roleId = a?.roleId ?? null;
+  const from = a?.copiedFromRoleId ?? null;
+  if (
+    !a ||
+    (roleId !== null && !isUuid(roleId)) ||
+    (from !== null && !isUuid(from)) ||
+    !perms ||
+    !name ||
+    description.length > 300 ||
+    Object.keys(perms).length > 300
+  ) {
     return invalid();
   }
   for (const [k, v] of Object.entries(perms)) {
@@ -149,10 +163,12 @@ export async function saveRole(
   return call(
     "save_role",
     {
-      role_id: a.roleId,
+      role_id: roleId,
       name,
+      description: description || null,
       is_driver: a.isDriver === true,
       is_active: a.isActive !== false,
+      copied_from_role_id: roleId === null ? from : null,
       permissions: perms,
     },
     requestKey,

@@ -79,6 +79,9 @@ export const ADMIN_ERRORS = [
   "employee_id_invalid",
   "employee_id_taken",
   "owner_by_handover",
+  // Standard 6.3: the Owner role is never duplicated; role description length.
+  "role_owner_copy",
+  "description_invalid",
   "failed",
 ] as const;
 export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];

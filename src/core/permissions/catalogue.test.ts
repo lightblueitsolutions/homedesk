@@ -13,7 +13,7 @@ import {
   SWITCH_CARDS,
   moduleOf,
 } from "./catalogue";
-import { permissionLabel } from "@/modules/access/ui/admin/RoleEditor";
+import { permissionLabel } from "@/modules/access/permission-label";
 
 const root = path.resolve(__dirname, "../../..");
 const MARK_START = "-- >>> GENERATED supabase/catalogue/permission_keys.sql\n";

@@ -25,6 +25,11 @@ export interface RoleInfo {
   isAssignable: boolean;
   isBranchManager: boolean;
   staffCount: number;
+  description: string;
+  /** When the role's access was last saved (standard 6.3 "New" badges). */
+  accessSavedAt: string | null;
+  /** The Owner role or a copy of it: given only by handover, never duplicated. */
+  isOwnerLike: boolean;
 }
 
 export interface BranchInfo {
@@ -51,6 +56,9 @@ export async function loadRoles(db?: Db): Promise<RoleInfo[]> {
     isAssignable: Boolean(r.is_assignable),
     isBranchManager: Boolean(r.is_branch_manager),
     staffCount: Number(r.staff_count ?? 0),
+    description: (r.description as string | null) ?? "",
+    accessSavedAt: (r.access_saved_at as string | null) ?? null,
+    isOwnerLike: Boolean(r.is_owner_like),
   }));
 }
 

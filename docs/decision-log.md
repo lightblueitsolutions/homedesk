@@ -5896,6 +5896,7 @@ Question: Where do the activity log and the company data download go?
 Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
 Decided by: Builder (standard 6.1)
 Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
+
 ## DL-3200 · 12 Dec 2026
 
 Question: Standard 6.1 asks for permission keys named `module.verb` with the standard verbs. HomeDesk's 57 keys are task words (jobs.view_queue, money.close_day) used by more than a hundred database functions. Rename them?
@@ -5944,3 +5945,33 @@ Decided by: Ibrahim (card of 11 Dec, option A) · Tier: C · Affects: Branch Man
 Question: Custom roles copied from Branch Manager before today do not get "Mark incentives settled". Give it to them too?
 Decision: No: that would give a money right to roles the Owner set by hand. People in such a role cannot give the Cashier role until the Owner adds the right to their role. Only the Demo Healthcare sandbox exists today.
 Decided by: Builder · Tier: C · Affects: custom roles · Supersedes: none
+
+## DL-3210 · 12 Dec 2026
+
+Question: How does the Role Master screen follow standard 6.3 with toggles only?
+Decision: One screen (RoleEditor + the shared RoleGrid) creates, edits, duplicates and views roles. Two steps with a step indicator: 1. Details (name, description, driver, in use; two-factor is added there by the sign-in thread), 2. Access. Proceed and Cancel sit in a footer pinned to the bottom with a live "N of M permissions on" summary; Cancel with changes asks "Discard changes?" in the app, and saving a role with nothing on asks first. Every tick box of the standard is a switch; a partly-on group, row, column, card or the reports master shows the three-way "Some" (Ibrahim's answer 4), and screen readers hear "Some" in the switch's name.
+Decided by: Builder (standard 6.3, answer 4) · Tier: C · Affects: roles screens · Supersedes: the single-page role editor
+
+## DL-3211 · 12 Dec 2026
+
+Question: How are the grid's columns, rows and sub-permissions laid out?
+Decision: Seven group cards (Daily work, Customers, Money, Loyalty and offers, Staff pay, People messages and settings, Dashboard and uploads). Columns: Full access, View, Create, Edit, Delete, Approve, Export, Manage, then at most two of the group's own (Dispatch; Receive handover and Close the day; Redeem points and Sell memberships; Mark settled; Compare), then Others with "More permissions". Cells that do not apply stay visible and disabled. Column names repeat at the top of each card. On narrow screens each row becomes a block of labelled switches, so nothing scrolls sideways (checked at 1440, 1024, 768, 390 and 320 px wide). Keys with a reach (own jobs, verification only) show a small picker under the switch. Other switches: "Reach" (all locations, own formats) and "Records and connections" (activity log, AI connector).
+Decided by: Builder · Tier: C · Affects: roles screens · Supersedes: none
+
+## DL-3212 · 12 Dec 2026
+
+Question: Duplicate and the Owner role.
+Decision: Every role except the Owner role (and copies of it made before) has Duplicate, which opens New Role pre-filled with all its access and "<name> (copy)"; nothing is saved until Proceed on step 2. The database refuses a duplicate of the Owner role on both the new path and the old Copy door. Existing copies of the Owner role keep working and are still given only by handover.
+Decided by: Builder (standard 6.3) · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3213 · 12 Dec 2026
+
+Question: How does the grid know an item is "New" for a role?
+Decision: roles.access_saved_at records each save (existing roles start from their last change); the catalogue gives each key the day it was added. A key added after the role's last save shows a "New" badge until the role is saved. Built-in roles and view mode show no badges (they cannot be saved).
+Decided by: Builder · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3214 · 12 Dec 2026
+
+Question: How do the report switches read for a role holding "View reports" without "Download data" (the built-in Branch Manager)?
+Decision: "Full access to all reports" shows "Some"; every report it covers reads View on, locked with "Given by Full access to all reports"; Download stays off and can be given per report. Money reports keep their own key and are not covered, so they read from that key alone. This fixes the 11 Dec review's B1 and N2.
+Decided by: Builder · Tier: C · Affects: roles screens · Supersedes: none
