@@ -5924,3 +5924,10 @@ Question: Do the new sign-in saves (end a device, sign-out rules) need a one-tim
 Decision: No. They go through one new server-only door, public.sign_in_action, acting as the person's live session with the visitor address (the account-actions pattern), but not through keyed_action: ending a device twice or saving the same rules twice changes nothing more, and sign-in already sits outside one-time keys (DL-2400 list). Keeping it out of keyed_action also avoids every thread redefining that door's list at the same time.
 Decided by: Builder
 Tier: C · Affects: sign-in door · Supersedes: none
+
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
