@@ -125,9 +125,7 @@ export function settingsItems(groups: NavGroup[], access: MenuAccess): NavItem[]
     const i = SETTINGS_SCREENS.findIndex((s) => s.navId === id);
     return i === -1 ? SETTINGS_SCREENS.length : i;
   };
-  return g.items
-    .filter((i) => mayOpenSetting(i, access))
-    .sort((a, b) => rank(a.id) - rank(b.id));
+  return g.items.filter((i) => mayOpenSetting(i, access)).sort((a, b) => rank(a.id) - rank(b.id));
 }
 
 export interface SettingsTreeItem {
