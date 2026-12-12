@@ -11,6 +11,8 @@ import { PushToggle } from "@/modules/messaging/components/PushToggle";
 import { LANDING_PAGES } from "@/core/nav/landing";
 import { RailToneSwitch } from "@/core/shell/RailToneSwitch";
 import { LandingPagePicker } from "@/modules/access/ui/LandingPagePicker";
+import { MySignIns } from "@/modules/access/ui/MySignIns";
+import { loadTenantBasics } from "@/modules/access/server/admin-data";
 import { setLandingPage, setRailTone } from "./actions";
 import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/actions";
 import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
@@ -40,15 +42,21 @@ export const metadata: Metadata = {
 export default async function MyProfilePage() {
   const me = await requireStaff();
   const db = await userClient();
-  const [location, profile, photo, choices, recovery, sessions, twoFactor] = await Promise.all([
-    loadHistorySwitches(db, me.tenantId, me.staffId),
-    db.from("staff_profiles").select("rail_tone, landing_page").eq("id", me.staffId).maybeSingle(),
-    db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
-    db.rpc("my_landing_choices"),
-    me.mayChangeOwnPassword ? db.rpc("my_password_recovery") : Promise.resolve({ data: false }),
-    loadSessions(me.tenantId, "mine"),
-    db.rpc("my_two_factor", { p_email_ready: isEmailConfigured() }),
-  ]);
+  const [location, profile, photo, choices, recovery, sessions, twoFactor, basics] =
+    await Promise.all([
+      loadHistorySwitches(db, me.tenantId, me.staffId),
+      db
+        .from("staff_profiles")
+        .select("rail_tone, landing_page")
+        .eq("id", me.staffId)
+        .maybeSingle(),
+      db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
+      db.rpc("my_landing_choices"),
+      me.mayChangeOwnPassword ? db.rpc("my_password_recovery") : Promise.resolve({ data: false }),
+      loadSessions(me.tenantId, "mine"),
+      db.rpc("my_two_factor", { p_email_ready: isEmailConfigured() }),
+      loadTenantBasics(me.tenantId),
+    ]);
   const tf = twoFactor.data as TwoFactorState | null;
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
@@ -132,6 +140,7 @@ export default async function MyProfilePage() {
       <Card title={t("access.sessions.mineTitle")} subtitle={t("access.sessions.mineHint")}>
         <SessionList rows={sessions} endOne={endSession} endOthers={endMyOtherSessions} />
       </Card>
+      <MySignIns timeZone={basics.timeZone} />
       {me.mayChangeOwnPassword ? (
         <Card title={t("access.profile.passwordTitle")} subtitle={t("access.profile.passwordHint")}>
           <ProfilePasswordForm recovery={recovery.data === true} />

@@ -2,7 +2,8 @@
   "nav": {
     "ratings": "Ratings",
     "settings": "Messages and ratings",
-    "leadSound": "Pending lead sound"
+    "leadSound": "Pending lead sound",
+    "channels": "Notification channels"
   },
   "panel": {
     "title": "Messages",
@@ -147,7 +148,8 @@
     "blocked": "Notifications are blocked for HomeDesk in this browser's settings. Allow them there, then try again.",
     "failed": "Push could not be switched on. Please try again.",
     "on": "Push notifications are on for this device.",
-    "off": "Push notifications are off for this device."
+    "off": "Push notifications are off for this device.",
+    "companyOff": "Your company has switched browser push off. Alerts still show on the bell in HomeDesk."
   },
   "ratings": {
     "title": "Ratings",
@@ -247,5 +249,18 @@
       "soft_pulse": "Soft pulse"
     },
     "error": "The settings could not be saved. Please try again."
+  },
+  "channels": {
+    "title": "Notification channels",
+    "description": "Which ways HomeDesk alerts staff: in the app, and browser push",
+    "intro": "HomeDesk alerts staff on the bell in the app, and, when switched on here and on their device, as browser push. Customer text messages have their own settings.",
+    "inApp": "In the app (bell)",
+    "inAppHint": "Always on. Every alert shows on the bell.",
+    "push": "Browser push",
+    "pushHint": "Alerts also reach staff devices that switched push on in My profile, even when HomeDesk is closed.",
+    "ownerOnly": "Only the Owner can change these.",
+    "expiry": "Bell notifications are kept for 90 days, then removed. What happened stays in the activity log.",
+    "saved": "Saved.",
+    "failed": "Not saved. Try again."
   }
 }
