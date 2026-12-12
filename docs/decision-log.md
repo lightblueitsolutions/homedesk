@@ -6015,3 +6015,10 @@ Question: Standard 6.1 §5.2 rows where HomeDesk differs on purpose.
 Decision: Recorded deviations, kept: (1) passwords are 8 to 72 characters, not 128: 72 is the most bcrypt reads, and a longer password would be cut silently; (2) passwords are checked by HomeDesk's own bcrypt step (app_auth.credentials, DL-030), not by Supabase Auth, so wrong tries can lock the account after 5 and every try logs the address; the hash is never readable by any screen or role; (3) the admin-set password route is switched off, as §5.2 allows: managers send a one-time set-up link or ask the person for a new password instead, so no admin ever knows a person's password and the creator limits of §5.2 have nothing to limit.
 Decided by: Builder (standard 5.2 allows the switch; technical reasons for 1-2)
 Tier: C · Affects: sign-in · Supersedes: none
+
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
