@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { ShellLoading } from "@/core/ui/PageLoading";
 import { CompanyWordsProvider } from "@/core/i18n/CompanyWordsProvider";
 import { AppShell } from "@/core/shell/AppShell";
+import { PhoneMaskProvider } from "@/core/phone/PhoneMaskProvider";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
@@ -27,7 +28,9 @@ async function StaffFrame({ children }: { children: ReactNode }) {
       // The menu uses the company's own customer word (for example "Members" or "Clients").
       supabase
         .from("tenant_settings")
-        .select("customer_label_singular, customer_label_plural, time_zone, clock_show_date")
+        .select(
+          "customer_label_singular, customer_label_plural, time_zone, clock_show_date, mask_phones",
+        )
         .eq("tenant_id", me.tenantId)
         .maybeSingle(),
       // The person's own left menu colour (light or dark), read as themselves.
@@ -52,44 +55,48 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     : sampleCustomerLabel;
   return (
     <CompanyWordsProvider words={me.words}>
-      <AppShell
-        labelVars={customerLabelVars(label)}
-        railTone={railTone}
-        railCounts={railCounts}
-        workspaces={workspaces}
-        clock={
-          regional
-            ? {
-                timeZone: regional.timeZone,
-                timeFormat: regional.timeFormat,
-                dateFormat: regional.dateFormat,
-                showDate: (data as { clock_show_date?: boolean } | null)?.clock_show_date === true,
-              }
-            : undefined
-        }
-        railUser={{ name: me.fullName, role: me.roleName }}
-        homeHref={typeof landing.data === "string" ? landing.data : "/"}
-        menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
-        modulesOff={plan?.modulesOff ?? []}
-        account={
-          <>
-            <NotificationBell />
-            <HelpMenu
-              contact={support}
-              settingsHref={me.isOwner ? "/settings/company" : undefined}
-            />
-            <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
-            <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
-          </>
-        }
-      >
-        <CompanyStatusBanner plan={plan} />
-        <AnnouncementBanner
-          timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
-          listPath="/announcements"
-        />
-        {children}
-      </AppShell>
+      {/* Standard 6.1 section 12.6: the company may hide phone numbers on screen. */}
+      <PhoneMaskProvider masked={(data as { mask_phones?: boolean } | null)?.mask_phones === true}>
+        <AppShell
+          labelVars={customerLabelVars(label)}
+          railTone={railTone}
+          railCounts={railCounts}
+          workspaces={workspaces}
+          clock={
+            regional
+              ? {
+                  timeZone: regional.timeZone,
+                  timeFormat: regional.timeFormat,
+                  dateFormat: regional.dateFormat,
+                  showDate:
+                    (data as { clock_show_date?: boolean } | null)?.clock_show_date === true,
+                }
+              : undefined
+          }
+          railUser={{ name: me.fullName, role: me.roleName }}
+          homeHref={typeof landing.data === "string" ? landing.data : "/"}
+          menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
+          modulesOff={plan?.modulesOff ?? []}
+          account={
+            <>
+              <NotificationBell />
+              <HelpMenu
+                contact={support}
+                settingsHref={me.isOwner ? "/settings/company" : undefined}
+              />
+              <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
+              <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
+            </>
+          }
+        >
+          <CompanyStatusBanner plan={plan} />
+          <AnnouncementBanner
+            timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
+            listPath="/announcements"
+          />
+          {children}
+        </AppShell>
+      </PhoneMaskProvider>
     </CompanyWordsProvider>
   );
 }

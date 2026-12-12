@@ -8,8 +8,9 @@ import { useCustomers, useLabelled } from "./CustomersProvider";
 import { Segmented } from "./Segmented";
 import { errorText } from "./format";
 import { PhoneInput } from "@/core/phone/PhoneInput";
-import { formatPhone, isCompleteMobile, normalisePhone } from "../lib/phone";
+import { isCompleteMobile, normalisePhone } from "../lib/phone";
 import { CustomersError, type Customer, type CustomerListRow, type MergePreview } from "../types";
+import { displayPhone } from "@/core/phone";
 
 /** Change mobile (Branch Manager, Owner): reason required; an existing number offers Merge. */
 type ChangeMobileProps = {
@@ -96,7 +97,7 @@ function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: 
       onClose={onClose}
       title={t("customers.changeMobile.title")}
       description={t("customers.changeMobile.description", {
-        mobile: formatPhone(customer.mobile),
+        mobile: displayPhone(customer.mobile),
       })}
       footer={
         <div className="cust-actions">
@@ -305,7 +306,7 @@ function MergeBody({ open, customer, presetOtherId, onClose, onMerged }: MergePr
                     onClick={() => setOther(r)}
                   >
                     <strong>{r.name}</strong>
-                    <span className="cust-muted">{formatPhone(r.mobile)}</span>
+                    <span className="cust-muted">{displayPhone(r.mobile)}</span>
                   </button>
                 </li>
               ))}
@@ -319,8 +320,8 @@ function MergeBody({ open, customer, presetOtherId, onClose, onMerged }: MergePr
                 value={keep}
                 onChange={setKeep}
                 options={[
-                  { value: "this", label: `${customer.name} · ${formatPhone(customer.mobile)}` },
-                  { value: "other", label: `${other.name} · ${formatPhone(other.mobile)}` },
+                  { value: "this", label: `${customer.name} · ${displayPhone(customer.mobile)}` },
+                  { value: "other", label: `${other.name} · ${displayPhone(other.mobile)}` },
                 ]}
               />
             </Field>

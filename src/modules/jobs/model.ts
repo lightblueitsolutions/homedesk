@@ -1,6 +1,7 @@
 // The jobs module's shared shapes and small pure helpers. No framework and no database here, so
 // the screens, the server actions and the unit tests all use the same rules.
-import { formatPhone, telHref as coreTelHref } from "@/core/phone";
+import { telHref as coreTelHref } from "@/core/phone";
+import { displayPhone } from "@/core/phone";
 
 export type StageTag =
   | "new"
@@ -510,9 +511,13 @@ export function slipPayment(
   return { kind: "paid", total };
 }
 
-/** A mobile number written for reading aloud and dialling by hand: "98470 12345". */
+/**
+ * A mobile number written for reading aloud and dialling by hand: "98470 12345", or its last four
+ * digits when the company hides numbers on screen (standard 6.1 section 12.6). The tel: link
+ * (telHref) always keeps the full number.
+ */
 export function formatDialNumber(mobile: string): string {
-  return formatPhone(mobile);
+  return displayPhone(mobile);
 }
 
 /** The tel: link for a stored +country number (an older national value takes the company's code). */

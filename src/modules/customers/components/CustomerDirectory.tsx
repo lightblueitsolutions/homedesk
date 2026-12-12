@@ -20,7 +20,6 @@ import { useCustomers, useLabelled } from "./CustomersProvider";
 import { FlagChips } from "./FlagChips";
 import { QuickCreate } from "./QuickCreate";
 import { errorText, formatLastOrder, initials } from "./format";
-import { formatPhone } from "../lib/phone";
 import {
   LAST_JOB_FILTERS,
   SORTS,
@@ -31,6 +30,7 @@ import {
   type LastJobFilter,
   type Sort,
 } from "../types";
+import { displayPhone } from "@/core/phone";
 
 const PAGE = 50;
 const NO_EXTRAS: CustomerListExtras = { points_on: false, members_on: false, rows: [] };
@@ -158,7 +158,7 @@ export function CustomerDirectory() {
       header: t("customers.list.colMobile"),
       code: true,
       width: "128px",
-      render: (r) => formatPhone(r.mobile),
+      render: (r) => displayPhone(r.mobile),
     },
     {
       key: "area",
@@ -349,7 +349,7 @@ export function CustomerDirectory() {
                   </span>
                   <span className="cust-card__name">{r.name}</span>
                 </span>
-                <span className="cust-card__mobile">{formatPhone(r.mobile)}</span>
+                <span className="cust-card__mobile">{displayPhone(r.mobile)}</span>
               </Link>
               {area(r) ? <span className="cust-muted">{area(r)}</span> : null}
               <span className="cust-dir__chips">

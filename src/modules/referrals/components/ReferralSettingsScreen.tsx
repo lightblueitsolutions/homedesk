@@ -17,6 +17,7 @@ import type {
 } from "../model";
 import { ReferralErrors, Segmented, useAction } from "./shared";
 import "./referrals.css";
+import { displayPhone } from "@/core/phone";
 
 export interface ReferralSettingsActions {
   save: WithKey<
@@ -257,7 +258,7 @@ function PromotersCard({
                     {" · "}
                     {p.is_staff ? t("referrals.promoters.staff") : t("referrals.promoters.outside")}
                     {" · "}
-                    <span className="ref-figure">{p.mobile}</span>
+                    <span className="ref-figure">{displayPhone(p.mobile)}</span>
                     {" · "}
                     {t("referrals.promoters.count", { n: String(p.referrals) })}
                   </span>

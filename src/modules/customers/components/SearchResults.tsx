@@ -6,8 +6,8 @@ import { Card, PageHeader } from "@/core/ui";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { FlagChips } from "./FlagChips";
 import { errorText } from "./format";
-import { formatPhone } from "../lib/phone";
 import type { CustomerListRow } from "../types";
+import { displayPhone } from "@/core/phone";
 
 /**
  * Global search results (Phase 1 section 6.1): the customers part. Results are limited by the
@@ -48,7 +48,7 @@ export function SearchResults({ query }: { query: string }) {
             <li key={r.id} className="cust-list__item">
               <div className="cust-list__main">
                 <Link href={`/customers/${r.id}`}>{r.name}</Link>
-                <span className="cust-muted">{formatPhone(r.mobile)}</span>
+                <span className="cust-muted">{displayPhone(r.mobile)}</span>
               </div>
               <FlagChips flags={r.flags} />
             </li>

@@ -17,6 +17,7 @@ import {
 import type { NewComplaintInput } from "../server/actions";
 import { ComplaintsErrors } from "./ComplaintsErrors";
 import "./complaints.css";
+import { displayPhone } from "@/core/phone";
 
 export interface CustomerPick {
   id: string;
@@ -140,7 +141,7 @@ export function NewComplaintScreen({
                 <div className="cmp-row">
                   <span>
                     {customer.name ?? t("complaints.list.customerHidden")}
-                    {customer.mobile ? ` · ${customer.mobile}` : ""}
+                    {customer.mobile ? ` · ${displayPhone(customer.mobile)}` : ""}
                   </span>
                   {context.customer || fromJob ? null : (
                     <Button variant="ghost" onClick={() => setCustomer(null)}>
@@ -176,7 +177,7 @@ export function NewComplaintScreen({
                       }}
                     >
                       {p.name ?? t("complaints.list.customerHidden")}
-                      {p.mobile ? ` · ${p.mobile}` : ""}
+                      {p.mobile ? ` · ${displayPhone(p.mobile)}` : ""}
                     </button>
                   </li>
                 ))}

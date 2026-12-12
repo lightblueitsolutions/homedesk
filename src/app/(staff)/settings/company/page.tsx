@@ -43,7 +43,7 @@ export default async function CompanySettingsPage({
     me.isOwner
       ? db
           .from("tenant_settings")
-          .select("clock_show_date")
+          .select("clock_show_date, mask_phones")
           .eq("tenant_id", me.tenantId)
           .maybeSingle()
       : Promise.resolve(null),
@@ -75,6 +75,7 @@ export default async function CompanySettingsPage({
         <DisplaySettingsPanel
           initial={{
             clockShowDate: (display.data as { clock_show_date?: boolean }).clock_show_date === true,
+            maskPhones: (display.data as { mask_phones?: boolean }).mask_phones === true,
           }}
           save={setCompanyDisplay}
         />
