@@ -5875,3 +5875,9 @@ Question: The top-bar Refresh reloaded the whole browser page, losing typed inpu
 Decision: A soft refresh: the router reads the open page again from the server and the screen keeps what is typed, what is open and where it is scrolled. Screen parts that keep their own live data (Today board, workspace board, dashboard figures, the bell) re-read it in the same click through one shared "refresh" signal. HomeDesk keeps no browser-side data cache, so there is none to clear. The update banner's "Refresh now" still loads the new version in full, because a new deployment needs it.
 Decided by: Builder (standard 6.1 section 9.5)
 Tier: B · Affects: Top bar, boards, bell · Supersedes: none
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
