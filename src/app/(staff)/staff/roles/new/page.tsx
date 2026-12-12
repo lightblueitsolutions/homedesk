@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { leaveSetting } from "@/modules/settings/server/frame";
+
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
@@ -23,7 +24,7 @@ export default async function NewRolePage({
   searchParams: Promise<{ from?: string }>;
 }) {
   const me = await requireStaff();
-  if (!me.isOwner) redirect("/");
+  if (!me.isOwner) await leaveSetting(me, "/staff/roles");
   const { from } = await searchParams;
   const roles = await loadRoles();
   const source =

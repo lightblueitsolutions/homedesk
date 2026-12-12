@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
-import { requireStaff } from "@/core/auth/access";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
 import { ChannelSwitches } from "@/modules/messaging/components/ChannelSwitches";
 import { saveNotificationChannels } from "@/modules/messaging/server/actions";
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 /** Notification channels (standard 11). Settings managers see them; the Owner changes them. */
 export default async function NotificationChannelsPage() {
-  const me = await requireStaff("access.manage_settings");
+  const me = await requireSetting("access.manage_settings", "/settings/notifications");
   const { data } = await (
     await userClient()
   )

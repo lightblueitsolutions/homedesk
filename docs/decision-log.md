@@ -6090,6 +6090,18 @@ Question: How does the staff form show it?
 Decision: Under the locations, a panel "What they can do at each location": for each chosen location, the chosen role's areas as switches, all on by default, with "Turn all on/off" when there are more than three. Saved right after the person. If a new person is saved but the limits fail, the person's page opens with a note to set them again. Hidden for the Owner role.
 Decided by: Builder · Tier: B · Affects: StaffForm, LocationLimits · Supersedes: none
 
+## DL-3230 · 12 Dec 2026
+
+Question: Where does someone land who opens a Settings screen they may not use (standard 6.1 §8.4)?
+Decision: On the first Settings screen they may view, in menu order; with none, on the home page; never back on the same screen. Every Settings screen that checked a permission on the page (and the Owner-only Role Master, Dashboard and Retention screens) now does this through one helper, requireSetting / leaveSetting. Only the landing changes: who may open, read and save each screen is unchanged, and the database still checks every read and save.
+Decided by: Builder (standard 8.4) · Tier: C · Affects: Settings pages · Supersedes: none
+
+## DL-3231 · 12 Dec 2026
+
+Question: Per-screen Settings keys (§8.5) and Settings rows in the role grid (§8.6): build now?
+Decision: Not in this pull request. Today about 25 Settings screens share one key (Company settings) and several more share module keys; the database checks those keys in about 35 functions and 23 table rules, and many rule screens save to company settings that only the Owner may change. Giving per-screen keys that the database does not honour would show screens a person cannot use. It is built as its own step: per-screen keys that the database accepts alongside today's keys (nobody loses access), one rewrite per screen's saves, then the grid rows. Logged as the remaining §8.5/§8.6 gap.
+Decided by: Builder · Tier: C · Affects: roles, Settings · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?

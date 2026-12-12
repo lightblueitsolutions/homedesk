@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+
 import { userClient } from "@/core/auth/supabase";
 import { loadRatingSettings } from "@/modules/messaging/server/data";
 import { saveRatingSettings, saveReviewLink } from "@/modules/messaging/server/actions";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 /** Rating requests, the Google review prompt, who sees ratings, and branch review links. */
 export default async function MessagingSettingsPage() {
-  const me = await requireStaff("access.manage_settings");
+  const me = await requireSetting("access.manage_settings", "/settings/messages");
   const initial = await loadRatingSettings(await userClient(), me.tenantId);
   return (
     <RatingSettingsScreen

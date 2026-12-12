@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { leaveSetting } from "@/modules/settings/server/frame";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
@@ -23,7 +24,7 @@ export default async function RolePage({
   searchParams: Promise<{ saved?: string }>;
 }) {
   const me = await requireStaff();
-  if (!me.isOwner) redirect("/");
+  if (!me.isOwner) await leaveSetting(me, "/staff/roles");
   const { id } = await params;
   const { saved } = await searchParams;
   if (!isUuid(id)) notFound();

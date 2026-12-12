@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
-import { requireStaff } from "@/core/auth/access";
+
 import { userClient } from "@/core/auth/supabase";
 import { loadBookingSettings } from "@/modules/booking/server/data";
 import { BookingSettings } from "@/modules/booking/components/BookingSettings";
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
  * Owner changes the company switches, and branch links and slots are changed per branch.
  */
 export default async function BookingLinkSettingsPage() {
-  await requireStaff("access.manage_settings");
+  await requireSetting("access.manage_settings", "/settings/booking-link");
   const data = await loadBookingSettings(await userClient());
   return (
     <div className="app-stack">

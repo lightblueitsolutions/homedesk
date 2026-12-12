@@ -1,7 +1,8 @@
 import { getRegionalSettings } from "@/core/regional/server";
+import { requireSetting } from "@/modules/settings/server/frame";
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { can, requireStaff } from "@/core/auth/access";
+import { can } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import { ReferralSettingsScreen } from "@/modules/referrals/components/ReferralSettingsScreen";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 /** Referral settings and promoters (Phase 3 section 7). "Manage loyalty settings" only. */
 export default async function ReferralSettingsPage() {
-  const me = await requireStaff("loyalty.manage_settings");
+  const me = await requireSetting("loyalty.manage_settings", "/settings/referrals");
   const db = await userClient();
   const [settings, row, promoters, vouchers] = await Promise.all([
     loadMoneySettings(db, me.tenantId),
