@@ -5868,3 +5868,52 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3200 · 12 Dec 2026
+
+Question: Standard 6.1 asks for permission keys named `module.verb` with the standard verbs. HomeDesk's 57 keys are task words (jobs.view_queue, money.close_day) used by more than a hundred database functions. Rename them?
+Decision: No. The keys keep their names; the new code catalogue (src/core/permissions/catalogue.ts) places each key on the role grid as a standard verb column, one of a group's own columns (at most two per group), a sub-permission under "More permissions", an "Other switch" or a report. Renaming would move access around for no visible gain and touch every money and sign-in function. Recorded as an exception to the naming part of 6.1 only.
+Decided by: Builder (Ibrahim: "where in doubt follow the standard"; keeping data and access unchanged wins here)
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-3201 · 12 Dec 2026
+
+Question: Where do report keys live?
+Decision: Module "reports", keys `reports.<report>.<verb>` (standard 6.1). permission_keys now accepts three-part keys and the module "reports".
+Decided by: Builder · Tier: C · Affects: permission_keys · Supersedes: none
+
+## DL-3202 · 12 Dec 2026
+
+Question: How is the catalogue loaded into the database (standard 6.1, "generated from code")?
+Decision: `npm run generate:permissions` writes supabase/catalogue/permission_keys.sql from the code catalogue: upsert every key, remove assignments of keys no longer in code and then the keys, and rewrite app.permission_scopes. A migration carries a verbatim copy between GENERATED markers. Two unit tests fail when the file or the newest carrying migration differs from the code; the database test 99_std61_permission_catalogue loads the file again and fails if any key, scope or assignment changes, so a key added to the database by hand fails CI. Supabase applies migrations once, so "applied every deploy" is met by a new migration whenever the catalogue changes; the drift test guards the rest.
+Decided by: Builder · Tier: C · Affects: permission_keys, CI · Supersedes: hand-written key lists in migrations
+
+## DL-3203 · 12 Dec 2026
+
+Question: The built-in Field Staff role holds "Redeem points" for own jobs only, but app.permission_scopes allowed only "full" for that key, so a copy of Field Staff could not be saved. Fix?
+Decision: Yes. The catalogue lists full and own for loyalty.redeem_points; the generated app.permission_scopes follows.
+Decided by: Builder · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3204 · 12 Dec 2026
+
+Question: How do per-report keys (standard 6.1, 6.3) sit beside "View reports" and "Download data"?
+Decision: Each report (points, offers, campaigns) gets its own View and Download keys. "View reports" and "Download data" stay and together are the grid's "Full access to all reports" switch, covering today's and later reports; nobody gains or loses access. A report opens with "View reports" or its own View key; a download needs the report to be visible and "Download data" or its own Download key; a Download key alone gives nothing. The download door now refuses a missing or unknown report key first. Money reports keep their own key and are not covered by the switch (as before). No AI assistant session is given the new keys.
+Decided by: Builder · Tier: C · Affects: reports · Supersedes: none
+
+## DL-3205 · 12 Dec 2026
+
+Question: Standard 6.5 [NN]: a person may give only roles whose permissions they hold. app.role_assignable_by_caller let a manager give a built-in role's default rights even when the manager lacked some. Keep the exception?
+Decision: No. The exception is removed: anyone but the Owner may give a role only when they hold every permission in it, at the same or wider reach. Elevated roles (Owner, Branch Manager and their copies) stay Owner-only. Locations were already limited to the giver's own.
+Decided by: Builder (the standard is [NN]) · Tier: C · Affects: staff form, roles · Supersedes: the built-in part of DL-180
+
+## DL-3206 · 12 Dec 2026
+
+Question: Without the exception, a Branch Manager could no longer give the Cashier role (Cashier holds "Mark incentives settled", Branch Manager did not). What now?
+Decision: Branch Managers get "Mark incentives settled" in every company (default list and existing built-in Branch Manager roles). This was Ibrahim's choice on the 11 Dec roles card (option A). It also lets them mark promoter pay settled in their own locations, which uses the same key. Every other built-in role stays within the Branch Manager's rights (tested).
+Decided by: Ibrahim (card of 11 Dec, option A) · Tier: C · Affects: Branch Manager role, incentives, promoter pay · Supersedes: none
+
+## DL-3207 · 12 Dec 2026
+
+Question: Custom roles copied from Branch Manager before today do not get "Mark incentives settled". Give it to them too?
+Decision: No: that would give a money right to roles the Owner set by hand. People in such a role cannot give the Cashier role until the Owner adds the right to their role. Only the Demo Healthcare sandbox exists today.
+Decided by: Builder · Tier: C · Affects: custom roles · Supersedes: none
