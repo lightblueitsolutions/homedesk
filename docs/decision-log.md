@@ -5882,3 +5882,9 @@ Question: Dialogs stayed centred boxes on phones (standard 6.1 section 9.7 wants
 Decision: Up to 640 px wide every dialog is a full-screen sheet: title at the top, content scrolling in the middle, buttons fixed at the bottom across the width within thumb reach, respecting the phone's safe areas. It fades in (no motion when the phone asks for reduced motion) and never sits outside the screen. Desktop dialogs are unchanged.
 Decided by: Builder (standard 6.1 section 9.7)
 Tier: B · Affects: Every dialog on phones · Supersedes: none
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
