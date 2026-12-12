@@ -6126,6 +6126,13 @@ Question: How does the Role Master grid show Settings (§8.6)?
 Decision: A Settings section after Reports: one card per Settings group, one row per screen in menu order, columns View, Create / Edit, Delete (not-applicable cells shown off and disabled), Full access per row and a Select all per card. Create/Edit or Delete turn View on; View off clears the row. A screen given by an older key shows on and locked ("Given by Company settings"); a screen that is the Owner's alone says "Owner only". The Owner role itself is view-only as before.
 Decided by: Builder (standard 8.6) · Tier: B · Affects: RoleGrid · Supersedes: none
 
+## DL-3440 · 12 Dec 2026
+
+Question: The shared design-system dialog had no Escape and no focus trap (standard 6.1 section 9.11). How is it fixed for every dialog at once?
+Decision: The app's single entry to the design system (src/core/ui) wraps the dialog. Every dialog now: closes with Escape when it has a close action (a dialog with no close action, which needs a choice, ignores Escape); keeps Tab and Shift+Tab inside; moves focus to its first box or button when it opens; and gives focus back to the button that opened it when it closes. With a dialog on top of another, only the newest answers the keys. The design-system bundle and the look are unchanged.
+Decided by: Builder (standard 6.1 section 9.11)
+Tier: B · Affects: Every dialog · Supersedes: none
+
 ## DL-3630 · 12 Dec 2026
 
 Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
