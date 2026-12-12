@@ -37,8 +37,13 @@ export function MyUsernameForm({
 
   return (
     <div className="app-stack">
-      <Field label={t("access.profile.username")} hint={t("access.profile.usernameHint")}>
+      <Field
+        label={t("access.profile.username")}
+        hint={t("access.profile.usernameHint")}
+        id="my-username"
+      >
         <Input
+          id="my-username"
           value={value}
           autoComplete="username"
           maxLength={30}
