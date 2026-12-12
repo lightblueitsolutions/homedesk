@@ -8,6 +8,16 @@ const registry: ModuleRegistry = {
       labelKey: "settings.nav.group",
       items: [
         {
+          // Standard 6.1 §8.5: the plan, view only; plans change only in HomeDesk's console (DL-3330).
+          id: "settings-subscription",
+          labelKey: "settings.screens6.names.settings-subscription",
+          section: "company",
+          descriptionKey: "settings.subscription.menuDesc",
+          href: "/settings/subscription",
+          icon: "receipt",
+          ownerOnly: true,
+        },
+        {
           id: "settings-workspaces",
           labelKey: "settings.nav.workspaces",
           section: "orders",
