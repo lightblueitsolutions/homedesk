@@ -89,7 +89,7 @@ describe("gatekeeper session memory (DL-2834)", () => {
   it("never remembers any answer but live, and forgets on one", () => {
     const now = 1_000_000_000_000;
     remember("k", live(now), now);
-    for (const status of ["needs_code", "ended", "idle", "unknown"]) {
+    for (const status of ["needs_code", "needs_password", "expired", "ended", "idle", "unknown"]) {
       remember("k", { status }, now);
       expect(recall("k", now)).toBeNull();
       remember("k", live(now), now);
@@ -101,6 +101,15 @@ describe("gatekeeper session memory (DL-2834)", () => {
   it("does not remember a live answer without its idle facts", () => {
     remember("k", { status: "live" }, 1);
     expect(recall("k", 1)).toBeNull();
+  });
+
+  it("never remembers past the session's 7-day end (standard 5.5)", () => {
+    const now = 1_000_000_000_000;
+    remember("k", { ...live(now), expires_at: new Date(now + 10_000).toISOString() }, now);
+    expect(recall("k", now + 5_000)).not.toBeNull();
+    expect(recall("k", now + 10_000)).toBeNull();
+    remember("j", { ...live(now), expires_at: new Date(now - 1).toISOString() }, now);
+    expect(recall("j", now)).toBeNull();
   });
 
   it("keeps each session apart", () => {

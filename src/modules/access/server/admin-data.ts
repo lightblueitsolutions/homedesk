@@ -84,7 +84,7 @@ export async function loadStaffList(tenantId: string): Promise<StaffRow[]> {
   const [staff, links, roles, overview] = await Promise.all([
     db
       .from("staff_profiles")
-      .select("id, full_name, username, mobile, role_id, status")
+      .select("id, full_name, username, mobile, role_id, status, employee_id")
       .eq("tenant_id", tenantId)
       .order("full_name")
       .limit(2000),
@@ -103,8 +103,10 @@ export async function loadStaffList(tenantId: string): Promise<StaffRow[]> {
     return {
       id: s.id as string,
       fullName: s.full_name as string,
-      username: s.username as string,
+      // A deactivated person's username is freed 12 months on (DL-2862): shown as empty.
+      username: (s.username as string | null) ?? "",
       mobile: s.mobile as string,
+      employeeId: (s.employee_id as string | null) ?? null,
       roleId: s.role_id as string,
       roleName: roleName.get(s.role_id as string) ?? "-",
       status: s.status as StaffStatus,
@@ -123,6 +125,10 @@ export interface StaffDetail extends StaffRow {
   incentiveApproverStaffId: string | null;
   disabledReason: string | null;
   linkExpiresAt: string | null;
+  /** Standard step 9 (DL-2880..2885). */
+  suspendedReason: string | null;
+  forcePasswordReset: boolean;
+  releasedUsername: string | null;
 }
 
 export async function loadStaffDetail(staffId: string): Promise<StaffDetail | null> {
@@ -131,7 +137,7 @@ export async function loadStaffDetail(staffId: string): Promise<StaffDetail | nu
     db
       .from("staff_profiles")
       .select(
-        "id, full_name, username, mobile, email, role_id, status, joined_on, is_incentive_approval_needed, incentive_approver_staff_id, disabled_reason",
+        "id, full_name, username, mobile, email, role_id, status, joined_on, is_incentive_approval_needed, incentive_approver_staff_id, disabled_reason, employee_id, suspended_reason, force_password_reset, released_username",
       )
       .eq("id", staffId)
       .maybeSingle(),
@@ -145,8 +151,9 @@ export async function loadStaffDetail(staffId: string): Promise<StaffDetail | nu
   return {
     id: r.id as string,
     fullName: r.full_name as string,
-    username: r.username as string,
+    username: (r.username as string | null) ?? "",
     mobile: r.mobile as string,
+    employeeId: (r.employee_id as string | null) ?? null,
     email: (r.email as string | null) ?? null,
     roleId: r.role_id as string,
     roleName: roles.find((x) => x.id === r.role_id)?.name ?? "-",
@@ -160,6 +167,9 @@ export async function loadStaffDetail(staffId: string): Promise<StaffDetail | nu
     incentiveApproverStaffId: (r.incentive_approver_staff_id as string | null) ?? null,
     disabledReason: (r.disabled_reason as string | null) ?? null,
     linkExpiresAt: f?.link_expires_at ?? null,
+    suspendedReason: (r.suspended_reason as string | null) ?? null,
+    forcePasswordReset: Boolean(r.force_password_reset),
+    releasedUsername: (r.released_username as string | null) ?? null,
   };
 }
 

@@ -56,7 +56,8 @@ describe("admin model", () => {
 
   it("suggests a valid username from a name", () => {
     expect(suggestUsername("Asha  Nair")).toBe("asha.nair");
-    expect(suggestUsername("Jo")).toBe("jo11");
+    // Standard 5.1 (DL-2860): at least 3 characters.
+    expect(suggestUsername("Jo")).toBe("jo1");
     expect(USERNAME_RE.test(suggestUsername("Mohammed Ibrahim Abdul Rahman Kunju"))).toBe(true);
   });
 
@@ -93,5 +94,22 @@ describe("admin model", () => {
     expect(changedFields(null, { full_name: "X" })).toEqual([
       { field: "full_name", from: null, to: "X" },
     ]);
+  });
+});
+
+describe("Owner role only by handover (DL-2884)", () => {
+  it("knows the Owner role and roles copied from it", async () => {
+    const { isOwnerLikeRole } = await import("./admin-model");
+    const roles = [
+      { id: "o", baseKey: "owner", copiedFromRoleId: null },
+      { id: "o2", baseKey: null, copiedFromRoleId: "o" },
+      { id: "o3", baseKey: null, copiedFromRoleId: "o2" },
+      { id: "m", baseKey: "manager", copiedFromRoleId: null },
+      { id: "m2", baseKey: null, copiedFromRoleId: "m" },
+    ];
+    expect(isOwnerLikeRole("o", roles)).toBe(true);
+    expect(isOwnerLikeRole("o3", roles)).toBe(true);
+    expect(isOwnerLikeRole("m2", roles)).toBe(false);
+    expect(isOwnerLikeRole("missing", roles)).toBe(false);
   });
 });

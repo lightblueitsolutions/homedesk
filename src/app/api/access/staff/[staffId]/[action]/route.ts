@@ -27,7 +27,27 @@ const ACTIONS = {
     rpc: "link",
     allowed: (a: Access) => isOwnerOrSuper(a) || can(a, "access.issue_reset_links"),
   },
+  // Standard step 9 (DL-2880, DL-2882): suspend for a while, and ask for a new password.
+  suspend: {
+    rpc: "suspend",
+    allowed: (a: Access) => isOwnerOrSuper(a) || can(a, "access.manage_staff"),
+  },
+  unsuspend: {
+    rpc: "unsuspend",
+    allowed: (a: Access) => isOwnerOrSuper(a) || can(a, "access.manage_staff"),
+  },
+  "force-password": {
+    rpc: "force_password",
+    allowed: (a: Access) => isOwnerOrSuper(a) || can(a, "access.issue_reset_links"),
+  },
+  "cancel-force-password": {
+    rpc: "cancel_force_password",
+    allowed: (a: Access) => isOwnerOrSuper(a) || can(a, "access.issue_reset_links"),
+  },
 } as const;
+
+/** Actions that must carry a written reason (logged with the change). */
+const NEEDS_REASON = new Set(["disable", "reenable", "suspend", "unsuspend"]);
 
 function isOwnerOrSuper(a: Access): boolean {
   // Platform side: the Super admin only (Support is view only); the database checks again.
@@ -49,7 +69,7 @@ export async function POST(
   if (!def.allowed(access)) return reply({ error: "forbidden" }, 403);
 
   let reason: string | null = null;
-  if (action === "disable" || action === "reenable") {
+  if (NEEDS_REASON.has(action)) {
     reason = str(r.body.reason, 500)?.trim() ?? null;
     if (!reason || reason.length < 3) return reply({ error: "reason_needed" }, 400);
   }
@@ -77,6 +97,7 @@ export async function POST(
         });
   if (error) {
     if (error.hint === "last_owner") return reply({ error: "last_owner" }, 400);
+    if (error.hint === "needs_username") return reply({ error: "needs_username" }, 400);
     if (error.code === "42501") return reply({ error: "forbidden" }, 403);
     if (error.code === "22023") return reply({ error: "not_possible" }, 400);
     return reply({ error: "unavailable" }, 503);

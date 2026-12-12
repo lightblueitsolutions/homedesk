@@ -104,6 +104,7 @@ export function StaffList({
               { value: "", label: t("access.admin.staff.allStatuses") },
               { value: "active", label: t("access.status.active") },
               { value: "locked", label: t("access.status.locked") },
+              { value: "suspended", label: t("access.status.suspended") },
               { value: "disabled", label: t("access.status.disabled") },
               { value: "no_sign_in", label: t("access.status.noSignIn") },
             ]}

@@ -8,18 +8,39 @@ import { sql } from "./helpers";
 // and fails when a page goes over its limit, so HomeDesk cannot quietly become slow again. A "trip"
 // is one request to the data API (as the person or as the server): each one starts with the same
 // set_config statement, which the database counts in pg_stat_statements. The pages are fetched without a browser, so only the
-// server's own work is counted (no bell, no timers). The acceptance project runs several tests at
-// once, and the database counts every trip, theirs too: so a render is only counted when the data
-// API was quiet just before and just after it, and the lowest of three such counts is kept. Other
-// tests can only add trips, never take them away (DL-2838).
+// server's own work is counted (no bell, no timers). The acceptance project runs several test
+// files at once and the database counts every trip, theirs too, so this file waits until it is
+// alone: it measures only after the data API has been completely still for three seconds (the
+// other files have finished or are between steps), counts a render only when the data API stays
+// still for a second after it too, and needs two such counts that agree. A busy count is never
+// used (DL-2838).
 
 const TRIP = `select coalesce(sum(calls), 0)::bigint from extensions.pg_stat_statements
   where query like 'select set_config(''search_path'', $1, true), %request.jwt.claims%'`;
 
 const trips = () => Number(sql(TRIP));
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** How long the data API must stay still around a measured render. */
-const QUIET_MS = 400;
+/** How long the data API must be completely still before a measured render (other files done). */
+const ALONE_MS = 3_000;
+/** How long it must stay still after the render, so nothing else fell inside it. */
+const AFTER_MS = 1_000;
+/** The longest this file waits for the other acceptance files to finish. */
+const WAIT_MS = 8 * 60_000;
+
+/** Waits until the data API has made no trip for `ms`; returns the trip count then, or null. */
+async function stillFor(ms: number, deadline: number): Promise<number | null> {
+  let n = trips();
+  let since = Date.now();
+  while (Date.now() < deadline) {
+    await pause(250);
+    const m = trips();
+    if (m !== n) {
+      n = m;
+      since = Date.now();
+    } else if (Date.now() - since >= ms) return n;
+  }
+  return null;
+}
 
 /**
  * Each main page and the most data API trips one render of it may make: the count on 11 Dec 2026
@@ -37,9 +58,9 @@ const LIMITS: { path: string; as: "demo.owner" | "demo.manager" | "demo.field1";
 const MAX_MS = 500;
 
 test.describe.configure({ mode: "serial" });
-// Waiting for quiet moments takes time while other tests run: at most 40 s of samples and 20 s of
-// timing per page, so each page gets 90 s (the checks themselves are unchanged).
-test.setTimeout(90_000);
+// Waiting for the other acceptance files to finish can take minutes (WAIT_MS); the checks
+// themselves are unchanged.
+test.setTimeout(WAIT_MS + 60_000);
 
 test.describe("speed gate: data API trips per page", () => {
   for (const { path, as, max } of LIMITS) {
@@ -49,39 +70,38 @@ test.describe("speed gate: data API trips per page", () => {
       // One warm-up render, so one-time work (compiling, first connections) is not counted.
       let res = await jar.get(path, { maxRedirects: 0 });
       expect(res.status(), `${path} should render, not redirect`).toBe(200);
-      // Clean samples only: the data API was quiet for a moment just before and just after the
-      // render, so no other test's trips fell inside it. Three clean samples (or whatever came in 40
-      // seconds), and the lowest count is kept (see the note above).
-      const quiet = async () => {
-        const n = trips();
-        await pause(QUIET_MS);
-        return trips() === n ? n : null;
-      };
-      const clean: number[] = [];
-      const dirty: number[] = [];
-      const until = Date.now() + 40_000;
-      while (clean.length < 3 && Date.now() < until) {
-        const before = await quiet();
+      // Only renders made while the data API was otherwise still are counted (see the note above),
+      // and two counts must agree. A busy count is never used.
+      const deadline = Date.now() + WAIT_MS;
+      const counts: number[] = [];
+      let used: number | null = null;
+      while (used === null && Date.now() < deadline) {
+        const before = await stillFor(ALONE_MS, deadline);
+        if (before === null) break;
         const t0 = Date.now();
         res = await jar.get(path, { maxRedirects: 0 });
         const ms = Date.now() - t0;
         // The data API counts a statement when it finishes; give the last one a moment.
         await pause(300);
         const after = trips();
-        const settled = await quiet();
-        if (before !== null && settled === after) {
-          clean.push(after - before);
-          times.push(ms);
-        } else dirty.push(after - (before ?? after));
+        await pause(AFTER_MS);
+        if (trips() !== after) continue;
+        times.push(ms);
+        const n = after - before;
+        if (counts.includes(n)) used = n;
+        counts.push(n);
       }
-      const used = Math.min(...(clean.length ? clean : dirty));
-      // Then the server time of more renders made in quiet moments, up to ten in all (standard
-      // 13.5: p95 under 500 ms). A render that other tests' traffic ran into is not timed.
-      while (times.length < 10 && Date.now() < until + 20_000) {
-        const before = await quiet();
+      expect(
+        used,
+        `${path}: the data API was never still long enough to count (${counts.join(", ")})`,
+      ).not.toBeNull();
+      // Then the server time of more renders made while the data API was still, up to ten in all
+      // (standard 13.5: p95 under 500 ms).
+      while (times.length < 10 && Date.now() < deadline) {
+        if ((await stillFor(AFTER_MS, deadline)) === null) break;
         const t = Date.now();
         await jar.get(path, { maxRedirects: 0 });
-        if (before !== null) times.push(Date.now() - t);
+        times.push(Date.now() - t);
       }
       await jar.dispose();
       times.sort((a, b) => a - b);

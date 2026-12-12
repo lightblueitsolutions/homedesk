@@ -8,8 +8,11 @@ import { PasswordInput } from "./PasswordInput";
 import { errorKey, postJson } from "./post";
 import "./auth.css";
 
-/** Shown in My profile only when the tenant lets staff change their own password. */
-export function ProfilePasswordForm() {
+/**
+ * Shown in My profile only when the tenant lets staff change their own password. Just after
+ * signing in with an email code (forgot password), the current password is not asked for.
+ */
+export function ProfilePasswordForm({ recovery = false }: { recovery?: boolean }) {
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
@@ -18,7 +21,8 @@ export function ProfilePasswordForm() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!current) return setMsg({ ok: false, text: t("access.profile.errors.wrong_current") });
+    if (!current && !recovery)
+      return setMsg({ ok: false, text: t("access.profile.errors.wrong_current") });
     const problem = passwordProblem(password);
     if (problem) return setMsg({ ok: false, text: t(`access.link.errors.${problem}`) });
     if (password !== again) return setMsg({ ok: false, text: t("access.link.errors.mismatch") });
@@ -45,14 +49,18 @@ export function ProfilePasswordForm() {
           {msg.text}
         </p>
       ) : null}
-      <Field label={t("access.profile.currentPassword")} id="current-password">
-        <PasswordInput
-          id="current-password"
-          value={current}
-          onChange={setCurrent}
-          autoComplete="current-password"
-        />
-      </Field>
+      {recovery ? (
+        <p className="auth-note">{t("access.profile.recoveryLine")}</p>
+      ) : (
+        <Field label={t("access.profile.currentPassword")} id="current-password">
+          <PasswordInput
+            id="current-password"
+            value={current}
+            onChange={setCurrent}
+            autoComplete="current-password"
+          />
+        </Field>
+      )}
       <Field
         label={t("access.link.newPassword")}
         hint={t("access.link.passwordHint")}

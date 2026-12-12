@@ -6,7 +6,8 @@ import { serverKeyClient } from "@/core/auth/supabase";
 import { passwordChecks } from "@/core/auth/throttle";
 
 // Change own password: only when the tenant's "Staff may change own password" is on, and only
-// with the current password (re-review R3). Checked here
+// with the current password (re-review R3), except within 15 minutes of signing in with an email
+// code (forgot password, standard 5.2, DL-2881), which the database decides. Checked here
 // and again in the database, which stores the new hash, ends every other session of the person and
 // logs the change with the visitor's address, all in one server-only step (review of PR 5, S2, S3).
 export async function POST(request: Request) {
@@ -15,8 +16,9 @@ export async function POST(request: Request) {
   const access = await getAccess();
   if (!access || access.kind !== "staff") return reply({ error: "signed_out" }, 401);
   if (!access.mayChangeOwnPassword) return reply({ error: "forbidden" }, 403);
-  const current = str(r.body.currentPassword, 200);
-  if (!current) return reply({ error: "wrong_current" }, 400);
+  // Empty only after an email-code sign-in; the database refuses it otherwise.
+  const current = str(r.body.currentPassword ?? "", 200);
+  if (current === null) return reply({ error: "wrong_current" }, 400);
   const password = str(r.body.password, 200);
   const problem = password ? passwordProblem(password) : "too_short";
   if (problem || !password) return reply({ error: problem }, 400);

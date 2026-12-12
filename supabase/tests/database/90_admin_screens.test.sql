@@ -51,6 +51,7 @@ language sql as $$ select id from public.roles where tenant_id = p_tenant and is
 create function pg_temp.staff_args(p_username text, p_role uuid, p_branches uuid[], p_extra jsonb default '{}')
 returns jsonb language sql as $$
   select jsonb_build_object('full_name', 'Test ' || p_username, 'username', p_username, 'mobile', '9811122233',
+                            'email', p_username || '@test.invalid',
                             'role_id', p_role, 'branch_ids', to_jsonb(p_branches)) || p_extra
 $$;
 
@@ -204,7 +205,11 @@ select is(pg_temp.acct((select super_admin from s), 'disable', :a_owner, 'Leavin
   'last_owner', 'even the super admin cannot disable the only Owner');
 select is(pg_temp.door((select owner from s), 'save_staff',
   pg_temp.staff_args('second.owner', pg_temp.role_id(:tenant_a, 'owner'), array[:a_branch_parent::uuid])),
-  'ok', 'the Owner adds a second Owner');
+  'owner_by_handover', 'the staff form never gives the Owner role: only an Owner handover does (standard 5.6)');
+-- A second Owner without a sign-in yet, set up directly for the checks below.
+select pg_temp.door((select owner from s), 'save_staff',
+  pg_temp.staff_args('second.owner', pg_temp.role_id(:tenant_a, 'cashier'), array[:a_branch_parent::uuid]));
+update public.staff_profiles set role_id = pg_temp.role_id(:tenant_a, 'owner') where username = 'second.owner';
 select is(pg_temp.door((select owner from s), 'save_staff',
   pg_temp.staff_args('demo.owner', pg_temp.role_id(:tenant_a, 'branch_manager'), array[:a_branch_parent::uuid],
                      jsonb_build_object('staff_id', :a_owner))),

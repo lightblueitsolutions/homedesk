@@ -150,7 +150,7 @@ export type PlatformUserProblem =
   | "unavailable"
   | "invalid";
 
-const USERNAME = /^[a-z0-9.-]{4,30}$/;
+const USERNAME = /^[a-z0-9][a-z0-9._-]{1,28}[a-z0-9]$/; // standard 5.1 (DL-2860)
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** Same rules as the database door; the screen shows them before anything is sent. */
