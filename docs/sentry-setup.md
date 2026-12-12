@@ -6,9 +6,9 @@ Standard 6.1 §1.5, DL-3630. HomeDesk sends error reports to Sentry only when th
 
 1. In Sentry, open the **HomeDesk** project, then **Settings > Client Keys (DSN)**, and copy the DSN.
 2. In Vercel, project `homedesk`, **Settings > Environment Variables**, add both for **Production** (and Preview only if previews should report):
-   | Name | Value |
-   | --- | --- |
-   | `SENTRY_DSN` | the DSN |
+   | Name                     | Value        |
+   | ------------------------ | ------------ |
+   | `SENTRY_DSN`             | the DSN      |
    | `NEXT_PUBLIC_SENTRY_DSN` | the same DSN |
 3. Redeploy. The next error appears in Sentry within a minute.
 
