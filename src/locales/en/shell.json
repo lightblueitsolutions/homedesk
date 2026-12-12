@@ -115,5 +115,12 @@
   },
   "loading": {
     "page": "Loading"
+  },
+  "display": {
+    "title": "Screen display",
+    "hint": "How every screen of your company looks. Changes show for everyone at their next click.",
+    "clockDate": "Show the date beside the clock",
+    "clockDateHint": "The clock at the top of every desktop screen also shows today's date.",
+    "failed": "Could not save. Try again."
   }
 }

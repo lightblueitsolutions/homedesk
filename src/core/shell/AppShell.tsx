@@ -17,7 +17,7 @@ import { t } from "@/core/i18n";
 import { isSettingsPath, railGroups, settingsItems, type MenuAccess } from "@/core/nav/visible";
 import { withoutOffModules } from "@/core/nav/modules";
 import { moduleRegistries } from "@/modules/registry.generated";
-import { Clock } from "./Clock";
+import { Clock, type ClockSettings } from "./Clock";
 import { RailMenu } from "./RailMenu";
 import { BackButton } from "./BackButton";
 import { RefreshButton } from "./RefreshButton";
@@ -126,6 +126,7 @@ export function AppShell({
   railUser,
   homeHref = "/",
   workspaces = NO_WORKSPACES,
+  clock,
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
@@ -147,6 +148,8 @@ export function AppShell({
    * row under Workspace home instead of a tab on the workspace home (Ibrahim, 3 Dec 2026).
    */
   workspaces?: readonly MenuWorkspace[];
+  /** The clock's time zone, formats and date switch (standard 9.4), read by the layout. */
+  clock?: ClockSettings;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -355,7 +358,7 @@ export function AppShell({
             />
           ) : null}
           <div className="app-topbar__end">
-            <Clock />
+            <Clock settings={clock} />
             <BackButton fallbackHref={homeHref} />
             <RefreshButton />
             {account}

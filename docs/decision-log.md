@@ -5868,3 +5868,31 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3400 · 12 Dec 2026
+
+Question: The top-bar clock always showed India time (Asia/Kolkata) whatever the company's time zone (standard 6.1 audit, section 9.4 bug). How is it fixed?
+Decision: The staff layout reads the company's regional settings once (getRegionalSettings, shared with the page) and passes time zone, 12/24-hour clock and date format to the clock. The browser's own time zone is never used. The clock still ticks in the browser with no server calls and stays desktop only (Ibrahim's answer 7, recorded exception). Once the top-bar branch picker exists (section 9.2), the open branch's own time zone wins.
+Decided by: Builder (standard 6.1 section 9.4)
+Tier: B · Affects: Top bar · Supersedes: none
+
+## DL-3401 · 12 Dec 2026
+
+Question: Standard 9.4 makes the date beside the clock a company setting, default off. HomeDesk has always shown it. What happens to existing companies?
+Decision: New companies start off. Companies that exist on 12 Dec 2026 keep it on until their Owner switches it off, so nobody's screen changes without their say. The switch is "Screen display" on Settings > Company (Owner only); it moves with that page when Settings is restructured (section 8).
+Decided by: Builder (Ibrahim: keep data and current behaviour; standard default for new companies)
+Tier: C (TC-P10M94-01) · Affects: Company settings, top bar · Supersedes: none
+
+## DL-3402 · 12 Dec 2026
+
+Question: Where does the new switch save, given that other standard 6.1 work rewrites the big company-settings save at the same time?
+Decision: Its own small database door, set_company_display, Owner only, running as the person so row rules apply; the tenant_settings activity trigger records the change. Later screen display switches (phone masking, section 12.6) join the same door.
+Decided by: Builder
+Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
+
+## DL-3403 · 12 Dec 2026
+
+Question: The one-time-key list of functions (standard 1.3) is a fixed list that several pieces of work extend at once. How is a name added without dropping another's?
+Decision: The migration reads the list that is live and appends the new name, so it keeps whatever is there whatever order migrations land in. Any later rewrite of app.request_key_rpc_functions must keep set_company_display.
+Decided by: Builder
+Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
