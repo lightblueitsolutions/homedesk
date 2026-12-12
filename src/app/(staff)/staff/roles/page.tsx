@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { leaveSetting } from "@/modules/settings/server/frame";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+
 import { Badge, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
  */
 export default async function RolesPage() {
   const me = await requireStaff();
-  if (!me.isOwner) redirect("/");
+  if (!me.isOwner) await leaveSetting(me, "/staff/roles");
   const roles = await loadRoles();
   return (
     <div className="app-stack">

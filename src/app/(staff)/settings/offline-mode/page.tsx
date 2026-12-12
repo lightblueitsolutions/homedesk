@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import Link from "next/link";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
-import { requireStaff } from "@/core/auth/access";
+
 import { userClient } from "@/core/auth/supabase";
 import { OfflineSwitch } from "@/modules/offline/components/OfflineSwitch";
 import { saveOfflineSwitch } from "./actions";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 /** The company's offline mode switch (Phase 3 section 15). Settings managers see it; the Owner changes it. */
 export default async function OfflineModeSettingsPage() {
-  const me = await requireStaff("access.manage_settings");
+  const me = await requireSetting("access.manage_settings", "/settings/offline-mode");
   const { data } = await (
     await userClient()
   )

@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { requireSetting } from "@/modules/settings/server/frame";
 import type { Metadata } from "next";
 import { Button, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+
 import { isUuid } from "@/core/auth/route";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import {
@@ -79,7 +80,7 @@ export default async function ActivityPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const me = await requireStaff("access.view_activity_log");
+  const me = await requireSetting("access.view_activity_log", "/activity");
   const sp = await searchParams;
   const q: LogQuery = {
     staffId: isUuid(sp.who) ? sp.who : null,

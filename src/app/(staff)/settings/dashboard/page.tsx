@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { leaveSetting } from "@/modules/settings/server/frame";
+
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 /** Dashboard access (DL-355): the Owner only. */
 export default async function DashboardAccessPage() {
   const me = await requireStaff();
-  if (!me.isOwner) redirect("/");
+  if (!me.isOwner) await leaveSetting(me, "/settings/dashboard");
   const access = await loadDashboardAccess(await userClient());
   if (!access) return <p className="app-empty">{t("insights.dashboard.failed")}</p>;
   return (

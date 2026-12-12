@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { requireSetting } from "@/modules/settings/server/frame";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Badge, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { can, requireStaff } from "@/core/auth/access";
+import { can } from "@/core/auth/access";
 import { isUuid } from "@/core/auth/route";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import {
@@ -36,7 +37,7 @@ export default async function StaffDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ added?: string; limits?: string }>;
 }) {
-  const me = await requireStaff("access.manage_staff");
+  const me = await requireSetting("access.manage_staff", "/staff");
   const { id } = await params;
   const { added, limits } = await searchParams;
   if (!isUuid(id)) notFound();

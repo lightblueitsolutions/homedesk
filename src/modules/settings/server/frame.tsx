@@ -2,7 +2,8 @@ import "server-only";
 import Link from "next/link";
 import { cache, type ReactNode } from "react";
 import { t } from "@/core/i18n";
-import { requireStaff, type StaffAccess } from "@/core/auth/access";
+import { redirect } from "next/navigation";
+import { can, requireStaff, type StaffAccess } from "@/core/auth/access";
 import { companyPlan as readCompanyPlan } from "@/core/auth/company-plan";
 import { userClient } from "@/core/auth/supabase";
 import { withoutOffModules } from "@/core/nav/modules";
@@ -31,6 +32,24 @@ export const mySettingsTree = cache(async (me: StaffAccess): Promise<SettingsTre
 export async function firstSettingsHref(me: StaffAccess): Promise<string | null> {
   const tree = await mySettingsTree(me);
   return tree[0]?.groups[0]?.items[0]?.href ?? null;
+}
+
+/**
+ * Opens a Settings screen only for someone holding its permission. Anyone else lands on the first
+ * Settings screen they may view, never on a "no access" page; with none, on the home page
+ * (standard 6.1 §8.4, DL-3230). `self` is the screen's own address, so a screen never sends a
+ * person back to itself. Checking here is not the guard: the database checks every read and save.
+ */
+export async function requireSetting(permission: string, self: string): Promise<StaffAccess> {
+  const me = await requireStaff();
+  if (can(me, permission)) return me;
+  return leaveSetting(me, self);
+}
+
+/** Sends someone who may not open this Settings screen to the first one they may (§8.4). */
+export async function leaveSetting(me: StaffAccess, self: string): Promise<never> {
+  const first = await firstSettingsHref(me);
+  redirect(first && first !== self ? first : "/");
 }
 
 /**

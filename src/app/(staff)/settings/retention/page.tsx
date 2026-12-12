@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { leaveSetting } from "@/modules/settings/server/frame";
 import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 /** Retention clean-up limits (Phase 3 section 16, DL-1700 to DL-1711): the Owner only. */
 export default async function RetentionPage() {
   const me = await requireStaff();
-  if (!me.isOwner) notFound();
+  if (!me.isOwner) await leaveSetting(me, "/settings/retention");
   const db = await userClient();
   const [settings, company] = await Promise.all([
     loadRetentionSettings(db, me.tenantId),

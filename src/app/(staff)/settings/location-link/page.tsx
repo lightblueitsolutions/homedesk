@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
-import { requireStaff } from "@/core/auth/access";
+
 import { userClient } from "@/core/auth/supabase";
 import { isEmailConfigured } from "@/core/auth/email";
 import { loadLocateSettings } from "@/modules/locate/server/data";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 /** Customer location by link (DL-1206). Everyone with "Manage settings" sees it; the Owner changes it. */
 export default async function LocationLinkSettingsPage() {
-  const me = await requireStaff("access.manage_settings");
+  const me = await requireSetting("access.manage_settings", "/settings/location-link");
   const s = (await loadLocateSettings(await userClient(), me.tenantId)) ?? {
     on: false,
     hours: 24,

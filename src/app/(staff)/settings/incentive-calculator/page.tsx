@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import Link from "next/link";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
-import { requireStaff } from "@/core/auth/access";
+
 import { userClient } from "@/core/auth/supabase";
 import { CalculatorSwitch } from "@/modules/incentive-calculator/components/CalculatorSwitch";
 import { saveCalculatorSwitch } from "@/app/(staff)/earnings/calculator/actions";
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 
 /** The incentive calculator switch. Rule managers see it; only the Owner changes it (DL-1110). */
 export default async function IncentiveCalculatorSettingsPage() {
-  const me = await requireStaff("earnings.manage_rules");
+  const me = await requireSetting("earnings.manage_rules", "/settings/incentive-calculator");
   const { data } = await (
     await userClient()
   )

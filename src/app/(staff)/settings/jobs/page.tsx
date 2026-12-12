@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+
 import { userClient } from "@/core/auth/supabase";
 import { loadSettings } from "@/modules/jobs/server/data";
 import { JobSettingsScreen } from "@/modules/jobs/components/JobSettingsScreen";
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 
 /** Company job rules. Everyone with "Manage settings" sees them; only the Owner changes them. */
 export default async function JobSettingsPage() {
-  const me = await requireStaff("access.manage_settings");
+  const me = await requireSetting("access.manage_settings", "/settings/jobs");
   const [s, categories] = await Promise.all([
     loadSettings(await userClient(), me.tenantId),
     listCancelCategories(),
