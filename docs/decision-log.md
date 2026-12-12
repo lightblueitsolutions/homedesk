@@ -5953,6 +5953,13 @@ Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample d
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
 
+## DL-3430 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.6 gaps in the "new version available" banner: no check right after the page loads, no slide-down in about 200 ms, and no warning before losing unsaved typing. How are they closed?
+Decision: The banner checks the live version once at load, then every minute, on return to view and on reconnect, as before. It is one slim line of at least 40 px in the brand colour above the top bar (so it never covers it on phones) and slides down in 0.2 s. When the person has typed into a box and not sent the form, "Refresh now" first opens an in-app "You have unsaved changes" dialog (Stay and save first / Update anyway); it never reloads by itself. Typing in the menu search does not count. "Verified across two production deploys" can only be checked after this lands; it is listed for the re-audit.
+Decided by: Builder (standard 6.1 section 9.6)
+Tier: B · Affects: Update banner · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?

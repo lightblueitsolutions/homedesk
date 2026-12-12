@@ -105,11 +105,15 @@
   min-width: 11ch;
 }
 
+/* Standard 6.1 section 9.6: one slim line (about 40 px) in the brand colour, above the top bar
+   (so it never covers it), sliding down in about 200 ms. */
 .app-update {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-height: 40px;
+  overflow: hidden;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
   background: var(--info-soft);
@@ -117,6 +121,12 @@
   border-bottom: 1px solid var(--info);
   font-size: 13px;
   font-weight: 600;
+}
+.app-update__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .app-spin {
   animation: app-spin 900ms linear infinite;

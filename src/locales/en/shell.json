@@ -34,7 +34,11 @@
   },
   "update": {
     "message": "A new version of HomeDesk is available.",
-    "action": "Refresh now"
+    "action": "Refresh now",
+    "unsavedTitle": "You have unsaved changes",
+    "unsavedBody": "Updating now loads the new version and loses what you typed and did not save. Save it first, or update anyway.",
+    "unsavedStay": "Stay and save first",
+    "unsavedGo": "Update anyway"
   },
   "home": {
     "title": "Home",
