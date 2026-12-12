@@ -48,7 +48,13 @@ const PUBLIC = [
   /^\/api\/oauth\/(register|token|revoke)$/,
   /^\/oauth\/(authorize|consent)$/,
 ];
-const CODE = [/^\/sign-in\/code$/, /^\/platform\/sign-in\/code$/, /^\/api\/auth\/code(\/resend)?$/];
+const CODE = [
+  /^\/sign-in\/code$/,
+  /^\/platform\/sign-in\/code$/,
+  /^\/api\/auth\/code(\/resend)?$/,
+  // The two-factor second step (standard 6.1 §5.7, DL-3120..3149).
+  /^\/api\/auth\/two-factor\/(app|setup|backup|use-email|use-app)$/,
+];
 // A session whose manager asked for a new password (standard 5.2, DL-2880) may open only these.
 const NEW_PASSWORD = [
   /^\/sign-in\/new-password$/,

@@ -1,0 +1,440 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Badge, Button, Dialog, Field, Input, Select, Toggle } from "@/core/ui";
+import { t } from "@/core/i18n";
+import type { AdminResult } from "../admin-model";
+import type { AuthenticatorSetup } from "@/core/auth/two-factor";
+import "./auth.css";
+
+/** What the database says about one person's two-factor (app.two_factor_state). */
+export interface TwoFactorState {
+  mode: "off" | "optional" | "mandatory";
+  applies: boolean;
+  role_methods: ("app" | "email")[];
+  methods: ("app" | "email")[];
+  user_on: boolean;
+  locked: boolean;
+  remember_days: number;
+  self_off: boolean;
+  may_turn_on: boolean;
+  may_turn_off: boolean;
+  has_app: boolean;
+  is_super_admin: boolean;
+  backup_codes: boolean;
+  backup_codes_left: number;
+  blocked: boolean;
+}
+
+function errorText(res: AdminResult<unknown>): string {
+  return res.ok ? "" : t(`access.admin.errors.${res.errors[0] ?? "failed"}`);
+}
+
+function Status({ s }: { s: TwoFactorState }) {
+  return (
+    <p className="adm-note">
+      <Badge tone={s.applies ? "brand" : "neutral"}>
+        {s.applies ? t("access.twoFactor.statusOn") : t("access.twoFactor.statusOff")}
+      </Badge>{" "}
+      {t(`access.twoFactor.modeLine.${s.mode}`)}
+      {s.blocked ? ` ${t("access.twoFactor.blockedLine")}` : ""}
+    </p>
+  );
+}
+
+/** Scan, then confirm with the first code. Used on My profile. */
+function AuthenticatorSetupBox({
+  start,
+  confirm,
+  onDone,
+}: {
+  start: () => Promise<AdminResult<AuthenticatorSetup>>;
+  confirm: (sealed: string, code: string) => Promise<AdminResult<unknown>>;
+  onDone: () => void;
+}) {
+  const [setup, setSetup] = useState<AuthenticatorSetup | null>(null);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function begin() {
+    setBusy(true);
+    setError(null);
+    const res = await start();
+    setBusy(false);
+    if (res.ok) setSetup(res.data);
+    else setError(errorText(res));
+  }
+  async function finish() {
+    if (!setup) return;
+    setBusy(true);
+    setError(null);
+    const res = await confirm(setup.sealed, code);
+    setBusy(false);
+    if (res.ok) {
+      setSetup(null);
+      setCode("");
+      onDone();
+    } else setError(errorText(res));
+  }
+
+  if (!setup) {
+    return (
+      <>
+        {error ? <p className="auth-error">{error}</p> : null}
+        <Button variant="secondary" onClick={begin} disabled={busy}>
+          {t("access.twoFactor.setUpApp")}
+        </Button>
+      </>
+    );
+  }
+  return (
+    <div className="tf-setup">
+      <p className="auth-card__line">{t("access.twoFactor.setupLine")}</p>
+      <svg
+        className="tf-setup__qr"
+        viewBox={`-2 -2 ${setup.qr.size + 4} ${setup.qr.size + 4}`}
+        role="img"
+        aria-label={t("access.twoFactor.qrLabel")}
+      >
+        <rect x="-2" y="-2" width={setup.qr.size + 4} height={setup.qr.size + 4} fill="#fff" />
+        <path d={setup.qr.d} fill="#000" />
+      </svg>
+      <p className="auth-line-note">{t("access.twoFactor.keyLine")}</p>
+      <code className="tf-setup__key">{setup.key}</code>
+      <Field label={t("access.twoFactor.codeLabel")} id="tf-setup-code">
+        <Input
+          id="tf-setup-code"
+          value={code}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          onChange={(e) => setCode(e.target.value)}
+        />
+      </Field>
+      {error ? <p className="auth-error">{error}</p> : null}
+      <div className="tf-actions">
+        <Button variant="ghost" onClick={() => setSetup(null)} disabled={busy}>
+          {t("access.admin.cancel")}
+        </Button>
+        <Button variant="primary" onClick={finish} disabled={busy || code.trim().length !== 6}>
+          {t("access.twoFactor.confirmApp")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** My profile: my two-factor, my authenticator, and (Super Admins) backup codes. */
+export function MyTwoFactor({
+  state,
+  setOn,
+  start,
+  confirm,
+  makeCodes,
+}: {
+  state: TwoFactorState;
+  setOn: (on: boolean) => Promise<AdminResult<unknown>>;
+  start: () => Promise<AdminResult<AuthenticatorSetup>>;
+  confirm: (sealed: string, code: string) => Promise<AdminResult<unknown>>;
+  makeCodes: () => Promise<AdminResult<{ codes: string[] }>>;
+}) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [askCodes, setAskCodes] = useState(false);
+  const s = state;
+  const mayToggle = s.mode === "optional" && (s.user_on ? s.may_turn_off : s.may_turn_on);
+
+  async function toggle(next: boolean) {
+    setError(null);
+    const res = await setOn(next);
+    if (!res.ok) setError(errorText(res));
+    router.refresh();
+  }
+  async function newCodes() {
+    setAskCodes(false);
+    const res = await makeCodes();
+    if (res.ok) setCodes(res.data.codes);
+    else setError(errorText(res));
+    router.refresh();
+  }
+
+  return (
+    <div className="app-stack">
+      <Status s={s} />
+      {s.mode === "optional" ? (
+        <Toggle
+          checked={s.user_on}
+          onChange={toggle}
+          disabled={!mayToggle}
+          label={t("access.twoFactor.myToggle")}
+          hint={s.user_on && s.locked ? t("access.twoFactor.lockedHint") : undefined}
+        />
+      ) : null}
+      {error ? <p className="auth-error">{error}</p> : null}
+      {s.role_methods.includes("app") ? (
+        <div>
+          <p className="adm-note">
+            {s.has_app ? t("access.twoFactor.appReady") : t("access.twoFactor.appMissing")}
+          </p>
+          <AuthenticatorSetupBox start={start} confirm={confirm} onDone={() => router.refresh()} />
+        </div>
+      ) : null}
+      {s.backup_codes ? (
+        <div>
+          <p className="adm-note">{t("access.twoFactor.backupLeft", { n: s.backup_codes_left })}</p>
+          {codes ? (
+            <>
+              <p className="auth-card__line">{t("access.twoFactor.backupShownOnce")}</p>
+              <ul className="tf-codes">
+                {codes.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          <Button variant="secondary" onClick={() => setAskCodes(true)}>
+            {t("access.twoFactor.backupMake")}
+          </Button>
+        </div>
+      ) : null}
+      <Dialog
+        open={askCodes}
+        onClose={() => setAskCodes(false)}
+        title={t("access.twoFactor.backupMake")}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setAskCodes(false)}>
+              {t("access.admin.cancel")}
+            </Button>
+            <Button variant="primary" onClick={newCodes}>
+              {t("access.twoFactor.backupMake")}
+            </Button>
+          </>
+        }
+      >
+        <p>{t("access.twoFactor.backupConfirm")}</p>
+      </Dialog>
+    </div>
+  );
+}
+
+/** Staff page: the person's switch and lock, and (Super Admin) reset. */
+export function StaffTwoFactor({
+  staffId,
+  name,
+  state,
+  canReset,
+  save,
+  reset,
+}: {
+  staffId: string;
+  name: string;
+  state: TwoFactorState;
+  canReset: boolean;
+  save: (staffId: string, isOn: boolean, isLocked: boolean) => Promise<AdminResult<unknown>>;
+  reset: (staffId: string) => Promise<AdminResult<unknown>>;
+}) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [askReset, setAskReset] = useState(false);
+  const s = state;
+
+  async function change(isOn: boolean, isLocked: boolean) {
+    setError(null);
+    const res = await save(staffId, isOn, isOn && isLocked);
+    if (!res.ok) setError(errorText(res));
+    router.refresh();
+  }
+  async function doReset() {
+    setAskReset(false);
+    const res = await reset(staffId);
+    if (res.ok) setMessage(t("access.twoFactor.resetDone"));
+    else setError(errorText(res));
+    router.refresh();
+  }
+
+  return (
+    <div className="app-stack">
+      <Status s={s} />
+      {s.mode === "optional" ? (
+        <>
+          <Toggle
+            checked={s.user_on}
+            onChange={(on) => change(on, s.locked)}
+            label={t("access.twoFactor.staffToggle")}
+          />
+          <Toggle
+            checked={s.locked}
+            disabled={!s.user_on}
+            onChange={(locked) => change(s.user_on, locked)}
+            label={t("access.twoFactor.lockToggle")}
+            hint={t("access.twoFactor.lockHint")}
+          />
+        </>
+      ) : null}
+      <p className="adm-note">
+        {s.has_app ? t("access.twoFactor.theirAppReady") : t("access.twoFactor.theirAppMissing")}
+      </p>
+      {message ? <p className="adm-note">{message}</p> : null}
+      {error ? <p className="auth-error">{error}</p> : null}
+      {canReset ? (
+        <div>
+          <Button variant="danger" onClick={() => setAskReset(true)}>
+            {t("access.twoFactor.reset")}
+          </Button>
+        </div>
+      ) : null}
+      <Dialog
+        open={askReset}
+        onClose={() => setAskReset(false)}
+        title={t("access.twoFactor.reset")}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setAskReset(false)}>
+              {t("access.admin.cancel")}
+            </Button>
+            <Button variant="primary" onClick={doReset}>
+              {t("access.twoFactor.reset")}
+            </Button>
+          </>
+        }
+      >
+        <p>{t("access.twoFactor.resetConfirm", { name })}</p>
+      </Dialog>
+    </div>
+  );
+}
+
+export interface RoleTwoFactorValues {
+  mode: "off" | "optional" | "mandatory";
+  methods: ("app" | "email")[];
+  remember_days: number;
+  self_off: boolean;
+  backup_codes: boolean;
+  is_super_admin_role: boolean;
+}
+
+/** Role page: the role's two-factor (Super Admin; also on the Super Admin role). */
+export function RoleTwoFactor({
+  roleId,
+  initial,
+  emailReady,
+  save,
+}: {
+  roleId: string;
+  initial: RoleTwoFactorValues;
+  emailReady: boolean;
+  save: (input: {
+    roleId: string;
+    mode: RoleTwoFactorValues["mode"];
+    methods: ("app" | "email")[];
+    rememberDays: number;
+    selfOff: boolean;
+    backupCodes: boolean;
+  }) => Promise<AdminResult<unknown>>;
+}) {
+  const router = useRouter();
+  const [v, setV] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const has = (m: "app" | "email") => v.methods.includes(m);
+  const setMethod = (m: "app" | "email", on: boolean) =>
+    setV({
+      ...v,
+      methods: on ? [...v.methods.filter((x) => x !== m), m] : v.methods.filter((x) => x !== m),
+    });
+
+  async function submit() {
+    setBusy(true);
+    setMessage(null);
+    const res = await save({
+      roleId,
+      mode: v.mode,
+      methods: v.methods,
+      rememberDays: v.remember_days,
+      selfOff: v.mode === "optional" && v.self_off,
+      backupCodes: v.backup_codes,
+    });
+    setBusy(false);
+    setMessage(res.ok ? t("access.admin.saved") : errorText(res));
+    if (res.ok) router.refresh();
+  }
+
+  return (
+    <div className="app-stack">
+      <Field
+        label={t("access.twoFactor.roleMode")}
+        hint={t(`access.twoFactor.modeHint.${v.mode}`)}
+        id="tf-role-mode"
+      >
+        <Select
+          id="tf-role-mode"
+          value={v.mode}
+          onChange={(e) => setV({ ...v, mode: e.target.value as RoleTwoFactorValues["mode"] })}
+          options={(["off", "optional", "mandatory"] as const).map((m) => ({
+            value: m,
+            label: t(`access.twoFactor.modes.${m}`),
+          }))}
+        />
+      </Field>
+      {v.mode !== "off" ? (
+        <>
+          <Toggle
+            checked={has("app")}
+            onChange={(on) => setMethod("app", on)}
+            label={t("access.twoFactor.methodApp")}
+          />
+          <Toggle
+            checked={has("email")}
+            onChange={(on) => setMethod("email", on)}
+            label={t("access.twoFactor.methodEmail")}
+            hint={emailReady ? undefined : t("access.twoFactor.emailNotReady")}
+          />
+          <Field
+            label={t("access.twoFactor.rememberDays")}
+            hint={t("access.twoFactor.rememberDaysHint")}
+            id="tf-remember-days"
+          >
+            <Input
+              id="tf-remember-days"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={30}
+              value={String(v.remember_days)}
+              onChange={(e) => setV({ ...v, remember_days: Number(e.target.value) })}
+            />
+          </Field>
+          {v.mode === "optional" ? (
+            <Toggle
+              checked={v.self_off}
+              onChange={(on) => setV({ ...v, self_off: on })}
+              label={t("access.twoFactor.selfOff")}
+            />
+          ) : null}
+          {v.is_super_admin_role ? (
+            <Toggle
+              checked={v.backup_codes}
+              onChange={(on) => setV({ ...v, backup_codes: on })}
+              label={t("access.twoFactor.backupCodesToggle")}
+            />
+          ) : null}
+        </>
+      ) : null}
+      {message ? <p className="adm-note">{message}</p> : null}
+      <div>
+        <Button
+          variant="primary"
+          onClick={submit}
+          disabled={busy || (v.mode !== "off" && v.methods.length === 0)}
+        >
+          {t("access.admin.save")}
+        </Button>
+      </div>
+    </div>
+  );
+}

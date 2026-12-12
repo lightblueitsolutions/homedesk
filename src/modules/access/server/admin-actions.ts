@@ -5,7 +5,6 @@ import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { isEmailConfigured } from "@/core/auth/email";
 import {
   adminErrorKeys,
   BRANCH_CODE_FORMATS,
@@ -325,10 +324,8 @@ export async function saveCompanySettings(
   ) {
     return invalid();
   }
-  // Code sign-in needs emails to go out; otherwise everyone with an email would be locked out.
-  if (strings.sign_in_method !== "password" && !isEmailConfigured()) {
-    return { ok: false, errors: ["email_not_ready"] };
-  }
+  // The company sign-in method is retired (standard 6.1 §5.7, DL-3120): two-factor is set per role,
+  // where the email-sending check now lives (DL-3125). The stored value passes through unchanged.
   return call(
     "save_company_settings",
     {

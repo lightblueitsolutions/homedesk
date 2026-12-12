@@ -27,10 +27,12 @@ export type Action =
   | "suspend"
   | "unsuspend"
   | "force-password"
-  | "cancel-force-password";
+  | "cancel-force-password"
+  // Standard 6.1 §5.7: the Product Admin resets two-step sign-in on a verified request.
+  | "two-factor-reset";
 
 /** Actions that carry a written reason. */
-const WITH_REASON: Action[] = ["disable", "reenable", "suspend", "unsuspend"];
+const WITH_REASON: Action[] = ["disable", "reenable", "suspend", "unsuspend", "two-factor-reset"];
 /** Actions that run on the first tap, with no confirmation. */
 const DIRECT: Action[] = ["unblock", "link", "cancel-force-password"];
 
@@ -67,7 +69,8 @@ export function StaffAccessActions({
         staff.hasSignIn &&
         !staff.passwordAsked &&
         staff.status !== "disabled") ||
-      (a === "cancel-force-password" && !!staff.passwordAsked && staff.status !== "disabled"));
+      (a === "cancel-force-password" && !!staff.passwordAsked && staff.status !== "disabled") ||
+      (a === "two-factor-reset" && staff.hasSignIn && staff.status !== "disabled"));
 
   async function run(a: Action) {
     setBusy(true);
@@ -75,10 +78,12 @@ export function StaffAccessActions({
     // One key per tap, kept when the network dropped so a retry cannot act twice (DL-2402).
     const values = WITH_REASON.includes(a) ? { reason } : {};
     const one = takeKey(`access:${staff.id}:${a}`, values);
-    const res = await postJson(`/api/access/staff/${staff.id}/${a}`, {
-      ...values,
-      requestKey: one.key,
-    });
+    const res = await postJson(
+      a === "two-factor-reset"
+        ? `/api/platform/two-factor-reset/${staff.id}`
+        : `/api/access/staff/${staff.id}/${a}`,
+      { ...values, requestKey: one.key },
+    );
     if (res.status !== 0) one.answered();
     setBusy(false);
     if (!res.ok) {
@@ -104,6 +109,7 @@ export function StaffAccessActions({
     suspend: t("access.actions.confirmSuspend", { name: staff.fullName }),
     unsuspend: t("access.actions.confirmUnsuspend", { name: staff.fullName }),
     "force-password": t("access.actions.confirmForcePassword", { name: staff.fullName }),
+    "two-factor-reset": t("access.actions.confirmTwoFactorReset", { name: staff.fullName }),
   };
   const labels: Record<Action, string> = {
     unblock: t("access.actions.unblock"),
@@ -115,6 +121,7 @@ export function StaffAccessActions({
     unsuspend: t("access.actions.unsuspend"),
     "force-password": t("access.actions.forcePassword"),
     "cancel-force-password": t("access.actions.cancelForcePassword"),
+    "two-factor-reset": t("access.actions.twoFactorReset"),
   };
   const order: Action[] = [
     "unblock",
@@ -123,6 +130,7 @@ export function StaffAccessActions({
     "force-password",
     "cancel-force-password",
     "sign-out-everywhere",
+    "two-factor-reset",
     "suspend",
     "disable",
     "reenable",

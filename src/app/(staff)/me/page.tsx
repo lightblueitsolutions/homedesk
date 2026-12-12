@@ -19,6 +19,14 @@ import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
 import { SessionList } from "@/modules/access/ui/SessionList";
 import { loadSessions } from "@/modules/access/server/sessions-data";
 import { endMyOtherSessions, endSession } from "@/modules/access/server/session-actions";
+import { isEmailConfigured } from "@/core/auth/email";
+import { MyTwoFactor, type TwoFactorState } from "@/modules/access/ui/TwoFactorPanels";
+import {
+  confirmMyAuthenticator,
+  makeMyBackupCodes,
+  setMyTwoFactor,
+  startMyAuthenticator,
+} from "@/modules/access/server/two-factor-actions";
 import "@/modules/access/ui/auth.css";
 
 export const metadata: Metadata = {
@@ -32,15 +40,22 @@ export const metadata: Metadata = {
 export default async function MyProfilePage() {
   const me = await requireStaff();
   const db = await userClient();
-  const [location, profile, photo, choices, recovery, sessions, basics] = await Promise.all([
-    loadHistorySwitches(db, me.tenantId, me.staffId),
-    db.from("staff_profiles").select("rail_tone, landing_page").eq("id", me.staffId).maybeSingle(),
-    db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
-    db.rpc("my_landing_choices"),
-    me.mayChangeOwnPassword ? db.rpc("my_password_recovery") : Promise.resolve({ data: false }),
-    loadSessions(me.tenantId, "mine"),
-    loadTenantBasics(me.tenantId),
-  ]);
+  const [location, profile, photo, choices, recovery, sessions, twoFactor, basics] =
+    await Promise.all([
+      loadHistorySwitches(db, me.tenantId, me.staffId),
+      db
+        .from("staff_profiles")
+        .select("rail_tone, landing_page")
+        .eq("id", me.staffId)
+        .maybeSingle(),
+      db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
+      db.rpc("my_landing_choices"),
+      me.mayChangeOwnPassword ? db.rpc("my_password_recovery") : Promise.resolve({ data: false }),
+      loadSessions(me.tenantId, "mine"),
+      db.rpc("my_two_factor", { p_email_ready: isEmailConfigured() }),
+      loadTenantBasics(me.tenantId),
+    ]);
+  const tf = twoFactor.data as TwoFactorState | null;
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
   const landing = (profile.data as { landing_page?: string | null } | null)?.landing_page ?? "";
@@ -106,6 +121,17 @@ export default async function MyProfilePage() {
       <Card title={t("messaging.push.title")}>
         <PushToggle />
       </Card>
+      {tf && (tf.mode !== "off" || tf.has_app) ? (
+        <Card title={t("access.twoFactor.title")} subtitle={t("access.twoFactor.myHint")}>
+          <MyTwoFactor
+            state={tf}
+            setOn={setMyTwoFactor}
+            start={startMyAuthenticator}
+            confirm={confirmMyAuthenticator}
+            makeCodes={makeMyBackupCodes}
+          />
+        </Card>
+      ) : null}
       <Card title={t("access.sessions.mineTitle")} subtitle={t("access.sessions.mineHint")}>
         <SessionList rows={sessions} endOne={endSession} endOthers={endMyOtherSessions} />
       </Card>
