@@ -121,7 +121,10 @@
       "unavailable": "This is not available right now. Try again in a minute.",
       "too_short": "Use at least 8 characters."
     },
-    "recoveryLine": "You signed in with an email code, so you can set a new password now without the old one."
+    "recoveryLine": "You signed in with an email code, so you can set a new password now without the old one.",
+    "usernameChange": "Change username",
+    "usernameHint": "3 to 30 lowercase letters, numbers, dots, dashes or underscores. You sign in with the new one from now on.",
+    "usernameSaved": "Username changed. Use it the next time you sign in."
   },
   "sessions": {
     "mineTitle": "Signed-in devices",
@@ -160,7 +163,10 @@
     "dailyOn": "Sign everyone out at a fixed time each day",
     "save": "Save",
     "saved": "Saved.",
-    "legacy": "Your company uses {minutes} minutes. Any change must be at least 1 hour."
+    "legacy": "Your company uses {minutes} minutes. Any change must be at least 1 hour.",
+    "mobileTitle": "Sign in with mobile number",
+    "mobileToggle": "People may sign in with their mobile number and password",
+    "mobileHint": "Each mobile number must belong to one person only. Username and email always work."
   },
   "actions": {
     "unblock": "Unblock",
@@ -208,7 +214,7 @@
     "suspended": "Suspended"
   },
   "email": {
-    "codeSubject": "Your HomeDesk sign-in code",
+    "codeSubject": "{product} - your sign-in code: {code}",
     "codeBody": "Your HomeDesk sign-in code is {code}. It works for 10 minutes. If you did not try to sign in, tell your manager."
   },
   "permissions": {
