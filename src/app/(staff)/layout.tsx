@@ -15,6 +15,8 @@ import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
 import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { getSupportContact } from "@/core/regional/server";
+import { loadSetup } from "@/modules/setup/server/data";
+import { SetupGate } from "@/modules/setup/ui/SetupGate";
 
 async function StaffFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
@@ -22,24 +24,27 @@ async function StaffFrame({ children }: { children: ReactNode }) {
   // is made as the signed-in person, so row rules still decide what comes back; none depends on
   // another, so they run side by side instead of one after another.
   const supabase = await userClient();
-  const [settings, profile, plan, railCounts, workspaces, support, landing] = await Promise.all([
-    // The menu uses the company's own customer word (for example "Members" or "Clients").
-    supabase
-      .from("tenant_settings")
-      .select("customer_label_singular, customer_label_plural, time_zone")
-      .eq("tenant_id", me.tenantId)
-      .maybeSingle(),
-    // The person's own left menu colour (light or dark), read as themselves.
-    supabase.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
-    // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
-    companyPlan(),
-    loadRailCounts(supabase, me.staffId),
-    // The workspaces as rows under Workspace home, for people who may open it.
-    can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
-    // The help menu's support contact (standard 2.3).
-    getSupportContact(me.tenantId),
-    supabase.rpc("my_landing_path"),
-  ]);
+  const [settings, profile, plan, railCounts, workspaces, support, landing, setup] =
+    await Promise.all([
+      // The menu uses the company's own customer word (for example "Members" or "Clients").
+      supabase
+        .from("tenant_settings")
+        .select("customer_label_singular, customer_label_plural, time_zone")
+        .eq("tenant_id", me.tenantId)
+        .maybeSingle(),
+      // The person's own left menu colour (light or dark), read as themselves.
+      supabase.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
+      // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
+      companyPlan(),
+      loadRailCounts(supabase, me.staffId),
+      // The workspaces as rows under Workspace home, for people who may open it.
+      can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
+      // The help menu's support contact (standard 2.3).
+      getSupportContact(me.tenantId),
+      supabase.rpc("my_landing_path"),
+      // Standard 6.1 §2.5: a new company's Super Admin stays in the setup wizard until it is done.
+      me.isOwner ? loadSetup(supabase, me.tenantId) : Promise.resolve(null),
+    ]);
   const data = settings.data;
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
@@ -69,6 +74,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
           </>
         }
       >
+        <SetupGate open={setup !== null && !setup.finished} />
         <CompanyStatusBanner plan={plan} />
         <AnnouncementBanner
           timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
