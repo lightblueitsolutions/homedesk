@@ -5868,3 +5868,24 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3350 · 12 Dec 2026
+
+Question: Standard 6.1 §3.6: the location ID is 1 to 15 characters of A-Z, 0-9, hyphen and dot, editable, with no format choice. HomeDesk had three formats (2-6 digits, 2-8 letters, 2-10 letters and digits).
+Decision: one shape for every company (1 to 15 of A-Z 0-9 - . with at least one letter or digit), in the database (app.branch_code_fits, branches_code_shape) and the form. Every stored ID already fits, so nothing is renumbered. New IDs still fill themselves in the company's chosen pattern (numbers by default). The "Change format" control is taken off the screen in the follow-up after the Terminology PR lands (both touch the same panel); the database step stays for now and is harmless.
+Decided by: the standard
+Tier: C (TC-P9M613-04) · Affects: location IDs · Supersedes: DL-2764 (formats)
+
+## DL-3351 · 12 Dec 2026
+
+Question: §3.3 location contact email is required. Locations saved before 11 Dec 2026 could have none.
+Decision: those get the company's support email, else the Super Admin's email; only empty emails are filled. The save already requires one and the database refuses removing one. A location with neither source stays empty and is asked for on its next save.
+Decided by: the standard
+Tier: C (TC-P9M613-04) · Affects: old locations · Supersedes: none
+
+## DL-3352 · 12 Dec 2026
+
+Question: §3.2 / §3.3 / §3.4 other location gaps.
+Decision: (a) HomeDesk's own console (no company word) now says Location(s) instead of Branch(es). "Branch manager" stays: it is the built-in role's name, renamed with the roles work if ever. (b) City is already required on every location save since step 6; locations saved before then keep their one-line address until their next edit (it cannot be split safely by a machine). (c) A per-location currency override is NOT built: amounts are stored without a currency and added up across locations, so showing one location's amounts in another currency would make totals wrong. Recorded as an exception to §3.4 pending Ibrahim.
+Decided by: the standard; (c) assumption, to confirm with Ibrahim
+Tier: C (TC-P9M613-04) · Affects: console words · Supersedes: none

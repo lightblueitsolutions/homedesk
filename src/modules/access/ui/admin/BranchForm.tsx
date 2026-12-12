@@ -10,6 +10,7 @@ import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
   branchCodeFits,
+  BRANCH_CODE_MAX,
   type AdminErrorKey,
   type AdminResult,
   type BranchCodeFormat,
@@ -208,23 +209,15 @@ export function BranchForm({
             label={t("access.admin.branches.code")}
             hint={
               v.branchCode && !branchCodeFits(codeFormat, v.branchCode)
-                ? t("access.admin.branches.codeMismatch", {
-                    format: t(`access.admin.branchWords.format.${codeFormat}`),
-                  })
-                : t(
-                    isNew ? "access.admin.branches.codeHintNew" : "access.admin.branches.codeHint",
-                    {
-                      format: t(`access.admin.branchWords.format.${codeFormat}`),
-                    },
-                  )
+                ? t("access.admin.branches.codeMismatch")
+                : t(isNew ? "access.admin.branches.codeHintNew" : "access.admin.branches.codeHint")
             }
           >
             <Input
               value={v.branchCode}
-              maxLength={10}
+              maxLength={BRANCH_CODE_MAX}
               disabled={!owner}
               autoCapitalize="characters"
-              inputMode={codeFormat === "numeric" ? "numeric" : "text"}
               onChange={(e) => setV({ ...v, branchCode: e.target.value.toUpperCase() })}
             />
           </Field>
