@@ -1,0 +1,283 @@
+/* Role grid (standard 6.3). A row grid on wide cards; below 60rem of card width each module row is a
+   stacked block of labelled switches, so nothing scrolls sideways from a 320px phone to a 2560px
+   desktop (Ibrahim's requirement 1). Column headers repeat at the top of each group card. */
+
+.rg {
+  min-width: 0;
+}
+.rg-muted {
+  margin: 0;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+}
+.rg-section-title {
+  margin: var(--space-2) 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.rg-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--brand-soft);
+  overflow-wrap: anywhere;
+}
+.rg-card {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.rg-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.rg-card__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+.rg-card__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.rg-card__chev {
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--ink-muted);
+  border-bottom: 2px solid var(--ink-muted);
+  transform: rotate(-45deg);
+  transition: transform 160ms ease;
+}
+.rg-card__chev[data-open="true"] {
+  transform: rotate(45deg);
+}
+
+/* Rows: name, Full access, the group's columns, Others. */
+.rg-table {
+  display: grid;
+  min-width: 0;
+}
+.rg-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1.6fr) repeat(var(--rg-cols, 10), minmax(3.6rem, 1fr));
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.rg-table[data-cols="6"] {
+  --rg-cols: 8;
+}
+.rg-table[data-cols="8"] {
+  --rg-cols: 10;
+}
+.rg-table--reports {
+  --rg-cols: 5;
+}
+.rg-row--head {
+  border-top: 0;
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--ink-secondary);
+}
+.rg-row--all {
+  background: var(--surface-subtle, transparent);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.rg-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.rg-cell--name {
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.rg-row--head .rg-cell--name,
+.rg-row--all .rg-cell--name {
+  font-weight: 650;
+}
+.rg-more {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--brand-strong);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rg-row--more {
+  display: block;
+  border-top: 0;
+}
+.rg-more-panel {
+  display: grid;
+  gap: 0;
+  padding: 0 var(--space-3) var(--space-3) var(--space-5, 24px);
+  min-width: 0;
+}
+.rg-limits {
+  display: grid;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--line);
+}
+.rg-limits__title {
+  margin: 0;
+  font-weight: 650;
+}
+.rg-limits__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.rg-switches {
+  display: grid;
+  min-width: 0;
+}
+.rg-switches > .hd-toggle-row + .hd-toggle-row {
+  border-top: 1px solid var(--line);
+}
+
+/* Grid-wide column switches. */
+.rg-all {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+.rg-all__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+
+/* Narrow cards: each row is a block; every switch carries its column name. */
+@container (max-width: 60rem) {
+  .rg-row--head {
+    display: none;
+  }
+  .rg-row {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+    padding: var(--space-2) 0;
+  }
+  .rg-cell--name {
+    grid-column: 1 / -1;
+  }
+  .rg-cell:not(.rg-cell--name) {
+    justify-content: space-between;
+    min-height: 44px;
+  }
+  .rg-cell:not(.rg-cell--name)::before {
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    text-align: left;
+  }
+  .rg-more-panel {
+    padding-left: 0;
+  }
+}
+
+/* The pinned footer of the role screens (6.3: Proceed and Cancel always visible). */
+.rg-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 -4px 16px rgba(12, 21, 18, 0.06);
+  min-width: 0;
+}
+.rg-footer__summary {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.rg-footer__summary strong {
+  font-weight: 650;
+}
+.rg-footer__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Step indicator (New role). */
+.rg-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rg-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.rg-steps li[aria-current="step"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+.rg-steps__n {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--line);
+  font-size: 12px;
+}
+.rg-steps li[aria-current="step"] .rg-steps__n {
+  background: var(--brand);
+  color: #fff;
+}

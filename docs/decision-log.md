@@ -5959,3 +5959,87 @@ Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 
 Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-2950 · 11 Dec 2026
+
+Question: Standard 6.1-6.5 (step 12) is large. What does this pull request cover?
+Decision: Step 12a: the permission list in code, the role grid with toggles, one right per report, New role in two steps, and the strict "nobody gives what they do not hold" rule. Per-location module exclusions (6.4) are step 12b, a separate pull request after the sign-in steps 8 and 9 land, because they change how every location check works.
+Decided by: Builder
+Tier: C · Affects: roles screens, role_assignable_by_caller · Supersedes: none
+
+## DL-2951 · 11 Dec 2026
+
+Question: Standard 6.1 says the permission list lives in code and the database stores only assignments. HomeDesk keeps a permission_keys table. Drop it?
+Decision: No. The list now lives in src/core/permissions/catalogue.ts, which places every right in the grid. The table stays as the database's copy so every assignment has a foreign key and database checks can refuse unknown rights. A unit test fails when the code list and the database fixture of gate G7 differ; 20_permissions fails when the database and the fixture differ. Keys keep their names (audit section C: keep names); the grid maps them onto the standard verbs.
+Decided by: Builder
+Tier: C · Affects: catalogue.ts, permission_keys · Supersedes: none
+
+## DL-2952 · 11 Dec 2026
+
+Question: Standard 6.1 and 6.3 want one right per report and a "Full access to all reports" master switch. How, without taking access away from anyone?
+Decision: Six new rights: view and download for the points, offers and campaigns reports. "View reports" (shown as View all reports) and "Download data" (Download all reports) together are the master switch; each shows as its own switch too, because the built-in Branch Manager holds only the first, and a report it covers shows on and locked and still open every report, including reports added later. A report opens for anyone with the master view right or that report's own right; downloads likewise. Nobody loses access; new roles can now be given one report at a time. Schedule and Share columns show as not applicable (no HomeDesk report has them yet).
+Decided by: Builder
+Tier: C · Affects: app.report_scope_for, app.report_may_export, report_points, report_vouchers, report_campaigns, report_export_log · Supersedes: none
+
+## DL-2953 · 11 Dec 2026
+
+Question: With the strict 6.5 rule, a Branch Manager could no longer give the Cashier role (Cashier has "Mark staff pay settled", which managers lacked). What now?
+Decision: Branch Managers get "Mark staff pay settled" (default and every existing built-in Branch Manager role). Chosen by Ibrahim on decision card cmsg_018iPxArNKZrka8CPzWioQG1LvopbkPBTbRshfceRXvm1C (option A, 11 Dec 2026 15:45 UTC). Changes Phase 1 section 4.6 for this one right; the G7 fixture and the earnings test were updated to match. The same right also lets a person mark promoter (referral) pay settled, so Branch Managers can now do that too (reported to Ibrahim). Custom copies of Branch Manager made before this change do not get it; on 11 Dec 2026 the sandbox has no custom role that manages staff, so no one is affected, and the Owner can switch it on in the grid.
+Decided by: Ibrahim
+Tier: C · Affects: app.default_role_grants, built-in branch_manager roles · Supersedes: Phase 1 section 4.6 (earnings.mark_settled for Branch Manager)
+
+## DL-2954 · 11 Dec 2026
+
+Question: Standard 6.5 (non-negotiable): nobody may give a role or right they do not hold. HomeDesk let a manager give the built-in staff roles even with rights the manager lacked (DL-241).
+Decision: Strict. Anyone other than the Owner may give, or manage someone with, a role only when every right in it is one they hold at least as widely (an own-jobs limit fits inside a full right). The DL-241 exception is gone. Elevated roles stay Owner-only. A right that only the master switch covers still counts as not held (a manager with "View reports" cannot give a role holding only "View the points report").
+Decided by: Builder
+Tier: C · Affects: app.role_assignable_by_caller · Supersedes: DL-241
+
+## DL-2955 · 11 Dec 2026
+
+Question: New role step 1 asks for a description (standard 6.3). Where is it kept?
+Decision: roles.description, optional, at most 300 characters, saved by the same role door. Shown in the role list and editor.
+Decided by: Builder
+Tier: C · Affects: roles.description, app.admin_save_role · Supersedes: none
+
+## DL-2956 · 11 Dec 2026
+
+Question: Auto-View (6.3) turns View on whenever anything else in a row is on. Some rows break that today: Field Staff create first entries without seeing the queue; Receptionists record payments without seeing all cash.
+Decision: A row has a View column only where every default role already obeys Auto-View (customers, staff pay, dashboard, activity log). Jobs and Payments have no View column: "See the queue" and "See all cash" are an extra column and a sub-permission. A unit test checks every built-in role's defaults against this.
+Decided by: Builder
+Tier: C · Affects: catalogue.ts · Supersedes: none
+
+## DL-2957 · 11 Dec 2026
+
+Question: HomeDesk limits some rights to "own jobs" or "the checking stage" (scopes). Where do they sit in the grid?
+Decision: As behaviour limits under the row's "More permissions", one per right and scope ("Moves stages only on jobs given to them"). A limit needs its right on; Full access never turns a limit on; turning the right off clears it. Stored as the right's scope, as before.
+Decided by: Builder
+Tier: B · Affects: role grid · Supersedes: none
+
+## DL-2958 · 11 Dec 2026
+
+Question: The standard's grid uses checkboxes with a partial state. HomeDesk allows no checkboxes.
+Decision: Toggle switches throughout (audit conflict 1). The partial state is a half-slid switch reading "Some"; a tap turns everything on. Its accessible name ends in ", Some" (a switch has no mixed state in ARIA); tested.
+Decided by: Builder (Ibrahim's toggles-only rule)
+Tier: B · Affects: Toggle (mixed), role grid · Supersedes: none
+
+## DL-2959 · 11 Dec 2026
+
+Question: "New" badges (6.3) need to know when a role was last saved.
+Decision: roles.updated_at, stamped on every save (falling back to created_at), against each right's created_at in permission_keys. A right added later shows "New" until the role is next saved, and stays off. Built-in roles cannot be saved, so they show no badges.
+Decided by: Builder
+Tier: B · Affects: role grid · Supersedes: none
+
+## DL-2960 · 11 Dec 2026
+
+Question: A copy of Field Staff could not be saved: its "Redeem points" is limited to own jobs, but the role door only allowed the full right.
+Decision: "Redeem points" may be limited to own jobs (database and grid). The loyalty door already honoured that limit.
+Decided by: Builder
+Tier: C · Affects: app.permission_scopes · Supersedes: none
+
+## DL-2961 · 11 Dec 2026
+
+Question: 18 rights showed their code name in the role editor (for example jobs.manage_recurring), and labels kept in access.json were never found.
+Decision: Every right now has a label; the label lookup reads access.json's flat keys directly. A unit test fails when any right lacks one.
+Decided by: Builder
+Tier: A · Affects: permission-label.ts, language files · Supersedes: none

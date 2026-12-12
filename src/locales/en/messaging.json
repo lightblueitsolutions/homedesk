@@ -260,5 +260,8 @@
     "expiry": "Bell notifications are kept for 90 days, then removed. What happened stays in the activity log.",
     "saved": "Saved.",
     "failed": "Not saved. Try again."
+  },
+  "permissions": {
+    "send_announcements": "Send announcements to staff"
   }
 }

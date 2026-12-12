@@ -124,6 +124,7 @@ export const routes: RouteEntry[] = [
   { path: "/staff/d1c00000-0000-4000-8000-000000000006", kind: "staff", as: "staff" },
   { path: "/staff/roles", kind: "staff", as: "owner" },
   { path: "/staff/roles/d1e00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },
+  { path: "/staff/roles/new", kind: "staff", as: "owner" },
   { path: "/branches", kind: "staff", as: "owner" },
   { path: "/branches/new", kind: "staff", as: "owner" },
   { path: "/branches/d1b00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },

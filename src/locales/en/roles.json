@@ -1,0 +1,124 @@
+{
+  "newRole": "New role",
+  "newTitle": "New role",
+  "steps": {
+    "label": "Steps",
+    "details": "Details",
+    "access": "Access",
+    "current": "Step {n} of 2: {name}"
+  },
+  "details": {
+    "description": "Description",
+    "descriptionHint": "Optional. Up to 300 characters, shown in the role list."
+  },
+  "footer": {
+    "proceed": "Proceed",
+    "save": "Save role",
+    "cancel": "Cancel",
+    "back": "Back"
+  },
+  "discard": {
+    "title": "Discard changes?",
+    "body": "What you changed on this role will be lost.",
+    "keep": "Keep editing",
+    "confirm": "Discard"
+  },
+  "empty": {
+    "title": "Save a role with no permissions?",
+    "body": "People with this role will only be able to sign in and see their own pay.",
+    "confirm": "Save anyway"
+  },
+  "summary": "{on} of {total} permissions on",
+  "summaryHint": "Sub-permissions and reports are counted.",
+  "grid": {
+    "title": "Access",
+    "hint": "Turning on any action also turns on View. Turning off View clears the row.",
+    "allModules": "All modules",
+    "allModulesHint": "Each switch acts on that column in every group.",
+    "selectAll": "Select all",
+    "selectAllFor": "Select all: {column}",
+    "groupSwitch": "Everything in {group}",
+    "rowFull": "Full access: {row}",
+    "cell": "{row}: {right}",
+    "notApplicable": "Does not apply",
+    "more": "More permissions",
+    "moreCount": "More ({count})",
+    "moreFor": "More permissions for {row}",
+    "limits": "Limits",
+    "limitsHint": "A limit narrows a right. Full access never turns a limit on.",
+    "collapse": "Hide {group}",
+    "expand": "Show {group}",
+    "new": "New",
+    "newHint": "Added to HomeDesk after this role was last saved. Off until you turn it on."
+  },
+  "groups": {
+    "work": "Work",
+    "customers": "Customers",
+    "money": "Money and pay",
+    "company": "Company"
+  },
+  "rows": {
+    "jobs": "Jobs",
+    "leads": "Leads",
+    "customers": "Customer records",
+    "loyalty": "Points, offers and memberships",
+    "messaging": "Ratings and announcements",
+    "money": "Payments and cash",
+    "earnings": "Staff pay",
+    "dashboard": "Dashboard",
+    "activity": "Activity log"
+  },
+  "columns": {
+    "module": "Module",
+    "full": "Full access",
+    "view": "View",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "approve": "Approve",
+    "export": "Export",
+    "queue": "See the queue",
+    "dispatch": "Dispatch",
+    "handover": "Receive cash",
+    "closeDay": "Close the day",
+    "others": "Others",
+    "schedule": "Schedule",
+    "share": "Share"
+  },
+  "limits": {
+    "jobs_move_stage__own": "Moves stages only on jobs given to them",
+    "jobs_move_stage__verification_only": "Moves stages only at the checking stage",
+    "jobs_cancel__own": "Cancels only jobs given to them",
+    "customers_view__own": "Sees only customers of jobs given to them",
+    "loyalty_redeem_points__own": "Redeems points only on jobs given to them",
+    "money_record_payment__own": "Records payments only on jobs given to them"
+  },
+  "switches": {
+    "title": "Other switches",
+    "staff": "Staff and sign-in",
+    "company": "Company and setup",
+    "cardSwitch": "Everything in {card}"
+  },
+  "reports": {
+    "title": "Reports",
+    "notice": "New reports are off until you give access here, unless View all reports is on.",
+    "master": "Full access to all reports",
+    "masterHint": "Every report, including reports added to HomeDesk later, to view and download.",
+    "masterOnNote": "Reports this switch covers show as on below and cannot be turned off one by one.",
+    "groups": {
+      "campaigns": "Points, offers and campaigns",
+      "money": "Money"
+    },
+    "rows": {
+      "points": "Points report",
+      "vouchers": "Offers report",
+      "campaigns": "Campaigns report",
+      "moneyReports": "Money reports"
+    },
+    "masterView": "View all reports",
+    "masterExport": "Download all reports"
+  },
+  "list": {
+    "description": "Description"
+  }
+}

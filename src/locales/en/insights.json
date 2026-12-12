@@ -5,7 +5,17 @@
   },
   "permissions": {
     "view_dashboard": "View dashboard",
-    "compare_branches": "Compare all {locs}"
+    "compare_branches": "Compare all {locs}",
+    "report_points": "View the points report",
+    "report_points_export": "Download the points report",
+    "report_vouchers": "View the offers report",
+    "report_vouchers_export": "Download the offers report",
+    "report_campaigns": "View the campaigns report",
+    "report_campaigns_export": "Download the campaigns report",
+    "reconciliation_upload": "Upload bank statements to match",
+    "view_reports": "View all reports",
+    "export_data": "Download all reports",
+    "view_money_reports": "View money reports"
   },
   "dashboard": {
     "title": "Dashboard",

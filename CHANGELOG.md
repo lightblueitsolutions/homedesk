@@ -1,5 +1,13 @@
 # Change log
 
+## Roles grid, as the SaaS standard asks (11 Dec 2026)
+
+- Roles open in a grid of switches: modules in rows, View, Create, Edit, Delete, Approve and Export in columns, "More permissions" for finer rights and limits, other switches, and a Reports section. Turning on any action turns on View; "Full access" reads On, Off or Some (DL-2956 to DL-2958).
+- New role has two steps, Details (with an optional description) then Access, with the buttons pinned at the bottom, a live count of rights, and a question before discarding changes or saving an empty role (DL-2955). "New" marks rights added since the role was last saved (DL-2959).
+- Each report can be given on its own, to view or to download; "Full access to all reports" still covers every report (DL-2952).
+- Nobody but the Owner can give a role holding a right they lack themselves. Branch Managers can now mark staff pay settled, so they can still add Cashiers (DL-2953, DL-2954).
+- Every right now shows its name in the role editor (some showed a code name), and a copy of Field Staff can be saved (DL-2960, DL-2961).
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).

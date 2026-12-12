@@ -170,6 +170,8 @@
     "codeBody": "Your HomeDesk sign-in code is {code}. It works for 10 minutes. If you did not try to sign in, tell your manager."
   },
   "permissions": {
+    "export_activity_log": "Download the activity log",
+    "view_staff_documents": "View staff documents",
     "jobs.create_first_entry": "Create first entry / Quick Entry",
     "jobs.view_queue": "View front-desk queue",
     "jobs.move_stage": "Move job stages",

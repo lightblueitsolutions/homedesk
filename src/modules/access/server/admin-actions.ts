@@ -9,11 +9,11 @@ import { isEmailConfigured } from "@/core/auth/email";
 import {
   adminErrorKeys,
   BRANCH_CODE_FORMATS,
-  permissionScopes,
   type AdminResult,
   type BranchCodeFormat,
 } from "../admin-model";
 import { keyedDoor } from "@/core/idempotency/server";
+import { catalogueKeys, scopesFor } from "@/core/permissions/catalogue";
 import type { AddressParts } from "@/core/address/model";
 
 // Server actions for the company admin screens. Same design as the login module's account actions
@@ -123,8 +123,10 @@ export async function copyRole(
 }
 
 export interface RoleInput {
-  roleId: string;
+  /** Absent: a new role (step 2 of New role saves it, standard 6.3). */
+  roleId?: string | null;
   name: string;
+  description?: string | null;
   isDriver: boolean;
   isActive: boolean;
   permissions: Record<string, string>;
@@ -137,19 +139,23 @@ export async function saveRole(
   const a = rec(input);
   const perms = rec(a?.permissions);
   const name = text(a?.name, 60);
-  if (!a || !isUuid(a.roleId) || !perms || !name || Object.keys(perms).length > 200) {
-    return invalid();
-  }
+  const description = text(a?.description, 300);
+  const roleId = optionalId(a?.roleId);
+  if (!a || roleId === undefined || !perms || !name || description === null) return invalid();
+  if (Object.keys(perms).length > 200) return invalid();
+  // The catalogue in code is the list of rights (standard 6.1); the database checks again.
+  const known = new Set(catalogueKeys());
   for (const [k, v] of Object.entries(perms)) {
-    if (!/^[a-z_]+\.[a-z_]+$/.test(k) || !permissionScopes(k).includes(v as never)) {
+    if (!known.has(k) || !scopesFor(k).includes(v as never)) {
       return { ok: false, errors: ["permission_invalid"] };
     }
   }
   return call(
     "save_role",
     {
-      role_id: a.roleId,
+      ...(roleId ? { role_id: roleId } : {}),
       name,
+      description: description.trim() === "" ? null : description.trim(),
       is_driver: a.isDriver === true,
       is_active: a.isActive !== false,
       permissions: perms,

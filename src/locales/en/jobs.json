@@ -464,5 +464,9 @@
     "verification_required": "verification not approved",
     "checklist_needed": "photo checklist not done",
     "other": "another rule stopped it"
+  },
+  "permissions": {
+    "manage_recurring": "Set up repeat jobs",
+    "manage_complaints": "Handle complaints and redo jobs"
   }
 }

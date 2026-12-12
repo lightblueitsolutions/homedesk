@@ -196,5 +196,9 @@
     "value_invalid": "Something typed is not valid. Check and try again.",
     "workspaces_required": "Choose at least one workspace.",
     "failed": "That did not work. Try again."
+  },
+  "permissions": {
+    "manage_payment_profiles": "Set driver payment profiles",
+    "settle_driver_payouts": "Settle driver payouts"
   }
 }

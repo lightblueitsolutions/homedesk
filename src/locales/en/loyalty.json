@@ -136,5 +136,12 @@
     "otp_wait": "A code was just sent. Wait 30 seconds before asking again.",
     "mode_inactive": "Loyalty points are switched off.",
     "voucher_points_together": "This job has a voucher. A voucher and points cannot be used on the same job."
+  },
+  "permissions": {
+    "approve_compensation": "Approve late compensation",
+    "redeem_points": "Redeem points",
+    "sell_membership": "Sell memberships and top up prepaid money",
+    "manage_vouchers": "Make offers and vouchers",
+    "manage_settings": "Change points and membership settings"
   }
 }

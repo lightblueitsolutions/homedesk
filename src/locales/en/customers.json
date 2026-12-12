@@ -329,5 +329,9 @@
     "lastError": "Last try: {error}",
     "retry": "Try again now",
     "trying": "Trying…"
+  },
+  "permissions": {
+    "set_vip": "Mark customers as VIP",
+    "manage_free_delivery": "Give free delivery"
   }
 }

@@ -2,6 +2,7 @@
   "toggle": {
     "on": "On",
     "off": "Off",
+    "some": "Some",
     "turnAllOn": "Turn all on",
     "turnAllOff": "Turn all off",
     "selectAll": "Select all",

@@ -35,7 +35,8 @@ insert into expected_matrix values
   ('access.issue_reset_links',  'B----'),
   ('earnings.manage_rules',     '-----'),
   ('earnings.approve',          'Y----'),
-  ('earnings.mark_settled',     '--Y--'),
+  -- Branch Manager added by DL-2953 (Ibrahim's card, strict no-escalation needs it for Cashier).
+  ('earnings.mark_settled',     'Y-Y--'),
   ('earnings.view_own',         'YYYYY'),
   ('access.manage_settings',    '-----'),
   ('field.manage_vehicles',     'Y----'),
@@ -49,6 +50,13 @@ insert into expected_matrix values
   ('access.branch_formats',     '-----'),
   -- Activity log download (standard 10.3, DL-2924): Owner only by default; given to a custom role.
   ('access.export_activity_log', '-----'),
+  -- One right per report and verb (standard 6.1, DL-2952): off by default; "View reports" covers them.
+  ('insights.report_points',            '-----'),
+  ('insights.report_points_export',     '-----'),
+  ('insights.report_vouchers',          '-----'),
+  ('insights.report_vouchers_export',   '-----'),
+  ('insights.report_campaigns',         '-----'),
+  ('insights.report_campaigns_export',  '-----'),
   -- Phase 2 section 12 (DL-201). Owner-only rows are '-----': the Owner has every key.
   ('leads.work_own',                   'YY---'),
   ('leads.import_assign',              'Y----'),
