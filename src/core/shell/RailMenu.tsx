@@ -45,6 +45,7 @@ export function RailMenu({
   search,
   user,
   picker,
+  signOut,
 }: {
   product: { name: string; mark: ReactNode; sub?: string };
   groups: RailGroup[];
@@ -58,6 +59,8 @@ export function RailMenu({
   user?: ReactNode;
   /** The branch picker, shown here when the top bar has no room for it (standard 6.1 section 9.2). */
   picker?: ReactNode;
+  /** Sign Out, pinned under the person at the foot of the menu (standard 6.1 section 9.3). */
+  signOut?: ReactNode;
 }) {
   // A group the open page sits in is never folded at the start, so the current row is always seen.
   const holdsActive = (g: RailGroup) =>
@@ -199,6 +202,7 @@ export function RailMenu({
       <div className="rail-menu__foot">
         <ul className="rail-menu__list">{footer.map(row)}</ul>
         {user ? <div className="rail-menu__user">{user}</div> : null}
+        {signOut ? <div className="rail-menu__signout-row">{signOut}</div> : null}
       </div>
     </nav>
   );
