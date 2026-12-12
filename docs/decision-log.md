@@ -5882,6 +5882,7 @@ Question: Dialogs stayed centred boxes on phones (standard 6.1 section 9.7 wants
 Decision: Up to 640 px wide every dialog is a full-screen sheet: title at the top, content scrolling in the middle, buttons fixed at the bottom across the width within thumb reach, respecting the phone's safe areas. It fades in (no motion when the phone asks for reduced motion) and never sits outside the screen. Desktop dialogs are unchanged.
 Decided by: Builder (standard 6.1 section 9.7)
 Tier: B · Affects: Every dialog on phones · Supersedes: none
+
 ## DL-3630 · 12 Dec 2026
 
 Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
