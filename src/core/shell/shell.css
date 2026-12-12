@@ -545,7 +545,7 @@
 }
 
 /* Standard 6.1 section 9.2: the branch picker sits in the top bar where there is room (from
-   1024 px), and at the top of the left menu (the drawer on phones) below that, so the top bar
+   1440 px), and at the top of the left menu (the drawer on phones) below that, so the top bar
    never pushes the page sideways. */
 .app-branch-picker--bar {
   display: none;
@@ -560,7 +560,7 @@
 .rail-menu__picker {
   padding: 0 8px 6px;
 }
-@media (min-width: 1024px) {
+@media (min-width: 1440px) {
   .app-branch-picker--bar {
     display: block;
   }
