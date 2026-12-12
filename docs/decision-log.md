@@ -5917,6 +5917,7 @@ Question: Section 12.6 also says exports carry personal data only when needed an
 Decision: The report downloads carry no phone numbers. The only export with phone numbers is the Owner's full company export, which is needed (backup and moving away) and permitted (Owner only). No masking variant is needed; recorded for the re-audit.
 Decided by: Builder
 Tier: B · Affects: Exports · Supersedes: none
+
 ## DL-3630 · 12 Dec 2026
 
 Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
