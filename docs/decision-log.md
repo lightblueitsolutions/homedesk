@@ -5875,3 +5875,9 @@ Question: How does Undo work for routine changes (standard 6.1 section 9.10)?
 Decision: Switching a row on or off in the Settings lists (transport options, vehicles and the other list screens) now saves at once and shows "<name> switched off." with an Undo button for 8 seconds, instead of a confirmation. Undo saves the reverse switch as its own change, so the activity log keeps both rows. One shared helper (useUndo in the core interface folder) so other routine reversible actions can adopt it. Confirmation dialogs stay for things that cannot be undone (money, cancellations, deletes of uploaded files) and for leaving unsaved changes. The Undo bar is at least 44 px tall and never wider than the screen.
 Decided by: Builder
 Tier: B · Affects: Settings list screens, core interface · Supersedes: none
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
