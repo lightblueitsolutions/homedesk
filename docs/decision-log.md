@@ -5868,3 +5868,10 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3310 · 12 Dec 2026
+
+Question: Standard 6.1 §0.1 names the company's main admin "Super Admin" and the product's own staff "Product Admin". HomeDesk said "Owner" and "super admin". What changes?
+Decision: Ibrahim's answer 3: on screens Owner becomes Super Admin and HomeDesk staff become Product Admin; database names stay (base_key 'owner', is_owner, platform_role 'super_admin'). All language files changed; the built-in Owner role of every company is renamed "Super Admin" (unless the company renamed it or already has a role of that name) and new companies get that name. "Lead owner" (the person a lead belongs to) is a different word and stays.
+Decided by: Ibrahim (answer 3)
+Tier: C (TC-P9M613-01) · Affects: every screen text, roles · Supersedes: none

@@ -1,5 +1,5 @@
 {
-  "title": "Super admin",
+  "title": "Product Admin",
   "tenants": {
     "title": "Tenants",
     "breadcrumb": "Platform",
@@ -45,7 +45,7 @@
     "colSessions": "Sessions",
     "colActions": "Actions",
     "devices": "Signed-in devices: {count}",
-    "ownerNote": "Only the super admin can create the Owner's set-up or password link.",
+    "ownerNote": "Only the Product Admin can create the Super Admin's set-up or password link.",
     "errors": {
       "save": "The settings could not be saved. Check the values and try again.",
       "unavailable": "The settings could not be saved right now. Try again in a minute."
@@ -84,7 +84,7 @@
     "paymentLine": "Paid {date} by {method}, covers {from} to {to}",
     "historyTitle": "State history",
     "by": {
-      "super_admin": "by a super admin",
+      "super_admin": "by a Product Admin",
       "system": "automatic"
     },
     "smsPriceTitle": "SMS credit price",
@@ -111,7 +111,7 @@
     "sms": "SMS texts"
   },
   "roles": {
-    "super_admin": "Super admin",
+    "super_admin": "Product Admin",
     "support": "Support (view only)"
   },
   "status": {
@@ -168,7 +168,7 @@
   },
   "users": {
     "title": "Platform users",
-    "intro": "Super admins can do everything. Support users can look at tenants and their data but cannot change or download anything. Everyone signs in with a password and an email code.",
+    "intro": "Product Admins can do everything. Support users can look at tenants and their data but cannot change or download anything. Everyone signs in with a password and an email code.",
     "loadError": "The platform users could not be loaded. Refresh to try again.",
     "addTitle": "Add a platform user",
     "fullName": "Full name",
@@ -190,7 +190,7 @@
       "noPassword": "Waiting for set-up"
     },
     "makeRole": {
-      "super_admin": "Make super admin",
+      "super_admin": "Make Product Admin",
       "support": "Make Support"
     },
     "newLink": "New set-up link",
@@ -210,8 +210,8 @@
       "email": "Write a valid email address.",
       "role": "Choose a role.",
       "self": "You cannot do this to your own account.",
-      "last_super_admin": "There must always be at least one active super admin.",
-      "not_allowed": "Only a super admin can do this.",
+      "last_super_admin": "There must always be at least one active Product Admin.",
+      "not_allowed": "Only a Product Admin can do this.",
       "not_signed_in": "Your session has ended. Sign in again.",
       "unavailable": "This could not be saved right now. Try again in a minute.",
       "invalid": "This could not be saved. Refresh and try again.",
@@ -219,7 +219,7 @@
     }
   },
   "controls": {
-    "title": "Change this company (super admin)",
+    "title": "Change this company (Product Admin)",
     "saved": "Saved.",
     "save": "Save",
     "planTitle": "Plan",
@@ -282,7 +282,7 @@
       "name_mismatch": "The typed name does not match the company name.",
       "already_reversed": "This payment has already been reversed.",
       "removed": "This company has been removed.",
-      "not_allowed": "Only a super admin can do this.",
+      "not_allowed": "Only a Product Admin can do this.",
       "not_signed_in": "Your session has ended. Sign in again.",
       "unavailable": "That could not be saved right now. Try again in a minute.",
       "paid_until_past": "To make the company Active, give a paid until date of today or later, or record a payment.",
@@ -293,10 +293,10 @@
   },
   "onboard": {
     "title": "Onboard a company",
-    "intro": "Creates the company as Active with the standard settings, adds its Owner and makes a one-time set-up link for the Owner.",
+    "intro": "Creates the company as Active with the standard settings, adds its Super Admin and makes a one-time set-up link for the Super Admin.",
     "company": "Company",
     "subscription": "Plan and subscription",
-    "owner": "Owner",
+    "owner": "Super Admin",
     "legalName": "Company legal name",
     "displayName": "Company display name",
     "displayNameHint": "Leave empty to use the legal name.",
@@ -312,13 +312,13 @@
       "GB": "United Kingdom",
       "US": "United States"
     },
-    "ownerName": "Owner name",
-    "ownerMobile": "Owner mobile",
+    "ownerName": "Super Admin name",
+    "ownerMobile": "Super Admin mobile",
     "ownerMobileHint": "Type the number without the country code. Use Change country for a number from another country.",
-    "ownerEmail": "Owner email",
+    "ownerEmail": "Super Admin email",
     "submit": "Create company and set-up link",
-    "done": "{company} is ready. Send the Owner this set-up link. It works once and only for 24 hours, and it is shown only now.",
-    "linkHint": "If it expires, open the company and make a new link from the Owner's row.",
+    "done": "{company} is ready. Send the Super Admin this set-up link. It works once and only for 24 hours, and it is shown only now.",
+    "linkHint": "If it expires, open the company and make a new link from the Super Admin's row.",
     "repeat": "This company was already created by the same form. Open it to make a new set-up link if needed.",
     "openCompany": "Open the company",
     "sendWhatsApp": "Send by WhatsApp",
@@ -332,10 +332,10 @@
       "plan": "Choose a plan that is offered.",
       "branches": "Allowed branches must be between 1 and 1000.",
       "paid_until": "Choose the paid until date.",
-      "owner_name": "Enter the Owner's name.",
-      "owner_mobile": "Enter the Owner's mobile number (6 to 15 digits).",
-      "owner_email": "Enter the Owner's email address.",
-      "not_allowed": "Only a super admin can onboard a company.",
+      "owner_name": "Enter the Super Admin's name.",
+      "owner_mobile": "Enter the Super Admin's mobile number (6 to 15 digits).",
+      "owner_email": "Enter the Super Admin's email address.",
+      "not_allowed": "Only a Product Admin can onboard a company.",
       "not_signed_in": "Your session has ended. Sign in again.",
       "unavailable": "The company could not be created right now. Try again in a minute."
     }

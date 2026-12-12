@@ -227,7 +227,7 @@ describe("settings screens", () => {
     expect(
       ((await screen.findByLabelText(/Collect payment at/)) as HTMLSelectElement).disabled,
     ).toBe(true);
-    expect(screen.getByText("Only the Owner can change this.")).toBeTruthy();
+    expect(screen.getByText("Only the Super Admin can change this.")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
     expect(
       ((await screen.findByLabelText(/Who may complete orders/)) as HTMLSelectElement).disabled,

@@ -59,7 +59,7 @@
     "steps_needed": "Finish steps 1 to 3 first.",
     "finished": "Setup is already finished.",
     "invalid": "That could not be saved.",
-    "not_allowed": "Only the Owner can set up the company.",
+    "not_allowed": "Only the Super Admin can set up the company.",
     "not_signed_in": "Your session has ended. Sign in again.",
     "unavailable": "That could not be saved right now. Try again in a minute."
   }

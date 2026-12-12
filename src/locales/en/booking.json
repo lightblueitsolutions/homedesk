@@ -99,7 +99,7 @@
     "title": "Booking link and appointments",
     "intro": "Customers request a job from the {loc}'s own link after a code by SMS. The job arrives in the queue as a new job (or a pending lead) with source Booking link.",
     "companyTitle": "For the whole company",
-    "ownerOnly": "Only the Owner can change these two switches.",
+    "ownerOnly": "Only the Super Admin can change these two switches.",
     "linkOn": "Booking link",
     "linkOnHint": "When off, every {loc} link shows \"Booking is closed\".",
     "apptOn": "Appointments add-on",
@@ -139,7 +139,7 @@
   "calendar": {
     "title": "Appointments",
     "intro": "Booked time slots per {loc} and workspace. Slots follow the {loc}'s opening hours; holidays are closed.",
-    "none": "No {loc} uses time slots. The Owner switches the Appointments add-on on in Settings, then each {loc} chooses its workspaces.",
+    "none": "No {loc} uses time slots. The Super Admin switches the Appointments add-on on in Settings, then each {loc} chooses its workspaces.",
     "place": "{Loc} and workspace",
     "prev": "Previous week",
     "next": "Next week",

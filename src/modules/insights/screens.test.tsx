@@ -197,7 +197,7 @@ describe("dashboard access", () => {
       fireEvent.click(screen.getAllByRole("switch", { name: "View dashboard" })[0]!),
     );
     expect(screen.getByRole("alert").textContent).toBe(
-      "Only the Owner can change dashboard access.",
+      "Only the Super Admin can change dashboard access.",
     );
   });
 

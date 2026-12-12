@@ -135,7 +135,7 @@ describe("booking settings", () => {
     expect(container.querySelector(`input[type="${kind}"]`)).toBeNull();
     const company = screen.getByRole("switch", { name: "Booking link" });
     expect(company.hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText("Only the Owner can change these two switches.")).toBeTruthy();
+    expect(screen.getByText("Only the Super Admin can change these two switches.")).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Use time slots" })).toBeTruthy();
   });
 
