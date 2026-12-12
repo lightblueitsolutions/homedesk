@@ -14,6 +14,7 @@ import {
   unlockOnFirstGesture,
 } from "../sound/player";
 import "./messaging.css";
+import { useSoftRefresh } from "@/core/shell/soft-refresh";
 
 /** How often a screen on view asks for new notifications (and lets the server send due pushes). */
 export const BELL_POLL_MS = 20_000;
@@ -71,6 +72,9 @@ export function NotificationBell() {
       // Offline: try again at the next tick.
     }
   }, []);
+
+  // The top-bar Refresh reads the bell again at once (standard 6.1 section 9.5).
+  useSoftRefresh(load);
 
   useEffect(() => {
     let timer = window.setTimeout(function tick() {
