@@ -296,6 +296,9 @@ export function AppShell({
               icon: <Icon name="settings" size={16} />,
             },
           ]}
+          picker={
+            branchPicker ? <div className="app-branch-picker--rail">{branchPicker}</div> : undefined
+          }
           search={
             <form className="app-search" role="search" onSubmit={onSearch}>
               <Search size={16} aria-hidden="true" className="app-search__icon" />
@@ -361,7 +364,7 @@ export function AppShell({
             />
           ) : null}
           <div className="app-topbar__end">
-            {branchPicker}
+            {branchPicker ? <div className="app-branch-picker--bar">{branchPicker}</div> : null}
             <Clock settings={clock} />
             <BackButton fallbackHref={homeHref} />
             <RefreshButton />
