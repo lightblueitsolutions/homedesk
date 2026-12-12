@@ -25,6 +25,9 @@ $$;
 create temp table before_numbers as
 select id, mobile from public.customers where tenant_id = :tenant_a;
 
+-- The fixture companies are created after the migrations, so give company A the date on (as an
+-- existing company has) to show that switching masking leaves it alone.
+update public.tenant_settings set clock_show_date = true where tenant_id = :tenant_a;
 select is((select bool_or(mask_phones) from public.tenant_settings), false,
           'every company starts with numbers shown in full');
 select is(pg_temp.as_person(:a_manager, 'select public.set_company_display(p_mask_phones => true)'),
