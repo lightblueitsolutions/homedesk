@@ -6102,6 +6102,13 @@ Question: Per-screen Settings keys (§8.5) and Settings rows in the role grid (�
 Decision: Not in this pull request. Today about 25 Settings screens share one key (Company settings) and several more share module keys; the database checks those keys in about 35 functions and 23 table rules, and many rule screens save to company settings that only the Owner may change. Giving per-screen keys that the database does not honour would show screens a person cannot use. It is built as its own step: per-screen keys that the database accepts alongside today's keys (nobody loses access), one rewrite per screen's saves, then the grid rows. Logged as the remaining §8.5/§8.6 gap.
 Decided by: Builder · Tier: C · Affects: roles, Settings · Supersedes: none
 
+## DL-3440 · 12 Dec 2026
+
+Question: The shared design-system dialog had no Escape and no focus trap (standard 6.1 section 9.11). How is it fixed for every dialog at once?
+Decision: The app's single entry to the design system (src/core/ui) wraps the dialog. Every dialog now: closes with Escape when it has a close action (a dialog with no close action, which needs a choice, ignores Escape); keeps Tab and Shift+Tab inside; moves focus to its first box or button when it opens; and gives focus back to the button that opened it when it closes. With a dialog on top of another, only the newest answers the keys. The design-system bundle and the look are unchanged.
+Decided by: Builder (standard 6.1 section 9.11)
+Tier: B · Affects: Every dialog · Supersedes: none
+
 ## DL-3630 · 12 Dec 2026
 
 Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
