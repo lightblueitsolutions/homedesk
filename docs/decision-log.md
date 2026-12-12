@@ -6001,3 +6001,31 @@ Question: Does saving a logo need a one-time request key (standard step 10)?
 Decision: No. Saving points the company or location at one stored file: sending it twice gives the same result.
 Decided by: builder
 Tier: B · Affects: logos · Supersedes: none
+
+## DL-3650 · 12 Dec 2026
+
+Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?
+Decision: Local, CI, Preview and Production (sandbox), each with its database and Vercel project, how code and migrations reach it, and the two gaps: previews share the sandbox database (a separate one costs money) and there is no `release` branch yet. No secrets, no project keys.
+Decided by: Builder (standard text)
+Tier: B · Affects: docs/environments.md · Supersedes: none
+
+## DL-3651 · 12 Dec 2026
+
+Question: Standard 6.1 §19.3 asks for `docs/runbook.md`. What goes in it?
+Decision: Who holds each account, rolling back a deploy (Vercel Instant Rollback; migrations are fixed forward, never edited), restoring the database (only with the owner's written approval, into a new project first; point-in-time recovery and the restore drill are owner items), rotating a secret, and a short slow-app check. The existing password-log runbook stays in docs/incidents.md.
+Decided by: Builder (standard text, project rules)
+Tier: B · Affects: docs/runbook.md · Supersedes: none
+
+## DL-3652 · 12 Dec 2026
+
+Question: Standard 6.1 §20 asks for `docs/progress.md`. What goes in it?
+Decision: What works (by area), how to try it (live link and the DEMO sign-in; the password is never written down), and a table of what the owner must provide, with when each is needed. docs/pre-pilot-checklist.md stays the detailed go-live list.
+Decided by: Builder (standard text)
+Tier: B · Affects: docs/progress.md · Supersedes: none
+
+## DL-3653 · 12 Dec 2026
+
+Question: Standard 6.1 §20 asks for the product specification to be copied into `docs/spec/`. The repository is public today. Copy it now?
+Decision: Not yet. The spec and phase documents describe the business in detail and the repository is still public (Ibrahim will make it private, clash question 1). Copy them in unchanged, as Markdown, in the first pull request after the repository is private.
+Decided by: Builder (waiting for the owner's repository change)
+Tier: B · Affects: docs/spec/ · Supersedes: none
