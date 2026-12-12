@@ -450,7 +450,7 @@ export function CompanySettingsForm({
             <Input
               type="number"
               inputMode="numeric"
-              min={60}
+              min={Math.min(60, initial.idleSignOutMinutes)}
               max={43200}
               value={v.idleSignOutMinutes}
               disabled={d}
