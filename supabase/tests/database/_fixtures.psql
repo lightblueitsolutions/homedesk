@@ -868,3 +868,14 @@ from (values (:tenant_a::uuid, :a_owner::uuid), (:tenant_b::uuid, :b_owner::uuid
 join public.staff_profiles o on o.user_id = t.owner_user
 join lateral (select s.id from public.staff_profiles s
               where s.tenant_id = t.tenant_id and s.id <> o.id order by s.id limit 1) x on true;
+
+-- Standard 6.1 section 10.2 (DL-3506): the hash chain starts, in each tenant, at one old log row
+-- (1 Jan 2000), so tests that seal later rows chain them after it; and one passed check each.
+insert into public.activity_log (tenant_id, created_at, actor_kind, action, record_type, new_values)
+values (:tenant_a, '2000-01-01', 'system', 'access.test_entry.created', 'staff_profiles', '{"fixture": true}'),
+       (:tenant_b, '2000-01-01', 'system', 'access.test_entry.created', 'staff_profiles', '{"fixture": true}');
+insert into public.activity_log_chain (tenant_id, seq, log_id, row_hash, prev_hash, chain_hash)
+select l.tenant_id, 1, l.id, app.activity_row_hash(l), repeat('0', 64),
+       app.activity_chain_link(repeat('0', 64), app.activity_row_hash(l))
+from public.activity_log l where l.created_at = '2000-01-01' and l.tenant_id in (:tenant_a, :tenant_b);
+select app.activity_chain_check_tenant(t) from unnest(array[:tenant_a::uuid, :tenant_b::uuid]) t;

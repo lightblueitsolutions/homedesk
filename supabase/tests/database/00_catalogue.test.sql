@@ -44,6 +44,8 @@ insert into append_only values ('subscription_payments'), ('tenant_status_histor
 insert into append_only values ('offline_changes');
 -- Standard 1.3 (step 10): the shared record of used one-time keys (DL-2400).
 insert into append_only values ('request_keys');
+-- Standard 6.1 section 10.2: the activity log's hash chain and its daily check results (DL-3503).
+insert into append_only values ('activity_log_chain'), ('activity_log_chain_checks');
 
 create temp table app_tables as
   select c.oid, c.relname::text as table_name, c.relrowsecurity as rls

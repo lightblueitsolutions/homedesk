@@ -563,7 +563,8 @@
         "cash_handovers": "Cash handover",
         "day_closes": "Day close",
         "incentive_rules": "Incentive rule",
-        "incentive_lines": "Incentive line"
+        "incentive_lines": "Incentive line",
+        "activity_log_chain_checks": "Activity log check"
       },
       "verbs": {
         "created": "added",
@@ -574,7 +575,11 @@
         "locked": "locked",
         "signed_out_everywhere": "signed out everywhere",
         "issued": "link issued",
-        "password_changed": "password changed"
+        "password_changed": "password changed",
+        "succeeded": "signed in",
+        "signed_out": "signed out",
+        "failed": "sign-in failed",
+        "chain_check_failed": "tamper check failed"
       }
     },
     "branchWords": {
