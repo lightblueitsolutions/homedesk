@@ -79,16 +79,28 @@ export default async function ActivityPage({
         breadcrumbs={[t("access.admin.nav.group")]}
       />
       <p className="adm-muted">{t("access.admin.activity.hint")}</p>
-      {mayDownload ? (
+      {mayDownload || me.isOwner ? (
         <div className="adm-buttons">
-          <a
-            className="adm-link-button adm-link-button--secondary"
-            href={`/activity/download?${keep}`}
-            download
-          >
-            {t("audit.download.button")}
-          </a>
-          <span className="adm-muted">{t("audit.download.hint", { count: EXPORT_MAX_ROWS })}</span>
+          {mayDownload ? (
+            <>
+              <a
+                className="adm-link-button adm-link-button--secondary"
+                href={`/activity/download?${keep}`}
+                download
+              >
+                {t("audit.download.button")}
+              </a>
+              <span className="adm-muted">
+                {t("audit.download.hint", { count: EXPORT_MAX_ROWS })}
+              </span>
+            </>
+          ) : null}
+          {me.isOwner ? (
+            // Standard 6.1 §8.8: the company export belongs to the Audit Trail, not its own menu item.
+            <Link href="/export" className="hd-focusable">
+              {t("access.admin.activity.exportTab")}
+            </Link>
+          ) : null}
         </div>
       ) : null}
       <form className="adm-filters" method="get" action="/activity" role="search">
