@@ -3,6 +3,8 @@
 -- rules, incentive lines and My earnings screens have real rows (long names, large amounts, every
 -- status) in the browser width checks. The rule is paused, so it makes no lines of its own; its
 -- lines here are loaded directly.
+-- Standard 6.1 §14 (DL-3662): the whole file runs in one transaction; an error leaves nothing half-loaded.
+begin;
 
 insert into public.incentive_rules (id, tenant_id, rule_name, workspace_ids, basis, flat_amount, active_from, is_active,
                                     first_used_at, created_by)
@@ -33,3 +35,5 @@ from (values
 ) v(id, staff_id, kind, amount, status, reason, note)
 where exists (select 1 from public.jobs j where j.id = 'd1e00000-0000-4000-8000-000000000002')
 on conflict do nothing;
+
+commit;

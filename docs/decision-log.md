@@ -5868,3 +5868,10 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3662 · 12 Dec 2026
+
+Question: Standard 6.1 §14 asks data scripts to run in one transaction and to keep scripts with personal data out of the repository. What changes?
+Decision: Each seed file under supabase/seed/ is wrapped in begin/commit; nothing inside changes. The seed files keep their made-up names and phone numbers: they are invented for the demo and test companies, not real people. Rule from now on: no real person's data in any seed or script in the repository.
+Decided by: Builder (standard text)
+Tier: C (seed scripts) · Affects: supabase/seed · Supersedes: none
