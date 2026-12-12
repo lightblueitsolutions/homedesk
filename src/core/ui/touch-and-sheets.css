@@ -90,9 +90,9 @@
   }
 }
 
+/* A fade only: the sheet never sits outside the screen, even for a moment. */
 @keyframes look-sheet-up {
   from {
-    transform: translateY(24px);
     opacity: 0;
   }
 }

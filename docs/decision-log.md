@@ -5879,6 +5879,6 @@ Tier: B · Affects: Every screen on touch devices · Supersedes: none
 ## DL-3451 · 12 Dec 2026
 
 Question: Dialogs stayed centred boxes on phones (standard 6.1 section 9.7 wants full-screen sheets). What changes?
-Decision: Up to 640 px wide every dialog is a full-screen sheet: title at the top, content scrolling in the middle, buttons fixed at the bottom across the width within thumb reach, respecting the phone's safe areas. It slides up gently (no motion when the phone asks for reduced motion). Desktop dialogs are unchanged.
+Decision: Up to 640 px wide every dialog is a full-screen sheet: title at the top, content scrolling in the middle, buttons fixed at the bottom across the width within thumb reach, respecting the phone's safe areas. It fades in (no motion when the phone asks for reduced motion) and never sits outside the screen. Desktop dialogs are unchanged.
 Decided by: Builder (standard 6.1 section 9.7)
 Tier: B · Affects: Every dialog on phones · Supersedes: none
