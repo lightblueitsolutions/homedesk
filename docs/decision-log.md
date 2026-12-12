@@ -5875,3 +5875,10 @@ Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 
 Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3662 · 12 Dec 2026
+
+Question: Standard 6.1 §14 asks data scripts to run in one transaction and to keep scripts with personal data out of the repository. What changes?
+Decision: Each seed file under supabase/seed/ is wrapped in begin/commit; nothing inside changes. The seed files keep their made-up names and phone numbers: they are invented for the demo and test companies, not real people. Rule from now on: no real person's data in any seed or script in the repository.
+Decided by: Builder (standard text)
+Tier: C (seed scripts) · Affects: supabase/seed · Supersedes: none

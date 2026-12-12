@@ -3,6 +3,8 @@
 -- Industry words ("Patient", "Pharmacy") live only here, never in the product code.
 -- Staff are created without a sign-in; the login module links sign-ins (no passwords in git).
 -- The company vehicle and the external driver are seeded by the settings module that owns those tables.
+-- Standard 6.1 §14 (DL-3662): the whole file runs in one transaction; an error leaves nothing half-loaded.
+begin;
 
 select app.create_tenant(
   'd1000000-0000-4000-8000-000000000000',
@@ -90,3 +92,5 @@ set incentive_approver_staff_id = 'd1c00000-0000-4000-8000-000000000002'
 where tenant_id = 'd1000000-0000-4000-8000-000000000000'
   and incentive_approver_staff_id is null
   and id not in ('d1c00000-0000-4000-8000-000000000001', 'd1c00000-0000-4000-8000-000000000002');
+
+commit;

@@ -2,6 +2,8 @@
 -- Stages, message templates and transport options come from the database defaults.
 -- Demo Healthcare gets a company vehicle and an external driver; the separation test tenant gets
 -- one row of each so the two-tenant tests have something to probe. Words like "Auto-rickshaw" are data.
+-- Standard 6.1 §14 (DL-3662): the whole file runs in one transaction; an error leaves nothing half-loaded.
+begin;
 
 insert into public.vehicles (id, tenant_id, name, vehicle_number) values
   ('d1f00000-0000-4000-8000-000000000001', 'd1000000-0000-4000-8000-000000000000', 'Delivery van', 'KL 07 AB 1234'),
@@ -54,3 +56,5 @@ update public.tenant_settings
 set idle_sign_out_minutes = 30
 where tenant_id in ('d1000000-0000-4000-8000-000000000000', 'e2000000-0000-4000-8000-000000000000')
   and idle_sign_out_minutes = 480;
+
+commit;
