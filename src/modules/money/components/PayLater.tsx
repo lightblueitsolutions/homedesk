@@ -19,6 +19,7 @@ import {
 } from "../model";
 import { AmountField } from "./PaymentPanel";
 import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
+import { displayPhone } from "@/core/phone";
 
 type Done = MoneyResult<unknown>;
 
@@ -142,7 +143,9 @@ export function PayLaterListScreen({
             <li key={r.customer_id} className="money-pl-row">
               <div className="money-pl-row__who">
                 <Link href={`/customers/${r.customer_id}`}>{r.name ?? "—"}</Link>
-                {r.mobile ? <span className="money-muted money-mono">{r.mobile}</span> : null}
+                {r.mobile ? (
+                  <span className="money-muted money-mono">{displayPhone(r.mobile)}</span>
+                ) : null}
                 <span className="money-muted">
                   {t("money.payLater.rowDates", {
                     oldest: ago(r.oldest_unpaid_at, now, "—"),

@@ -6,8 +6,9 @@ import { useCustomers, useLabelled } from "./CustomersProvider";
 import { FlagChips } from "./FlagChips";
 import { formatDate } from "./format";
 import { PhoneInput } from "@/core/phone/PhoneInput";
-import { formatPhone, isCompleteMobile, normalisePhone } from "../lib/phone";
+import { isCompleteMobile, normalisePhone } from "../lib/phone";
 import type { CustomerCard } from "../types";
+import { displayPhone } from "@/core/phone";
 
 /**
  * The mobile box of the first-entry and quick-create forms. As soon as a complete number is typed,
@@ -89,7 +90,7 @@ export function ExistingCustomerCard({
         {action}
       </div>
       <div className="cust-existing__name">{card.name}</div>
-      <div className="cust-muted">{formatPhone(card.mobile)}</div>
+      <div className="cust-muted">{displayPhone(card.mobile)}</div>
       {card.found_through_merged_id ? (
         <div className="cust-muted">{t("customers.lookup.viaMerged")}</div>
       ) : null}
