@@ -6093,6 +6093,62 @@ Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SE
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3300 · 12 Dec 2026
+
+Question: Standard 6.1 §8 asks for Settings under three headings (Master Settings, Rule Settings, Audit Trail). How does HomeDesk get there without losing any setting?
+Decision: Ibrahim's answer 9 (12 Dec): same structure and UI as QuDesk, but every HomeDesk setting kept and only moved. One list (src/core/nav/settings-screens.ts) places all 39 existing settings screens plus the Audit Trail into the three headings and their groups, in the §8.3 order, with fixed English names (§8.2: Organisation Profile, Location Master, User Master, Role Master, Template Master; the rest plain Title Case). Every screen keeps its own address, module switch and current permission (§8.9: rename and move only). A screen missing from the list still shows under Rule Settings > General, and a unit test fails if any settings screen is not placed.
+Decided by: Ibrahim (answer 9) and Builder (grouping)
+Tier: B · Affects: Settings menu · Supersedes: the Settings page layout of DL-2240
+
+## DL-3301 · 12 Dec 2026
+
+Question: How does the Settings menu look and behave?
+Decision: QuDesk's frame in HomeDesk's own look: from 1100 px wide, a white panel on the left with a search box, the three headings and groups with an icon that open and close (§8.4), screens along a tree line, the open one marked; below 1100 px one grouped picker above the screen so the screen keeps the full width. /settings opens the first screen the person may view, or the home page when they may view none. Screens at older addresses (/staff, /branches, /activity, /earnings/rules, /money/pay-later/settings, /customers/flags) sit in the same frame through their own layout files. Personal preferences stay on My profile (§8.1); the Owner's "finish setup" reminder shows above the screen until the wizard is done.
+Decided by: Builder (Ibrahim asked for QuDesk's structure and UI)
+Tier: B · Affects: Settings menu · Supersedes: DL-2240, DL-2241
+
+## DL-3302 · 12 Dec 2026
+
+Question: What permission keys do Settings screens get (§8.5)?
+Decision: Each screen has its own prefix in the same list: `<prefix>.view`, plus `.manage` and `.delete` on list screens, `.manage` on Organisation Profile, Terminology and every Rule Settings screen, view only on Subscription and Audit Trail; extra keys sit with their screen (settings.location_regional.manage, audit.export). Until the roles grid (§6.3, thread B) stores these keys, the existing permission still decides who opens a screen; holding a screen's new `.view` key also shows it in the menu. The redirect of a refused Settings link to the first screen the person can view (§8.4) needs the sign-in gate and comes with the roles work.
+Decided by: Builder
+Tier: B (display only; no permission is granted or removed) · Affects: Settings menu · Supersedes: none
+
+## DL-3303 · 12 Dec 2026
+
+Question: Where do the activity log and the company data download go?
+Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
+
+## DL-3530 · 12 Dec 2026
+
+Question: Where does the company choose which alerts go by push and by email (standard 6.1 §11.5)?
+Decision: Settings, General rules, Notifications, with two views: By event (one row per alert, a toggle per channel, the bell always on) and By channel (the master push and email switches for the Owner, whether each channel is ready, and which alerts use it). Customer SMS and WhatsApp texts are listed with a link to the screen where they are set.
+Decided by: Builder (standard 6.1 §11.5, §8)
+Tier: B · Affects: Settings, Notifications · Supersedes: none
+
+## DL-3531 · 12 Dec 2026
+
+Question: Where are the staff alert texts edited?
+Decision: In Template Master (§8.8), with a Type switch on the header: Customer messages (the existing WhatsApp link texts) and Staff alerts (in-app and email texts per alert, named placeholders as buttons, a preview with sample values, and Reset to default).
+Decided by: Builder (standard 6.1 §8.8, §11.4)
+Tier: B · Affects: Template Master · Supersedes: none
+
+## DL-3532 · 12 Dec 2026
+
+Question: How does the company see the nightly tamper check of the Audit Trail?
+Decision: One plain line under the Audit Trail heading: when it last ran and how many entries it checked, or a red line telling them to contact Light Blue IT Solutions if it failed, or "not run yet".
+Decided by: Builder (standard 6.1 §10.2)
+Tier: C (shown under card TC-P10M10-03) · Affects: Audit Trail · Supersedes: none
+
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
+
 ## DL-3650 · 12 Dec 2026
 
 Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?

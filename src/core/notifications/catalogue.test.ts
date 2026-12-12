@@ -97,6 +97,17 @@ describe("notification event catalogue (standard 6.1 §11.3, DL-3520)", () => {
       }
     }
   });
+
+  it("every event has a plain-words name on the settings screens, and no name is left over", () => {
+    const groups = (messaging as { rules: { eventNames: Record<string, Record<string, string>> } })
+      .rules.eventNames;
+    const names = Object.entries(groups).flatMap(([m, g]) =>
+      Object.entries(g).map(([k, v]) => [`${m}.${k}`, v] as const),
+    );
+    const byKey = new Map<string, string>(names);
+    for (const e of NOTIFICATION_EVENTS) expect(byKey.get(e.key), e.key).toBeTruthy();
+    expect([...byKey.keys()].sort()).toEqual(NOTIFICATION_EVENTS.map((e) => e.key).sort());
+  });
 });
 
 describe("template helpers (§11.4)", () => {

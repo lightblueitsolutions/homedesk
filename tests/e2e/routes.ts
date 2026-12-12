@@ -28,7 +28,6 @@ export const routes: RouteEntry[] = [
   { path: "/platform/sign-in", kind: "both", as: "nobody" },
   { path: "/platform", kind: "staff", as: "platform" },
   { path: "/platform/tenants/d1000000-0000-4000-8000-000000000000", kind: "staff", as: "platform" },
-  { path: "/settings", kind: "staff", as: "owner" },
   { path: "/staff-documents", kind: "staff", as: "owner" },
   {
     path: "/staff-documents?staff=d1c00000-0000-4000-8000-000000000006",
@@ -44,7 +43,6 @@ export const routes: RouteEntry[] = [
   },
   { path: "/owner-handover", kind: "staff", as: "staff" },
   { path: "/me/documents", kind: "field", as: "field" },
-  { path: "/settings", kind: "staff", as: "field" },
   { path: "/platform/sms", kind: "staff", as: "platform" },
   { path: "/platform/plans", kind: "staff", as: "platform" },
   { path: "/platform/users", kind: "staff", as: "platform" },
@@ -68,6 +66,7 @@ export const routes: RouteEntry[] = [
   { path: "/settings/vehicles", kind: "staff", as: "staff" },
   { path: "/settings/external-drivers", kind: "staff", as: "staff" },
   { path: "/settings/message-templates", kind: "staff", as: "owner" },
+  { path: "/settings/message-templates?type=alerts", kind: "staff", as: "owner" },
   { path: "/customers", kind: "staff", as: "owner" },
   { path: "/customers/d1d00000-0000-4000-8000-000000000001", kind: "staff", as: "owner" },
   { path: "/customers/import", kind: "staff", as: "owner" },

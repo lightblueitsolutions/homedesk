@@ -84,7 +84,16 @@ const linesToArray = (v: unknown) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-export function ListScreen({ config, phoneCode = "" }: { config: ListConfig; phoneCode?: string }) {
+export function ListScreen({
+  config,
+  phoneCode = "",
+  tabs,
+}: {
+  config: ListConfig;
+  phoneCode?: string;
+  /** Tabs on the header's bottom rule (Template Master's Type filter, standard 6.1 §8.8). */
+  tabs?: ReactNode;
+}) {
   const repo = useSettingsRepository();
   const workspaces = useRows<Workspace>("workspaces");
   const branches = useRows<Branch>("branches");
@@ -248,6 +257,7 @@ export function ListScreen({ config, phoneCode = "" }: { config: ListConfig; pho
       <PageHeader
         title={t(config.titleKey)}
         breadcrumbs={[t(config.breadcrumbKey)]}
+        tabs={tabs}
         actions={
           <Button
             variant="primary"
