@@ -5868,3 +5868,10 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3660 · 12 Dec 2026
+
+Question: Standard 6.1 §3.7 asks CI to fail when a default label is written literally instead of through the label helper. What does the check cover?
+Decision: A unit test (tests/unit/company-words-scan.test.ts, runs in G4) scans every English language file for the default branch words ("branch", "branches", "location head") outside placeholders and fails on any. Allowed: "branch manager", because it is the name of a default role, not the company's word for a place; values and template placeholders in braces; platform.json, because HomeDesk's own console has no company words. Today the scan finds none. Hard-coded text in components is already caught by the lint rule (G14). When the Terminology screen (thread C, answer 2) makes more nouns renameable, add their default words to the scan in the same pull request.
+Decided by: Builder (standard text)
+Tier: B · Affects: CI unit tests · Supersedes: none
