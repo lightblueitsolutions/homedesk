@@ -197,6 +197,7 @@
     "access.issue_reset_links": "Issue password links",
     "access.manage_settings": "Manage settings (workspaces, modes, templates)",
     "access.view_activity_log": "View activity log",
+    "access.export_activity_log": "Download activity log",
     "access.all_branches": "See all {locs}",
     "access.use_ai_connector": "Connect an AI assistant",
     "earnings.manage_rules": "Manage incentive rules",
@@ -205,7 +206,30 @@
     "earnings.view_own": "View own incentives",
     "field.manage_vehicles": "Manage vehicles and external drivers",
     "messaging.view_ratings": "View ratings",
-    "access.branch_formats": "Give {aLoc} its own formats"
+    "access.branch_formats": "Give {aLoc} its own formats",
+    "jobs.manage_recurring": "Manage recurring orders",
+    "jobs.manage_complaints": "Manage complaints and redo visits",
+    "customers.set_vip": "Mark customers VIP",
+    "customers.manage_free_delivery": "Give customers free delivery",
+    "loyalty.manage_settings": "Manage loyalty settings",
+    "loyalty.approve_compensation": "Approve late-delivery compensation",
+    "loyalty.redeem_points": "Redeem points",
+    "loyalty.sell_membership": "Sell memberships and prepaid credit",
+    "loyalty.manage_vouchers": "Create and change vouchers",
+    "earnings.manage_payment_profiles": "Manage driver payment profiles",
+    "earnings.settle_driver_payouts": "Settle driver payouts",
+    "access.view_staff_documents": "View staff documents",
+    "messaging.send_announcements": "Send announcements",
+    "insights.reconciliation_upload": "Upload reconciliation files",
+    "insights.view_reports": "View all reports",
+    "insights.export_data": "Download all reports",
+    "reports.points.view": "View the points report",
+    "reports.points.export": "Download the points report",
+    "reports.vouchers.view": "View the offers report",
+    "reports.vouchers.export": "Download the offers report",
+    "reports.campaigns.view": "View the campaign report",
+    "reports.campaigns.export": "Download the campaign report",
+    "insights.view_money_reports": "View money reports"
   },
   "admin": {
     "save": "Save",
@@ -289,7 +313,9 @@
       "employee_id_taken": "Another person in this company has this employee ID.",
       "owner_by_handover": "The Owner role is given only with Make Owner on the person's page, confirmed by both of you.",
       "email_owner_only": "Only that Owner, or the HomeDesk super admin, can change an Owner's email.",
-      "email_not_allowed": "Changing someone's email needs the right to send password links. Ask the Owner."
+      "email_not_allowed": "Changing someone's email needs the right to send password links. Ask the Owner.",
+      "role_owner_copy": "The Owner role cannot be duplicated.",
+      "description_invalid": "Keep the description to 300 characters."
     },
     "modules": {
       "jobs": "Jobs",
@@ -375,7 +401,7 @@
     "roles": {
       "title": "Roles",
       "editTitle": "Role",
-      "hint": "Built-in roles cannot be changed. Copy one to make a custom role with the permissions you want.",
+      "hint": "Built-in roles can be viewed and duplicated. Duplicate one, or start a new role, to choose the access you want.",
       "builtIn": "Built-in",
       "custom": "Custom",
       "driver": "Driver",
@@ -393,9 +419,14 @@
       "isActive": "Role is in use",
       "isActiveHint": "Switch off to stop giving this role.",
       "inUse": "{count} people have this role. Give them another role before switching it off.",
-      "builtInNote": "This is a built-in role. Its permissions are shown but cannot be changed. Copy it to make your own.",
+      "builtInNote": "This is a built-in role. Its access is shown but cannot be changed. Duplicate it to make your own.",
       "ownerNote": "The Owner always has every permission.",
-      "scopeFor": "Which jobs for {name}"
+      "scopeFor": "Which jobs for {name}",
+      "duplicate": "Duplicate",
+      "newRole": "New role",
+      "view": "View",
+      "edit": "Edit",
+      "newTitle": "New role"
     },
     "branches": {
       "title": "{Locs}",
@@ -523,7 +554,7 @@
       "addressHint": "Optional until you first give it. Once given it can be changed but not removed."
     },
     "activity": {
-      "title": "Activity log",
+      "title": "Audit Trail",
       "hint": "Who did what, when, and from which internet address. Nothing here can be changed or deleted.",
       "who": "Person",
       "anyone": "Anyone",
@@ -575,7 +606,8 @@
         "signed_out_everywhere": "signed out everywhere",
         "issued": "link issued",
         "password_changed": "password changed"
-      }
+      },
+      "exportTab": "Download all company data"
     },
     "branchWords": {
       "title": "{Loc} words and IDs",
@@ -687,6 +719,124 @@
       "not_found": "This is not available.",
       "signed_out": "You are signed out. Sign in again.",
       "address_blocked": "Too many tries from this connection. Wait a minute and try again."
+    }
+  },
+  "roleGrid": {
+    "steps": {
+      "label": "Steps",
+      "details": "Details",
+      "access": "Access"
+    },
+    "description": "Description",
+    "descriptionHint": "Optional. What this role is for.",
+    "viewOnly": "You are viewing this role. Nothing here can be changed.",
+    "footer": "Role actions",
+    "summary": "{on} of {total} permissions on",
+    "proceed": "Proceed",
+    "saveRole": "Save role",
+    "back": "Back",
+    "close": "Close",
+    "discardTitle": "Discard changes?",
+    "discardBody": "What you changed on this role will not be saved.",
+    "discard": "Discard",
+    "keepEditing": "Keep editing",
+    "emptyTitle": "Save a role with no permissions?",
+    "emptyBody": "People with this role will only see their own home page.",
+    "saveAnyway": "Save anyway",
+    "allModules": "All modules",
+    "selectAll": "Select all",
+    "module": "Module",
+    "selectAllEverywhere": "Select all: {col}, every module",
+    "selectAllFor": "Select all: {col} in {group}",
+    "allIn": "Full access: everything in {name}",
+    "fullFor": "Full access: {row}",
+    "cellFor": "{col}: {row}",
+    "moreFor": "More permissions: {row}",
+    "notApplicable": "Does not apply",
+    "newBadge": "New",
+    "morePermissions": "More permissions ({on} of {total})",
+    "lessPermissions": "Fewer permissions",
+    "limitHint": "A limit: switching this on takes something away.",
+    "expand": "Show",
+    "collapse": "Hide",
+    "switchesTitle": "Other switches",
+    "columns": {
+      "full": "Full access",
+      "view": "View",
+      "create": "Create",
+      "edit": "Edit",
+      "delete": "Delete",
+      "approve": "Approve",
+      "export": "Export",
+      "manage": "Manage",
+      "others": "Others"
+    },
+    "extras": {
+      "dispatch": "Dispatch",
+      "handover": "Receive handover",
+      "closeDay": "Close the day",
+      "redeem": "Redeem points",
+      "sell": "Sell memberships",
+      "settle": "Mark settled",
+      "compare": "Compare {locs}"
+    },
+    "groups": {
+      "daily": "Daily work",
+      "customers": "Customers",
+      "money": "Money",
+      "loyalty": "Loyalty and offers",
+      "staffPay": "Staff pay",
+      "people": "People, messages and settings",
+      "insights": "Dashboard and uploads"
+    },
+    "rows": {
+      "jobs": "Jobs",
+      "recurring": "Recurring orders",
+      "complaints": "Complaints and redo visits",
+      "leads": "Leads",
+      "vehicles": "Vehicles and outside drivers",
+      "customers": "Customers",
+      "money": "Payments and cash",
+      "payLater": "Pay Later",
+      "loyalty": "Loyalty points and memberships",
+      "vouchers": "Vouchers",
+      "incentives": "Incentives",
+      "driverPay": "Driver pay",
+      "staff": "Staff",
+      "staffDocuments": "Staff documents",
+      "ratings": "Ratings",
+      "announcements": "Announcements",
+      "settings": "Settings",
+      "dashboard": "Dashboard",
+      "reconciliation": "Reconciliation uploads"
+    },
+    "cards": {
+      "reach": "Reach",
+      "security": "Records and connections"
+    },
+    "reports": {
+      "title": "Reports",
+      "report": "Report",
+      "notice": "New reports are off until you give access here, unless Full access to all reports is on.",
+      "master": "Full access to all reports",
+      "masterHint": "View and download every report, including reports added later.",
+      "byMaster": "Given by Full access to all reports",
+      "groups": {
+        "offers": "Offers and loyalty",
+        "money": "Money"
+      },
+      "names": {
+        "points": "Points",
+        "vouchers": "Offers and vouchers",
+        "campaigns": "Campaigns",
+        "money": "Money reports"
+      },
+      "columns": {
+        "view": "View",
+        "export": "Download",
+        "schedule": "Schedule",
+        "share": "Share"
+      }
     }
   }
 }

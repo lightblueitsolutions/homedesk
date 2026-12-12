@@ -1,50 +1,74 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { isUuid } from "@/core/auth/route";
-import { groupPermissions } from "@/modules/access/admin-model";
-import { loadPermissionKeys, loadRoleGrants, loadRoles } from "@/modules/access/server/admin-data";
-import { copyRole, saveRole } from "@/modules/access/server/admin-actions";
-import { CopyRoleButton, RoleEditor } from "@/modules/access/ui/admin/RoleEditor";
+import { loadRoleGrants, loadRoles } from "@/modules/access/server/admin-data";
+import { saveRole } from "@/modules/access/server/admin-actions";
+import { RoleEditor } from "@/modules/access/ui/admin/RoleEditor";
+import "@/modules/access/ui/admin/admin.css";
 
 export const metadata: Metadata = {
   title: `${t("access.admin.roles.editTitle")} · ${t("shell.product.name")}`,
 };
 
-/** Role editor (Owner only). Built-in roles are read-only; copy one to change it. */
-export default async function RolePage({ params }: { params: Promise<{ id: string }> }) {
+/** One role (Owner only): custom roles are edited, built-in roles viewed (standard 6.3). */
+export default async function RolePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ saved?: string }>;
+}) {
   const me = await requireStaff();
   if (!me.isOwner) redirect("/");
   const { id } = await params;
+  const { saved } = await searchParams;
   if (!isUuid(id)) notFound();
-  const [roles, keys, grants] = await Promise.all([
-    loadRoles(),
-    loadPermissionKeys(),
-    loadRoleGrants(id),
-  ]);
+  const [roles, grants] = await Promise.all([loadRoles(), loadRoleGrants(id)]);
   const role = roles.find((r) => r.id === id);
   if (!role) notFound();
-  const isOwnerRole = role.baseKey === "owner";
   return (
     <div className="app-stack">
       <PageHeader
         title={role.name}
         breadcrumbs={[t("access.admin.nav.group"), t("access.admin.roles.title")]}
         actions={
-          isOwnerRole ? undefined : (
-            <CopyRoleButton sourceRoleId={role.id} sourceName={role.name} copy={copyRole} />
+          role.isOwnerLike ? undefined : (
+            <Link
+              className="adm-link-button adm-link-button--secondary"
+              href={`/staff/roles/new?from=${role.id}`}
+            >
+              {t("access.admin.roles.duplicate")}
+            </Link>
           )
         }
       />
-      {isOwnerRole ? <p className="adm-note">{t("access.admin.roles.ownerNote")}</p> : null}
+      {role.baseKey === "owner" ? (
+        <p className="adm-note">{t("access.admin.roles.ownerNote")}</p>
+      ) : null}
+      {saved ? (
+        <p className="adm-note" role="status">
+          {t("access.admin.saved")}
+        </p>
+      ) : null}
       <RoleEditor
-        role={role}
-        groups={groupPermissions(keys)}
+        key={`${role.id}-${role.accessSavedAt ?? ""}`}
+        mode={role.isBuiltIn ? "view" : "edit"}
+        role={{
+          id: role.id,
+          name: role.name,
+          description: role.description,
+          isDriver: role.isDriver,
+          isActive: role.isActive,
+          staffCount: role.staffCount,
+          copiedFromRoleId: null,
+          savedAt: role.accessSavedAt,
+        }}
         grants={grants}
-        readOnly={role.isBuiltIn}
-        save={saveRole}
+        save={role.isBuiltIn ? undefined : saveRole}
       />
     </div>
   );

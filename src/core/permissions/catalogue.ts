@@ -1,0 +1,402 @@
+// The permission catalogue (standard 6.1). This file is the only source: the database's
+// permission_keys table is generated from it (scripts/generate-permission-catalogue.ts writes
+// supabase/catalogue/permission_keys.sql), and a unit test fails when that file is out of date.
+// The database stores which role holds which key; it never holds the only copy of this list.
+//
+// Plain TypeScript with no imports, so the generator script can run it with Node directly.
+//
+// Keys keep their historic names (DL-3200): they are referenced by more than a hundred database
+// functions, and renaming them would move access around. Each key is instead placed on the role
+// grid (standard 6.3) as a standard verb column, a module's own extra column, a sub-permission
+// under "More permissions", an "Other switch", or a report.
+
+/** The standard verbs (standard 6.1), in grid column order. */
+export const VERBS = ["view", "create", "edit", "delete", "approve", "export", "manage"] as const;
+export type Verb = (typeof VERBS)[number];
+
+/** The report verbs (standard 6.1, 6.3). HomeDesk has no scheduled or shared reports yet. */
+export const REPORT_VERBS = ["view", "export", "schedule", "share"] as const;
+export type ReportVerb = (typeof REPORT_VERBS)[number];
+
+/** Who may hold the key at a narrower reach than "everything they can see". */
+export type Scope = "full" | "own" | "verification_only";
+
+/** Database module names (the part of the key before the first dot). */
+export const DB_MODULES = [
+  "platform",
+  "access",
+  "customers",
+  "jobs",
+  "field",
+  "money",
+  "loyalty",
+  "earnings",
+  "messaging",
+  "leads",
+  "insights",
+  "reports",
+] as const;
+export type DbModule = (typeof DB_MODULES)[number];
+
+/** Where a key sits on the role grid. */
+export type Placement =
+  /** A standard verb column of a module row. */
+  | { kind: "verb"; row: string; verb: Verb }
+  /** One of a module group's own columns (at most two per group, standard 6.1). */
+  | { kind: "extra"; row: string; column: string }
+  /** Under the row's "More permissions": something extra (access) or a limit (limit). */
+  | { kind: "access" | "limit"; row: string }
+  /** A non-module switch, in a card after the modules. */
+  | { kind: "switch"; card: string }
+  /** One cell of a report row. */
+  | { kind: "report"; report: string; verb: ReportVerb }
+  /** A key covering every report, today's and later ones (the "Full access to all reports" switch). */
+  | { kind: "reportsMaster"; verb: "view" | "export" };
+
+export interface PermissionDef {
+  key: string;
+  place: Placement;
+  /** Reach the key may be given at; first is the default. Same list as app.permission_scopes. */
+  scopes?: readonly Scope[];
+  /**
+   * The day the key joined the catalogue (YYYY-MM-DD). A role last saved before this day shows the
+   * key as off with a "New" badge (standard 6.3, "New items").
+   */
+  addedOn: string;
+}
+
+/** A module row of the grid. */
+export interface RowDef {
+  id: string;
+  group: string;
+  /**
+   * The company's module this row belongs to, for "switch a module off at one location"
+   * (standard 6.4). Rows with the same area switch together.
+   */
+  area: string;
+}
+
+/** Grid groups (each one card), in order. */
+export const GROUPS = [
+  "daily",
+  "customers",
+  "money",
+  "loyalty",
+  "staffPay",
+  "people",
+  "insights",
+] as const;
+
+/** Each group's own extra columns, in order (standard 6.1: at most two per group). */
+export const GROUP_EXTRAS: Record<string, readonly string[]> = {
+  daily: ["dispatch"],
+  money: ["handover", "closeDay"],
+  loyalty: ["redeem", "sell"],
+  staffPay: ["settle"],
+  insights: ["compare"],
+};
+
+export const ROWS: readonly RowDef[] = [
+  { id: "jobs", group: "daily", area: "jobs" },
+  { id: "recurring", group: "daily", area: "jobs" },
+  { id: "complaints", group: "daily", area: "jobs" },
+  { id: "leads", group: "daily", area: "leads" },
+  { id: "vehicles", group: "daily", area: "field" },
+  { id: "customers", group: "customers", area: "customers" },
+  { id: "money", group: "money", area: "money" },
+  { id: "payLater", group: "money", area: "money" },
+  { id: "loyalty", group: "loyalty", area: "loyalty" },
+  { id: "vouchers", group: "loyalty", area: "loyalty" },
+  { id: "incentives", group: "staffPay", area: "earnings" },
+  { id: "driverPay", group: "staffPay", area: "earnings" },
+  { id: "staff", group: "people", area: "staff" },
+  { id: "staffDocuments", group: "people", area: "staff" },
+  { id: "ratings", group: "people", area: "messages" },
+  { id: "announcements", group: "people", area: "messages" },
+  { id: "settings", group: "people", area: "settings" },
+  { id: "dashboard", group: "insights", area: "insights" },
+  { id: "reconciliation", group: "insights", area: "insights" },
+];
+
+/** Cards of "Other switches", in order. */
+export const SWITCH_CARDS = ["reach", "security"] as const;
+
+/** Report groups and their reports, in order. */
+export const REPORT_GROUPS: ReadonlyArray<{ id: string; reports: readonly string[] }> = [
+  { id: "offers", reports: ["points", "vouchers", "campaigns"] },
+  { id: "money", reports: ["money"] },
+];
+
+const P1 = "2026-11-22";
+const P2 = "2026-11-24";
+const P3 = "2026-11-28";
+
+export const PERMISSIONS: readonly PermissionDef[] = [
+  // Daily work
+  { key: "jobs.view_queue", place: { kind: "verb", row: "jobs", verb: "view" }, addedOn: P1 },
+  {
+    key: "jobs.create_first_entry",
+    place: { kind: "verb", row: "jobs", verb: "create" },
+    addedOn: P1,
+  },
+  {
+    key: "jobs.move_stage",
+    place: { kind: "verb", row: "jobs", verb: "edit" },
+    scopes: ["full", "own", "verification_only"],
+    addedOn: P1,
+  },
+  {
+    key: "jobs.cancel",
+    place: { kind: "verb", row: "jobs", verb: "delete" },
+    scopes: ["full", "own"],
+    addedOn: P1,
+  },
+  {
+    key: "jobs.approve_verification",
+    place: { kind: "verb", row: "jobs", verb: "approve" },
+    addedOn: P1,
+  },
+  { key: "jobs.dispatch", place: { kind: "extra", row: "jobs", column: "dispatch" }, addedOn: P1 },
+  { key: "jobs.approve_cancellation", place: { kind: "access", row: "jobs" }, addedOn: P1 },
+  { key: "jobs.edit_completed", place: { kind: "access", row: "jobs" }, addedOn: P1 },
+  { key: "jobs.restore_recycle_bin", place: { kind: "access", row: "jobs" }, addedOn: P1 },
+  {
+    key: "jobs.manage_recurring",
+    place: { kind: "verb", row: "recurring", verb: "manage" },
+    addedOn: P2,
+  },
+  {
+    key: "jobs.manage_complaints",
+    place: { kind: "verb", row: "complaints", verb: "manage" },
+    addedOn: P3,
+  },
+  { key: "leads.work_own", place: { kind: "verb", row: "leads", verb: "edit" }, addedOn: P2 },
+  {
+    key: "leads.import_assign",
+    place: { kind: "verb", row: "leads", verb: "manage" },
+    addedOn: P2,
+  },
+  {
+    key: "field.manage_vehicles",
+    place: { kind: "verb", row: "vehicles", verb: "manage" },
+    addedOn: P1,
+  },
+  // Customers
+  {
+    key: "customers.view",
+    place: { kind: "verb", row: "customers", verb: "view" },
+    scopes: ["full", "own"],
+    addedOn: P1,
+  },
+  { key: "customers.edit", place: { kind: "verb", row: "customers", verb: "edit" }, addedOn: P1 },
+  {
+    key: "customers.anonymise",
+    place: { kind: "verb", row: "customers", verb: "delete" },
+    addedOn: P1,
+  },
+  {
+    key: "customers.import",
+    place: { kind: "verb", row: "customers", verb: "create" },
+    addedOn: P1,
+  },
+  { key: "customers.remove_flag", place: { kind: "access", row: "customers" }, addedOn: P1 },
+  { key: "customers.change_mobile", place: { kind: "access", row: "customers" }, addedOn: P1 },
+  { key: "customers.merge", place: { kind: "access", row: "customers" }, addedOn: P1 },
+  { key: "customers.set_vip", place: { kind: "access", row: "customers" }, addedOn: P3 },
+  {
+    key: "customers.manage_free_delivery",
+    place: { kind: "access", row: "customers" },
+    addedOn: P3,
+  },
+  // Money
+  { key: "money.view_all_cash", place: { kind: "verb", row: "money", verb: "view" }, addedOn: P1 },
+  {
+    key: "money.record_payment",
+    place: { kind: "verb", row: "money", verb: "create" },
+    scopes: ["full", "own"],
+    addedOn: P1,
+  },
+  {
+    key: "money.make_correction",
+    place: { kind: "verb", row: "money", verb: "edit" },
+    addedOn: P1,
+  },
+  {
+    key: "money.receive_handover",
+    place: { kind: "extra", row: "money", column: "handover" },
+    addedOn: P1,
+  },
+  {
+    key: "money.close_day",
+    place: { kind: "extra", row: "money", column: "closeDay" },
+    addedOn: P1,
+  },
+  {
+    key: "money.set_pay_later_limits",
+    place: { kind: "verb", row: "payLater", verb: "manage" },
+    addedOn: P2,
+  },
+  // Loyalty and offers
+  {
+    key: "loyalty.manage_settings",
+    place: { kind: "verb", row: "loyalty", verb: "manage" },
+    addedOn: P3,
+  },
+  {
+    key: "loyalty.approve_compensation",
+    place: { kind: "verb", row: "loyalty", verb: "approve" },
+    addedOn: P3,
+  },
+  {
+    key: "loyalty.redeem_points",
+    place: { kind: "extra", row: "loyalty", column: "redeem" },
+    scopes: ["full", "own"],
+    addedOn: P3,
+  },
+  {
+    key: "loyalty.sell_membership",
+    place: { kind: "extra", row: "loyalty", column: "sell" },
+    addedOn: P3,
+  },
+  {
+    key: "loyalty.manage_vouchers",
+    place: { kind: "verb", row: "vouchers", verb: "manage" },
+    addedOn: P3,
+  },
+  // Staff pay
+  {
+    key: "earnings.view_own",
+    place: { kind: "verb", row: "incentives", verb: "view" },
+    addedOn: P1,
+  },
+  {
+    key: "earnings.approve",
+    place: { kind: "verb", row: "incentives", verb: "approve" },
+    addedOn: P1,
+  },
+  {
+    key: "earnings.manage_rules",
+    place: { kind: "verb", row: "incentives", verb: "manage" },
+    addedOn: P1,
+  },
+  {
+    key: "earnings.mark_settled",
+    place: { kind: "extra", row: "incentives", column: "settle" },
+    addedOn: P1,
+  },
+  {
+    key: "earnings.manage_payment_profiles",
+    place: { kind: "verb", row: "driverPay", verb: "manage" },
+    addedOn: P2,
+  },
+  {
+    key: "earnings.settle_driver_payouts",
+    place: { kind: "extra", row: "driverPay", column: "settle" },
+    addedOn: P2,
+  },
+  // People, messages and settings
+  {
+    key: "access.manage_staff",
+    place: { kind: "verb", row: "staff", verb: "manage" },
+    addedOn: P1,
+  },
+  { key: "access.unblock_accounts", place: { kind: "access", row: "staff" }, addedOn: P1 },
+  { key: "access.issue_reset_links", place: { kind: "access", row: "staff" }, addedOn: P1 },
+  {
+    key: "access.view_staff_documents",
+    place: { kind: "verb", row: "staffDocuments", verb: "view" },
+    addedOn: P3,
+  },
+  {
+    key: "messaging.view_ratings",
+    place: { kind: "verb", row: "ratings", verb: "view" },
+    addedOn: P1,
+  },
+  {
+    key: "messaging.send_announcements",
+    place: { kind: "verb", row: "announcements", verb: "create" },
+    addedOn: P3,
+  },
+  {
+    key: "access.manage_settings",
+    place: { kind: "verb", row: "settings", verb: "manage" },
+    addedOn: P1,
+  },
+  // Insights
+  {
+    key: "insights.view_dashboard",
+    place: { kind: "verb", row: "dashboard", verb: "view" },
+    addedOn: P2,
+  },
+  {
+    key: "insights.compare_branches",
+    place: { kind: "extra", row: "dashboard", column: "compare" },
+    addedOn: P2,
+  },
+  {
+    key: "insights.reconciliation_upload",
+    place: { kind: "verb", row: "reconciliation", verb: "create" },
+    addedOn: P2,
+  },
+  // Other switches
+  { key: "access.all_branches", place: { kind: "switch", card: "reach" }, addedOn: P1 },
+  { key: "access.branch_formats", place: { kind: "switch", card: "reach" }, addedOn: "2026-12-11" },
+  { key: "access.view_activity_log", place: { kind: "switch", card: "security" }, addedOn: P1 },
+  {
+    key: "access.export_activity_log",
+    place: { kind: "switch", card: "security" },
+    addedOn: "2026-12-11",
+  },
+  { key: "access.use_ai_connector", place: { kind: "switch", card: "security" }, addedOn: P3 },
+  // Reports (standard 6.1: catalogued one by one, reports.<report>.<verb>)
+  { key: "insights.view_reports", place: { kind: "reportsMaster", verb: "view" }, addedOn: P2 },
+  { key: "insights.export_data", place: { kind: "reportsMaster", verb: "export" }, addedOn: P2 },
+  {
+    key: "reports.points.view",
+    place: { kind: "report", report: "points", verb: "view" },
+    addedOn: "2026-12-12",
+  },
+  {
+    key: "reports.points.export",
+    place: { kind: "report", report: "points", verb: "export" },
+    addedOn: "2026-12-12",
+  },
+  {
+    key: "reports.vouchers.view",
+    place: { kind: "report", report: "vouchers", verb: "view" },
+    addedOn: "2026-12-12",
+  },
+  {
+    key: "reports.vouchers.export",
+    place: { kind: "report", report: "vouchers", verb: "export" },
+    addedOn: "2026-12-12",
+  },
+  {
+    key: "reports.campaigns.view",
+    place: { kind: "report", report: "campaigns", verb: "view" },
+    addedOn: "2026-12-12",
+  },
+  {
+    key: "reports.campaigns.export",
+    place: { kind: "report", report: "campaigns", verb: "export" },
+    addedOn: "2026-12-12",
+  },
+  {
+    key: "insights.view_money_reports",
+    place: { kind: "report", report: "money", verb: "view" },
+    addedOn: P2,
+  },
+];
+
+/** The database module of a key (its first part). */
+export function moduleOf(key: string): string {
+  return key.split(".")[0] ?? "";
+}
+
+/** Every key, in catalogue order. */
+export const PERMISSION_KEYS: readonly string[] = PERMISSIONS.map((p) => p.key);
+
+/** The scopes a key may be given at (same answer as app.permission_scopes in the database). */
+export function scopesOf(key: string): readonly Scope[] {
+  return PERMISSIONS.find((p) => p.key === key)?.scopes ?? ["full"];
+}

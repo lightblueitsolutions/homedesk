@@ -1,7 +1,8 @@
 // Shapes and pure helpers for the company admin screens (staff, roles, branches, company
 // settings, activity log). Framework-free so they can be tested without a browser.
 
-export type Scope = "full" | "own" | "verification_only";
+import { scopesOf, type Scope } from "@/core/permissions/catalogue";
+export type { Scope };
 export type StaffStatus = "active" | "locked" | "suspended" | "disabled";
 
 export const ADMIN_ERRORS = [
@@ -78,6 +79,9 @@ export const ADMIN_ERRORS = [
   "employee_id_invalid",
   "employee_id_taken",
   "owner_by_handover",
+  // Standard 6.3: the Owner role is never duplicated; role description length.
+  "role_owner_copy",
+  "description_invalid",
   "failed",
 ] as const;
 export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];
@@ -100,18 +104,9 @@ export function adminErrorKeys(
   return ["failed"];
 }
 
-/** Scopes a role may give a permission (same list as app.permission_scopes in the database). */
+/** Scopes a role may give a permission (the catalogue's list, also app.permission_scopes). */
 export function permissionScopes(key: string): Scope[] {
-  switch (key) {
-    case "jobs.move_stage":
-      return ["full", "own", "verification_only"];
-    case "jobs.cancel":
-    case "money.record_payment":
-    case "customers.view":
-      return ["full", "own"];
-    default:
-      return ["full"];
-  }
+  return [...scopesOf(key)];
 }
 
 /** Permission keys grouped by module, in catalogue order. */

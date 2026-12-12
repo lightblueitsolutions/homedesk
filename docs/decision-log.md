@@ -5953,6 +5953,113 @@ Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample d
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
 
+## DL-3300 · 12 Dec 2026
+
+Question: Standard 6.1 §8 asks for Settings under three headings (Master Settings, Rule Settings, Audit Trail). How does HomeDesk get there without losing any setting?
+Decision: Ibrahim's answer 9 (12 Dec): same structure and UI as QuDesk, but every HomeDesk setting kept and only moved. One list (src/core/nav/settings-screens.ts) places all 39 existing settings screens plus the Audit Trail into the three headings and their groups, in the §8.3 order, with fixed English names (§8.2: Organisation Profile, Location Master, User Master, Role Master, Template Master; the rest plain Title Case). Every screen keeps its own address, module switch and current permission (§8.9: rename and move only). A screen missing from the list still shows under Rule Settings > General, and a unit test fails if any settings screen is not placed.
+Decided by: Ibrahim (answer 9) and Builder (grouping)
+Tier: B · Affects: Settings menu · Supersedes: the Settings page layout of DL-2240
+
+## DL-3301 · 12 Dec 2026
+
+Question: How does the Settings menu look and behave?
+Decision: QuDesk's frame in HomeDesk's own look: from 1100 px wide, a white panel on the left with a search box, the three headings and groups with an icon that open and close (§8.4), screens along a tree line, the open one marked; below 1100 px one grouped picker above the screen so the screen keeps the full width. /settings opens the first screen the person may view, or the home page when they may view none. Screens at older addresses (/staff, /branches, /activity, /earnings/rules, /money/pay-later/settings, /customers/flags) sit in the same frame through their own layout files. Personal preferences stay on My profile (§8.1); the Owner's "finish setup" reminder shows above the screen until the wizard is done.
+Decided by: Builder (Ibrahim asked for QuDesk's structure and UI)
+Tier: B · Affects: Settings menu · Supersedes: DL-2240, DL-2241
+
+## DL-3302 · 12 Dec 2026
+
+Question: What permission keys do Settings screens get (§8.5)?
+Decision: Each screen has its own prefix in the same list: `<prefix>.view`, plus `.manage` and `.delete` on list screens, `.manage` on Organisation Profile, Terminology and every Rule Settings screen, view only on Subscription and Audit Trail; extra keys sit with their screen (settings.location_regional.manage, audit.export). Until the roles grid (§6.3, thread B) stores these keys, the existing permission still decides who opens a screen; holding a screen's new `.view` key also shows it in the menu. The redirect of a refused Settings link to the first screen the person can view (§8.4) needs the sign-in gate and comes with the roles work.
+Decided by: Builder
+Tier: B (display only; no permission is granted or removed) · Affects: Settings menu · Supersedes: none
+
+## DL-3303 · 12 Dec 2026
+
+Question: Where do the activity log and the company data download go?
+Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
+
+## DL-3200 · 12 Dec 2026
+
+Question: Standard 6.1 asks for permission keys named `module.verb` with the standard verbs. HomeDesk's 57 keys are task words (jobs.view_queue, money.close_day) used by more than a hundred database functions. Rename them?
+Decision: No. The keys keep their names; the new code catalogue (src/core/permissions/catalogue.ts) places each key on the role grid as a standard verb column, one of a group's own columns (at most two per group), a sub-permission under "More permissions", an "Other switch" or a report. Renaming would move access around for no visible gain and touch every money and sign-in function. Recorded as an exception to the naming part of 6.1 only.
+Decided by: Builder (Ibrahim: "where in doubt follow the standard"; keeping data and access unchanged wins here)
+Tier: C · Affects: permissions · Supersedes: none
+
+## DL-3201 · 12 Dec 2026
+
+Question: Where do report keys live?
+Decision: Module "reports", keys `reports.<report>.<verb>` (standard 6.1). permission_keys now accepts three-part keys and the module "reports".
+Decided by: Builder · Tier: C · Affects: permission_keys · Supersedes: none
+
+## DL-3202 · 12 Dec 2026
+
+Question: How is the catalogue loaded into the database (standard 6.1, "generated from code")?
+Decision: `npm run generate:permissions` writes supabase/catalogue/permission_keys.sql from the code catalogue: upsert every key, remove assignments of keys no longer in code and then the keys, and rewrite app.permission_scopes. A migration carries a verbatim copy between GENERATED markers. Two unit tests fail when the file or the newest carrying migration differs from the code; the database test 99_std61_permission_catalogue loads the file again and fails if any key, scope or assignment changes, so a key added to the database by hand fails CI. Supabase applies migrations once, so "applied every deploy" is met by a new migration whenever the catalogue changes; the drift test guards the rest.
+Decided by: Builder · Tier: C · Affects: permission_keys, CI · Supersedes: hand-written key lists in migrations
+
+## DL-3203 · 12 Dec 2026
+
+Question: The built-in Field Staff role holds "Redeem points" for own jobs only, but app.permission_scopes allowed only "full" for that key, so a copy of Field Staff could not be saved. Fix?
+Decision: Yes. The catalogue lists full and own for loyalty.redeem_points; the generated app.permission_scopes follows.
+Decided by: Builder · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3204 · 12 Dec 2026
+
+Question: How do per-report keys (standard 6.1, 6.3) sit beside "View reports" and "Download data"?
+Decision: Each report (points, offers, campaigns) gets its own View and Download keys. "View reports" and "Download data" stay and together are the grid's "Full access to all reports" switch, covering today's and later reports; nobody gains or loses access. A report opens with "View reports" or its own View key; a download needs the report to be visible and "Download data" or its own Download key; a Download key alone gives nothing. The download door now refuses a missing or unknown report key first. Money reports keep their own key and are not covered by the switch (as before). No AI assistant session is given the new keys.
+Decided by: Builder · Tier: C · Affects: reports · Supersedes: none
+
+## DL-3205 · 12 Dec 2026
+
+Question: Standard 6.5 [NN]: a person may give only roles whose permissions they hold. app.role_assignable_by_caller let a manager give a built-in role's default rights even when the manager lacked some. Keep the exception?
+Decision: No. The exception is removed: anyone but the Owner may give a role only when they hold every permission in it, at the same or wider reach. Elevated roles (Owner, Branch Manager and their copies) stay Owner-only. Locations were already limited to the giver's own.
+Decided by: Builder (the standard is [NN]) · Tier: C · Affects: staff form, roles · Supersedes: the built-in part of DL-180
+
+## DL-3206 · 12 Dec 2026
+
+Question: Without the exception, a Branch Manager could no longer give the Cashier role (Cashier holds "Mark incentives settled", Branch Manager did not). What now?
+Decision: Branch Managers get "Mark incentives settled" in every company (default list and existing built-in Branch Manager roles). This was Ibrahim's choice on the 11 Dec roles card (option A). It also lets them mark promoter pay settled in their own locations, which uses the same key. Every other built-in role stays within the Branch Manager's rights (tested).
+Decided by: Ibrahim (card of 11 Dec, option A) · Tier: C · Affects: Branch Manager role, incentives, promoter pay · Supersedes: none
+
+## DL-3207 · 12 Dec 2026
+
+Question: Custom roles copied from Branch Manager before today do not get "Mark incentives settled". Give it to them too?
+Decision: No: that would give a money right to roles the Owner set by hand. People in such a role cannot give the Cashier role until the Owner adds the right to their role. Only the Demo Healthcare sandbox exists today.
+Decided by: Builder · Tier: C · Affects: custom roles · Supersedes: none
+
+## DL-3210 · 12 Dec 2026
+
+Question: How does the Role Master screen follow standard 6.3 with toggles only?
+Decision: One screen (RoleEditor + the shared RoleGrid) creates, edits, duplicates and views roles. Two steps with a step indicator: 1. Details (name, description, driver, in use; two-factor is added there by the sign-in thread), 2. Access. Proceed and Cancel sit in a footer pinned to the bottom with a live "N of M permissions on" summary; Cancel with changes asks "Discard changes?" in the app, and saving a role with nothing on asks first. Every tick box of the standard is a switch; a partly-on group, row, column, card or the reports master shows the three-way "Some" (Ibrahim's answer 4), and screen readers hear "Some" in the switch's name.
+Decided by: Builder (standard 6.3, answer 4) · Tier: C · Affects: roles screens · Supersedes: the single-page role editor
+
+## DL-3211 · 12 Dec 2026
+
+Question: How are the grid's columns, rows and sub-permissions laid out?
+Decision: Seven group cards (Daily work, Customers, Money, Loyalty and offers, Staff pay, People messages and settings, Dashboard and uploads). Columns: Full access, View, Create, Edit, Delete, Approve, Export, Manage, then at most two of the group's own (Dispatch; Receive handover and Close the day; Redeem points and Sell memberships; Mark settled; Compare), then Others with "More permissions". Cells that do not apply stay visible and disabled. Column names repeat at the top of each card. On narrow screens each row becomes a block of labelled switches, so nothing scrolls sideways (checked at 1440, 1024, 768, 390 and 320 px wide). Keys with a reach (own jobs, verification only) show a small picker under the switch. Other switches: "Reach" (all locations, own formats) and "Records and connections" (activity log, AI connector).
+Decided by: Builder · Tier: C · Affects: roles screens · Supersedes: none
+
+## DL-3212 · 12 Dec 2026
+
+Question: Duplicate and the Owner role.
+Decision: Every role except the Owner role (and copies of it made before) has Duplicate, which opens New Role pre-filled with all its access and "<name> (copy)"; nothing is saved until Proceed on step 2. The database refuses a duplicate of the Owner role on both the new path and the old Copy door. Existing copies of the Owner role keep working and are still given only by handover.
+Decided by: Builder (standard 6.3) · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3213 · 12 Dec 2026
+
+Question: How does the grid know an item is "New" for a role?
+Decision: roles.access_saved_at records each save (existing roles start from their last change); the catalogue gives each key the day it was added. A key added after the role's last save shows a "New" badge until the role is saved. Built-in roles and view mode show no badges (they cannot be saved).
+Decided by: Builder · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3214 · 12 Dec 2026
+
+Question: How do the report switches read for a role holding "View reports" without "Download data" (the built-in Branch Manager)?
+Decision: "Full access to all reports" shows "Some"; every report it covers reads View on, locked with "Given by Full access to all reports"; Download stays off and can be given per report. Money reports keep their own key and are not covered, so they read from that key alone. This fixes the 11 Dec review's B1 and N2.
+Decided by: Builder · Tier: C · Affects: roles screens · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
