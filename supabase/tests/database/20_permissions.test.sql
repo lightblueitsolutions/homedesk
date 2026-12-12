@@ -35,7 +35,7 @@ insert into expected_matrix values
   ('access.issue_reset_links',  'B----'),
   ('earnings.manage_rules',     '-----'),
   ('earnings.approve',          'Y----'),
-  ('earnings.mark_settled',     '--Y--'),
+  ('earnings.mark_settled',     'Y-Y--'),  -- DL-3206: Branch Managers settle too
   ('earnings.view_own',         'YYYYY'),
   ('access.manage_settings',    '-----'),
   ('field.manage_vehicles',     'Y----'),
@@ -58,6 +58,13 @@ insert into expected_matrix values
   ('earnings.settle_driver_payouts',   'Y-Y--'),
   ('insights.view_reports',            'Y----'),
   ('insights.view_money_reports',      'Y-Y--'),
+  -- Standard 6.1 per-report keys (DL-3204): no built-in role holds them; "View reports" covers all.
+  ('reports.points.view',              '-----'),
+  ('reports.points.export',            '-----'),
+  ('reports.vouchers.view',            '-----'),
+  ('reports.vouchers.export',          '-----'),
+  ('reports.campaigns.view',           '-----'),
+  ('reports.campaigns.export',         '-----'),
   ('insights.export_data',             '-----'),
   ('insights.reconciliation_upload',   'Y-Y--'),
   -- Dashboard (DL-350): no built-in role gets these keys; the Owner has them and gives them to a

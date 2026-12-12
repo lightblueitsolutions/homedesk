@@ -6,6 +6,7 @@ import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { isEmailConfigured } from "@/core/auth/email";
+import { PERMISSION_KEYS } from "@/core/permissions/catalogue";
 import {
   adminErrorKeys,
   BRANCH_CODE_FORMATS,
@@ -141,7 +142,7 @@ export async function saveRole(
     return invalid();
   }
   for (const [k, v] of Object.entries(perms)) {
-    if (!/^[a-z_]+\.[a-z_]+$/.test(k) || !permissionScopes(k).includes(v as never)) {
+    if (!PERMISSION_KEYS.includes(k) || !permissionScopes(k).includes(v as never)) {
       return { ok: false, errors: ["permission_invalid"] };
     }
   }
