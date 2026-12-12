@@ -8,6 +8,16 @@ const registry: ModuleRegistry = {
       labelKey: "settings.nav.group",
       items: [
         {
+          // Standard 6.1 §8.7: every word a company may rename, on one screen (DL-3321).
+          id: "settings-terminology",
+          labelKey: "settings.screens6.names.settings-terminology",
+          section: "company",
+          descriptionKey: "settings.terminology.menuDesc",
+          href: "/settings/terminology",
+          icon: "settings",
+          permission: "access.manage_settings",
+        },
+        {
           id: "settings-workspaces",
           labelKey: "settings.nav.workspaces",
           section: "orders",

@@ -389,33 +389,8 @@ export function CompanySettingsForm({
               onChange={(e) => setV({ ...v, displayName: e.target.value })}
             />
           </Field>
-          <Field
-            label={t("access.admin.company.labelSingular")}
-            hint={t("access.admin.company.labelHint")}
-          >
-            <Input
-              value={v.customerLabelSingular}
-              maxLength={40}
-              disabled={d}
-              onChange={(e) => setV({ ...v, customerLabelSingular: e.target.value })}
-            />
-          </Field>
-          <Field label={t("access.admin.company.labelPlural")}>
-            <Input
-              value={v.customerLabelPlural}
-              maxLength={40}
-              disabled={d}
-              onChange={(e) => setV({ ...v, customerLabelPlural: e.target.value })}
-            />
-          </Field>
-          <Field label={t("access.admin.company.deskLabel")}>
-            <Input
-              value={v.frontDeskLabel}
-              maxLength={40}
-              disabled={d}
-              onChange={(e) => setV({ ...v, frontDeskLabel: e.target.value })}
-            />
-          </Field>
+          {/* The customer and front-desk words moved to Terminology (standard 6.1 §8.7, DL-3321);
+              their current values still travel with this save, unchanged. */}
         </div>
       </section>
 
