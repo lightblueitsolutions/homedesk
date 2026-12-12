@@ -5868,3 +5868,10 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3410 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.3 wants a one-click Sign Out pinned at the bottom of the side menu, visible without scrolling. Where does it go?
+Decision: A "Sign out" row at the very foot of the left menu, under the person's name, outside the scrolling list, so it is always in sight on every staff page (and in the phone drawer). It signs out exactly like the top-bar button (offline work sent first, saved jobs removed from the device), which stays as the profile-menu Sign Out. Field staff phones keep the Sign Out button in their header (section 9.3 mobile). The HomeDesk staff console keeps its top-bar Sign Out; it has no left menu foot.
+Decided by: Builder (standard 6.1 section 9.3)
+Tier: B · Affects: Left menu · Supersedes: none
