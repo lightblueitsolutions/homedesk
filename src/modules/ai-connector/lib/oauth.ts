@@ -2,6 +2,7 @@
 // server: the published addresses, and checking what an assistant sends. DL-1007.
 
 export const MCP_PATH = "/api/mcp";
+import { PRODUCT_NAME } from "@/core/config/product";
 export const SCOPE = "homedesk";
 export const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] as const;
 
@@ -16,7 +17,7 @@ export function protectedResourceMetadata(origin: string) {
     authorization_servers: [origin],
     scopes_supported: [SCOPE],
     bearer_methods_supported: ["header"],
-    resource_name: "HomeDesk",
+    resource_name: PRODUCT_NAME,
   };
 }
 

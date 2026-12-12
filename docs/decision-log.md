@@ -5868,3 +5868,10 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3661 · 12 Dec 2026
+
+Question: Standard 6.1 §16 says the product name never appears literally in shared code; it comes from configuration. How?
+Decision: One value, `PRODUCT_NAME` in src/core/config/product.ts. Language texts write `{Product}` (96 places), which t() fills by itself; the AI connector's messages, tool descriptions and server name read the constant. It is not a company setting and not an environment variable, because HomeDesk is never white-labelled (project rule 8.5). Left as they are: code comments, the design system's internal JavaScript namespace (`globalThis.HomeDesk`, not shown to anyone), the connector's machine id `homedesk`, and SMS templates stored in the database (a database change, out of this step). A unit test fails if a language text writes the name literally.
+Decided by: Builder (standard text, project rule 8.5)
+Tier: B · Affects: language files, src/core/i18n, AI connector · Supersedes: none

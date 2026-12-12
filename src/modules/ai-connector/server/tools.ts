@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ORDER_SOURCES, isUuid } from "@/modules/jobs/model";
 import { newRequestKey } from "@/core/idempotency/key";
+import { PRODUCT_NAME } from "@/core/config/product";
 
 // The AI connector's tools (DL-1009). A fixed, short list: reads, and three safe changes. Each one
 // does exactly what the person's own screens do: reads run as the person's AI session through row
@@ -42,7 +43,8 @@ const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{
 
 async function rpc(db: SupabaseClient, fn: string, args: Args): Promise<ToolResult> {
   const { data, error } = await db.rpc(fn, args);
-  if (error) return fail("HomeDesk could not read this. It may not exist or you may not see it.");
+  if (error)
+    return fail(`${PRODUCT_NAME} could not read this. It may not exist or you may not see it.`);
   if (data === null || data === undefined) return fail("Not found, or you may not see it.");
   return ok(data);
 }
@@ -58,8 +60,7 @@ export const TOOLS: Tool[] = [
   {
     name: "whoami",
     title: "Who am I",
-    description:
-      "The signed-in HomeDesk person this assistant acts for: name, company, role and the branches they work in. Call this first.",
+    description: `The signed-in ${PRODUCT_NAME} person this assistant acts for: name, company, role and the branches they work in. Call this first.`,
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     readOnly: true,
     run: async ({ db }) => {
@@ -102,7 +103,8 @@ export const TOOLS: Tool[] = [
           .order("sort_order"),
         db.from("branches").select("id, name").eq("is_active", true).order("name"),
       ]);
-      if (ws.error || st.error || br.error) return fail("HomeDesk could not read the workspaces.");
+      if (ws.error || st.error || br.error)
+        return fail(`${PRODUCT_NAME} could not read the workspaces.`);
       const stages = (st.data ?? []) as Array<Record<string, unknown>>;
       return ok({
         workspaces: (ws.data ?? []).map((w: Record<string, unknown>) => ({
@@ -184,15 +186,14 @@ export const TOOLS: Tool[] = [
           ? query.ilike("mobile", `%${digits}%`)
           : query.ilike("name", `%${safe}%`);
       const { data, error } = await query;
-      if (error) return fail("HomeDesk could not search customers.");
+      if (error) return fail(`${PRODUCT_NAME} could not search customers.`);
       return ok({ customers: data ?? [] });
     },
   },
   {
     name: "list_leads",
     title: "List leads",
-    description:
-      "The person's own sales leads to call. Optional status (open, converted, closed, any) and a search text (name or mobile). Assigning leads and the company-wide lead list stay on the HomeDesk screens.",
+    description: `The person's own sales leads to call. Optional status (open, converted, closed, any) and a search text (name or mobile). Assigning leads and the company-wide lead list stay on the ${PRODUCT_NAME} screens.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -234,8 +235,7 @@ export const TOOLS: Tool[] = [
   {
     name: "create_first_entry",
     title: "Create a first entry",
-    description:
-      "Creates a new order (first entry) for a customer, exactly like the First entry screen: branch, one or more workspaces, the customer's mobile and name, what is needed, and either a saved address id or a typed address with pin code. HomeDesk refuses a duplicate open order for the same number unless duplicate_reason is given.",
+    description: `Creates a new order (first entry) for a customer, exactly like the First entry screen: branch, one or more workspaces, the customer's mobile and name, what is needed, and either a saved address id or a typed address with pin code. ${PRODUCT_NAME} refuses a duplicate open order for the same number unless duplicate_reason is given.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -317,8 +317,7 @@ export const TOOLS: Tool[] = [
   {
     name: "move_order_stage",
     title: "Move an order to another stage",
-    description:
-      "Moves an order to another stage of its workspace (see list_workspaces for stage ids), with the same rules as the screen. Completing and cancelling an order are not possible here: the person does those on the HomeDesk screen.",
+    description: `Moves an order to another stage of its workspace (see list_workspaces for stage ids), with the same rules as the screen. Completing and cancelling an order are not possible here: the person does those on the ${PRODUCT_NAME} screen.`,
     inputSchema: {
       type: "object",
       properties: { job_id: uuid, stage_id: uuid, reason: { type: "string", maxLength: 300 } },
@@ -366,7 +365,7 @@ export const TOOLS: Tool[] = [
         p_row: { tenant_id: c.tenant_id, customer_id: c.id, body: note },
         p_request_key: newRequestKey(),
       });
-      if (error || !data) return fail("HomeDesk did not save the note.");
+      if (error || !data) return fail(`${PRODUCT_NAME} did not save the note.`);
       const saved = data as { id: string; created_at: string };
       return ok({ id: saved.id, created_at: saved.created_at });
     },

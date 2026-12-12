@@ -2,7 +2,7 @@
   "message": "{branch} needs your exact location for your order. Open this link and allow location when your phone asks. It shares one point, once: {url}",
   "email": {
     "subject": "{branch}: please share your location for your order",
-    "text": "Hello,\n\n{branch} needs your exact location for your order, so the delivery or home visit reaches the right door.\n\nOpen this link on your phone and allow location when it asks:\n{url}\n\nIt shares one point, once, and stops working after a while. Nothing else is shared.\n\nSent through HomeDesk on behalf of {branch}."
+    "text": "Hello,\n\n{branch} needs your exact location for your order, so the delivery or home visit reaches the right door.\n\nOpen this link on your phone and allow location when it asks:\n{url}\n\nIt shares one point, once, and stops working after a while. Nothing else is shared.\n\nSent through {Product} on behalf of {branch}."
   },
   "send": {
     "whatsapp": "Send location link on WhatsApp",
@@ -92,13 +92,13 @@
     "sendLink": "Send this location",
     "linkInvalid": "Paste a link from Google Maps.",
     "linkNoPoint": "This link has no exact point. Press and hold on your home in Google Maps, then share that.",
-    "poweredBy": "Powered by HomeDesk"
+    "poweredBy": "Powered by {Product}"
   },
   "settings": {
     "nav": "Location by link",
     "navDesc": "Send customers a one-time link that saves their exact location on the order.",
     "title": "Location by link",
-    "intro": "When this is on, staff can send a customer a one-time HomeDesk link. The customer allows location in the browser and the exact point is saved on the order.",
+    "intro": "When this is on, staff can send a customer a one-time {Product} link. The customer allows location in the browser and the exact point is saved on the order.",
     "ownerOnly": "Only the Owner changes these settings.",
     "onLabel": "Location links",
     "onHint": "Off: no new links, and links already sent stop working. Staff can still place the pin or paste a Google Maps link.",
@@ -111,8 +111,8 @@
     "save": "Save",
     "saved": "Saved.",
     "waysTitle": "Ways to send the link",
-    "wayWhatsApp": "WhatsApp: free. HomeDesk opens WhatsApp with the message ready; staff press send.",
-    "wayEmail": "Email: sent by HomeDesk to the address staff type.",
+    "wayWhatsApp": "WhatsApp: free. {Product} opens WhatsApp with the message ready; staff press send.",
+    "wayEmail": "Email: sent by {Product} to the address staff type.",
     "wayEmailOff": "Email: not set up yet. Nothing is sent by email until the email service is configured.",
     "waySms": "SMS: not available yet. It will use the company's SMS credits once SMS is set up."
   },

@@ -43,7 +43,7 @@
   },
   "list": {
     "title": "Vouchers and coupons",
-    "intro": "HomeDesk checks each voucher and keeps count. The discount itself is given in your billing software, and the invoice you type is the amount after discount.",
+    "intro": "{Product} checks each voucher and keeps count. The discount itself is given in your billing software, and the invoice you type is the amount after discount.",
     "managersOnly": "Only people who can create and change vouchers see this page.",
     "new": "New voucher",
     "empty": "No vouchers yet.",

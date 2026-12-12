@@ -46,7 +46,7 @@
   },
   "rules": {
     "title": "Incentive rules",
-    "subtitle": "Rules work out staff incentives when a job is completed. Payouts happen outside HomeDesk.",
+    "subtitle": "Rules work out staff incentives when a job is completed. Payouts happen outside {Product}.",
     "new": "New rule",
     "empty": "No incentive rules yet. Make one to start working out incentives.",
     "notAllowed": "Only the Owner manages incentive rules.",
@@ -126,7 +126,7 @@
   },
   "lines": {
     "title": "Incentive lines",
-    "subtitle": "Approve or reject lines, and mark approved lines settled once paid outside HomeDesk.",
+    "subtitle": "Approve or reject lines, and mark approved lines settled once paid outside {Product}.",
     "notAllowed": "You do not approve or settle incentives.",
     "empty": "No incentive lines match these filters.",
     "truncated": "Showing the newest 500 lines. Narrow the filters to see the rest.",
@@ -137,7 +137,7 @@
     "rejectTitle": "Reject incentive lines",
     "rejectHint": "The people will see this reason on their earnings.",
     "settleTitle": "Mark incentive lines settled",
-    "settleHint": "Settled means paid outside HomeDesk. A settled line never changes; later changes come as correction lines.",
+    "settleHint": "Settled means paid outside {Product}. A settled line never changes; later changes come as correction lines.",
     "settleTotal": "Total to mark settled: {amount}",
     "done": "{count} lines updated.",
     "systemRejected": "Replaced: {reason}",
@@ -147,7 +147,7 @@
   },
   "mine": {
     "title": "My earnings",
-    "subtitle": "Your incentives by month. Payouts happen outside HomeDesk.",
+    "subtitle": "Your incentives by month. Payouts happen outside {Product}.",
     "unpaid": "Approved, not yet paid (all months)",
     "empty": "No incentives this month.",
     "notAllowed": "Your role does not show incentives."

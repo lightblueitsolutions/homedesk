@@ -8,6 +8,7 @@ import { isToken, newToken, seal, tokenExpiry, unseal } from "../lib/seal";
 import type { DoorResult, ToolContext } from "./tools";
 import { keyedDoor } from "@/core/idempotency/server";
 import { newRequestKey } from "@/core/idempotency/key";
+import { PRODUCT_NAME } from "@/core/config/product";
 
 // The server half of the AI connector's sign-in (DL-1003, DL-1007). The database decides every
 // rule (codes, PKCE, switch, permission, expiry, revocation, rate limit); this file only makes the
@@ -201,7 +202,7 @@ export async function checkAccessToken(
     if (doorError)
       return {
         ok: false,
-        message: doorError.message || "HomeDesk refused this change.",
+        message: doorError.message || `${PRODUCT_NAME} refused this change.`,
       };
     return { ok: true, data: (out as { data?: unknown } | null)?.data ?? null };
   };

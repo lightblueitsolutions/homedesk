@@ -88,7 +88,7 @@
     "offline_off": "Your company switched offline mode off. Ask your manager.",
     "not_signed_in": "Sign in again to send this.",
     "signed_out": "Sign in again to send this.",
-    "forbidden": "Open HomeDesk again to send this.",
+    "forbidden": "Open {Product} again to send this.",
     "not_yours": "Made by someone else on this phone.",
     "photo_failed": "The photo could not be added.",
     "photo_too_big": "The photo is larger than 5 MB.",

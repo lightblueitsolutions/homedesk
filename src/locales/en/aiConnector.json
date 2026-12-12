@@ -1,12 +1,12 @@
 {
   "nav": {
     "settings": "AI connector",
-    "settingsDesc": "Connect Claude, ChatGPT or another AI assistant to HomeDesk with your own sign-in."
+    "settingsDesc": "Connect Claude, ChatGPT or another AI assistant to {Product} with your own sign-in."
   },
   "consent": {
     "title": "Connect an AI assistant",
     "subtitle": "Signed in as {name} · {company}",
-    "asks": "An assistant at {host} wants to use HomeDesk as you.",
+    "asks": "An assistant at {host} wants to use {Product} as you.",
     "nameNote": "It calls itself “{client}”. Any assistant can choose that name, so check the address above.",
     "returnsTo": "After this you go back to {host}.",
     "canTitle": "It will be able to",
@@ -27,7 +27,7 @@
     "allow": "Allow",
     "cancel": "Cancel",
     "invalidTitle": "This sign-in link is not valid",
-    "invalid": "Start again from your AI assistant. If it keeps happening, remove the HomeDesk connector there and add it again.",
+    "invalid": "Start again from your AI assistant. If it keeps happening, remove the {Product} connector there and add it again.",
     "offTitle": "The AI connector is off",
     "off": "Your company has not turned on the AI connector. The Owner can turn it on in Settings, AI connector.",
     "noPermissionTitle": "Your role cannot connect an AI assistant",
@@ -36,11 +36,11 @@
     "back": "Back to the assistant",
     "unknownHost": "{host} is not Claude or ChatGPT. Allow only if you added this connector yourself and you trust it.",
     "replacedTitle": "Another sign-in started meanwhile",
-    "replaced": "A different AI assistant opened a HomeDesk sign-in in another tab, so nothing was allowed. Start again from your AI assistant."
+    "replaced": "A different AI assistant opened a {Product} sign-in in another tab, so nothing was allowed. Start again from your AI assistant."
   },
   "settings": {
     "title": "AI connector",
-    "intro": "Use HomeDesk from an AI assistant such as Claude or ChatGPT. The assistant signs in as you and can only see and do what your role allows.",
+    "intro": "Use {Product} from an AI assistant such as Claude or ChatGPT. The assistant signs in as you and can only see and do what your role allows.",
     "company": {
       "title": "For the whole company",
       "toggle": "AI connector",
@@ -63,7 +63,7 @@
       "claude": "Claude: Settings, Connectors, Add custom connector. Paste the link, then Connect.",
       "chatgpt": "ChatGPT: Settings, Apps and connectors, Create (developer mode). Paste the link, choose OAuth, then Connect.",
       "other": "Any other assistant that supports MCP connectors: add a remote MCP server with this link.",
-      "signIn": "A HomeDesk page opens. Sign in with your own username and password and tap Allow."
+      "signIn": "A {Product} page opens. Sign in with your own username and password and tap Allow."
     },
     "connections": {
       "title": "Connected assistants",
@@ -75,7 +75,7 @@
       "lastUsed": "Last used",
       "never": "Not yet",
       "disconnect": "Disconnect",
-      "disconnected": "Disconnected. That assistant can no longer use HomeDesk.",
+      "disconnected": "Disconnected. That assistant can no longer use {Product}.",
       "you": "You",
       "returnsTo": "Returns to"
     },
@@ -88,7 +88,7 @@
       "not_allowed": "You are not allowed to do this.",
       "not_found": "That connection was not found. It may already be disconnected.",
       "value_invalid": "Something was not valid. Try again.",
-      "failed": "HomeDesk could not do this just now. Try again."
+      "failed": "{Product} could not do this just now. Try again."
     }
   }
 }

@@ -56,7 +56,7 @@
   },
   "profiles": {
     "title": "Payment profiles",
-    "subtitle": "How each driver's pay for a delivery is worked out. HomeDesk records what drivers are owed; it never pays them.",
+    "subtitle": "How each driver's pay for a delivery is worked out. {Product} records what drivers are owed; it never pays them.",
     "new": "New profile",
     "notAllowed": "You cannot see payment profiles.",
     "empty": "No payment profiles yet. A driver with no profile gets no payout line.",

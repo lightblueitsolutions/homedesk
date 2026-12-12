@@ -98,7 +98,7 @@
     "failed": "The job sheet could not be loaded.",
     "none": "No jobs for this {loc} on this day.",
     "heading": "{branch} · {day}",
-    "generated": "Printed from HomeDesk on {time}",
+    "generated": "Printed from {Product} on {time}",
     "count": "{count} jobs",
     "colNumber": "Job number",
     "colAddress": "Address",

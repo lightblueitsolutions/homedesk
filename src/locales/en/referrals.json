@@ -84,7 +84,7 @@
   },
   "pay": {
     "title": "Promoter pay",
-    "subtitle": "What each promoter is owed for the new customers they brought. HomeDesk records it; pay it outside HomeDesk.",
+    "subtitle": "What each promoter is owed for the new customers they brought. {Product} records it; pay it outside {Product}.",
     "notAllowed": "You cannot see promoter pay.",
     "previous": "Previous month",
     "next": "Next month",
