@@ -54,7 +54,7 @@ export async function POST(request: Request, ctx: { params: Promise<{ tenantId: 
     typeof idle !== "number" ||
     !Number.isInteger(idle) ||
     idle < 5 ||
-    idle > 480 ||
+    idle > 43200 ||
     typeof ownPassword !== "boolean"
   ) {
     return reply({ error: "invalid" }, 400);

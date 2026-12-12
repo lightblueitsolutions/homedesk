@@ -78,6 +78,8 @@ export const ADMIN_ERRORS = [
   "employee_id_invalid",
   "employee_id_taken",
   "owner_by_handover",
+  // Standard 6.1 §5.5 (signed-in devices).
+  "session_gone",
   "failed",
 ] as const;
 export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];

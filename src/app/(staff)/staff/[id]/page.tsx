@@ -20,6 +20,9 @@ import { StaffAccessActions, type Action } from "@/modules/access/ui/StaffAccess
 import { userClient } from "@/core/auth/supabase";
 import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/actions";
 import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
+import { SessionList } from "@/modules/access/ui/SessionList";
+import { loadSessions } from "@/modules/access/server/sessions-data";
+import { endSession } from "@/modules/access/server/session-actions";
 import "@/modules/access/ui/admin/admin.css";
 
 export const metadata: Metadata = {
@@ -82,6 +85,10 @@ export default async function StaffDetailPage({
           .eq("staff_id", staff.id)
           .maybeSingle()
       : null;
+
+  // Each person's devices: the Super Admin only (standard 5.5); the database checks it again.
+  const sessions =
+    me.isOwner && staff.hasSignIn ? await loadSessions(me.tenantId, { staffId: staff.id }) : null;
 
   return (
     <div className="app-stack">
@@ -186,6 +193,13 @@ export default async function StaffDetailPage({
           </Link>
         ) : null}
       </section>
+      {sessions ? (
+        <section className="adm-panel">
+          <h2 className="adm-panel__title">{t("access.sessions.staffTitle")}</h2>
+          <p className="adm-muted">{t("access.sessions.staffHint")}</p>
+          <SessionList rows={sessions} endOne={endSession} />
+        </section>
+      ) : null}
       {photo ? (
         <StaffPhotoPanel
           staffId={staff.id}

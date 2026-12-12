@@ -114,8 +114,8 @@ export function TenantSettingsForm({
           id="idle_sign_out_minutes"
           type="number"
           inputMode="numeric"
-          min={5}
-          max={480}
+          min={60}
+          max={43200}
           value={String(v.idle_sign_out_minutes)}
           onChange={(e) => set("idle_sign_out_minutes", Number(e.target.value))}
         />

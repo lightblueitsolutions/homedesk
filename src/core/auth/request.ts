@@ -40,6 +40,36 @@ function isIp(v: string): boolean {
   return /^(\d{1,3}\.){3}\d{1,3}$/.test(v) || (/^[0-9a-fA-F:]+$/.test(v) && v.includes(":"));
 }
 
+/**
+ * The approximate place of the visitor for the signed-in devices list (standard 5.5): city, region
+ * and country from the geolocation headers Vercel itself adds (vercel.com/docs/headers/request-headers);
+ * no paid lookup. Only on Vercel, where the visitor cannot set them; elsewhere nothing.
+ */
+export function visitorPlace(
+  headers: HeaderBag,
+  onVercel: boolean = process.env.VERCEL === "1",
+): string | null {
+  if (!onVercel) return null;
+  const part = (name: string, max: number): string | null => {
+    const raw = headers.get(name);
+    if (!raw) return null;
+    let v = raw;
+    try {
+      v = decodeURIComponent(raw);
+    } catch {
+      v = raw;
+    }
+    v = v.replace(/[^\p{L}\p{N} .,'()-]/gu, "").trim();
+    return v ? v.slice(0, max) : null;
+  };
+  const place = [
+    part("x-vercel-ip-city", 60),
+    part("x-vercel-ip-country-region", 10),
+    part("x-vercel-ip-country", 2),
+  ].filter(Boolean);
+  return place.length ? place.join(", ") : null;
+}
+
 /** A short, harmless device label for "where you are signed in" (no full user agent stored). */
 export function deviceLabel(headers: HeaderBag): string {
   const ua = headers.get("user-agent") ?? "";
