@@ -28,6 +28,9 @@ import { BranchHoursPanel } from "@/modules/branch-hours/ui/BranchHoursPanel";
 import { loadPincodes } from "@/modules/field-extras/server/data";
 import { savePincodes } from "@/modules/field-extras/server/actions";
 import { PincodePanel } from "@/modules/field-extras/ui/PincodePanel";
+import { LogoPanel } from "@/modules/access/logos/LogoPanel";
+import { removeLogo, uploadLogo } from "@/modules/access/logos/actions";
+import { logoSrc } from "@/modules/access/logos/model";
 
 // The title carries the company's word for a branch, known once the person is (standard 3.2).
 export async function generateMetadata(): Promise<Metadata> {
@@ -93,6 +96,18 @@ export default async function BranchPage({ params }: { params: Promise<{ id: str
       ) : (
         <p className="adm-muted">{t("access.admin.branches.notYours")}</p>
       )}
+      {/* Standard 6.1 §3.3: the location's own square logo, else the company's. */}
+      {manages ? (
+        <LogoPanel
+          target="location"
+          branchId={id}
+          src={logoSrc(branch.logoPath)}
+          fallbackSrc={logoSrc(basics.logoPath)}
+          canEdit
+          upload={uploadLogo}
+          remove={removeLogo}
+        />
+      ) : null}
       {hours ? (
         <BranchHoursPanel
           branchId={id}
