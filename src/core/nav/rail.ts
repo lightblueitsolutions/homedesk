@@ -64,7 +64,6 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
       "reports-vouchers",
       "reports-campaigns",
       "staff-documents",
-      "company-activity",
       "offline-changes",
       "jobs-recycle-bin",
     ],
