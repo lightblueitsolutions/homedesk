@@ -82,8 +82,8 @@ test.describe("staff shell", () => {
     await page.clock.install();
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
-    await page.clock.runFor(61_000);
+    await expect(page.getByRole("button", { name: "Refresh", exact: true })).toBeVisible();
+    // Standard 6.1 section 9.6: checked once at load, so it shows without waiting a minute.
     const banner = page.getByRole("status");
     await expect(banner).toContainText("A new version of HomeDesk is available.");
     await expect(banner.getByRole("button", { name: "Refresh now" })).toBeVisible();
