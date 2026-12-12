@@ -5889,3 +5889,10 @@ Question: Standard 6.1 §1.4: "5 failures in 10 minutes" and "OTP requests: 3 pe
 Decision: Follow the standard. Only wrong tries in the last 10 minutes count towards the lock. Every kind of code (after a password, email-code sign-in, Owner handover) counts together towards 3 per person in 5 minutes. Known cost, written on the review card: someone who knows a person's username can ask for 3 email codes and make that person wait up to 5 minutes for their next code; the per-address limit (10 codes per address in 5 minutes) and the 20-failure address block still apply. Test 40 of 99_std_sign_in now checks the new rule.
 Decided by: Builder (Ibrahim: "where in doubt, follow the standard")
 Tier: C · Affects: sign-in codes · Supersedes: DL-2893 (per-kind counting)
+
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
