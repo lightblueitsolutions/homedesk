@@ -54,5 +54,8 @@
     "searchCountry": "Search country or code",
     "noCountry": "No country matches.",
     "invalid": "Enter a complete phone number."
+  },
+  "undo": {
+    "action": "Undo"
   }
 }

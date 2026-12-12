@@ -1,0 +1,30 @@
+/* Standard 6.1 section 9.10: the short Undo bar after a routine change. Bottom centre, above the
+   page, within thumb reach on phones, never wider than the screen. */
+.hd-undo {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100vw - 32px);
+  min-height: 44px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-modal);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hd-undo__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hd-undo .hd-btn {
+  color: var(--brand-soft, #c9f2df);
+}
