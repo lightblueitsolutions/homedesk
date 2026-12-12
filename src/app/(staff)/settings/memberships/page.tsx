@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { PageHeader } from "@/core/ui";
-import { can, requireStaff } from "@/core/auth/access";
+import { maySetting } from "@/core/permissions/settings-access";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import { loadPackages } from "@/modules/memberships/server/data";
@@ -15,9 +16,9 @@ export const metadata: Metadata = {
 
 /** Settings, Membership packages (Phase 3 section 6.1). The database checks the right again. */
 export default async function MembershipPackagesPage() {
-  const me = await requireStaff();
+  const me = await requireScreen("memberships", "/settings/memberships");
   const db = await userClient();
-  const data = can(me, "loyalty.manage_settings") ? await loadPackages(db) : null;
+  const data = maySetting(me, "memberships", "view") ? await loadPackages(db) : null;
   if (!data)
     return (
       <>

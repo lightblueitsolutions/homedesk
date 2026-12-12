@@ -7,6 +7,7 @@ import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
 import { delayErrorKeys, delayProblems, type DelayPatch, type DelayResult } from "../model";
 import { keyedDoor } from "@/core/idempotency/server";
+import { maySetting } from "@/core/permissions/settings-access";
 
 // Saves one workspace's delay alert settings. Same design as branch hours and the admin screens:
 // checks who is signed in and the shape of what the screen sent, then ONE server-only database call
@@ -20,7 +21,7 @@ export async function saveDelaySettings(
 ): Promise<DelayResult> {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return { ok: false, errors: ["not_signed_in"] };
-  if (!me.isOwner && !("access.manage_settings" in me.permissions)) {
+  if (!maySetting(me, "delay_alerts", "manage")) {
     return { ok: false, errors: ["not_allowed"] };
   }
   if (!isUuid(id) || !patch || typeof patch !== "object") {

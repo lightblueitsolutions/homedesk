@@ -1,6 +1,7 @@
 import "server-only";
 import type { StaffAccess } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { maySetting } from "@/core/permissions/settings-access";
 import { sampleCustomerLabel } from "../lib/label";
 import type { Viewer } from "../types";
 
@@ -25,7 +26,7 @@ export async function customersViewer(me: StaffAccess): Promise<Viewer> {
       merge: has("customers.merge"),
       anonymise: has("customers.anonymise"),
       import: has("customers.import"),
-      manageSettings: has("access.manage_settings"),
+      manageSettings: maySetting(me, "customer_flags", "manage"),
     },
     label: data
       ? { singular: data.customer_label_singular, plural: data.customer_label_plural }

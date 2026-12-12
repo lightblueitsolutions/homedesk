@@ -114,7 +114,8 @@ export function mayOpenSetting(item: NavItem, access: MenuAccess): boolean {
   if (mayOpen(item, access)) return true;
   if (access === "all") return true;
   const screen = screenByNavId(item.id);
-  return screen ? access.includes(screenKey(screen, "view")) : false;
+  // A screen's Create/Edit or Delete also gives its View (standard 6.1 §8.6).
+  return screen ? screen.actions.some((a) => access.includes(screenKey(screen, a))) : false;
 }
 
 /** Every settings destination the person may open, in Settings menu order (§8.3). */

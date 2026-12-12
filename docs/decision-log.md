@@ -6102,6 +6102,30 @@ Question: Per-screen Settings keys (§8.5) and Settings rows in the role grid (�
 Decision: Not in this pull request. Today about 25 Settings screens share one key (Company settings) and several more share module keys; the database checks those keys in about 35 functions and 23 table rules, and many rule screens save to company settings that only the Owner may change. Giving per-screen keys that the database does not honour would show screens a person cannot use. It is built as its own step: per-screen keys that the database accepts alongside today's keys (nobody loses access), one rewrite per screen's saves, then the grid rows. Logged as the remaining §8.5/§8.6 gap.
 Decided by: Builder · Tier: C · Affects: roles, Settings · Supersedes: none
 
+## DL-3240 · 12 Dec 2026
+
+Question: How do Settings screens get their own permissions (standard 6.1 §8.5) without anyone losing or gaining access?
+Decision: Keys settings.<screen>.<view|manage|delete> (module "settings"), named by the screen list in src/core/nav/settings-screens.ts. They are added to what already gives a screen, never instead of it: the database's app.may_setting (and maySetting in code) allows the Owner, the screen's own key (Create/Edit or Delete also give View), or the screen's older key (Company settings, Loyalty settings, Vouchers, Vehicles, Incentive rules). No role is changed, so nobody's access moves until someone gives a new key.
+Decided by: Builder (standard 8.5) · Tier: C · Affects: permission catalogue, app.may_setting · Supersedes: DL-3231 for the screens below
+
+## DL-3241 · 12 Dec 2026
+
+Question: Which screens have their own keys now?
+Decision: The 22 screens whose database checks were a key: Template Master, Payment modes, Staff document types, Workspaces, Custom fields, Stages, External drivers, Photo checklist, Vehicles, Customer flags, Memberships, Vouchers, Booking link, Complaints, Delay alerts, Order uploads, Quick entry, Transport, Delivery offers, Incentive rules, Loyalty, Referrals. Each one's saves, reads and table rules now ask app.may_setting for that screen. The other screens keep their current keys and show in the grid as "Given by ..." or "Owner only" until their saves move too (catalogue SETTINGS_WIRED; a unit test stops a screen being listed without its key).
+Decided by: Builder · Tier: C · Affects: about 32 database functions, 27 table rules · Supersedes: none
+
+## DL-3242 · 12 Dec 2026
+
+Question: Parts of a screen that were the Owner's alone (booking link company part, the redo visit rules on Complaints)?
+Decision: The screen's own Create/Edit key gives the booking link's company part (the screen is one unit, §8.5); Company settings holders still do not get it. The redo visit rules stay Owner-only (money effect, DL-1101).
+Decided by: Builder · Tier: C · Affects: booking_save_company, booking_settings · Supersedes: none
+
+## DL-3243 · 12 Dec 2026
+
+Question: How does the Role Master grid show Settings (§8.6)?
+Decision: A Settings section after Reports: one card per Settings group, one row per screen in menu order, columns View, Create / Edit, Delete (not-applicable cells shown off and disabled), Full access per row and a Select all per card. Create/Edit or Delete turn View on; View off clears the row. A screen given by an older key shows on and locked ("Given by Company settings"); a screen that is the Owner's alone says "Owner only". The Owner role itself is view-only as before.
+Decided by: Builder (standard 8.6) · Tier: B · Affects: RoleGrid · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
