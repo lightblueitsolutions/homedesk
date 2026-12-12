@@ -5980,3 +5980,10 @@ Question: Who changes two-factor where?
 Decision: Role page: the Super Admin, for every role including built-in ones and the Super Admin role (its permissions stay locked; its two-factor section is editable). Staff page: whoever may manage that person (Super Admin, or a manager with access.manage_staff over that person) turns two-factor on or off for them and locks it; not for themselves. My profile: the person's own switch when the role is Optional (off only when the role lets people turn it off and it is not locked); set up or replace the authenticator; Super Admins make backup codes. Every change is in the activity log with before and after. These saves use the sign-in door public.sign_in_action (no one-time key, DL-3115).
 Decided by: Builder (standard 5.7)
 Tier: C · Affects: roles, staff, My profile · Supersedes: none
+
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
