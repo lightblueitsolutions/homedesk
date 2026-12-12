@@ -79,14 +79,6 @@ export default async function ActivityPage({
         breadcrumbs={[t("access.admin.nav.group")]}
       />
       <p className="adm-muted">{t("access.admin.activity.hint")}</p>
-      {me.isOwner ? (
-        // Standard 6.1 §8.8: the company export belongs to the Audit Trail, not its own menu item.
-        <p>
-          <Link href="/export" className="hd-focusable">
-            {t("access.admin.activity.exportTab")}
-          </Link>
-        </p>
-      ) : null}
       {mayDownload ? (
         <div className="adm-buttons">
           <a
@@ -98,6 +90,14 @@ export default async function ActivityPage({
           </a>
           <span className="adm-muted">{t("audit.download.hint", { count: EXPORT_MAX_ROWS })}</span>
         </div>
+      ) : null}
+      {me.isOwner ? (
+        // Standard 6.1 §8.8: the company export belongs to the Audit Trail, not its own menu item.
+        <p>
+          <Link href="/export" className="hd-focusable">
+            {t("access.admin.activity.exportTab")}
+          </Link>
+        </p>
       ) : null}
       <form className="adm-filters" method="get" action="/activity" role="search">
         <label className="adm-muted" htmlFor="f-who">
