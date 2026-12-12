@@ -260,6 +260,7 @@
       "branches_required": "Switch on at least one {loc}.",
       "approver_invalid": "Choose an approver of this company.",
       "staff_invalid": "This staff member is not one you manage.",
+      "exclusion_invalid": "Switch off areas only at the {locs} this person works in.",
       "last_owner": "A company always keeps an Owner who can sign in. Add another Owner and let them sign in first.",
       "email_not_ready": "Sign-in by email code needs the email service set up first. Ask HomeDesk support; until then keep Password.",
       "role_built_in": "Built-in roles cannot be changed. Copy the role instead.",
@@ -369,6 +370,23 @@
       "joinedOn": "Joined on",
       "branchesTitle": "{Locs}",
       "branchesHint": "The person works in the {locs} switched on.",
+      "locationLimits": {
+        "title": "What they can do at each {loc}",
+        "hint": "Everything their role allows is on at every {loc}. Switch an area off to remove it at that {loc} only. This only takes away; it never adds to the role.",
+        "allOn": "Everything on",
+        "someOff": "{count} off",
+        "notSaved": "The person was added, but what they can do at each {loc} was not saved. Set it again below and save.",
+        "areas": {
+          "jobs": "Jobs and the queue",
+          "leads": "Leads",
+          "field": "Field work and trips",
+          "money": "Money and cash",
+          "loyalty": "Loyalty, points and offers",
+          "earnings": "Staff pay and incentives",
+          "messages": "Messages and ratings",
+          "insights": "Dashboard and reports"
+        }
+      },
       "incentiveTitle": "Incentives",
       "approvalNeeded": "Incentives need approval",
       "approvalNeededHint": "When on, this person's incentive lines wait for an approver.",

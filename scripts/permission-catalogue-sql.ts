@@ -1,7 +1,7 @@
 // Turns the code catalogue (src/core/permissions/catalogue.ts) into the SQL that loads it into the
 // database (standard 6.1, "Catalogues generated from code"). Pure: the generator script writes the
 // result to supabase/catalogue/permission_keys.sql, and a unit test fails when that file differs.
-import { PERMISSIONS, moduleOf } from "../src/core/permissions/catalogue.ts";
+import { PERMISSIONS, areaOf, moduleOf } from "../src/core/permissions/catalogue.ts";
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
@@ -11,6 +11,9 @@ export function permissionCatalogueSql(): string {
   const scoped = PERMISSIONS.filter((p) => p.scopes && p.scopes.length > 1);
   const cases = scoped
     .map((p) => `    when ${q(p.key)} then array[${(p.scopes ?? []).map(q).join(", ")}]`)
+    .join("\n");
+  const areas = PERMISSIONS.filter((p) => areaOf(p.key))
+    .map((p) => `    when ${q(p.key)} then ${q(areaOf(p.key)!)}`)
     .join("\n");
   return `-- GENERATED from src/core/permissions/catalogue.ts by scripts/generate-permission-catalogue.ts.
 -- Do not edit by hand: change the catalogue and run \`npm run generate:permissions\`.
@@ -38,5 +41,20 @@ ${cases}
     else array['full']
   end
 $$;
+
+-- The area each key belongs to (standard 6.4: a person can lose an area at one location).
+create or replace function app.permission_area(p_key text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_key
+${areas}
+    else null
+  end
+$$;
+revoke all on function app.permission_area(text) from public, anon;
+grant execute on function app.permission_area(text) to authenticated, service_role;
 `;
 }

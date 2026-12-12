@@ -91,3 +91,62 @@ as $$
     else array['full']
   end
 $$;
+
+-- The area each key belongs to (standard 6.4: a person can lose an area at one location).
+create or replace function app.permission_area(p_key text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_key
+    when 'jobs.view_queue' then 'jobs'
+    when 'jobs.create_first_entry' then 'jobs'
+    when 'jobs.move_stage' then 'jobs'
+    when 'jobs.cancel' then 'jobs'
+    when 'jobs.approve_verification' then 'jobs'
+    when 'jobs.dispatch' then 'jobs'
+    when 'jobs.approve_cancellation' then 'jobs'
+    when 'jobs.edit_completed' then 'jobs'
+    when 'jobs.restore_recycle_bin' then 'jobs'
+    when 'jobs.manage_recurring' then 'jobs'
+    when 'jobs.manage_complaints' then 'jobs'
+    when 'leads.work_own' then 'leads'
+    when 'leads.import_assign' then 'leads'
+    when 'field.manage_vehicles' then 'field'
+    when 'money.view_all_cash' then 'money'
+    when 'money.record_payment' then 'money'
+    when 'money.make_correction' then 'money'
+    when 'money.receive_handover' then 'money'
+    when 'money.close_day' then 'money'
+    when 'money.set_pay_later_limits' then 'money'
+    when 'loyalty.manage_settings' then 'loyalty'
+    when 'loyalty.approve_compensation' then 'loyalty'
+    when 'loyalty.redeem_points' then 'loyalty'
+    when 'loyalty.sell_membership' then 'loyalty'
+    when 'loyalty.manage_vouchers' then 'loyalty'
+    when 'earnings.view_own' then 'earnings'
+    when 'earnings.approve' then 'earnings'
+    when 'earnings.manage_rules' then 'earnings'
+    when 'earnings.mark_settled' then 'earnings'
+    when 'earnings.manage_payment_profiles' then 'earnings'
+    when 'earnings.settle_driver_payouts' then 'earnings'
+    when 'messaging.view_ratings' then 'messages'
+    when 'messaging.send_announcements' then 'messages'
+    when 'insights.view_dashboard' then 'insights'
+    when 'insights.compare_branches' then 'insights'
+    when 'insights.reconciliation_upload' then 'insights'
+    when 'insights.view_reports' then 'insights'
+    when 'insights.export_data' then 'insights'
+    when 'reports.points.view' then 'insights'
+    when 'reports.points.export' then 'insights'
+    when 'reports.vouchers.view' then 'insights'
+    when 'reports.vouchers.export' then 'insights'
+    when 'reports.campaigns.view' then 'insights'
+    when 'reports.campaigns.export' then 'insights'
+    when 'insights.view_money_reports' then 'insights'
+    else null
+  end
+$$;
+revoke all on function app.permission_area(text) from public, anon;
+grant execute on function app.permission_area(text) to authenticated, service_role;

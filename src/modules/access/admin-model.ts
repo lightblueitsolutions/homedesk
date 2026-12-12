@@ -23,6 +23,7 @@ export const ADMIN_ERRORS = [
   "branches_required",
   "approver_invalid",
   "staff_invalid",
+  "exclusion_invalid",
   "last_owner",
   "email_not_ready",
   "role_built_in",
