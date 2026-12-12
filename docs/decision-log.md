@@ -5953,6 +5953,13 @@ Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample d
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
 
+## DL-3440 · 12 Dec 2026
+
+Question: The shared design-system dialog had no Escape and no focus trap (standard 6.1 section 9.11). How is it fixed for every dialog at once?
+Decision: The app's single entry to the design system (src/core/ui) wraps the dialog. Every dialog now: closes with Escape when it has a close action (a dialog with no close action, which needs a choice, ignores Escape); keeps Tab and Shift+Tab inside; moves focus to its first box or button when it opens; and gives focus back to the button that opened it when it closes. With a dialog on top of another, only the newest answers the keys. The design-system bundle and the look are unchanged.
+Decided by: Builder (standard 6.1 section 9.11)
+Tier: B · Affects: Every dialog · Supersedes: none
+
 ## DL-3630 · 12 Dec 2026
 
 Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
@@ -5987,3 +5994,31 @@ Question: Where do the activity log and the company data download go?
 Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
 Decided by: Builder (standard 6.1)
 Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
+
+## DL-3650 · 12 Dec 2026
+
+Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?
+Decision: Local, CI, Preview and Production (sandbox), each with its database and Vercel project, how code and migrations reach it, and the two gaps: previews share the sandbox database (a separate one costs money) and there is no `release` branch yet. No secrets, no project keys.
+Decided by: Builder (standard text)
+Tier: B · Affects: docs/environments.md · Supersedes: none
+
+## DL-3651 · 12 Dec 2026
+
+Question: Standard 6.1 §19.3 asks for `docs/runbook.md`. What goes in it?
+Decision: Who holds each account, rolling back a deploy (Vercel Instant Rollback; migrations are fixed forward, never edited), restoring the database (only with the owner's written approval, into a new project first; point-in-time recovery and the restore drill are owner items), rotating a secret, and a short slow-app check. The existing password-log runbook stays in docs/incidents.md.
+Decided by: Builder (standard text, project rules)
+Tier: B · Affects: docs/runbook.md · Supersedes: none
+
+## DL-3652 · 12 Dec 2026
+
+Question: Standard 6.1 §20 asks for `docs/progress.md`. What goes in it?
+Decision: What works (by area), how to try it (live link and the DEMO sign-in; the password is never written down), and a table of what the owner must provide, with when each is needed. docs/pre-pilot-checklist.md stays the detailed go-live list.
+Decided by: Builder (standard text)
+Tier: B · Affects: docs/progress.md · Supersedes: none
+
+## DL-3653 · 12 Dec 2026
+
+Question: Standard 6.1 §20 asks for the product specification to be copied into `docs/spec/`. The repository is public today. Copy it now?
+Decision: Not yet. The spec and phase documents describe the business in detail and the repository is still public (Ibrahim will make it private, clash question 1). Copy them in unchanged, as Markdown, in the first pull request after the repository is private.
+Decided by: Builder (waiting for the owner's repository change)
+Tier: B · Affects: docs/spec/ · Supersedes: none
