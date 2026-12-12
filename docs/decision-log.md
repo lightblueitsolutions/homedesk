@@ -5896,6 +5896,7 @@ Question: The one-time-key list of functions (standard 1.3) is a fixed list that
 Decision: The migration reads the list that is live and appends the new name, so it keeps whatever is there whatever order migrations land in. Any later rewrite of app.request_key_rpc_functions must keep set_company_display.
 Decided by: Builder
 Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
+
 ## DL-3630 · 12 Dec 2026
 
 Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
