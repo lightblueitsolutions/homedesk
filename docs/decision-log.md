@@ -5869,6 +5869,13 @@ Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample d
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
 
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
+
 ## DL-3661 · 12 Dec 2026
 
 Question: Standard 6.1 §16 says the product name never appears literally in shared code; it comes from configuration. How?
