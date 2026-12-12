@@ -1,0 +1,82 @@
+{
+  "filters": {
+    "location": "{Loc}",
+    "anyLocation": "Any {loc}",
+    "module": "Area",
+    "anyModule": "Any area"
+  },
+  "row": {
+    "device": "on {device}",
+    "formerName": "{name} (name then)"
+  },
+  "modules": {
+    "access": "Staff and sign-in",
+    "company": "Company",
+    "customers": "Customers",
+    "earnings": "Earnings",
+    "field": "Field work",
+    "insights": "Reports",
+    "jobs": "Orders",
+    "leads": "Leads",
+    "locate": "Customer location",
+    "loyalty": "Loyalty",
+    "messaging": "Messages",
+    "money": "Money",
+    "platform": "HomeDesk support",
+    "settings": "Settings",
+    "setup": "Setup",
+    "subscription": "Subscription"
+  },
+  "download": {
+    "button": "Download",
+    "hint": "Downloads up to {count} rows that match these filters, as a spreadsheet file. The download itself is recorded here.",
+    "fileName": "activity-log",
+    "columns": {
+      "time": "Time",
+      "person": "Person",
+      "kind": "Done by",
+      "area": "Area",
+      "record": "Record",
+      "action": "Action",
+      "recordId": "Record ID",
+      "location": "{Loc}",
+      "changes": "Changes",
+      "address": "Internet address",
+      "device": "Device",
+      "via": "Through"
+    },
+    "viaAi": "AI assistant",
+    "failed": "The download could not be made. Try again."
+  },
+  "staffTab": {
+    "profile": "Profile",
+    "activity": "Activity",
+    "title": "Activity of {name}",
+    "hint": "Everything this person did, and everything done to their account. Nothing here can be changed or deleted.",
+    "all": "Open in the full activity log"
+  },
+  "signIns": {
+    "title": "My sign-ins",
+    "hint": "Your last {count} sign-ins. If you do not recognise one, change your password and tell your manager.",
+    "started": "Signed in",
+    "lastSeen": "Last active",
+    "device": "Device",
+    "address": "Internet address",
+    "state": "Now",
+    "thisDevice": "This device",
+    "live": "Signed in",
+    "aiConnector": "AI assistant link",
+    "unknown": "-",
+    "empty": "No sign-ins yet.",
+    "ended": {
+      "signed_out": "Signed out",
+      "idle": "Signed out after no activity",
+      "signed_out_everywhere": "Signed out everywhere",
+      "disabled": "Account disabled",
+      "locked": "Account locked",
+      "password_changed": "Password changed",
+      "too_many_code_tries": "Too many code tries",
+      "other": "Ended"
+    }
+  }
+}
