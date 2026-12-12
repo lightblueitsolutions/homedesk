@@ -173,7 +173,7 @@
     "addTitle": "Add a platform user",
     "fullName": "Full name",
     "username": "Username",
-    "usernameHint": "Used to sign in. Lowercase letters, numbers, dots or dashes; 4 to 30.",
+    "usernameHint": "Used to sign in. Lowercase letters, numbers, dots, dashes or underscores; 3 to 30, starting and ending with a letter or number.",
     "email": "Email for sign-in codes",
     "emailHint": "Every sign-in sends a code to this address.",
     "role": "Role",
@@ -205,7 +205,7 @@
     "linkTitle": "Set up your HomeDesk platform sign-in",
     "errors": {
       "name": "Write a name of 2 to 120 letters.",
-      "username_format": "Use 4 to 30 lowercase letters, numbers, dots or dashes.",
+      "username_format": "Use 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
       "username_taken": "That username is already used in HomeDesk.",
       "email": "Write a valid email address.",
       "role": "Choose a role.",

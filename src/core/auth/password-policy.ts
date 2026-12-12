@@ -12,14 +12,23 @@ export function passwordProblem(password: string): PasswordProblem | null {
   return null;
 }
 
-/** Usernames: lowercase letters, numbers, dot and dash, 4 to 30 characters. Typed any case. */
+/** Usernames are typed in any case and kept in lowercase (standard 5.1). */
 export function normaliseUsername(v: string): string {
   return v.trim().toLowerCase();
 }
 
+/**
+ * Standard 5.1 (DL-2860): lowercase letters, numbers, dot, hyphen and underscore; 3 to 30
+ * characters; starts and ends with a letter or number. Same rule as app.username_is_valid.
+ */
+export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{1,28}[a-z0-9]$/;
+
 export function isValidUsername(v: string): boolean {
-  return /^[a-z0-9.-]{4,30}$/.test(v);
+  return USERNAME_PATTERN.test(v);
 }
+
+/** What a person may type to sign in: a username, an email or a mobile number (DL-2863). */
+export const IDENTITY_MAX = 254;
 
 /** Sign-in codes are 6 digits. */
 export function isCode(v: string): boolean {

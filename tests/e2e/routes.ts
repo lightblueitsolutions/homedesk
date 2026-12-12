@@ -36,6 +36,13 @@ export const routes: RouteEntry[] = [
     as: "owner",
   },
   { path: "/settings/staff-document-types", kind: "staff", as: "owner" },
+  // Standard step 9 (DL-2884): the Owner handover, started for one person, and with nothing waiting.
+  {
+    path: "/owner-handover?to=d1c00000-0000-4000-8000-000000000006",
+    kind: "staff",
+    as: "owner",
+  },
+  { path: "/owner-handover", kind: "staff", as: "staff" },
   { path: "/me/documents", kind: "field", as: "field" },
   { path: "/settings", kind: "staff", as: "field" },
   { path: "/platform/sms", kind: "staff", as: "platform" },

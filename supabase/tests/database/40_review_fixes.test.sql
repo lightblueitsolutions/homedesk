@@ -60,8 +60,11 @@ select is((select count(*) from public.notifications where recipient_staff_id = 
   'B1: the staff member is told when someone else changes their email or mobile');
 select pg_temp.login_as(:a_owner);
 set local role authenticated;
-select lives_ok($$ update public.staff_profiles set email = 'peer2@example.com' where id = 'd1c00000-0000-4000-8000-0000000000b2' $$,
-  'B1: the Owner still edits a manager''s email');
+-- Standard step 8 (review B1 of PR 157): the email is a sign-in key, so it changes only through the
+-- staff form's door, which checks password-link rights (tested in 99_std_sign_in); a direct write is
+-- refused even for the Owner.
+select throws_ok($$ update public.staff_profiles set email = 'peer2@example.com' where id = 'd1c00000-0000-4000-8000-0000000000b2' $$,
+  '42501', null, 'B1: even the Owner changes an email only through the staff form');
 reset role;
 
 -- ---------------------------------------------------------------- S1

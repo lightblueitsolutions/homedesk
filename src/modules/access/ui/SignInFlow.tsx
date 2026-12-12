@@ -93,7 +93,7 @@ export function SignInFlow({
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          maxLength={60}
+          maxLength={254}
         />
       </div>
     </div>
@@ -106,6 +106,7 @@ export function SignInFlow({
         username={username}
         onBack={() => go("identify", forgot)}
         onStartAgain={() => go("methods", forgot)}
+        nextPath={forgot ? "/me" : undefined}
       />
     );
 

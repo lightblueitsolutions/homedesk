@@ -5494,7 +5494,7 @@ Tier: B · Affects: Office frame (src/app/(staff)/layout.tsx) · Supersedes: non
 ## DL-2838 · 11 Dec 2026
 
 Question: How do we stop HomeDesk from quietly becoming slow again (slow-clicks audit step 11, standard 13.3 to 13.5)?
-Decision: A speed gate runs in the browser checks after every other gate (tests/acceptance/speed-trips.spec.ts). For five main pages (Home as the Owner, the workspace list as a manager, the customer list, the money statement, the field home) it signs in for real, renders the page once to warm up, then counts the data API trips one render makes (from the database's own statement counts) and times ten renders. It fails when a page makes more trips than its limit (the 11 Dec 2026 count plus two) or when its p95 server time is over 500 ms. Counts on 11 Dec 2026: Home 35, workspace list 23, customers 15, money statement 16, field home 8. A change that genuinely needs more trips raises the limit in the same pull request, where review sees it. The browser checks run several tests at once and the database counts every trip, so a render is only counted when the data API was quiet for 0.4 s just before and just after it, and the lowest of three such counts is kept (other tests can only add trips); only renders made in quiet moments are timed. The first CI run without this counted another test's trips (Home 49 against its own 35). Each page gets 90 s for the waiting; the limits and the 500 ms rule are unchanged. Land after the rule-helper change (DL-2835): before it, Home's p95 was 491 ms on a fast machine and would be over 500 ms on the CI machine.
+Decision: A speed gate runs in the browser checks after every other gate (tests/acceptance/speed-trips.spec.ts). For five main pages (Home as the Owner, the workspace list as a manager, the customer list, the money statement, the field home) it signs in for real, renders the page once to warm up, then counts the data API trips one render makes (from the database's own statement counts) and times ten renders. It fails when a page makes more trips than its limit (the 11 Dec 2026 count plus two) or when its p95 server time is over 500 ms. Counts on 11 Dec 2026: Home 35, workspace list 23, customers 15, money statement 16, field home 8. A change that genuinely needs more trips raises the limit in the same pull request, where review sees it. The browser checks run several test files at once and the database counts every trip, so the gate waits until it is alone: it measures a render only after the data API has been completely still for 3 s and stays still for 1 s after, needs two such counts that agree, and never uses a busy count. Earlier versions (lowest of five, then short quiet windows) still counted other files' trips on busy CI runs (Home 49, money statement 41 against their own 35 and 16). The file may wait up to 8 minutes for the other files to finish; the limits and the 500 ms rule are unchanged. Land after the rule-helper change (DL-2835): before it, Home's p95 was 491 ms on a fast machine and would be over 500 ms on the CI machine.
 Decided by: Builder (audit /mnt/project-files/performance/homedesk-slow-clicks-audit.md step 11; LBIT SaaS standard 13.3 to 13.5)
 Tier: B · Affects: Browser checks (acceptance project) · Supersedes: none
 
@@ -5714,6 +5714,195 @@ Question: Standard 11 says notifications expire after 90 days. How?
 Decision: A daily job at 02:35 UTC (08:05 IST) removes bell notifications older than 90 days, up to 200,000 a run. Notifications are reminders, not business records; what happened stays in the activity log and on the records themselves.
 Decided by: Builder
 Tier: C · Affects: app.run_notification_cleanup, pg_cron homedesk-notification-cleanup · Supersedes: none
+
+## DL-2860 · 11 Dec 2026
+
+Question: What usernames are allowed (standard 5.1)?
+Decision: 3 to 30 characters: lowercase letters, numbers, dot, dash and underscore, starting and ending with a letter or number; unique across all of HomeDesk (staff and platform sign-ins). Was 4 to 30 without underscore. Every existing username was checked before the rule changed; none broke it.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.username, platform_logins.username, app.username_is_valid · Supersedes: none
+
+## DL-2861 · 11 Dec 2026
+
+Question: When does the screen check whether a username is free?
+Decision: Only while adding a person or changing a username in the staff form, as Ibrahim asked (step 8 note), 300 ms after typing stops. It answers only available, taken or not valid, never who holds a name. Only people who may manage staff can ask; a changed username only the Owner. At most 60 checks a minute from one internet address. The Owner's set-up link page keeps its check on save.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: access_username_check, /api/access/username-check, StaffForm · Supersedes: none
+
+## DL-2862 · 11 Dec 2026
+
+Question: When is a username freed for someone else (standard 5.1)?
+Decision: 12 months after the person was deactivated, by a daily job (02:40 UTC). The old name stays on the record as released_username and in the activity log. A person whose name was freed can be re-activated only after the Owner gives them a new username.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.released_username, username_released_at, app.run_username_release, access_reenable · Supersedes: none
+
+## DL-2863 · 11 Dec 2026
+
+Question: What can a person type to sign in (standard 5.4 and sign-in flow standard section 2)?
+Decision: Their username, their email or their mobile number. An exact username wins, then an exact email; anything else is read as a mobile number, which must match exactly one person who is not deactivated. A number typed without a country code is tried with the country code of every company in HomeDesk (each company's own code), so HomeDesk assumes no country; because exactly one person must match, this cannot pick the wrong person. Two matches means no match (the screen looks the same).
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.auth_find_staff, auth_password_sign_in, auth_begin_code_sign_in · Supersedes: none
+
+## DL-2864 · 11 Dec 2026
+
+Question: Who may sign in with an email code (standard 5.4)?
+Decision: Every active staff member with an email, whatever the company's sign-in method, including a person invited but not yet set up. Their first right code creates their sign-in. The screen answers the same whether or not the identity names someone.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: auth_begin_code_sign_in, auth_verify_code_sign_in, auth_attach_code_user · Supersedes: none
+
+## DL-2865 · 11 Dec 2026
+
+Question: How many tries does one code get (standard 1.4)?
+Decision: 3 wrong tries end the code (was 5). Wrong codes also count toward the account's 5-try lock, as wrong passwords do.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.auth_check_code · Supersedes: none
+
+## DL-2866 · 11 Dec 2026
+
+Question: How many codes may be sent (standard 1.4)?
+Decision: At most 3 codes per person in any 5 minutes, counted separately for codes after a password, codes asked for by name alone, and Owner handover codes (DL-2893); over that no email goes and the screen looks the same. At most 10 code requests per internet address in 5 minutes, and 3 resends per sign-in.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.auth_code_quota_ok, auth_resend_session_code, /api/auth/code-only/start · Supersedes: none
+
+## DL-2867 · 11 Dec 2026
+
+Question: How long may a session last (standard 5.5)?
+Decision: At most 7 days from sign-in, however active the person is; then they sign in again. An AI assistant's connection keeps its own token limits. The one-minute session memory never outlives the 7 days.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.session_user_id, my_session, session-cache · Supersedes: none
+
+## DL-2868 · 11 Dec 2026
+
+Question: What idle sign-out does a company get (standard 5.5)?
+Decision: New companies start at 8 hours. Existing companies keep their own setting. The demo and test companies stay at 30 minutes so the browser tests stay as they are.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: tenant_settings.idle_sign_out_minutes · Supersedes: none
+
+## DL-2869 · 11 Dec 2026
+
+Question: Is email required and unique (standard 7.2)?
+Decision: Yes for every staff save from now on; one email belongs to one person across HomeDesk. Staff saved before without an email keep signing in with their password until someone adds one (on the sandbox all 7 have none today).
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.email, app.admin_save_staff · Supersedes: none
+
+## DL-2870 · 11 Dec 2026
+
+Question: Do platform sign-ins get email-code-only sign-in?
+Decision: No. The super admin and Support keep password plus code. They may type their username or email.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.auth_find_platform_user · Supersedes: none
+
+## DL-2871 · 11 Dec 2026
+
+Question: Is a changed email confirmed with a code to the new address (standard 7.2)?
+Decision: Not in this step. Logged as a remaining gap for a later step; today the person who changes it must already be allowed to manage staff.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: B · Affects: staff form · Supersedes: none
+
+## DL-2880 · 11 Dec 2026
+
+Question: How does a manager make someone choose a new password (standard 5.2)?
+Decision: "Ask for a new password" on the staff page (people who may issue reset links; the Owner only by the super admin). Every open session of the person, on every device, goes to a new-password screen at once and reads nothing else until a new password (different from the old one) is saved; then their other sessions end. The request can be cancelled.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.force_password_reset, sessions.needs_password_change, auth_set_new_password, /sign-in/new-password · Supersedes: none
+
+## DL-2881 · 11 Dec 2026
+
+Question: How does a person who forgot their password get back in (standard 5.2)?
+Decision: Sign in with an email code. My profile opens, and for 15 minutes it lets them set a new password without the old one. This follows the company's "staff may change own password" setting; when that is off, a manager issues a reset link as before.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.auth_session_is_recovery, auth_change_own_password, My profile · Supersedes: none
+
+## DL-2882 · 11 Dec 2026
+
+Question: Which account states are there (standard 7.1)?
+Decision: Invited (active, never signed in: worked out from the data, not stored), Active, Locked, Suspended (new: blocked for a while with a reason, by anyone who may manage the person; an Owner only by the super admin) and Deactivated (the screen word for the stored 'disabled').
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.status, suspended_at, suspended_reason, access_suspend, access_unsuspend · Supersedes: none
+
+## DL-2883 · 11 Dec 2026
+
+Question: What is the employee ID (standard 5.3)?
+Decision: Optional, up to 30 characters, used once per company (capital letters do not make a second one). Shown on the staff page and found by the staff list search.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.employee_id · Supersedes: none
+
+## DL-2884 · 11 Dec 2026
+
+Question: How does someone become an Owner (standard 5.6)?
+Decision: Only by an Owner handover. The staff form never offers the Owner role or a copy of it, and the database refuses the role in any direct write, even the Owner's.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.tg_staff_profiles_guard, app.admin_save_staff · Supersedes: none
+
+## DL-2885 · 11 Dec 2026
+
+Question: How does an Owner handover work (standard 5.6)?
+Decision: An Owner chooses "Add as another Owner" or "Hand over and step down" (picking their own role afterwards), and confirms with a 6-digit code sent to their email. The other person then confirms with a code sent to their own email. Nothing changes until both codes are right. It ends after 24 hours; one handover per company at a time; every Owner is told when it is done.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: owner_handovers, owner_handover_action, /owner-handover · Supersedes: none
+
+## DL-2886 · 11 Dec 2026
+
+Question: Who can receive an Owner handover?
+Decision: An active person in the same company who has signed in at least once, has an email and is not already an Owner. Both people are checked again at the last step.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: owner_handover_action · Supersedes: none
+
+## DL-2887 · 11 Dec 2026
+
+Question: Does a suspended Owner count for the "at least one Owner" rule?
+Decision: No: like a deactivated Owner, a suspended one does not count.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.tg_staff_profiles_last_owner · Supersedes: none
+
+## DL-2888 · 11 Dec 2026
+
+Question: Is there a handover for the platform's Product Admin?
+Decision: Not built: the platform has one super admin set by the account script. Logged as a remaining gap.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: B · Affects: none · Supersedes: none
+
+## DL-2889 · 11 Dec 2026
+
+Question: Are handover codes kept in the one-time key record?
+Decision: No. Like other answers holding a secret, they are never stored; a repeated tap asks for a new code.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.request_key_secret_answer, keyed_action · Supersedes: none
+
+## DL-2891 · 11 Dec 2026
+
+Question: The staff guard checks for the Owner role when a manager writes a staff row directly, as that person. How do they run the check?
+Decision: Through a new permission helper, app.role_is_owner_like, open to signed-in people like app.role_assignable_by_caller. It only says whether a role is (a copy of) the Owner role. The sign-in building block app.auth_is_owner_role stays server-only, as the sign-in safety test requires; signed-out visitors can run neither.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.role_is_owner_like, app.tg_staff_profiles_guard · Supersedes: none
+
+## DL-2892 · 11 Dec 2026
+
+Question: The email now signs a person in with a code. Who may change it (review B1 of PR 157)?
+Decision: Only through the staff form, by the Owner or someone allowed to send password links for that person. An Owner's email only that Owner or the HomeDesk super admin may change. A changed email ends the person's sessions and any code waiting for them (the Owner's own current session stays when they change their own). A direct write of an email is refused, even for the Owner. Emailing the old address is not built yet (no server-side email step for staff saves).
+Decided by: Builder (independent review of PR 157, B1)
+Tier: C · Affects: app.admin_save_staff, app.tg_staff_profiles_guard, staff form · Supersedes: none
+
+## DL-2893 · 11 Dec 2026
+
+Question: Can a stranger use the "3 codes per 5 minutes" limit to stop someone signing in (review B2 of PR 157)?
+Decision: No. The limit is counted separately for codes after a correct password, codes asked for with only a username, email or mobile number, and Owner handover codes. Codes asked for by name never stop the person's own password sign-in. Only codes not yet entered correctly count, so a person who finishes several sign-ins in a row is never stopped by codes they already used. Over the limit, the stand-in code is stored exactly like the one for an unknown identity, so the answer reveals nothing (review S3).
+Decided by: Builder (independent review of PR 157, B2 and S3)
+Tier: C · Affects: app.auth_code_quota_ok, auth_begin_code_sign_in · Supersedes: DL-2866 (partly)
+
+## DL-2894 · 11 Dec 2026
+
+Question: May one Owner ask another Owner for a new password?
+Decision: No. Like suspending, only the HomeDesk super admin can ask an Owner for a new password, as card TC-P9M9-01 says.
+Decided by: Builder
+Tier: C · Affects: access_force_password · Supersedes: none
+
+## DL-2895 · 11 Dec 2026
+
+Question: For companies using password plus email code, should an email code alone also sign in?
+Decision: No (Ibrahim, decision card cmsg_018iPxArNKZrka8CPzWioQG1Ci2cD1CHfKgwJgKwAEV21k, 11 Dec 2026). In a company whose sign-in method is password plus email code, code-only sign-in sends no code and answers like an unknown identity; a code sent before the company switched answers "expired"; a session never starts on a code alone; and a code session never counts as a forgot-password session there. Forgotten passwords there go through a manager's reset link. Companies using password only or email code only keep code-only sign-in and the forgot-password path.
+Decided by: Ibrahim
+Tier: C · Affects: auth_begin_code_sign_in, auth_verify_code_sign_in, auth_attach_code_user, auth_start_session, app.auth_session_is_recovery · Supersedes: DL-2864 in part
 
 ## DL-3000 · 11 Dec 2026
 

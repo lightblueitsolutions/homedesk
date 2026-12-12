@@ -16,8 +16,8 @@ import {
 import { saveStaff } from "@/modules/access/server/admin-actions";
 import { StaffForm } from "@/modules/access/ui/admin/StaffForm";
 import { StaffTabs } from "@/modules/access/ui/admin/ActivityList";
-import { statusKey, statusTone } from "@/modules/access/admin-model";
-import { StaffAccessActions } from "@/modules/access/ui/StaffAccessActions";
+import { isOwnerLikeRole, statusKey, statusTone } from "@/modules/access/admin-model";
+import { StaffAccessActions, type Action } from "@/modules/access/ui/StaffAccessActions";
 import { userClient } from "@/core/auth/supabase";
 import { removeStaffPhoto, setStaffPhoto } from "@/modules/field-extras/server/actions";
 import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
@@ -26,8 +26,6 @@ import "@/modules/access/ui/admin/admin.css";
 export const metadata: Metadata = {
   title: `${t("access.admin.staff.detailTitle")} · ${t("shell.product.name")}`,
 };
-
-type Action = "unblock" | "disable" | "reenable" | "sign-out-everywhere" | "link";
 
 /** Staff detail: profile, branches, role, status, devices and the account actions (section 4.1). */
 export default async function StaffDetailPage({
@@ -62,6 +60,12 @@ export default async function StaffDetailPage({
         me.isOwner ? "reenable" : null,
         me.isOwner ? "sign-out-everywhere" : null,
         (me.isOwner || can(me, "access.issue_reset_links")) && manageable ? "link" : null,
+        (me.isOwner || can(me, "access.manage_staff")) && manageable ? "suspend" : null,
+        (me.isOwner || can(me, "access.manage_staff")) && manageable ? "unsuspend" : null,
+        (me.isOwner || can(me, "access.issue_reset_links")) && manageable ? "force-password" : null,
+        (me.isOwner || can(me, "access.issue_reset_links")) && manageable
+          ? "cancel-force-password"
+          : null,
       ].filter(Boolean) as Action[]);
   const branchName = new Map(branches.map((b) => [b.id, b.name]));
   const when = (iso: string | null) =>
@@ -125,6 +129,18 @@ export default async function StaffDetailPage({
               <dd>{t("access.admin.staff.linkUntil", { time: when(staff.linkExpiresAt) })}</dd>
             </div>
           ) : null}
+          {staff.employeeId ? (
+            <div>
+              <dt>{t("access.admin.staff.employeeId")}</dt>
+              <dd>{staff.employeeId}</dd>
+            </div>
+          ) : null}
+          {staff.status === "suspended" && staff.suspendedReason ? (
+            <div>
+              <dt>{t("access.admin.staff.suspendedReason")}</dt>
+              <dd>{staff.suspendedReason}</dd>
+            </div>
+          ) : null}
           {staff.status === "disabled" && staff.disabledReason ? (
             <div>
               <dt>{t("access.admin.staff.disabledReason")}</dt>
@@ -134,6 +150,9 @@ export default async function StaffDetailPage({
         </dl>
         {staff.status === "locked" ? (
           <p className="adm-note">{t("access.admin.staff.lockedNote")}</p>
+        ) : null}
+        {staff.forcePasswordReset && staff.status !== "disabled" ? (
+          <p className="adm-note">{t("access.admin.staff.passwordAskedNote")}</p>
         ) : null}
         {!staff.hasSignIn && staff.status !== "disabled" ? (
           <p className="adm-muted">{t("access.admin.staff.noSignInNote")}</p>
@@ -145,11 +164,22 @@ export default async function StaffDetailPage({
               fullName: staff.fullName,
               status: staff.status,
               hasSignIn: staff.hasSignIn,
+              passwordAsked: staff.forcePasswordReset,
               mobile: staff.mobile,
             }}
             allowed={allowed}
             phoneCountryCode={basics.phoneCountryCode}
           />
+        ) : null}
+        {me.isOwner &&
+        !isSelf &&
+        staff.status === "active" &&
+        staff.hasSignIn &&
+        staff.email &&
+        !isOwnerLikeRole(staff.roleId, roles) ? (
+          <Link className="adm-link" href={`/owner-handover?to=${staff.id}`}>
+            {t("access.handover.makeOwner")}
+          </Link>
         ) : null}
         {me.isOwner || can(me, "access.view_staff_documents") ? (
           <Link className="adm-link" href={`/staff-documents?staff=${staff.id}`}>
@@ -176,7 +206,11 @@ export default async function StaffDetailPage({
             .map((b) => ({ id: b.id, name: b.name }))}
           approvers={names}
           isOwner={me.isOwner}
-          emailRequired={basics.signInMethod !== "password"}
+          canChangeEmail={
+            isOwnerLikeRole(staff.roleId, roles)
+              ? isSelf
+              : me.isOwner || can(me, "access.issue_reset_links")
+          }
           phoneCountryCode={basics.phoneCountryCode}
           save={saveStaff}
         />
