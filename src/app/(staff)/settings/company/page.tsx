@@ -17,6 +17,9 @@ import {
 import { BranchWordsPanel } from "@/modules/access/ui/admin/BranchWordsPanel";
 import { CompanySettingsForm } from "@/modules/access/ui/admin/CompanySettingsForm";
 import { getRegionCatalogue } from "@/core/regional/server";
+import { userClient } from "@/core/auth/supabase";
+import { DisplaySettingsPanel } from "@/core/display/DisplaySettingsPanel";
+import { setCompanyDisplay } from "@/core/display/actions";
 
 export const metadata: Metadata = {
   title: `${t("access.admin.company.title")} · ${t("shell.product.name")}`,
@@ -30,11 +33,20 @@ export default async function CompanySettingsPage({
 }) {
   const { saved } = await searchParams;
   const me = await requireStaff("access.manage_settings");
-  const [s, region, codeFormat, branches] = await Promise.all([
+  const db = await userClient();
+  const [s, region, codeFormat, branches, display] = await Promise.all([
     loadCompanySettings(me.tenantId),
     getRegionCatalogue(),
     me.isOwner ? loadBranchCodeFormat(me.tenantId) : Promise.resolve(null),
     me.isOwner ? loadBranches() : Promise.resolve([]),
+    // Screen display switches (standard 9.4): read as the person, row security applies.
+    me.isOwner
+      ? db
+          .from("tenant_settings")
+          .select("clock_show_date")
+          .eq("tenant_id", me.tenantId)
+          .maybeSingle()
+      : Promise.resolve(null),
   ]);
   if (!s) notFound();
   return (
@@ -57,6 +69,14 @@ export default async function CompanySettingsPage({
           saveWords={saveBranchWords}
           changeFormat={changeBranchCodeFormat}
           justSaved={saved === "words"}
+        />
+      ) : null}
+      {me.isOwner && display?.data ? (
+        <DisplaySettingsPanel
+          initial={{
+            clockShowDate: (display.data as { clock_show_date?: boolean }).clock_show_date === true,
+          }}
+          save={setCompanyDisplay}
         />
       ) : null}
     </div>

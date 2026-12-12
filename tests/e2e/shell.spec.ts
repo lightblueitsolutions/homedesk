@@ -3,12 +3,15 @@ import { storageStateFor } from "./people";
 
 test.describe("staff shell", () => {
   test.use({ storageState: storageStateFor("staff") });
-  test("desktop: left menu, ticking 12-hour clock, refresh button", async ({ page }) => {
+  test("desktop: left menu, ticking clock in the company's format, refresh button", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1366, height: 800 });
     await page.goto("/");
     await expect(page.getByRole("navigation").first()).toBeVisible();
     const clock = page.getByRole("timer");
-    await expect(clock).toContainText(/\d{2}:\d{2}:\d{2} (AM|PM)/);
+    // The company's 12- or 24-hour clock with seconds (standard 6.1 section 9.4).
+    await expect(clock).toContainText(/\d{1,2}:\d{2}:\d{2}( (AM|PM))?/);
     const first = await clock.textContent();
     await expect.poll(async () => clock.textContent(), { timeout: 4000 }).not.toBe(first);
     await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
