@@ -19,7 +19,9 @@ import { loadSessions } from "@/modules/access/server/sessions-data";
 import { endMyOtherSessions, endSession } from "@/modules/access/server/session-actions";
 import { isEmailConfigured } from "@/core/auth/email";
 import { MyTwoFactor, type TwoFactorState } from "@/modules/access/ui/TwoFactorPanels";
+import { MyUsernameForm } from "@/modules/access/ui/SignInExtras";
 import {
+  changeMyUsername,
   confirmMyAuthenticator,
   makeMyBackupCodes,
   setMyTwoFactor,
@@ -76,6 +78,9 @@ export default async function MyProfilePage() {
             </div>
           ))}
         </dl>
+      </Card>
+      <Card title={t("access.profile.usernameChange")}>
+        <MyUsernameForm initial={me.username} save={changeMyUsername} />
       </Card>
       <StaffPhotoPanel
         name={me.fullName}
