@@ -12,6 +12,7 @@ import "@/core/ui/dialog-layer.css";
 // The approved look (3 Dec 2026): loaded last so it only restyles.
 import "@/core/ui/look.css";
 import "@/core/ui/look-density.css";
+import "@/core/ui/touch-and-sheets.css";
 import { EARLY_INPUT_SCRIPT } from "@/core/ui/early-input";
 import { EarlyInputKeeper } from "@/core/ui/EarlyInputKeeper";
 
