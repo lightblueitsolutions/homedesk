@@ -6,7 +6,8 @@ import { userClient } from "@/core/auth/supabase";
 import { CashOverviewScreen } from "@/modules/money/components/CashOverviewScreen";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import { loadMoneyCharts } from "@/modules/money/server/charts";
-import type { CashOverview } from "@/modules/money/model";
+import type { CashOverview, PayLaterList } from "@/modules/money/model";
+import { payLaterTile } from "@/modules/money/tiles";
 import { loadCashOverview, loadOverviewCharts, reverseHandover } from "../actions";
 
 export const metadata: Metadata = {
@@ -23,11 +24,16 @@ export default async function CashOverviewPage() {
   ]);
   const data = (overview.data as CashOverview | null) ?? null;
   if (!data) notFound();
-  const charts = await loadMoneyCharts(
-    db,
-    data.branches.map((b) => b.id),
-    settings.timeZone,
-  );
+  const [charts, payLater] = await Promise.all([
+    loadMoneyCharts(
+      db,
+      data.branches.map((b) => b.id),
+      settings.timeZone,
+    ),
+    // Pay Later is kept for the whole company, not per branch; read as the person (the list's
+    // own rule lets "View all cash" read it). Only its totals reach the screen (DL-2183).
+    db.rpc("pay_later_list", { p_search: null, p_owing_only: true }),
+  ]);
   return (
     <CashOverviewScreen
       initial={data}
@@ -35,6 +41,8 @@ export default async function CashOverviewPage() {
       timeZone={settings.timeZone}
       charts={charts}
       customerPlural={settings.customerPlural ?? "Customers"}
+      customerSingular={settings.customerSingular ?? "Customer"}
+      payLater={payLater.error ? null : payLaterTile(payLater.data as PayLaterList | null)}
       actions={{ load: loadCashOverview, reverse: reverseHandover, charts: loadOverviewCharts }}
     />
   );
