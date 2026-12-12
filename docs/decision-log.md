@@ -5868,3 +5868,10 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3440 · 12 Dec 2026
+
+Question: The shared design-system dialog had no Escape and no focus trap (standard 6.1 section 9.11). How is it fixed for every dialog at once?
+Decision: The app's single entry to the design system (src/core/ui) wraps the dialog. Every dialog now: closes with Escape when it has a close action (a dialog with no close action, which needs a choice, ignores Escape); keeps Tab and Shift+Tab inside; moves focus to its first box or button when it opens; and gives focus back to the button that opened it when it closes. With a dialog on top of another, only the newest answers the keys. The design-system bundle and the look are unchanged.
+Decided by: Builder (standard 6.1 section 9.11)
+Tier: B · Affects: Every dialog · Supersedes: none
