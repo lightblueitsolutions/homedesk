@@ -127,7 +127,8 @@ export function TodayBoard({
     document.title = waiting ? `(${waiting}) ${base}` : base;
   }, [waiting]);
 
-  const go = (b: string | null) => router.push(b ? `/?b=${b}` : "/");
+  // "All" is written as b=all so it wins over a branch picked in the top bar (DL-3460).
+  const go = (b: string | null) => router.push(`/?b=${b ?? "all"}`);
   const sheetBranch = branchId ?? board.branches[0]?.id ?? null;
   const stagesPanel = board.stages ? (
     <StagesPanel stages={board.stages} showLocs={branchId === null} />

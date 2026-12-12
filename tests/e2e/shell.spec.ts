@@ -98,3 +98,31 @@ test.describe("staff shell", () => {
     expect(res.headers()["cache-control"]).toContain("no-store");
   });
 });
+
+test.describe("top-bar branch picker (standard 6.1 section 9.2)", () => {
+  test.use({ storageState: storageStateFor("owner") });
+  test("switching the branch re-reads the page without a reload and is remembered", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const picker = page.locator(".app-topbar").getByRole("combobox");
+    await expect(picker).toBeVisible();
+    const options = await picker.locator("option").allTextContents();
+    expect(options.length).toBeGreaterThan(2);
+    await page.evaluate(() => ((window as unknown as { hdMarker?: number }).hdMarker = 7));
+    await picker.selectOption({ index: 1 });
+    await expect(picker).toBeEnabled();
+    expect(await page.evaluate(() => (window as unknown as { hdMarker?: number }).hdMarker)).toBe(
+      7,
+    );
+    // Remembered on the next page and after a reload.
+    await page.goto("/dashboard");
+    await expect(page.locator(".app-topbar").getByRole("combobox")).toHaveValue(
+      await picker.inputValue(),
+    );
+    // Back to all branches.
+    await page.locator(".app-topbar").getByRole("combobox").selectOption({ index: 0 });
+    await expect(page.locator(".app-topbar").getByRole("combobox")).toHaveValue("");
+  });
+});

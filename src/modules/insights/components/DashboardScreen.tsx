@@ -56,8 +56,12 @@ export function DashboardScreen({
     return () => window.clearInterval(id);
   }, [reload, board.day, board.today]);
 
+  // "All" is written as b=all so it wins over a branch picked in the top bar (DL-3460).
   const go = (day: string | null, branchId: string | null) =>
-    startTransition(() => router.push(dashboardHref(day, branchId, board.today)));
+    startTransition(() => {
+      const href = dashboardHref(day, branchId, board.today);
+      router.push(branchId ? href : `${href}${href.includes("?") ? "&" : "?"}b=all`);
+    });
 
   const kind = dayKind(board.day, board.today);
   const single = board.branch_id !== null;

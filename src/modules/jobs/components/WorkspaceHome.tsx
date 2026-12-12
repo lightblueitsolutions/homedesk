@@ -150,7 +150,8 @@ export function WorkspaceHome({
 
   const go = (w: string, b: string | null) => {
     const q = new URLSearchParams({ w });
-    if (b) q.set("b", b);
+    // "All" is written as b=all so it wins over a branch picked in the top bar (DL-3460).
+    q.set("b", b ?? "all");
     router.push(`/jobs?${q.toString()}`);
   };
 

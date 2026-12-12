@@ -14,6 +14,7 @@ import {
   setDeliveredColumn,
   setLeadLocation,
 } from "./actions";
+import { pageBranch } from "@/core/branch/active";
 
 export const metadata: Metadata = {
   title: `${t("jobs.nav.home")} · ${t("shell.product.name")}`,
@@ -26,7 +27,9 @@ export default async function JobsHomePage({
   searchParams: Promise<{ w?: string; b?: string }>;
 }) {
   const me = await requireStaff("jobs.view_queue");
-  const { w, b } = await searchParams;
+  const { w, b: fromAddress } = await searchParams;
+  // The page's own ?b=, else the branch picked in the top bar (standard 6.1 section 9.2).
+  const b = await pageBranch(fromAddress, me.branchIds);
   const db = await userClient();
   const ctx = await loadContext(db, me.tenantId, me.branchIds);
   const workspace = ctx.workspaces.find((x) => x.id === w) ?? ctx.workspaces[0];

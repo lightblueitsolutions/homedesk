@@ -44,6 +44,7 @@ export function RailMenu({
   footer,
   search,
   user,
+  picker,
 }: {
   product: { name: string; mark: ReactNode; sub?: string };
   groups: RailGroup[];
@@ -55,6 +56,8 @@ export function RailMenu({
   /** The search box ("Jump to"), under the brand as in the approved prototype (DL-2011). */
   search?: ReactNode;
   user?: ReactNode;
+  /** The branch picker, shown here when the top bar has no room for it (standard 6.1 section 9.2). */
+  picker?: ReactNode;
 }) {
   // A group the open page sits in is never folded at the start, so the current row is always seen.
   const holdsActive = (g: RailGroup) =>
@@ -163,6 +166,7 @@ export function RailMenu({
         </span>
       </div>
       {search ? <div className="rail-menu__search">{search}</div> : null}
+      {picker ? <div className="rail-menu__picker">{picker}</div> : null}
       {create ? (
         <button type="button" className="rail-menu__create hd-focusable" onClick={create.onClick}>
           <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
