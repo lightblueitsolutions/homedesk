@@ -54,3 +54,25 @@ describe("RoleGrid", () => {
     expect(sw.disabled).toBe(true);
   });
 });
+
+describe("RoleGrid Settings rows (standard 6.1 §8.6)", () => {
+  it("Create/Edit on a screen also turns its View on (Auto-View)", () => {
+    render(<Harness start={{}} />);
+    fireEvent.click(screen.getByRole("switch", { name: "Create / Edit: Stages" }));
+    const g = JSON.parse(screen.getByTestId("grants").textContent!);
+    expect(g).toEqual({ "settings.stages.manage": "full", "settings.stages.view": "full" });
+  });
+
+  it("a screen given by Company settings shows on and locked", () => {
+    render(<Harness start={{ "access.manage_settings": "full" }} />);
+    const cell = screen.getByRole("switch", { name: /^View: Stages \(Given by/ });
+    expect(cell.getAttribute("aria-checked")).toBe("true");
+    expect(cell.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("a screen only the Owner can change says so and cannot be switched", () => {
+    render(<Harness start={{}} />);
+    const cell = screen.getByRole("switch", { name: /^View: Organisation Profile \(Owner only\)/ });
+    expect(cell.hasAttribute("disabled")).toBe(true);
+  });
+});

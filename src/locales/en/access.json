@@ -854,6 +854,19 @@
         "schedule": "Schedule",
         "share": "Share"
       }
+    },
+    "settings": {
+      "title": "Settings",
+      "notice": "One row per Settings screen. A screen given by a wider permission above, such as Company settings, shows its switches on and locked. Screens that only the Owner can change today say Owner only.",
+      "screen": "Screen",
+      "columns": {
+        "view": "View",
+        "manage": "Create / Edit",
+        "delete": "Delete"
+      },
+      "ownerOnly": "Owner only",
+      "givenBy": "Given by {name}",
+      "keyLabel": "{screen}: {action}"
     }
   }
 }

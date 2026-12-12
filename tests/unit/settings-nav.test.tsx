@@ -173,14 +173,19 @@ describe("Settings structure (standard 6.1 §8, DL-3300..3303)", () => {
       prefixes.add(s.prefix);
       const head = SETTINGS_GROUPS.find((g) => g.id === s.group)!.head;
       const keys = screenKeys(s);
-      expect(keys).toContain(`${s.prefix}.view`);
+      expect(keys).toContain(`settings.${s.prefix}.view`);
       if (head === "rule") expect(s.actions).toEqual(["view", "manage"]);
       if (head === "audit" || s.prefix === "subscription") expect(s.actions).toEqual(["view"]);
     }
   });
 
   it("shows a screen to someone holding only its new view key", () => {
-    const ids = settingsItems(all, ["stages.view"]).map((i) => i.id);
+    const ids = settingsItems(all, ["settings.stages.view"]).map((i) => i.id);
+    expect(ids).toEqual(["settings-stages"]);
+  });
+
+  it("Create/Edit alone also shows the screen (it gives View, §8.6)", () => {
+    const ids = settingsItems(all, ["settings.stages.manage"]).map((i) => i.id);
     expect(ids).toEqual(["settings-stages"]);
   });
 });

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { PageHeader } from "@/core/ui";
-import { can, requireStaff } from "@/core/auth/access";
+import { maySetting } from "@/core/permissions/settings-access";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
 import { loadLoyaltySettings } from "@/modules/loyalty/server/data";
 import { saveLoyaltySettings } from "@/modules/loyalty/server/actions";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 
 /** Settings, Loyalty points (Phase 3 section 4.1). The database checks the right again on save. */
 export default async function LoyaltySettingsPage() {
-  const me = await requireStaff();
+  const me = await requireScreen("loyalty", "/settings/loyalty");
   const db = await userClient();
   const [settings, workspaces, vipAmount] = await Promise.all([
     loadLoyaltySettings(db, me.tenantId),
@@ -27,7 +28,7 @@ export default async function LoyaltySettingsPage() {
     <>
       <PageHeader title={t("loyalty.settings.title")} />
       <p>{t("loyalty.settings.intro")}</p>
-      {!can(me, "loyalty.manage_settings") || !settings ? (
+      {!maySetting(me, "loyalty", "view") || !settings ? (
         <p>{t("loyalty.settings.ownerOnly")}</p>
       ) : (
         <>

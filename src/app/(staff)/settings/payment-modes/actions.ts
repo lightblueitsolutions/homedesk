@@ -3,9 +3,14 @@
 import { can, getAccess } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { isRequestKey } from "@/core/idempotency/key";
-import { type ActionResult, paymentModeActions } from "@/modules/payment-modes/actions";
+import {
+  type ActionResult,
+  MANAGE_PERMISSION,
+  paymentModeActions,
+} from "@/modules/payment-modes/actions";
 import type { PaymentMode } from "@/modules/payment-modes/model";
 import { supabasePaymentModesStore } from "@/modules/payment-modes/supabase-store";
+import { maySetting } from "@/core/permissions/settings-access";
 
 // Server actions for the payment modes screen. Each one reads who is signed in from the database
 // for this request, checks "Manage settings" on the server, and writes as that person, so the
@@ -19,7 +24,11 @@ async function actionsForRequest(requestKey: string) {
     access.tenantId,
     isRequestKey(requestKey) ? requestKey : null,
   );
-  return paymentModeActions({ store, hasPermission: async (key) => can(access, key) });
+  return paymentModeActions({
+    store,
+    hasPermission: async (key) =>
+      key === MANAGE_PERMISSION ? maySetting(access, "payment_modes", "manage") : can(access, key),
+  });
 }
 
 const notSignedIn: ActionResult = { ok: false, errorKey: "notAllowed" };

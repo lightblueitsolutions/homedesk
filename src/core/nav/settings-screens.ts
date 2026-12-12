@@ -164,7 +164,8 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
   },
 ];
 
-export const screenKey = (s: SettingsScreen, a: ScreenAction) => `${s.prefix}.${a}`;
+/** A screen's own permission key (standard 6.1 §8.5, DL-3240): settings.<screen>.<action>. */
+export const screenKey = (s: SettingsScreen, a: ScreenAction) => `settings.${s.prefix}.${a}`;
 /** Every key that belongs to a screen, for the roles grid (§8.6). */
 export const screenKeys = (s: SettingsScreen): string[] => [
   ...s.actions.map((a) => screenKey(s, a)),

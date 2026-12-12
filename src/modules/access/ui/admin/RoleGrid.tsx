@@ -7,6 +7,7 @@ import { scopesOf, type Scope } from "@/core/permissions/catalogue";
 import {
   buildGroups,
   buildReports,
+  buildSettings,
   columnApplies,
   columnState,
   defOf,
@@ -30,6 +31,15 @@ import {
   setReportRow,
   setRowFull,
   setRowKey,
+  setSettingCell,
+  setSettingGroup,
+  setSettingRow,
+  SETTING_COLUMNS,
+  settingCellLock,
+  settingCellOn,
+  settingGroupState,
+  settingRowState,
+  settingWired,
   switchCards,
   type ColumnId,
   type Grants,
@@ -131,6 +141,7 @@ export function RoleGrid({ grants, onChange, readOnly, savedAt }: RoleGridProps)
   const cards = useMemo(() => switchCards(), []);
   const reportGroups = useMemo(() => buildReports(), []);
   const allReports = useMemo(() => reportGroups.flatMap((g) => g.rows), [reportGroups]);
+  const settingGroups = useMemo(() => buildSettings(), []);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const isNew = (key: string) => !readOnly && isNewFor(defOf(key), savedAt);
@@ -325,6 +336,109 @@ export function RoleGrid({ grants, onChange, readOnly, savedAt }: RoleGridProps)
                                     : `${t("access.roleGrid.cellFor", { col: label, row: name })} (${t("access.roleGrid.notApplicable")})`
                               }
                               onChange={(on) => onChange(setReportCell(r, grants, c, on))}
+                              compact
+                            />
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+        );
+      })}
+
+      {/* Settings (standard 6.1 §8.6): every Settings screen as a row, View / Create-Edit / Delete. */}
+      <h3 className="rg-section" id="rg-settings">
+        {t("access.roleGrid.settings.title")}
+      </h3>
+      <p className="adm-note">{t("access.roleGrid.settings.notice")}</p>
+      {settingGroups.map((sg) => {
+        const title = `${t(`settings.screens6.heads.${sg.head}`)}: ${t(`settings.screens6.groups.${sg.id}`)}`;
+        const wiredRows = sg.rows.filter(settingWired);
+        return (
+          <section key={sg.id} className="rg-card" aria-label={title}>
+            <table className="rg-table rg-table--settings">
+              <caption className="rg-card__head">
+                <span className="rg-card__title">{title}</span>
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="rg-name">
+                    {t("access.roleGrid.settings.screen")}
+                  </th>
+                  <th scope="col">{t("access.roleGrid.columns.full")}</th>
+                  {SETTING_COLUMNS.map((c) => (
+                    <th key={c} scope="col">
+                      {t(`access.roleGrid.settings.columns.${c}`)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {wiredRows.length > 1 ? (
+                  <tr className="rg-selectall">
+                    <th scope="row" className="rg-name">
+                      {t("access.roleGrid.selectAll")}
+                    </th>
+                    <td data-label={t("access.roleGrid.columns.full")}>
+                      <Tri
+                        state={settingGroupState(sg.rows, grants)}
+                        disabled={readOnly}
+                        ariaLabel={t("access.roleGrid.allIn", { name: title })}
+                        onChange={(on) => onChange(setSettingGroup(sg.rows, grants, on))}
+                      />
+                    </td>
+                    {SETTING_COLUMNS.map((c) => (
+                      <td key={c} data-label={t(`access.roleGrid.settings.columns.${c}`)} />
+                    ))}
+                  </tr>
+                ) : null}
+                {sg.rows.map((r) => {
+                  const name = t(`settings.screens6.names.${r.navId}`);
+                  const fresh = Object.values(r.cells).some((k) => k && isNew(k));
+                  const rowLocked = !settingWired(r) || Boolean(r.legacy && r.legacy in grants);
+                  return (
+                    <tr key={r.id}>
+                      <th scope="row" className="rg-name">
+                        {name} {fresh ? <NewBadge /> : null}
+                      </th>
+                      <td data-label={t("access.roleGrid.columns.full")}>
+                        <Tri
+                          state={settingRowState(r, grants)}
+                          disabled={readOnly || rowLocked}
+                          ariaLabel={t("access.roleGrid.fullFor", { row: name })}
+                          onChange={(on) => onChange(setSettingRow(r, grants, on))}
+                        />
+                      </td>
+                      {SETTING_COLUMNS.map((c) => {
+                        const label = t(`access.roleGrid.settings.columns.${c}`);
+                        const lock = settingCellLock(r, c, grants);
+                        const why =
+                          lock === "na"
+                            ? t("access.roleGrid.notApplicable")
+                            : lock === "owner"
+                              ? t("access.roleGrid.settings.ownerOnly")
+                              : lock === "legacy"
+                                ? t("access.roleGrid.settings.givenBy", {
+                                    name: permissionLabel(r.legacy ?? ""),
+                                  })
+                                : undefined;
+                        const cellName = t("access.roleGrid.cellFor", { col: label, row: name });
+                        return (
+                          <td
+                            key={c}
+                            data-label={label}
+                            data-na={lock === "na" ? "true" : undefined}
+                            title={why}
+                          >
+                            <Toggle
+                              checked={settingCellOn(r, c, grants)}
+                              disabled={readOnly || Boolean(lock)}
+                              ariaLabel={why ? `${cellName} (${why})` : cellName}
+                              onChange={(on) => onChange(setSettingCell(r, grants, c, on))}
                               compact
                             />
                           </td>

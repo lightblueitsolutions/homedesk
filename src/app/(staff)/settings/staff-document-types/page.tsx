@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireSetting } from "@/modules/settings/server/frame";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 /** Settings, Company and staff: the company's list of staff document types (section 13). */
 export default async function StaffDocumentTypesPage() {
-  await requireSetting("access.manage_settings", "/settings/staff-document-types");
+  await requireScreen("staff_document_types", "/settings/staff-document-types");
   const types = await loadDocumentTypes();
   return (
     <div className="app-stack">

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireSetting } from "@/modules/settings/server/frame";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
 
 import { userClient } from "@/core/auth/supabase";
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 /** Complaint settings: escalation hours, the redo visit switches and the category list (DL-946 to DL-955). */
 export default async function ComplaintSettingsPage() {
-  const me = await requireSetting("access.manage_settings", "/settings/complaints");
+  const me = await requireScreen("complaint_rules", "/settings/complaints");
   const db = await userClient();
   const [settings, categories] = await Promise.all([
     loadEscalationSettings(db),

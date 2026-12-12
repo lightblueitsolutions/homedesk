@@ -4,6 +4,7 @@
 // can be tested without a browser.
 import type { SettingsTable } from "../data/repository";
 import { OWNER_ONLY_WORKSPACE_COLUMNS } from "../types";
+import { maySetting } from "@/core/permissions/settings-access";
 
 export const settingsTables = [
   "workspaces",
@@ -21,26 +22,47 @@ export const settingsTables = [
   "branches",
 ] as const satisfies readonly SettingsTable[];
 
-const MANAGE_SETTINGS = "access.manage_settings";
-const MANAGE_VEHICLES = "field.manage_vehicles";
-
-/** The permission a table needs for the settings screens. */
-export const tablePermission: Record<SettingsTable, string> = {
-  workspaces: MANAGE_SETTINGS,
-  workspace_stages: MANAGE_SETTINGS,
-  workspace_custom_fields: MANAGE_SETTINGS,
-  quick_entry_buttons: MANAGE_SETTINGS,
-  quick_entry_button_branches: MANAGE_SETTINGS,
-  transport_options: MANAGE_SETTINGS,
-  message_templates: MANAGE_SETTINGS,
-  workspace_upload_rules: MANAGE_SETTINGS,
-  vehicles: MANAGE_VEHICLES,
-  vehicle_branches: MANAGE_VEHICLES,
-  external_drivers: MANAGE_VEHICLES,
-  external_driver_branches: MANAGE_VEHICLES,
-  // Branch names for the toggle lists: either permission is enough (checked in the handler).
-  branches: MANAGE_SETTINGS,
+/**
+ * The Settings screen that changes each table (standard 6.1 §8.5, DL-3242). Writing needs that
+ * screen's Create/Edit (or the key that already gave it, see maySetting); the database's row rules
+ * ask app.may_setting for the same screen.
+ */
+export const tableScreen: Record<Exclude<SettingsTable, "branches">, string> = {
+  workspaces: "workspaces",
+  workspace_stages: "stages",
+  workspace_custom_fields: "custom_fields",
+  quick_entry_buttons: "quick_entry",
+  quick_entry_button_branches: "quick_entry",
+  transport_options: "transport",
+  message_templates: "templates",
+  workspace_upload_rules: "order_uploads",
+  vehicles: "vehicles",
+  vehicle_branches: "vehicles",
+  external_drivers: "external_drivers",
+  external_driver_branches: "external_drivers",
 };
+
+/** Screens that list a table they do not change (workspace pickers, location switches). */
+const alsoRead: Partial<Record<SettingsTable, readonly string[]>> = {
+  workspaces: [
+    "stages",
+    "custom_fields",
+    "quick_entry",
+    "templates",
+    "order_uploads",
+    "lead_sound",
+  ],
+  branches: ["workspaces", "quick_entry", "vehicles", "external_drivers"],
+};
+
+/** Who may list a table: View on its own screen or on a screen that lists it. */
+function mayRead(who: Who, table: SettingsTable): boolean {
+  const screens = [
+    ...(table === "branches" ? [] : [tableScreen[table]]),
+    ...(alsoRead[table] ?? []),
+  ];
+  return screens.some((sc) => maySetting(who, sc, "view"));
+}
 
 /** Columns a person may send. tenant_id, created_by and the like are never accepted. */
 export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonly string[]> = {
@@ -169,10 +191,6 @@ function failure(e: DbError): Outcome {
 const isTable = (v: unknown): v is SettingsTable =>
   typeof v === "string" && (settingsTables as readonly string[]).includes(v);
 
-function allowed(who: Who, perm: string): boolean {
-  return who.isOwner || perm in who.permissions;
-}
-
 /** The payment and job rules of a workspace are the Owner's (DL-1905); the database checks it too. */
 function touchesOwnerOnly(table: SettingsTable, row: Record<string, unknown>): boolean {
   return (
@@ -227,7 +245,7 @@ export async function handleSettings(
   const refresh = () => out(400, { error: "refused", message: "Refresh the page and try again." });
 
   if (op === "reorder") {
-    if (!allowed(who, MANAGE_SETTINGS)) return out(403, { error: "forbidden" });
+    if (!maySetting(who, "stages", "manage")) return out(403, { error: "forbidden" });
     const ids = body.stageIds;
     if (
       typeof body.workspaceId !== "string" ||
@@ -249,7 +267,7 @@ export async function handleSettings(
   // "Set payment for all workspaces" (DL-851, review S4): one UPDATE statement, so every
   // workspace of the company changes or none does. Row security still applies.
   if (op === "payment_default_all") {
-    if (!allowed(who, tablePermission.workspaces)) return out(403, { error: "forbidden" });
+    if (!maySetting(who, "workspaces", "manage")) return out(403, { error: "forbidden" });
     if (typeof body.isAdvance !== "boolean") return out(400, { error: "bad_request" });
     if (noKey) return refresh();
     // Only the company's workspaces whose value differs change (row security keeps it to the company).
@@ -265,12 +283,7 @@ export async function handleSettings(
 
   const table = body.table;
   if (!isTable(table)) return out(400, { error: "bad_request" });
-  const need = tablePermission[table];
-  const permitted =
-    table === "branches"
-      ? allowed(who, MANAGE_SETTINGS) || allowed(who, MANAGE_VEHICLES)
-      : allowed(who, need);
-  if (!permitted) return out(403, { error: "forbidden" });
+  if (!mayRead(who, table)) return out(403, { error: "forbidden" });
 
   if (op === "list") {
     const filter =
@@ -293,6 +306,7 @@ export async function handleSettings(
   }
 
   if (table === "branches") return out(403, { error: "forbidden" });
+  if (!maySetting(who, tableScreen[table], "manage")) return out(403, { error: "forbidden" });
 
   if (op === "insert") {
     const row = pick(table, body.row);
