@@ -5900,6 +5900,6 @@ Tier: C (TC-P9M613-03) · Affects: onboarding page and database · Supersedes: n
 ## DL-3343 · 12 Dec 2026
 
 Question: §2.5 the setup wizard comes before any module and its required steps cannot be skipped. HomeDesk only sent an unfinished Owner from the home page to the wizard.
-Decision: while the wizard is unfinished, the Super Admin can open only the wizard, the screens its steps open, Settings and their own profile; any other screen sends them back to the wizard. The required steps were already unskippable. What people may see is still decided on the server and in the database.
+Decision: while the wizard is unfinished, the Super Admin can open only the wizard, the screens its steps open, Settings and their own profile; any other screen sends them back to the wizard. The required steps were already unskippable. The check rides on public.my_landing_path (it returns /setup for the Super Admin while the wizard is unfinished), so it adds no database trip and sign-in lands them in the wizard too. What people may see is still decided on the server and in the database.
 Decided by: the standard
-Tier: B · Affects: a new company's Super Admin · Supersedes: none
+Tier: C (TC-P9M613-03, landing function) · Affects: a new company's Super Admin · Supersedes: none

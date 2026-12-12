@@ -238,3 +238,29 @@ begin
                             'company', coalesce(v_display, v_legal), 'phone_country_code', v_phone);
 end;
 $function$;
+
+-- DL-3343 (standard 6.1 §2.5): until the setup wizard is finished, a new company's Super Admin's
+-- landing page is the wizard. The staff frame already reads this, so the wizard gate costs no
+-- extra database trip; sign-in also lands them there. Otherwise unchanged from 20261204100000.
+create or replace function public.my_landing_path() returns text
+language sql stable security definer
+set search_path = ''
+as $$
+  select case
+    when app.is_owner() and exists (
+           select 1 from public.tenant_setup ts
+           where ts.tenant_id = app.current_tenant_id() and ts.finished_at is null)
+      then '/setup'
+    else (
+      select lp.path
+      from public.staff_profiles sp
+      join public.landing_pages lp on lp.key = sp.landing_page
+      where sp.id = app.current_staff_id()
+        and sp.tenant_id = app.current_tenant_id()
+        and lp.portal = app.auth_landing(sp.id)
+        and (lp.permission_key is null or app.has_permission(lp.permission_key))
+        and (lp.module_key is null or app.module_on(sp.tenant_id, lp.module_key)))
+  end
+$$;
+revoke execute on function public.my_landing_path() from public, anon;
+grant execute on function public.my_landing_path() to authenticated, service_role;

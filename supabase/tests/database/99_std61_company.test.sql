@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(17);
+select plan(20);
 
 -- §2.1 -------------------------------------------------------------------------------------------
 select ok(app.organisation_id_is_fancy('4777712345'), 'four equal digits in a row look chosen');
@@ -62,6 +62,25 @@ select is((select row(s.support_name, s.support_email, s.support_phone)::text fr
            where s.tenant_id = (select (r ->> 'tenant_id')::uuid from made)),
   row('Rahul Nair', 'rahul@example.com', '+919847055555')::text,
   'the new company''s support contact starts as its Super Admin (§2.3)');
+
+-- §2.5 (DL-3343): while the wizard is unfinished the Super Admin lands in it; others do not.
+create function pg_temp.landing_as(p_user uuid) returns text
+language plpgsql as $$
+declare v text;
+begin
+  perform pg_temp.login_as(p_user);
+  perform set_config('role', 'authenticated', true);
+  select public.my_landing_path() into v;
+  perform set_config('role', 'none', true);
+  return v;
+end;
+$$;
+insert into public.tenant_setup (tenant_id) values (:tenant_a)
+on conflict (tenant_id) do update set finished_at = null;
+select is(pg_temp.landing_as(:a_owner), '/setup', 'an unfinished wizard is the Super Admin''s landing page');
+select isnt(pg_temp.landing_as(:a_manager), '/setup', 'but not anyone else''s');
+update public.tenant_setup set finished_at = now() where tenant_id = :tenant_a;
+select isnt(pg_temp.landing_as(:a_owner), '/setup', 'once finished, the chosen landing page again');
 
 select * from finish();
 rollback;
