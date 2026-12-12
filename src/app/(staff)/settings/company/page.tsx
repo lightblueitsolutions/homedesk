@@ -9,11 +9,7 @@ import {
   loadBranches,
   loadCompanySettings,
 } from "@/modules/access/server/admin-data";
-import {
-  changeBranchCodeFormat,
-  saveBranchWords,
-  saveCompanySettings,
-} from "@/modules/access/server/admin-actions";
+import { changeBranchCodeFormat, saveCompanySettings } from "@/modules/access/server/admin-actions";
 import { BranchWordsPanel } from "@/modules/access/ui/admin/BranchWordsPanel";
 import { CompanySettingsForm } from "@/modules/access/ui/admin/CompanySettingsForm";
 import { getRegionCatalogue } from "@/core/regional/server";
@@ -23,12 +19,7 @@ export const metadata: Metadata = {
 };
 
 /** Company settings. Everyone with "Manage settings" sees them; only the Owner changes them. */
-export default async function CompanySettingsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ saved?: string }>;
-}) {
-  const { saved } = await searchParams;
+export default async function CompanySettingsPage() {
   const me = await requireStaff("access.manage_settings");
   const [s, region, codeFormat, branches] = await Promise.all([
     loadCompanySettings(me.tenantId),
@@ -48,15 +39,12 @@ export default async function CompanySettingsPage({
         countries={region.countries}
         states={region.states}
       />
-      {/* Standard 3.2, 3.3, 3.6: the Owner's words for a branch and its head, and the ID format. */}
+      {/* Standard 3.6: the branch ID format. The words are on Terminology (standard 6.1 §8.7). */}
       {me.isOwner && codeFormat ? (
         <BranchWordsPanel
-          initial={me.words}
           codeFormat={codeFormat}
           branchCount={branches.length}
-          saveWords={saveBranchWords}
           changeFormat={changeBranchCodeFormat}
-          justSaved={saved === "words"}
         />
       ) : null}
     </div>

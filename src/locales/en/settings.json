@@ -438,5 +438,46 @@
       "settings-sms": "SMS",
       "company-activity": "Audit Trail"
     }
+  },
+  "terminology": {
+    "menuDesc": "The words your company uses for {locs}, their head, customers and the front desk.",
+    "intro": "Rename the words your people see on every screen, message and export. HomeDesk fixes the list; you choose the words. Other people's open screens change within half a minute.",
+    "readOnly": "Only the Super Admin can change these words.",
+    "tableLabel": "Your company's words",
+    "cols": {
+      "word": "Word",
+      "default": "Default",
+      "one": "One",
+      "many": "Many",
+      "reset": "Reset to default"
+    },
+    "rows": {
+      "location": "Location",
+      "head": "Location head",
+      "customer": "Customer",
+      "desk": "Front desk"
+    },
+    "hints": {
+      "location": "A place your company works from, for example Store or Clinic. Not Brand.",
+      "head": "The person who runs one.",
+      "customer": "The people you serve, for example Patient or Member.",
+      "desk": "The desk where first entries are made."
+    },
+    "noMany": "Only one form",
+    "reset": "Reset",
+    "resetOne": "Reset {word} to the default",
+    "save": "Save words",
+    "saving": "Saving…",
+    "saved": "Saved. Every screen now uses the new words.",
+    "errors": {
+      "fix": "Each word needs 2 to 40 characters, and Brand is not a place.",
+      "not_allowed": "Only the Super Admin can change these words.",
+      "branch_label_invalid": "Give the location word, one and many, 2 to 40 characters.",
+      "branch_label_brand": "A brand is not a place. Choose another word.",
+      "head_label_invalid": "Give the word for the location head, 2 to 40 characters.",
+      "customer_label_invalid": "Give the customer word, one and many, 2 to 40 characters.",
+      "desk_label_invalid": "Give the front-desk word, 2 to 40 characters.",
+      "save_failed": "Could not save. Try again."
+    }
   }
 }

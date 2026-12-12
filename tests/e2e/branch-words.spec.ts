@@ -15,7 +15,16 @@ async function signInPage(page: Page, baseURL: string, username: string) {
   await jar.dispose();
 }
 
-test("the Owner's word for a branch reaches every screen, also another person's open one", async ({
+async function setWords(page: Page, one: string, many: string, head: string) {
+  await page.goto("/settings/terminology");
+  await page.getByLabel("Location: One").fill(one);
+  await page.getByLabel("Location: Many").fill(many);
+  await page.getByLabel("Location head: One").fill(head);
+  await page.getByRole("button", { name: "Save words" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved");
+}
+
+test("the Super Admin's word for a branch reaches every screen, also another person's open one", async ({
   browser,
   baseURL,
 }) => {
@@ -26,13 +35,8 @@ test("the Owner's word for a branch reaches every screen, also another person's 
   try {
     await manager.goto("/branches");
     await expect(manager.getByRole("heading", { name: "Branches", exact: true })).toBeVisible();
-    await owner.goto("/settings/company");
-    const panel = owner.getByRole("region", { name: /words and IDs/ });
-    await expect(panel).toBeVisible();
-    await panel.getByLabel(/^Word for a /).selectOption("Store");
-    await panel.getByLabel("Word for the person who heads one").selectOption("Store manager");
-    await panel.getByRole("button", { name: "Save words" }).click();
-    await expect(owner.getByRole("status")).toContainText("Saved");
+    // Standard 6.1 §8.7 (DL-3321): the words live on the one Terminology screen.
+    await setWords(owner, "Store", "Stores", "Store manager");
 
     // The Owner's own screens use the new word at once.
     await owner.goto("/branches");
@@ -47,12 +51,7 @@ test("the Owner's word for a branch reaches every screen, also another person's 
     });
   } finally {
     // Back to the word the other tests expect.
-    await owner.goto("/settings/company");
-    const panel = owner.getByRole("region", { name: /words and IDs/ });
-    await panel.getByLabel(/^Word for a /).selectOption("Branch");
-    await panel.getByLabel("Word for the person who heads one").selectOption("Branch head");
-    await panel.getByRole("button", { name: "Save words" }).click();
-    await expect(owner.getByRole("status")).toContainText("Saved");
+    await setWords(owner, "Branch", "Branches", "Branch head");
     await owner.context().close();
     await manager.context().close();
   }
