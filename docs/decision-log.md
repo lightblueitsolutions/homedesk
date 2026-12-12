@@ -5953,6 +5953,55 @@ Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample d
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
 
+## DL-3500 · 12 Dec 2026
+
+Question: Standard 6.1 section 10.1 asks for sign-out and failed sign-in in the audit trail. Who is the actor of those rows, and may a log problem block a sign-in?
+Decision: The row is about the person (record = their staff profile). The actor is the person signed in from another session of the same company when there is one (for example an Owner ending someone's sessions), else the person themselves. Writing the row never raises: a log problem never blocks a sign-in or a sign-out. Successful sign-ins were already logged ('access.sign_in.succeeded', since PR 5); the audit said otherwise, which this corrects.
+Decided by: Builder
+Tier: C · Affects: activity_log, app.audit_sign_event · Supersedes: none
+
+## DL-3501 · 12 Dec 2026
+
+Question: Where are the new sign-in rows written: inside the sign-in functions, or beside them?
+Decision: Beside them, by triggers on the sign-in tables (a session ending, the failure count rising, a wrong first-sign-in code). The two-factor work (thread A) rewrites the sign-in functions at the same time; triggers keep the two pieces of work from overwriting each other, and any new sign-in path is covered without extra code.
+Decided by: Builder
+Tier: C · Affects: app_auth.sessions, app_auth.sign_in_state, app_auth.sign_in_codes · Supersedes: none
+
+## DL-3502 · 12 Dec 2026
+
+Question: Which failures count as a failed sign-in row?
+Decision: Each wrong password or wrong email code that counts against the person's account (the same count that locks the account at 5), each wrong first-sign-in code of an invited person without an account yet, and a sign-in that ended for too many wrong codes. A wrong current password when changing one's own password also counts (it counts toward the lock too). Wrong usernames match no person and are not in any company's trail; they still count against the visitor's address as before. Platform accounts have no company and are not written here.
+Decided by: Builder
+Tier: C · Affects: activity_log · Supersedes: none
+
+## DL-3503 · 12 Dec 2026
+
+Question: Standard 10.2 (SHOULD) asks for prev_hash and row_hash on each audit row. Put them on the log rows?
+Decision: No. Adding them at write time would make every save in a company wait for the save before it (one chain needs one order), and old rows cannot be changed to receive them. Instead a separate append-only table, activity_log_chain, holds one link per log row (row_hash, prev_hash, chain_hash = sha256(prev_hash || row_hash)), per company, in time order. A job seals rows older than 15 minutes every 15 minutes, so slow saves commit first. Old rows are chained too, without being changed. A log row cannot be deleted while its link points at it. Recorded as a deviation from the column names of 10.2, with the same protection.
+Decided by: Builder
+Tier: C · Affects: activity_log_chain, app.run_activity_chain_seal · Supersedes: none
+
+## DL-3504 · 12 Dec 2026
+
+Question: What is a row's fingerprint?
+Decision: sha256 of every column of the row, in a fixed order, as text (time in microseconds; jsonb prints its keys in a fixed order). Any later change to any column changes the fingerprint.
+Decided by: Builder
+Tier: C · Affects: app.activity_row_hash · Supersedes: none
+
+## DL-3505 · 12 Dec 2026
+
+Question: How is the chain checked, and what happens when the check fails?
+Decision: Daily at 4:10 AM India time, after sealing what is waiting, each company's whole chain is checked in one pass: every fingerprint still matches its row, no linked row is missing, links are numbered without gaps and each carries the one before, and no row older than the chain's end is outside it. The result is kept (append-only, readable by people who may read the log); a failure also writes a system row 'access.activity_log.chain_check_failed' into that company's log, so the Audit Trail shows it.
+Decided by: Builder
+Tier: C · Affects: activity_log_chain_checks, app.run_activity_chain_check · Supersedes: none
+
+## DL-3506 · 12 Dec 2026
+
+Question: Standard 10.2 asks for indexes (tenant, created_at desc) and (tenant, actor, created_at desc). Is the second one there?
+Decision: Yes, since PR 155: activity_log_actor_idx is (tenant_id, created_by, created_at desc, id desc), where created_by is the acting staff member. No further index is added (each index slows every save). Test fixtures start each test company's chain at one row dated 1 Jan 2000.
+Decided by: Builder
+Tier: C · Affects: activity_log indexes, test fixtures · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
