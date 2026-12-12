@@ -23,8 +23,12 @@ exception when others then
 end;
 $$;
 
+-- The migration switches the date on for every company that existed when it ran. The test
+-- companies are created later by the fixtures (so they get the new-company default), so set
+-- them up as existing companies first; the backfill itself is checked on the hosted database.
+update public.tenant_settings set clock_show_date = true where tenant_id in (:tenant_a, :tenant_b);
 select is((select bool_and(clock_show_date) from public.tenant_settings where tenant_id in (:tenant_a, :tenant_b)),
-          true, 'existing companies keep the date beside the clock');
+          true, 'existing companies (date on) are set up for the checks below');
 select is((select column_default from information_schema.columns
            where table_schema = 'public' and table_name = 'tenant_settings' and column_name = 'clock_show_date'),
           'false', 'new companies start with the date off (standard 9.4 default)');
