@@ -18,6 +18,7 @@ import {
   setLeadLocation,
 } from "./jobs/actions";
 import { loadSetup } from "@/modules/setup/server/data";
+import { pageBranch } from "@/core/branch/active";
 
 export const metadata: Metadata = {
   title: `${t("today.board.title")} · ${t("shell.product.name")}`,
@@ -30,7 +31,8 @@ export default async function HomePage({
   searchParams: Promise<{ b?: string }>;
 }) {
   const me = await requireStaff();
-  const { b } = await searchParams;
+  // The page's own ?b=, else the branch picked in the top bar (standard 6.1 section 9.2).
+  const b = await pageBranch((await searchParams).b, me.branchIds);
   const branchId = isUuid(b) ? b : null;
   const db = await userClient();
   // The setup check and the Today board are read together (slow-clicks audit step 4, DL-2837):

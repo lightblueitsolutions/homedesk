@@ -127,6 +127,7 @@ export function AppShell({
   homeHref = "/",
   workspaces = NO_WORKSPACES,
   clock,
+  branchPicker,
 }: {
   children: ReactNode;
   labelVars?: Record<string, string>;
@@ -150,6 +151,8 @@ export function AppShell({
   workspaces?: readonly MenuWorkspace[];
   /** The clock's time zone, formats and date switch (standard 9.4), read by the layout. */
   clock?: ClockSettings;
+  /** The top-bar branch picker (standard 6.1 section 9.2); it shows only with two or more. */
+  branchPicker?: ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -358,6 +361,7 @@ export function AppShell({
             />
           ) : null}
           <div className="app-topbar__end">
+            {branchPicker}
             <Clock settings={clock} />
             <BackButton fallbackHref={homeHref} />
             <RefreshButton />
