@@ -6002,6 +6002,69 @@ Decision: Yes, since PR 155: activity_log_actor_idx is (tenant_id, created_by, c
 Decided by: Builder
 Tier: C · Affects: activity_log indexes, test fixtures · Supersedes: none
 
+## DL-3520 · 12 Dec 2026
+
+Question: Standard 6.1 section 11.3 asks for notification events defined in code, like the permission catalogue. Where?
+Decision: src/core/notifications/catalogue.ts lists every event: 33 staff alerts (bell, browser push, email) and 10 customer messages (SMS, WhatsApp link), each with its module, channels, defaults, named placeholders and the day it was added. The database keeps a mirror of the staff events (app.notification_catalogue()). Unit tests fail the build when the mirror differs, when a database function notifies with a key the catalogue does not list, or when a default text uses a placeholder the event does not offer.
+Decided by: Builder
+Tier: C · Affects: notifications, catalogue · Supersedes: none
+
+## DL-3521 · 12 Dec 2026
+
+Question: How is each channel switched per event (11.3)?
+Decision: notification_rules holds a company's choice per staff event for browser push and email; no row means the catalogue default. In the app (the bell) is always on and cannot be switched off. Defaults keep today's behaviour: push on for exactly the 17 events that pushed before, email off for every event. Who may change them: the Owner or anyone with the manage-settings right, checked on the server and in the database; every change is in the activity log.
+Decided by: Builder
+Tier: C · Affects: notification_rules · Supersedes: none
+
+## DL-3522 · 12 Dec 2026
+
+Question: With push switched per event, how does a woken device know which alert to show?
+Decision: The dispatcher marks alerts whose push is off as handled when they are written, so the push run only sends alerts meant for push (it no longer filters by a fixed event list). The device shows the newest unread alert among the events whose push is on for the company (defaults, then the company's switches), so a push still never shows a bell-only notice. Everyone in a company may read its switches for this. Alerts from the day before this change whose event never pushed are marked handled once, so nothing old is pushed after the change.
+Decided by: Builder
+Tier: C · Affects: app.notify, push_take_due, /api/notifications/latest · Supersedes: the fixed list in push_take_due (DL-133)
+
+## DL-3523 · 12 Dec 2026
+
+Question: Section 11.2 asks for an on/off switch per external channel per company. Which?
+Decision: Browser push (since PR 155) and now email, both Owner only, both on by default. Off means nothing goes on that channel whatever the event switches say, and anything waiting is never sent later. SMS keeps its own switches on the SMS page; WhatsApp link is never automatic (staff press Send).
+Decided by: Builder
+Tier: C · Affects: tenant_settings.is_email_notifications_on · Supersedes: none
+
+## DL-3524 · 12 Dec 2026
+
+Question: Customer messages (SMS texts, WhatsApp link texts): move them into the new event switches?
+Decision: No. Their texts are DLT-registered by the platform (SMS) or kept per workspace (WhatsApp link), and SMS costs credits, so their switches stay where they are and their sending rules are unchanged. The catalogue lists them and both settings views show them, with a link to where they are set. Recorded as a deviation from "one dispatcher" for customer messages only.
+Decided by: Builder
+Tier: B · Affects: catalogue, settings views · Supersedes: none
+
+## DL-3525 · 12 Dec 2026
+
+Question: Company texts (11.4): which channels, which placeholder form, and how does "reset to default" work?
+Decision: Staff events have an editable in-app text (also shown by push, which carries no content) and an editable email subject and text. Placeholders are named {like_this}, the same form the default texts use; only the event's own placeholders can be saved (checked on the server and in the database). Limits: in-app 300 characters, email subject 150, email text 2,000. Reset keeps the row and empties the text, so the default is used again and the change stays in the activity log. Values are put in as plain text (the bell shows text, never HTML). The bell keeps a company's texts for one minute per server.
+Decided by: Builder
+Tier: C · Affects: notification_templates, the bell · Supersedes: none
+
+## DL-3526 · 12 Dec 2026
+
+Question: What is the "one dispatcher" (11.1)?
+Decision: Two halves. In the database, app.notify (already the only way any module raises a staff alert) writes the bell row and decides push and email by the switches; a problem deciding or queuing push or email never fails the save. On the server, deliverDueAlerts sends what was queued after the save, push and email side by side with Promise.allSettled, from the bell check and the scheduled run.
+Decided by: Builder
+Tier: C · Affects: app.notify, src/modules/messaging/server/dispatch.ts · Supersedes: none
+
+## DL-3527 · 12 Dec 2026
+
+Question: How do alert emails go out?
+Decision: Through an outbox: one row per alert email, taken once by the server and marked sent, failed, no address or not set up. Nothing is taken while no email provider is set up (no Resend key yet), and emails older than a day are never sent late. Outbox rows go with their bell notification after 90 days.
+Decided by: Builder
+Tier: C · Affects: notification_outbox · Supersedes: none
+
+## DL-3528 · 12 Dec 2026
+
+Question: Section 11.3 asks for a "New" badge on events added later. Which events are new today?
+Decision: None. The catalogue's first day is 12 Dec 2026; an event added later shows "New" in the settings views until the company saves a switch or text for it.
+Decided by: Builder
+Tier: B · Affects: catalogue · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?

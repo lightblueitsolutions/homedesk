@@ -1,5 +1,11 @@
 # Change log
 
+## Notifications per event, with the company's own texts (12 Dec 2026)
+
+- Every alert HomeDesk can send is now listed in one place. For each staff alert, the company can switch browser push and email on or off; the bell always shows it (DL-3520 to DL-3523).
+- The company can write its own words for each alert in the app and by email, using only the names offered for that alert, and reset them to the default (DL-3525).
+- A company switch for email sits beside browser push. Alert emails wait until the email service is set up (DL-3527).
+
 ## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)
 
 - Every sign-out (with the reason, such as signed out, idle or ended by the Owner) and every failed sign-in (wrong password, wrong code, too many codes) is now in the activity log (DL-3500 to DL-3502).

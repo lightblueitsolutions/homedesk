@@ -201,6 +201,10 @@
     "tracking_link_invalid": "That tracking link is not from HomeDesk.",
     "link_not_ready": "The tracking link is ready once this order is dispatched on its own or started.",
     "external_driver": "Orders with an external driver have no tracking link.",
+    "in_app_always_on": "In-app notifications are always on.",
+    "unknown_placeholder": "The text uses a placeholder this event does not have. Use only the ones listed beside the text.",
+    "text_required": "Write the text, or reset it to the default.",
+    "text_too_long": "The text is too long.",
     "failed": "That did not work. Please try again."
   },
   "sound": {
@@ -260,5 +264,9 @@
     "expiry": "Bell notifications are kept for 90 days, then removed. What happened stays in the activity log.",
     "saved": "Saved.",
     "failed": "Not saved. Try again."
+  },
+  "email": {
+    "subject": "HomeDesk: {line}",
+    "open": "Open in HomeDesk: {link}"
   }
 }
