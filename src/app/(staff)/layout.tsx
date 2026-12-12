@@ -15,6 +15,7 @@ import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
 import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { getSupportContact } from "@/core/regional/server";
+import { SetupGate } from "@/modules/setup/ui/SetupGate";
 
 async function StaffFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
@@ -69,6 +70,8 @@ async function StaffFrame({ children }: { children: ReactNode }) {
           </>
         }
       >
+        {/* Standard 6.1 §2.5: the landing page is the wizard while it is unfinished (DL-3343). */}
+        <SetupGate open={landing.data === "/setup"} />
         <CompanyStatusBanner plan={plan} />
         <AnnouncementBanner
           timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}

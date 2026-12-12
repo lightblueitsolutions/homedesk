@@ -5967,6 +5967,34 @@ Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SE
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3340 · 12 Dec 2026
+
+Question: Standard 6.1 §2.1 asks that organisation IDs avoid "fancy" numbers (4 or more equal digits, 4-digit runs up or down, mirrored numbers). HomeDesk drew any 10-digit number.
+Decision: app.organisation_id_is_fancy decides it; app.generate_organisation_id draws again until the number is plain. Existing IDs are kept (they are already given to companies).
+Decided by: the standard (Ibrahim: "where in doubt follow the standard")
+Tier: C (TC-P9M613-03) · Affects: new companies · Supersedes: none
+
+## DL-3341 · 12 Dec 2026
+
+Question: §2.2 company name 2 to 120 characters; §2.3 support contact required. HomeDesk allowed names up to 160 and a new company started with no support contact.
+Decision: tenants get 2-to-120 checks on the legal and display name (added NOT VALID, validated when no stored name is longer, so nothing is lost); onboarding and the form refuse longer names. A new company's support contact starts as its Super Admin (name, email, mobile); the company settings save already requires it and refuses emptying it (step 4).
+Decided by: the standard
+Tier: C (TC-P9M613-03) · Affects: onboarding, company settings · Supersedes: none
+
+## DL-3342 · 12 Dec 2026
+
+Question: §2.5 / §3.1 the first location is created in the same onboarding step. HomeDesk left it to the Owner's wizard.
+Decision: platform_onboard_tenant now creates the first location in the same transaction: name (default the display name), address by the one address rule in the company's country (line 1 to 3, city, state, postal code), phone (default the Super Admin's mobile) and contact email (default the Super Admin's email). Its ID fills itself and the wizard's location step counts as done. A wrong address answers 'location_address' with the part that is wrong.
+Decided by: the standard
+Tier: C (TC-P9M613-03) · Affects: onboarding page and database · Supersedes: none
+
+## DL-3343 · 12 Dec 2026
+
+Question: §2.5 the setup wizard comes before any module and its required steps cannot be skipped. HomeDesk only sent an unfinished Owner from the home page to the wizard.
+Decision: while the wizard is unfinished, the Super Admin can open only the wizard, the screens its steps open, Settings and their own profile; any other screen sends them back to the wizard. The required steps were already unskippable. The check rides on public.my_landing_path (it returns /setup for the Super Admin while the wizard is unfinished), so it adds no database trip and sign-in lands them in the wizard too. What people may see is still decided on the server and in the database.
+Decided by: the standard
+Tier: C (TC-P9M613-03, landing function) · Affects: a new company's Super Admin · Supersedes: none
+
 ## DL-3650 · 12 Dec 2026
 
 Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?
