@@ -232,6 +232,8 @@ function HandoverFlow({
     if (!attemptId) return;
     const tick = setInterval(() => setNow(Date.now()), 1000);
     const poll = setInterval(() => {
+      // Nothing is asked while the tab is hidden (standard 6.1 §13.3 A21, DL-3623).
+      if (document.visibilityState !== "visible") return;
       void actions.attempt(attemptId).then((a) => {
         if (!a) return;
         setAttempt(a);

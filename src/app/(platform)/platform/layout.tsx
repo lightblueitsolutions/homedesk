@@ -5,8 +5,9 @@ import { PlatformShell } from "@/modules/access/ui/PlatformShell";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
 import { PlatformNav } from "@/modules/platform/ui/PlatformNav";
 
-// The platform console has no loading screen: it is used by a few people. Support is sent away from
-// the Super admin pages by the gatekeeper with a real redirect (src/proxy.ts, DL-2830).
+// The console's pages show the shared loading screen while they read (loading.tsx beside this file,
+// standard 6.1 §13.3 A16, DL-3621). Support is still sent away from the Super admin pages by the
+// gatekeeper with a real redirect before anything renders (src/proxy.ts, DL-2830).
 export const instant = false;
 
 export default async function PlatformLayout({ children }: { children: ReactNode }) {

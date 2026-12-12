@@ -14,6 +14,7 @@ import "@/core/ui/look.css";
 import "@/core/ui/look-density.css";
 import { EARLY_INPUT_SCRIPT } from "@/core/ui/early-input";
 import { EarlyInputKeeper } from "@/core/ui/EarlyInputKeeper";
+import { dmSans, inter } from "./fonts";
 
 export const metadata: Metadata = {
   title: t("shell.product.name"),
@@ -29,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${dmSans.variable}`}>
       <body>
         {/* Keeps what is typed while the page is still starting up (DL-3000). First in <body> so it
             runs before any box can be reached. */}

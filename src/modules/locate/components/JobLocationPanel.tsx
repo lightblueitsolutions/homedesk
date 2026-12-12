@@ -59,7 +59,8 @@ export function JobLocationPanel({
     if (!open || waitingSince === null) return;
     const id = window.setInterval(() => {
       if (Date.now() - waitingSince > REFRESH_FOR_MS) window.clearInterval(id);
-      else void reload();
+      // Nothing is asked while the tab is hidden (standard 6.1 §13.3 A21, DL-3623).
+      else if (document.visibilityState === "visible") void reload();
     }, REFRESH_MS);
     return () => window.clearInterval(id);
   }, [open, waitingSince, reload]);

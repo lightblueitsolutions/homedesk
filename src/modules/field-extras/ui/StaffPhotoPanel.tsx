@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
@@ -143,8 +144,16 @@ export function StaffPhotoPanel({
       <p className="fx-muted">{t("fieldExtras.photo.hint")}</p>
       <div className="fx-tech">
         {has ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="fx-avatar" src={src} alt={t("fieldExtras.photo.alt", { name })} />
+          // Private photo by a short-lived link: never through the image optimiser (DL-3622).
+          <Image
+            className="fx-avatar"
+            src={src}
+            alt={t("fieldExtras.photo.alt", { name })}
+            width={96}
+            height={96}
+            sizes="96px"
+            unoptimized
+          />
         ) : (
           <p className="fx-muted">{t("fieldExtras.photo.none")}</p>
         )}
