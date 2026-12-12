@@ -5491,6 +5491,13 @@ Decision: After the frame learns who is signed in (one call, my_access), it now 
 Decided by: Builder (audit /mnt/project-files/performance/homedesk-slow-clicks-audit.md, step 4)
 Tier: B · Affects: Office frame (src/app/(staff)/layout.tsx) · Supersedes: none
 
+## DL-2838 · 11 Dec 2026
+
+Question: How do we stop HomeDesk from quietly becoming slow again (slow-clicks audit step 11, standard 13.3 to 13.5)?
+Decision: A speed gate runs in the browser checks after every other gate (tests/acceptance/speed-trips.spec.ts). For five main pages (Home as the Owner, the workspace list as a manager, the customer list, the money statement, the field home) it signs in for real, renders the page once to warm up, then counts the data API trips one render makes (from the database's own statement counts) and times ten renders. It fails when a page makes more trips than its limit (the 11 Dec 2026 count plus two) or when its p95 server time is over 500 ms. Counts on 11 Dec 2026: Home 35, workspace list 23, customers 15, money statement 16, field home 8. A change that genuinely needs more trips raises the limit in the same pull request, where review sees it. The browser checks run several test files at once and the database counts every trip, so the gate waits until it is alone: it measures a render only after the data API has been completely still for 3 s and stays still for 1 s after, needs two such counts that agree, and never uses a busy count. Earlier versions (lowest of five, then short quiet windows) still counted other files' trips on busy CI runs (Home 49, money statement 41 against their own 35 and 16). The file may wait up to 8 minutes for the other files to finish; the limits and the 500 ms rule are unchanged. Land after the rule-helper change (DL-2835): before it, Home's p95 was 491 ms on a fast machine and would be over 500 ms on the CI machine.
+Decided by: Builder (audit /mnt/project-files/performance/homedesk-slow-clicks-audit.md step 11; LBIT SaaS standard 13.3 to 13.5)
+Tier: B · Affects: Browser checks (acceptance project) · Supersedes: none
+
 ## DL-2839 · 11 Dec 2026
 
 Question: The lead browser test on main runs past its 30-second limit on the CI machines (about 33 s; 19 s locally). How is it fixed without weakening it?
@@ -5623,3 +5630,241 @@ Question: The customer import still required a 6-digit Indian PIN code. What rul
 Decision: The company country's postal code rule, in the database and in the file check on screen: spaces allowed, a code must fit the country's form, and a country without postal codes takes none. The error names the country's word (PIN code, ZIP code, postcode). Rows still import as one line (the file has no city or state columns). Review B2.
 Decided by: Builder
 Tier: C · Affects: import_customers, customer import screen · Supersedes: none
+
+## DL-2860 · 11 Dec 2026
+
+Question: What usernames are allowed (standard 5.1)?
+Decision: 3 to 30 characters: lowercase letters, numbers, dot, dash and underscore, starting and ending with a letter or number; unique across all of HomeDesk (staff and platform sign-ins). Was 4 to 30 without underscore. Every existing username was checked before the rule changed; none broke it.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.username, platform_logins.username, app.username_is_valid · Supersedes: none
+
+## DL-2861 · 11 Dec 2026
+
+Question: When does the screen check whether a username is free?
+Decision: Only while adding a person or changing a username in the staff form, as Ibrahim asked (step 8 note), 300 ms after typing stops. It answers only available, taken or not valid, never who holds a name. Only people who may manage staff can ask; a changed username only the Owner. At most 60 checks a minute from one internet address. The Owner's set-up link page keeps its check on save.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: access_username_check, /api/access/username-check, StaffForm · Supersedes: none
+
+## DL-2862 · 11 Dec 2026
+
+Question: When is a username freed for someone else (standard 5.1)?
+Decision: 12 months after the person was deactivated, by a daily job (02:40 UTC). The old name stays on the record as released_username and in the activity log. A person whose name was freed can be re-activated only after the Owner gives them a new username.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.released_username, username_released_at, app.run_username_release, access_reenable · Supersedes: none
+
+## DL-2863 · 11 Dec 2026
+
+Question: What can a person type to sign in (standard 5.4 and sign-in flow standard section 2)?
+Decision: Their username, their email or their mobile number. An exact username wins, then an exact email; anything else is read as a mobile number, which must match exactly one person who is not deactivated. A number typed without a country code is tried with the country code of every company in HomeDesk (each company's own code), so HomeDesk assumes no country; because exactly one person must match, this cannot pick the wrong person. Two matches means no match (the screen looks the same).
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.auth_find_staff, auth_password_sign_in, auth_begin_code_sign_in · Supersedes: none
+
+## DL-2864 · 11 Dec 2026
+
+Question: Who may sign in with an email code (standard 5.4)?
+Decision: Every active staff member with an email, whatever the company's sign-in method, including a person invited but not yet set up. Their first right code creates their sign-in. The screen answers the same whether or not the identity names someone.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: auth_begin_code_sign_in, auth_verify_code_sign_in, auth_attach_code_user · Supersedes: none
+
+## DL-2865 · 11 Dec 2026
+
+Question: How many tries does one code get (standard 1.4)?
+Decision: 3 wrong tries end the code (was 5). Wrong codes also count toward the account's 5-try lock, as wrong passwords do.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.auth_check_code · Supersedes: none
+
+## DL-2866 · 11 Dec 2026
+
+Question: How many codes may be sent (standard 1.4)?
+Decision: At most 3 codes per person in any 5 minutes, counted separately for codes after a password, codes asked for by name alone, and Owner handover codes (DL-2893); over that no email goes and the screen looks the same. At most 10 code requests per internet address in 5 minutes, and 3 resends per sign-in.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.auth_code_quota_ok, auth_resend_session_code, /api/auth/code-only/start · Supersedes: none
+
+## DL-2867 · 11 Dec 2026
+
+Question: How long may a session last (standard 5.5)?
+Decision: At most 7 days from sign-in, however active the person is; then they sign in again. An AI assistant's connection keeps its own token limits. The one-minute session memory never outlives the 7 days.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.session_user_id, my_session, session-cache · Supersedes: none
+
+## DL-2868 · 11 Dec 2026
+
+Question: What idle sign-out does a company get (standard 5.5)?
+Decision: New companies start at 8 hours. Existing companies keep their own setting. The demo and test companies stay at 30 minutes so the browser tests stay as they are.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: tenant_settings.idle_sign_out_minutes · Supersedes: none
+
+## DL-2869 · 11 Dec 2026
+
+Question: Is email required and unique (standard 7.2)?
+Decision: Yes for every staff save from now on; one email belongs to one person across HomeDesk. Staff saved before without an email keep signing in with their password until someone adds one (on the sandbox all 7 have none today).
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.email, app.admin_save_staff · Supersedes: none
+
+## DL-2870 · 11 Dec 2026
+
+Question: Do platform sign-ins get email-code-only sign-in?
+Decision: No. The super admin and Support keep password plus code. They may type their username or email.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.auth_find_platform_user · Supersedes: none
+
+## DL-2871 · 11 Dec 2026
+
+Question: Is a changed email confirmed with a code to the new address (standard 7.2)?
+Decision: Not in this step. Logged as a remaining gap for a later step; today the person who changes it must already be allowed to manage staff.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: B · Affects: staff form · Supersedes: none
+
+## DL-2880 · 11 Dec 2026
+
+Question: How does a manager make someone choose a new password (standard 5.2)?
+Decision: "Ask for a new password" on the staff page (people who may issue reset links; the Owner only by the super admin). Every open session of the person, on every device, goes to a new-password screen at once and reads nothing else until a new password (different from the old one) is saved; then their other sessions end. The request can be cancelled.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.force_password_reset, sessions.needs_password_change, auth_set_new_password, /sign-in/new-password · Supersedes: none
+
+## DL-2881 · 11 Dec 2026
+
+Question: How does a person who forgot their password get back in (standard 5.2)?
+Decision: Sign in with an email code. My profile opens, and for 15 minutes it lets them set a new password without the old one. This follows the company's "staff may change own password" setting; when that is off, a manager issues a reset link as before.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.auth_session_is_recovery, auth_change_own_password, My profile · Supersedes: none
+
+## DL-2882 · 11 Dec 2026
+
+Question: Which account states are there (standard 7.1)?
+Decision: Invited (active, never signed in: worked out from the data, not stored), Active, Locked, Suspended (new: blocked for a while with a reason, by anyone who may manage the person; an Owner only by the super admin) and Deactivated (the screen word for the stored 'disabled').
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.status, suspended_at, suspended_reason, access_suspend, access_unsuspend · Supersedes: none
+
+## DL-2883 · 11 Dec 2026
+
+Question: What is the employee ID (standard 5.3)?
+Decision: Optional, up to 30 characters, used once per company (capital letters do not make a second one). Shown on the staff page and found by the staff list search.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: staff_profiles.employee_id · Supersedes: none
+
+## DL-2884 · 11 Dec 2026
+
+Question: How does someone become an Owner (standard 5.6)?
+Decision: Only by an Owner handover. The staff form never offers the Owner role or a copy of it, and the database refuses the role in any direct write, even the Owner's.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.tg_staff_profiles_guard, app.admin_save_staff · Supersedes: none
+
+## DL-2885 · 11 Dec 2026
+
+Question: How does an Owner handover work (standard 5.6)?
+Decision: An Owner chooses "Add as another Owner" or "Hand over and step down" (picking their own role afterwards), and confirms with a 6-digit code sent to their email. The other person then confirms with a code sent to their own email. Nothing changes until both codes are right. It ends after 24 hours; one handover per company at a time; every Owner is told when it is done.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: owner_handovers, owner_handover_action, /owner-handover · Supersedes: none
+
+## DL-2886 · 11 Dec 2026
+
+Question: Who can receive an Owner handover?
+Decision: An active person in the same company who has signed in at least once, has an email and is not already an Owner. Both people are checked again at the last step.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: owner_handover_action · Supersedes: none
+
+## DL-2887 · 11 Dec 2026
+
+Question: Does a suspended Owner count for the "at least one Owner" rule?
+Decision: No: like a deactivated Owner, a suspended one does not count.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.tg_staff_profiles_last_owner · Supersedes: none
+
+## DL-2888 · 11 Dec 2026
+
+Question: Is there a handover for the platform's Product Admin?
+Decision: Not built: the platform has one super admin set by the account script. Logged as a remaining gap.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: B · Affects: none · Supersedes: none
+
+## DL-2889 · 11 Dec 2026
+
+Question: Are handover codes kept in the one-time key record?
+Decision: No. Like other answers holding a secret, they are never stored; a repeated tap asks for a new code.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.request_key_secret_answer, keyed_action · Supersedes: none
+
+## DL-2891 · 11 Dec 2026
+
+Question: The staff guard checks for the Owner role when a manager writes a staff row directly, as that person. How do they run the check?
+Decision: Through a new permission helper, app.role_is_owner_like, open to signed-in people like app.role_assignable_by_caller. It only says whether a role is (a copy of) the Owner role. The sign-in building block app.auth_is_owner_role stays server-only, as the sign-in safety test requires; signed-out visitors can run neither.
+Decided by: Builder (standard v4.1 steps 8 and 9, approved for build by Ibrahim on 10 Dec 2026)
+Tier: C · Affects: app.role_is_owner_like, app.tg_staff_profiles_guard · Supersedes: none
+
+## DL-2892 · 11 Dec 2026
+
+Question: The email now signs a person in with a code. Who may change it (review B1 of PR 157)?
+Decision: Only through the staff form, by the Owner or someone allowed to send password links for that person. An Owner's email only that Owner or the HomeDesk super admin may change. A changed email ends the person's sessions and any code waiting for them (the Owner's own current session stays when they change their own). A direct write of an email is refused, even for the Owner. Emailing the old address is not built yet (no server-side email step for staff saves).
+Decided by: Builder (independent review of PR 157, B1)
+Tier: C · Affects: app.admin_save_staff, app.tg_staff_profiles_guard, staff form · Supersedes: none
+
+## DL-2893 · 11 Dec 2026
+
+Question: Can a stranger use the "3 codes per 5 minutes" limit to stop someone signing in (review B2 of PR 157)?
+Decision: No. The limit is counted separately for codes after a correct password, codes asked for with only a username, email or mobile number, and Owner handover codes. Codes asked for by name never stop the person's own password sign-in. Only codes not yet entered correctly count, so a person who finishes several sign-ins in a row is never stopped by codes they already used. Over the limit, the stand-in code is stored exactly like the one for an unknown identity, so the answer reveals nothing (review S3).
+Decided by: Builder (independent review of PR 157, B2 and S3)
+Tier: C · Affects: app.auth_code_quota_ok, auth_begin_code_sign_in · Supersedes: DL-2866 (partly)
+
+## DL-2894 · 11 Dec 2026
+
+Question: May one Owner ask another Owner for a new password?
+Decision: No. Like suspending, only the HomeDesk super admin can ask an Owner for a new password, as card TC-P9M9-01 says.
+Decided by: Builder
+Tier: C · Affects: access_force_password · Supersedes: none
+
+## DL-2895 · 11 Dec 2026
+
+Question: For companies using password plus email code, should an email code alone also sign in?
+Decision: No (Ibrahim, decision card cmsg_018iPxArNKZrka8CPzWioQG1Ci2cD1CHfKgwJgKwAEV21k, 11 Dec 2026). In a company whose sign-in method is password plus email code, code-only sign-in sends no code and answers like an unknown identity; a code sent before the company switched answers "expired"; a session never starts on a code alone; and a code session never counts as a forgot-password session there. Forgotten passwords there go through a manager's reset link. Companies using password only or email code only keep code-only sign-in and the forgot-password path.
+Decided by: Ibrahim
+Tier: C · Affects: auth_begin_code_sign_in, auth_verify_code_sign_in, auth_attach_code_user, auth_start_session, app.auth_session_is_recovery · Supersedes: DL-2864 in part
+
+## DL-3000 · 11 Dec 2026
+
+Question: Text typed, a list item chosen or a file picked in the first moment after a page opens (before the page's code has taken over the box) is shown in the box but never reaches the screen: the save sends it empty ("enter your username") or the next redraw wipes it. How is this fixed for every screen at once, without slowing pages?
+Decision: Two shared parts in the root layout, nothing per screen. (1) A tiny inline script, first in the page body, notes every box, text area, list or file picker changed before React owns it. (2) Once React is live, a keeper waits until React owns each noted box and then reports the change to it as if it had just been typed (text boxes and text areas through React's own change check; lists and file pickers as a change). Every noted box is read before any is replayed, so one redraw cannot empty the others. Boxes React already knows about are left alone, and a box React never takes over within 30 seconds is dropped. Normal page loads with nothing typed early do nothing at all. Chosen over "lock the boxes until the page is ready", which makes people wait and would flash on every page. Not covered: switches and buttons pressed before the page is ready (nothing changes on screen, so nothing is silently lost; the person presses again).
+Decided by: Builder (asked by the coordinator after the speed thread's finding)
+Tier: B · Affects: src/app/layout.tsx, src/core/ui/early-input.ts, src/core/ui/EarlyInputKeeper.tsx · Supersedes: none
+
+## DL-3001 · 11 Dec 2026
+
+Question: Pressing Enter (or a send button) in a form before the page's code has started makes the browser send the form itself, as a plain web address with every box in it. On the sign-in page that put the username and password in the address bar, the browser history and the server's request log. What happens now?
+Decision: The same inline script holds back any form sent before React owns it, when the form has no address of its own (forms that React handles). Once React is live and the boxes are replayed (DL-3000), the form is sent once through React's own handler, as the person meant. Forms with their own address (plain links and sign-out forms) are untouched. No sign-in code changed. Found while reproducing DL-3000.
+Decided by: Builder
+Tier: B · Affects: every form handled by React; sign-in page most of all · Supersedes: none
+
+## DL-3002 · 11 Dec 2026
+
+Question: How is "typed before the page is ready" tested, when on a fast machine the gap is too short to hit?
+Decision: A browser test (tests/e2e/early-typing.spec.ts) holds the page's code back, fills the form, checks the box is not yet owned by React (so the test cannot pass by accident), then lets the code run. Three screens: sign-in (username, password and Enter, and the address never holds the password), new lead (two boxes and a list, then saved and shown), lead import (a file picked early is read). Unit tests cover text areas, lists, files, a held form sent once, forms with their own address left alone, and the give-up time.
+Decided by: Builder
+Tier: B · Affects: CI · Supersedes: none
+
+## DL-3010 · 11 Dec 2026
+
+Question: Ibrahim called the Today page "a really bad view": the day by stage repeated ten big number tiles for all branches and again for every branch, mostly zeros, and pushed Out now far down. How should it be laid out?
+Decision: One page read top to bottom by urgency: pending leads and Delayed now, the four figures, then "Jobs today by stage" beside "Workspaces", then Out now beside Announcements, then the day's sales, cash in hand, ratings and verification as four equal panels in the same look as the rest of the home page. No new read: the page uses the same board and panel data as before.
+Decided by: Builder (Ibrahim asked for a neater, more useful view)
+Tier: B · Affects: Today page (src/modules/today) · Supersedes: the layout part of DL-2140
+
+## DL-3011 · 11 Dec 2026
+
+Question: How should the day by stage show?
+Decision: One strip of the seven open stages in queue order for the chosen scope, each with its count and a short bar; a stage with nothing in it stays in place but is quiet (grey). The panel title carries the open total, and completed and cancelled today sit beside it. Number pending, on hold and deferred, when above zero, show as "Needs a look" flags. With all branches chosen and more than one branch, one short row per branch lists only its busy stages, its open total and its done and cancelled counts; the row opens that branch's Today. Stages are not links: the workspace home has no stage filter to link to.
+Decided by: Builder
+Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3012 · 11 Dec 2026
+
+Question: The home page showed both "Field staff now" (one row per person) and "Out now" (one row per job with the map). Keep both?
+Decision: No. Out now stays (it has the map, both live timers per job and the last-seen note) and takes the Daily job sheet link and a "2 out · 2 staff" summary; the separate Field staff now panel is removed. The map is shorter (180 to 260 px) so the list shows without scrolling far.
+Decided by: Builder
+Tier: B · Affects: Today page · Supersedes: the Field staff now panel of DL-2140
+
+## DL-3013 · 11 Dec 2026
+
+Question: Which widths were checked for sideways scrolling?
+Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
+Decided by: Builder
+Tier: B · Affects: Today page · Supersedes: none

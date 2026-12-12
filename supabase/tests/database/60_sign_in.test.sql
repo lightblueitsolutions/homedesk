@@ -220,19 +220,27 @@ select is(pg_temp.visible_staff() > 0, true, 'after the code, the session reads 
 select is(pg_temp.verify((select v ->> 'code' from s1)), 'expired', 'a code works only once');
 select is(pg_temp.start('staff', :a_field1) ->> 'needs_code', 'false', 'staff without an email stay on password');
 
--- Five wrong codes end the session.
+-- Three wrong codes end the code and the session (standard 5.4).
+update app_auth.sign_in_codes set created_at = now() - interval '6 minutes' where user_id = :a_owner;
 create temp table s2 as select pg_temp.start('staff', :a_owner) as v;
 select set_config('request.jwt.claims',
   json_build_object('sub', :a_owner, 'role', 'authenticated', 'session_id', (select v ->> 'session_id' from s2))::text, true);
 create temp table tries as
   select n, pg_temp.verify(case when (select v ->> 'code' from s2) = '000000' then '111111' else '000000' end) as r
-  from generate_series(1, 5) n;
-select is((select r from tries where n = 5), 'too_many', 'the 5th wrong code uses up the tries');
-select is(public.my_session() ->> 'status', 'ended', 'after 5 wrong codes the session is ended');
+  from generate_series(1, 3) n;
+select is((select r from tries where n = 3), 'too_many', 'the 3rd wrong code uses up the tries');
+select is(public.my_session() ->> 'status', 'ended', 'after 3 wrong codes the session is ended');
 select is(pg_temp.verify((select v ->> 'code' from s2)), 'expired', 'even the right code no longer works');
+-- Two more wrong codes on a new sign-in: 5 wrong in a row (password or code) lock the account.
+update app_auth.sign_in_codes set created_at = now() - interval '6 minutes' where user_id = :a_owner;
+create temp table s2b as select pg_temp.start('staff', :a_owner) as v;
+create temp table tries2 as
+  select n, pg_temp.verify(case when (select v ->> 'code' from s2b) = '000000' then '111111' else '000000' end) as r
+  from generate_series(1, 2) n;
 select is(pg_temp.status_of(:a_owner), 'locked', '5 wrong codes in a row also lock the account (review N1)');
 update public.staff_profiles set status = 'active' where id = :a_owner;
 update app_auth.sign_in_state set failed_password_count = 0 where user_id = :a_owner;
+update app_auth.sign_in_codes set created_at = now() - interval '6 minutes' where user_id = :a_owner;
 
 -- An expired code (10 minutes) is refused.
 create temp table s3 as select pg_temp.start('staff', :a_owner) as v;
@@ -279,6 +287,8 @@ update public.staff_profiles set email = null where id in (:a_field1, :a_owner);
 
 -- 5. Idle sign-out, sign out, sign out everywhere ------------------------------
 
+-- New companies start with 8 hours (standard 5.5); this company chose 30 minutes.
+update public.tenant_settings set idle_sign_out_minutes = 30 where tenant_id = :tenant_a;
 create temp table s4 as select pg_temp.start('staff', :a_cashier) as v;
 select is(pg_temp.visible_staff() > 0, true, 'a fresh session reads data');
 update app_auth.sessions set last_seen_at = now() - interval '33 minutes'

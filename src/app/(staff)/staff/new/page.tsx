@@ -37,7 +37,6 @@ export default async function NewStaffPage() {
         branches={branches.filter((b) => b.isActive).map((b) => ({ id: b.id, name: b.name }))}
         approvers={names}
         isOwner={me.isOwner}
-        emailRequired={basics.signInMethod !== "password"}
         phoneCountryCode={basics.phoneCountryCode}
         save={saveStaff}
       />

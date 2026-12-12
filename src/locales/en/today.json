@@ -37,7 +37,16 @@
     "deferred": "Deferred",
     "number_pending": "Number pending",
     "completed_today": "Completed today",
-    "cancelled_today": "Cancelled today"
+    "cancelled_today": "Cancelled today",
+    "open": "{count} open",
+    "completedShort": "completed",
+    "cancelledShort": "cancelled",
+    "stripLabel": "Open jobs in each stage",
+    "attention": "Needs a look",
+    "byLoc": "By {loc}",
+    "showOnly": "Show only",
+    "nothingOpen": "Nothing open",
+    "doneLine": "{completed} done · {cancelled} cancelled"
   },
   "outNow": {
     "title": "Out now",
@@ -51,7 +60,8 @@
     "sinceEntry": "Since entry",
     "inStage": "In stage",
     "numberPending": "Number pending",
-    "more": "Showing the first {count} jobs."
+    "more": "Showing the first {count} jobs.",
+    "summary": "{jobs} out · {people} staff"
   },
   "sales": {
     "title": "Recorded sales today",

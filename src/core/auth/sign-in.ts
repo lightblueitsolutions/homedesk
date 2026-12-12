@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { t } from "@/core/i18n";
 import { sendEmail, type SupportFooter } from "./email";
+import { authUserFor } from "./links";
 import { sessionIdOf } from "./jwt";
 import { passwordChecks } from "./throttle";
 import { bareAuthClient, serverKeyClient, userClient } from "./supabase";
@@ -12,6 +13,7 @@ export type SignInError =
   | "invalid" // wrong username or password, locked, disabled, no sign-in yet: all look the same
   | "address_blocked" // 20 failures from this internet address in 15 minutes
   | "code_not_sent" // the email code could not be sent
+  | "too_many_codes" // 3 codes in 5 minutes for this person (standard 1.4)
   | "unavailable"; // something on our side failed
 
 export type SignInResult = { ok: true; next: string } | { ok: false; error: SignInError };
@@ -46,7 +48,11 @@ function codePath(portal: Portal): string {
   return portal === "platform" ? "/platform/sign-in/code" : "/sign-in/code";
 }
 
-async function emailCode(
+/** The screen a person whose manager asked for a new password sees first (standard 5.2). */
+export const NEW_PASSWORD_PATH = "/sign-in/new-password";
+
+/** Emails a 6-digit code (sign-in, or an Owner handover step). True when it went out. */
+export async function emailCode(
   to: string,
   code: string,
   who: { userId?: string; username?: string } = {},
@@ -110,8 +116,19 @@ async function adoptSession(
     await admin.auth.admin.signOut(tokens.access_token, "local").catch(() => undefined);
     return { ok: false, error: "unavailable" };
   }
-  const started = data as { needs_code: boolean; code?: string; email?: string; landing?: string };
+  const started = data as {
+    needs_code: boolean;
+    code?: string;
+    email?: string;
+    landing?: string;
+    too_many_codes?: boolean;
+    needs_password?: boolean;
+  };
 
+  if (started.needs_code && started.too_many_codes) {
+    await admin.auth.admin.signOut(tokens.access_token, "local").catch(() => undefined);
+    return { ok: false, error: "too_many_codes" };
+  }
   if (started.needs_code) {
     const sent =
       started.email && started.code
@@ -130,7 +147,9 @@ async function adoptSession(
     ok: true,
     next: started.needs_code
       ? codePath(portal)
-      : await chosenLandingPath(portal, landingPath(portal, started.landing), supabase),
+      : started.needs_password
+        ? NEW_PASSWORD_PATH
+        : await chosenLandingPath(portal, landingPath(portal, started.landing), supabase),
   };
 }
 
@@ -172,8 +191,9 @@ export async function startAuthSession(
 }
 
 /**
- * Username and password (then, when needed, an email code on the next screen). The database checks
- * the password itself, in the same locked step that counts wrong tries.
+ * Username, email or mobile number, and password (then, when needed, an email code on the next
+ * screen). The database finds the account and checks the password itself, in the same locked step
+ * that counts wrong tries.
  */
 export async function signInWithPassword(
   portal: Portal,
@@ -226,7 +246,8 @@ export async function verifySessionCode(code: string, visitor: Visitor): Promise
   return data as CodeOutcome;
 }
 
-export type ResendOutcome = "sent" | "wait" | "too_many" | "not_waiting" | "code_not_sent";
+export type ResendOutcome =
+  "sent" | "wait" | "too_many" | "too_many_codes" | "not_waiting" | "code_not_sent";
 
 export async function resendSessionCode(visitor: Visitor): Promise<ResendOutcome> {
   const sessionId = await currentSessionId();
@@ -284,12 +305,35 @@ export async function finishCodeSignIn(
     p_ip: visitor.ip,
   });
   if (error || !data) return { ok: false, error: "unavailable" };
-  const r = data as { outcome: CodeOutcome; user_id?: string; login_email?: string };
-  if (r.outcome !== "ok" || !r.user_id || !r.login_email) return { ok: false, error: r.outcome };
+  const r = data as {
+    outcome: CodeOutcome | "needs_account";
+    user_id?: string;
+    login_email?: string;
+  };
+  let userId = r.user_id;
+  let loginEmail = r.login_email;
+  if (r.outcome === "needs_account" && r.login_email) {
+    // Invited, not yet set up (standard 7.1): the right code is their first sign-in. The Supabase
+    // Auth user for the address reserved with the code is made now and linked in one locked step.
+    const created = await authUserFor(r.login_email);
+    if (!created) return { ok: false, error: "unavailable" };
+    const { data: attached, error: attachError } = await admin.rpc("auth_attach_code_user", {
+      p_challenge_id: challengeId,
+      p_user_id: created,
+      p_ip: visitor.ip,
+    });
+    const a = attached as { outcome?: string; user_id?: string; login_email?: string } | null;
+    if (attachError || a?.outcome !== "ok") return { ok: false, error: "expired" };
+    userId = a.user_id;
+    loginEmail = a.login_email;
+  } else if (r.outcome !== "ok") {
+    return { ok: false, error: r.outcome as CodeOutcome };
+  }
+  if (!userId || !loginEmail) return { ok: false, error: "unavailable" };
 
-  const session = await startAuthSession(r.user_id, r.login_email);
+  const session = await startAuthSession(userId, loginEmail);
   if (!session) return { ok: false, error: "unavailable" };
-  return adoptSession("staff", r.user_id, session, visitor, true);
+  return adoptSession("staff", userId, session, visitor, true);
 }
 
 /** Ends the signed-in person's own session: Sign out, or the idle timer. */
@@ -297,4 +341,35 @@ export async function signOut(reason: "signed_out" | "idle"): Promise<void> {
   const supabase = await userClient();
   await supabase.rpc("my_session_end", { p_reason: reason });
   await supabase.auth.signOut({ scope: "local" });
+}
+
+export type NewPasswordOutcome =
+  | "ok"
+  | "not_needed"
+  | "same_as_before"
+  | "too_short"
+  | "too_long"
+  | "needs_letter"
+  | "needs_number"
+  | "unavailable";
+
+/**
+ * The new password a manager asked for (standard 5.2). The database checks the session is the
+ * person's own and waiting for one, stores the hash, and ends every other session.
+ */
+export async function setRequiredPassword(
+  password: string,
+  visitor: Visitor,
+): Promise<NewPasswordOutcome> {
+  const sessionId = await currentSessionId();
+  if (!sessionId) return "not_needed";
+  const checked = await passwordChecks.run(async () =>
+    serverKeyClient().rpc("auth_set_new_password", {
+      p_session_id: sessionId,
+      p_password: password,
+      p_ip: visitor.ip,
+    }),
+  );
+  if (!checked || checked.error || typeof checked.data !== "string") return "unavailable";
+  return checked.data as NewPasswordOutcome;
 }

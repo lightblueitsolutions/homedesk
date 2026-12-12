@@ -47,3 +47,10 @@ set branch_label_singular = 'Branch', branch_label_plural = 'Branches', branch_h
 where tenant_id in ('d1000000-0000-4000-8000-000000000000', 'e2000000-0000-4000-8000-000000000000')
   and branch_label_singular = 'Location' and branch_label_plural = 'Locations'
   and branch_head_label = 'Location head';
+
+-- Standard step 8 (DL-2868): new companies start with an 8-hour idle sign-out. The demo and test
+-- companies keep the 30 minutes their hosted sandbox and tests use, only while still the default.
+update public.tenant_settings
+set idle_sign_out_minutes = 30
+where tenant_id in ('d1000000-0000-4000-8000-000000000000', 'e2000000-0000-4000-8000-000000000000')
+  and idle_sign_out_minutes = 480;

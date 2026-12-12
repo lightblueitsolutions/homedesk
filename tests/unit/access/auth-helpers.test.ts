@@ -29,7 +29,14 @@ describe("usernames and codes", () => {
   it("are typed in any case and stored lowercase", () => {
     expect(normaliseUsername("  DEMO ")).toBe("demo");
     expect(isValidUsername("demo")).toBe(true);
-    expect(isValidUsername("abc")).toBe(false);
+    // Standard 5.1 (DL-2860): 3-30 of a-z 0-9 . _ -, starting and ending with a letter or number.
+    expect(isValidUsername("abc")).toBe(true);
+    expect(isValidUsername("ab")).toBe(false);
+    expect(isValidUsername("asha_nair")).toBe(true);
+    expect(isValidUsername(".asha")).toBe(false);
+    expect(isValidUsername("asha-")).toBe(false);
+    expect(isValidUsername("a".repeat(30))).toBe(true);
+    expect(isValidUsername("a".repeat(31))).toBe(false);
     expect(isValidUsername("has space")).toBe(false);
   });
   it("codes are exactly 6 digits", () => {

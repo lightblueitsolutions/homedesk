@@ -169,7 +169,7 @@ async function redeemPlatformLink(
 }
 
 /** The Supabase Auth user of a hidden address, created (random password) when there is none yet. */
-async function authUserFor(loginEmail: string): Promise<string | null> {
+export async function authUserFor(loginEmail: string): Promise<string | null> {
   const admin = serverKeyClient();
   const { data: created } = await admin.auth.admin.createUser({
     email: loginEmail,

@@ -1,5 +1,18 @@
 # Change log
 
+## Speed gate no longer counts other tests' work (11 Dec 2026)
+
+- The automatic speed check now waits until the other browser checks are quiet before it counts a page's database trips, and needs two counts that agree. Before, it sometimes counted other tests' trips and failed pull requests that were not slower (DL-2838).
+
+## Typing while a page opens is kept (11 Dec 2026)
+
+- Text typed, a list item chosen or a file picked in the first moment after a page opens is now kept and saved. Before, the box showed it but the screen treated it as empty, and a save could send nothing (DL-3000).
+- Pressing Enter on a form in that first moment no longer makes the browser send the form as a web address. On the sign-in page this could put the password in the address bar and the browser history; the form is now sent normally once the page is ready (DL-3001).
+
+## Speed gate (11 Dec 2026)
+
+- The automatic checks now count the database trips of five main pages and time them. A change that makes one of them slower (more trips, or over half a second) fails the checks (DL-2838).
+
 ## Screens change at once on a click (11 Dec 2026)
 
 - Every click now shows the new screen's outline straight away, with grey blocks where the data will appear, instead of leaving the old screen up until everything has loaded. The page frame is fetched before the click, as in ShiftDesk (DL-2830).

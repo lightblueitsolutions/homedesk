@@ -16,7 +16,6 @@ test.describe("Today board as the Owner", () => {
       "Delayed now",
       "Orders today",
       "Workspaces",
-      "Field staff now",
       "Announcements",
       "Jobs today by stage",
       "Out now",
