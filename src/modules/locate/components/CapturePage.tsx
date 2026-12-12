@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/core/i18n";
@@ -192,8 +193,8 @@ export function CapturePage({
       </main>
 
       <footer className="locate-page__foot">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/homedesk-mark.svg" alt="" width={20} height={20} />
+        {}
+        <Image src="/brand/homedesk-mark.svg" alt="" width={20} height={20} />
         <span>{t("locate.page.poweredBy")}</span>
       </footer>
     </div>

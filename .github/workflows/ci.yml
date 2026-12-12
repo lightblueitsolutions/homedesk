@@ -47,6 +47,10 @@ jobs:
           npm audit --audit-level=high
       - name: G1 Production build
         run: npm run build
+      # Standard 6.1 §13.3 A26, B11 (DL-3624): first-load JavaScript per page. Ceiling is today's
+      # heaviest page plus a little, so nothing grows; the goal is 200 KB.
+      - name: First-load JavaScript per page
+        run: node scripts/check-bundle-size.mjs 390
 
   browser:
     name: Browser gates and route-level G6 G7 (signed in for real)

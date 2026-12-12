@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { t } from "@/core/i18n";
 import "./field-extras.css";
 
@@ -22,13 +23,15 @@ export function TechnicianCard({
   return (
     <div className="fx-tech" data-testid="technician-card">
       {hasPhoto ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        // Served by the tracking link's own route: never through the image optimiser (DL-3622).
+        <Image
           className="fx-avatar fx-avatar--tracking"
           src={`/api/track/${code}/photo`}
           alt={t("fieldExtras.tracking.photoAlt", { name })}
           width={96}
           height={96}
+          sizes="96px"
+          unoptimized
         />
       ) : null}
       <div className="fx-tech__text">

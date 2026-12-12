@@ -103,8 +103,8 @@
   --rail-collapsed: 64px;
   --icon: 20px;
   --page-max: 1440px;
-  --font-wordmark: "DM Sans", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-wordmark: var(--font-dm-sans, "DM Sans"), system-ui, sans-serif;
+  --font-sans: var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-figures: var(--font-sans);
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -220,26 +220,4 @@
   font-weight: 400;
 }
 
-@font-face {
-  font-family: "DM Sans";
-  src: url("/fonts/DMSans-Medium-latin.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "DM Sans";
-  src: url("/fonts/DMSans-Bold-latin.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Inter";
-  src: url("/fonts/Inter-Variable-latin.woff2") format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
+/* Fonts are loaded by next/font (src/app/fonts.ts, standard 6.1 §13.3 A27, DL-3620). */

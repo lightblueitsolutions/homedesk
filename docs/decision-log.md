@@ -5868,3 +5868,38 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3620 · 12 Dec 2026
+
+Question: How are fonts loaded (standard 6.1 §13.3 A27)?
+Decision: Through next/font/local (src/app/fonts.ts) from the same three files: Inter variable (product font) and DM Sans 500 and 700 (wordmark only, not preloaded). The --font-sans and --font-wordmark tokens point at the loader's variables with the old names as fallbacks; the @font-face rules are gone from tokens.css.
+Decided by: Builder (standard 6.1)
+Tier: C (TC-P10M13-03) · Affects: every page · Supersedes: none
+
+## DL-3621 · 12 Dec 2026
+
+Question: Does the platform console get a loading screen (§13.3 A16, C1)?
+Decision: Yes, the shared PageLoading under the console layout. Support is still sent away from Super admin pages by the gatekeeper with a real redirect before anything renders (DL-2830), so the reason it had none no longer applies.
+Decided by: Builder
+Tier: B · Affects: platform console · Supersedes: none
+
+## DL-3622 · 12 Dec 2026
+
+Question: How do pictures follow §13.3 A25 without leaking private photos?
+Decision: All seven plain img tags are next/image with width, height and sizes. Brand marks are optimised normally. Private photos (job, checklist, staff and tracking photos) are shown with `unoptimized`, so they still come straight from their short-lived private link and are never copied into the shared picture optimiser cache.
+Decided by: Builder
+Tier: C (TC-P10M13-03) · Affects: field, tracking, booking and location pages · Supersedes: none
+
+## DL-3623 · 12 Dec 2026
+
+Question: What about polls faster than 20 seconds (§13.3 A21, B10)?
+Decision: Board and bell timers already meet it (PR 135). Three short waits stay fast because a person is waiting on another person at that moment: the cash hand-over code (2 s), the location link on a new entry (4 s) and on an order (5 s); each stops after 30 minutes or when done. They now ask nothing while the tab is hidden. Recorded as an exception to the 20-second rule; real-time push would replace them later.
+Decided by: Builder
+Tier: C (TC-P10M13-03) · Affects: cash hand-over, location link · Supersedes: none
+
+## DL-3624 · 12 Dec 2026
+
+Question: How is first-load JavaScript checked (§13.3 A26, B11), and what does it show?
+Decision: scripts/check-bundle-size.mjs adds each page's own files to the files every page loads, gzips them and compares with a ceiling. Measured 12 Dec: 217 to 379 KB per page; 124 of 125 pages over the 200 KB goal. The shared runtime is 129 KB, and the whole English language file (77 KB) goes to every page; the Supabase browser client (62 KB, 112 pages) and phone-number library (29 KB, 47 pages) follow. CI fails above 390 KB so nothing grows. Next step (follow-up): send each page only the language keys it uses, then lower the ceiling toward 200 KB.
+Decided by: Builder
+Tier: C (TC-P10M13-03) · Affects: CI · Supersedes: none

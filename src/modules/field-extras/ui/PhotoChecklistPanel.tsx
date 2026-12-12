@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
@@ -159,10 +160,14 @@ export function PhotoChecklistPanel({
                           rel="noopener noreferrer"
                           aria-label={t("fieldExtras.checklist.viewLabel", { label: item.label })}
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          {/* Private photo by a short-lived link: never through the optimiser (DL-3622). */}
+                          <Image
                             src={p.url}
                             alt={t("fieldExtras.checklist.photoAlt", { label: item.label })}
+                            width={160}
+                            height={160}
+                            sizes="160px"
+                            unoptimized
                           />
                         </a>
                       ) : (

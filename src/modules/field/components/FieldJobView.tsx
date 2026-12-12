@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
@@ -316,11 +317,14 @@ export function FieldJobView({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={fileUrls[p.storage_path]}
+                    {/* Private photo by a short-lived link: never through the image optimiser (DL-3622). */}
+                    <Image
+                      src={fileUrls[p.storage_path] as string}
                       alt={t("field.job.photo", { n: i + 1 })}
-                      loading="lazy"
+                      width={160}
+                      height={160}
+                      sizes="160px"
+                      unoptimized
                     />
                   </a>
                 ) : null,
