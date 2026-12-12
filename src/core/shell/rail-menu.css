@@ -349,3 +349,21 @@
 .rail-menu__item--sub[data-active="true"] .rail-menu__branch {
   background: var(--brand);
 }
+
+/* Standard 6.1 section 9.3: Sign Out pinned at the foot, never inside the scrolling list. */
+.rail-menu__signout-row {
+  padding: 2px 0 0;
+}
+.rail-menu__signout {
+  color: var(--rm-ink-muted);
+}
+.rail-menu__signout:hover {
+  color: var(--danger);
+}
+.rail-menu__signout:hover .rail-menu__icon {
+  color: inherit;
+}
+.rail-menu__signout[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
