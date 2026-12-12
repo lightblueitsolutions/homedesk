@@ -5953,6 +5953,13 @@ Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample d
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
 
+## DL-3410 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.3 wants a one-click Sign Out pinned at the bottom of the side menu, visible without scrolling. Where does it go?
+Decision: A "Sign out" row at the very foot of the left menu, under the person's name, outside the scrolling list, so it is always in sight on every staff page (and in the phone drawer). It signs out exactly like the top-bar button (offline work sent first, saved jobs removed from the device), which stays as the profile-menu Sign Out. Field staff phones keep the Sign Out button in their header (section 9.3 mobile). The HomeDesk staff console keeps its top-bar Sign Out; it has no left menu foot.
+Decided by: Builder (standard 6.1 section 9.3)
+Tier: B · Affects: Left menu · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?

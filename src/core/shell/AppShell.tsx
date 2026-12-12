@@ -21,6 +21,7 @@ import { Clock } from "./Clock";
 import { RailMenu } from "./RailMenu";
 import { BackButton } from "./BackButton";
 import { RefreshButton } from "./RefreshButton";
+import { RailSignOut } from "./RailSignOut";
 import { railIcon } from "./rail-icons";
 import { UpdateBanner } from "./UpdateBanner";
 import { mayLiftPageActions } from "./page-actions";
@@ -318,6 +319,7 @@ export function AppShell({
               </a>
             ) : undefined
           }
+          signOut={<RailSignOut signInPath="/sign-in" />}
           activeId={activeId}
           onNavigate={(id) => {
             const href = navHref.get(id);

@@ -554,7 +554,16 @@ test.describe("sign-in screen in the browser", () => {
     await page.getByLabel("Password", { exact: true }).fill(testPassword());
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
-    await page.getByRole("button", { name: "Sign out" }).click();
+    // Standard 6.1 section 9.3: one-click Sign Out pinned at the foot of the left menu, in sight
+    // without scrolling, and still in the top bar.
+    const pinned = page
+      .getByRole("navigation", { name: "Main menu" })
+      .getByRole("button", { name: "Sign out" });
+    await expect(pinned).toBeInViewport();
+    await expect(
+      page.locator(".app-topbar").getByRole("button", { name: "Sign out" }),
+    ).toBeVisible();
+    await pinned.click();
     await expect(page).toHaveURL(/\/sign-in\?reason=signed_out$/);
     await page.goto("/");
     await expect(page).toHaveURL(/\/sign-in/);
