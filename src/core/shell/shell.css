@@ -543,3 +543,13 @@
 .app-help__row > span {
   min-width: 0;
 }
+
+/* The company's square logo beside the account controls (standard 6.1 §2.3). */
+.app-user__logo {
+  display: block;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  object-fit: cover;
+}

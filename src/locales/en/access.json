@@ -688,5 +688,29 @@
       "signed_out": "You are signed out. Sign in again.",
       "address_blocked": "Too many tries from this connection. Wait a minute and try again."
     }
+  },
+  "logos": {
+    "companyTitle": "Company logo",
+    "companyHint": "Shown at the top of HomeDesk for everyone in your company, and on its documents. Optional.",
+    "companyAlt": "Company logo",
+    "locationTitle": "{Loc} logo",
+    "locationHint": "Optional. When this {loc} has no logo of its own, the company logo is shown.",
+    "locationAlt": "{Loc} logo",
+    "none": "No logo",
+    "usesCompany": "Showing the company logo.",
+    "rules": "A square picture (same width and height), PNG, JPEG or WebP, at least 64 pixels wide and up to 512 KB.",
+    "upload": "Upload logo",
+    "replace": "Replace logo",
+    "remove": "Remove logo",
+    "saved": "Saved.",
+    "errors": {
+      "logo_type": "Choose a PNG, JPEG or WebP picture.",
+      "logo_size": "This picture is over 512 KB. Choose a smaller one.",
+      "logo_square": "The logo must be square: the same width and height.",
+      "logo_small": "This picture is too small. Use one at least 64 pixels wide.",
+      "logo_unreadable": "This file could not be read. Choose another picture.",
+      "not_allowed": "You cannot change this logo.",
+      "failed": "That did not save. Check your connection and try again."
+    }
   }
 }

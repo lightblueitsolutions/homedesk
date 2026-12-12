@@ -5967,6 +5967,41 @@ Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SE
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3370 · 12 Dec 2026
+
+Question: Standard 6.1 §2.3 and §3.3 ask for an optional square logo for the organisation and for each location (falling back to the organisation's). HomeDesk had none.
+Decision: tenant_settings.logo_path and branches.logo_path, each limited by a column rule to the company's own folder (and the location's own sub-folder). Files live in a private "logos" bucket (PNG, JPEG, WebP, 512 KB). The server reads the picture's size and refuses one that is not square or is under 64 pixels.
+Decided by: the standard (Ibrahim: "where in doubt follow the standard")
+Tier: C (TC-P9M613-06) · Affects: company and location settings · Supersedes: none
+
+## DL-3371 · 12 Dec 2026
+
+Question: Who may change a logo, and how is it stored safely?
+Decision: Company logo: the Super Admin. Location logo: the Super Admin or that location's manager (the same people who edit the location). public.save_logo is the one door; storage's insert rule (app.logo_may_upload) takes a file only from those people, only as a new file in the right folder; no rule lets anyone replace or delete a stored file. Only the company's own people can read its logos (served at /api/logo as the signed-in person).
+Decided by: builder, following the location edit rule (DL-2760 onward)
+Tier: C (TC-P9M613-06) · Affects: storage · Supersedes: none
+
+## DL-3372 · 12 Dec 2026
+
+Question: Where is the logo shown?
+Decision: In the top bar beside the person's name (company logo), and on the Company and location settings pages. Emails are not sent yet (no email account set up), so the email header waits for that; the printed job sheet and daily sheet get the logo in a follow-up.
+Decided by: builder (assumption)
+Tier: B · Affects: app shell · Supersedes: none
+
+## DL-3373 · 12 Dec 2026
+
+Question: What happens to the old file when a logo is replaced or removed?
+Decision: It stays in storage (never deleted by a person, like every other stored file). The company's removal deletes it with the rest (DL-1528).
+Decided by: builder (assumption)
+Tier: C (TC-P9M613-06) · Affects: storage · Supersedes: none
+
+## DL-3374 · 12 Dec 2026
+
+Question: Does saving a logo need a one-time request key (standard step 10)?
+Decision: No. Saving points the company or location at one stored file: sending it twice gives the same result.
+Decided by: builder
+Tier: B · Affects: logos · Supersedes: none
+
 ## DL-3650 · 12 Dec 2026
 
 Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?
