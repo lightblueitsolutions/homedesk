@@ -8,6 +8,8 @@ import { keyedRpc } from "@/core/idempotency/server";
 export interface CompanyDisplayInput {
   /** Standard 9.4: the date beside the top-bar clock. */
   clockShowDate: boolean;
+  /** Standard 12.6: staff screens show phone numbers as their last four digits. */
+  maskPhones: boolean;
 }
 
 /**
@@ -18,12 +20,18 @@ export async function setCompanyDisplay(input: unknown, requestKey: string): Pro
   const me = await getAccess();
   if (!me || me.kind !== "staff" || !me.isOwner) return false;
   const v = input as Partial<CompanyDisplayInput> | null;
-  if (!v || typeof v !== "object" || typeof v.clockShowDate !== "boolean") return false;
+  if (
+    !v ||
+    typeof v !== "object" ||
+    typeof v.clockShowDate !== "boolean" ||
+    typeof v.maskPhones !== "boolean"
+  )
+    return false;
   const db = await userClient();
   const { error } = await keyedRpc(
     db,
     "set_company_display",
-    { p_clock_show_date: v.clockShowDate },
+    { p_clock_show_date: v.clockShowDate, p_mask_phones: v.maskPhones },
     requestKey,
   );
   return !error;

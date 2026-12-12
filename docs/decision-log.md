@@ -5981,6 +5981,27 @@ Decision: The migration reads the list that is live and appends the new name, so
 Decided by: Builder
 Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
 
+## DL-3470 · 12 Dec 2026
+
+Question: Standard 6.1 section 12.6 masks phone numbers on screen (last 4 digits) unless a role has "see full numbers". Ibrahim's answer 8: build it as a company setting instead, each company choosing, and tap-to-call still dials the full number. How?
+Decision: tenant_settings.mask_phones, off for every company. The Owner switches "Hide phone numbers on screen" in the Screen display panel (same door as the clock date, set_company_display, Owner only, audited). When on, every staff screen that SHOWS a customer, lead or promoter number shows "•••• 2345"; the tel: link keeps the full number, so a tap still dials it. One helper, displayPhone() in src/core/phone/mask.ts, set for the whole staff app by PhoneMaskProvider in the staff layout.
+Decided by: Builder (Ibrahim's answer 8; standard 6.1 section 12.6)
+Tier: C (TC-P10M126-01) · Affects: Company settings, customer, lead, job, Pay Later, referral and complaint screens · Supersedes: none
+
+## DL-3471 · 12 Dec 2026
+
+Question: Which places keep the full number when masking is on?
+Decision: Boxes where a number is typed or changed (the value must stay real), the call and WhatsApp links, the printed delivery slip (paper cannot tap to call; it already follows the company's "share contact" rule), the company's own support number and the Owner's full company export (a backup the Owner is permitted to take). Staff records are not masked: the rule covers customer contact data.
+Decided by: Builder
+Tier: C (TC-P10M126-01) · Affects: as above · Supersedes: none
+
+## DL-3472 · 12 Dec 2026
+
+Question: Section 12.6 also says exports carry personal data only when needed and permitted, else masked. What does HomeDesk export?
+Decision: The report downloads carry no phone numbers. The only export with phone numbers is the Owner's full company export, which is needed (backup and moving away) and permitted (Owner only). No masking variant is needed; recorded for the re-audit.
+Decided by: Builder
+Tier: B · Affects: Exports · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?

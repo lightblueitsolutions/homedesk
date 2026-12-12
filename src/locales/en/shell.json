@@ -121,6 +121,8 @@
     "hint": "How every screen of your company looks. Changes show for everyone at their next click.",
     "clockDate": "Show the date beside the clock",
     "clockDateHint": "The clock at the top of every desktop screen also shows today's date.",
-    "failed": "Could not save. Try again."
+    "failed": "Could not save. Try again.",
+    "maskPhones": "Hide phone numbers on screen",
+    "maskPhonesHint": "Staff screens show only the last four digits of a phone number. Tapping to call still dials the full number."
   }
 }

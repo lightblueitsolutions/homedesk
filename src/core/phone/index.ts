@@ -13,3 +13,4 @@ export {
   type PhoneKind,
   type PhoneCountry,
 } from "./phone";
+export { displayPhone, maskForScreen, isPhoneMaskOn } from "./mask";

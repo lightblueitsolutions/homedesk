@@ -40,6 +40,7 @@ import {
 } from "@/modules/sms-options/ui/CodeCancelDialog";
 import { CollectDialog, type CompleteAndCollect } from "@/modules/money/components/CollectDialog";
 import type { JobPanel, JobPayment } from "@/modules/money/model";
+import { displayPhone } from "@/core/phone";
 
 type Done = JobsResult<unknown>;
 
@@ -441,7 +442,7 @@ export function JobSheetScreen({
                     }
                   />
                 ) : (
-                  <p className="jobs-mono">{sheet.customer.mobile ?? ""}</p>
+                  <p className="jobs-mono">{displayPhone(sheet.customer.mobile)}</p>
                 )}
               </>
             ) : null}
