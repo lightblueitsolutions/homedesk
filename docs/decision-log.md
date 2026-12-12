@@ -5868,3 +5868,31 @@ Question: Which widths were checked for sideways scrolling?
 Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample data like Demo Healthcare: page width equals window width at each. The stage strip is 7 across on desktop, 4 across up to 760 px and 3 across on a phone; the four small panels go 4, 2 and 1 across. Page height at 1440 px fell from 2,406 to 1,689 px, and at 390 px from 5,022 to 3,663 px.
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
+
+## DL-3640 · 12 Dec 2026
+
+Question: What may a signed-out visitor run in the database (standard 6.1 §1.8)?
+Decision: Nothing. HomeDesk's own functions already revoke execute from public and anon (00_catalogue). The hosting platform's public.rls_auto_enable() (hosted only) is now revoked from public, anon and authenticated by a guarded migration. Pages before sign-in call the database from the server with its own key, rate-limited per address (src/proxy.ts).
+Decided by: Builder (standard 6.1)
+Tier: C (TC-P10M1-01) · Affects: database rights · Supersedes: none
+
+## DL-3641 · 12 Dec 2026
+
+Question: How is the list of callable functions kept true?
+Decision: docs/security-review.md lists every public function anon or authenticated may run, with who, how it runs and its guard. scripts/check-function-exposure.mjs compares it with the database in the CI database job and fails on any difference in either direction. A pull request that adds or opens a function must add its row.
+Decided by: Builder
+Tier: C (TC-P10M1-01) · Affects: CI · Supersedes: none
+
+## DL-3642 · 12 Dec 2026
+
+Question: Which signed-in functions have no permission check inside?
+Decision: Two run with the caller's rights (pincode_check, reorder_workspace_stages), so the access rules decide; two act on the caller's own session only (my_session, my_session_end). All others check the session and permission inside, directly or through a shared check (require_customer_action, check_merge, p4_export_owner_tenant). Recorded per function in docs/security-review.md.
+Decided by: Builder
+Tier: B · Affects: none · Supersedes: none
+
+## DL-3643 · 12 Dec 2026
+
+Question: How do database refusals become messages (standard 6.1 §1.9)?
+Decision: The existing convention stays: a function refuses with short codes in HINT (comma-separated) and a developer message. src/core/errors/codes.ts is the one reader: known hint codes, else the error class (the module's own list, or the shared one: 42501 not_allowed, P0002 not_found, 22023 value_invalid, 23503 in_use, 23505 conflict), else "failed" (generic message, logged on the server with code and hint only, never the message text). Eight module readers now call it with their old error classes, so their answers are unchanged. Converting the remaining English-only refusals (many 42501 raises without a hint) to coded hints is follow-up work, module by module.
+Decided by: Builder
+Tier: C (TC-P10M1-02) · Affects: error messages · Supersedes: none

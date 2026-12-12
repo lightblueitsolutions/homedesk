@@ -2,6 +2,7 @@
 // small pure helpers. HomeDesk works out and records what drivers are owed; it never pays them.
 
 import { t } from "@/core/i18n";
+import { errorCodesFrom } from "@/core/errors/codes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
@@ -57,14 +58,8 @@ const KNOWN = new Set<string>(ERROR_KEYS);
 export function errorKeysFrom(
   e: { hint?: string | null; code?: string | null } | null,
 ): DriverPayErrorKey[] {
-  if (!e) return ["failed"];
-  const parts = (e.hint ?? "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter((p) => KNOWN.has(p)) as DriverPayErrorKey[];
-  if (parts.length) return parts;
-  if (e.code === "42501") return ["not_allowed"];
-  return ["failed"];
+  // One shared parser for every module (standard 6.1 §1.9, DL-3643); same answers as before.
+  return errorCodesFrom<DriverPayErrorKey>(e, KNOWN, { "42501": "not_allowed" });
 }
 
 // ---------------------------------------------------------------- profiles and rules (section 8.2)

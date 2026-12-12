@@ -2,6 +2,7 @@
 // small pure helpers. HomeDesk records money; it never moves it.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { errorCodesFrom } from "@/core/errors/codes";
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 export const isDay = (v: unknown): v is string =>
   typeof v === "string" &&
@@ -94,14 +95,8 @@ const KNOWN = new Set<string>(ERROR_KEYS);
 export function errorKeysFrom(
   e: { hint?: string | null; code?: string | null } | null,
 ): MoneyErrorKey[] {
-  if (!e) return ["failed"];
-  const parts = (e.hint ?? "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter((p) => KNOWN.has(p)) as MoneyErrorKey[];
-  if (parts.length) return parts;
-  if (e.code === "42501") return ["not_allowed"];
-  return ["failed"];
+  // One shared parser for every module (standard 6.1 §1.9, DL-3643); same answers as before.
+  return errorCodesFrom<MoneyErrorKey>(e, KNOWN, { "42501": "not_allowed" });
 }
 
 /** The database's own amount rule: up to 9 digits and 2 decimals, more than zero. */

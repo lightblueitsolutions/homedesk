@@ -11,7 +11,13 @@
     "empty": "Nothing here yet."
   },
   "errors": {
-    "generic": "Something went wrong. Try again, or refresh the page."
+    "generic": "Something went wrong. Try again, or refresh the page.",
+    "failed": "Something went wrong. Try again, or refresh the page.",
+    "not_allowed": "You do not have permission to do this.",
+    "not_found": "This record no longer exists. Refresh the page.",
+    "value_invalid": "One of the values is not valid. Check it and try again.",
+    "in_use": "This is in use on other records, so it cannot be removed. Mark it inactive instead.",
+    "conflict": "This already exists."
   },
   "email": {
     "supportFooter": "Need help? Contact {name}: {email}, {phone}"
