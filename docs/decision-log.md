@@ -5966,3 +5966,31 @@ Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 
 Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3360 · 12 Dec 2026
+
+Question: Standard 6.1 §2.6 says a suspended company's users can sign in but see only a "Subscription suspended" page and the Subscription settings (Super Admin). HomeDesk signed them out at once with no reason shown (DL-1520).
+Decision: The gate (src/proxy.ts) sends a staff session that ended only because its company is "suspended" to /suspended, and lets it open only that page and Sign out. public.my_suspended_company() decides, and only for a session otherwise in good standing (not ended, idle, past 7 days, waiting for a code or a new password, an AI assistant, or a deactivated person). app.session_user_id() and public.my_session() are unchanged, so row rules and the write guard still give the session nothing.
+Decided by: Ibrahim (answer 10, 12 Dec 2026: suspended page yes)
+Tier: C (TC-P9M613-05) · Affects: suspended companies · Supersedes: the "signed out at once" part of DL-1520 for suspended companies only
+
+## DL-3361 · 12 Dec 2026
+
+Question: Where does the Super Admin see the "Subscription settings" while suspended?
+Decision: On the same page, as a read-only "Your subscription" block (plan, billing, paid until) with how to renew. HomeDesk records payments itself (Phase 4 section 7), so there is nothing for the company to change; opening the full Settings would need the session to read company rows.
+Decided by: the standard (Ibrahim: "where in doubt follow the standard")
+Tier: C (TC-P9M613-05) · Affects: suspended companies · Supersedes: none
+
+## DL-3362 · 12 Dec 2026
+
+Question: Which states get the page?
+Decision: Only "suspended". Read-only companies keep working with their banner; a company scheduled for removal keeps its Super Admin's download-only session (DL-1529); a removed company's people are signed out as before.
+Decided by: the standard
+Tier: C (TC-P9M613-05) · Affects: company states · Supersedes: none
+
+## DL-3363 · 12 Dec 2026
+
+Question: How is the suspended flow tested in the browser, given the browser gates share two seeded companies?
+Decision: Suspending a shared seeded company in the browser run would break tests running beside it. The database tests cover every suspended case; unit tests cover the gate rule; a browser test checks that no one else can open the page. A full browser walk-through waits for a third seeded company.
+Decided by: builder (assumption)
+Tier: B · Affects: tests · Supersedes: none
