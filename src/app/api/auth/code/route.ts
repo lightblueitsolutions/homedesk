@@ -1,8 +1,8 @@
 import { isCode } from "@/core/auth/password-policy";
 import { reply, readRequest, str } from "@/core/auth/route";
-import { chosenLandingPath, verifySessionCode } from "@/core/auth/sign-in";
-import { userClient } from "@/core/auth/supabase";
-import { getAccess } from "@/core/auth/access";
+import { currentSessionId, landingAfterCode, verifySessionCode } from "@/core/auth/sign-in";
+import { serverKeyClient } from "@/core/auth/supabase";
+import { newTrustToken, setTrustCookie } from "@/core/auth/two-factor";
 
 export async function POST(request: Request) {
   const r = await readRequest(request, { signInAttempt: true });
@@ -11,13 +11,16 @@ export async function POST(request: Request) {
   if (!code || !isCode(code)) return reply({ error: "wrong" }, 400);
   const outcome = await verifySessionCode(code, r.visitor);
   if (outcome !== "ok") return reply({ error: outcome }, 400);
-  const access = await getAccess();
-  const usual =
-    access?.kind === "platform" ? "/platform" : access?.landing === "field" ? "/field" : "/";
-  const next = await chosenLandingPath(
-    access?.kind === "platform" ? "platform" : "staff",
-    usual,
-    await userClient(),
-  );
-  return reply({ next });
+  // The email code as a two-factor step (standard 6.1 §5.7): logged, and this computer remembered
+  // when the person asked and the role allows it. Nothing happens for other sessions.
+  const sessionId = await currentSessionId();
+  if (sessionId) {
+    const trust = r.body.remember === true ? newTrustToken() : null;
+    const { data } = await serverKeyClient().rpc("auth_two_factor_after_email", {
+      p_session_id: sessionId,
+      p_trust_hash: trust?.hash ?? null,
+    });
+    if (trust && data === true) await setTrustCookie(trust.token);
+  }
+  return reply({ next: await landingAfterCode() });
 }

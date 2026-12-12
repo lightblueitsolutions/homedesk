@@ -47,7 +47,8 @@
       "not_waiting": "Start again to get a new code.",
       "code_not_sent": "We could not send the code. Try again in a minute.",
       "unavailable": "This is not available right now. Try again in a minute.",
-      "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again."
+      "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
+      "wrongApp": "That code is not right. Check the app and try again."
     },
     "emailTitle": "Send an OTP via email",
     "emailLine": "If we find your account and your company allows sign-in with an OTP alone, we email a 6-digit OTP to its address. It works for 10 minutes.",
@@ -195,7 +196,9 @@
     "cancelForcePassword": "Cancel the password request",
     "confirmSuspend": "Suspend {name}? They are signed out at once and cannot sign in until the suspension ends.",
     "confirmUnsuspend": "End {name}'s suspension? They can sign in again.",
-    "confirmForcePassword": "Ask {name} for a new password? Their next screen, on every device, asks them to choose one before anything else."
+    "confirmForcePassword": "Ask {name} for a new password? Their next screen, on every device, asks them to choose one before anything else.",
+    "twoFactorReset": "Reset two-step sign-in",
+    "confirmTwoFactorReset": "Reset {name}'s two-step sign-in? Their authenticator app, backup codes and remembered computers are removed and they are told. Write the support request this answers."
   },
   "status": {
     "active": "Active",
@@ -276,7 +279,7 @@
       "approver_invalid": "Choose an approver of this company.",
       "staff_invalid": "This staff member is not one you manage.",
       "last_owner": "A company always keeps an Owner who can sign in. Add another Owner and let them sign in first.",
-      "email_not_ready": "Sign-in by email code needs the email service set up first. Ask HomeDesk support; until then keep Password.",
+      "email_not_ready": "Email sending is not set up yet, so the email code cannot be the only way. Allow the authenticator app too.",
       "role_built_in": "Built-in roles cannot be changed. Copy the role instead.",
       "name_taken": "Another one already has that name.",
       "permission_invalid": "A permission choice is not valid.",
@@ -329,7 +332,10 @@
       "employee_id_taken": "Another person in this company has this employee ID.",
       "owner_by_handover": "The Owner role is given only with Make Owner on the person's page, confirmed by both of you.",
       "email_owner_only": "Only that Owner, or the HomeDesk super admin, can change an Owner's email.",
-      "email_not_allowed": "Changing someone's email needs the right to send password links. Ask the Owner."
+      "email_not_allowed": "Changing someone's email needs the right to send password links. Ask the Owner.",
+      "needs_app": "Set up the authenticator app first.",
+      "code_wrong": "That code is not right. Check the app and try again.",
+      "unavailable": "This is not available right now. Try again in a minute."
     },
     "modules": {
       "jobs": "Jobs",
@@ -560,7 +566,8 @@
       "preview": "Example: {date}, {time} · {number}",
       "regionDiffers": "{country} usually uses time zone {zone}, phone code {code} and currency {currency}. HomeDesk support changes those for you; your formats change when you save.",
       "addressTitle": "Registered address",
-      "addressHint": "Optional until you first give it. Once given it can be changed but not removed."
+      "addressHint": "Optional until you first give it. Once given it can be changed but not removed.",
+      "twoFactorMoved": "Two-step sign-in is now set for each role: open Staff, then Roles, then a role."
     },
     "activity": {
       "title": "Activity log",
@@ -729,5 +736,69 @@
       "signed_out": "You are signed out. Sign in again.",
       "address_blocked": "Too many tries from this connection. Wait a minute and try again."
     }
+  },
+  "twoFactor": {
+    "title": "Two-step sign-in",
+    "myHint": "A second check after your password, so a stolen password alone cannot open your account.",
+    "roleHint": "Applies to everyone with this role from their next sign-in.",
+    "statusOn": "On",
+    "statusOff": "Off",
+    "modeLine": {
+      "off": "This role does not use two-step sign-in.",
+      "optional": "Each person chooses for themselves, unless an admin locks it on.",
+      "mandatory": "Everyone with this role must use it."
+    },
+    "blockedLine": "It is waiting for email sending to be set up; until then only the password is asked.",
+    "roleMode": "Two-step sign-in",
+    "modes": {
+      "off": "Off",
+      "optional": "Optional",
+      "mandatory": "Mandatory"
+    },
+    "modeHint": {
+      "off": "Only the password is asked.",
+      "optional": "People turn it on for themselves, or an admin turns it on for them.",
+      "mandatory": "Everyone with this role gives a second check after the password."
+    },
+    "methodApp": "Authenticator app",
+    "methodEmail": "Email code",
+    "emailNotReady": "Email sending is not set up yet, so the email code is not offered and cannot be the only choice.",
+    "rememberDays": "Remember a computer for (days)",
+    "rememberDaysHint": "0 to 30. 0 asks every time.",
+    "selfOff": "People may turn it off themselves",
+    "backupCodesToggle": "Backup codes for Super Admins",
+    "myToggle": "Use two-step sign-in",
+    "lockedHint": "An admin has locked it on for you.",
+    "appReady": "Your authenticator app is set up. Setting it up again replaces it.",
+    "appMissing": "No authenticator app yet.",
+    "setUpApp": "Set up authenticator app",
+    "confirmApp": "Confirm",
+    "backupLeft": "Backup codes left: {n}",
+    "backupMake": "Make new backup codes",
+    "backupConfirm": "Your old backup codes stop working. The new ones are shown once: keep them somewhere safe.",
+    "backupShownOnce": "Shown once. Each code works one time.",
+    "staffToggle": "Two-step sign-in on",
+    "lockToggle": "Locked on",
+    "lockHint": "When on, the person cannot turn it off themselves.",
+    "theirAppReady": "Authenticator app set up.",
+    "theirAppMissing": "No authenticator app set up.",
+    "reset": "Reset two-step sign-in",
+    "resetConfirm": "{name}'s authenticator app, backup codes and remembered computers are removed. They set it up again at their next sign-in. They are told.",
+    "resetDone": "Two-step sign-in reset. The person has been told.",
+    "remember": "Remember this computer for {n} days",
+    "appTitle": "Enter the app code",
+    "appLine": "Open your authenticator app and enter the 6-digit code for HomeDesk.",
+    "setupTitle": "Set up your authenticator app",
+    "setupLine": "Scan the code with an authenticator app (for example Google Authenticator or Microsoft Authenticator), then enter the 6-digit code it shows.",
+    "setupUnavailable": "Set-up is not available right now. Ask your Super Admin.",
+    "qrLabel": "QR code for your authenticator app",
+    "keyLine": "Or type this key into the app:",
+    "codeLabel": "6-digit code",
+    "backupTitle": "Use a backup code",
+    "backupLine": "Enter one of the backup codes you kept. Each works once.",
+    "backupLabel": "Backup code",
+    "useBackup": "Use a backup code",
+    "useEmail": "Email me a code instead",
+    "useApp": "Use the authenticator app instead"
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Field, Input, Select, Toggle } from "@/core/ui";
+import { Button, Field, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { errorKey, postJson } from "./post";
 import "./platform.css";
@@ -16,8 +16,6 @@ export interface TenantSettingsValues {
   idle_sign_out_minutes: number;
   is_own_password_change_allowed: boolean;
 }
-
-const METHODS = ["password", "password_email_otp", "email_otp"] as const;
 
 /** Super admin: the tenant settings that only the super admin may change (Phase 1 section 4.2). */
 export function TenantSettingsForm({
@@ -118,16 +116,6 @@ export function TenantSettingsForm({
           max={43200}
           value={String(v.idle_sign_out_minutes)}
           onChange={(e) => set("idle_sign_out_minutes", Number(e.target.value))}
-        />
-      </Field>
-      <Field label={t("platform.tenant.signInMethod")} id="sign_in_method">
-        <Select
-          id="sign_in_method"
-          value={v.sign_in_method}
-          onChange={(e) =>
-            set("sign_in_method", e.target.value as TenantSettingsValues["sign_in_method"])
-          }
-          options={METHODS.map((m) => ({ value: m, label: t(`platform.tenant.methods.${m}`) }))}
         />
       </Field>
       <div className="platform-form__wide">

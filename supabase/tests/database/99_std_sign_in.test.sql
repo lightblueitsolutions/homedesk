@@ -178,10 +178,10 @@ select is(public.auth_verify_code_sign_in((select (v ->> 'challenge_id')::uuid f
   'a code typed after the limit answers exactly like one for nobody (review S3)');
 -- Standard 6.1 §1.4 (DL-3102, replaces review B2 of DL-2893): 3 codes per person in 5 minutes,
 -- every kind together, so a password sign-in right after 3 codes asked for by name waits too.
-update public.tenant_settings set sign_in_method = 'password_email_otp' where tenant_id = :tenant_a;
-select ok(public.auth_start_session('staff', :a_reception, gen_random_uuid(), '10.3.4.12', 'Test', false) ->> 'too_many_codes' = 'true',
+insert into app_auth.role_two_factor (role_id, tenant_id, mode, methods, remember_days) select r.id, r.tenant_id, 'mandatory', array['email'], 0 from public.roles r where r.tenant_id = :tenant_a on conflict (role_id) do update set mode = 'mandatory', methods = array['email'], remember_days = 0; -- every role: password then email code (DL-3120)
+select ok(public.auth_start_session('staff', :a_reception, gen_random_uuid(), '10.3.4.12', 'Test', false, null, null, true) ->> 'too_many_codes' = 'true',
   'after 3 codes asked for by name, the person''s password sign-in waits too (every kind counted together)');
-update public.tenant_settings set sign_in_method = 'password' where tenant_id = :tenant_a;
+delete from app_auth.role_two_factor where tenant_id = :tenant_a; -- two-factor off again
 
 -- --------------------------------------------------------------- 7. 7 days at most (5.5)
 select pg_temp.login_as(:a_cashier);
@@ -221,7 +221,7 @@ select is(public.auth_change_own_password((select (v ->> 'session_id')::uuid fro
                                           'Other-pass-33', '10.5.5.5'),
   'ok', 'just after an email-code sign-in no current password is needed');
 select public.auth_start_session('staff', :a_field1, (select (v ->> 'session_id')::uuid from hold where k = 'pw_session2'),
-                                 '10.5.5.6', 'Test', false);
+                                 '10.5.5.6', 'Test', false, null, null, true);
 select is(public.auth_change_own_password((select (v ->> 'session_id')::uuid from hold where k = 'pw_session2'), '',
                                           'Other-pass-33', '10.5.5.6'),
   'wrong_current', 'after a password sign-in it is');
@@ -234,7 +234,7 @@ select ok((select v ? 'code' from hold where k = 'pc_before'), 'before the switc
 insert into hold values ('pc_session', jsonb_build_object('session_id', gen_random_uuid()));
 select public.auth_start_session('staff', :a_manager, (select (v ->> 'session_id')::uuid from hold where k = 'pc_session'),
                                  '10.5.6.1', 'Test', true);
-update public.tenant_settings set sign_in_method = 'password_email_otp' where tenant_id = :tenant_a;
+insert into app_auth.role_two_factor (role_id, tenant_id, mode, methods, remember_days) select r.id, r.tenant_id, 'mandatory', array['email'], 0 from public.roles r where r.tenant_id = :tenant_a on conflict (role_id) do update set mode = 'mandatory', methods = array['email'], remember_days = 0; -- every role: password then email code (DL-3120)
 insert into hold select 'pc_code', public.auth_begin_code_sign_in('new.person', '10.5.6.2');
 select ok(not (select v ? 'code' from hold where k = 'pc_code') and (select v ->> 'outcome' from hold where k = 'pc_code') = 'sent',
   'in a password-plus-code company no code is sent for a code-only sign-in, and the screen looks the same');
@@ -259,7 +259,7 @@ select is(public.auth_change_own_password((select (v ->> 'session_id')::uuid fro
 reset role;
 select is(app.auth_session_is_recovery((select (v ->> 'session_id')::uuid from hold where k = 'pc_session')), false,
   'and it is not treated as a forgot-password session');
-update public.tenant_settings set sign_in_method = 'password' where tenant_id = :tenant_a;
+delete from app_auth.role_two_factor where tenant_id = :tenant_a; -- two-factor off again
 
 -- --------------------------------------------------------------- 10. suspend (7.1)
 select is(pg_temp.act(:a_manager, 'suspend', :a_field1, 'x'), '22023', 'a suspension needs a reason');

@@ -96,6 +96,8 @@ describe("bell text", () => {
     const events = [
       "access.account_locked",
       "access.contact_changed",
+      "access.two_factor_reset",
+      "access.password_change_asked",
       "jobs.new_job",
       "jobs.pending_lead_waiting",
       "jobs.pending_lead_reminder",

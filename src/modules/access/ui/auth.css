@@ -496,3 +496,36 @@
   margin: 0;
   font-weight: 600;
 }
+
+/* Two-factor set-up (standard 6.1 §5.7): the QR code and the key to type by hand. */
+.tf-setup {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2, 8px);
+}
+.tf-setup__qr {
+  width: min(200px, 60vw);
+  height: auto;
+}
+.tf-setup__key {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.tf-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-2, 8px);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  justify-content: center;
+}

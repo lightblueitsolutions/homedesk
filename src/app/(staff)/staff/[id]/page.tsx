@@ -23,6 +23,12 @@ import { StaffPhotoPanel } from "@/modules/field-extras/ui/StaffPhotoPanel";
 import { SessionList } from "@/modules/access/ui/SessionList";
 import { loadSessions } from "@/modules/access/server/sessions-data";
 import { endSession } from "@/modules/access/server/session-actions";
+import { isEmailConfigured } from "@/core/auth/email";
+import { StaffTwoFactor, type TwoFactorState } from "@/modules/access/ui/TwoFactorPanels";
+import {
+  resetStaffTwoFactor,
+  saveStaffTwoFactor,
+} from "@/modules/access/server/two-factor-actions";
 import "@/modules/access/ui/admin/admin.css";
 
 export const metadata: Metadata = {
@@ -89,6 +95,17 @@ export default async function StaffDetailPage({
   // Each person's devices: the Super Admin only (standard 5.5); the database checks it again.
   const sessions =
     me.isOwner && staff.hasSignIn ? await loadSessions(me.tenantId, { staffId: staff.id }) : null;
+
+  // Two-factor (standard 6.1 §5.7): the Super Admin, or whoever manages this person; the database
+  // answers nothing to anyone else.
+  const twoFactor =
+    manageable && !isSelf
+      ? ((
+          await (
+            await userClient()
+          ).rpc("access_two_factor", { p_staff_id: staff.id, p_email_ready: isEmailConfigured() })
+        ).data as TwoFactorState | null)
+      : null;
 
   return (
     <div className="app-stack">
@@ -198,6 +215,19 @@ export default async function StaffDetailPage({
           <h2 className="adm-panel__title">{t("access.sessions.staffTitle")}</h2>
           <p className="adm-muted">{t("access.sessions.staffHint")}</p>
           <SessionList rows={sessions} endOne={endSession} />
+        </section>
+      ) : null}
+      {twoFactor ? (
+        <section className="adm-panel">
+          <h2 className="adm-panel__title">{t("access.twoFactor.title")}</h2>
+          <StaffTwoFactor
+            staffId={staff.id}
+            name={staff.fullName}
+            state={twoFactor}
+            canReset={me.isOwner && staff.hasSignIn}
+            save={saveStaffTwoFactor}
+            reset={resetStaffTwoFactor}
+          />
         </section>
       ) : null}
       {photo ? (

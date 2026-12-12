@@ -5924,3 +5924,59 @@ Question: Do the new sign-in saves (end a device, sign-out rules) need a one-tim
 Decision: No. They go through one new server-only door, public.sign_in_action, acting as the person's live session with the visitor address (the account-actions pattern), but not through keyed_action: ending a device twice or saving the same rules twice changes nothing more, and sign-in already sits outside one-time keys (DL-2400 list). Keeping it out of keyed_action also avoids every thread redefining that door's list at the same time.
 Decided by: Builder
 Tier: C · Affects: sign-in door · Supersedes: none
+
+## DL-3120 · 12 Dec 2026
+
+Question: Standard 6.1 §5.7 two-step sign-in replaces the company-wide sign-in choice (DL-2895: "Password", "Password + email code", "Email code").
+Decision: Ibrahim, answer 5 to the 6.1 audit (12 Dec 2026): full §5.7 two-factor, same model as QuDesk. Two-factor is set per role (Off / Optional / Mandatory, allowed methods, remember a computer 0-30 days, may people turn it off themselves, backup codes for Super Admins) and per person (on, locked on). The company sign-in choice is retired: the column stays for history (no data loss) and nothing reads it. Companies that had "Password + email code" or "Email code" get every role set to Mandatory with the email code only and 0 remember days, so their people sign in exactly as before. Every other company keeps two-factor off until its Super Admin turns it on. The choice disappears from Company settings and the Product Admin's tenant screen; a note points to the role page.
+Decided by: Ibrahim (audit answer 5)
+Tier: C · Affects: sign-in, roles, staff, tenant_settings · Supersedes: DL-2895 (company sign-in method)
+
+## DL-3121 · 12 Dec 2026
+
+Question: The three sign-in paths and "never email code then email code".
+Decision: (1) password then authenticator code; (2) password then email code; (3) email code then authenticator code. An email code alone (the "Sign in another way" path) starts a session only when two-factor does not apply to the person, or it applies, the role allows the app and the person has one set up (then the app code follows). Otherwise the email-code path answers exactly as for an unknown person and sends nothing; a code sent before a change no longer signs in; the database refuses the session itself (42501). After a password the person may switch from the app to an email code and back; after an email code they may not switch to another email code.
+Decided by: Builder (standard 5.7)
+Tier: C · Affects: sign-in · Supersedes: none
+
+## DL-3122 · 12 Dec 2026
+
+Question: Forgotten password where two-factor applies.
+Decision: No self-service reset (standard 5.7): the forgot-password path (email code, then a new password without the current one, DL-2881) is not open to a person two-factor applies to. A manager asks for a new password instead (access_force_password), which is logged and now also tells the person by a bell notice. The Super Admin resets a person's two-factor (authenticator, backup codes, remembered computers removed; logged; the person is told). A Super Admin cannot reset their own: another Super Admin, or the Product Admin on a verified support request with the request written as the reason (Product Admin's tenant screen), does.
+Decided by: Builder (standard 5.7)
+Tier: C · Affects: sign-in, staff page, platform tenant screen · Supersedes: DL-2881 where two-factor applies
+
+## DL-3123 · 12 Dec 2026
+
+Question: How is the authenticator key kept?
+Decision: RFC 6238 (SHA-1, 6 digits, 30 seconds; the step before or after is accepted for clock drift), as QuDesk. The key is made on the server, shown once as a QR code and as text to type, and kept only after the person enters a right code. It is encrypted on the server (AES-256-GCM, key derived with HKDF from TWO_FACTOR_KEY when set, else from the server's Supabase secret key) before it reaches the database, and never goes back to a browser. The database remembers the last code step used, so a code works once. Changing that server key means people set up their authenticator again (an admin resets them); recorded for the runbook.
+Decided by: Builder
+Tier: C · Affects: app_auth.totp · Supersedes: none
+
+## DL-3124 · 12 Dec 2026
+
+Question: Remember this computer, and backup codes.
+Decision: After a passed second step the person may ask to be remembered on that computer for the role's days (0-30; the Super Admin role defaults to 0, other roles 7). The browser gets a random token in an http-only cookie (30 days at most); the database keeps only its SHA-256 hash, with an end date, tied to the session. Signing out, signing out everywhere, a device ended by the Super Admin, a password change, turning the person's two-factor off, a new authenticator and a reset all forget it; an idle sign-out does not. Backup codes: Super Admin roles only (a role switch, on by default): 10 codes, shown once, single use, stored as SHA-256 hashes; a new set cancels the old one; using one is logged with how many are left.
+Decided by: Builder (standard 5.7)
+Tier: C · Affects: sign-in, My profile · Supersedes: none
+
+## DL-3125 · 12 Dec 2026
+
+Question: Email codes while email sending is not set up (no Resend key).
+Decision: Ibrahim (12 Dec 2026, 13:49 UTC): hide the email code as a two-factor method and as a sign-in path, refuse Mandatory two-factor that relies on it, nobody may be locked out. Built as: the server tells the database whether email is ready (isEmailConfigured); without it the email code is not a usable method, a role or person setting that would rely on the email code alone is refused ("email_not_ready"), "Forgot password" and "Sign in another way" are hidden and their route refuses, and a person whose role already relies only on the email code (the converted companies of DL-3120) signs in with the password alone; the activity log records "two-factor skipped: email not set up" each time. Today only Demo Healthcare exists and it uses the password only, so nothing changes for it.
+Decided by: Ibrahim (12 Dec 2026 addition 2)
+Tier: C · Affects: sign-in · Supersedes: none
+
+## DL-3126 · 12 Dec 2026
+
+Question: Wrong second-step codes.
+Decision: A wrong authenticator or backup code counts towards the person's 5 wrong tries (standard 1.4) and the address limit, like a wrong password; the 5th locks the account (15-minute automatic unlock, DL-3100) and ends the waiting session. A pass clears the count. A waiting second step lasts 30 minutes.
+Decided by: Builder (standard 1.4, 5.7)
+Tier: C · Affects: sign-in · Supersedes: none
+
+## DL-3127 · 12 Dec 2026
+
+Question: Who changes two-factor where?
+Decision: Role page: the Super Admin, for every role including built-in ones and the Super Admin role (its permissions stay locked; its two-factor section is editable). Staff page: whoever may manage that person (Super Admin, or a manager with access.manage_staff over that person) turns two-factor on or off for them and locks it; not for themselves. My profile: the person's own switch when the role is Optional (off only when the role lets people turn it off and it is not locked); set up or replace the authenticator; Super Admins make backup codes. Every change is in the activity log with before and after. These saves use the sign-in door public.sign_in_action (no one-time key, DL-3115).
+Decided by: Builder (standard 5.7)
+Tier: C · Affects: roles, staff, My profile · Supersedes: none

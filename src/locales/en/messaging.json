@@ -94,7 +94,9 @@
       "owner_handover_waiting": "{staff_name} wants to make you an Owner. Open to confirm with your own code.",
       "owner_handover_done": "{to_name} is now an Owner of the company (started by {from_name}).",
       "owner_handover_cancelled": "{staff_name} cancelled the Owner handover.",
-      "owner_handover_declined": "{staff_name} declined the Owner handover."
+      "owner_handover_declined": "{staff_name} declined the Owner handover.",
+      "two_factor_reset": "Your two-step sign-in was reset. Set up your authenticator app again at your next sign-in. If you did not ask for this, tell your Super Admin.",
+      "password_change_asked": "You will be asked to choose a new password at your next sign-in."
     },
     "jobs": {
       "new_job": "New job in the queue: {job_number}",
