@@ -19,6 +19,7 @@ import {
   type DashboardGroup,
   type DashboardService,
 } from "../model";
+import { useSoftRefresh } from "@/core/shell/soft-refresh";
 
 const POLL_MS = 60_000;
 
@@ -46,6 +47,9 @@ export function DashboardScreen({
     setBusy(false);
     if (next) setBoard(next);
   }, [refresh, board.day, board.branch_id]);
+
+  // The top-bar Refresh re-reads the figures at once (standard 6.1 section 9.5).
+  useSoftRefresh(reload);
 
   // Today's figures move during the day: reload every minute while the tab is in view.
   useEffect(() => {
