@@ -28,6 +28,7 @@ import { LiveTimer, ServerClock, useServerNow } from "./LiveTimer";
 import { DuplicateWarning } from "./DuplicateWarning";
 import { PendingLeadCard, type PendingLeadActions } from "./PendingLeadCard";
 import { ErrorList } from "./ErrorList";
+import { useSoftRefresh } from "@/core/shell/soft-refresh";
 
 export interface WorkspaceHomeActions extends PendingLeadActions {
   /** The Owner switches the Delivered column on or off for this workspace. */
@@ -128,6 +129,9 @@ export function WorkspaceHome({
     if (fresh.length) setNewLeads((n) => n + fresh.length);
     setBoard(next);
   }, [actions, workspaceId, branchId]);
+
+  // The top-bar Refresh re-reads the board at once (standard 6.1 section 9.5).
+  useSoftRefresh(refresh);
 
   // Keeps the board live: every 30 seconds while in view, and at once when the tab comes back into view.
   useEffect(() => {

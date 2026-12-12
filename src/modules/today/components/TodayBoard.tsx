@@ -44,6 +44,7 @@ import { HomePanels, PanelHead, type HomeLeadActions } from "./HomePanels";
 import { ErrorList } from "@/modules/jobs/components/ErrorList";
 import type { CancelCategory, JobsErrorKey } from "@/modules/jobs/model";
 import type { HomePanels as Panels } from "../model";
+import { useSoftRefresh } from "@/core/shell/soft-refresh";
 
 const POLL_MS = 30_000;
 
@@ -106,6 +107,9 @@ export function TodayBoard({
     lastPending.current = seen;
     setBoard(next);
   }, [refresh, branchId, home]);
+
+  // The top-bar Refresh re-reads the board at once (standard 6.1 section 9.5).
+  useSoftRefresh(reload);
 
   // Live: every 30 seconds while the tab is in view, and at once when it comes back into view.
   useEffect(() => {
