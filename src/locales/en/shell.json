@@ -1,6 +1,6 @@
 {
   "product": {
-    "name": "HomeDesk"
+    "name": "{Product}"
   },
   "nav": {
     "groupWorkspace": "Workspace",
@@ -26,14 +26,14 @@
     "refresh": "Refresh",
     "refreshing": "Refreshing",
     "clock": "Current time",
-    "search": "Search HomeDesk",
+    "search": "Search {Product}",
     "searchPlaceholder": "Search",
     "back": "Back",
     "pageActions": "Page actions",
     "logoHome": "Go to my landing page"
   },
   "update": {
-    "message": "A new version of HomeDesk is available.",
+    "message": "A new version of {Product} is available.",
     "action": "Refresh now"
   },
   "home": {
@@ -74,8 +74,8 @@
   },
   "company": {
     "readOnlyTitle": "Subscription overdue.",
-    "readOnlyBody": "HomeDesk is read-only for your company until the subscription is paid. You can look at everything but cannot add or change anything. Contact HomeDesk.",
-    "moduleOff": "This part of HomeDesk is not in your company's plan."
+    "readOnlyBody": "{Product} is read-only for your company until the subscription is paid. You can look at everything but cannot add or change anything. Contact {Product}.",
+    "moduleOff": "This part of {Product} is not in your company's plan."
   },
   "landing": {
     "title": "Landing page",

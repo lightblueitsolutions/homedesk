@@ -1,12 +1,12 @@
 {
-  "title": "Set up HomeDesk",
+  "title": "Set up {Product}",
   "intro": "Work through these steps once. Each step opens the screen where it is done; come back here and mark it done. Your progress is saved, and you can reopen this from Settings until you finish.",
   "open": "Open",
   "markDone": "Mark done",
   "skip": "Skip",
-  "finish": "Start using HomeDesk",
+  "finish": "Start using {Product}",
   "summary": "{done} of {total} steps done, {skipped} skipped. Steps 1 to 3 are needed before you start.",
-  "banner": "Finish setting up HomeDesk",
+  "banner": "Finish setting up {Product}",
   "bannerLink": "Continue setup",
   "settingsLink": "Setup wizard",
   "state": {

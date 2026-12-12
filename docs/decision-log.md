@@ -5966,3 +5966,10 @@ Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 
 Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3661 · 12 Dec 2026
+
+Question: Standard 6.1 §16 says the product name never appears literally in shared code; it comes from configuration. How?
+Decision: One value, `PRODUCT_NAME` in src/core/config/product.ts. Language texts write `{Product}` (96 places), which t() fills by itself; the AI connector's messages, tool descriptions and server name read the constant. It is not a company setting and not an environment variable, because HomeDesk is never white-labelled (project rule 8.5). Left as they are: code comments, the design system's internal JavaScript namespace (`globalThis.HomeDesk`, not shown to anyone), the connector's machine id `homedesk`, and SMS templates stored in the database (a database change, out of this step). A unit test fails if a language text writes the name literally.
+Decided by: Builder (standard text, project rule 8.5)
+Tier: B · Affects: language files, src/core/i18n, AI connector · Supersedes: none

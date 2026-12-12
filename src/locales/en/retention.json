@@ -2,7 +2,7 @@
   "nav": "Clean-up of old photos",
   "navDesc": "How long job photos and location history are kept before the nightly clean-up removes them.",
   "title": "Clean-up of old photos and location",
-  "hint": "Every night HomeDesk removes job photos, photo checklist photos and proof photos older than the limit below, but only on orders that are completed or cancelled. It also removes staff location history older than the limit. Removed photos cannot be brought back.",
+  "hint": "Every night {Product} removes job photos, photo checklist photos and proof photos older than the limit below, but only on orders that are completed or cancelled. It also removes staff location history older than the limit. Removed photos cannot be brought back.",
   "kept": "Never removed by the clean-up: invoices, money records, points, the activity log, staff documents, customer photos, verification photos and order uploads.",
   "photoMonths": "Remove job, checklist and proof photos older than (months)",
   "photoHint": "{min} to {max} months. The usual choice is 12.",

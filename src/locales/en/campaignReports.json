@@ -132,7 +132,7 @@
       "discount": "Discount",
       "sales": "Sales"
     },
-    "note": "Discounts are given in your billing software. HomeDesk records them for limits and reports. A job counted under two offers is counted once in the totals."
+    "note": "Discounts are given in your billing software. {Product} records them for limits and reports. A job counted under two offers is counted once in the totals."
   },
   "campaigns": {
     "title": "Campaign results",

@@ -53,7 +53,7 @@
     "linkSent": "Tracking link ready. WhatsApp opens with the message.",
     "tracking": "Sharing your location for this job",
     "trackingOff": "Location is not shared now.",
-    "trackingDenied": "Location is blocked on this phone. Allow location for HomeDesk in the browser settings so the customer can follow you.",
+    "trackingDenied": "Location is blocked on this phone. Allow location for {Product} in the browser settings so the customer can follow you.",
     "trackingNote": "Only while this job is in progress. It stops when the job is completed.",
     "awake": "The screen stays on while this job is in progress.",
     "done": "This job is completed.",
@@ -132,7 +132,7 @@
     "waitingPoint": "Waiting for the first location update.",
     "order": "Order {number}",
     "from": "From",
-    "poweredBy": "Tracking by HomeDesk",
+    "poweredBy": "Tracking by {Product}",
     "mapLabel": "Map showing the driver and the delivery address",
     "you": "Delivery address",
     "driverPin": "Driver"
@@ -182,7 +182,7 @@
   "history": {
     "consentTitle": "Location history",
     "consentLabel": "Keep my location history",
-    "consentHint": "While you are on an order, HomeDesk always shares your live location with the customer and your managers. Turn this on to also keep your route for up to 30 days. Turning it off deletes your saved route straight away.",
+    "consentHint": "While you are on an order, {Product} always shares your live location with the customer and your managers. Turn this on to also keep your route for up to 30 days. Turning it off deletes your saved route straight away.",
     "consentCompanyOff": "Your company does not keep location history, so only your latest location is ever saved.",
     "saved": "Saved.",
     "failed": "That did not save. Check your connection and try again.",
@@ -190,7 +190,7 @@
     "settingsTitle": "Location",
     "settingsNav": "Location history",
     "keepLabel": "Keep staff location history",
-    "keepHint": "When on, HomeDesk keeps the route of each person who also agrees on their own profile, for up to 30 days. When off, only each person's latest location is kept. Turning this off deletes all saved routes straight away.",
+    "keepHint": "When on, {Product} keeps the route of each person who also agrees on their own profile, for up to 30 days. When off, only each person's latest location is kept. Turning this off deletes all saved routes straight away.",
     "ownerOnly": "Only the Owner can change this setting."
   }
 }

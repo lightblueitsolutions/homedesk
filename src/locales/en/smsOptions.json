@@ -1,7 +1,7 @@
 {
   "settings": {
     "title": "SMS options",
-    "intro": "Choose what HomeDesk sends by SMS. Each SMS uses credits. When there are no credits, staff are shown WhatsApp instead.",
+    "intro": "Choose what {Product} sends by SMS. Each SMS uses credits. When there are no credits, staff are shown WhatsApp instead.",
     "ratingLink": "Send rating link by SMS",
     "ratingLinkHint": "Adds \"Send by SMS\" next to \"Send rating link\" on a completed order.",
     "trackingLink": "Send tracking link by SMS",

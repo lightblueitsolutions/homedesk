@@ -93,7 +93,7 @@
     "offText": "Online requests are not being taken right now. Please call us.",
     "notFoundTitle": "Link not found",
     "notFoundText": "This booking link does not work. Ask the business for the current link.",
-    "poweredBy": "Powered by HomeDesk"
+    "poweredBy": "Powered by {Product}"
   },
   "settings": {
     "title": "Booking link and appointments",
@@ -104,7 +104,7 @@
     "linkOnHint": "When off, every {loc} link shows \"Booking is closed\".",
     "apptOn": "Appointments add-on",
     "apptOnHint": "Time slots per workspace per {loc}, shown on the booking link, the job sheet and the Appointments calendar.",
-    "smsNote": "The customer proves their number with a code by SMS, taken from the company's SMS credits. Until SMS is set up for HomeDesk and the company has credits, the link shows \"Please call\" with the {loc}'s phone number.",
+    "smsNote": "The customer proves their number with a code by SMS, taken from the company's SMS credits. Until SMS is set up for {Product} and the company has credits, the link shows \"Please call\" with the {loc}'s phone number.",
     "branchOn": "This {loc}'s link",
     "branchOnHint": "Customers can request a job through this {loc}'s link.",
     "workspaces": "Workspaces on the link",
@@ -126,10 +126,10 @@
     "newCodeSure": "Make a new link? The current link stops working at once, everywhere it was shared, printed or posted.",
     "newCodeYes": "Yes, make a new link",
     "newCodeNo": "Keep the current link",
-    "copyNow": "Copy this link now. For safety HomeDesk does not keep it, so it is shown only this once.",
+    "copyNow": "Copy this link now. For safety {Product} does not keep it, so it is shown only this once.",
     "linkMade": "This {loc} has a link.",
     "linkMadeOn": "This {loc}'s link was made on {date}.",
-    "linkHidden": "For safety HomeDesk keeps only a scrambled copy, so it cannot show the link again.",
+    "linkHidden": "For safety {Product} keeps only a scrambled copy, so it cannot show the link again.",
     "slotsTitle": "Time slots",
     "useSlots": "Use time slots",
     "slotMinutes": "Slot length (minutes)",

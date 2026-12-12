@@ -7,7 +7,7 @@
   },
   "panel": {
     "title": "Messages",
-    "intro": "Each button opens WhatsApp on your phone or WhatsApp Web with the message typed in. HomeDesk notes that it was opened; it cannot see whether you sent it.",
+    "intro": "Each button opens WhatsApp on your phone or WhatsApp Web with the message typed in. {Product} notes that it was opened; it cannot see whether you sent it.",
     "noMobile": "This job has no customer mobile yet, so there is nobody to message.",
     "notAllowed": "Only staff on this job, or desk staff who see customer numbers, can message the customer.",
     "noTemplates": "No message is switched on for this workspace. The Owner can add messages in Settings.",
@@ -69,7 +69,7 @@
     "notFound": "This rating link is not valid.",
     "replaced": "A newer rating link was sent to you. Please use the newest message.",
     "failed": "Your rating could not be sent. Please try again.",
-    "poweredBy": "Sent with HomeDesk"
+    "poweredBy": "Sent with {Product}"
   },
   "bell": {
     "open": "Notifications",
@@ -83,7 +83,7 @@
     "daysAgo": "{n} d ago",
     "alertOpen": "Open",
     "alertDismiss": "Dismiss",
-    "pushTitle": "HomeDesk"
+    "pushTitle": "{Product}"
   },
   "events": {
     "fallback": "You have a new notification.",
@@ -139,15 +139,15 @@
   "push": {
     "title": "Notifications on this device",
     "label": "Push notifications on this device",
-    "hint": "Shows HomeDesk alerts, such as a pending lead waiting, even when HomeDesk is closed. Each device is switched on separately.",
+    "hint": "Shows {Product} alerts, such as a pending lead waiting, even when {Product} is closed. Each device is switched on separately.",
     "notSetUp": "Push notifications are not set up for this company yet.",
     "notSupported": "This browser cannot show push notifications.",
-    "iphoneHint": "On iPhone: open HomeDesk in Safari, tap Share, then Add to Home Screen. Open HomeDesk from the Home Screen and switch this on there.",
-    "blocked": "Notifications are blocked for HomeDesk in this browser's settings. Allow them there, then try again.",
+    "iphoneHint": "On iPhone: open {Product} in Safari, tap Share, then Add to Home Screen. Open {Product} from the Home Screen and switch this on there.",
+    "blocked": "Notifications are blocked for {Product} in this browser's settings. Allow them there, then try again.",
     "failed": "Push could not be switched on. Please try again.",
     "on": "Push notifications are on for this device.",
     "off": "Push notifications are off for this device.",
-    "companyOff": "Your company has switched browser push off. Alerts still show on the bell in HomeDesk."
+    "companyOff": "Your company has switched browser push off. Alerts still show on the bell in {Product}."
   },
   "ratings": {
     "title": "Ratings",
@@ -198,14 +198,14 @@
     "google_not_earned": "The Google review prompt shows only after a qualifying rating.",
     "no_review_link": "Add a Google review link in {loc} settings.",
     "review_link_invalid": "The link must start with https:// and have no spaces.",
-    "tracking_link_invalid": "That tracking link is not from HomeDesk.",
+    "tracking_link_invalid": "That tracking link is not from {Product}.",
     "link_not_ready": "The tracking link is ready once this order is dispatched on its own or started.",
     "external_driver": "Orders with an external driver have no tracking link.",
     "failed": "That did not work. Please try again."
   },
   "sound": {
     "title": "Pending lead sound",
-    "intro": "A sound on HomeDesk screens when a new pending lead arrives, repeated while it waits. It plays on every computer or phone where HomeDesk is open and sound is switched on for that device.",
+    "intro": "A sound on {Product} screens when a new pending lead arrives, repeated while it waits. It plays on every computer or phone where {Product} is open and sound is switched on for that device.",
     "workspace": "{name}",
     "pendingOff": "Pending leads are off for this workspace, so there is nothing to ring for. Switch them on in Settings, Workspaces.",
     "on": "Play a sound for new pending leads",
@@ -223,7 +223,7 @@
     "saved": "Saved.",
     "readOnly": "Only people who manage settings can change these.",
     "deviceTitle": "Sound on this device",
-    "deviceHint": "Browsers make sound only after you tap or click on HomeDesk once each time it opens. Keep HomeDesk open in a tab. On phones with push switched on, the phone's own notification sound plays too.",
+    "deviceHint": "Browsers make sound only after you tap or click on {Product} once each time it opens. Keep {Product} open in a tab. On phones with push switched on, the phone's own notification sound plays too.",
     "deviceLabel": "Sound on this device",
     "test": "Play a test sound",
     "testPlayed": "Did you hear it? If not, check the volume of this computer or phone.",
@@ -250,12 +250,12 @@
   },
   "channels": {
     "title": "Notification channels",
-    "description": "Which ways HomeDesk alerts staff: in the app, and browser push",
-    "intro": "HomeDesk alerts staff on the bell in the app, and, when switched on here and on their device, as browser push. Customer text messages have their own settings.",
+    "description": "Which ways {Product} alerts staff: in the app, and browser push",
+    "intro": "{Product} alerts staff on the bell in the app, and, when switched on here and on their device, as browser push. Customer text messages have their own settings.",
     "inApp": "In the app (bell)",
     "inAppHint": "Always on. Every alert shows on the bell.",
     "push": "Browser push",
-    "pushHint": "Alerts also reach staff devices that switched push on in My profile, even when HomeDesk is closed.",
+    "pushHint": "Alerts also reach staff devices that switched push on in My profile, even when {Product} is closed.",
     "ownerOnly": "Only the Owner can change these.",
     "expiry": "Bell notifications are kept for 90 days, then removed. What happened stays in the activity log.",
     "saved": "Saved.",

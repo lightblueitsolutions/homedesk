@@ -71,7 +71,7 @@
     "greeting": "{name}, {company}",
     "usernameIs": "Your username is {username}.",
     "chooseUsername": "Choose your username",
-    "usernameHint": "3 to 30 characters: lowercase letters, numbers, dot, dash and underscore. Starts and ends with a letter or number. Unique across HomeDesk.",
+    "usernameHint": "3 to 30 characters: lowercase letters, numbers, dot, dash and underscore. Starts and ends with a letter or number. Unique across {Product}.",
     "newPassword": "New password",
     "confirmPassword": "Type the password again",
     "passwordHint": "At least 8 characters, with at least one letter and one number.",
@@ -136,8 +136,8 @@
     "copy": "Copy link",
     "copied": "Copied",
     "sendWhatsApp": "Send by WhatsApp",
-    "whatsAppText": "Hello {name}, use this link to set your HomeDesk password. It works once, for 24 hours: {url}",
-    "linkReady": "Link ready. It works once, for 24 hours. HomeDesk never shows the password to you.",
+    "whatsAppText": "Hello {name}, use this link to set your {Product} password. It works once, for 24 hours: {url}",
+    "linkReady": "Link ready. It works once, for 24 hours. {Product} never shows the password to you.",
     "done": "Done.",
     "errors": {
       "forbidden": "You are not allowed to do this for this person.",
@@ -166,8 +166,8 @@
     "suspended": "Suspended"
   },
   "email": {
-    "codeSubject": "Your HomeDesk sign-in code",
-    "codeBody": "Your HomeDesk sign-in code is {code}. It works for 10 minutes. If you did not try to sign in, tell your manager."
+    "codeSubject": "Your {Product} sign-in code",
+    "codeBody": "Your {Product} sign-in code is {code}. It works for 10 minutes. If you did not try to sign in, tell your manager."
   },
   "permissions": {
     "jobs.create_first_entry": "Create first entry / Quick Entry",
@@ -224,7 +224,7 @@
       "value_invalid": "Something on this form is not valid. Check it and try again.",
       "name_invalid": "Give a name of the right length.",
       "username_invalid": "Usernames are 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
-      "username_taken": "That username is already used somewhere in HomeDesk. Choose another.",
+      "username_taken": "That username is already used somewhere in {Product}. Choose another.",
       "mobile_invalid": "Give a valid mobile number for your company's country.",
       "email_invalid": "Give a valid email address.",
       "email_required": "Give an email address: it is needed to sign in with an email code and for Forgot password.",
@@ -237,7 +237,7 @@
       "approver_invalid": "Choose an approver of this company.",
       "staff_invalid": "This staff member is not one you manage.",
       "last_owner": "A company always keeps an Owner who can sign in. Add another Owner and let them sign in first.",
-      "email_not_ready": "Sign-in by email code needs the email service set up first. Ask HomeDesk support; until then keep Password.",
+      "email_not_ready": "Sign-in by email code needs the email service set up first. Ask {Product} support; until then keep Password.",
       "role_built_in": "Built-in roles cannot be changed. Copy the role instead.",
       "name_taken": "Another one already has that name.",
       "permission_invalid": "A permission choice is not valid.",
@@ -284,11 +284,11 @@
       "head_label_invalid": "Give the word for the person who heads {aLoc}, 2 to 40 characters.",
       "phone_code_invalid": "Give a phone code such as +971.",
       "time_zone_invalid": "Choose a time zone.",
-      "email_taken": "Another person in HomeDesk already has this email address.",
+      "email_taken": "Another person in {Product} already has this email address.",
       "employee_id_invalid": "Employee IDs are up to 30 characters.",
       "employee_id_taken": "Another person in this company has this employee ID.",
       "owner_by_handover": "The Owner role is given only with Make Owner on the person's page, confirmed by both of you.",
-      "email_owner_only": "Only that Owner, or the HomeDesk super admin, can change an Owner's email.",
+      "email_owner_only": "Only that Owner, or the {Product} super admin, can change an Owner's email.",
       "email_not_allowed": "Changing someone's email needs the right to send password links. Ask the Owner."
     },
     "modules": {
@@ -337,8 +337,8 @@
       "mobile": "Mobile",
       "mobileHint": "Type the number without the country code. Use Change country for a number from another country.",
       "email": "Email",
-      "emailHint": "Needed to sign in with an email code, and for Forgot password. Each email belongs to one person in HomeDesk.",
-      "emailRequired": "Needed to sign in with an email code, and for Forgot password. Each email belongs to one person in HomeDesk.",
+      "emailHint": "Needed to sign in with an email code, and for Forgot password. Each email belongs to one person in {Product}.",
+      "emailRequired": "Needed to sign in with an email code, and for Forgot password. Each email belongs to one person in {Product}.",
       "chooseRole": "Choose a role",
       "joinedOn": "Joined on",
       "branchesTitle": "{Locs}",
@@ -456,13 +456,13 @@
     },
     "company": {
       "title": "Company settings",
-      "fixedTitle": "Set by HomeDesk",
+      "fixedTitle": "Set by {Product}",
       "legalName": "Legal name",
       "organisationId": "Organisation ID",
       "currency": "Currency",
       "timeZone": "Time zone",
       "phoneCode": "Phone country code",
-      "fixedHint": "To change these, contact HomeDesk support.",
+      "fixedHint": "To change these, contact {Product} support.",
       "namesTitle": "Names",
       "displayName": "Company display name",
       "labelSingular": "Customer word (one)",
@@ -472,7 +472,7 @@
       "signInTitle": "Sign-in",
       "signInMethod": "Sign-in method",
       "signInHint": "Staff without an email keep signing in with their password.",
-      "signInEmailNotReady": "Email codes are not available yet: the email service is not set up. Keep Password until HomeDesk support sets it up.",
+      "signInEmailNotReady": "Email codes are not available yet: the email service is not set up. Keep Password until {Product} support sets it up.",
       "methods": {
         "password": "Password only",
         "password_email_otp": "Password + email code",
@@ -501,7 +501,7 @@
       "copied": "Copied",
       "copyId": "Copy the organisation ID",
       "supportTitle": "Support contact",
-      "supportHint": "Who your staff and customers contact for help. Shown in the help menu and at the foot of every email HomeDesk sends for your company.",
+      "supportHint": "Who your staff and customers contact for help. Shown in the help menu and at the foot of every email {Product} sends for your company.",
       "supportName": "Support name",
       "supportEmail": "Support email",
       "supportPhone": "Support number",
@@ -518,7 +518,7 @@
       "dateFormat": "Date format",
       "numberFormat": "Number format",
       "preview": "Example: {date}, {time} · {number}",
-      "regionDiffers": "{country} usually uses time zone {zone}, phone code {code} and currency {currency}. HomeDesk support changes those for you; your formats change when you save.",
+      "regionDiffers": "{country} usually uses time zone {zone}, phone code {code} and currency {currency}. {Product} support changes those for you; your formats change when you save.",
       "addressTitle": "Registered address",
       "addressHint": "Optional until you first give it. Once given it can be changed but not removed."
     },
@@ -542,8 +542,8 @@
       "more": "and {count} more fields",
       "staffMember": "A staff member",
       "actors": {
-        "super_admin": "HomeDesk support",
-        "system": "HomeDesk (automatic)",
+        "super_admin": "{Product} support",
+        "system": "{Product} (automatic)",
         "staff": "Staff"
       },
       "records": {

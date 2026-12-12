@@ -22,7 +22,7 @@
     "notAllowed": "You do not have permission for this.",
     "notFound": "{label} not found.",
     "generic": "Something went wrong. Please try again.",
-    "network": "Could not reach HomeDesk. Check the connection and try again.",
+    "network": "Could not reach {Product}. Check the connection and try again.",
     "signedOut": "You were signed out. Sign in again.",
     "duplicate": "This mobile number is already in use.",
     "save": "This could not be saved. Please try again.",

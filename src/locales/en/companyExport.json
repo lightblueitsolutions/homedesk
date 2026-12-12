@@ -1,7 +1,7 @@
 {
   "title": "Download company data",
-  "intro": "One file with every record of your company in HomeDesk: customers, orders, money, staff, settings and the activity log, plus a list of your stored files. Keep it safe: it holds personal details.",
-  "removalNotice": "Your company is scheduled for removal from HomeDesk. You can still download its data here until it is removed. Nothing can be changed.",
+  "intro": "One file with every record of your company in {Product}: customers, orders, money, staff, settings and the activity log, plus a list of your stored files. Keep it safe: it holds personal details.",
+  "removalNotice": "Your company is scheduled for removal from {Product}. You can still download its data here until it is removed. Nothing can be changed.",
   "download": "Download all data",
   "preparing": "Your download has started. A large company can take a minute.",
   "signOut": "Sign out",

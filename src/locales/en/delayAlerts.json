@@ -1,7 +1,7 @@
 {
   "nav": "Delay alerts",
   "title": "Delay alerts",
-  "hint": "When a home service waits too long, HomeDesk alerts the people you choose, once. Minutes count only the {loc}'s opening hours, so nights, closed days and holidays are not counted.",
+  "hint": "When a home service waits too long, {Product} alerts the people you choose, once. Minutes count only the {loc}'s opening hours, so nights, closed days and holidays are not counted.",
   "none": "No workspaces yet.",
   "inactive": "switched off",
   "dispatchWithin": "Send out within (minutes)",
