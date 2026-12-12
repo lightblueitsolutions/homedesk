@@ -197,6 +197,7 @@
     "access.issue_reset_links": "Issue password links",
     "access.manage_settings": "Manage settings (workspaces, modes, templates)",
     "access.view_activity_log": "View activity log",
+    "access.export_activity_log": "Download activity log",
     "access.all_branches": "See all {locs}",
     "access.use_ai_connector": "Connect an AI assistant",
     "earnings.manage_rules": "Manage incentive rules",

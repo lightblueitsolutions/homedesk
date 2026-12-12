@@ -254,3 +254,16 @@ export async function saveReviewLink(
   );
   return r.ok ? { ok: true, data: null } : r;
 }
+
+/** Company notification channels (standard 11): Owner only; in-app always stays on. */
+export async function saveNotificationChannels(
+  isPushOn: boolean,
+  requestKey: string,
+): Promise<MessagingResult<{ is_push_on: boolean }>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (typeof isPushOn !== "boolean") return invalid();
+  // Checked here and again in the database (review S5).
+  if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
+  return call<{ is_push_on: boolean }>(c, "save_channels", { push: isPushOn }, requestKey);
+}

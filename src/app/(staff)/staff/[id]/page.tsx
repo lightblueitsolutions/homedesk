@@ -18,6 +18,7 @@ import {
 } from "@/modules/access/server/admin-data";
 import { saveModuleExclusions, saveStaff } from "@/modules/access/server/admin-actions";
 import { StaffForm } from "@/modules/access/ui/admin/StaffForm";
+import { StaffTabs } from "@/modules/access/ui/admin/ActivityList";
 import { isOwnerLikeRole, statusKey, statusTone } from "@/modules/access/admin-model";
 import { StaffAccessActions, type Action } from "@/modules/access/ui/StaffAccessActions";
 import { userClient } from "@/core/auth/supabase";
@@ -94,6 +95,11 @@ export default async function StaffDetailPage({
         title={staff.fullName}
         breadcrumbs={[t("access.admin.nav.group"), t("access.admin.staff.title")]}
         meta={<Badge tone={statusTone[sk]}>{t(`access.status.${sk}`)}</Badge>}
+      />
+      <StaffTabs
+        staffId={staff.id}
+        current="profile"
+        showActivity={me.isOwner || can(me, "access.view_activity_log")}
       />
       {added ? (
         <p className="adm-note" role="status">
@@ -188,11 +194,6 @@ export default async function StaffDetailPage({
         {me.isOwner || can(me, "access.view_staff_documents") ? (
           <Link className="adm-link" href={`/staff-documents?staff=${staff.id}`}>
             {t("staffDocuments.staffLink")}
-          </Link>
-        ) : null}
-        {me.isOwner || can(me, "access.view_activity_log") ? (
-          <Link className="adm-link" href={`/activity?record=${staff.id}`}>
-            {t("access.admin.staff.history")}
           </Link>
         ) : null}
       </section>

@@ -347,6 +347,7 @@ export const PERMISSIONS: readonly PermissionDef[] = [
   { key: "access.all_branches", place: { kind: "switch", card: "reach" }, addedOn: P1 },
   { key: "access.branch_formats", place: { kind: "switch", card: "reach" }, addedOn: "2026-12-11" },
   { key: "access.view_activity_log", place: { kind: "switch", card: "security" }, addedOn: P1 },
+  { key: "access.export_activity_log", place: { kind: "switch", card: "security" }, addedOn: "2026-12-11" },
   { key: "access.use_ai_connector", place: { kind: "switch", card: "security" }, addedOn: P3 },
   // Reports (standard 6.1: catalogued one by one, reports.<report>.<verb>)
   { key: "insights.view_reports", place: { kind: "reportsMaster", verb: "view" }, addedOn: P2 },

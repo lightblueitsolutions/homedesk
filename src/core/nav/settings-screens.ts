@@ -118,7 +118,7 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
   { navId: "settings-dashboard", group: "generalRules", prefix: "dashboard_access", actions: VE },
   { navId: "settings-retention", group: "generalRules", prefix: "retention", actions: VE },
   { navId: "settings-sign-in", group: "generalRules", prefix: "sign_in_rules", actions: VE },
-  { navId: "settings-notifications", group: "generalRules", prefix: "notifications", actions: VE },
+  { navId: "messaging-channels", group: "generalRules", prefix: "notifications", actions: VE },
   { navId: "booking-settings", group: "ordersRules", prefix: "booking_rules", actions: VE },
   { navId: "complaints-settings", group: "ordersRules", prefix: "complaint_rules", actions: VE },
   { navId: "settings-delay-alerts", group: "ordersRules", prefix: "delay_alerts", actions: VE },
