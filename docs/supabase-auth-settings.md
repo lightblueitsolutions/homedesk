@@ -20,10 +20,19 @@ HomeDesk does not keep `supabase/config.toml` in git. Local and CI copies are ma
 | Supabase, Project Settings, Data API            | Exposed schemas      | `public` only (plus `graphql_public` if Supabase adds it)                  | The `app` and `app_auth` schemas hold internal helpers and sign-in data and must never be reachable through the web API.                                                |
 | Supabase, Storage                               | Bucket `attachments` | Private (created by the migrations)                                        | Customer photos open only through a 10-minute signed link.                                                                                                              |
 
+## Email (standard 6.1 §11.6)
+
+| Where in the dashboard                | Setting                       | Value                                                                                                      | Why                                                               |
+| ------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Authentication, Hooks                 | Send Email hook               | On, HTTPS, `https://www.homedesk.in/api/auth/send-email`; its secret in Vercel as `SEND_EMAIL_HOOK_SECRET` | All mail leaves through HomeDesk's one sender and one Resend key. |
+| Authentication, Emails, SMTP Settings | Custom SMTP                   | Off                                                                                                        | No Resend key is kept in Supabase.                                |
+| Authentication, Rate Limits           | Rate limit for sending emails | Raised to fit real traffic                                                                                 | The default is very low.                                          |
+
 ## Not needed
 
 - Supabase Auth's own password rules: HomeDesk checks the rules itself and never uses Supabase Auth passwords.
-- Supabase's email templates and SMTP: Supabase Auth never sends HomeDesk emails. Sign-in codes go through Resend (docs/email-setup.md).
+- Supabase's email templates: Supabase Auth's emails go through the Send Email hook to `/api/auth/send-email`, which writes its own texts (docs/email-setup.md, DL-3790).
+- Supabase custom SMTP: stays **off**. It is switched on only in the emergency described in docs/email-setup.md.
 
 ## Database logging must stay off (DL-030)
 

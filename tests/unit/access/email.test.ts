@@ -89,4 +89,60 @@ describe("email (Resend, DL-029)", () => {
     process.env.VERCEL_ENV = "production";
     expect(await sendEmail(msg)).toEqual({ sent: false, reason: "not_configured" });
   });
+
+  describe("retry and failure log (standard 6.1 §11.6 point 5)", () => {
+    beforeEach(() => {
+      process.env.RESEND_API_KEY = "re_test_dummy";
+      process.env.EMAIL_FROM = "HomeDesk <no-reply@example.invalid>";
+    });
+
+    it("tries once more after a fault on Resend's side, and succeeds", async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(new Response("{}", { status: 503 }))
+        .mockResolvedValueOnce(new Response("{}", { status: 200 }));
+      vi.stubGlobal("fetch", fetchMock);
+      expect(await sendEmail(msg)).toEqual({ sent: true });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("tries exactly once more when there is no answer, then logs without the address or text", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const fetchMock = vi.fn().mockRejectedValue(new Error("timeout"));
+      vi.stubGlobal("fetch", fetchMock);
+      expect(await sendEmail(msg, { kind: "sign_in_code" })).toEqual({
+        sent: false,
+        reason: "failed",
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(log).toHaveBeenCalledTimes(1);
+      const line = String(log.mock.calls[0]![0]);
+      expect(JSON.parse(line)).toEqual({
+        event: "email.send_failed",
+        kind: "sign_in_code",
+        status: "no_answer",
+      });
+      expect(line).not.toContain(msg.to);
+      expect(line).not.toContain("123456");
+      log.mockRestore();
+    });
+
+    it("does not try again when Resend refuses the email itself", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 422 }));
+      vi.stubGlobal("fetch", fetchMock);
+      expect(await sendEmail(msg)).toEqual({ sent: false, reason: "failed" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String(log.mock.calls[0]![0])).status).toBe(422);
+      log.mockRestore();
+    });
+
+    it("never puts an odd kind word into the log", async () => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 400 })));
+      await sendEmail(msg, { kind: "person@example.invalid" });
+      expect(JSON.parse(String(log.mock.calls[0]![0])).kind).toBe("email");
+      log.mockRestore();
+    });
+  });
 });
