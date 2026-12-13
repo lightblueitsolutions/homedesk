@@ -12,7 +12,7 @@ import { serverKeyClient } from "@/core/auth/supabase";
  * ever passes through the browser makers' push services, and no message encryption is needed.
  *
  * Nothing is sent until the keys exist (the same rule as email, DL-029):
- *   PUSH_PROVIDER unset       -> web push when VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and
+ *   PUSH_PROVIDER unset       -> web push when NEXT_PUBLIC_VAPID_PUBLIC_KEY (or VAPID_PUBLIC_KEY), VAPID_PRIVATE_KEY and
  *                                VAPID_SUBJECT are all set, otherwise "none"
  *   PUSH_PROVIDER=none        -> never send
  *   PUSH_PROVIDER=test-outbox -> writes each push to HOMEDESK_TEST_OUTBOX_DIR (tests only,
@@ -42,7 +42,7 @@ let cached: { raw: string; vapid: Vapid | null } | null = null;
 
 /** The site's push keys, or null when they are missing or not valid. */
 function vapidKeys(): Vapid | null {
-  const pub = process.env.VAPID_PUBLIC_KEY?.trim();
+  const pub = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY)?.trim();
   const priv = process.env.VAPID_PRIVATE_KEY?.trim();
   const subject = process.env.VAPID_SUBJECT?.trim();
   const raw = `${pub}|${priv}|${subject}`;
@@ -78,7 +78,7 @@ export function pushPublicKey(): string | null {
   const p = provider();
   if (p === "webpush") return vapidKeys()?.publicKey ?? null;
   if (p === "test-outbox" && process.env.VERCEL_ENV !== "production")
-    return process.env.VAPID_PUBLIC_KEY?.trim() || "test-outbox-key";
+    return (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY)?.trim() || "test-outbox-key";
   return null;
 }
 
