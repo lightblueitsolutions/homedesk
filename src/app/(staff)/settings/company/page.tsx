@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
-import { isEmailConfigured } from "@/core/auth/email";
 import {
   loadBranchCodeFormat,
   loadBranches,
@@ -43,7 +42,6 @@ export default async function CompanySettingsPage({
       <CompanySettingsForm
         initial={s}
         canEdit={me.isOwner}
-        emailReady={isEmailConfigured()}
         save={saveCompanySettings}
         countries={region.countries}
         states={region.states}
