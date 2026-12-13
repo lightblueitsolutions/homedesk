@@ -3,14 +3,16 @@ import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
-import { userClient } from "@/core/auth/supabase";
 import { isUuid } from "@/core/auth/route";
 import { groupPermissions } from "@/modules/access/admin-model";
 import { loadPermissionKeys, loadRoleGrants, loadRoles } from "@/modules/access/server/admin-data";
 import { copyRole, saveRole } from "@/modules/access/server/admin-actions";
 import { CopyRoleButton, RoleEditor } from "@/modules/access/ui/admin/RoleEditor";
-import { RoleAiAssistant } from "@/modules/ai-assistant/components/RoleAiAssistant";
-import "@/modules/ai-assistant/components/ai-assistant.css";
+import { userClient } from "@/core/auth/supabase";
+import { isEmailConfigured } from "@/core/auth/email";
+import { RoleTwoFactor, type RoleTwoFactorValues } from "@/modules/access/ui/TwoFactorPanels";
+import { saveRoleTwoFactor } from "@/modules/access/server/two-factor-actions";
+import "@/modules/access/ui/admin/admin.css";
 
 export const metadata: Metadata = {
   title: `${t("access.admin.roles.editTitle")} · ${t("shell.product.name")}`,
@@ -22,21 +24,17 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
   if (!me.isOwner) redirect("/");
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const db = await userClient();
-  const [roles, keys, grants, ai, company] = await Promise.all([
+  const [roles, keys, grants] = await Promise.all([
     loadRoles(),
     loadPermissionKeys(),
     loadRoleGrants(id),
-    db.from("roles").select("ai_assistant").eq("id", id).maybeSingle(),
-    db
-      .from("tenant_settings")
-      .select("is_ai_connector_on")
-      .eq("tenant_id", me.tenantId)
-      .maybeSingle(),
   ]);
   const role = roles.find((r) => r.id === id);
   if (!role) notFound();
   const isOwnerRole = role.baseKey === "owner";
+  const twoFactor = (
+    await (await userClient()).rpc("access_role_two_factor", { p_role_id: role.id })
+  ).data as RoleTwoFactorValues | null;
   return (
     <div className="app-stack">
       <PageHeader
@@ -56,13 +54,19 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
         readOnly={role.isBuiltIn}
         save={saveRole}
       />
-      <RoleAiAssistant
-        roleId={role.id}
-        on={(ai.data as { ai_assistant?: boolean } | null)?.ai_assistant === true}
-        tenantOn={
-          (company.data as { is_ai_connector_on?: boolean } | null)?.is_ai_connector_on === true
-        }
-      />
+      {/* Two-factor per role (standard 6.1 §5.7): every role, the Super Admin role too. */}
+      {twoFactor ? (
+        <section className="adm-panel">
+          <h2 className="adm-panel__title">{t("access.twoFactor.title")}</h2>
+          <p className="adm-muted">{t("access.twoFactor.roleHint")}</p>
+          <RoleTwoFactor
+            roleId={role.id}
+            initial={twoFactor}
+            emailReady={isEmailConfigured()}
+            save={saveRoleTwoFactor}
+          />
+        </section>
+      ) : null}
     </div>
   );
 }
