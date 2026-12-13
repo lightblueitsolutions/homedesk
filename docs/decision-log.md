@@ -6184,6 +6184,7 @@ Question: What waits for Ibrahim before email works?
 Decision: Waiting for Ibrahim (needs his browser sign-ins; no money): Resend free account, domain mail.homedesk.in in Tokyo, DNS records at GoDaddy (DKIM, SPF, MX, DMARC p=none), the key into Vercel as RESEND_API_KEY (Production and Preview), the Supabase Send Email hook switched on with its secret into Vercel as SEND_EMAIL_HOOK_SECRET, custom SMTP off, email rate limit raised, redeploy. Then the builder runs the Gmail/Outlook inbox checks of §11.6 point 6. Steps in docs/email-setup.md.
 Decided by: Builder
 Tier: B · Affects: pre-pilot checklist · Supersedes: none
+
 ## DL-3794 · 13 Dec 2026
 
 Question: Standard 6.1 §23 (Ibrahim's file of 13 Dec, "follow this precisely"): how are production errors turned into GitHub issues?
