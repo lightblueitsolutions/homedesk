@@ -71,8 +71,8 @@ Keys (none in git):
 
 | Where                  | Name                      | What                                                                  |
 | ---------------------- | ------------------------- | --------------------------------------------------------------------- |
-| GitHub Actions secrets | `SENTRY_READ_TOKEN`       | Sentry personal token: Issue & Event, Project, Organization read      |
+| GitHub Actions secrets | `SENTRY_AUTH_TOKEN`       | Sentry personal token: Issue & Event, Project, Organization read      |
 | GitHub Actions secrets | `CLAUDE_CODE_OAUTH_TOKEN` | from `claude setup-token` (uses the owner's Claude plan; no API bill) |
 | Vercel                 | `SENTRY_AUTH_TOKEN`       | Sentry organisation token (`sntrys_...`), source-map upload           |
 
-Without `SENTRY_READ_TOKEN` the check prints a line and stops; without `CLAUDE_CODE_OAUTH_TOKEN` no fix starts. Run the check by hand: GitHub, Actions, "Sentry check", Run workflow.
+Without `SENTRY_AUTH_TOKEN` the check prints a line and stops; without `CLAUDE_CODE_OAUTH_TOKEN` no fix starts. Run the check by hand: GitHub, Actions, "Sentry check", Run workflow.
