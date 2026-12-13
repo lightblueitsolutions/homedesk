@@ -6294,9 +6294,163 @@ Decision: No web route. tools/sentry-test-event.ts sends one test error through 
 Decided by: Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3330 · 12 Dec 2026
+
+Question: Standard 6.1 §8.5 wants a Subscription screen that every company can view but never edit. What does it show?
+Decision: Settings > Master Settings > Organisation > Subscription (/settings/subscription): the company's state (Active, Read-only ...), plan, paid-until date, locations in use against the plan's limit and every module On or Off, from the existing my_company_plan answer; a line says plans change only in HomeDesk's console. Super Admin only by default (§8.5); nothing on it can be changed, so no new permission or database change.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings · Supersedes: none
+
 ## DL-3793 · 13 Dec 2026
 
 Question: The first live test error (13 Dec, HOMEDESK-1) arrived with the visitor's IP address and city, although sendDefaultPii was off. Why, and what changes?
 Decision: Sentry SDK 11 replaced sendDefaultPii with a dataCollection option whose defaults collect everything (user details and IP, cookies, headers, bodies, query strings, local variables). Every dataCollection switch is now off, and the scrubber also strips local variables, source lines and response details from every report. The unit test checks each switch. The test issue HOMEDESK-1 is resolved after the re-test.
 Decided by: Builder (privacy fix, follows DL-3630)
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3794 · 13 Dec 2026
+
+Question: Standard 6.1 §23 (Ibrahim's file of 13 Dec, "follow this precisely"): how are production errors turned into GitHub issues?
+Decision: A scheduled GitHub Action (sentry-poll, 18:30, 02:30, 10:30 UTC = 00:00, 08:00, 16:00 IST) reads unresolved production errors seen in the last 9 hours from Sentry (EU region) with SENTRY_READ_TOKEN and opens one issue per error, labelled sentry-autofix, keyed by a hidden Sentry id marker so no error gets two issues. Closed issues whose error returns are reopened with the needs-owner label and an owner mention. Each new issue starts the fix workflow by workflow_dispatch (the one event GitHub's own token may use to start another workflow).
+Decided by: Ibrahim (§23); details by Builder
+Tier: C (CI) · Card: TC-P11M23-01 · Affects: GitHub Actions, issues · Supersedes: none
+
+## DL-3795 · 13 Dec 2026
+
+Question: How does Claude fix an issue?
+Decision: sentry-autofix workflow runs anthropics/claude-code-action with CLAUDE_CODE_OAUTH_TOKEN (Ibrahim's Claude plan), limited tools (read, edit, git, npm checks, gh issue view and gh pr create). Claude must find the cause, add a test, run type check, lint, format and unit tests, open a pull request with "Fixes #N", the Sentry link, and "Autofix-Class" and "Autofix-Confidence" lines, and never merge, label or approve. No personal data in commits or tests.
+Decided by: Ibrahim (§23); details by Builder
+Tier: C (CI, AI access) · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3796 · 13 Dec 2026
+
+Question: When does an automatic fix merge by itself?
+Decision: sentry-autofix-merge runs on workflow_run from main's copy (a pull request cannot change its own rules). Merge only if: auto_merge_enabled is on; no protected file (every Tier C path of check-tier-c.mjs plus supabase/, migrations, money/payment/cash/wallet/incentive/points/voucher/refund/delete files, scripts/, .github/, package files, next.config, instrumentation); 3 code files or fewer and 150 changed lines or fewer; a test file changed; every check completed green (skipped/neutral allowed; anything still running waits); Claude classed it minor with high confidence. Otherwise needs-owner label and an owner mention. A minor merge closes the issue with autofix-merged and appends a DL-AUTOFIX entry to the decision log on main. Migrations never merge by themselves.
+Decided by: Ibrahim (§23); details by Builder
+Tier: C (automatic merge to production) · Card: TC-P11M23-03 · Affects: GitHub Actions, production releases · Supersedes: none
+
+## DL-3797 · 13 Dec 2026
+
+Question: The independent review of PR 205 (13 Dec) found the §23 automation NOT READY: forged Sentry errors (the browser key is public) could steer Claude, no check on who opened the pull request, missing required checks and commit statuses, renamed files dodging the protected list, gaps in that list, and a label trigger open to triage users. What changes?
+Decision: Error text is flattened, stripped and capped, and Claude is told it is data. Fix workflow: dispatch only, and only for open issues the check opened. Claude's tools narrowed to named checks, its own branch and PR creation; no edits to package, scripts, workflow, config or CLAUDE.md files, no web. Merge needs the fix bot as author of the PR and every commit, same repository, a linked Sentry-check issue, every required check (listed in config) present and green with re-runs judged by the latest, green commit statuses, old names of renamed files checked, a wider protected list, real test files only counted as tests, at most 3 automatic merges per 24 hours and 5 new issues per check; "not planned" issues are not reopened. Residual risk (tests are code and run during the fix job) stated in docs/sentry-setup.md.
+Decided by: Builder (review fixes)
+Tier: C · Card: TC-P11M23-01..03 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3798 · 13 Dec 2026
+
+Question: The first live §23 run (issue 207, 13 Dec 11:03 UTC) stopped before Claude started: the Claude action refuses runs started by a bot, and the fix is started by the Sentry check through the workflow token (actor github-actions). What changes?
+Decision: The fix step allows exactly that one bot (`allowed_bots: github-actions`), not all bots. The workflow's first step still refuses any issue not opened by the Sentry check.
+Decided by: Builder (bug fix inside approved card TC-P11M23-02, card cmsg_018iPxArNKZrka8CPzWioQG1G67Eufmj8Zsiagqg3E5AQQ)
+Tier: C · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3799 · 13 Dec 2026
+
+Question: In the live §23 test (issue 207, deliberate error with no real code behind it) Claude correctly refused to guess and opened no pull request, but only left a comment; the owner was not told. §23 says anything uncertain reaches the owner. What changes?
+Decision: After Claude's step, if no `sentry-autofix/issue-N` pull request exists (Claude stopped, the report looked suspicious, or the run failed), the issue gets the needs-owner label and a mention of the owner with the run link.
+Decided by: Builder (bug fix inside approved card TC-P11M23-02, card cmsg_018iPxArNKZrka8CPzWioQG1G67Eufmj8Zsiagqg3E5AQQ)
+Tier: C · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3800 · 13 Dec 2026
+
+Question: Ibrahim asked on 13 Dec 2026 for HomeDesk, ShiftDesk and QuDesk to handle Sentry fixes the same way: small fixes merge themselves, larger ones wait for his approval as drafts. HomeDesk left a major automatic-fix pull request open as a normal pull request with the needs-owner label. What changes?
+Decision: On the major path, sentry-autofix-merge (classify.mjs) first turns the pull request into a draft (GraphQL convertPullRequestToDraft), then adds needs-owner and tags the owner as before. If GitHub refuses the conversion, the label and mention still go out. The minor rules are unchanged.
+Decided by: Ibrahim (call, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M23-03 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3801 · 13 Dec 2026
+
+Question: Ibrahim asked on a call on 13 Dec 2026 that a large Sentry fix waits as a draft for his approval and, once he approves it, merges into production by itself, the same on HomeDesk, ShiftDesk and QuDesk. HomeDesk only told him to merge it himself, and a later check run could turn a draft he had marked ready back into a draft. What changes?
+Decision: A new workflow, sentry-fix-approval, records the owner's Approve review on an automatic-fix pull request, and sentry-autofix-merge (main's copy, via workflow_run) now also runs on it. classify.mjs merges a held fix when the owner's latest deciding review is Approve on the head commit and every check is green (classifyApproved in lib.mjs): size, confidence, protected areas and the daily limit do not apply to that commit, and the Tier C marker is not required because his approval is the approval. Files under .github/, supabase/ and migrations are never merged this way. The major path now turns a fix into a draft only the first time, so marking it ready is not undone. Unapproved fixes keep every rule.
+Decided by: Ibrahim (call, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M26-01 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3900 · 13 Dec 2026
+
+Question: Ibrahim asked on 13 Dec 2026 for HomeDesk's AI connector to match QuDesk's finished LBIT v6.1 §22 build. How do AI apps sign in?
+Decision: Through the Supabase project's built-in OAuth 2.1 server (already on, Authorization Path `/connect-ai`, dynamic client registration on). The MCP endpoint is `/connect-ai` (POST, stateless Streamable HTTP); `/.well-known/oauth-protected-resource/connect-ai` points to Supabase. HomeDesk's own OAuth pages, token tables and `/api/oauth/*` routes are retired; `/api/mcp` answers 410 with the new link.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M27-02 · Affects: sign-in, /connect-ai, proxy · Supersedes: DL-1007
+
+## DL-3901 · 13 Dec 2026
+
+Question: What are the defaults of the three §22 switches?
+Decision: Company switch Off for every company, including companies that had the November connector on (they switch it on again on purpose). Role switch No for every role except the built-in Owner role; a new role starts No. Each person's own switch On. All three must be on for an AI app to work.
+Decided by: Builder (following §22 and QuDesk)
+Tier: C · Card: TC-P11M27-01 · Affects: tenant_settings, roles, staff_profiles · Supersedes: none
+
+## DL-3902 · 13 Dec 2026
+
+Question: What happens to November connector connections?
+Decision: The migration ends them all (grants revoked, AI sessions revoked, tokens and unused codes deleted) and drops the old connector functions. Its tables stay, empty of live data, so the tenant purge keeps working; a later cleanup can drop them.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-02 · Affects: app_auth · Supersedes: none
+
+## DL-3903 · 13 Dec 2026
+
+Question: Where is an AI request checked?
+Decision: In app.session_user_id, the gate every security rule already uses. A Supabase OAuth token (client_id claim) counts only while its Supabase session belongs to that AI app, a live HomeDesk connection exists, and the company, role and person switches are on and the person is active. Otherwise the request sees no data, and the refusal reason (company off, role off, own switch off, inactive, HomeDesk staff) is shown to the AI app and logged.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: database gate · Supersedes: none
+
+## DL-3904 · 13 Dec 2026
+
+Question: What may the AI do?
+Decision: Exactly what the person's role allows; the November allow-list is removed (app.ai_connector_allows dropped). Hard locks stay: the AI never changes roles, permissions, staff accounts or any AI switch, never completes or cancels an order, and app.is_owner is false for it.
+Decided by: Builder (following §22: the AI never gets more than the role allows)
+Tier: C · Card: TC-P11M27-03 · Affects: permission_scope, my_access, is_owner · Supersedes: DL-1005
+
+## DL-3905 · 13 Dec 2026
+
+Question: Which permissions does the AI Assistant screen use?
+Decision: New module `ai_assistant` with keys `ai_assistant.view` (see the settings and everyone's AI Activity) and `ai_assistant.manage` (company switch, disconnect anyone). `access.use_ai_connector` is removed; whether a role may connect is now the role's AI assistant switch, set by the Owner.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-03 · Affects: permission_keys, Role Master · Supersedes: none
+
+## DL-3906 · 13 Dec 2026
+
+Question: What ends a connection?
+Decision: Disconnect (one or all, own or anyone's with manage), the person's switch, the role switch, the company switch, a role change, the person no longer active, Sign out everywhere, a password change and an email change. Each marks the connection ended with its reason, revokes the Supabase consent and deletes that app's Supabase sessions. Two-factor reset should call app.ai_end_where(..., 'two_factor_reset'); that hook is left for PR #185.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_connections, auth.oauth_consents, auth.sessions · Supersedes: none
+
+## DL-3907 · 13 Dec 2026
+
+Question: How is AI work recorded?
+Decision: Connections, disconnections, refusals and tool calls are activity log rows with record type `ai_connections`. Every row written during an AI request gets via = ai_connector and the new ai_app column (the app's name); the Audit Trail shows "via AI assistant (name)" and the CSV export carries it.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: activity_log, Audit Trail · Supersedes: none
+
+## DL-3908 · 13 Dec 2026
+
+Question: Where are the screens?
+Decision: As in QuDesk: Rule Settings, General, AI Assistant (company switch, connections, everyone's AI Activity); Role Master, AI assistant card on each role; the user menu's AI Assistant page (own switch, link, connected apps as one card each, My AI Activity); the connect page with a Connected screen. HomeDesk's design system, light and dark, phone widths.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: B · Affects: screens · Supersedes: none
+
+## DL-3909 · 13 Dec 2026
+
+Question: Who sees whose AI Activity?
+Decision: Each person sees only their own. The Owner and roles with ai_assistant.view see every person's on one page and can filter to one user, role, AI app or dates. The CSV download also needs access.export_activity_log. AI Activity cannot be read through an AI app.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M27-03 · Affects: ai_activity · Supersedes: none
+
+## DL-3910 · 13 Dec 2026
+
+Question: Which tools does the AI app get?
+Decision: whoami, list_workspaces, list_orders, get_order, find_customers, list_leads, today_board and add_customer_note. The November create_first_entry and move_order_stage tools are left out: their database doors run only with the server key, so they cannot run as the person under the new sign-in. They can come back once those doors accept a signed-in caller.
+Decided by: Builder
+Tier: B · Affects: MCP tools · Supersedes: none
+
+## DL-3911 · 13 Dec 2026
+
+Question: How is it confirmed that the person themself is connecting?
+Decision: The connect page needs a normal HomeDesk sign-in. When the company uses an email code and the code was confirmed more than 10 minutes ago, the page asks the person to sign in again before Allow. HomeDesk platform staff are refused.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-02 · Affects: /connect-ai/allow · Supersedes: none
+
+## DL-3912 · 13 Dec 2026
+
+Question: What limits apply?
+Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none

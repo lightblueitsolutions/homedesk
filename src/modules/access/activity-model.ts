@@ -113,6 +113,13 @@ export interface ExportRow {
   actor_display_name: string | null;
   user_agent: string | null;
   via?: string | null;
+  ai_app?: string | null;
+}
+
+/** "AI assistant (Claude)" for a row written through an AI app (standard 6.1 §22.7), else "". */
+export function viaAiText(r: { via?: string | null; ai_app?: string | null }): string {
+  if (r.via !== "ai_connector") return "";
+  return r.ai_app ? t("audit.download.viaAiApp", { app: r.ai_app }) : t("audit.download.viaAi");
 }
 
 /**
@@ -176,6 +183,6 @@ export function exportLine(
     changes,
     r.ip_address,
     r.user_agent,
-    r.via === "ai_connector" ? t("audit.download.viaAi") : "",
+    viaAiText(r),
   ]);
 }

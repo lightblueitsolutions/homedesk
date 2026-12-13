@@ -18,8 +18,10 @@ export function permissionLabel(key: string): string {
   const own = `access.permissions.${key}`;
   const fromAccess = t(own);
   if (fromAccess !== own) return fromAccess;
-  const [module, ...rest] = key.split(".");
-  const theirs = `${module}.permissions.${rest.join(".")}`;
+  const [module = "", ...rest] = key.split(".");
+  // A module key with an underscore (ai_assistant) keeps its words in its camelCase file.
+  const file = module.replace(/_([a-z])/g, (_m, c: string) => c.toUpperCase());
+  const theirs = `${file}.permissions.${rest.join(".")}`;
   const fromModule = t(theirs);
   return fromModule !== theirs ? fromModule : key;
 }

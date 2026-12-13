@@ -71,8 +71,11 @@ insert into expected_matrix values
   -- custom role. Branch managers see their own branches' dashboard by being managers, not by key.
   ('insights.view_dashboard',   '-----'),
   ('insights.compare_branches', '-----'),
-  -- AI connector (DL-1001): no built-in role has it; the Owner always does and gives it to roles.
-  ('access.use_ai_connector',   '-----'),
+  -- AI Assistant (standard 6.1 §22.4, DL-3903): no built-in role has these; the Owner always does
+  -- and gives them to a role in Role Master. Who may connect an AI is the role's own AI assistant
+  -- setting (roles.ai_assistant), not a permission key.
+  ('ai_assistant.view',   '-----'),
+  ('ai_assistant.manage', '-----'),
   -- Phase 3 section 16a (DL-903). Owner-only rows are '-----': the Owner has every key and may give
   -- them to a custom role. "Send announcements" for a branch manager is their branches ('B').
   ('loyalty.manage_settings',        '-----'),

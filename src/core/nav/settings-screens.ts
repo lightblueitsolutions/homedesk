@@ -114,7 +114,7 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
   { navId: "settings-vouchers", group: "customers", prefix: "vouchers", actions: VED },
 
   // Rule Settings: General first, then the same module groups.
-  { navId: "settings-ai-connector", group: "generalRules", prefix: "ai_connector", actions: VE },
+  { navId: "settings-ai-assistant", group: "generalRules", prefix: "ai_assistant", actions: VE },
   { navId: "settings-dashboard", group: "generalRules", prefix: "dashboard_access", actions: VE },
   { navId: "settings-retention", group: "generalRules", prefix: "retention", actions: VE },
   { navId: "settings-sign-in", group: "generalRules", prefix: "sign_in_rules", actions: VE },
