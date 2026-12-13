@@ -2,9 +2,9 @@
 
 ## Email through Resend from mail.homedesk.in (13 Dec 2026)
 
-- Supabase's own sign-in emails now go through HomeDesk's email hook and the same Resend key; HomeDesk accounts never receive them (DL-3790).
-- A failed email is tried once more, then shows "We couldn't send the email, try again"; the failure is logged without the address or code (DL-3792).
-- Sender set to HomeDesk <no-reply@mail.homedesk.in>; Ibrahim's remaining setup steps are in docs/email-setup.md (DL-3791, DL-3793).
+- Supabase's own sign-in emails now go through HomeDesk's email hook and the same Resend key; HomeDesk accounts never receive them (DL-3850).
+- A failed email is tried once more, then shows "We couldn't send the email, try again"; the failure is logged without the address or code (DL-3852).
+- Sender set to HomeDesk <no-reply@mail.homedesk.in>; Ibrahim's remaining setup steps are in docs/email-setup.md (DL-3851, DL-3853).
 
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 

@@ -46,7 +46,7 @@ function payload(type: string, user: Record<string, string>, extra: Record<strin
   };
 }
 
-describe("Supabase send-email hook (standard 6.1 §11.6, DL-3790)", () => {
+describe("Supabase send-email hook (standard 6.1 §11.6, DL-3850)", () => {
   const saved: Record<string, string | undefined> = {};
   beforeEach(() => {
     for (const k of KEYS) {

@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
+import { reportEnvironment } from "./src/core/monitoring/sentry-options";
 
 // One id per deployment. The running page compares it with what the server now
 // reports, which is how the "new update available" banner knows to appear.
@@ -21,10 +23,36 @@ const config: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
-  env: { NEXT_PUBLIC_BUILD_ID: buildId },
+  env: {
+    NEXT_PUBLIC_BUILD_ID: buildId,
+    // Error reports' environment: production, preview, staging or development (docs/sentry-setup.md).
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: reportEnvironment(process.env),
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
 };
 
-export default config;
+// Source maps go to Sentry only when SENTRY_AUTH_TOKEN is set in the hosting settings; then they are
+// uploaded under the commit id and deleted from the public build. Without the token the build is
+// exactly as before (docs/sentry-setup.md).
+export default process.env.SENTRY_AUTH_TOKEN
+  ? withSentryConfig(config, {
+      org: process.env.SENTRY_ORG ?? "light-blue-it-solutions",
+      project: process.env.SENTRY_PROJECT ?? "homedesk",
+      sentryUrl: "https://de.sentry.io/",
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      telemetry: false,
+      silent: !process.env.CI,
+      release: { name: buildId },
+      widenClientFileUpload: true,
+      sourcemaps: { deleteSourcemapsAfterUpload: true },
+      // Start-up is ours (src/instrumentation*.ts); no extra wrapping or tunnels.
+      webpack: {
+        autoInstrumentServerFunctions: false,
+        autoInstrumentMiddleware: false,
+        autoInstrumentAppDirectory: false,
+        automaticVercelMonitors: false,
+      },
+    })
+  : config;

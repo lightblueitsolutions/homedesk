@@ -31,7 +31,7 @@ HomeDesk does not keep `supabase/config.toml` in git. Local and CI copies are ma
 ## Not needed
 
 - Supabase Auth's own password rules: HomeDesk checks the rules itself and never uses Supabase Auth passwords.
-- Supabase's email templates: Supabase Auth's emails go through the Send Email hook to `/api/auth/send-email`, which writes its own texts (docs/email-setup.md, DL-3790).
+- Supabase's email templates: Supabase Auth's emails go through the Send Email hook to `/api/auth/send-email`, which writes its own texts (docs/email-setup.md, DL-3850).
 - Supabase custom SMTP: stays **off**. It is switched on only in the emergency described in docs/email-setup.md.
 
 ## Database logging must stay off (DL-030)

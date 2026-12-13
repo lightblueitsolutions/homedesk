@@ -4,7 +4,7 @@ import { t } from "@/core/i18n";
 import { sendEmail } from "./email";
 
 /**
- * Supabase's Send Email Hook (standard 6.1 §11.6 point 3, DL-3790). Supabase Auth passes each of
+ * Supabase's Send Email Hook (standard 6.1 §11.6 point 3, DL-3850). Supabase Auth passes each of
  * its own emails (confirm email, password reset, magic link, email change, invite, notices) to
  * POST /api/auth/send-email instead of sending it. This checks the call really came from Supabase
  * (the hook secret, Standard Webhooks signing), builds the email and sends it through the one

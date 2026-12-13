@@ -17,7 +17,7 @@ const PUBLIC = [
   /^\/api\/auth\/sign-in$/,
   /^\/api\/auth\/code-only\/(start|verify)$/,
   /^\/api\/auth\/link$/,
-  // Supabase Auth's Send Email Hook (DL-3790): called by Supabase, checks the hook secret itself.
+  // Supabase Auth's Send Email Hook (DL-3850): called by Supabase, checks the hook secret itself.
   /^\/api\/auth\/send-email$/,
   // The scheduled file-removal job: no one is signed in; the route checks CRON_SECRET itself.
   /^\/api\/cron\/file-removals$/,
