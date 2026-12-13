@@ -6373,6 +6373,13 @@ Decision: The test clicked the Sunday switch and pressed Save without checking t
 Decided by: Builder
 Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Supersedes: none
 
+## DL-4703 · 13 Dec 2026
+
+Question: Ibrahim does not want a Super admin sign-in step to add a company ("just add a tenant", 13 Dec 2026 20:58 UTC). How was AL SHIFA MEDICAL SOLUTIONS LLP added?
+Decision: From the backend, at his direct request, doing exactly what the Onboard door (public.platform_onboard_tenant) does, in one transaction: app.create_tenant (INR, Asia/Kolkata, +91, customer word Patient for Healthcare), the onboarding record, a fresh setup-wizard row, the Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com) and a one-time Owner set-up link (24 hours, works once; only its hash stored), plus a platform activity row. The tenant triggers gave the sandbox defaults (Full plan, 1000 branches, paid-until empty, like Demo Healthcare). No branch (DL-4701), no Demo Healthcare data. Organisation ID 5494749536, tenant 13df30f4-aeac-46b3-b549-4844f71494be, Active. Checked: every company table has row level security, the Owner's role belongs to the company. Future companies are added the same way on his request. The DL-4702 Super admin button stays available but is not needed for this. Still open and Ibrahim's: outside security review, go-live gate, plan prices, and changing the shared demo password (TC-P1M1-06).
+Decided by: Ibrahim (chat, 13 Dec 2026)
+Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: DL-4700 (route)
+
 ## DL-4720 · 13 Dec 2026
 
 Question: Ibrahim reported that Settings items do not save, that there is only one Save at the bottom, and that he cannot add details. What was wrong on Company settings, and what do we change?
