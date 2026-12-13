@@ -6065,6 +6065,41 @@ Decision: Role page: the Super Admin, for every role including built-in ones and
 Decided by: Builder (standard 5.7)
 Tier: C · Affects: roles, staff, My profile · Supersedes: none
 
+## DL-3130 · 12 Dec 2026
+
+Question: Standard 6.1 §5.1: may people change their own username?
+Decision: Yes, from My profile, with the same rule (3-30 lowercase letters, numbers, dots, dashes, underscores) and the same uniqueness across company staff and HomeDesk staff as the staff form. Every change is in the activity log with before and after. No live "taken" check on My profile: Ibrahim's rule keeps that only in the staff form (DL-2860 note); a taken name is refused on save.
+Decided by: Builder (standard 5.1)
+Tier: C · Affects: staff_profiles.username, My profile · Supersedes: none
+
+## DL-3131 · 12 Dec 2026
+
+Question: Standard 6.1 §5.3: sign-in with a mobile number and password only when the company turns it on.
+Decision: New company switch tenant_settings.is_mobile_sign_in_on, off for new companies (the standard). Companies that exist when this lands keep it on, so nobody who signs in with a mobile number today is turned away. The Super Admin changes it (logged); for now on the Company settings page, moving to the Sign-in rules screen with the new Settings structure. Username and email always work. The standard also asks that a mobile number is confirmed by a code before it can be used to sign in: that needs an SMS service (MSG91 and DLT registration, a paid account), so it waits for Ibrahim.
+Decided by: Builder (standard 5.3); SMS part waiting for Ibrahim
+Tier: C · Affects: sign-in, tenant_settings · Supersedes: DL-2863 (mobile sign-in for everyone)
+
+## DL-3132 · 12 Dec 2026
+
+Question: Standard 6.1 §2.5 and §5.4: a Super Admin's first access is confirmed by a code.
+Decision: A Super Admin who has never finished a sign-in, has an email and whose role has no two-step sign-in is asked for an email code after the password, once email sending is set up. Until then nobody is locked out (DL-3125): the password is enough. After the first access, two-step sign-in follows the role (DL-3120).
+Decided by: Builder (standard 2.5, 5.4)
+Tier: C · Affects: sign-in · Supersedes: none
+
+## DL-3133 · 12 Dec 2026
+
+Question: Standard 6.1 §5.4: the sign-in code email subject.
+Decision: "HomeDesk - your sign-in code: 123456", never the word "password" (the body already never says it). Language file only.
+Decided by: Builder (standard 5.4)
+Tier: B · Affects: email text · Supersedes: none
+
+## DL-3134 · 12 Dec 2026
+
+Question: Standard 6.1 §5.2 rows where HomeDesk differs on purpose.
+Decision: Recorded deviations, kept: (1) passwords are 8 to 72 characters, not 128: 72 is the most bcrypt reads, and a longer password would be cut silently; (2) passwords are checked by HomeDesk's own bcrypt step (app_auth.credentials, DL-030), not by Supabase Auth, so wrong tries can lock the account after 5 and every try logs the address; the hash is never readable by any screen or role; (3) the admin-set password route is switched off, as §5.2 allows: managers send a one-time set-up link or ask the person for a new password instead, so no admin ever knows a person's password and the creator limits of §5.2 have nothing to limit.
+Decided by: Builder (standard 5.2 allows the switch; technical reasons for 1-2)
+Tier: C · Affects: sign-in · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
