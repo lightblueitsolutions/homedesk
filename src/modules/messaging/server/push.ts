@@ -78,7 +78,10 @@ export function pushPublicKey(): string | null {
   const p = provider();
   if (p === "webpush") return vapidKeys()?.publicKey ?? null;
   if (p === "test-outbox" && process.env.VERCEL_ENV !== "production")
-    return (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY)?.trim() || "test-outbox-key";
+    return (
+      (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY)?.trim() ||
+      "test-outbox-key"
+    );
   return null;
 }
 
