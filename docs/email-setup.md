@@ -6,7 +6,7 @@ Never paste a key or the hook secret into chat, git, a document or a screenshot.
 
 ## What is already done (by the builder, 13 Dec 2026)
 
-- `EMAIL_FROM` = `HomeDesk <no-reply@mail.homedesk.in>` in Vercel project **homedesk**, Production and Preview. On its own it changes nothing: sending starts only once `RESEND_API_KEY` is there too.
+- `EMAIL_FROM` = `HomeDesk <no-reply@homedesk.in>` in Vercel project **homedesk**, Production and Preview. On its own it changes nothing: sending starts only once `RESEND_API_KEY` is there too.
 - The app's hook address `/api/auth/send-email` and the one sender module (see "For developers").
 
 ## Steps for Ibrahim (about 20 minutes, needs your browser sign-ins)
@@ -42,7 +42,7 @@ Send each email to an outside Gmail and an outside Outlook inbox and confirm it 
 If Vercel or the hook address is down, Supabase's own emails stop too. Emergency step, by hand only:
 
 1. In Resend, create a new key with sending access (name `homedesk-supabase-emergency`).
-2. In Supabase → Authentication → Emails → SMTP Settings, switch custom SMTP **on**: host `smtp.resend.com`, port `465`, user `resend`, password = that key, sender `no-reply@mail.homedesk.in`.
+2. In Supabase → Authentication → Emails → SMTP Settings, switch custom SMTP **on**: host `smtp.resend.com`, port `465`, user `resend`, password = that key, sender `no-reply@homedesk.in`.
 3. Once the hook works again: switch custom SMTP **off** and delete that key in Resend.
 
 Sentry (standard §23) shows failures of the hook address, so a failure is seen quickly.

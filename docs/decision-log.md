@@ -6131,8 +6131,9 @@ Tier: C (login) · Card: TC-P61M36-01 · Affects: src/core/auth/send-email-hook.
 ## DL-3851 · 13 Dec 2026
 
 Question: Which domain, sender and Resend region?
-Decision: Sending subdomain mail.homedesk.in (homedesk.in is the product's domain on Vercel; its DNS is at GoDaddy, so Ibrahim adds the records). EMAIL_FROM = "HomeDesk <no-reply@mail.homedesk.in>", set by the builder in Vercel for Production and Preview on 13 Dec 2026 (inert until RESEND_API_KEY exists). Region Tokyo (ap-northeast-1): Resend offers North Virginia, Ireland, São Paulo and Tokyo, no India. One key named homedesk-vercel, sending access only, held only in Vercel.
-Decided by: Builder (standard text)
+Decision: Sending subdomain mail.homedesk.in (homedesk.in is the product's domain on Vercel; its DNS is at GoDaddy, so Ibrahim adds the records). EMAIL_FROM = "HomeDesk <no-reply@homedesk.in>", set by the builder in Vercel for Production and Preview on 13 Dec 2026 (inert until RESEND_API_KEY exists). Region Tokyo (ap-northeast-1): Resend offers North Virginia, Ireland, São Paulo and Tokyo, no India. One key named homedesk-vercel, sending access only, held only in Vercel.
+Update 13 Dec 2026 09:30 UTC: Ibrahim's Resend domain is homedesk.in (his Supabase screen shows no-reply@homedesk.in), so EMAIL_FROM is now "HomeDesk <no-reply@homedesk.in>"; the mail.homedesk.in plan is dropped.
+Decided by: Builder (standard text); domain by Ibrahim
 Tier: B · Affects: Vercel settings, docs/email-setup.md · Supersedes: key name homedesk-production in the old guide
 
 ## DL-3852 · 13 Dec 2026
