@@ -6197,3 +6197,10 @@ Question: In the live §23 test (issue 207, deliberate error with no real code b
 Decision: After Claude's step, if no `sentry-autofix/issue-N` pull request exists (Claude stopped, the report looked suspicious, or the run failed), the issue gets the needs-owner label and a mention of the owner with the run link.
 Decided by: Builder (bug fix inside approved card TC-P11M23-02, card cmsg_018iPxArNKZrka8CPzWioQG1G67Eufmj8Zsiagqg3E5AQQ)
 Tier: C · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3800 · 13 Dec 2026
+
+Question: Ibrahim asked on 13 Dec 2026 for HomeDesk, ShiftDesk and QuDesk to handle Sentry fixes the same way: small fixes merge themselves, larger ones wait for his approval as drafts. HomeDesk left a major automatic-fix pull request open as a normal pull request with the needs-owner label. What changes?
+Decision: On the major path, sentry-autofix-merge (classify.mjs) first turns the pull request into a draft (GraphQL convertPullRequestToDraft), then adds needs-owner and tags the owner as before. If GitHub refuses the conversion, the label and mention still go out. The minor rules are unchanged.
+Decided by: Ibrahim (call, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M23-03 · Affects: GitHub Actions · Supersedes: none
