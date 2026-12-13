@@ -885,3 +885,15 @@ where l.created_at = '2000-01-01' and l.action = 'access.test_entry.created'
   and l.tenant_id in (:tenant_a, :tenant_b)
   and not exists (select 1 from public.activity_log_chain c where c.tenant_id = l.tenant_id);
 select app.activity_chain_check_tenant(t) from unnest(array[:tenant_a::uuid, :tenant_b::uuid]) t;
+
+-- Standard 6.1 section 11 (DL-3521..3527): one event switch, one company text and one waiting
+-- email in each tenant, so the separation checks have rows to probe.
+insert into public.notification_rules (tenant_id, event_key, channel, is_on) values
+  (:tenant_a, 'jobs.new_job', 'email', false), (:tenant_b, 'jobs.new_job', 'email', false);
+insert into public.notification_templates (tenant_id, event_key, channel, body) values
+  (:tenant_a, 'jobs.new_job', 'in_app', 'New order {job_number}'),
+  (:tenant_b, 'jobs.new_job', 'in_app', 'New order {job_number}');
+insert into public.notification_outbox (tenant_id, notification_id, recipient_staff_id, taken_at, done_at, outcome)
+select x.tenant_id, app.notify(x.tenant_id, x.staff_id, 'messaging.announcement', '{"title":"Fixture"}'), x.staff_id,
+       now(), now(), 'not_configured'
+from (values (:tenant_a::uuid, :a_owner::uuid), (:tenant_b::uuid, :b_owner::uuid)) as x (tenant_id, staff_id);

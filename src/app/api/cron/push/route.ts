@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { reply } from "@/core/auth/route";
-import { deliverDuePushes } from "@/modules/messaging/server/push";
+import { deliverDueAlerts } from "@/modules/messaging/server/dispatch";
 
 // Scheduled push run for every company (DL-133). The bell's own check sends pushes while anyone
 // is working; this run catches the rest (for example a pending lead entered by a phone that then
@@ -16,5 +16,7 @@ export async function GET(request: Request) {
     !timingSafeEqual(Buffer.from(sent), Buffer.from(want))
   )
     return reply({ error: "forbidden" }, 403);
-  return reply({ sent: await deliverDuePushes(null) });
+  // Push and alert emails side by side (standard 6.1 §11.1, DL-3526).
+  const out = await deliverDueAlerts(null);
+  return reply({ sent: out.push, emails: out.email });
 }

@@ -3,7 +3,8 @@ import { getAccess } from "@/core/auth/access";
 import { readRequest, reply, isUuid } from "@/core/auth/route";
 import { userClient } from "@/core/auth/supabase";
 import { releaseDueAnnouncements } from "@/modules/announcements/server/release";
-import { deliverDuePushes } from "@/modules/messaging/server/push";
+import { deliverDueAlerts } from "@/modules/messaging/server/dispatch";
+import { companyText, loadCompanyAlerts } from "@/modules/messaging/server/company-texts";
 import { withLeadSounds } from "@/modules/messaging/server/data";
 import { ALERT_EVENTS } from "@/modules/messaging/model";
 import { afterWorkDue } from "@/modules/messaging/server/after-throttle";
@@ -18,13 +19,15 @@ export async function GET() {
   const me = await getAccess();
   if (!me || me.kind !== "staff") return reply({ error: "signed_out" }, 401);
   const db = await userClient();
-  const [list, unread] = await Promise.all([
+  const [list, unread, company] = await Promise.all([
     db
       .from("notifications")
       .select("id, event_key, params, link_path, created_at, read_at, record_id")
       .order("created_at", { ascending: false })
       .limit(50),
     db.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    // The company's own in-app texts (standard 6.1 §11.4), kept for a minute per server.
+    loadCompanyAlerts(db, me.tenantId),
   ]);
   if (list.error) return reply({ error: "unavailable" }, 503);
   const tenantId = me.tenantId;
@@ -32,12 +35,17 @@ export async function GET() {
     after(async () => {
       // A scheduled announcement gets its bell notices when its start time has come.
       await releaseDueAnnouncements(tenantId);
-      await deliverDuePushes(tenantId);
+      await deliverDueAlerts(tenantId);
     });
   // Pending lead notices carry their workspace's sound (DL-175); record ids stay on the server.
   const items = (await withLeadSounds(db, list.data ?? [], ALERT_EVENTS)).map((i) => {
     const out: Record<string, unknown> = { ...i };
     delete out.record_id;
+    const own = companyText(
+      company.texts,
+      i as { event_key: string; params: Record<string, unknown> },
+    );
+    if (own) out.custom_text = own;
     return out;
   });
   return reply({ items, unread: unread.count ?? 0 });

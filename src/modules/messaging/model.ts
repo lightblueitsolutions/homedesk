@@ -24,6 +24,10 @@ export const ERROR_KEYS = [
   "tracking_link_invalid",
   "link_not_ready",
   "external_driver",
+  "in_app_always_on",
+  "unknown_placeholder",
+  "text_required",
+  "text_too_long",
   "failed",
 ] as const;
 export type MessagingErrorKey = (typeof ERROR_KEYS)[number];
@@ -120,6 +124,8 @@ export interface BellItem {
   link_path: string | null;
   created_at: string;
   read_at: string | null;
+  /** The company's own text for this alert, values filled in (standard 6.1 §11.4), when it has one. */
+  custom_text?: string;
   /** For a pending lead notice: the workspace's sound, or null when its sound is off (DL-175). */
   sound?: { key: string; volume: number } | null;
 }

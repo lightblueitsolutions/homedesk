@@ -1,0 +1,167 @@
+-- Standard 6.1 section 11 (thread E): one dispatcher, event switches per channel, company texts.
+-- DL-3520..DL-3531, cards TC-P10M11-01..04.
+-- Covers: push defaults equal the old push list; the dispatcher marks alerts whose push is off as
+-- handled, queues email only when the company and the event have it on; the push run takes an
+-- event switched on by the company; event switches (who may, in-app always on, unknown events,
+-- logged); texts (unknown placeholders refused, limits, reset, logged); the company email switch
+-- closes waiting emails; the email run reads the company's text and takes each email once; reading
+-- rules and two-company separation.
+begin;
+\ir _fixtures.psql
+
+select plan(37);
+
+create function pg_temp.try(p_sql text) returns text
+language plpgsql as $$
+declare v_state text; v_hint text;
+begin
+  execute p_sql;
+  return 'ok';
+exception when others then
+  get stacked diagnostics v_state = returned_sqlstate, v_hint = pg_exception_hint;
+  return coalesce(nullif(v_hint, ''), v_state);
+end;
+$$;
+
+create function pg_temp.session_of(p_user uuid) returns uuid
+language plpgsql as $$
+begin
+  perform pg_temp.login_as(p_user);
+  return (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid;
+end;
+$$;
+
+create function pg_temp.act(p_session uuid, p_action text, p_args jsonb) returns text
+language sql as $$
+  select pg_temp.try(format('select public.messaging_action(%L, null, %L, %L)', p_session, p_action, p_args))
+$$;
+
+create temp table s as
+select pg_temp.session_of(:a_owner) as owner, pg_temp.session_of(:a_manager) as manager,
+       pg_temp.session_of(:a_field1) as field, pg_temp.session_of(:b_owner) as b_owner;
+reset role;
+
+-- ===========================================================================
+-- 1. Catalogue and dispatcher (11.1, 11.3)
+-- ===========================================================================
+
+select is((select array_agg(event_key order by event_key) from app.notification_catalogue() where push_default),
+          (select array_agg(e order by e) from unnest(app.push_events()) e),
+          'push is on by default for exactly the events that pushed before');
+select is((select count(*)::int from app.notification_catalogue()), 33, 'the catalogue lists 33 staff events');
+
+create temp table n as
+select app.notify(:tenant_a, :a_owner, 'jobs.job_assigned', '{"job_number":"LS-1"}') as pushy,
+       app.notify(:tenant_a, :a_owner, 'jobs.new_job', '{"job_number":"LS-2"}') as quiet;
+select ok((select pushed_at is null from public.notifications where id = (select pushy from n)),
+          'an alert whose push is on waits for the push run');
+select ok((select pushed_at is not null from public.notifications where id = (select quiet from n)),
+          'an alert whose push is off is handled at once (never pushed)');
+select is((select count(*)::int from public.notification_outbox where notification_id in ((select pushy from n), (select quiet from n))),
+          0, 'no email by default');
+
+-- ===========================================================================
+-- 2. Event switches (11.3)
+-- ===========================================================================
+
+select is(pg_temp.act((select field from s), 'save_event_channel', '{"event_key":"jobs.new_job","channel":"push","is_on":true}'),
+          'not_allowed', 'staff without the settings right cannot switch events');
+select is(pg_temp.act((select owner from s), 'save_event_channel', '{"event_key":"jobs.new_job","channel":"in_app","is_on":false}'),
+          'in_app_always_on', 'in-app cannot be switched off');
+select is(pg_temp.act((select owner from s), 'save_event_channel', '{"event_key":"jobs.nothing","channel":"push","is_on":true}'),
+          'value_invalid', 'an unknown event is refused');
+select is(pg_temp.act((select owner from s), 'save_event_channel', '{"event_key":"jobs.new_job","channel":"sms","is_on":true}'),
+          'value_invalid', 'a channel staff events do not use is refused');
+select is(pg_temp.act((select owner from s), 'save_event_channel', '{"event_key":"jobs.new_job","channel":"push","is_on":true}'),
+          'ok', 'the Owner switches push on for new orders');
+select pg_temp.login_as(:a_manager);
+create temp table mgr as select app.has_permission('access.manage_settings') as may;
+reset role;
+select is(pg_temp.act((select manager from s), 'save_event_channel', '{"event_key":"jobs.new_job","channel":"email","is_on":false}'),
+          case when (select may from mgr) then 'ok' else 'not_allowed' end,
+          'a manager may switch events exactly when they hold the manage-settings right');
+select is(pg_temp.act((select owner from s), 'save_event_channel', '{"event_key":"jobs.new_job","channel":"email","is_on":true}'),
+          'ok', 'the Owner switches email on for new orders');
+select is((select count(*)::int from public.activity_log where tenant_id = :tenant_a
+           and action = 'settings.notification_rule.updated' and created_by = :a_owner), 2,
+          'every switch change is logged');
+select is((select count(*)::int from public.notification_rules where tenant_id = :tenant_b and event_key = 'jobs.new_job' and is_on),
+          0, 'the other company''s switches are untouched');
+
+create temp table n2 as select app.notify(:tenant_a, :a_owner, 'jobs.new_job', '{"job_number":"LS-3"}') as id;
+select ok((select pushed_at is null from public.notifications where id = (select id from n2)),
+          'switched on, a new order now waits for push');
+select is((select count(*)::int from public.notification_outbox where notification_id = (select id from n2)), 1,
+          'and queues one email');
+select ok((select bool_or(d.notification_id = (select id from n2)) from public.push_take_due(:tenant_a, 1000) d),
+          'the push run takes an event the company switched on');
+
+-- Company email switch.
+select is(pg_temp.act((select manager from s), 'save_channels', '{"email":false}'), 'not_allowed',
+          'only the Owner switches a whole channel');
+select is(pg_temp.act((select owner from s), 'save_channels', '{"email":false}'), 'ok', 'the Owner switches email off');
+select is((select count(*)::int from public.notification_outbox where tenant_id = :tenant_a and taken_at is null), 0,
+          'emails waiting when email is switched off are never sent later');
+select is((select count(*)::int from public.notification_outbox where notification_id =
+            app.notify(:tenant_a, :a_owner, 'jobs.new_job', '{"job_number":"LS-4"}')), 0,
+          'with email off for the company, the event''s own switch does not send');
+select is(pg_temp.act((select owner from s), 'save_channels', '{"email":true}'), 'ok', 'the Owner switches email back on');
+select is((select is_push_notifications_on from public.tenant_settings where tenant_id = :tenant_a), true,
+          'switching email leaves push as it was');
+
+-- ===========================================================================
+-- 3. Texts (11.4)
+-- ===========================================================================
+
+select is(pg_temp.act((select owner from s), 'save_template',
+            '{"event_key":"jobs.job_assigned","channel":"in_app","body":"Job {job_number} for {customer_name}"}'),
+          'unknown_placeholder', 'a placeholder the event does not offer cannot be saved');
+select is(pg_temp.act((select owner from s), 'save_template',
+            '{"event_key":"jobs.job_assigned","channel":"in_app","subject":"x","body":"Job {job_number}"}'),
+          'value_invalid', 'in-app texts have no subject');
+select is(pg_temp.act((select owner from s), 'save_template',
+            jsonb_build_object('event_key', 'jobs.job_assigned', 'channel', 'in_app', 'body', repeat('a', 301))),
+          'text_too_long', 'in-app texts are at most 300 characters');
+select is(pg_temp.act((select owner from s), 'save_template',
+            '{"event_key":"jobs.job_assigned","channel":"sms","body":"Job {job_number}"}'),
+          'value_invalid', 'SMS texts are not company texts (DLT-registered)');
+select is(pg_temp.act((select owner from s), 'save_template',
+            '{"event_key":"jobs.new_job","channel":"email","subject":"New order {job_number}","body":"Please open {job_number}."}'),
+          'ok', 'the Owner saves an email text with known placeholders');
+select is(pg_temp.act((select field from s), 'save_template',
+            '{"event_key":"jobs.new_job","channel":"email","subject":"x","body":"y"}'),
+          'not_allowed', 'staff without the right cannot change texts');
+
+-- The email run reads the company's text and takes each email once.
+select app.notify(:tenant_a, :a_owner, 'jobs.new_job', '{"job_number":"LS-5"}');
+select ok((select bool_or(d.subject = 'New order {job_number}' and d.body = 'Please open {job_number}.'
+                          and d.params ->> 'job_number' = 'LS-5')
+           from public.notification_email_take_due(null, 200) d),
+          'the email run gets the company''s text and the alert''s values');
+select is((select count(*)::int from public.notification_email_take_due(null, 200)), 0, 'each email is taken once');
+
+select is(pg_temp.act((select owner from s), 'save_template', '{"event_key":"jobs.new_job","channel":"email","reset":true}'),
+          'ok', 'reset to the default text');
+select is((select row(subject, body)::text from public.notification_templates
+           where tenant_id = :tenant_a and event_key = 'jobs.new_job' and channel = 'email'), '(,)',
+          'after a reset the default text is used again (row kept, text empty)');
+select is((select count(*)::int from public.activity_log where tenant_id = :tenant_a
+           and action in ('settings.notification_template.updated', 'settings.notification_template.reset')), 2,
+          'saving and resetting a text are logged');
+
+-- ===========================================================================
+-- 4. Reading rules
+-- ===========================================================================
+
+select pg_temp.login_as(:a_field1);
+set local role authenticated;
+select is((select count(*)::int from public.notification_templates where tenant_id = :tenant_a) > 0, true,
+          'everyone in the company reads its texts (their bell uses them)');
+select is((select count(*)::int from public.notification_rules where tenant_id = :tenant_b), 0,
+          'nobody reads another company''s switches');
+select is((select count(*)::int from public.notification_templates where tenant_id = :tenant_b), 0,
+          'nobody reads another company''s texts');
+reset role;
+
+select * from finish();
+rollback;
