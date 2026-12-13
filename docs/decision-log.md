@@ -6100,6 +6100,27 @@ Decision: Recorded deviations, kept: (1) passwords are 8 to 72 characters, not 1
 Decided by: Builder (standard 5.2 allows the switch; technical reasons for 1-2)
 Tier: C · Affects: sign-in · Supersedes: none
 
+## DL-3140 · 13 Dec 2026
+
+Question: Standard 6.1 §5.5 and §8: where does the Super Admin set automatic sign-out, the daily sign-out time and see everyone's signed-in devices?
+Decision: One Rule Settings screen, "Sign-in Rules" (/settings/sign-in, General group, already listed in the Settings structure). It holds the sign-out rules (1 hour to 30 days, typed as hours or days, plus an optional daily time in the company's time zone), the mobile-number sign-in switch (§5.3) and the company's signed-in devices with "Sign out" on each. Super Admin only, as the database already answers and changes these for the Super Admin alone; no new database rule. Two-step sign-in stays on each role (Role Master), with a link from this screen.
+Decided by: Builder (standard 5.5, 8; Ibrahim's answers 9 and 12 of 12 Dec 2026)
+Tier: B · Affects: Settings, sign-in rules screen · Supersedes: none
+
+## DL-3141 · 13 Dec 2026
+
+Question: The Organisation Profile form also had the automatic sign-out box. Keep both?
+Decision: No: the box moves to Sign-in Rules (answer 9: "only move"). Organisation Profile shows a note pointing there, and its save no longer sends the value: the server reads the stored value and passes it through unchanged, so saving the profile can never undo a sign-out rule saved on the other screen. The mobile sign-in switch also leaves Organisation Profile.
+Decided by: Builder (standard 8.9 move only)
+Tier: B · Affects: Organisation Profile · Supersedes: none
+
+## DL-3142 · 13 Dec 2026
+
+Question: A company still on a limit shorter than 1 hour (the demo company: 30 minutes).
+Decision: Sign-in Rules shows the stored limit as hours (0.5) with a note that any change must be at least 1 hour; saving without touching the box keeps it (DL-3111). Whole days show as days, everything else as hours.
+Decided by: Builder (DL-3111)
+Tier: B · Affects: Sign-in Rules screen · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?

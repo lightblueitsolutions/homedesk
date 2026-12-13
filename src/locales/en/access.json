@@ -166,7 +166,14 @@
     "legacy": "Your company uses {minutes} minutes. Any change must be at least 1 hour.",
     "mobileTitle": "Sign in with mobile number",
     "mobileToggle": "People may sign in with their mobile number and password",
-    "mobileHint": "Each mobile number must belong to one person only. Username and email always work."
+    "mobileHint": "Each mobile number must belong to one person only. Username and email always work.",
+    "nav": "Sign-in Rules",
+    "navDesc": "Automatic sign-out, mobile-number sign-in and signed-in devices.",
+    "signOutTitle": "Automatic sign-out",
+    "idleUnit": "Unit",
+    "dailyInvalid": "Give the time in hours and minutes.",
+    "twoFactorWhere": "Two-step sign-in is set for each role.",
+    "twoFactorLink": "Open Role Master"
   },
   "actions": {
     "unblock": "Unblock",
@@ -530,8 +537,6 @@
         "password_email_otp": "Password + email code",
         "email_otp": "Email code only"
       },
-      "idle": "Sign out after idle (minutes)",
-      "idleHint": "60 (1 hour) to 43200 (30 days). A warning shows a minute before.",
       "ownPassword": "Staff may change their own password",
       "ownPasswordHint": "When off, My profile shows no password change.",
       "workTitle": "Work rules",
@@ -573,7 +578,8 @@
       "regionDiffers": "{country} usually uses time zone {zone}, phone code {code} and currency {currency}. HomeDesk support changes those for you; your formats change when you save.",
       "addressTitle": "Registered address",
       "addressHint": "Optional until you first give it. Once given it can be changed but not removed.",
-      "twoFactorMoved": "Two-step sign-in is now set for each role: open Staff, then Roles, then a role."
+      "twoFactorMoved": "Two-step sign-in is now set for each role: open Staff, then Roles, then a role.",
+      "signInMoved": "Automatic sign-out and mobile-number sign-in are on the Sign-in Rules screen."
     },
     "activity": {
       "title": "Audit Trail",

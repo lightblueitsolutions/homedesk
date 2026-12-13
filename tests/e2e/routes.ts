@@ -136,6 +136,7 @@ export const routes: RouteEntry[] = [
   { path: "/settings/vouchers", kind: "staff", as: "owner" },
   { path: "/settings/memberships", kind: "staff", as: "owner" },
   { path: "/settings/retention", kind: "staff", as: "owner" },
+  { path: "/settings/sign-in", kind: "staff", as: "owner" },
   { path: "/activity", kind: "staff", as: "owner" },
   {
     path: "/activity?module=access&branch=d1b00000-0000-4000-8000-000000000001",

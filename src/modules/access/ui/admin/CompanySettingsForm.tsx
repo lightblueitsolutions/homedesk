@@ -70,7 +70,6 @@ export function CompanySettingsForm({
     frontDeskLabel: initial.frontDeskLabel,
     signInMethod: initial.signInMethod,
     isOwnPasswordChangeAllowed: initial.isOwnPasswordChangeAllowed,
-    idleSignOutMinutes: String(initial.idleSignOutMinutes),
     isFrontDeskHubTenantWide: initial.isFrontDeskHubTenantWide,
     isContactSharingOn: initial.isContactSharingOn,
     cashOverdueAfterHours: String(initial.cashOverdueAfterHours),
@@ -162,7 +161,6 @@ export function CompanySettingsForm({
     setBusy(true);
     const r = await keyed(save)({
       ...v,
-      idleSignOutMinutes: Number.parseInt(v.idleSignOutMinutes, 10),
       cashOverdueAfterHours: Number.parseInt(v.cashOverdueAfterHours, 10),
       // Nothing typed and none saved yet: no registered address is sent.
       registeredAddress:
@@ -422,17 +420,8 @@ export function CompanySettingsForm({
         <div className="adm-grid">
           {/* Two-factor is set per role now (standard 6.1 §5.7, DL-3120). */}
           <p className="adm-note adm-grid__wide">{t("access.admin.company.twoFactorMoved")}</p>
-          <Field label={t("access.admin.company.idle")} hint={t("access.admin.company.idleHint")}>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={Math.min(60, initial.idleSignOutMinutes)}
-              max={43200}
-              value={v.idleSignOutMinutes}
-              disabled={d}
-              onChange={(e) => setV({ ...v, idleSignOutMinutes: e.target.value })}
-            />
-          </Field>
+          {/* Automatic sign-out and mobile sign-in moved to Sign-in Rules (DL-3141). */}
+          <p className="adm-note adm-grid__wide">{t("access.admin.company.signInMoved")}</p>
         </div>
         <Toggle
           checked={v.isOwnPasswordChangeAllowed}
