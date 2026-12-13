@@ -29,17 +29,14 @@ const settings = (signInMethod: string) => ({
   cancellationControl: "any_staff_with_reason",
 });
 
-describe("company settings: sign-in by email code (review S2)", () => {
-  it("refuses email-code methods while emails are not being sent", async () => {
+describe("company settings: the retired sign-in method (DL-3120)", () => {
+  it("no longer blocks a save while emails are not being sent: two-factor per role checks that now (DL-3125)", async () => {
     emailReady = false;
-    rpc.mockClear();
     for (const m of ["password_email_otp", "email_otp"]) {
-      expect(await keyed(saveCompanySettings)(settings(m))).toEqual({
-        ok: false,
-        errors: ["email_not_ready"],
-      });
+      rpc.mockClear();
+      expect((await keyed(saveCompanySettings)(settings(m))).ok).toBe(true);
+      expect(rpc).toHaveBeenCalledOnce();
     }
-    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("still saves with Password while emails are not set up", async () => {
