@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { contextAs, sql } from "./helpers";
 
 // Phase 2 step 2: branch hours and holidays (Phase 2 section 3). The branch manager changes the
@@ -6,6 +6,17 @@ import { contextAs, sql } from "./helpers";
 // door; first entry then warns (never blocks) on a closed day. Everything changed is put back.
 
 const BRANCH = "d1b00000-0000-4000-8000-000000000001";
+
+// A click that lands before the page's scripts have loaded is lost, and Save would then store the
+// week unchanged (DL-3380). Click until the switch really shows the wanted state; it never clicks
+// a switch that already shows it, so it cannot flip it back.
+async function setSwitch(toggle: Locator, on: boolean) {
+  const want = on ? "true" : "false";
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-checked")) !== want) await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", want, { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+}
 
 test.describe("Phase 2 section 3: branch hours and holidays", () => {
   test("the branch manager opens Sunday, adds and removes a holiday", async ({
@@ -19,7 +30,7 @@ test.describe("Phase 2 section 3: branch hours and holidays", () => {
 
     const sunday = page.getByRole("switch", { name: /Sunday/ });
     await expect(sunday).toHaveAttribute("aria-checked", "false");
-    await sunday.click();
+    await setSwitch(sunday, true);
     await page.getByRole("button", { name: "Save hours" }).click();
     await expect(page.getByText("Hours saved.")).toBeVisible();
     expect(
@@ -27,7 +38,7 @@ test.describe("Phase 2 section 3: branch hours and holidays", () => {
     ).toBe("t");
 
     // Put Sunday back as it was.
-    await page.getByRole("switch", { name: /Sunday/ }).click();
+    await setSwitch(page.getByRole("switch", { name: /Sunday/ }), false);
     await page.getByRole("button", { name: "Save hours" }).click();
     await expect(page.getByText("Hours saved.")).toBeVisible();
     expect(

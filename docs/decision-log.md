@@ -6386,3 +6386,10 @@ Question: What still ends a connection at once?
 Decision: Unchanged from DL-3906, without the company switch: a role set to No, the person's own switch Off, a role change, the person no longer active, Disconnect (one or all), Sign out everywhere, a password change and an email change. Old AI Activity rows that say a connection ended because the company switch went Off keep their wording.
 Decided by: Builder
 Tier: C · Card: TC-P11M28-01 · Affects: app_auth.ai_connections · Supersedes: DL-3906 (company switch)
+
+## DL-3380 · 13 Dec 2026
+
+Question: The branch-hours acceptance test failed now and then on unrelated PRs (162, 165, 177): "Hours saved." showed but Sunday was still closed in the database. Why, and what do we change?
+Decision: The test clicked the Sunday switch and pressed Save without checking the switch had turned on. A click that lands before the page's scripts load is lost, so Save stored the week unchanged. The test now clicks until the switch shows the wanted state (never flipping one that already shows it) before it saves. The database checks are unchanged.
+Decided by: Builder
+Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Supersedes: none
