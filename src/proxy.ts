@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { routeModule } from "@/core/nav/modules";
 import { forget, mayUseMemory, memoryKey, recall, remember } from "@/core/auth/session-cache";
+import { isDriverAppAgent, isDriverAppPath } from "@/modules/driver-app/model";
 
 // Runs before every page and route (Next.js "proxy"). It keeps the sign-in cookies fresh and sends
 // people to the right place: signed out -> sign-in; waiting for an email code -> code screen;
@@ -47,6 +48,10 @@ const PUBLIC = [
   /^\/\.well-known\/oauth-(authorization-server|protected-resource)(\/api\/mcp)?$/,
   /^\/api\/oauth\/(register|token|revoke)$/,
   /^\/oauth\/(authorize|consent)$/,
+  // Android driver app (DL-4204, DL-4210): the privacy policy (Google Play needs a public link) and
+  // the background tracker's upload, which checks its own signed upload pass on every call.
+  /^\/privacy$/,
+  /^\/api\/driver-app\/points$/,
 ];
 const CODE = [/^\/sign-in\/code$/, /^\/platform\/sign-in\/code$/, /^\/api\/auth\/code(\/resend)?$/];
 // A session whose manager asked for a new password (standard 5.2, DL-2880) may open only these.
@@ -169,6 +174,16 @@ export async function proxy(request: NextRequest) {
   }
   if (s.kind === "staff" && onPlatform) {
     return isApi ? json(403) : redirectTo(request, "/");
+  }
+  // Inside the Android driver app only the driver screens open (DL-4202). This only shapes what the
+  // app shows; every page still checks access itself.
+  if (
+    s.kind === "staff" &&
+    !isApi &&
+    isDriverAppAgent(request.headers.get("user-agent")) &&
+    !isDriverAppPath(path)
+  ) {
+    return redirectTo(request, "/field");
   }
   // Super admin only pages: Support is sent back to the tenant list here, with a real redirect,
   // because pages now stream behind a loading screen (DL-2830). The pages check again themselves.

@@ -11,6 +11,8 @@ import { DEFAULT_TIME_ZONE } from "@/core/dates";
 import { userClient } from "@/core/auth/supabase";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
 import { OfflineBar } from "@/modules/offline/components/OfflineBar";
+import { DriverAppBanner } from "@/modules/driver-app/components/DriverAppBanner";
+import "@/modules/driver-app/components/driver-app.css";
 import { abandonJobFile, prepareJobFile } from "@/app/(staff)/jobs/actions";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { getSupportContact } from "@/core/regional/server";
@@ -39,6 +41,8 @@ async function FieldFrame({ children }: { children: ReactNode }) {
       >
         {/* Offline mode (Phase 3 section 15): the bar, the saved jobs and sending what waits. */}
         <OfflineBar photos={{ prepare: prepareJobFile, abandon: abandonJobFile }} />
+        {/* Android driver app: until location is allowed all the time (DL-4206). */}
+        <DriverAppBanner />
         <AnnouncementBanner
           timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
           listPath="/field/announcements"

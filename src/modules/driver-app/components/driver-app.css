@@ -1,0 +1,43 @@
+/* Android driver app screens (DL-4200..4219). Built on the field module's phone-first styles. */
+.driver-app-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.driver-permission .field-section {
+  overflow-wrap: anywhere;
+}
+.driver-permission__actions .field-main {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  font: inherit;
+  font-weight: 750;
+  text-decoration: none;
+}
+.privacy-page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-8);
+  color: var(--ink);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.privacy-page h1 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.75rem;
+}
+.privacy-page h2 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: 1.125rem;
+}
+.privacy-page p {
+  margin: 0 0 var(--space-3);
+}
+.privacy-page__meta {
+  color: var(--ink-secondary);
+  font-size: 0.875rem;
+}

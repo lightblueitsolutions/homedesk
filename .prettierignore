@@ -5,3 +5,6 @@ src/core/ui/ds
 public
 package-lock.json
 *.generated.ts
+android/app/build
+android/app/src/main/assets
+android/capacitor-cordova-android-plugins
