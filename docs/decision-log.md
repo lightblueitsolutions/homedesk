@@ -1576,7 +1576,7 @@ Tier: B · Affects: process · Supersedes: none
 
 Question: Two readings of section 10 to confirm with Ibrahim (independent review S1).
 Decision: Built as follows until he says otherwise. (1) The plan says "once per job per stage"; the build alerts once per job per kind (not sent out, not finished) and per start time, so a job moving New to Verification to Ready gets one "not sent out" alert, not one per stage. (2) A job in an "on hold" stage counts as not sent out, so a job parked on hold on purpose still alerts once its limit passes. Changing either is a small edit to app.delay_alert_due.
-Decided by: Builder (waiting for Ibrahim)
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
 Tier: B · Affects: delay alerts · Supersedes: none
 
 ## DL-600 · 23 Nov 2026
@@ -6407,6 +6407,27 @@ Question: Sessions now carry the company's daily sign-out time (standard 5.5, PR
 Decision: Yes. my_suspended_company() answers nothing for a session past its daily sign-out time, the same as for a 7-day-old or idle one. A two-step sign-in that is not finished is already refused (the session still waits for its code).
 Decided by: Builder
 Tier: C · Card: TC-P9M613-05 · Affects: public.my_suspended_company · Supersedes: none
+
+## DL-4700 · 13 Dec 2026
+
+Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
+Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
+Decided by: Ibrahim (request and "Real company" choice, 13 Dec 2026); route by Builder
+Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: none
+
+## DL-4701 · 13 Dec 2026
+
+Question: What first branch does the new company get?
+Decision: The product default: onboarding creates no branch, and the Owner adds and names their own branches in the setup wizard (the same way the company renames the default pipeline names). Nothing invented. ("Head Office" was proposed first and withdrawn on Ibrahim's answer.)
+Decided by: Ibrahim (13 Dec 2026)
+Tier: B · Affects: branches · Supersedes: none
+
+## DL-4702 · 13 Dec 2026
+
+Question: The live project has no Super admin sign-in, so nobody can open the Onboard page. How is one made without a password in chat or a terminal?
+Decision: A GitHub "Set up Super admin" button (.github/workflows/setup-super-admin.yml) runs the existing account script (scripts/provision-accounts.mjs). Ibrahim stores his chosen password and the Supabase server key as GitHub secrets himself, presses Run once with his username and email, then deletes the password secret. Only the repository owner can run it. Approved by Ibrahim on 13 Dec 2026.
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
+Tier: C · Affects: platform_admins, sign-in · Supersedes: none
 
 ## DL-3380 · 13 Dec 2026
 
