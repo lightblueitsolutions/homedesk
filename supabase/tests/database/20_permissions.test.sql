@@ -47,6 +47,8 @@ insert into expected_matrix values
   ('access.all_branches',       '-----'),
   -- Branch formats (standard 3.4, DL-2768): Owner only by default; given to a custom role.
   ('access.branch_formats',     '-----'),
+  -- Activity log download (standard 10.3, DL-2924): Owner only by default; given to a custom role.
+  ('access.export_activity_log', '-----'),
   -- Phase 2 section 12 (DL-201). Owner-only rows are '-----': the Owner has every key.
   ('leads.work_own',                   'YY---'),
   ('leads.import_assign',              'Y----'),

@@ -5631,6 +5631,90 @@ Decision: The company country's postal code rule, in the database and in the fil
 Decided by: Builder
 Tier: C · Affects: import_customers, customer import screen · Supersedes: none
 
+## DL-2920 · 11 Dec 2026
+
+Question: Standard 10.2 asks for the user agent on every audit row. Store the full browser string?
+Decision: No. The row keeps the session's short device label ("Chrome on Windows"), which HomeDesk already records at sign-in (no full user agent is stored, a choice made in PR 5). It is read by the database from the live session, never sent by the caller, so it cannot be faked. The column is named user_agent as the standard asks.
+Decided by: Builder
+Tier: C · Affects: activity_log.user_agent, app.tg_activity_log_actor · Supersedes: none
+
+## DL-2921 · 11 Dec 2026
+
+Question: Old activity log rows have no name or device. Fill them in?
+Decision: No. Activity log rows can never change (project rule 8.8). Old rows show today's name of the person, as before; new rows show the name kept when they were written.
+Decided by: Builder
+Tier: C · Affects: activity_log · Supersedes: none
+
+## DL-2922 · 11 Dec 2026
+
+Question: Which name is kept for HomeDesk support (super admin) rows?
+Decision: The platform person's own name from the platform list. Automatic rows keep no name and show "HomeDesk (automatic)".
+Decided by: Builder
+Tier: C · Affects: app.tg_activity_log_actor · Supersedes: none
+
+## DL-2923 · 11 Dec 2026
+
+Question: What counts as "done to their account" in the per-person trail?
+Decision: Changes to the staff record itself and to rows that belong to one person: their branches, the branches they manage, their photo, their documents, and their driver profile. It is stored once per row (a computed column), so the per-person page stays fast under row level security (review B1). Orders assigned to them are work, not their account, and are not included.
+Decided by: Builder
+Tier: C · Affects: app.activity_subject_staff, activity_log_page · Supersedes: none
+
+## DL-2924 · 11 Dec 2026
+
+Question: Who may download the activity log (standard 10.3 "export permission-gated")?
+Decision: A new permission, "Download activity log" (access.export_activity_log), off for every built-in role. The Owner always may. A custom role needs both "View activity log" and the new permission. A connected AI assistant never may. Each download is written to the activity log with its filters.
+Decided by: Builder
+Tier: C · Affects: permission_keys, activity_export_begin · Supersedes: none
+
+## DL-2925 · 11 Dec 2026
+
+Question: How large may one download be, and what time format does it use?
+Decision: Up to 10,000 rows that match the filters (50 pages of 200). Times are written as YYYY-MM-DD HH:MM:SS in the company's time zone, so a spreadsheet sorts them correctly whatever the company's date format.
+Decided by: Builder
+Tier: B · Affects: /activity/download · Supersedes: none
+
+## DL-2926 · 11 Dec 2026
+
+Question: Where does the per-person Activity tab live?
+Decision: On its own page, /staff/<id>/activity, with Profile and Activity tabs at the top of both staff pages. Same permission as the activity log; row level security decides which rows show, so a branch manager sees only their branches' rows.
+Decided by: Builder
+Tier: B · Affects: staff pages · Supersedes: none
+
+## DL-2927 · 11 Dec 2026
+
+Question: Own sign-in history: what does it show?
+Decision: My profile lists my last 20 sign-ins from the session table: when, device, internet address, last active, and whether it is this device, still signed in, or how it ended. Failed sign-in tries are not listed there (they stay in the activity log for managers).
+Decided by: Builder
+Tier: C · Affects: my_sign_ins, My profile · Supersedes: none
+
+## DL-2928 · 11 Dec 2026
+
+Question: How is the module filter built?
+Decision: From the first part of each logged action (jobs, money, access...), as a fixed list in code with plain names; an unknown value is ignored. The free-text "Action starts with" filter stays.
+Decided by: Builder
+Tier: B · Affects: activity page · Supersedes: none
+
+## DL-2940 · 11 Dec 2026
+
+Question: Standard 11 asks for an on/off switch per channel. Which channels does HomeDesk have for staff?
+Decision: Two: in the app (the bell) and browser push. In-app is shown as always on and cannot be switched off. Browser push gets a company switch (Owner only, default on, as today). Email and SMS are not used for staff alerts; customer text messages keep their own switches (SMS options). A switch for a channel HomeDesk does not use would do nothing, so none is shown.
+Decided by: Builder
+Tier: B · Affects: tenant_settings.is_push_notifications_on, Settings > Notification channels · Supersedes: none
+
+## DL-2941 · 11 Dec 2026
+
+Question: What happens to waiting pushes when the company switches push off?
+Decision: They are not sent, then or later: switching push either way marks every waiting alert as handled, so turning push back on never sends a burst of old alerts (review S3). The bell still shows them. Staff devices show "Your company has switched browser push off".
+Decided by: Builder
+Tier: B · Affects: push_take_due · Supersedes: none
+
+## DL-2942 · 11 Dec 2026
+
+Question: Standard 11 says notifications expire after 90 days. How?
+Decision: A daily job at 02:35 UTC (08:05 IST) removes bell notifications older than 90 days, up to 200,000 a run. Notifications are reminders, not business records; what happened stays in the activity log and on the records themselves.
+Decided by: Builder
+Tier: C · Affects: app.run_notification_cleanup, pg_cron homedesk-notification-cleanup · Supersedes: none
+
 ## DL-2860 · 11 Dec 2026
 
 Question: What usernames are allowed (standard 5.1)?
@@ -5869,6 +5953,62 @@ Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample d
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
 
+## DL-3480 · 12 Dec 2026
+
+Question: How does Undo work for routine changes (standard 6.1 section 9.10)?
+Decision: Switching a row on or off in the Settings lists (transport options, vehicles and the other list screens) now saves at once and shows "<name> switched off." with an Undo button for 8 seconds, instead of a confirmation. Undo saves the reverse switch as its own change, so the activity log keeps both rows. One shared helper (useUndo in the core interface folder) so other routine reversible actions can adopt it. Confirmation dialogs stay for things that cannot be undone (money, cancellations, deletes of uploaded files) and for leaving unsaved changes. The Undo bar is at least 44 px tall and never wider than the screen.
+Decided by: Builder
+Tier: B · Affects: Settings list screens, core interface · Supersedes: none
+
+## DL-3410 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.3 wants a one-click Sign Out pinned at the bottom of the side menu, visible without scrolling. Where does it go?
+Decision: A "Sign out" row at the very foot of the left menu, under the person's name, outside the scrolling list, so it is always in sight on every staff page (and in the phone drawer). It signs out exactly like the top-bar button (offline work sent first, saved jobs removed from the device), which stays as the profile-menu Sign Out. Field staff phones keep the Sign Out button in their header (section 9.3 mobile). The HomeDesk staff console keeps its top-bar Sign Out; it has no left menu foot.
+Decided by: Builder (standard 6.1 section 9.3)
+Tier: B · Affects: Left menu · Supersedes: none
+
+## DL-3420 · 12 Dec 2026
+
+Question: The top-bar Refresh reloaded the whole browser page, losing typed input, open panels and the scroll position (standard 6.1 section 9.5 forbids window.location.reload()). How does it refresh now?
+Decision: A soft refresh: the router reads the open page again from the server and the screen keeps what is typed, what is open and where it is scrolled. Screen parts that keep their own live data (Today board, workspace board, dashboard figures, the bell) re-read it in the same click through one shared "refresh" signal. HomeDesk keeps no browser-side data cache, so there is none to clear. The update banner's "Refresh now" still loads the new version in full, because a new deployment needs it.
+Decided by: Builder (standard 6.1 section 9.5)
+Tier: B · Affects: Top bar, boards, bell · Supersedes: none
+
+## DL-3430 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.6 gaps in the "new version available" banner: no check right after the page loads, no slide-down in about 200 ms, and no warning before losing unsaved typing. How are they closed?
+Decision: The banner checks the live version once at load, then every minute, on return to view and on reconnect, as before. It is one slim line of at least 40 px in the brand colour above the top bar (so it never covers it on phones) and slides down in 0.2 s. When the person has typed into a box and not sent the form, "Refresh now" first opens an in-app "You have unsaved changes" dialog (Stay and save first / Update anyway); it never reloads by itself. Typing in the menu search does not count. "Verified across two production deploys" can only be checked after this lands; it is listed for the re-audit.
+Decided by: Builder (standard 6.1 section 9.6)
+Tier: B · Affects: Update banner · Supersedes: none
+
+## DL-3450 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
+Decision: Both, by device. Wherever the screen is used with a finger (phones, tablets, touch laptops: the browser reports a coarse pointer), every button, menu row, box and list is at least 44 px tall and icon buttons at least 44 px wide; the toggle switch keeps its size but its tap area grows to 44 px around it. Office desktops used with a mouse keep the approved dense look. One style sheet, src/core/ui/touch-and-sheets.css.
+Decided by: Builder (standard 6.1 section 9.7; Ibrahim: keep the design)
+Tier: B · Affects: Every screen on touch devices · Supersedes: none
+
+## DL-3451 · 12 Dec 2026
+
+Question: Dialogs stayed centred boxes on phones (standard 6.1 section 9.7 wants full-screen sheets). What changes?
+Decision: Up to 640 px wide every dialog is a full-screen sheet: title at the top, content scrolling in the middle, buttons fixed at the bottom across the width within thumb reach, respecting the phone's safe areas. It fades in (no motion when the phone asks for reduced motion) and never sits outside the screen. Desktop dialogs are unchanged.
+Decided by: Builder (standard 6.1 section 9.7)
+Tier: B · Affects: Every dialog on phones · Supersedes: none
+
+## DL-3440 · 12 Dec 2026
+
+Question: The shared design-system dialog had no Escape and no focus trap (standard 6.1 section 9.11). How is it fixed for every dialog at once?
+Decision: The app's single entry to the design system (src/core/ui) wraps the dialog. Every dialog now: closes with Escape when it has a close action (a dialog with no close action, which needs a choice, ignores Escape); keeps Tab and Shift+Tab inside; moves focus to its first box or button when it opens; and gives focus back to the button that opened it when it closes. With a dialog on top of another, only the newest answers the keys. The design-system bundle and the look are unchanged.
+Decided by: Builder (standard 6.1 section 9.11)
+Tier: B · Affects: Every dialog · Supersedes: none
+
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
+
 ## DL-3300 · 12 Dec 2026
 
 Question: Standard 6.1 §8 asks for Settings under three headings (Master Settings, Rule Settings, Audit Trail). How does HomeDesk get there without losing any setting?
@@ -5896,6 +6036,62 @@ Question: Where do the activity log and the company data download go?
 Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
 Decided by: Builder (standard 6.1)
 Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
+
+## DL-3650 · 12 Dec 2026
+
+Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?
+Decision: Local, CI, Preview and Production (sandbox), each with its database and Vercel project, how code and migrations reach it, and the two gaps: previews share the sandbox database (a separate one costs money) and there is no `release` branch yet. No secrets, no project keys.
+Decided by: Builder (standard text)
+Tier: B · Affects: docs/environments.md · Supersedes: none
+
+## DL-3651 · 12 Dec 2026
+
+Question: Standard 6.1 §19.3 asks for `docs/runbook.md`. What goes in it?
+Decision: Who holds each account, rolling back a deploy (Vercel Instant Rollback; migrations are fixed forward, never edited), restoring the database (only with the owner's written approval, into a new project first; point-in-time recovery and the restore drill are owner items), rotating a secret, and a short slow-app check. The existing password-log runbook stays in docs/incidents.md.
+Decided by: Builder (standard text, project rules)
+Tier: B · Affects: docs/runbook.md · Supersedes: none
+
+## DL-3652 · 12 Dec 2026
+
+Question: Standard 6.1 §20 asks for `docs/progress.md`. What goes in it?
+Decision: What works (by area), how to try it (live link and the DEMO sign-in; the password is never written down), and a table of what the owner must provide, with when each is needed. docs/pre-pilot-checklist.md stays the detailed go-live list.
+Decided by: Builder (standard text)
+Tier: B · Affects: docs/progress.md · Supersedes: none
+
+## DL-3653 · 12 Dec 2026
+
+Question: Standard 6.1 §20 asks for the product specification to be copied into `docs/spec/`. The repository is public today. Copy it now?
+Decision: Not yet. The spec and phase documents describe the business in detail and the repository is still public (Ibrahim will make it private, clash question 1). Copy them in unchanged, as Markdown, in the first pull request after the repository is private.
+Decided by: Builder (waiting for the owner's repository change)
+Tier: B · Affects: docs/spec/ · Supersedes: none
+
+## DL-3660 · 12 Dec 2026
+
+Question: Standard 6.1 §3.7 asks CI to fail when a default label is written literally instead of through the label helper. What does the check cover?
+Decision: A unit test (tests/unit/company-words-scan.test.ts, runs in G4) scans every English language file for the default branch words ("branch", "branches", "location head") outside placeholders and fails on any. Allowed: "branch manager", because it is the name of a default role, not the company's word for a place; values and template placeholders in braces; platform.json, because HomeDesk's own console has no company words. Today the scan finds none. Hard-coded text in components is already caught by the lint rule (G14). When the Terminology screen (thread C, answer 2) makes more nouns renameable, add their default words to the scan in the same pull request.
+Decided by: Builder (standard text)
+Tier: B · Affects: CI unit tests · Supersedes: none
+
+## DL-3790 · 13 Dec 2026
+
+Question: Ibrahim asked to set Sentry up (13 Dec). Which Sentry project, and what else does the 12 Dec wiring (DL-3630) need before the DSN goes live?
+Decision: New project `homedesk` (Next.js) in organisation `light-blue-it-solutions` (EU region), free plan; `homedesk1` (old version) untouched. Before setting the DSN: speed records (transactions) get their own scrubber, because Supabase call addresses can carry a searched phone number after "?"; every address loses its query part and timed steps keep only kind and result. Reports carry only `tenant_id` and `role` labels (owner or role name), set in the staff and field frames (the Super admin console is left unlabelled so this change stays outside sign-in and platform code). Traces default lowered from 10% to 5% to stay in the free quota. The DSN is then set in Vercel (Production and Preview).
+Decided by: Ibrahim (set it up); details by Builder
+Tier: B · Affects: error reporting · Supersedes: DL-3630 traces default
+
+## DL-3791 · 13 Dec 2026
+
+Question: How are environments and releases named on error reports?
+Decision: Release = git commit id (NEXT_PUBLIC_BUILD_ID). Environment fixed at build time: SENTRY_ENVIRONMENT if set; a Vercel preview of `main` is `staging`; otherwise Vercel's `production` or `preview`; `development` locally. Source maps upload only when SENTRY_AUTH_TOKEN is in Vercel (the MCP tools cannot create one; the owner adds it, docs/sentry-setup.md); without it the build is unchanged.
+Decided by: Builder
+Tier: B · Affects: error reporting, build · Supersedes: none
+
+## DL-3792 · 13 Dec 2026
+
+Question: How is "an event arrives" proven without leaving a test route in the app?
+Decision: No web route. tools/sentry-test-event.ts sends one test error through the same scrubber; after deploy, one error is raised by hand in a browser on the live sign-in page and checked in Sentry. A new-issue email alert ("HomeDesk: email on every new issue", every 5 minutes at most) goes to the organisation's members.
+Decided by: Builder
+Tier: B · Affects: error reporting · Supersedes: none
 
 ## DL-3320 · 12 Dec 2026
 

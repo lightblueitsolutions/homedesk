@@ -28,7 +28,9 @@
     "colour": "Colour",
     "yes": "Yes",
     "no": "No",
-    "loading": "Loading"
+    "loading": "Loading",
+    "switchedOn": "{name} switched on.",
+    "switchedOff": "{name} switched off."
   },
   "errors": {
     "load": "The list could not be loaded. Refresh and try again.",
@@ -416,7 +418,7 @@
       "settings-dashboard": "Dashboard Access",
       "settings-retention": "Data Retention",
       "settings-sign-in": "Sign-in Rules",
-      "settings-notifications": "Notifications",
+      "messaging-channels": "Notifications",
       "booking-settings": "Booking Link",
       "complaints-settings": "Complaint Rules",
       "settings-delay-alerts": "Delay Alerts",
@@ -453,7 +455,7 @@
     },
     "rows": {
       "location": "Location",
-      "head": "Location head",
+      "head": "Person in charge",
       "customer": "Customer",
       "desk": "Front desk"
     },
@@ -474,7 +476,7 @@
       "not_allowed": "Only the Super Admin can change these words.",
       "branch_label_invalid": "Give the location word, one and many, 2 to 40 characters.",
       "branch_label_brand": "A brand is not a place. Choose another word.",
-      "head_label_invalid": "Give the word for the location head, 2 to 40 characters.",
+      "head_label_invalid": "Give the title of the person in charge, 2 to 40 characters.",
       "customer_label_invalid": "Give the customer word, one and many, 2 to 40 characters.",
       "desk_label_invalid": "Give the front-desk word, 2 to 40 characters.",
       "save_failed": "Could not save. Try again."

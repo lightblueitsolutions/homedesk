@@ -1,0 +1,105 @@
+/*
+ * Standard 6.1 section 9.7 (DL-3450, DL-3451).
+ *
+ * 1. Tap targets at least 44 x 44 px wherever the screen is used with a finger (phones, tablets,
+ *    touch laptops: pointer coarse). Office desktops used with a mouse keep the approved dense
+ *    34-40 px look (Ibrahim's 3-4 Dec prototype). Where a control must stay visually small (the
+ *    toggle switch, menu rows), its tap area grows around it without moving anything.
+ * 2. On phones (up to 640 px) every dialog becomes a full-screen sheet: the title on top, the
+ *    content scrolling in the middle and the buttons fixed at the bottom within thumb reach.
+ *
+ * Loaded after look-density.css, whose top-bar sizes use high specificity; !important is used only
+ * inside the coarse-pointer block so mouse desktops are untouched.
+ */
+
+@media (pointer: coarse) {
+  html body .hd-btn,
+  html body .rail-menu__item,
+  html body .rail-menu__create,
+  html body .app-user__link,
+  html body .hd-select,
+  html body .hd-input,
+  html body select,
+  html body input:not([type="hidden"]):not([type="range"]):not([type="file"]),
+  html body textarea {
+    min-height: 44px !important;
+  }
+  html body .hd-btn {
+    height: auto !important;
+  }
+  html body .hd-btn--icon-only,
+  html body .app-user__link {
+    min-width: 44px !important;
+  }
+  /* The switch keeps its size; its tap area reaches 44 px around it. */
+  html body .hd-toggle {
+    position: relative;
+  }
+  html body .hd-toggle::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+  html body .rail-menu__item {
+    height: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  html body .hd-dialog-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+  html body .hd-dialog,
+  html body .hd-dialog--wide {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    animation-name: look-sheet-up;
+  }
+  html body .hd-dialog__head {
+    flex: none;
+    padding-top: max(var(--space-5), env(safe-area-inset-top));
+  }
+  html body .hd-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  html body .hd-dialog__foot {
+    flex: none;
+    flex-wrap: wrap;
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  }
+  html body .hd-dialog__foot > .hd-btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* A fade only: the sheet never sits outside the screen, even for a moment. */
+@keyframes look-sheet-up {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  html body .hd-dialog,
+  html body .hd-dialog--wide {
+    animation: none;
+  }
+}

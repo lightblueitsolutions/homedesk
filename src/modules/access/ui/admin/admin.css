@@ -264,3 +264,56 @@ a.adm-row__title:focus-visible {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
+
+/* Staff page tabs: Profile | Activity (standard 10.3) */
+.adm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.adm-tabs__tab {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 2px solid transparent;
+  color: var(--ink-secondary);
+  font-weight: 500;
+  text-decoration: none;
+}
+.adm-tabs__tab[aria-current="page"] {
+  border-bottom-color: var(--brand);
+  color: var(--ink);
+  font-weight: 600;
+}
+.adm-tabs__tab:hover,
+.adm-tabs__tab:focus-visible {
+  color: var(--ink);
+}
+
+/* My sign-ins (standard 10.3) */
+.adm-signins {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.adm-signins > li {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  .adm-signins > li {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(
+        0,
+        1fr
+      );
+    align-items: center;
+  }
+}

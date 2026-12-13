@@ -19,7 +19,7 @@ async function setWords(page: Page, one: string, many: string, head: string) {
   await page.goto("/settings/terminology");
   await page.getByLabel("Location: One").fill(one);
   await page.getByLabel("Location: Many").fill(many);
-  await page.getByLabel("Location head: One").fill(head);
+  await page.getByLabel("Person in charge: One").fill(head);
   await page.getByRole("button", { name: "Save words" }).click();
   await expect(page.getByRole("status")).toContainText("Saved");
 }
