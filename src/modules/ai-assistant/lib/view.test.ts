@@ -3,10 +3,14 @@ import { activityArgs, activityText, csvCell, filtersFrom, refusalText, statusLi
 
 describe("AI Assistant wording (standard 6.1 §22)", () => {
   it("says every refusal in plain words, and an unknown one as not active", () => {
-    expect(refusalText("tenant_off")).toBe(
-      "Ask your administrator to switch on AI assistant access.",
+    expect(refusalText("plan")).toBe(
+      "Your company's plan does not include AI assistant. Ask your Super Admin.",
     );
-    expect(refusalText("role_off")).toBe("Your role doesn't include AI assistant access.");
+    expect(refusalText("role_off")).toBe(
+      "Your role doesn't include AI assistant. Ask your Super Admin to switch on AI assistant (MCP) for your role in Role Master.",
+    );
+    // The company switch is gone (DL-3920): its old refusal reads as not active.
+    expect(refusalText("tenant_off")).toBe("This account is not active. Ask your administrator.");
     expect(refusalText("something_else")).toBe(
       "This account is not active. Ask your administrator.",
     );
@@ -25,10 +29,13 @@ describe("AI Assistant wording (standard 6.1 §22)", () => {
     expect(activityText({ ...row, kind: "ai_assistant.connection.connected" })).toBe("Connected");
     expect(
       activityText({ ...row, kind: "ai_assistant.connection.disconnected", reason: "tenant_off" }),
-    ).toBe("Disconnected: AI assistant access switched off");
+    ).toBe("Disconnected: AI assistant access switched off for the company");
     expect(
-      activityText({ ...row, kind: "ai_assistant.connection.refused", reason: "role_off" }),
-    ).toBe("Refused: Your role doesn't include AI assistant access.");
+      activityText({ ...row, kind: "ai_assistant.connection.disconnected", reason: "role_off" }),
+    ).toBe("Disconnected: role no longer allows AI assistant access");
+    expect(activityText({ ...row, kind: "ai_assistant.connection.refused", reason: "plan" })).toBe(
+      "Refused: Your company's plan does not include AI assistant. Ask your Super Admin.",
+    );
     expect(
       activityText({ ...row, kind: "ai_assistant.tool.called", action: "Viewed order HD-12" }),
     ).toBe("Viewed order HD-12");

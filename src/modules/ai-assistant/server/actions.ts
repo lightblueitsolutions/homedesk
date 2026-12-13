@@ -11,14 +11,14 @@ import { refusalText } from "../lib/view";
 import { appNameOf } from "./connect";
 
 /**
- * The AI Assistant changes (standard 6.1 §22): the company switch, a role's AI setting, My AI
- * access, Disconnect, and the connect page's Allow and Cancel. Every change runs as the signed-in
+ * The AI Assistant changes (standard 6.1 §22): a role's one AI setting, My AI access, Disconnect,
+ * and the connect page's Allow and Cancel (there is no company switch). Every change runs as the signed-in
  * person, with a one-time key, and the database checks again who may do what. No server key.
  */
 
 export type AiResult = { ok: true } | { ok: false; error: string };
 
-const KNOWN = ["not_allowed", "not_found", "tenant_off", "not_through_ai", "value_invalid"];
+const KNOWN = ["not_allowed", "not_found", "plan", "owner_role", "not_through_ai", "value_invalid"];
 const isUuid = (v: unknown): v is string =>
   typeof v === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -38,13 +38,7 @@ async function run(
   return { ok: true };
 }
 
-/** Rule Settings, AI Assistant: the company switch (§22.4). */
-export async function setAiAssistantAccess(on: unknown, requestKey: string): Promise<AiResult> {
-  if (typeof on !== "boolean") return { ok: false, error: "value_invalid" };
-  return run("set_ai_assistant_access", { p_on: on }, requestKey);
-}
-
-/** Role Master, AI assistant: may users of this role connect (§22.5). */
+/** Role Master, AI assistant (MCP): may users of this role connect (§22.5). */
 export async function setRoleAiAssistant(
   roleId: unknown,
   on: unknown,

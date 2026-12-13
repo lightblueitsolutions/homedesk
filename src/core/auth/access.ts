@@ -22,7 +22,7 @@ export interface StaffAccess {
   mayChangeOwnPassword: boolean;
   branchIds: string[];
   permissions: Record<string, Scope>;
-  /** Whether the user menu shows AI Assistant: company switch On and the role allows it (§22.6). */
+  /** Whether the user menu shows AI Assistant: the role has "AI assistant (MCP)" and the plan includes it (§22.6). */
   aiMenu: boolean;
   /** The company's words for a branch and its head (standard 3.2). */
   words: CompanyWords;

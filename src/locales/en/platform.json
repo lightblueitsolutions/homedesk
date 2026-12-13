@@ -137,7 +137,8 @@
     "earnings": "Earnings",
     "messaging": "Messaging",
     "leads": "Leads & Follow-ups",
-    "insights": "Insights (dashboard and reports)"
+    "insights": "Insights (dashboard and reports)",
+    "ai_assistant": "AI Assistant (MCP)"
   },
   "plans": {
     "title": "Plans",

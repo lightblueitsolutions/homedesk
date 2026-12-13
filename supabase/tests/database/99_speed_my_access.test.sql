@@ -5,7 +5,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(28);
+select plan(29);
 
 create function pg_temp.old_my_access()
  RETURNS jsonb
@@ -108,6 +108,22 @@ $$;
 select is((select bad from pg_temp.mismatches(false)), 0, 'same answer as before for every person (normal session)');
 select ok((select compared from pg_temp.mismatches(false)) >= 8, 'every seeded person was compared');
 select is((select bad from pg_temp.mismatches(true)), 0, 'same answer as before for every person (AI assistant session)');
+
+-- 1b. Standard 6.1 §22 (DL-3920): ai_menu comes in the same answer (no extra trip for the staff
+-- frame) and is exactly my_ai_menu: the role's one AI setting and the plan, no company switch.
+create function pg_temp.menu_answers(p_user uuid, out from_access jsonb, out from_menu jsonb)
+language plpgsql as $$
+begin
+  perform pg_temp.login_as(p_user);
+  execute 'set local role authenticated';
+  from_access := public.my_access() -> 'ai_menu';
+  from_menu := to_jsonb(public.my_ai_menu());
+  execute 'reset role';
+end;
+$$;
+select is((select count(*)::int from public.staff_profiles sp, lateral pg_temp.menu_answers(sp.user_id) m
+           where sp.user_id is not null and sp.status = 'active' and m.from_access is distinct from m.from_menu), 0,
+          'my_access gives the same AI menu answer as my_ai_menu for every person');
 
 -- 2. Standard 6.1 §22 (DL-3904): an AI assistant gets the person's own role permissions (no
 -- separate allow-list any more), but is never treated as the company owner.

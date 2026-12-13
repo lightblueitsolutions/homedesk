@@ -10,7 +10,7 @@ import { t } from "@/core/i18n";
 export const CONNECT_PATH = "/connect-ai";
 
 export const AI_REFUSALS = [
-  "tenant_off",
+  "plan",
   "role_off",
   "user_off",
   "inactive",

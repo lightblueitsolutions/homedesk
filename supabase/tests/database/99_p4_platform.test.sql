@@ -245,7 +245,7 @@ select is((select count(*)::int from public.platform_admins), 1, 'Support sees o
 select is((select count(*)::int from public.platform_activity_log), 0, 'Support cannot read the platform log');
 select is((select count(*)::int from public.platform_users_list()), 0, 'Support gets no platform users list');
 select is((select count(*)::int from public.platform_tenant_list()), 2, 'Support sees the tenant list');
-select is((select count(*)::int from public.platform_tenant_modules(:tenant_a)), 12, 'Support sees a tenant''s modules');
+select is((select count(*)::int from public.platform_tenant_modules(:tenant_a)), 13, 'Support sees a tenant''s modules');
 select is((select count(*)::int from public.access_sign_in_overview(:tenant_a)) > 0, true,
           'Support sees a tenant''s sign-in overview');
 reset role;

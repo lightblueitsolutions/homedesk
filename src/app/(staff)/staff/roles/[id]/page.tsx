@@ -5,6 +5,7 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { isUuid } from "@/core/auth/route";
+import { companyPlan } from "@/core/auth/company-plan";
 import { groupPermissions } from "@/modules/access/admin-model";
 import { loadPermissionKeys, loadRoleGrants, loadRoles } from "@/modules/access/server/admin-data";
 import { copyRole, saveRole } from "@/modules/access/server/admin-actions";
@@ -23,16 +24,12 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [roles, keys, grants, ai, company] = await Promise.all([
+  const [roles, keys, grants, ai, plan] = await Promise.all([
     loadRoles(),
     loadPermissionKeys(),
     loadRoleGrants(id),
     db.from("roles").select("ai_assistant").eq("id", id).maybeSingle(),
-    db
-      .from("tenant_settings")
-      .select("is_ai_connector_on")
-      .eq("tenant_id", me.tenantId)
-      .maybeSingle(),
+    companyPlan(),
   ]);
   const role = roles.find((r) => r.id === id);
   if (!role) notFound();
@@ -58,10 +55,9 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
       />
       <RoleAiAssistant
         roleId={role.id}
-        on={(ai.data as { ai_assistant?: boolean } | null)?.ai_assistant === true}
-        tenantOn={
-          (company.data as { is_ai_connector_on?: boolean } | null)?.is_ai_connector_on === true
-        }
+        on={isOwnerRole || (ai.data as { ai_assistant?: boolean } | null)?.ai_assistant === true}
+        isOwnerRole={isOwnerRole}
+        planOk={!plan?.modulesOff.includes("ai_assistant")}
       />
     </div>
   );
