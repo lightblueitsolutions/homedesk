@@ -6190,3 +6190,10 @@ Question: The first live §23 run (issue 207, 13 Dec 11:03 UTC) stopped before C
 Decision: The fix step allows exactly that one bot (`allowed_bots: github-actions`), not all bots. The workflow's first step still refuses any issue not opened by the Sentry check.
 Decided by: Builder (bug fix inside approved card TC-P11M23-02, card cmsg_018iPxArNKZrka8CPzWioQG1G67Eufmj8Zsiagqg3E5AQQ)
 Tier: C · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3799 · 13 Dec 2026
+
+Question: In the live §23 test (issue 207, deliberate error with no real code behind it) Claude correctly refused to guess and opened no pull request, but only left a comment; the owner was not told. §23 says anything uncertain reaches the owner. What changes?
+Decision: After Claude's step, if no `sentry-autofix/issue-N` pull request exists (Claude stopped, the report looked suspicious, or the run failed), the issue gets the needs-owner label and a mention of the owner with the run link.
+Decided by: Builder (bug fix inside approved card TC-P11M23-02, card cmsg_018iPxArNKZrka8CPzWioQG1G67Eufmj8Zsiagqg3E5AQQ)
+Tier: C · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
