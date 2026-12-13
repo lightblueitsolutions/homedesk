@@ -6113,3 +6113,10 @@ Question: How is "an event arrives" proven without leaving a test route in the a
 Decision: No web route. tools/sentry-test-event.ts sends one test error through the same scrubber; after deploy, one error is raised by hand in a browser on the live sign-in page and checked in Sentry. A new-issue email alert ("HomeDesk: email on every new issue", every 5 minutes at most) goes to the organisation's members.
 Decided by: Builder
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3793 · 13 Dec 2026
+
+Question: The first live test error (13 Dec, HOMEDESK-1) arrived with the visitor's IP address and city, although sendDefaultPii was off. Why, and what changes?
+Decision: Sentry SDK 11 replaced sendDefaultPii with a dataCollection option whose defaults collect everything (user details and IP, cookies, headers, bodies, query strings, local variables). Every dataCollection switch is now off, and the scrubber also strips local variables, source lines and response details from every report. The unit test checks each switch. The test issue HOMEDESK-1 is resolved after the re-test.
+Decided by: Builder (privacy fix, follows DL-3630)
+Tier: B · Affects: error reporting · Supersedes: none
