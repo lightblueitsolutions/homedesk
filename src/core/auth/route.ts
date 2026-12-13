@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { deviceLabel, isSameOrigin, visitorIp } from "./request";
+import { deviceLabel, isSameOrigin, visitorIp, visitorPlace } from "./request";
 import { signInAttempts } from "./throttle";
 
 /** Reply with a small JSON body. Never echoes what was sent. */
@@ -17,7 +17,11 @@ export async function readRequest(
   request: Request,
   options: { signInAttempt?: boolean } = {},
 ): Promise<
-  | { ok: true; body: Record<string, unknown>; visitor: { ip: string | null; device: string } }
+  | {
+      ok: true;
+      body: Record<string, unknown>;
+      visitor: { ip: string | null; device: string; place: string | null };
+    }
   | { ok: false; response: NextResponse }
 > {
   if (!isSameOrigin(request)) return { ok: false, response: reply({ error: "forbidden" }, 403) };
@@ -40,7 +44,7 @@ export async function readRequest(
   return {
     ok: true,
     body: body as Record<string, unknown>,
-    visitor: { ip, device: deviceLabel(request.headers) },
+    visitor: { ip, device: deviceLabel(request.headers), place: visitorPlace(request.headers) },
   };
 }
 

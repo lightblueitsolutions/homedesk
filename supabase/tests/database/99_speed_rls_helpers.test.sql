@@ -29,9 +29,9 @@ select ok(not has_function_privilege('anon', 'app.session_user_id()', 'execute')
 select ok(has_function_privilege('authenticated', 'app.current_tenant_id()', 'execute'), 'signed-in people can still run current_tenant_id');
 
 -- 4. Same answers: the AI-session clause is still in permission_scope and is_owner (DL-1005).
-select ok(pg_get_functiondef('app.permission_scope(text)'::regprocedure) ~ 'session_is_ai_connector'
-          and pg_get_functiondef('app.permission_scope(text)'::regprocedure) ~ 'ai_connector_allows',
-          'permission_scope keeps the AI-session clause');
+select ok(pg_get_functiondef('app.permission_scope(text)'::regprocedure) ~ 'is_owner_person'
+          and pg_get_functiondef('app.permission_scope(text)'::regprocedure) !~ 'ai_connector_allows',
+          'permission_scope has no AI allow-list any more (standard 6.1 §22, DL-3904)');
 select ok(pg_get_functiondef('app.is_owner()'::regprocedure) ~ 'session_is_ai_connector',
           'is_owner keeps the AI-session clause');
 
