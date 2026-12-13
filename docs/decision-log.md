@@ -6365,3 +6365,10 @@ Question: The live project has no Super admin sign-in, so nobody can open the On
 Decision: A GitHub "Set up Super admin" button (.github/workflows/setup-super-admin.yml) runs the existing account script (scripts/provision-accounts.mjs). Ibrahim stores his chosen password and the Supabase server key as GitHub secrets himself, presses Run once with his username and email, then deletes the password secret. Only the repository owner can run it. Approved by Ibrahim on 13 Dec 2026.
 Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
 Tier: C · Affects: platform_admins, sign-in · Supersedes: none
+
+## DL-3380 · 13 Dec 2026
+
+Question: The branch-hours acceptance test failed now and then on unrelated PRs (162, 165, 177): "Hours saved." showed but Sunday was still closed in the database. Why, and what do we change?
+Decision: The test clicked the Sunday switch and pressed Save without checking the switch had turned on. A click that lands before the page's scripts load is lost, so Save stored the week unchanged. The test now clicks until the switch shows the wanted state (never flipping one that already shows it) before it saves. The database checks are unchanged.
+Decided by: Builder
+Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Supersedes: none
