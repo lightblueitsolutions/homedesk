@@ -4,11 +4,12 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import {
   loadBranches,
+  loadRoleAreas,
   loadRoles,
   loadStaffNames,
   loadTenantBasics,
 } from "@/modules/access/server/admin-data";
-import { saveStaff } from "@/modules/access/server/admin-actions";
+import { saveModuleExclusions, saveStaff } from "@/modules/access/server/admin-actions";
 import { StaffForm } from "@/modules/access/ui/admin/StaffForm";
 
 export const metadata: Metadata = {
@@ -18,11 +19,12 @@ export const metadata: Metadata = {
 /** Add a staff member (Owner, or a branch manager for their branches). */
 export default async function NewStaffPage() {
   const me = await requireStaff("access.manage_staff");
-  const [roles, branches, names, basics] = await Promise.all([
+  const [roles, branches, names, basics, roleAreas] = await Promise.all([
     loadRoles(),
     loadBranches(),
     loadStaffNames(),
     loadTenantBasics(me.tenantId),
+    loadRoleAreas(),
   ]);
   return (
     <div className="app-stack">
@@ -39,6 +41,8 @@ export default async function NewStaffPage() {
         isOwner={me.isOwner}
         phoneCountryCode={basics.phoneCountryCode}
         save={saveStaff}
+        roleAreas={roleAreas}
+        saveExclusions={saveModuleExclusions}
       />
     </div>
   );

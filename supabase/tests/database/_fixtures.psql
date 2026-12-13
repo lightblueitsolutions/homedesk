@@ -868,3 +868,13 @@ from (values (:tenant_a::uuid, :a_owner::uuid), (:tenant_b::uuid, :b_owner::uuid
 join public.staff_profiles o on o.user_id = t.owner_user
 join lateral (select s.id from public.staff_profiles s
               where s.tenant_id = t.tenant_id and s.id <> o.id order by s.id limit 1) x on true;
+
+-- Standard 6.4 (DL-3220): one switched-off location exclusion in each tenant, so the separation checks
+-- have a row of each. Switched off (is_active false): it removes nothing, so no other file sees a change.
+insert into public.staff_module_exclusions (tenant_id, staff_id, branch_id, area, is_active, created_by)
+select sb.tenant_id, sb.staff_id, sb.branch_id, 'messages', false, o.id
+from (values (:a_field1::uuid, :a_owner::uuid), (:b_field::uuid, :b_owner::uuid)) as t (field_user, owner_user)
+join public.staff_profiles f on f.user_id = t.field_user
+join public.staff_profiles o on o.user_id = t.owner_user
+join lateral (select s.tenant_id, s.staff_id, s.branch_id from public.staff_branches s
+              where s.staff_id = f.id order by s.branch_id limit 1) sb on true;

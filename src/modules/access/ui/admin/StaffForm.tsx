@@ -16,8 +16,10 @@ import {
   type AdminResult,
 } from "../../admin-model";
 import { postJson } from "../post";
-import type { StaffInput } from "../../server/admin-actions";
+import type { ExclusionsInput, StaffInput } from "../../server/admin-actions";
+import type { ExcludableArea } from "@/core/permissions/catalogue";
 import { Errors } from "./Errors";
+import { LocationLimits, type Exclusion } from "./LocationLimits";
 import { Field } from "./Field";
 import "./admin.css";
 
@@ -35,6 +37,8 @@ export interface StaffFormInitial {
   releasedUsername?: string | null;
   isIncentiveApprovalNeeded: boolean;
   incentiveApproverStaffId: string | null;
+  /** Standard 6.4: the areas switched off for this person, per location. */
+  exclusions?: Exclusion[];
 }
 
 type UsernameState = "idle" | "checking" | "available" | "taken" | "invalid";
@@ -55,6 +59,8 @@ export function StaffForm({
   canChangeEmail = true,
   phoneCountryCode,
   save,
+  roleAreas,
+  saveExclusions,
 }: {
   initial: StaffFormInitial | null;
   roles: Array<{
@@ -75,6 +81,10 @@ export function StaffForm({
   canChangeEmail?: boolean;
   phoneCountryCode: string;
   save: WithKey<(input: StaffInput) => Promise<AdminResult<{ staff_id: string }>>>;
+  /** Standard 6.4: each role's areas that a location can switch off (role id -> areas). */
+  roleAreas?: Record<string, ExcludableArea[]>;
+  /** Standard 6.4: saves the per-location limits after the person is saved. */
+  saveExclusions?: WithKey<(input: ExclusionsInput) => Promise<AdminResult<{ staff_id: string }>>>;
 }) {
   const router = useRouter();
   const isNew = initial === null;
@@ -92,6 +102,7 @@ export function StaffForm({
   const [joinedOn, setJoinedOn] = useState(initial?.joinedOn ?? "");
   const [approval, setApproval] = useState(initial?.isIncentiveApprovalNeeded ?? true);
   const [approver, setApprover] = useState(initial?.incentiveApproverStaffId ?? "");
+  const [exclusions, setExclusions] = useState<Exclusion[]>(initial?.exclusions ?? []);
   const [errors, setErrors] = useState<AdminErrorKey[]>([]);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -106,6 +117,16 @@ export function StaffForm({
     (r) => r.isAssignable && r.isActive && isOwnerLikeRole(r.id, roles) && r.id !== initial?.roleId,
   );
   const canChangeUsername = isNew || isOwner;
+
+  // Standard 6.4: limits apply to the chosen role's areas at the chosen locations. The Owner role
+  // is never limited, so the panel does not show for it.
+  const areas = roleId && !isOwnerLikeRole(roleId, roles) ? (roleAreas?.[roleId] ?? []) : [];
+  const limitBranches = branches.filter((b) => branchIds.includes(b.id));
+  const showLimits = Boolean(saveExclusions) && areas.length > 0 && limitBranches.length > 0;
+  const activeExclusions = exclusions.filter(
+    (e) => branchIds.includes(e.branchId) && areas.includes(e.area),
+  );
+  const hadExclusions = (initial?.exclusions?.length ?? 0) > 0;
 
   // The live check runs only while adding a person or changing a username (Ibrahim, step 8 note).
   const wanted = username.trim().toLowerCase();
@@ -168,11 +189,25 @@ export function StaffForm({
       isIncentiveApprovalNeeded: approval,
       incentiveApproverStaffId: approval && approver ? approver : null,
     });
-    setBusy(false);
     if (!r.ok) {
+      setBusy(false);
       setErrors(r.errors);
       return;
     }
+    // Then the per-location limits (standard 6.4), only when there is something to store or clear.
+    if (saveExclusions && (activeExclusions.length > 0 || hadExclusions)) {
+      const x = await keyed(saveExclusions)({
+        staffId: r.data.staff_id,
+        exclusions: activeExclusions,
+      });
+      if (!x.ok) {
+        setBusy(false);
+        if (isNew) router.push(`/staff/${r.data.staff_id}?added=1&limits=failed`);
+        else setErrors(x.errors);
+        return;
+      }
+    }
+    setBusy(false);
     if (isNew) router.push(`/staff/${r.data.staff_id}?added=1`);
     else {
       setSaved(true);
@@ -301,6 +336,15 @@ export function StaffForm({
           onSetAll={(next) => setBranchIds(next ? branches.map((b) => b.id) : [])}
         />
       </section>
+
+      {showLimits ? (
+        <LocationLimits
+          branches={limitBranches}
+          areas={areas}
+          value={activeExclusions}
+          onChange={setExclusions}
+        />
+      ) : null}
 
       {isOwner ? (
         <section className="adm-panel">
