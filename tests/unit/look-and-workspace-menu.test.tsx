@@ -103,8 +103,13 @@ describe("the approved look", () => {
   it("loads last, uses the logo blend, and stands still for reduced motion", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
     const imports = [...layout.matchAll(/^import "([^"]+\.css)";/gm)].map((m) => m[1]);
-    // The look, then its measurements layer (DL-2008), are the last two stylesheets.
-    expect(imports.slice(-2)).toEqual(["@/core/ui/look.css", "@/core/ui/look-density.css"]);
+    // The look, then its measurements layer (DL-2008), then the touch and phone-sheet layer
+    // (standard 6.1 section 9.7, DL-3450) are the last three stylesheets.
+    expect(imports.slice(-3)).toEqual([
+      "@/core/ui/look.css",
+      "@/core/ui/look-density.css",
+      "@/core/ui/touch-and-sheets.css",
+    ]);
     const density = readFileSync("src/core/ui/look-density.css", "utf8");
     // Field phone screens keep their large tap targets: every density rule stays in the office frame.
     for (const rule of density.replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{}]+(?=\{)/g) ?? []) {
