@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { can, requireStaff } from "@/core/auth/access";
+import { can } from "@/core/auth/access";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { userClient } from "@/core/auth/supabase";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
@@ -28,7 +29,7 @@ type Params = Promise<Record<string, string | string[] | undefined>>;
  * is audited by the database, which also checks who may see and change it.
  */
 export default async function AiAssistantSettingsPage({ searchParams }: { searchParams: Params }) {
-  const me = await requireStaff("ai_assistant.view");
+  const me = await requireSetting("ai_assistant.view", "/settings/ai-assistant");
   const filters = filtersFrom(await searchParams);
   const manage = can(me, "ai_assistant.manage");
   const db = await userClient();
