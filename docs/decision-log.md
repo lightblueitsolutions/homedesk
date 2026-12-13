@@ -5953,6 +5953,27 @@ Decision: 1440, 1024 and 390 px wide in a local screenshot harness with sample d
 Decided by: Builder
 Tier: B · Affects: Today page · Supersedes: none
 
+## DL-3100 · 12 Dec 2026
+
+Question: Standard 6.1 §1.4 says a sign-in lock from wrong tries is a 15-minute soft lock. HomeDesk kept the account locked until a manager unlocked it. Which applies?
+Decision: Ibrahim, answer 6 to the 6.1 audit (12 Dec 2026): follow the standard. A lock from wrong tries opens by itself 15 minutes after it was set; a manager can still Unblock sooner. Applies to staff and super admins. People locked when the change lands open 15 minutes after their last wrong try.
+Decided by: Ibrahim (audit answer 6)
+Tier: C · Affects: sign-in, staff account states · Supersedes: the "until a manager unlocks" part of Phase 1 spec 4.4
+
+## DL-3101 · 12 Dec 2026
+
+Question: How does a lock open after 15 minutes without a scheduled job (standard 13 asks for less scheduled database load)?
+Decision: The time a lock opens is kept with the sign-in counters (app_auth.sign_in_state.locked_until, server-only). Every sign-in attempt (password or email code) first opens a lock whose time has passed: the person becomes Active, the run of wrong tries starts again and the activity log records "unlocked by itself after 15 minutes". The staff list may show Locked until the person next tries; its note says the lock opens by itself. No new scheduled job.
+Decided by: Builder
+Tier: C · Affects: sign-in · Supersedes: none
+
+## DL-3102 · 12 Dec 2026
+
+Question: Standard 6.1 §1.4: "5 failures in 10 minutes" and "OTP requests: 3 per user per 5 minutes, all channels combined". HomeDesk counted 5 wrong tries in a row with no time window, and counted codes separately per kind (DL-2893, review B2 of PR 157).
+Decision: Follow the standard. Only wrong tries in the last 10 minutes count towards the lock. Every kind of code (after a password, email-code sign-in, Owner handover) counts together towards 3 per person in 5 minutes. Known cost, written on the review card: someone who knows a person's username can ask for 3 email codes and make that person wait up to 5 minutes for their next code; the per-address limit (10 codes per address in 5 minutes) and the 20-failure address block still apply. Test 40 of 99_std_sign_in now checks the new rule.
+Decided by: Builder (Ibrahim: "where in doubt, follow the standard")
+Tier: C · Affects: sign-in codes · Supersedes: DL-2893 (per-kind counting)
+
 ## DL-3480 · 12 Dec 2026
 
 Question: How does Undo work for routine changes (standard 6.1 section 9.10)?
@@ -6098,4 +6119,11 @@ Tier: B · Affects: error reporting, build · Supersedes: none
 Question: How is "an event arrives" proven without leaving a test route in the app?
 Decision: No web route. tools/sentry-test-event.ts sends one test error through the same scrubber; after deploy, one error is raised by hand in a browser on the live sign-in page and checked in Sentry. A new-issue email alert ("HomeDesk: email on every new issue", every 5 minutes at most) goes to the organisation's members.
 Decided by: Builder
+Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3793 · 13 Dec 2026
+
+Question: The first live test error (13 Dec, HOMEDESK-1) arrived with the visitor's IP address and city, although sendDefaultPii was off. Why, and what changes?
+Decision: Sentry SDK 11 replaced sendDefaultPii with a dataCollection option whose defaults collect everything (user details and IP, cookies, headers, bodies, query strings, local variables). Every dataCollection switch is now off, and the scrubber also strips local variables, source lines and response details from every report. The unit test checks each switch. The test issue HOMEDESK-1 is resolved after the re-test.
+Decided by: Builder (privacy fix, follows DL-3630)
 Tier: B · Affects: error reporting · Supersedes: none

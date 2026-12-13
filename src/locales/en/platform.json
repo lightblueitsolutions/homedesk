@@ -186,7 +186,7 @@
     "state": {
       "on": "Active",
       "off": "Switched off",
-      "locked": "Locked after wrong passwords",
+      "locked": "Locked after wrong passwords (opens by itself after 15 minutes)",
       "noPassword": "Waiting for set-up"
     },
     "makeRole": {

@@ -31,7 +31,24 @@ describe("Sentry reports carry no personal data (standard 6.1 §1.5)", () => {
       },
       user: { id: "u-1", email: "asha@example.com", username: "asha", ip_address: "1.2.3.4" },
       extra: { body: "anything" },
-      exception: { values: [{ type: "Error", value: "No customer with mobile +919876543210" }] },
+      exception: {
+        values: [
+          {
+            type: "Error",
+            value: "No customer with mobile +919876543210",
+            stacktrace: {
+              frames: [
+                {
+                  filename: "a.ts",
+                  vars: { mobile: "9876543210" },
+                  context_line: "const mobile = '9876543210'",
+                },
+              ],
+            },
+          },
+        ],
+      },
+      contexts: { response: { headers: { "set-cookie": "secret" } } },
       breadcrumbs: [
         {
           category: "fetch",
@@ -53,7 +70,14 @@ describe("Sentry reports carry no personal data (standard 6.1 §1.5)", () => {
 
   it("never switches on session replay or default personal data", () => {
     const o = sentryOptions("https://key@o0.ingest.sentry.io/0");
-    expect(o.sendDefaultPii).toBe(false);
+    // SDK 11: every data-collection switch off (IP address, cookies, headers, bodies, variables).
+    expect(o.dataCollection.userInfo).toBe(false);
+    expect(o.dataCollection.cookies).toBe(false);
+    expect(o.dataCollection.httpHeaders).toBe(false);
+    expect(o.dataCollection.httpBodies).toEqual([]);
+    expect(o.dataCollection.urlQueryParams).toBe(false);
+    expect(o.dataCollection.stackFrameVariables).toBe(false);
+    expect(o.dataCollection.databaseQueryData).toBe(false);
     expect(o.replaysSessionSampleRate).toBe(0);
     expect(o.replaysOnErrorSampleRate).toBe(0);
     expect(o.beforeBreadcrumb({ category: "console", message: "x" })).toBeNull();
