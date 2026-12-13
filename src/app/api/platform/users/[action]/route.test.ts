@@ -19,6 +19,7 @@ vi.mock("@/core/auth/request", () => ({
   isSameOrigin: () => true,
   visitorIp: () => "198.18.0.1",
   deviceLabel: () => "Test",
+  visitorPlace: () => null,
 }));
 vi.mock("@/core/auth/throttle", () => ({ signInAttempts: { allow: () => true } }));
 vi.mock("@/core/auth/supabase", () => ({

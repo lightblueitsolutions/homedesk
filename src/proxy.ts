@@ -3,6 +3,11 @@ import { createServerClient } from "@supabase/ssr";
 import { routeModule } from "@/core/nav/modules";
 import { forget, mayUseMemory, memoryKey, recall, remember } from "@/core/auth/session-cache";
 import { isSuspendedCompanySession, suspendedMayOpen } from "@/core/auth/suspended-gate";
+import {
+  CONNECT_COOKIE,
+  LANDING_PATHS,
+  validAuthorizationId,
+} from "@/modules/ai-assistant/lib/connect";
 
 // Runs before every page and route (Next.js "proxy"). It keeps the sign-in cookies fresh and sends
 // people to the right place: signed out -> sign-in; waiting for an email code -> code screen;
@@ -41,13 +46,12 @@ const PUBLIC = [
   // Offline mode (Phase 3 section 15): the empty offline screen the page script keeps. It holds no
   // data: the phone fills it from its own store.
   /^\/offline$/,
-  // AI connector (DL-1007): the connector link and the standard sign-in addresses assistants use.
-  // Each checks its own token, code or registration; none of them reads a sign-in cookie, except
-  // the Allow screen, which sends a signed-out person to the normal sign-in itself.
+  // AI Assistant (standard 6.1 §22.1): the one connector link and the OAuth documents that point
+  // AI apps to Supabase's OAuth server. Each checks its own token; none reads a sign-in cookie.
+  // The old November link only answers that it has moved.
+  /^\/connect-ai$/,
+  /^\/\.well-known\/oauth-(authorization-server|protected-resource)(\/connect-ai|\/auth\/v1)?$/,
   /^\/api\/mcp$/,
-  /^\/\.well-known\/oauth-(authorization-server|protected-resource)(\/api\/mcp)?$/,
-  /^\/api\/oauth\/(register|token|revoke)$/,
-  /^\/oauth\/(authorize|consent)$/,
 ];
 const CODE = [/^\/sign-in\/code$/, /^\/platform\/sign-in\/code$/, /^\/api\/auth\/code(\/resend)?$/];
 // A session whose manager asked for a new password (standard 5.2, DL-2880) may open only these.
@@ -175,7 +179,15 @@ export async function proxy(request: NextRequest) {
   // The staff account actions route serves the Owner's screens and the super admin's tenant page
   // (Phase 4 "Owner account actions"); it checks the caller itself and the database checks again.
   const sharedApi = path.startsWith("/api/access/staff/");
-  if (s.kind === "platform" && !onPlatform && !sharedApi && !path.startsWith("/api/auth/")) {
+  // The AI connect page tells HomeDesk's own staff, in plain words, that they cannot connect.
+  const connectPage = path === "/connect-ai/allow";
+  if (
+    s.kind === "platform" &&
+    !onPlatform &&
+    !sharedApi &&
+    !connectPage &&
+    !path.startsWith("/api/auth/")
+  ) {
     return isApi ? json(403) : redirectTo(request, "/platform");
   }
   if (s.kind === "staff" && onPlatform) {
@@ -188,6 +200,22 @@ export async function proxy(request: NextRequest) {
     if ((who as { platform_role?: string } | null)?.platform_role !== "super_admin") {
       return redirectTo(request, "/platform");
     }
+  }
+  // An AI app's connect request that waited through the sign-in (and its email code, which lands
+  // on the home page): go on to the connect page (standard 6.1 §22.2).
+  const pendingConnect = request.cookies.get(CONNECT_COOKIE)?.value;
+  if (
+    s.kind === "staff" &&
+    !isApi &&
+    request.method === "GET" &&
+    LANDING_PATHS.includes(path) &&
+    validAuthorizationId(pendingConnect)
+  ) {
+    // Once only: the request goes in the address, and the cookie that kept it is removed.
+    const out = redirectTo(request, `/connect-ai/allow?authorization_id=${pendingConnect}`);
+    for (const c of response.cookies.getAll()) out.cookies.set(c);
+    out.cookies.delete(CONNECT_COOKIE);
+    return out;
   }
   // A module that is off in the company's plan: its pages and their actions are closed (the
   // database also refuses changes to its records).
