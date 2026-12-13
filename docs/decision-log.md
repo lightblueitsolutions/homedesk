@@ -1576,7 +1576,7 @@ Tier: B · Affects: process · Supersedes: none
 
 Question: Two readings of section 10 to confirm with Ibrahim (independent review S1).
 Decision: Built as follows until he says otherwise. (1) The plan says "once per job per stage"; the build alerts once per job per kind (not sent out, not finished) and per start time, so a job moving New to Verification to Ready gets one "not sent out" alert, not one per stage. (2) A job in an "on hold" stage counts as not sent out, so a job parked on hold on purpose still alerts once its limit passes. Changing either is a small edit to app.delay_alert_due.
-Decided by: Builder (waiting for Ibrahim)
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
 Tier: B · Affects: delay alerts · Supersedes: none
 
 ## DL-600 · 23 Nov 2026
@@ -6345,6 +6345,27 @@ Decision: 20 connect attempts a minute per person; 60 tool calls a minute per pe
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
 
+## DL-4700 · 13 Dec 2026
+
+Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
+Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
+Decided by: Ibrahim (request and "Real company" choice, 13 Dec 2026); route by Builder
+Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: none
+
+## DL-4701 · 13 Dec 2026
+
+Question: What first branch does the new company get?
+Decision: The product default: onboarding creates no branch, and the Owner adds and names their own branches in the setup wizard (the same way the company renames the default pipeline names). Nothing invented. ("Head Office" was proposed first and withdrawn on Ibrahim's answer.)
+Decided by: Ibrahim (13 Dec 2026)
+Tier: B · Affects: branches · Supersedes: none
+
+## DL-4702 · 13 Dec 2026
+
+Question: The live project has no Super admin sign-in, so nobody can open the Onboard page. How is one made without a password in chat or a terminal?
+Decision: A GitHub "Set up Super admin" button (.github/workflows/setup-super-admin.yml) runs the existing account script (scripts/provision-accounts.mjs). Ibrahim stores his chosen password and the Supabase server key as GitHub secrets himself, presses Run once with his username and email, then deletes the password secret. Only the repository owner can run it. Approved by Ibrahim on 13 Dec 2026.
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
+Tier: C · Affects: platform_admins, sign-in · Supersedes: none
+
 ## DL-3380 · 13 Dec 2026
 
 Question: The branch-hours acceptance test failed now and then on unrelated PRs (162, 165, 177): "Hours saved." showed but Sunday was still closed in the database. Why, and what do we change?
@@ -6442,3 +6463,10 @@ Question: Independent review B1: Sign out everywhere, "End my other sessions", a
 Decision: When the phone's session is idle, the pass is also refused if, after the pass was made, any of these happened to the same person: another session ended by Sign out everywhere, password or email change, lock, deactivation or suspension; or the activity log shows Sign out everywhere, End my other sessions, password change, a password reset by emailed link, lock, deactivation, suspension or an email change. The sign-in functions themselves are not changed (two open sign-in PRs redefine them). Rule for later work: any new "end every session" path must leave one of these traces. Also from the review: the left-menu Sign out stops the tracker; the phone drops a batch the server refuses as malformed (400/413) instead of retrying it forever; the 30-day clean-up writes a count per company to the activity log; the retention screen's preview counts the trail; 0,0 points are skipped and fixes worse than 500 m do not move the map pin; the phone sends the pass only to the HomeDesk site it loads; the Android build no longer uses the third-party SDK setup step (it failed on GitHub).
 Decided by: Builder
 Tier: C · Card: TC-P12M1-02 · Affects: Database, Android app, GitHub Actions · Supersedes: none
+
+## DL-4703 · 13 Dec 2026
+
+Question: Ibrahim does not want a Super admin sign-in step to add a company ("just add a tenant", 13 Dec 2026 20:58 UTC). How was AL SHIFA MEDICAL SOLUTIONS LLP added?
+Decision: From the backend, at his direct request, doing exactly what the Onboard door (public.platform_onboard_tenant) does, in one transaction: app.create_tenant (INR, Asia/Kolkata, +91, customer word Patient for Healthcare), the onboarding record, a fresh setup-wizard row, the Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com) and a one-time Owner set-up link (24 hours, works once; only its hash stored), plus a platform activity row. The tenant triggers gave the sandbox defaults (Full plan, 1000 branches, paid-until empty, like Demo Healthcare). No branch (DL-4701), no Demo Healthcare data. Organisation ID 5494749536, tenant 13df30f4-aeac-46b3-b549-4844f71494be, Active. Checked: every company table has row level security, the Owner's role belongs to the company. Future companies are added the same way on his request. The DL-4702 Super admin button stays available but is not needed for this. Still open and Ibrahim's: outside security review, go-live gate, plan prices, and changing the shared demo password (TC-P1M1-06).
+Decided by: Ibrahim (chat, 13 Dec 2026)
+Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: DL-4700 (route)
