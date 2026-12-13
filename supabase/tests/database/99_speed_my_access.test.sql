@@ -93,6 +93,8 @@ begin
     select pa.user_id from public.platform_admins pa
   loop
     select a.old_answer, a.new_answer into v_old, v_new from pg_temp.both_answers(v_user, p_ai) a;
+    -- ai_menu is new in §22 (checked against my_ai_menu in 99_ai_assistant); the rest must match.
+    v_new := v_new - 'ai_menu';
     compared := compared + 1;
     if v_old is distinct from v_new then
       bad := bad + 1;
@@ -107,14 +109,18 @@ select is((select bad from pg_temp.mismatches(false)), 0, 'same answer as before
 select ok((select compared from pg_temp.mismatches(false)) >= 8, 'every seeded person was compared');
 select is((select bad from pg_temp.mismatches(true)), 0, 'same answer as before for every person (AI assistant session)');
 
--- 2. The AI-session clause is kept: an AI session never gets a key outside the allow-list.
+-- 2. Standard 6.1 §22 (DL-3904): an AI assistant gets the person's own role permissions (no
+-- separate allow-list any more), but is never treated as the company owner.
 select is((select count(*)::int from public.staff_profiles sp,
                   lateral pg_temp.both_answers(sp.user_id, true) a,
-                  lateral jsonb_object_keys(coalesce(a.new_answer -> 'permissions', '{}')) k
-           where sp.user_id is not null and not app.ai_connector_allows(k)), 0,
-          'an AI assistant''s session gets no permission outside the AI allow-list');
-select ok((select pg_get_functiondef('public.my_access()'::regprocedure) ~ 'ai_connector_allows'),
-          'the new my_access keeps the AI-session clause');
+                  lateral pg_temp.both_answers(sp.user_id, false) n
+           where sp.user_id is not null and sp.status = 'active'
+             and (a.new_answer -> 'permissions') is distinct from (n.new_answer -> 'permissions')), 0,
+          'an AI assistant''s session gets exactly the person''s own permissions');
+select is((select count(*)::int from public.staff_profiles sp,
+                  lateral pg_temp.both_answers(sp.user_id, true) a
+           where sp.user_id is not null and (a.new_answer ->> 'is_owner')::boolean), 0,
+          'an AI assistant''s session is never the company owner');
 
 -- 3. Change grants in many ways, then compare again (built-in and custom roles, both companies).
 savepoint grants;

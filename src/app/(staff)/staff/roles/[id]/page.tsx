@@ -4,11 +4,14 @@ import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
+import { userClient } from "@/core/auth/supabase";
 import { isUuid } from "@/core/auth/route";
 import { loadRoleGrants, loadRoles } from "@/modules/access/server/admin-data";
 import { saveRole } from "@/modules/access/server/admin-actions";
 import { RoleEditor } from "@/modules/access/ui/admin/RoleEditor";
 import "@/modules/access/ui/admin/admin.css";
+import { RoleAiAssistant } from "@/modules/ai-assistant/components/RoleAiAssistant";
+import "@/modules/ai-assistant/components/ai-assistant.css";
 
 export const metadata: Metadata = {
   title: `${t("access.admin.roles.editTitle")} · ${t("shell.product.name")}`,
@@ -27,7 +30,17 @@ export default async function RolePage({
   const { id } = await params;
   const { saved } = await searchParams;
   if (!isUuid(id)) notFound();
-  const [roles, grants] = await Promise.all([loadRoles(), loadRoleGrants(id)]);
+  const db = await userClient();
+  const [roles, grants, ai, company] = await Promise.all([
+    loadRoles(),
+    loadRoleGrants(id),
+    db.from("roles").select("ai_assistant").eq("id", id).maybeSingle(),
+    db
+      .from("tenant_settings")
+      .select("is_ai_connector_on")
+      .eq("tenant_id", me.tenantId)
+      .maybeSingle(),
+  ]);
   const role = roles.find((r) => r.id === id);
   if (!role) notFound();
   return (
@@ -69,6 +82,13 @@ export default async function RolePage({
         }}
         grants={grants}
         save={role.isBuiltIn ? undefined : saveRole}
+      />
+      <RoleAiAssistant
+        roleId={role.id}
+        on={(ai.data as { ai_assistant?: boolean } | null)?.ai_assistant === true}
+        tenantOn={
+          (company.data as { is_ai_connector_on?: boolean } | null)?.is_ai_connector_on === true
+        }
       />
     </div>
   );

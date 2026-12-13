@@ -22,6 +22,8 @@ export interface StaffAccess {
   mayChangeOwnPassword: boolean;
   branchIds: string[];
   permissions: Record<string, Scope>;
+  /** Whether the user menu shows AI Assistant: company switch On and the role allows it (§22.6). */
+  aiMenu: boolean;
   /** The company's words for a branch and its head (standard 3.2). */
   words: CompanyWords;
 }
@@ -55,6 +57,7 @@ interface RawAccess {
   may_change_own_password?: boolean;
   branch_ids?: string[];
   permissions?: Record<string, Scope>;
+  ai_menu?: boolean;
   words?: unknown;
 }
 
@@ -94,6 +97,7 @@ export const getAccess = cache(async (): Promise<Access | null> => {
     mayChangeOwnPassword: Boolean(a.may_change_own_password),
     branchIds: a.branch_ids ?? [],
     permissions: a.permissions ?? {},
+    aiMenu: a.ai_menu === true,
     words,
   };
 });
