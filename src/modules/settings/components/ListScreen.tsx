@@ -29,6 +29,7 @@ import type { BranchLink, Branch, Workspace } from "../types";
 import { saveError, useRows } from "./useRows";
 import { useSettingsRepository } from "./SettingsProvider";
 import { WorkspacePicker } from "./WorkspacePicker";
+import { useUndo } from "@/core/ui/undo";
 import "./settings.css";
 
 export type FieldKind = "text" | "tel" | "longtext" | "select" | "toggle" | "lines";
@@ -200,10 +201,27 @@ export function ListScreen({ config, phoneCode = "" }: { config: ListConfig; pho
     }
   };
 
+  // Switching a row on or off runs at once, with Undo for a few seconds (standard 6.1 section
+  // 9.10). Undo saves the reverse switch as its own change, so the audit trail keeps both.
+  const undo = useUndo();
+  const setActive = async (row: Row, next: boolean) => {
+    await repo.update(config.table, row.id, { [config.activeKey ?? "is_active"]: next });
+    await reload();
+  };
   const toggleActive = async (row: Row, next: boolean) => {
     try {
-      await repo.update(config.table, row.id, { [config.activeKey ?? "is_active"]: next });
-      await reload();
+      await setActive(row, next);
+      const name = String(row.name ?? row.label ?? "");
+      undo.offer(
+        t(next ? "settings.common.switchedOn" : "settings.common.switchedOff", { name }),
+        async () => {
+          try {
+            await setActive(row, !next);
+          } catch (e) {
+            setProblem(saveError(e));
+          }
+        },
+      );
     } catch (e) {
       setProblem(saveError(e));
     }
@@ -419,6 +437,7 @@ export function ListScreen({ config, phoneCode = "" }: { config: ListConfig; pho
           ) : null}
         </form>
       </Dialog>
+      {undo.toast}
     </div>
   );
 }

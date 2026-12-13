@@ -6009,6 +6009,34 @@ Decision: No. They go through one new server-only door, public.sign_in_action, a
 Decided by: Builder
 Tier: C · Affects: sign-in door · Supersedes: none
 
+## DL-3480 · 12 Dec 2026
+
+Question: How does Undo work for routine changes (standard 6.1 section 9.10)?
+Decision: Switching a row on or off in the Settings lists (transport options, vehicles and the other list screens) now saves at once and shows "<name> switched off." with an Undo button for 8 seconds, instead of a confirmation. Undo saves the reverse switch as its own change, so the activity log keeps both rows. One shared helper (useUndo in the core interface folder) so other routine reversible actions can adopt it. Confirmation dialogs stay for things that cannot be undone (money, cancellations, deletes of uploaded files) and for leaving unsaved changes. The Undo bar is at least 44 px tall and never wider than the screen.
+Decided by: Builder
+Tier: B · Affects: Settings list screens, core interface · Supersedes: none
+
+## DL-3410 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.3 wants a one-click Sign Out pinned at the bottom of the side menu, visible without scrolling. Where does it go?
+Decision: A "Sign out" row at the very foot of the left menu, under the person's name, outside the scrolling list, so it is always in sight on every staff page (and in the phone drawer). It signs out exactly like the top-bar button (offline work sent first, saved jobs removed from the device), which stays as the profile-menu Sign Out. Field staff phones keep the Sign Out button in their header (section 9.3 mobile). The HomeDesk staff console keeps its top-bar Sign Out; it has no left menu foot.
+Decided by: Builder (standard 6.1 section 9.3)
+Tier: B · Affects: Left menu · Supersedes: none
+
+## DL-3420 · 12 Dec 2026
+
+Question: The top-bar Refresh reloaded the whole browser page, losing typed input, open panels and the scroll position (standard 6.1 section 9.5 forbids window.location.reload()). How does it refresh now?
+Decision: A soft refresh: the router reads the open page again from the server and the screen keeps what is typed, what is open and where it is scrolled. Screen parts that keep their own live data (Today board, workspace board, dashboard figures, the bell) re-read it in the same click through one shared "refresh" signal. HomeDesk keeps no browser-side data cache, so there is none to clear. The update banner's "Refresh now" still loads the new version in full, because a new deployment needs it.
+Decided by: Builder (standard 6.1 section 9.5)
+Tier: B · Affects: Top bar, boards, bell · Supersedes: none
+
+## DL-3430 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.6 gaps in the "new version available" banner: no check right after the page loads, no slide-down in about 200 ms, and no warning before losing unsaved typing. How are they closed?
+Decision: The banner checks the live version once at load, then every minute, on return to view and on reconnect, as before. It is one slim line of at least 40 px in the brand colour above the top bar (so it never covers it on phones) and slides down in 0.2 s. When the person has typed into a box and not sent the form, "Refresh now" first opens an in-app "You have unsaved changes" dialog (Stay and save first / Update anyway); it never reloads by itself. Typing in the menu search does not count. "Verified across two production deploys" can only be checked after this lands; it is listed for the re-audit.
+Decided by: Builder (standard 6.1 section 9.6)
+Tier: B · Affects: Update banner · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
@@ -6036,6 +6064,34 @@ Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 
 Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3300 · 12 Dec 2026
+
+Question: Standard 6.1 §8 asks for Settings under three headings (Master Settings, Rule Settings, Audit Trail). How does HomeDesk get there without losing any setting?
+Decision: Ibrahim's answer 9 (12 Dec): same structure and UI as QuDesk, but every HomeDesk setting kept and only moved. One list (src/core/nav/settings-screens.ts) places all 39 existing settings screens plus the Audit Trail into the three headings and their groups, in the §8.3 order, with fixed English names (§8.2: Organisation Profile, Location Master, User Master, Role Master, Template Master; the rest plain Title Case). Every screen keeps its own address, module switch and current permission (§8.9: rename and move only). A screen missing from the list still shows under Rule Settings > General, and a unit test fails if any settings screen is not placed.
+Decided by: Ibrahim (answer 9) and Builder (grouping)
+Tier: B · Affects: Settings menu · Supersedes: the Settings page layout of DL-2240
+
+## DL-3301 · 12 Dec 2026
+
+Question: How does the Settings menu look and behave?
+Decision: QuDesk's frame in HomeDesk's own look: from 1100 px wide, a white panel on the left with a search box, the three headings and groups with an icon that open and close (§8.4), screens along a tree line, the open one marked; below 1100 px one grouped picker above the screen so the screen keeps the full width. /settings opens the first screen the person may view, or the home page when they may view none. Screens at older addresses (/staff, /branches, /activity, /earnings/rules, /money/pay-later/settings, /customers/flags) sit in the same frame through their own layout files. Personal preferences stay on My profile (§8.1); the Owner's "finish setup" reminder shows above the screen until the wizard is done.
+Decided by: Builder (Ibrahim asked for QuDesk's structure and UI)
+Tier: B · Affects: Settings menu · Supersedes: DL-2240, DL-2241
+
+## DL-3302 · 12 Dec 2026
+
+Question: What permission keys do Settings screens get (§8.5)?
+Decision: Each screen has its own prefix in the same list: `<prefix>.view`, plus `.manage` and `.delete` on list screens, `.manage` on Organisation Profile, Terminology and every Rule Settings screen, view only on Subscription and Audit Trail; extra keys sit with their screen (settings.location_regional.manage, audit.export). Until the roles grid (§6.3, thread B) stores these keys, the existing permission still decides who opens a screen; holding a screen's new `.view` key also shows it in the menu. The redirect of a refused Settings link to the first screen the person can view (§8.4) needs the sign-in gate and comes with the roles work.
+Decided by: Builder
+Tier: B (display only; no permission is granted or removed) · Affects: Settings menu · Supersedes: none
+
+## DL-3303 · 12 Dec 2026
+
+Question: Where do the activity log and the company data download go?
+Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
 
 ## DL-3650 · 12 Dec 2026
 
@@ -6071,3 +6127,24 @@ Question: Standard 6.1 §3.7 asks CI to fail when a default label is written lit
 Decision: A unit test (tests/unit/company-words-scan.test.ts, runs in G4) scans every English language file for the default branch words ("branch", "branches", "location head") outside placeholders and fails on any. Allowed: "branch manager", because it is the name of a default role, not the company's word for a place; values and template placeholders in braces; platform.json, because HomeDesk's own console has no company words. Today the scan finds none. Hard-coded text in components is already caught by the lint rule (G14). When the Terminology screen (thread C, answer 2) makes more nouns renameable, add their default words to the scan in the same pull request.
 Decided by: Builder (standard text)
 Tier: B · Affects: CI unit tests · Supersedes: none
+
+## DL-3790 · 13 Dec 2026
+
+Question: Ibrahim asked to set Sentry up (13 Dec). Which Sentry project, and what else does the 12 Dec wiring (DL-3630) need before the DSN goes live?
+Decision: New project `homedesk` (Next.js) in organisation `light-blue-it-solutions` (EU region), free plan; `homedesk1` (old version) untouched. Before setting the DSN: speed records (transactions) get their own scrubber, because Supabase call addresses can carry a searched phone number after "?"; every address loses its query part and timed steps keep only kind and result. Reports carry only `tenant_id` and `role` labels (owner or role name), set in the staff and field frames (the Super admin console is left unlabelled so this change stays outside sign-in and platform code). Traces default lowered from 10% to 5% to stay in the free quota. The DSN is then set in Vercel (Production and Preview).
+Decided by: Ibrahim (set it up); details by Builder
+Tier: B · Affects: error reporting · Supersedes: DL-3630 traces default
+
+## DL-3791 · 13 Dec 2026
+
+Question: How are environments and releases named on error reports?
+Decision: Release = git commit id (NEXT_PUBLIC_BUILD_ID). Environment fixed at build time: SENTRY_ENVIRONMENT if set; a Vercel preview of `main` is `staging`; otherwise Vercel's `production` or `preview`; `development` locally. Source maps upload only when SENTRY_AUTH_TOKEN is in Vercel (the MCP tools cannot create one; the owner adds it, docs/sentry-setup.md); without it the build is unchanged.
+Decided by: Builder
+Tier: B · Affects: error reporting, build · Supersedes: none
+
+## DL-3792 · 13 Dec 2026
+
+Question: How is "an event arrives" proven without leaving a test route in the app?
+Decision: No web route. tools/sentry-test-event.ts sends one test error through the same scrubber; after deploy, one error is raised by hand in a browser on the live sign-in page and checked in Sentry. A new-issue email alert ("HomeDesk: email on every new issue", every 5 minutes at most) goes to the organisation's members.
+Decided by: Builder
+Tier: B · Affects: error reporting · Supersedes: none
