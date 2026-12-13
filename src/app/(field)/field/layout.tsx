@@ -1,6 +1,8 @@
 import { Suspense, type ReactNode } from "react";
 import { ShellLoading } from "@/core/ui/PageLoading";
 import { CompanyWordsProvider } from "@/core/i18n/CompanyWordsProvider";
+import { ReportTags } from "@/core/monitoring/ReportTags";
+import { tagServerReports } from "@/core/monitoring/tag-server";
 import { FieldShell } from "@/core/shell/FieldShell";
 import { requireStaff } from "@/core/auth/access";
 import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
@@ -15,6 +17,7 @@ import { getSupportContact } from "@/core/regional/server";
 
 async function FieldFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
+  await tagServerReports({ tenantId: me.tenantId, role: me.isOwner ? "owner" : me.roleName });
   const db = await userClient();
   const [{ data }, { data: landing }, support] = await Promise.all([
     db.from("tenant_settings").select("time_zone").eq("tenant_id", me.tenantId).maybeSingle(),
@@ -23,6 +26,7 @@ async function FieldFrame({ children }: { children: ReactNode }) {
   ]);
   return (
     <CompanyWordsProvider words={me.words}>
+      <ReportTags tenantId={me.tenantId} role={me.isOwner ? "owner" : me.roleName} />
       <FieldShell
         homeHref={typeof landing === "string" ? landing : "/field"}
         account={
