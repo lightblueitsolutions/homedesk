@@ -111,6 +111,27 @@ if (stillRunning) {
 if (!result.minor) {
   console.log(`Major: ${result.reasons.join("; ")}`);
   const already = (pr.labels ?? []).some((l) => l.name === L.owner_label);
+  // Same rule as ShiftDesk and QuDesk: a fix that is not merged by itself waits as a draft.
+  // REST has no call for this, so it goes through GraphQL. If GitHub refuses, the label and
+  // the comment below still tell the owner, as before.
+  if (!pr.draft) {
+    try {
+      const res = await fetch("https://api.github.com/graphql", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query:
+            "mutation($id: ID!) { convertPullRequestToDraft(input: { pullRequestId: $id }) { pullRequest { isDraft } } }",
+          variables: { id: pr.node_id },
+        }),
+      });
+      const out = await res.json();
+      if (!res.ok || out.errors) throw new Error(JSON.stringify(out.errors ?? res.status));
+      console.log(`#${PR_NUMBER} is now a draft.`);
+    } catch (e) {
+      console.log(`Could not make #${PR_NUMBER} a draft: ${e.message}`);
+    }
+  }
   if (!already) {
     await gh(`/issues/${PR_NUMBER}/labels`, {
       method: "POST",
@@ -128,7 +149,7 @@ if (!result.minor) {
           `@${owner} this automatic fix was **not merged** and waits for you (standard 6.1 §23):`,
           ...result.reasons.map((r) => `- ${r}`),
           "",
-          "Look at the change and merge it yourself if it is right, or close it.",
+          "It is now a draft. Look at the change; if it is right, mark it ready for review and merge it, or close it.",
         ].join("\n"),
       }),
     });
