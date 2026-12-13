@@ -56,9 +56,11 @@ export const routes: RouteEntry[] = [
   { path: "/announcements", kind: "staff", as: "field" },
   { path: "/field/announcements", kind: "field", as: "field" },
   { path: "/settings/workspaces", kind: "staff", as: "owner" },
-  { path: "/settings/ai-connector", kind: "staff", as: "owner" },
-  { path: "/settings/ai-connector", kind: "staff", as: "field" },
-  { path: "/oauth/consent", kind: "both", as: "nobody" },
+  { path: "/settings/ai-assistant", kind: "staff", as: "owner" },
+  { path: "/me/ai-assistant", kind: "staff", as: "owner" },
+  // The AI connect page needs a signed-in person; with no AI request waiting it shows the
+  // "this link has expired" view, which is what the gates check here (standard 6.1 §22.2).
+  { path: "/connect-ai/allow", kind: "both", as: "owner" },
   { path: "/settings/stages", kind: "staff", as: "owner" },
   { path: "/settings/custom-fields", kind: "staff", as: "owner" },
   { path: "/settings/quick-entry", kind: "staff", as: "owner" },

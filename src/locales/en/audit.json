@@ -7,6 +7,7 @@
   },
   "row": {
     "device": "on {device}",
+    "via": "via {how}",
     "formerName": "{name} (name then)"
   },
   "modules": {
@@ -46,6 +47,7 @@
       "via": "Through"
     },
     "viaAi": "AI assistant",
+    "viaAiApp": "AI assistant ({app})",
     "failed": "The download could not be made. Try again."
   },
   "staffTab": {

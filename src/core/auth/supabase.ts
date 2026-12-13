@@ -43,7 +43,7 @@ export async function userClient(): Promise<SupabaseClient> {
  * never in the browser (this file cannot be imported there).
  */
 export function serverKeyClient(): SupabaseClient {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY;
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw new Error("The Supabase server key is not set.");
   return createClient(supabaseUrl(), key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
