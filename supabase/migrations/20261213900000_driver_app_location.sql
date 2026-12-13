@@ -558,7 +558,8 @@ $$;
 revoke execute on function app.tg_driver_points_guard(), app.driver_app_tracks(public.jobs, uuid),
   app.driver_trail_kept(uuid, uuid), app.driver_app_pass_key(), app.driver_app_b64url(bytea),
   app.driver_app_unb64url(text), app.driver_app_issue_pass(uuid), app.driver_app_check_pass(text),
-  app.driver_trail_cleanup(timestamptz), app.retention_delete_locations(uuid, timestamptz)
+  app.driver_app_revoked_since(uuid, uuid, uuid, timestamptz), app.driver_trail_cleanup(timestamptz),
+  app.retention_delete_locations(uuid, timestamptz), app.retention_counts(uuid, smallint, smallint, timestamptz)
   from public, anon, authenticated, service_role;
 revoke execute on function public.driver_app_action(uuid, inet, text, jsonb), public.driver_app_upload(text, jsonb)
   from public, anon, authenticated;
