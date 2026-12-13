@@ -1,0 +1,231 @@
+/*
+ * Settings frame (standard 6.1 §8, DL-3301): Settings menu on the left, the open screen on the
+ * right. From 1100px the menu is a sticky white panel; below, a grouped picker sits above the
+ * screen. Every flex or grid child that holds text has min-width 0, so nothing scrolls sideways.
+ */
+.sf {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.sf-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  min-width: 0;
+}
+.sf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.sf-side {
+  position: sticky;
+  top: 70px;
+  min-width: 0;
+}
+.sf-picker {
+  display: none;
+}
+.sf-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100dvh - 90px);
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+}
+.sf-find {
+  position: relative;
+  min-width: 0;
+}
+.sf-find__icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.sf-find__input,
+.sf-picker__select {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+}
+.sf-find__input {
+  padding: 0 11px 0 34px;
+}
+.sf-picker__select {
+  padding: 0 10px;
+}
+.sf-find__input:focus-visible,
+.sf-picker__select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-color: var(--brand);
+}
+.sf-empty {
+  margin: 0;
+  padding: 0 6px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.sf-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.sf-head__title {
+  margin: 0;
+  padding: 4px 8px 2px;
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sf-group {
+  min-width: 0;
+}
+.sf-group__btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.sf-group__btn:hover {
+  background: var(--brand-soft);
+}
+.sf-group__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.sf-group__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sf-group__chev {
+  flex: none;
+  color: var(--ink-muted);
+  transition: transform 0.15s;
+}
+.sf-group__chev--shut {
+  transform: rotate(-90deg);
+}
+.sf-list {
+  margin: 2px 0 4px 20px;
+  padding: 0 0 0 9px;
+  list-style: none;
+  border-left: 1px solid var(--line);
+}
+.sf-list__row {
+  position: relative;
+  min-width: 0;
+}
+.sf-list__row::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  width: 6px;
+  height: 1px;
+  background: var(--line);
+}
+.sf-link {
+  display: block;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sf-link:hover {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+.sf-link[aria-current="page"] {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+.sf-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
+  border-radius: 12px;
+  background: var(--brand-soft);
+  font-size: 13px;
+  min-width: 0;
+}
+
+@media (max-width: 1099px) {
+  .sf {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .sf-side {
+    position: static;
+  }
+  .sf-menu {
+    display: none;
+  }
+  .sf-picker {
+    display: block;
+  }
+  .sf-picker__select {
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-group__chev {
+    transition: none;
+  }
+}
