@@ -6043,3 +6043,24 @@ Question: Standard 6.1 §3.7 asks CI to fail when a default label is written lit
 Decision: A unit test (tests/unit/company-words-scan.test.ts, runs in G4) scans every English language file for the default branch words ("branch", "branches", "location head") outside placeholders and fails on any. Allowed: "branch manager", because it is the name of a default role, not the company's word for a place; values and template placeholders in braces; platform.json, because HomeDesk's own console has no company words. Today the scan finds none. Hard-coded text in components is already caught by the lint rule (G14). When the Terminology screen (thread C, answer 2) makes more nouns renameable, add their default words to the scan in the same pull request.
 Decided by: Builder (standard text)
 Tier: B · Affects: CI unit tests · Supersedes: none
+
+## DL-3790 · 13 Dec 2026
+
+Question: Ibrahim asked to set Sentry up (13 Dec). Which Sentry project, and what else does the 12 Dec wiring (DL-3630) need before the DSN goes live?
+Decision: New project `homedesk` (Next.js) in organisation `light-blue-it-solutions` (EU region), free plan; `homedesk1` (old version) untouched. Before setting the DSN: speed records (transactions) get their own scrubber, because Supabase call addresses can carry a searched phone number after "?"; every address loses its query part and timed steps keep only kind and result. Reports carry only `tenant_id` and `role` labels (owner or role name), set in the staff and field frames (the Super admin console is left unlabelled so this change stays outside sign-in and platform code). Traces default lowered from 10% to 5% to stay in the free quota. The DSN is then set in Vercel (Production and Preview).
+Decided by: Ibrahim (set it up); details by Builder
+Tier: B · Affects: error reporting · Supersedes: DL-3630 traces default
+
+## DL-3791 · 13 Dec 2026
+
+Question: How are environments and releases named on error reports?
+Decision: Release = git commit id (NEXT_PUBLIC_BUILD_ID). Environment fixed at build time: SENTRY_ENVIRONMENT if set; a Vercel preview of `main` is `staging`; otherwise Vercel's `production` or `preview`; `development` locally. Source maps upload only when SENTRY_AUTH_TOKEN is in Vercel (the MCP tools cannot create one; the owner adds it, docs/sentry-setup.md); without it the build is unchanged.
+Decided by: Builder
+Tier: B · Affects: error reporting, build · Supersedes: none
+
+## DL-3792 · 13 Dec 2026
+
+Question: How is "an event arrives" proven without leaving a test route in the app?
+Decision: No web route. tools/sentry-test-event.ts sends one test error through the same scrubber; after deploy, one error is raised by hand in a browser on the live sign-in page and checked in Sentry. A new-issue email alert ("HomeDesk: email on every new issue", every 5 minutes at most) goes to the organisation's members.
+Decided by: Builder
+Tier: B · Affects: error reporting · Supersedes: none
