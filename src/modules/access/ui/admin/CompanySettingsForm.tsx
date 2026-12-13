@@ -52,14 +52,12 @@ const SAMPLE = new Date(Date.UTC(2026, 11, 31, 10, 35, 0));
 export function CompanySettingsForm({
   initial,
   canEdit,
-  emailReady,
   save,
   countries,
   states,
 }: {
   initial: CompanySettings;
   canEdit: boolean;
-  emailReady: boolean;
   save: WithKey<(input: CompanySettingsInput) => Promise<AdminResult<{ ok: true }>>>;
   countries: RegionCountry[];
   states: RegionState[];
@@ -422,30 +420,8 @@ export function CompanySettingsForm({
       <section className="adm-panel">
         <h2 className="adm-panel__title">{t("access.admin.company.signInTitle")}</h2>
         <div className="adm-grid">
-          <Field
-            label={t("access.admin.company.signInMethod")}
-            hint={
-              emailReady
-                ? t("access.admin.company.signInHint")
-                : t("access.admin.company.signInEmailNotReady")
-            }
-          >
-            <Select
-              value={v.signInMethod}
-              disabled={d}
-              onChange={(e) =>
-                setV({ ...v, signInMethod: e.target.value as CompanySettings["signInMethod"] })
-              }
-              options={[
-                { value: "password", label: t("access.admin.company.methods.password") },
-                {
-                  value: "password_email_otp",
-                  label: t("access.admin.company.methods.password_email_otp"),
-                },
-                { value: "email_otp", label: t("access.admin.company.methods.email_otp") },
-              ]}
-            />
-          </Field>
+          {/* Two-factor is set per role now (standard 6.1 §5.7, DL-3120). */}
+          <p className="adm-note adm-grid__wide">{t("access.admin.company.twoFactorMoved")}</p>
           <Field label={t("access.admin.company.idle")} hint={t("access.admin.company.idleHint")}>
             <Input
               type="number"
