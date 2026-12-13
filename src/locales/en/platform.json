@@ -59,7 +59,7 @@
     "lastSignIn": "Last sign-in: {time}",
     "currencyHint": "Three capital letters, for example USD.",
     "timeZoneHint": "For example Europe/London.",
-    "idleHint": "Between 5 and 480. Staff see a warning one minute before.",
+    "idleHint": "60 (1 hour) to 43200 (30 days). Staff see a warning one minute before.",
     "ownPassword": "Staff may change their own password",
     "ownPasswordHint": "When off, only a manager's reset link can change a password.",
     "subscriptionTitle": "Plan and subscription",

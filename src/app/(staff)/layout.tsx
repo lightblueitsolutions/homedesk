@@ -69,7 +69,14 @@ async function StaffFrame({ children }: { children: ReactNode }) {
               contact={support}
               settingsHref={me.isOwner ? "/settings/company" : undefined}
             />
-            <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
+            <UserMenu
+              name={me.fullName}
+              profileHref="/me"
+              // AI Assistant only when the company and the role allow it (§22.6). my_access
+              // already carries the answer, so the frame makes no extra trip.
+              aiHref={me.aiMenu ? "/me/ai-assistant" : undefined}
+              signInPath="/sign-in"
+            />
             <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
           </>
         }

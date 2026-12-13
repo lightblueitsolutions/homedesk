@@ -43,7 +43,7 @@ where session_id = (select owner from s);
 
 select columns_are('public', 'activity_log', array['id', 'tenant_id', 'created_at', 'created_by', 'actor_user_id',
   'actor_kind', 'action', 'record_type', 'record_id', 'branch_id', 'old_values', 'new_values', 'ip_address', 'via',
-  'actor_display_name', 'user_agent', 'subject_staff_id'], 'the log has the name snapshot and device columns');
+  'actor_display_name', 'user_agent', 'subject_staff_id', 'ai_app'], 'the log has the name snapshot and device columns');
 
 -- The Owner changes a staff member's name through the staff door.
 select pg_temp.login_as(:a_owner);
