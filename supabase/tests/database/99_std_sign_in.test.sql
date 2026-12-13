@@ -176,10 +176,11 @@ insert into hold values ('over', public.auth_begin_code_sign_in('demo.reception'
 select is(public.auth_verify_code_sign_in((select (v ->> 'challenge_id')::uuid from hold where k = 'over'), '123456', '10.3.4.10') ->> 'outcome',
   (select public.auth_verify_code_sign_in((select (v ->> 'challenge_id')::uuid from hold where k = 'nobody'), '123456', '10.3.4.11') ->> 'outcome'),
   'a code typed after the limit answers exactly like one for nobody (review S3)');
--- Review B2: codes strangers ask for by name never stop the person's own password sign-in.
+-- Standard 6.1 §1.4 (DL-3102, replaces review B2 of DL-2893): 3 codes per person in 5 minutes,
+-- every kind together, so a password sign-in right after 3 codes asked for by name waits too.
 update public.tenant_settings set sign_in_method = 'password_email_otp' where tenant_id = :tenant_a;
-select ok(public.auth_start_session('staff', :a_reception, gen_random_uuid(), '10.3.4.12', 'Test', false) ? 'code',
-  'after 3 codes asked for by name, the person''s password sign-in still gets its code');
+select ok(public.auth_start_session('staff', :a_reception, gen_random_uuid(), '10.3.4.12', 'Test', false) ->> 'too_many_codes' = 'true',
+  'after 3 codes asked for by name, the person''s password sign-in waits too (every kind counted together)');
 update public.tenant_settings set sign_in_method = 'password' where tenant_id = :tenant_a;
 
 -- --------------------------------------------------------------- 7. 7 days at most (5.5)
