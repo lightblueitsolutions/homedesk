@@ -5974,6 +5974,41 @@ Decision: Follow the standard. Only wrong tries in the last 10 minutes count tow
 Decided by: Builder (Ibrahim: "where in doubt, follow the standard")
 Tier: C · Affects: sign-in codes · Supersedes: DL-2893 (per-kind counting)
 
+## DL-3110 · 12 Dec 2026
+
+Question: Standard 6.1 §5.5: automatic sign-out after inactivity is 1 hour to 30 days, default 8 hours, plus an optional fixed daily sign-out time. HomeDesk allowed 5 to 480 minutes and had no daily time.
+Decision: Ibrahim, answer 12 to the 6.1 audit (12 Dec 2026): follow the standard. Any change is 60 to 43,200 minutes (1 hour to 30 days); new companies keep 8 hours. Companies already below 1 hour (the demo and test companies at 30 minutes) keep their value until they change it, so nothing changes for them on the day this lands. The Product Admin's tenant screen may still set 5 minutes up for test companies.
+Decided by: Ibrahim (audit answer 12)
+Tier: C · Affects: tenant_settings, sign-in · Supersedes: the 5-480 range of Phase 1 section 4.4
+
+## DL-3111 · 12 Dec 2026
+
+Question: How does the daily sign-out time work?
+Decision: The Super Admin may set one time of day. Each session started from then on is given its end: the next time that clock time comes round in the company's time zone (tenant_settings.time_zone), worked out day by day in local time so clock changes are handled. The live-session check refuses a session past that time and the gatekeeper says "daily_sign_out". A change applies from each person's next sign-in (sessions already running keep the end they were given). The standard says "the active location's timezone"; HomeDesk sessions are not tied to one branch, so the company's time zone is used.
+Decided by: Builder
+Tier: C · Affects: sign-in, live-session check · Supersedes: none
+
+## DL-3112 · 12 Dec 2026
+
+Question: Where does a session's "approximate place" come from?
+Decision: From the city, region and country headers Vercel adds to every request (x-vercel-ip-city, x-vercel-ip-country-region, x-vercel-ip-country), read only when running on Vercel, cleaned to plain text and capped at 120 characters. No paid IP lookup and nothing extra sent anywhere. Local and CI runs show "Place unknown".
+Decided by: Builder
+Tier: C · Affects: sessions · Supersedes: none
+
+## DL-3113 · 12 Dec 2026
+
+Question: Who sees which signed-in devices, and who may sign out which?
+Decision: Every person sees their own devices on My profile and may sign out any other one, or all others at once. The Owner (shown as Super Admin) sees each person's devices on their staff page and may sign out a chosen device. Nobody ends the device they are using this way (Sign out does that). Each ending is in the activity log with device, place and who ended it. Session lists never show the sign-in token. The company-wide list waits for the new Settings structure (Audit Trail area) and is added there.
+Decided by: Builder (standard 5.5)
+Tier: C · Affects: sessions, My profile, staff page · Supersedes: none
+
+## DL-3115 · 12 Dec 2026
+
+Question: Do the new sign-in saves (end a device, sign-out rules) need a one-time request key?
+Decision: No. They go through one new server-only door, public.sign_in_action, acting as the person's live session with the visitor address (the account-actions pattern), but not through keyed_action: ending a device twice or saving the same rules twice changes nothing more, and sign-in already sits outside one-time keys (DL-2400 list). Keeping it out of keyed_action also avoids every thread redefining that door's list at the same time.
+Decided by: Builder
+Tier: C · Affects: sign-in door · Supersedes: none
+
 ## DL-3480 · 12 Dec 2026
 
 Question: How does Undo work for routine changes (standard 6.1 section 9.10)?
@@ -6149,3 +6184,30 @@ Question: What waits for Ibrahim before email works?
 Decision: Waiting for Ibrahim (needs his browser sign-ins; no money): Resend free account, domain mail.homedesk.in in Tokyo, DNS records at GoDaddy (DKIM, SPF, MX, DMARC p=none), the key into Vercel as RESEND_API_KEY (Production and Preview), the Supabase Send Email hook switched on with its secret into Vercel as SEND_EMAIL_HOOK_SECRET, custom SMTP off, email rate limit raised, redeploy. Then the builder runs the Gmail/Outlook inbox checks of §11.6 point 6. Steps in docs/email-setup.md.
 Decided by: Builder
 Tier: B · Affects: pre-pilot checklist · Supersedes: none
+## DL-3794 · 13 Dec 2026
+
+Question: Standard 6.1 §23 (Ibrahim's file of 13 Dec, "follow this precisely"): how are production errors turned into GitHub issues?
+Decision: A scheduled GitHub Action (sentry-poll, 18:30, 02:30, 10:30 UTC = 00:00, 08:00, 16:00 IST) reads unresolved production errors seen in the last 9 hours from Sentry (EU region) with SENTRY_READ_TOKEN and opens one issue per error, labelled sentry-autofix, keyed by a hidden Sentry id marker so no error gets two issues. Closed issues whose error returns are reopened with the needs-owner label and an owner mention. Each new issue starts the fix workflow by workflow_dispatch (the one event GitHub's own token may use to start another workflow).
+Decided by: Ibrahim (§23); details by Builder
+Tier: C (CI) · Card: TC-P11M23-01 · Affects: GitHub Actions, issues · Supersedes: none
+
+## DL-3795 · 13 Dec 2026
+
+Question: How does Claude fix an issue?
+Decision: sentry-autofix workflow runs anthropics/claude-code-action with CLAUDE_CODE_OAUTH_TOKEN (Ibrahim's Claude plan), limited tools (read, edit, git, npm checks, gh issue view and gh pr create). Claude must find the cause, add a test, run type check, lint, format and unit tests, open a pull request with "Fixes #N", the Sentry link, and "Autofix-Class" and "Autofix-Confidence" lines, and never merge, label or approve. No personal data in commits or tests.
+Decided by: Ibrahim (§23); details by Builder
+Tier: C (CI, AI access) · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3796 · 13 Dec 2026
+
+Question: When does an automatic fix merge by itself?
+Decision: sentry-autofix-merge runs on workflow_run from main's copy (a pull request cannot change its own rules). Merge only if: auto_merge_enabled is on; no protected file (every Tier C path of check-tier-c.mjs plus supabase/, migrations, money/payment/cash/wallet/incentive/points/voucher/refund/delete files, scripts/, .github/, package files, next.config, instrumentation); 3 code files or fewer and 150 changed lines or fewer; a test file changed; every check completed green (skipped/neutral allowed; anything still running waits); Claude classed it minor with high confidence. Otherwise needs-owner label and an owner mention. A minor merge closes the issue with autofix-merged and appends a DL-AUTOFIX entry to the decision log on main. Migrations never merge by themselves.
+Decided by: Ibrahim (§23); details by Builder
+Tier: C (automatic merge to production) · Card: TC-P11M23-03 · Affects: GitHub Actions, production releases · Supersedes: none
+
+## DL-3797 · 13 Dec 2026
+
+Question: The independent review of PR 205 (13 Dec) found the §23 automation NOT READY: forged Sentry errors (the browser key is public) could steer Claude, no check on who opened the pull request, missing required checks and commit statuses, renamed files dodging the protected list, gaps in that list, and a label trigger open to triage users. What changes?
+Decision: Error text is flattened, stripped and capped, and Claude is told it is data. Fix workflow: dispatch only, and only for open issues the check opened. Claude's tools narrowed to named checks, its own branch and PR creation; no edits to package, scripts, workflow, config or CLAUDE.md files, no web. Merge needs the fix bot as author of the PR and every commit, same repository, a linked Sentry-check issue, every required check (listed in config) present and green with re-runs judged by the latest, green commit statuses, old names of renamed files checked, a wider protected list, real test files only counted as tests, at most 3 automatic merges per 24 hours and 5 new issues per check; "not planned" issues are not reopened. Residual risk (tests are code and run during the fix job) stated in docs/sentry-setup.md.
+Decided by: Builder (review fixes)
+Tier: C · Card: TC-P11M23-01..03 · Affects: GitHub Actions · Supersedes: none
