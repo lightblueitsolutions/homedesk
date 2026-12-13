@@ -114,6 +114,13 @@ for (const si of sentryIssues) {
   if (action === "skip") continue;
 
   if (action === "create") {
+    const maxNew = config.limits?.max_new_issues_per_check ?? 5;
+    if (created >= maxNew) {
+      console.log(
+        `Limit of ${maxNew} new issues per check reached; the rest wait for the next check.`,
+      );
+      continue;
+    }
     const event = await sentry(
       `/organizations/${config.sentry.org}/issues/${si.id}/events/latest/`,
     ).catch(() => null);

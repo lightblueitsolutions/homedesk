@@ -13,7 +13,9 @@
     "issue_label": "sentry-autofix",
     "merged_label": "autofix-merged",
     "owner_label": "needs-owner",
-    "branch_prefix": "sentry-autofix/"
+    "branch_prefix": "sentry-autofix/",
+    "bot_logins": ["claude[bot]"],
+    "issue_author": "github-actions[bot]"
   },
   "minor": {
     "max_code_files": 3,
@@ -29,12 +31,34 @@
     "^scripts/",
     "^\\.github/",
     "^package(-lock)?\\.json$",
-    "^next\\.config\\.ts$",
-    "^src/instrumentation"
+    "^src/instrumentation",
+    "^vercel\\.json$",
+    "^next\\.config\\.",
+    "^tsconfig.*\\.json$",
+    "^\\.npmrc$",
+    "^\\.nvmrc$",
+    "^\\.env",
+    "(^|/)CLAUDE\\.md$",
+    "(^|/)AGENTS\\.md$",
+    "^\\.claude/",
+    "^public/",
+    "^src/middleware\\.ts$",
+    "(^|/)[^/]*\\.config\\.(ts|js|mjs|cjs)$",
+    "^\\.husky/"
   ],
   "notify": {
     "mention": "lightblueitsolutions",
     "how": "GitHub mention and the needs-owner label (GitHub emails the owner)"
   },
-  "watch_hours_after_merge": 24
+  "watch_hours_after_merge": 24,
+  "required_checks": [
+    "Build, types, lint, tests",
+    "Browser gates and route-level G6 G7 (signed in for real)",
+    "Database gates (G5 G6 G7 G8)",
+    "Tier C marker"
+  ],
+  "limits": {
+    "max_new_issues_per_check": 5,
+    "max_auto_merges_per_day": 3
+  }
 }

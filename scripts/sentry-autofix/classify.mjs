@@ -52,15 +52,56 @@ for (let page = 1; page <= 10; page++) {
   prFiles.push(...batch);
   if (batch.length < 100) break;
 }
-const checks = (await gh(`/commits/${pr.head.sha}/check-runs?per_page=100`)).check_runs.map(
-  (c) => ({
-    name: c.name,
-    status: c.status,
-    conclusion: c.conclusion,
-  }),
-);
+const checks = [];
+for (let page = 1; page <= 10; page++) {
+  const res = await gh(`/commits/${pr.head.sha}/check-runs?per_page=100&page=${page}`);
+  checks.push(
+    ...res.check_runs.map((c) => ({
+      id: c.id,
+      name: c.name,
+      status: c.status,
+      conclusion: c.conclusion,
+    })),
+  );
+  if (checks.length >= res.total_count || res.check_runs.length < 100) break;
+}
+const combined = await gh(`/commits/${pr.head.sha}/status`);
+const statuses = { state: combined.state, total_count: combined.total_count };
 
-const result = classify({ prFiles, checks, body: pr.body, config, ownCheckName: OWN_CHECK });
+const commits = await gh(`/pulls/${PR_NUMBER}/commits?per_page=100`);
+const commitAuthors = commits.map((c) => c.committer?.login ?? c.author?.login ?? "unknown");
+
+let linkedIssueOk = false;
+let linkedIssue = null;
+if (issueNumber) {
+  linkedIssue = await gh(`/issues/${issueNumber}`);
+  linkedIssueOk =
+    !linkedIssue.pull_request &&
+    markerOf(linkedIssue.body) !== null &&
+    linkedIssue.user?.login === config.github.issue_author &&
+    (linkedIssue.labels ?? []).some((l) => l.name === L.issue_label);
+}
+
+// Automatic merges in the last 24 hours (daily limit).
+const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+const mergedRecently = await gh(
+  `/issues?labels=${encodeURIComponent(L.merged_label)}&state=closed&since=${since}&per_page=100`,
+);
+const mergesToday = mergedRecently.filter((i) => i.closed_at && i.closed_at >= since).length;
+
+const result = classify({
+  prFiles,
+  checks,
+  statuses,
+  body: pr.body,
+  config,
+  ownCheckName: OWN_CHECK,
+  author: pr.user?.login ?? "unknown",
+  commitAuthors,
+  sameRepo: pr.head.repo?.full_name === GITHUB_REPOSITORY,
+  linkedIssueOk,
+  mergesToday,
+});
 const stillRunning = result.reasons.some((r) => r.startsWith("checks still running"));
 if (stillRunning) {
   console.log("Checks are still running; the next finished run decides.");
@@ -75,7 +116,7 @@ if (!result.minor) {
       method: "POST",
       body: JSON.stringify({ labels: [L.owner_label] }),
     });
-    if (issueNumber)
+    if (issueNumber && linkedIssueOk)
       await gh(`/issues/${issueNumber}/labels`, {
         method: "POST",
         body: JSON.stringify({ labels: [L.owner_label] }),
@@ -108,12 +149,11 @@ if (!merged?.merged) {
 
 let sentryLink = "Sentry";
 let title = pr.title;
-if (issueNumber) {
-  const issue = await gh(`/issues/${issueNumber}`);
+if (issueNumber && linkedIssue) {
+  const issue = linkedIssue;
   title = issue.title;
   const m = /\]\((https:\/\/[^)]+sentry\.io[^)]*)\)/.exec(issue.body ?? "");
   if (m) sentryLink = m[1];
-  if (!markerOf(issue.body)) console.log("Warning: the linked issue has no Sentry marker.");
   await gh(`/issues/${issueNumber}/labels`, {
     method: "POST",
     body: JSON.stringify({ labels: [L.merged_label] }),
