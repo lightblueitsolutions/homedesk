@@ -6407,3 +6407,10 @@ Question: What limits apply?
 Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
+
+## DL-3380 · 13 Dec 2026
+
+Question: The branch-hours acceptance test failed now and then on unrelated PRs (162, 165, 177): "Hours saved." showed but Sunday was still closed in the database. Why, and what do we change?
+Decision: The test clicked the Sunday switch and pressed Save without checking the switch had turned on. A click that lands before the page's scripts load is lost, so Save stored the week unchanged. The test now clicks until the switch shows the wanted state (never flipping one that already shows it) before it saves. The database checks are unchanged.
+Decided by: Builder
+Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Supersedes: none
