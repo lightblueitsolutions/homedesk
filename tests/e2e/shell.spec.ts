@@ -14,6 +14,28 @@ test.describe("staff shell", () => {
     await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
   });
 
+  test("refresh re-reads the page without reloading it (standard 6.1 section 9.5)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await page.goto("/");
+    // A full reload would drop this marker and the typed search words.
+    await page.evaluate(() => ((window as unknown as { hdMarker?: number }).hdMarker = 42));
+    const search = page.getByRole("searchbox", { name: "Search HomeDesk" });
+    await search.fill("typed before refresh");
+    const read = page.waitForRequest(
+      (r) =>
+        r.method() === "GET" && r.headers()["rsc"] === "1" && new URL(r.url()).pathname === "/",
+    );
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await read;
+    await expect(page.getByRole("button", { name: "Refresh" })).toBeEnabled();
+    expect(await page.evaluate(() => (window as unknown as { hdMarker?: number }).hdMarker)).toBe(
+      42,
+    );
+    await expect(search).toHaveValue("typed before refresh");
+  });
+
   test("phone: menu folds into a button and there is no clock", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/");
