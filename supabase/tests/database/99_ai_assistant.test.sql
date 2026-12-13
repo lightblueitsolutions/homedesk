@@ -230,6 +230,8 @@ select ok(pg_temp.browser(:a_owner, 'select public.my_ai_state()') -> 'connectio
   'each card counts its actions in the last 7 days');
 select is(pg_temp.browser(:a_owner, 'select to_jsonb(public.my_ai_menu())'), 'true'::jsonb, 'the user menu shows AI Assistant');
 select is(pg_temp.browser(:a_reception, 'select to_jsonb(public.my_ai_menu())'), 'false'::jsonb, 'not to a role without AI access');
+select is(pg_temp.browser(:a_owner, 'select public.my_access() -> ''ai_menu'''), 'true'::jsonb, 'my_access gives the same menu answer');
+select is(pg_temp.browser(:a_reception, 'select public.my_access() -> ''ai_menu'''), 'false'::jsonb, 'my_access gives the same menu answer, role without AI access');
 
 -- ======================================================================== every way a connection ends (each stops the token now)
 select is(pg_temp.browser(:a_owner, format('select public.ai_disconnect(%L::uuid)',

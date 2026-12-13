@@ -25,27 +25,24 @@ async function StaffFrame({ children }: { children: ReactNode }) {
   // is made as the signed-in person, so row rules still decide what comes back; none depends on
   // another, so they run side by side instead of one after another.
   const supabase = await userClient();
-  const [settings, profile, plan, railCounts, workspaces, support, landing, aiMenu] =
-    await Promise.all([
-      // The menu uses the company's own customer word (for example "Members" or "Clients").
-      supabase
-        .from("tenant_settings")
-        .select("customer_label_singular, customer_label_plural, time_zone")
-        .eq("tenant_id", me.tenantId)
-        .maybeSingle(),
-      // The person's own left menu colour (light or dark), read as themselves.
-      supabase.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
-      // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
-      companyPlan(),
-      loadRailCounts(supabase, me.staffId),
-      // The workspaces as rows under Workspace home, for people who may open it.
-      can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
-      // The help menu's support contact (standard 2.3).
-      getSupportContact(me.tenantId),
-      supabase.rpc("my_landing_path"),
-      // AI Assistant in the user menu: only when the company and the person's role allow it (§22.6).
-      supabase.rpc("my_ai_menu"),
-    ]);
+  const [settings, profile, plan, railCounts, workspaces, support, landing] = await Promise.all([
+    // The menu uses the company's own customer word (for example "Members" or "Clients").
+    supabase
+      .from("tenant_settings")
+      .select("customer_label_singular, customer_label_plural, time_zone")
+      .eq("tenant_id", me.tenantId)
+      .maybeSingle(),
+    // The person's own left menu colour (light or dark), read as themselves.
+    supabase.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
+    // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
+    companyPlan(),
+    loadRailCounts(supabase, me.staffId),
+    // The workspaces as rows under Workspace home, for people who may open it.
+    can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
+    // The help menu's support contact (standard 2.3).
+    getSupportContact(me.tenantId),
+    supabase.rpc("my_landing_path"),
+  ]);
   const data = settings.data;
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
@@ -74,7 +71,9 @@ async function StaffFrame({ children }: { children: ReactNode }) {
             <UserMenu
               name={me.fullName}
               profileHref="/me"
-              aiHref={aiMenu.data === true ? "/me/ai-assistant" : undefined}
+              // AI Assistant only when the company and the role allow it (§22.6). my_access
+              // already carries the answer, so the frame makes no extra trip.
+              aiHref={me.aiMenu ? "/me/ai-assistant" : undefined}
               signInPath="/sign-in"
             />
             <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />

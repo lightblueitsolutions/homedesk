@@ -423,7 +423,8 @@ $$;
 comment on function app.permission_scope(text) is
   'full / own / verification_only for the signed-in user, or null when the permission is not granted. An AI assistant gets the role''s own permissions (standard 6.1 §22.5).';
 
--- my_access (20261211410000) without the allow-list clause; otherwise unchanged.
+-- my_access (20261211410000) without the allow-list clause, plus ai_menu (whether the user menu
+-- shows AI Assistant, the same answer as my_ai_menu) so the staff frame needs no extra trip.
 create or replace function public.my_access() returns jsonb
 language plpgsql stable security definer
 set search_path = ''
@@ -492,6 +493,7 @@ begin
     'branch_ids', to_jsonb(app.visible_branch_ids()),
     'words', jsonb_build_object('branch', v_ts.branch_label_singular, 'branches', v_ts.branch_label_plural,
                                 'head', v_ts.branch_head_label),
+    'ai_menu', coalesce(v_ts.is_ai_connector_on and v_role.ai_assistant and v_role.is_active, false),
     'permissions', v_perms);
 end;
 $$;
