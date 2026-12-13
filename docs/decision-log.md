@@ -6149,6 +6149,13 @@ Decision: No web route. tools/sentry-test-event.ts sends one test error through 
 Decided by: Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3330 · 12 Dec 2026
+
+Question: Standard 6.1 §8.5 wants a Subscription screen that every company can view but never edit. What does it show?
+Decision: Settings > Master Settings > Organisation > Subscription (/settings/subscription): the company's state (Active, Read-only ...), plan, paid-until date, locations in use against the plan's limit and every module On or Off, from the existing my_company_plan answer; a line says plans change only in HomeDesk's console. Super Admin only by default (§8.5); nothing on it can be changed, so no new permission or database change.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings · Supersedes: none
+
 ## DL-3793 · 13 Dec 2026
 
 Question: The first live test error (13 Dec, HOMEDESK-1) arrived with the visitor's IP address and city, although sendDefaultPii was off. Why, and what changes?
