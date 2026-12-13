@@ -1,22 +1,47 @@
 # Error reports (Sentry)
 
-Standard 6.1 §1.5, DL-3630. HomeDesk sends error reports to Sentry only when the DSN is set. Without it, nothing is loaded or sent.
+Standard 6.1 §1.5, DL-3630, DL-3790..3792. HomeDesk sends error reports to Sentry only when the DSN is set. Without it, nothing is loaded or sent.
 
-## What the owner does (once)
+## Where it lives
 
-1. In Sentry, open the **HomeDesk** project, then **Settings > Client Keys (DSN)**, and copy the DSN.
-2. In Vercel, project `homedesk`, **Settings > Environment Variables**, add both for **Production** (and Preview only if previews should report):
-   | Name                     | Value        |
-   | ------------------------ | ------------ |
-   | `SENTRY_DSN`             | the DSN      |
-   | `NEXT_PUBLIC_SENTRY_DSN` | the same DSN |
-3. Redeploy. The next error appears in Sentry within a minute.
+- Sentry organisation `light-blue-it-solutions` (EU region, de.sentry.io), project **homedesk** (Next.js), free plan. Created 13 Dec 2026. The older `homedesk1` project belongs to the old version: never touch it.
+- Alert **"HomeDesk: email on every new issue"**: emails the organisation's members when a new kind of error appears or a fixed one comes back (at most once every 5 minutes).
+
+## Hosting settings (Vercel project `homedesk`)
+
+| Name                                    | Value                         | Who sets it                     |
+| --------------------------------------- | ----------------------------- | ------------------------------- |
+| `SENTRY_DSN`                            | the project's DSN             | set by the builder, 13 Dec 2026 |
+| `NEXT_PUBLIC_SENTRY_DSN`                | the same DSN                  | set by the builder, 13 Dec 2026 |
+| `SENTRY_AUTH_TOKEN`                     | a Sentry organisation token   | **owner** (see below)           |
+| `SENTRY_ENVIRONMENT` (optional)         | overrides the environment tag | only if needed                  |
+| `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | 0 to 1 (default 0.05)         | only if needed                  |
+
+None of these values is ever written in git, logs or chat. After changing any of them, redeploy.
+
+## Source maps (readable stack traces) — needs the owner once
+
+Without a token, stack traces show built file names. To get real file and line names:
+
+1. In Sentry: **Settings > Developer Settings > Organization Tokens > Create New Token**, name it `homedesk-vercel`.
+2. In Vercel, project `homedesk`, **Settings > Environment Variables**: add `SENTRY_AUTH_TOKEN` with that token, type Sensitive, for Production and Preview.
+3. Redeploy. Builds then upload source maps under the git commit id and delete them from the public build.
+
+## Labels on every report
+
+- **Release**: the git commit the build came from (same as the "new update available" id).
+- **Environment**: `production` (Vercel production), `preview` (pull request links), `staging` (a preview built from `main`, which is what main becomes once production moves to a release branch), `development` (a laptop). `SENTRY_ENVIRONMENT` overrides it.
+- **tenant_id** (the company's internal id) and **role** (`owner` or the role's name; Super admin console pages carry no labels). Never a name, email, phone or address.
 
 ## What is and is not sent
 
-- Sent: the error, the page path (without anything after `?`), the browser and the release.
-- Never sent: request bodies, cookies, headers, query strings, names, emails, phone numbers, console lines. Emails and phone-like numbers inside error text are replaced by `[email]` and `[number]` (src/core/monitoring/sentry-options.ts, tested in tests/unit/sentry-scrub.test.ts).
+- Sent: the error, the page path (without anything after `?`), the browser, the release and the labels above.
+- Never sent: request bodies, cookies, headers, query strings, form input, names, emails, phone numbers, console lines. Emails and phone-like numbers inside error text become `[email]` and `[number]`.
+- Speed records (one request in twenty): every address loses its query part (a database search for a phone number would otherwise show it), and each timed step keeps only its kind and result.
+- Sentry SDK 11 collects user details, IP address, cookies, headers, bodies, query strings and local variables by default (its old `sendDefaultPii` switch no longer exists), so every `dataCollection` switch is set off. Local variables and source lines are also stripped from stack frames.
 - Session replay is off and stays off.
-- One request in ten is timed for speed figures; `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` (0 to 1) changes that.
+- All of this is in src/core/monitoring/sentry-options.ts and tested in tests/unit/sentry-scrub.test.ts.
 
-Source-map upload is not set up (it needs a Sentry auth token in CI); stack traces show built file names until it is.
+## Proving it works
+
+`SENTRY_DSN=... node --experimental-strip-types tools/sentry-test-event.ts` sends one test error (with a fake phone and email, which must show as `[number]` and `[email]` in Sentry). There is deliberately no web route for this, so nothing in the app needs locking.
