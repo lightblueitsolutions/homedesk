@@ -1,6 +1,8 @@
 import { Suspense, type ReactNode } from "react";
 import { ShellLoading } from "@/core/ui/PageLoading";
 import { CompanyWordsProvider } from "@/core/i18n/CompanyWordsProvider";
+import { ReportTags } from "@/core/monitoring/ReportTags";
+import { tagServerReports } from "@/core/monitoring/tag-server";
 import { AppShell } from "@/core/shell/AppShell";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
@@ -18,6 +20,7 @@ import { getSupportContact } from "@/core/regional/server";
 
 async function StaffFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
+  await tagServerReports({ tenantId: me.tenantId, role: me.isOwner ? "owner" : me.roleName });
   // Everything the frame needs, read in one round (slow-clicks audit step 4, DL-2837). Each read
   // is made as the signed-in person, so row rules still decide what comes back; none depends on
   // another, so they run side by side instead of one after another.
@@ -48,6 +51,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     : sampleCustomerLabel;
   return (
     <CompanyWordsProvider words={me.words}>
+      <ReportTags tenantId={me.tenantId} role={me.isOwner ? "owner" : me.roleName} />
       <AppShell
         labelVars={customerLabelVars(label)}
         railTone={railTone}
@@ -64,7 +68,14 @@ async function StaffFrame({ children }: { children: ReactNode }) {
               contact={support}
               settingsHref={me.isOwner ? "/settings/company" : undefined}
             />
-            <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
+            <UserMenu
+              name={me.fullName}
+              profileHref="/me"
+              // AI Assistant only when the company and the role allow it (§22.6). my_access
+              // already carries the answer, so the frame makes no extra trip.
+              aiHref={me.aiMenu ? "/me/ai-assistant" : undefined}
+              signInPath="/sign-in"
+            />
             <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
           </>
         }

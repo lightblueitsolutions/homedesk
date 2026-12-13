@@ -246,7 +246,6 @@
     "access.manage_settings": "Manage settings (workspaces, modes, templates)",
     "access.view_activity_log": "View activity log",
     "access.all_branches": "See all {locs}",
-    "access.use_ai_connector": "Connect an AI assistant",
     "earnings.manage_rules": "Manage incentive rules",
     "earnings.approve": "Approve incentives",
     "earnings.mark_settled": "Mark incentives settled",
@@ -354,7 +353,8 @@
       "platform": "Platform",
       "loyalty": "Loyalty",
       "leads": "Leads",
-      "insights": "Insights"
+      "insights": "Insights",
+      "ai_assistant": "AI Assistant"
     },
     "scopes": {
       "full": "All jobs",
@@ -576,7 +576,7 @@
       "twoFactorMoved": "Two-step sign-in is now set for each role: open Staff, then Roles, then a role."
     },
     "activity": {
-      "title": "Activity log",
+      "title": "Audit Trail",
       "hint": "Who did what, when, and from which internet address. Nothing here can be changed or deleted.",
       "who": "Person",
       "anyone": "Anyone",
@@ -629,7 +629,8 @@
         "signed_out_everywhere": "signed out everywhere",
         "issued": "link issued",
         "password_changed": "password changed"
-      }
+      },
+      "exportTab": "Download all company data"
     },
     "branchWords": {
       "title": "{Loc} words and IDs",

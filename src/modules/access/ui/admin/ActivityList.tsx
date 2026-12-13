@@ -2,7 +2,7 @@ import Link from "next/link";
 import { t } from "@/core/i18n";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import { changedFields, splitAction } from "../../admin-model";
-import { labelOr } from "../../activity-model";
+import { labelOr, viaAiText } from "../../activity-model";
 import type { LogRow } from "../../server/admin-data";
 
 /** Where a log row's record opens, when HomeDesk has a screen for it. */
@@ -75,6 +75,11 @@ export function ActivityList({
               ) : null}
               {r.user_agent ? (
                 <span className="adm-muted">{t("audit.row.device", { device: r.user_agent })}</span>
+              ) : null}
+              {r.via === "ai_connector" ? (
+                <span className="adm-muted" data-testid="via-ai">
+                  {t("audit.row.via", { how: viaAiText(r) })}
+                </span>
               ) : null}
               {href ? (
                 <a className="adm-link" href={href}>
