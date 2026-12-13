@@ -18,18 +18,24 @@ export function SignInFlow({
   portal,
   next,
   start = "password",
+  emailReady = true,
 }: {
   portal: "staff" | "platform";
   next?: string;
   start?: "password" | "identify";
+  /**
+   * Email sending is set up. Until it is, no email-code sign-in is offered (Ibrahim, 12 Dec 2026):
+   * no "Forgot password" by code and no "Sign in another way" (DL-3125).
+   */
+  emailReady?: boolean;
 }) {
-  const [view, setView] = useState<View>(start);
+  const [view, setView] = useState<View>(emailReady ? start : "password");
   const [forgot, setForgot] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const offersOtp = portal === "staff";
+  const offersOtp = portal === "staff" && emailReady;
 
   function go(v: View, isForgot = false) {
     setError(null);
