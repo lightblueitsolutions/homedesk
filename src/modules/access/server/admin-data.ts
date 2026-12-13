@@ -501,6 +501,10 @@ export interface LogRow {
   actor_display_name: string | null;
   /** The session's short device label, e.g. "Chrome on Windows"; null on rows from before. */
   user_agent: string | null;
+  /** "ai_connector" when written through an AI app (standard 6.1 §22.7). */
+  via?: string | null;
+  /** That AI app's registered name, e.g. "Claude". */
+  ai_app?: string | null;
 }
 
 export interface LogQuery {

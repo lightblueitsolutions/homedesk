@@ -21,6 +21,8 @@ export type SignInResult = { ok: true; next: string } | { ok: false; error: Sign
 interface Visitor {
   ip: string | null;
   device: string;
+  /** Approximate place for the signed-in devices list (standard 5.5); null when unknown. */
+  place?: string | null;
 }
 
 function landingPath(portal: Portal, landing: string | undefined): string {
@@ -111,6 +113,7 @@ async function adoptSession(
     p_ip: visitor.ip,
     p_device_label: visitor.device,
     p_code_verified: codeVerified,
+    p_place: visitor.place ?? null,
   });
   if (error || !data) {
     await admin.auth.admin.signOut(tokens.access_token, "local").catch(() => undefined);

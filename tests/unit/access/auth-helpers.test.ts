@@ -5,7 +5,7 @@ import {
   normaliseUsername,
   passwordProblem,
 } from "@/core/auth/password-policy";
-import { deviceLabel, isSameOrigin, visitorIp } from "@/core/auth/request";
+import { deviceLabel, isSameOrigin, visitorIp, visitorPlace } from "@/core/auth/request";
 import { sessionIdOf } from "@/core/auth/jwt";
 import { safeNext } from "@/modules/access/ui/next-path";
 
@@ -118,5 +118,27 @@ describe("where to go after sign-in", () => {
     expect(safeNext("/", "/api/auth/sign-out")).toBe("/");
     expect(safeNext("/", "/sign-in")).toBe("/");
     expect(safeNext("/field", undefined)).toBe("/field");
+  });
+});
+
+describe("approximate place (standard 5.5)", () => {
+  const h = (m: Record<string, string>) => ({ get: (n: string) => m[n] ?? null });
+  it("reads Vercel's own geolocation headers, decoded and joined", () => {
+    expect(
+      visitorPlace(
+        h({
+          "x-vercel-ip-city": "Thiruvananthapuram",
+          "x-vercel-ip-country-region": "KL",
+          "x-vercel-ip-country": "IN",
+        }),
+        true,
+      ),
+    ).toBe("Thiruvananthapuram, KL, IN");
+    expect(visitorPlace(h({ "x-vercel-ip-city": "S%C3%A3o%20Paulo" }), true)).toBe("São Paulo");
+  });
+  it("keeps only plain text and is empty off Vercel", () => {
+    expect(visitorPlace(h({ "x-vercel-ip-city": "<script>Kochi" }), true)).toBe("scriptKochi");
+    expect(visitorPlace(h({ "x-vercel-ip-city": "Kochi" }), false)).toBeNull();
+    expect(visitorPlace(h({}), true)).toBeNull();
   });
 });
