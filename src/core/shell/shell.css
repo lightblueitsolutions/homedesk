@@ -269,6 +269,16 @@
     display: none;
   }
 }
+/* The narrowest phones: My profile, AI Assistant and Sign out sit closer together, so the top bar
+   still fits at 320px when the AI Assistant icon shows (standard 6.1 §22.6). */
+@media (max-width: 359px) {
+  .app-user {
+    gap: 0;
+  }
+  .app-user__link {
+    padding: 0 6px;
+  }
+}
 .field-top__start {
   display: inline-flex;
   align-items: center;
