@@ -6127,6 +6127,7 @@ Question: Where does the Terminology screen sit and what happens to the old word
 Decision: Settings > Master Settings > Words & Templates > Terminology (/settings/terminology), a table of Word, Default, One, Many and Reset (one card per word on a phone). Everyone who may open company settings sees it; only the Super Admin changes it. The location word panel on Company settings keeps only the branch ID format (it goes with the §3.6 change), and the customer and front-desk fields leave the Company settings form (their values still travel unchanged with its save).
 Decided by: Builder
 Tier: C (with DL-3320) · Affects: Settings · Supersedes: the word part of DL-2760
+
 ## DL-3793 · 13 Dec 2026
 
 Question: The first live test error (13 Dec, HOMEDESK-1) arrived with the visitor's IP address and city, although sendDefaultPii was off. Why, and what changes?
