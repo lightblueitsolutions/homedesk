@@ -5,7 +5,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(82);
+select plan(84);
 
 \set a_customer '''d1d00000-0000-4000-8000-000000000001'''
 \set claude '''c1a00000-0000-4000-8000-000000000001'''
