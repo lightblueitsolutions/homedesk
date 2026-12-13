@@ -10,17 +10,20 @@ import "./auth.css";
 export function AuthFrame({
   title,
   subtitle,
+  eyebrow,
   children,
 }: {
   title: string;
   subtitle?: string;
+  /** The small line above the title; the sign-in's own by default. */
+  eyebrow?: string;
   children: ReactNode;
 }) {
   return (
     <main id="main" className="auth">
       <section className="auth-side">
         <div className="auth-col">
-          <p className="auth-eyebrow">{t("access.signIn.eyebrow")}</p>
+          <p className="auth-eyebrow">{eyebrow ?? t("access.signIn.eyebrow")}</p>
           <h1 className="auth-title">{title}</h1>
           {subtitle ? <p className="auth-sub">{subtitle}</p> : null}
           <div className="auth-card">{children}</div>

@@ -1,0 +1,193 @@
+/* AI Assistant screens (standard 6.1 §22). Design-system tokens only, so light and dark both work. */
+.aia-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  font-family: var(--font-sans);
+}
+.aia-text {
+  margin: 0;
+  color: var(--ink);
+}
+.aia-muted {
+  color: var(--ink-muted);
+}
+.aia-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+.aia-done {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.aia-linkbutton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.aia-who {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  overflow-wrap: anywhere;
+}
+.aia-who dt {
+  color: var(--ink-muted);
+}
+.aia-who dd {
+  margin: 0;
+  color: var(--ink);
+}
+.aia-decide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+@media (min-width: 640px) {
+  .aia-decide {
+    flex-direction: row-reverse;
+  }
+  .aia-decide > * {
+    flex: 1;
+  }
+}
+
+/* Screens inside the app. */
+.aia-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+@media (min-width: 1024px) {
+  .aia-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .aia-wide {
+    grid-column: 1 / -1;
+  }
+}
+.aia-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.aia-link code {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.aia-steps {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.aia-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .aia-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.aia-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.aia-card-name {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+.aia-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.aia-facts dt {
+  color: var(--ink-muted);
+}
+.aia-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.aia-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+.aia-card .aia-row-actions {
+  justify-content: flex-start;
+}
+.aia-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+@media (min-width: 768px) {
+  .aia-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .aia-filters {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+.aia-filter-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.aia-anchor {
+  scroll-margin-top: var(--space-6);
+}
+.aia-status {
+  margin: 0;
+}
+.aia-empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--ink-muted);
+}
+.aia-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.8125rem;
+}
