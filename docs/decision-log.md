@@ -6365,3 +6365,10 @@ Question: What limits apply?
 Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
+
+## DL-3364 · 13 Dec 2026
+
+Question: Sessions now carry the company's daily sign-out time (standard 5.5, PR 184). Should the suspended page respect it?
+Decision: Yes. my_suspended_company() answers nothing for a session past its daily sign-out time, the same as for a 7-day-old or idle one. A two-step sign-in that is not finished is already refused (the session still waits for its code).
+Decided by: Builder
+Tier: C · Card: TC-P9M613-05 · Affects: public.my_suspended_company · Supersedes: none

@@ -2,7 +2,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(16);
+select plan(17);
 
 -- What the page would show to this person, signed in with a fresh session.
 create function pg_temp.page(p_user uuid) returns jsonb
@@ -79,6 +79,8 @@ select is(pg_temp.page_with(:a_owner, 'revoked_at = now(), revoked_reason = ''si
           'an ended session: no page');
 select is(pg_temp.page_with(:a_owner, 'last_seen_at = now() - interval ''2 days'''), null, 'an idle session: no page');
 select is(pg_temp.page_with(:a_owner, 'is_ai_connector = true'), null, 'an AI assistant''s connection: no page');
+select is(pg_temp.page_with(:a_owner, 'ends_at = now() - interval ''1 minute'''), null,
+  'a session past the company''s daily sign-out time: no page');
 select is(pg_temp.page(:b_owner), null, 'another company''s Super Admin (company active): no page');
 
 -- 5. Scheduled for removal keeps its own download-only rule.

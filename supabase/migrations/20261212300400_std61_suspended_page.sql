@@ -30,7 +30,8 @@ begin
      or coalesce(v_s.is_ai_connector, false)
      or (v_s.needs_code and v_s.code_verified_at is null)
      or v_s.needs_password_change
-     or v_s.created_at <= now() - interval '7 days' then
+     or v_s.created_at <= now() - interval '7 days'
+     or (v_s.ends_at is not null and v_s.ends_at <= now()) then
     return null;
   end if;
   v_idle := coalesce((select ts.idle_sign_out_minutes from public.tenant_settings ts where ts.tenant_id = v_s.tenant_id), 30);
