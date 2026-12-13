@@ -202,8 +202,6 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
             <dd>{values.time_zone}</dd>
             <dt>{t("platform.tenant.phoneCode")}</dt>
             <dd>{values.phone_country_code}</dd>
-            <dt>{t("platform.tenant.signInMethod")}</dt>
-            <dd>{t(`platform.tenant.methods.${values.sign_in_method}`)}</dd>
             <dt>{t("platform.tenant.idleMinutes")}</dt>
             <dd>{values.idle_sign_out_minutes}</dd>
             <dt>{t("platform.tenant.ownPassword")}</dt>
@@ -280,6 +278,7 @@ export default async function TenantPage({ params }: { params: Promise<{ tenantI
                         "suspend",
                         "force-password",
                         "cancel-force-password",
+                        "two-factor-reset",
                       ]}
                       phoneCountryCode={s.phone_country_code}
                     />

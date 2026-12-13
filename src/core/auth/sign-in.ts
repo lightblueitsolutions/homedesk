@@ -1,10 +1,12 @@
 import "server-only";
 import { after } from "next/server";
 import { t } from "@/core/i18n";
-import { sendEmail, type SupportFooter } from "./email";
+import { isEmailConfigured, sendEmail, type SupportFooter } from "./email";
 import { authUserFor } from "./links";
 import { sessionIdOf } from "./jwt";
 import { passwordChecks } from "./throttle";
+import { trustHash } from "./two-factor";
+import { getAccess } from "./access";
 import { bareAuthClient, serverKeyClient, userClient } from "./supabase";
 
 export type Portal = "staff" | "platform";
@@ -114,6 +116,10 @@ async function adoptSession(
     p_device_label: visitor.device,
     p_code_verified: codeVerified,
     p_place: visitor.place ?? null,
+    // Two-factor (standard 6.1 §5.7): a remembered computer skips the second step, and the email
+    // code is offered only once email sending is set up (DL-3125).
+    p_trust_hash: portal === "staff" ? await trustHash() : null,
+    p_email_ready: isEmailConfigured(),
   });
   if (error || !data) {
     await admin.auth.admin.signOut(tokens.access_token, "local").catch(() => undefined);
@@ -121,6 +127,8 @@ async function adoptSession(
   }
   const started = data as {
     needs_code: boolean;
+    /** The second step: "email" (a code was made), "app" or "app_setup" (authenticator). */
+    second_step?: "email" | "app" | "app_setup";
     code?: string;
     email?: string;
     landing?: string;
@@ -132,7 +140,7 @@ async function adoptSession(
     await admin.auth.admin.signOut(tokens.access_token, "local").catch(() => undefined);
     return { ok: false, error: "too_many_codes" };
   }
-  if (started.needs_code) {
+  if (started.needs_code && (started.second_step ?? "email") === "email") {
     const sent =
       started.email && started.code
         ? await emailCode(started.email, started.code, { userId })
@@ -375,4 +383,16 @@ export async function setRequiredPassword(
   );
   if (!checked || checked.error || typeof checked.data !== "string") return "unavailable";
   return checked.data as NewPasswordOutcome;
+}
+
+/** Where a person goes once the second step is passed: their own landing page or the usual one. */
+export async function landingAfterCode(): Promise<string> {
+  const access = await getAccess();
+  const usual =
+    access?.kind === "platform" ? "/platform" : access?.landing === "field" ? "/field" : "/";
+  return chosenLandingPath(
+    access?.kind === "platform" ? "platform" : "staff",
+    usual,
+    await userClient(),
+  );
 }
