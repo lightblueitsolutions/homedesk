@@ -5,7 +5,7 @@ import { Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import "./messaging.css";
 
-type Status = "loading" | "unsupported" | "not_set_up" | "ready";
+type Status = "loading" | "unsupported" | "not_set_up" | "company_off" | "ready";
 
 const fromB64url = (s: string) => {
   const b = atob(
@@ -48,8 +48,12 @@ export function PushToggle() {
       }
       try {
         const res = await fetch("/api/notifications/push", { cache: "no-store" });
-        const body = (await res.json()) as { publicKey: string | null };
+        const body = (await res.json()) as { publicKey: string | null; companyOff?: boolean };
         if (!alive) return;
+        if (body.companyOff) {
+          setStatus("company_off");
+          return;
+        }
         if (!body.publicKey) {
           setStatus("not_set_up");
           return;
@@ -134,6 +138,9 @@ export function PushToggle() {
         hint={t("messaging.push.hint")}
       />
       {status === "not_set_up" ? <p className="msg-muted">{t("messaging.push.notSetUp")}</p> : null}
+      {status === "company_off" ? (
+        <p className="msg-muted">{t("messaging.push.companyOff")}</p>
+      ) : null}
       {status === "unsupported" && !iphone ? (
         <p className="msg-muted">{t("messaging.push.notSupported")}</p>
       ) : null}

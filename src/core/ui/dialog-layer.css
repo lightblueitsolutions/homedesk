@@ -24,3 +24,8 @@ html body .platform-top .hd-dialog-scrim {
   inset: 0;
   z-index: 1000;
 }
+
+/* Standard 6.1 section 9.11: the dialog's key handling wraps it in this host, which takes no room. */
+.hd-dialog-host {
+  display: contents;
+}

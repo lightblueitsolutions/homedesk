@@ -6,6 +6,7 @@ import "./react-global";
 import "./ds/bundle.js";
 import type * as DS from "./ds/types";
 import { liftPageHeader } from "./LiftedPageHeader";
+import { withDialogA11y } from "./dialog-a11y";
 
 const HD = (globalThis as unknown as { HomeDesk: Record<string, unknown> }).HomeDesk;
 
@@ -24,7 +25,8 @@ export const StatTile = HD.StatTile as typeof DS.StatTile;
 export const DataTable = HD.DataTable as typeof DS.DataTable;
 export const Tabs = HD.Tabs as typeof DS.Tabs;
 export const StageTrack = HD.StageTrack as typeof DS.StageTrack;
-export const Dialog = HD.Dialog as typeof DS.Dialog;
+// Escape, focus kept inside, focus returned, named by its title (standard 6.1 section 9.11).
+export const Dialog = withDialogA11y(HD.Dialog as typeof DS.Dialog) as typeof DS.Dialog;
 export const Icon = HD.Icon as typeof DS.Icon;
 export const cx = HD.cx as typeof DS.cx;
 

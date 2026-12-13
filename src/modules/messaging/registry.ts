@@ -30,6 +30,15 @@ const registry: ModuleRegistry = {
           permission: "access.manage_settings",
         },
         {
+          id: "messaging-channels",
+          labelKey: "messaging.nav.channels",
+          section: "company",
+          descriptionKey: "messaging.channels.description",
+          href: "/settings/notifications",
+          icon: "bell",
+          permission: "access.manage_settings",
+        },
+        {
           id: "messaging-lead-sound",
           labelKey: "messaging.nav.leadSound",
           section: "orders",
