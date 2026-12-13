@@ -6183,3 +6183,10 @@ Question: The independent review of PR 205 (13 Dec) found the §23 automation NO
 Decision: Error text is flattened, stripped and capped, and Claude is told it is data. Fix workflow: dispatch only, and only for open issues the check opened. Claude's tools narrowed to named checks, its own branch and PR creation; no edits to package, scripts, workflow, config or CLAUDE.md files, no web. Merge needs the fix bot as author of the PR and every commit, same repository, a linked Sentry-check issue, every required check (listed in config) present and green with re-runs judged by the latest, green commit statuses, old names of renamed files checked, a wider protected list, real test files only counted as tests, at most 3 automatic merges per 24 hours and 5 new issues per check; "not planned" issues are not reopened. Residual risk (tests are code and run during the fix job) stated in docs/sentry-setup.md.
 Decided by: Builder (review fixes)
 Tier: C · Card: TC-P11M23-01..03 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3798 · 13 Dec 2026
+
+Question: The first live §23 run (issue 207, 13 Dec 11:03 UTC) stopped before Claude started: the Claude action refuses runs started by a bot, and the fix is started by the Sentry check through the workflow token (actor github-actions). What changes?
+Decision: The fix step allows exactly that one bot (`allowed_bots: github-actions`), not all bots. The workflow's first step still refuses any issue not opened by the Sentry check.
+Decided by: Builder (bug fix inside approved card TC-P11M23-02, card cmsg_018iPxArNKZrka8CPzWioQG1G67Eufmj8Zsiagqg3E5AQQ)
+Tier: C · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
