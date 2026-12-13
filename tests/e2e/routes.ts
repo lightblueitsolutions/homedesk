@@ -28,6 +28,8 @@ export const routes: RouteEntry[] = [
   { path: "/platform/sign-in", kind: "both", as: "nobody" },
   { path: "/platform", kind: "staff", as: "platform" },
   { path: "/platform/tenants/d1000000-0000-4000-8000-000000000000", kind: "staff", as: "platform" },
+  // Standard 6.1 §8.5 (DL-3330): the view-only Subscription screen.
+  { path: "/settings/subscription", kind: "staff", as: "owner" },
   { path: "/staff-documents", kind: "staff", as: "owner" },
   {
     path: "/staff-documents?staff=d1c00000-0000-4000-8000-000000000006",
@@ -56,9 +58,11 @@ export const routes: RouteEntry[] = [
   { path: "/announcements", kind: "staff", as: "field" },
   { path: "/field/announcements", kind: "field", as: "field" },
   { path: "/settings/workspaces", kind: "staff", as: "owner" },
-  { path: "/settings/ai-connector", kind: "staff", as: "owner" },
-  { path: "/settings/ai-connector", kind: "staff", as: "field" },
-  { path: "/oauth/consent", kind: "both", as: "nobody" },
+  { path: "/settings/ai-assistant", kind: "staff", as: "owner" },
+  { path: "/me/ai-assistant", kind: "staff", as: "owner" },
+  // The AI connect page needs a signed-in person; with no AI request waiting it shows the
+  // "this link has expired" view, which is what the gates check here (standard 6.1 §22.2).
+  { path: "/connect-ai/allow", kind: "both", as: "owner" },
   { path: "/settings/stages", kind: "staff", as: "owner" },
   { path: "/settings/custom-fields", kind: "staff", as: "owner" },
   { path: "/settings/quick-entry", kind: "staff", as: "owner" },
