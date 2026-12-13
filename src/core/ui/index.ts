@@ -34,3 +34,4 @@ export type { IconName, NavEntry, Column, Tone } from "./ds/types";
 
 export { Toggle, ToggleList, RowToggle, SelectAllToggle } from "./toggle";
 export type { ToggleProps, ToggleListItem } from "./toggle";
+export { SectionSave } from "./section-save";

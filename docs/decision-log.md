@@ -6372,3 +6372,24 @@ Question: The branch-hours acceptance test failed now and then on unrelated PRs 
 Decision: The test clicked the Sunday switch and pressed Save without checking the switch had turned on. A click that lands before the page's scripts load is lost, so Save stored the week unchanged. The test now clicks until the switch shows the wanted state (never flipping one that already shows it) before it saves. The database checks are unchanged.
 Decided by: Builder
 Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Supersedes: none
+
+## DL-4720 · 13 Dec 2026
+
+Question: Ibrahim reported that Settings items do not save, that there is only one Save at the bottom, and that he cannot add details. What was wrong on Company settings, and what do we change?
+Decision: The live logs showed his three Save presses on Company settings all saved only the branch words (the last Save on the page); the six company sections above shared one Save, and nothing from them reached the server. A local copy also showed that when one box is unfinished (for example an address without its city or PIN code), that Save does nothing visible: the red message sits far up the page. Each Company settings section (Support contact, Registered address, Country and formats, Names, Sign-in, Work rules) is now its own form with its own Save right under its boxes, named for the section ("Save support contact"), and beside it "Saved.", "Not saved yet: press Save in this section." or the refusal in plain words. A section sends only its own boxes over what the server already holds, so a half-typed change in another section is neither sent nor lost. A refusal that belongs to another section (for example the support contact still empty) says which section to fill first. The server rules and the database are unchanged.
+Decided by: Ibrahim (request, 13 Dec 2026); layout by Builder
+Tier: B · Card: none · Affects: src/modules/access/ui/admin/CompanySettingsForm.tsx, src/core/ui/section-save.tsx · Supersedes: none
+
+## DL-4721 · 13 Dec 2026
+
+Question: Which other Settings screens had one Save shared by several sections?
+Decision: A walk through every Settings screen as the Owner found two more: Messages and ratings (rating requests, review prompt and who sees ratings shared one Save below them) and Order rules (the daily cancel time and the completion rule shared one Save). Both now use the same per-section Save as Company settings. Every other Settings screen already has its Save inside its section or saves each switch on its own.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/messaging/components/RatingSettingsScreen.tsx, src/modules/jobs/components/JobSettingsScreen.tsx · Supersedes: none
+
+## DL-4722 · 13 Dec 2026
+
+Question: How do we prove Settings save?
+Decision: A browser test (tests/acceptance/settings-save.spec.ts) signs in as the Owner of the separation-test company, changes and saves each section of Company settings, Messages and ratings and Order rules one at a time, reloads, and checks the change is still on screen and in the database. It also checks that an unsaved change in one section is not sent with another, that an unfinished address says so beside its Save, and that the page never scrolls sideways at 320 to 1440 pixels. It puts every value back afterwards.
+Decided by: Builder
+Tier: B · Card: none · Affects: tests/acceptance · Supersedes: none
