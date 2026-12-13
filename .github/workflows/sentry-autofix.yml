@@ -99,3 +99,20 @@ jobs:
                - `Reason:` why you chose that class
             7. Do not merge, approve or label the pull request.
             No personal data (names, phones, emails, addresses) in commits, tests, comments or the pull request.
+      - name: No pull request? Tell the owner
+        # §23: anything Claude is not sure about reaches the owner. If Claude stopped without a pull request
+        # (could not match the error, report looked suspicious, or the run failed), label and mention.
+        if: always() && env.HAS_CLAUDE == 'true' && steps.issue.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE: ${{ steps.issue.outputs.number }}
+        run: |
+          set -euo pipefail
+          owner_label=$(jq -r '.github.owner_label' .github/sentry-autofix.json)
+          mention=$(jq -r '.notify.mention' .github/sentry-autofix.json)
+          prs=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=all&head=${GITHUB_REPOSITORY_OWNER}:sentry-autofix/issue-${ISSUE}" --jq 'length')
+          if [ "$prs" != "0" ]; then echo "Pull request opened; the merge check decides."; exit 0; fi
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}/labels" -f "labels[]=${owner_label}" > /dev/null
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}/comments" \
+            -f body="@${mention} Claude did not open a fix for this error (see the comment above, or the run log: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}). It needs you." > /dev/null
+          echo "Owner notified."
