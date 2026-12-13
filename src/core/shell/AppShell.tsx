@@ -21,6 +21,7 @@ import { Clock } from "./Clock";
 import { RailMenu } from "./RailMenu";
 import { BackButton } from "./BackButton";
 import { RefreshButton } from "./RefreshButton";
+import { RailSignOut } from "./RailSignOut";
 import { railIcon } from "./rail-icons";
 import { UpdateBanner } from "./UpdateBanner";
 import { mayLiftPageActions } from "./page-actions";
@@ -294,6 +295,7 @@ export function AppShell({
             <form className="app-search" role="search" onSubmit={onSearch}>
               <Search size={16} aria-hidden="true" className="app-search__icon" />
               <input
+                data-unsaved="ignore"
                 className="app-search__input"
                 type="search"
                 name="q"
@@ -318,6 +320,7 @@ export function AppShell({
               </a>
             ) : undefined
           }
+          signOut={<RailSignOut signInPath="/sign-in" />}
           activeId={activeId}
           onNavigate={(id) => {
             const href = navHref.get(id);
