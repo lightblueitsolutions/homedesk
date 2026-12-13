@@ -6211,3 +6211,94 @@ Question: Ibrahim asked on a call on 13 Dec 2026 that a large Sentry fix waits a
 Decision: A new workflow, sentry-fix-approval, records the owner's Approve review on an automatic-fix pull request, and sentry-autofix-merge (main's copy, via workflow_run) now also runs on it. classify.mjs merges a held fix when the owner's latest deciding review is Approve on the head commit and every check is green (classifyApproved in lib.mjs): size, confidence, protected areas and the daily limit do not apply to that commit, and the Tier C marker is not required because his approval is the approval. Files under .github/, supabase/ and migrations are never merged this way. The major path now turns a fix into a draft only the first time, so marking it ready is not undone. Unapproved fixes keep every rule.
 Decided by: Ibrahim (call, 13 Dec 2026); details by Builder
 Tier: C · Card: TC-P11M26-01 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3900 · 13 Dec 2026
+
+Question: Ibrahim asked on 13 Dec 2026 for HomeDesk's AI connector to match QuDesk's finished LBIT v6.1 §22 build. How do AI apps sign in?
+Decision: Through the Supabase project's built-in OAuth 2.1 server (already on, Authorization Path `/connect-ai`, dynamic client registration on). The MCP endpoint is `/connect-ai` (POST, stateless Streamable HTTP); `/.well-known/oauth-protected-resource/connect-ai` points to Supabase. HomeDesk's own OAuth pages, token tables and `/api/oauth/*` routes are retired; `/api/mcp` answers 410 with the new link.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M27-02 · Affects: sign-in, /connect-ai, proxy · Supersedes: DL-1007
+
+## DL-3901 · 13 Dec 2026
+
+Question: What are the defaults of the three §22 switches?
+Decision: Company switch Off for every company, including companies that had the November connector on (they switch it on again on purpose). Role switch No for every role except the built-in Owner role; a new role starts No. Each person's own switch On. All three must be on for an AI app to work.
+Decided by: Builder (following §22 and QuDesk)
+Tier: C · Card: TC-P11M27-01 · Affects: tenant_settings, roles, staff_profiles · Supersedes: none
+
+## DL-3902 · 13 Dec 2026
+
+Question: What happens to November connector connections?
+Decision: The migration ends them all (grants revoked, AI sessions revoked, tokens and unused codes deleted) and drops the old connector functions. Its tables stay, empty of live data, so the tenant purge keeps working; a later cleanup can drop them.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-02 · Affects: app_auth · Supersedes: none
+
+## DL-3903 · 13 Dec 2026
+
+Question: Where is an AI request checked?
+Decision: In app.session_user_id, the gate every security rule already uses. A Supabase OAuth token (client_id claim) counts only while its Supabase session belongs to that AI app, a live HomeDesk connection exists, and the company, role and person switches are on and the person is active. Otherwise the request sees no data, and the refusal reason (company off, role off, own switch off, inactive, HomeDesk staff) is shown to the AI app and logged.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: database gate · Supersedes: none
+
+## DL-3904 · 13 Dec 2026
+
+Question: What may the AI do?
+Decision: Exactly what the person's role allows; the November allow-list is removed (app.ai_connector_allows dropped). Hard locks stay: the AI never changes roles, permissions, staff accounts or any AI switch, never completes or cancels an order, and app.is_owner is false for it.
+Decided by: Builder (following §22: the AI never gets more than the role allows)
+Tier: C · Card: TC-P11M27-03 · Affects: permission_scope, my_access, is_owner · Supersedes: DL-1005
+
+## DL-3905 · 13 Dec 2026
+
+Question: Which permissions does the AI Assistant screen use?
+Decision: New module `ai_assistant` with keys `ai_assistant.view` (see the settings and everyone's AI Activity) and `ai_assistant.manage` (company switch, disconnect anyone). `access.use_ai_connector` is removed; whether a role may connect is now the role's AI assistant switch, set by the Owner.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-03 · Affects: permission_keys, Role Master · Supersedes: none
+
+## DL-3906 · 13 Dec 2026
+
+Question: What ends a connection?
+Decision: Disconnect (one or all, own or anyone's with manage), the person's switch, the role switch, the company switch, a role change, the person no longer active, Sign out everywhere, a password change and an email change. Each marks the connection ended with its reason, revokes the Supabase consent and deletes that app's Supabase sessions. Two-factor reset should call app.ai_end_where(..., 'two_factor_reset'); that hook is left for PR #185.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_connections, auth.oauth_consents, auth.sessions · Supersedes: none
+
+## DL-3907 · 13 Dec 2026
+
+Question: How is AI work recorded?
+Decision: Connections, disconnections, refusals and tool calls are activity log rows with record type `ai_connections`. Every row written during an AI request gets via = ai_connector and the new ai_app column (the app's name); the Audit Trail shows "via AI assistant (name)" and the CSV export carries it.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: activity_log, Audit Trail · Supersedes: none
+
+## DL-3908 · 13 Dec 2026
+
+Question: Where are the screens?
+Decision: As in QuDesk: Rule Settings, General, AI Assistant (company switch, connections, everyone's AI Activity); Role Master, AI assistant card on each role; the user menu's AI Assistant page (own switch, link, connected apps as one card each, My AI Activity); the connect page with a Connected screen. HomeDesk's design system, light and dark, phone widths.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: B · Affects: screens · Supersedes: none
+
+## DL-3909 · 13 Dec 2026
+
+Question: Who sees whose AI Activity?
+Decision: Each person sees only their own. The Owner and roles with ai_assistant.view see every person's on one page and can filter to one user, role, AI app or dates. The CSV download also needs access.export_activity_log. AI Activity cannot be read through an AI app.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M27-03 · Affects: ai_activity · Supersedes: none
+
+## DL-3910 · 13 Dec 2026
+
+Question: Which tools does the AI app get?
+Decision: whoami, list_workspaces, list_orders, get_order, find_customers, list_leads, today_board and add_customer_note. The November create_first_entry and move_order_stage tools are left out: their database doors run only with the server key, so they cannot run as the person under the new sign-in. They can come back once those doors accept a signed-in caller.
+Decided by: Builder
+Tier: B · Affects: MCP tools · Supersedes: none
+
+## DL-3911 · 13 Dec 2026
+
+Question: How is it confirmed that the person themself is connecting?
+Decision: The connect page needs a normal HomeDesk sign-in. When the company uses an email code and the code was confirmed more than 10 minutes ago, the page asks the person to sign in again before Allow. HomeDesk platform staff are refused.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-02 · Affects: /connect-ai/allow · Supersedes: none
+
+## DL-3912 · 13 Dec 2026
+
+Question: What limits apply?
+Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
