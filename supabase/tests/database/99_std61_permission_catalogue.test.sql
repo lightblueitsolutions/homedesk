@@ -123,8 +123,11 @@ select is(pg_temp.door(:a_owner, 'campaigns'), 'ok', 'the Owner downloads any re
 select ok(not has_function_privilege('anon', 'app.report_scope_for(text, uuid)', 'execute')
           and not has_function_privilege('anon', 'app.report_may_export(text)', 'execute'),
   'the new report helpers are closed to signed-out visitors');
-select ok(not app.ai_connector_allows('reports.points.view') and not app.ai_connector_allows('reports.points.export'),
-  'an AI assistant session is never given the per-report keys');
+-- §22 (main's 20261213100000): an AI app now acts with the person's own permissions, so the old
+-- per-key AI filter is gone; the catalogue carries the two AI Assistant keys instead of the old one.
+select ok((select count(*) from public.permission_keys where key in ('ai_assistant.view', 'ai_assistant.manage')) = 2
+          and not exists (select 1 from public.permission_keys where key = 'access.use_ai_connector'),
+  'the catalogue keeps the AI Assistant keys (§22.4) and not the replaced access.use_ai_connector');
 
 -- ======================================================================== standard 6.5
 select ok(pg_temp.ask(:a_manager, format('select app.role_assignable_by_caller(%L)',

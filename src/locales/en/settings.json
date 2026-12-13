@@ -414,7 +414,7 @@
       "customers-flags": "Customer Flags",
       "settings-memberships": "Memberships",
       "settings-vouchers": "Vouchers",
-      "settings-ai-connector": "AI Connector",
+      "settings-ai-assistant": "AI Assistant",
       "settings-dashboard": "Dashboard Access",
       "settings-retention": "Data Retention",
       "settings-sign-in": "Sign-in Rules",
@@ -440,5 +440,20 @@
       "settings-sms": "SMS",
       "company-activity": "Audit Trail"
     }
+  },
+  "subscription": {
+    "menuDesc": "Your plan, paid-until date and the modules you have.",
+    "intro": "Your company's HomeDesk plan. This screen is view only.",
+    "planTitle": "Plan",
+    "plan": "Plan",
+    "paidUntil": "Paid until",
+    "locations": "{Locs}",
+    "locationsUsed": "{used} of {allowed} in use",
+    "none": "Not set",
+    "modulesTitle": "Modules",
+    "appointments": "Appointments add-on",
+    "on": "On",
+    "off": "Off",
+    "changeAsk": "To change your plan or add {locs}, contact HomeDesk. Plans change only in HomeDesk's own console."
   }
 }
