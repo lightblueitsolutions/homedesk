@@ -316,6 +316,16 @@ reset role;
 select is(app.driver_app_revoked_since(:tenant_b, (select id from public.staff_profiles where user_id = :b_field),
   :b_field, now()), true, 'a password change stops an idle phone pass');
 
+-- And for a password reset done with an emailed link (re-review: auth_redeem_link).
+select is(app.driver_app_revoked_since(:tenant_a, (select id from public.staff_profiles where user_id = :a_verifier),
+  :a_verifier, now()), false, 'nothing has ended this person''s sessions yet');
+insert into t select 'link', public.access_action((select v from t where k = 'owner_s')::uuid, null, 'link',
+  (select id from public.staff_profiles where user_id = :a_verifier)) ->> 'token';
+select is(public.auth_redeem_link((select v from t where k = 'link'), :a_verifier, 'Link-pass-58-new', null, '198.18.0.15')
+  ->> 'outcome', 'ok', 'the person sets a new password with the emailed link');
+select is(app.driver_app_revoked_since(:tenant_a, (select id from public.staff_profiles where user_id = :a_verifier),
+  :a_verifier, now()), true, 'a password reset by link stops an idle phone pass');
+
 update app_auth.sessions set revoked_reason = 'signed_out' where session_id = (select v from t where k = 's1')::uuid;
 select is(pg_temp.up((select v from t where k = 'pass'), '[]') ->> 'error', 'signed_out', 'signing out on the phone stops it');
 

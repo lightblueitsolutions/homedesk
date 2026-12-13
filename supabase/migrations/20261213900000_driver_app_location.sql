@@ -245,13 +245,15 @@ as $$
              and s.revoked_reason in ('signed_out_everywhere', 'password_changed',
                                       'email_changed', 'locked', 'disabled', 'suspended'))
       or exists (
-           -- sign out everywhere, end my other sessions, password or email change, lock,
+           -- sign out everywhere, end my other sessions, password or email change (also by emailed
+           -- link), lock,
            -- deactivation, suspension: each writes one of these to the activity log
            select 1 from public.activity_log a
            where a.tenant_id = p_tenant and a.record_type = 'staff_profiles' and a.record_id = p_staff
              and a.created_at >= p_since
              and (a.action in ('access.staff.signed_out_everywhere', 'access.session.ended_others',
-                               'access.staff.password_changed', 'access.staff.locked',
+                               'access.staff.password_changed', 'access.one_time_link.used',
+                               'access.staff.locked',
                                'access.staff.disabled', 'access.staff.suspended')
                   or (a.action = 'access.staff.updated' and a.new_values ? 'email')));
 $$;

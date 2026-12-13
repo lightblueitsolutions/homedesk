@@ -30,7 +30,7 @@ How we guard against it
 - Tests: the driver and the Owner read the trail, another driver reads 0.
 
 Tested
-99_driver_app (66), 00_catalogue, 10_separation: all pass.
+99_driver_app (69), 00_catalogue, 10_separation: all pass.
 
 Can it be undone?
 Yes, with effort: the table can be emptied and removed by a new migration.
@@ -63,14 +63,15 @@ How we guard against it
   another company and a 15-hour-old pass are all refused.
 - Tests: Sign out stops it; a locked person stops; going idle with the
   phone in a pocket does not (DL-4205). Once the phone has gone idle, Sign
-  out everywhere, "End my other sessions" and a password change still stop
+  out everywhere, "End my other sessions", a password change and a password
+  reset by emailed link still stop
   it, tested through the real buttons' server steps (DL-4212, found in the
   independent review). Signing out of a different device does not.
 - Points recorded before the job started, after it ended, in the future or
   off the globe are skipped.
 
 Tested
-99_driver_app (66): all pass. Not tried on a real phone yet.
+99_driver_app (69): all pass. Not tried on a real phone yet.
 
 Can it be undone?
 Yes: removing the two server doors stops all uploads at once.
@@ -98,7 +99,7 @@ How we guard against it
   points are kept; the same points sent again are saved once.
 
 Tested
-99_driver_app (66): all pass.
+99_driver_app (69): all pass.
 
 Can it be undone?
 Yes, easily: one database rule decides it.
@@ -126,7 +127,7 @@ How we guard against it
   company's trail.
 
 Tested
-99_driver_app (66): all pass.
+99_driver_app (69): all pass.
 
 Can it be undone?
 No: deleted points are gone, by design (the 30-day rule).
