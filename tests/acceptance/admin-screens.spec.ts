@@ -11,7 +11,7 @@ test.describe("A1: company admin screens of Phase 1 sections 3.2, 4.1 and 13", (
     ["/staff/roles", /Roles/],
     ["/branches", /Branches/],
     ["/settings/company", /Company settings/],
-    ["/activity", /Activity log/],
+    ["/activity", /Audit Trail/],
   ] as const) {
     test(`the Owner can open ${path}`, async ({ browser, baseURL }) => {
       const ctx = await contextAs(browser, baseURL!, "demo.owner");
