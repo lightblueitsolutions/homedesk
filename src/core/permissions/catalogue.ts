@@ -35,6 +35,7 @@ export const DB_MODULES = [
   "leads",
   "insights",
   "reports",
+  "ai_assistant",
 ] as const;
 export type DbModule = (typeof DB_MODULES)[number];
 
@@ -347,7 +348,14 @@ export const PERMISSIONS: readonly PermissionDef[] = [
     place: { kind: "switch", card: "security" },
     addedOn: "2026-12-11",
   },
-  { key: "access.use_ai_connector", place: { kind: "switch", card: "security" }, addedOn: P3 },
+  // AI Assistant (standard 6.1 §22.4). The November access.use_ai_connector key was replaced by the
+  // role's own AI assistant switch (main's 20261213100000_s22_ai_assistant migration).
+  { key: "ai_assistant.view", place: { kind: "switch", card: "security" }, addedOn: "2026-12-13" },
+  {
+    key: "ai_assistant.manage",
+    place: { kind: "switch", card: "security" },
+    addedOn: "2026-12-13",
+  },
   // Reports (standard 6.1: catalogued one by one, reports.<report>.<verb>)
   { key: "insights.view_reports", place: { kind: "reportsMaster", verb: "view" }, addedOn: P2 },
   { key: "insights.export_data", place: { kind: "reportsMaster", verb: "export" }, addedOn: P2 },

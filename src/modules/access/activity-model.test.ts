@@ -126,6 +126,10 @@ describe("activity log download", () => {
 
   it("marks rows done through the AI assistant", () => {
     expect(exportLine({ ...base, via: "ai_connector" }, ctx)).toContain("AI assistant");
+    expect(exportLine({ ...base, via: "ai_connector", ai_app: "Claude" }, ctx)).toContain(
+      "AI assistant (Claude)",
+    );
+    expect(exportLine({ ...base, ai_app: "Claude" }, ctx)).not.toContain("AI assistant");
   });
 
   it("names automatic rows without a person", () => {
