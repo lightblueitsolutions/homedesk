@@ -38,6 +38,7 @@ Without a token, stack traces show built file names. To get real file and line n
 - Sent: the error, the page path (without anything after `?`), the browser, the release and the labels above.
 - Never sent: request bodies, cookies, headers, query strings, form input, names, emails, phone numbers, console lines. Emails and phone-like numbers inside error text become `[email]` and `[number]`.
 - Speed records (one request in twenty): every address loses its query part (a database search for a phone number would otherwise show it), and each timed step keeps only its kind and result.
+- Sentry SDK 11 collects user details, IP address, cookies, headers, bodies, query strings and local variables by default (its old `sendDefaultPii` switch no longer exists), so every `dataCollection` switch is set off. Local variables and source lines are also stripped from stack frames.
 - Session replay is off and stays off.
 - All of this is in src/core/monitoring/sentry-options.ts and tested in tests/unit/sentry-scrub.test.ts.
 
