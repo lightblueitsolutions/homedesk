@@ -248,6 +248,88 @@ export function classify({
   return { minor: reasons.length === 0, reasons, codeFiles: code.length, lines };
 }
 
+/**
+ * The owner's go-ahead on a held fix: their latest deciding review (Approve, Request changes or a
+ * dismissed review) is Approve, on the exact commit that would merge. A plain comment decides nothing.
+ * reviews: [{ user: { login }, state, commit_id }] in the order GitHub lists them (oldest first).
+ */
+export function ownerApproved(reviews, ownerLogin, headSha) {
+  const deciding = (reviews ?? []).filter(
+    (r) =>
+      r.user?.login === ownerLogin &&
+      ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(r.state),
+  );
+  const last = deciding.at(-1);
+  return Boolean(last && last.state === "APPROVED" && last.commit_id === headSha);
+}
+
+/**
+ * A held fix the owner approved merges once every check is green. Size, confidence, protected
+ * areas and the daily limit do not apply: the owner's approval replaces them for that commit.
+ * Still never merged: a pull request the bot did not open, commits by anyone else, another
+ * repository, no linked Sentry issue, automatic merging switched off, or a file under
+ * approved_merge.blocked_paths (automation and database changes). The Tier C marker is not
+ * required here, because the owner's approval of this exact commit is the approval it asks for.
+ */
+export function classifyApproved({
+  prFiles,
+  checks,
+  statuses = { state: "success", total_count: 0 },
+  config,
+  ownCheckName,
+  author = null,
+  commitAuthors = null,
+  sameRepo = true,
+  linkedIssueOk = true,
+}) {
+  const reasons = [];
+  const files = prFiles.flatMap((f) =>
+    f.previous_filename ? [f.filename, f.previous_filename] : [f.filename],
+  );
+  const bots = config.github.bot_logins ?? [];
+  if (author !== null && !bots.includes(author))
+    reasons.push(`opened by ${author}, not the fix bot`);
+  if (commitAuthors !== null && commitAuthors.some((a) => !bots.includes(a)))
+    reasons.push("has commits not made by the fix bot");
+  if (!sameRepo) reasons.push("comes from another repository");
+  if (!linkedIssueOk) reasons.push("does not fix an issue opened by the Sentry check");
+  if (config.auto_merge_enabled !== true) reasons.push("automatic merging is switched off");
+  const blocked = (config.approved_merge?.blocked_paths ?? []).map((p) => new RegExp(p, "i"));
+  const hits = files.filter((f) => blocked.some((re) => re.test(f)));
+  if (hits.length)
+    reasons.push(`changes files that are never merged automatically: ${hits.join(", ")}`);
+
+  const ignore = new Set([ownCheckName, ...(config.approved_merge?.ignore_checks ?? [])]);
+  const latest = new Map();
+  for (const c of checks) {
+    if (ignore.has(c.name)) continue;
+    const prev = latest.get(c.name);
+    if (!prev || (c.id ?? 0) > (prev.id ?? 0)) latest.set(c.name, c);
+  }
+  const relevant = [...latest.values()];
+  for (const name of config.required_checks ?? []) {
+    if (!ignore.has(name) && !latest.has(name))
+      relevant.push({ name, status: "queued", conclusion: null });
+  }
+  if (!relevant.length) reasons.push("no checks ran");
+  const pending = relevant.filter((c) => c.status !== "completed");
+  if (pending.length)
+    reasons.push(`checks still running: ${pending.map((c) => c.name).join(", ")}`);
+  const failed = relevant.filter(
+    (c) => c.status === "completed" && !OK_CONCLUSIONS.has(c.conclusion),
+  );
+  if (failed.length)
+    reasons.push(
+      `checks not green: ${failed.map((c) => `${c.name} (${c.conclusion})`).join(", ")}`,
+    );
+  if (statuses.total_count > 0 && statuses.state === "pending")
+    reasons.push("checks still running: commit statuses");
+  else if (statuses.total_count > 0 && statuses.state !== "success")
+    reasons.push(`checks not green: commit statuses (${statuses.state})`);
+
+  return { ok: reasons.length === 0, reasons };
+}
+
 /** The decision-log entry written for every automatic merge (§23.1 step 7). */
 export function decisionLogEntry({
   date,
@@ -257,14 +339,20 @@ export function decisionLogEntry({
   title,
   codeFiles,
   lines,
+  approvedBy = null,
 }) {
+  const decision = approvedBy
+    ? `Decision: Yes. Pull request #${prNumber} was held for the owner (${codeFiles} code file(s), ${lines} changed lines); ${approvedBy} approved it on GitHub and it merged by itself with every check green (rules in .github/sentry-autofix.json).`
+    : `Decision: Yes. Pull request #${prNumber} was classed minor: no protected area, ${codeFiles} code file(s), ${lines} changed lines, a test added, every check green, and Claude classed it minor with high confidence (rules in .github/sentry-autofix.json).`;
   return [
     "",
     `## DL-AUTOFIX-${issueNumber} · ${date}`,
     "",
     `Question: Sentry error "${title.replace(/^Sentry:\s*/, "")}" (${sentryLink}, issue #${issueNumber}). Fix merged by itself?`,
-    `Decision: Yes. Pull request #${prNumber} was classed minor: no protected area, ${codeFiles} code file(s), ${lines} changed lines, a test added, every check green, and Claude classed it minor with high confidence (rules in .github/sentry-autofix.json).`,
-    "Decided by: Automatic fix (standard 6.1 §23)",
+    decision,
+    approvedBy
+      ? `Decided by: ${approvedBy} (GitHub approval), merged by the automatic fix (standard 6.1 §23)`
+      : "Decided by: Automatic fix (standard 6.1 §23)",
     "Tier: B · Affects: the file(s) in the pull request · Supersedes: none",
     "",
   ].join("\n");

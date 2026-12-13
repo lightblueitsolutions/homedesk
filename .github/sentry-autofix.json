@@ -60,5 +60,11 @@
   "limits": {
     "max_new_issues_per_check": 5,
     "max_auto_merges_per_day": 3
+  },
+  "approved_merge": {
+    "comment": "A held fix that the owner approves on GitHub (Approve review on the latest commit) merges by itself once every check is green. These paths are never merged automatically, approved or not. The Tier C marker is not required, because the owner's approval of that exact commit is the approval it asks for.",
+    "blocked_paths": ["^\\.github/", "^supabase/", "(^|/)migrations?/"],
+    "ignore_checks": ["Tier C marker"],
+    "label": "autofix-approved"
   }
 }

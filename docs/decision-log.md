@@ -6204,3 +6204,10 @@ Question: Ibrahim asked on 13 Dec 2026 for HomeDesk, ShiftDesk and QuDesk to han
 Decision: On the major path, sentry-autofix-merge (classify.mjs) first turns the pull request into a draft (GraphQL convertPullRequestToDraft), then adds needs-owner and tags the owner as before. If GitHub refuses the conversion, the label and mention still go out. The minor rules are unchanged.
 Decided by: Ibrahim (call, 13 Dec 2026); details by Builder
 Tier: C · Card: TC-P11M23-03 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3801 · 13 Dec 2026
+
+Question: Ibrahim asked on a call on 13 Dec 2026 that a large Sentry fix waits as a draft for his approval and, once he approves it, merges into production by itself, the same on HomeDesk, ShiftDesk and QuDesk. HomeDesk only told him to merge it himself, and a later check run could turn a draft he had marked ready back into a draft. What changes?
+Decision: A new workflow, sentry-fix-approval, records the owner's Approve review on an automatic-fix pull request, and sentry-autofix-merge (main's copy, via workflow_run) now also runs on it. classify.mjs merges a held fix when the owner's latest deciding review is Approve on the head commit and every check is green (classifyApproved in lib.mjs): size, confidence, protected areas and the daily limit do not apply to that commit, and the Tier C marker is not required because his approval is the approval. Files under .github/, supabase/ and migrations are never merged this way. The major path now turns a fix into a draft only the first time, so marking it ready is not undone. Unapproved fixes keep every rule.
+Decided by: Ibrahim (call, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M26-01 · Affects: GitHub Actions · Supersedes: none
