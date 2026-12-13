@@ -6344,3 +6344,24 @@ Question: What limits apply?
 Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
+
+## DL-4700 · 13 Dec 2026
+
+Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
+Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
+Decided by: Ibrahim (request and "Real company" choice, 13 Dec 2026); route by Builder
+Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: none
+
+## DL-4701 · 13 Dec 2026
+
+Question: What first branch does the new company get?
+Decision: The product default: onboarding creates no branch, and the Owner adds and names their own branches in the setup wizard (the same way the company renames the default pipeline names). Nothing invented. ("Head Office" was proposed first and withdrawn on Ibrahim's answer.)
+Decided by: Ibrahim (13 Dec 2026)
+Tier: B · Affects: branches · Supersedes: none
+
+## DL-4702 · 13 Dec 2026
+
+Question: The live project has no Super admin sign-in, so nobody can open the Onboard page. How is one made without a password in chat or a terminal?
+Decision: A GitHub "Set up Super admin" button (.github/workflows/setup-super-admin.yml) runs the existing account script (scripts/provision-accounts.mjs). Ibrahim stores his chosen password and the Supabase server key as GitHub secrets himself, presses Run once with his username and email, then deletes the password secret. Only the repository owner can run it. Waiting for Ibrahim's approval card before merge.
+Decided by: Builder (waiting for Ibrahim)
+Tier: C · Affects: platform_admins, sign-in · Supersedes: none
