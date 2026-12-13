@@ -56,7 +56,7 @@ declare
   v_session uuid := gen_random_uuid();
   v jsonb;
 begin
-  v := public.auth_start_session(p_portal, p_user, v_session, '10.9.9.9', 'Test browser', false);
+  v := public.auth_start_session(p_portal, p_user, v_session, '10.9.9.9', 'Test browser', false, null, null, true);
   perform set_config('request.jwt.claims',
     json_build_object('sub', p_user, 'role', 'authenticated', 'session_id', v_session)::text, true);
   return v || jsonb_build_object('session_id', v_session);
@@ -203,7 +203,7 @@ select set_config('request.jwt.claims', json_build_object('sub', :a_owner, 'role
 select is(pg_temp.visible_staff(), 0::bigint, 'a token without a session reads nothing');
 
 -- Password + email code. Staff with an email need the code; staff without one stay on password.
-update public.tenant_settings set sign_in_method = 'password_email_otp' where tenant_id = :tenant_a;
+insert into app_auth.role_two_factor (role_id, tenant_id, mode, methods, remember_days) select r.id, r.tenant_id, 'mandatory', array['email'], 0 from public.roles r where r.tenant_id = :tenant_a on conflict (role_id) do update set mode = 'mandatory', methods = array['email'], remember_days = 0; -- every role: password then email code (DL-3120)
 update public.staff_profiles set email = 'owner@example.com' where id = :a_owner;
 create temp table s1 as select pg_temp.start('staff', :a_owner) as v;
 select is((select v ->> 'needs_code' from s1), 'true', 'with "Password + email OTP", staff with an email need a code');
@@ -254,7 +254,7 @@ where session_id = (select (v ->> 'session_id')::uuid from s3);
 create temp table s3b as select public.auth_resend_session_code((select (v ->> 'session_id')::uuid from s3), '10.9.9.9') as v;
 select is((select v ->> 'outcome' from s3b), 'sent', 'a fresh code is sent');
 select is(pg_temp.verify((select v ->> 'code' from s3b)), 'ok', 'the fresh code works');
-update public.tenant_settings set sign_in_method = 'password' where tenant_id = :tenant_a;
+delete from app_auth.role_two_factor where tenant_id = :tenant_a; -- two-factor off again
 
 -- Super admins always need a code.
 select public.auth_provision_platform_admin(:super_admin, 'Test Super Admin', 'sa.test', 'sa@example.com');
@@ -271,7 +271,7 @@ select pg_temp.verify((select v ->> 'code' from sa));
 select ok(pg_temp.visible_staff() >= 10, 'with the code, the super admin sees staff of both tenants');
 
 -- Code-only sign-in ("Email OTP only").
-update public.tenant_settings set sign_in_method = 'email_otp' where tenant_id = :tenant_a;
+-- (code-only sign-in needs no company setting since DL-3120)
 update public.staff_profiles set email = 'field1@example.com' where id = :a_field1;
 create temp table c1 as select public.auth_begin_code_sign_in('demo.field1', '10.3.3.3') as v;
 select ok((select v ->> 'code' from c1) ~ '^[0-9]{6}$', 'code-only: a code is made for an eligible username');
@@ -282,7 +282,7 @@ select is(public.auth_verify_code_sign_in((select (v ->> 'challenge_id')::uuid f
           'wrong', 'code-only: no code ever works for an unknown username');
 select is(public.auth_verify_code_sign_in((select (v ->> 'challenge_id')::uuid from c1), (select v ->> 'code' from c1), '10.3.3.3') ->> 'login_email',
           'demo.field1@test.invalid', 'code-only: the right code returns the login address');
-update public.tenant_settings set sign_in_method = 'password' where tenant_id = :tenant_a;
+delete from app_auth.role_two_factor where tenant_id = :tenant_a; -- two-factor off again
 update public.staff_profiles set email = null where id in (:a_field1, :a_owner);
 
 -- 5. Idle sign-out, sign out, sign out everywhere ------------------------------
