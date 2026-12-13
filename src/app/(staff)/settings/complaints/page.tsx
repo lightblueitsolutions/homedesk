@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+
 import { userClient } from "@/core/auth/supabase";
 import { ComplaintSettingsScreen } from "@/modules/complaints/ui/ComplaintSettingsScreen";
 import { loadCategories, loadEscalationSettings } from "@/modules/complaints/server/data";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 /** Complaint settings: escalation hours, the redo visit switches and the category list (DL-946 to DL-955). */
 export default async function ComplaintSettingsPage() {
-  const me = await requireStaff("access.manage_settings");
+  const me = await requireSetting("access.manage_settings", "/settings/complaints");
   const db = await userClient();
   const [settings, categories] = await Promise.all([
     loadEscalationSettings(db),

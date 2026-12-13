@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+
 import {
   loadBranches,
   loadRoleAreas,
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 
 /** Add a staff member (Owner, or a branch manager for their branches). */
 export default async function NewStaffPage() {
-  const me = await requireStaff("access.manage_staff");
+  const me = await requireSetting("access.manage_staff", "/staff");
   const [roles, branches, names, basics, roleAreas] = await Promise.all([
     loadRoles(),
     loadBranches(),
