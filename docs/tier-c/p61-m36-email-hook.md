@@ -1,6 +1,6 @@
 # Tier C review cards: Email through Resend and the Supabase email hook (standard 6.1 §11.6)
 
-Ibrahim asked on 13 Dec 2026 for §11.6 to be followed precisely. Decisions DL-3790 to DL-3793. No database change. Tests: tests/unit/access/send-email-hook.test.ts (18) and tests/unit/access/email.test.ts (4 new).
+Ibrahim asked on 13 Dec 2026 for §11.6 to be followed precisely. Decisions DL-3790 to DL-3793. No database change. Tests: tests/unit/access/send-email-hook.test.ts (21) and tests/unit/access/email.test.ts (5 new).
 
 ```
 TC-P61M36-01  ·  Supabase's sign-in emails go through HomeDesk's own address
@@ -47,8 +47,9 @@ What could go wrong
 How we guard against it
 - The note holds only the kind of email and Resend's answer code.
   Tested.
-- A refused email is not tried again; the Supabase hook waits at most
-  2 seconds per try. Tested.
+- A refused email is not tried again. Both tries carry the same
+  one-time key, so Resend never sends the same email twice. Each try
+  waits at most 5 seconds (1.5 in the Supabase hook). Tested.
 
 Can it be undone?
 Yes, by a later change.

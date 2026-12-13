@@ -144,6 +144,18 @@ describe("Supabase send-email hook (standard 6.1 §11.6, DL-3790)", () => {
       expect(out[1]!.text).toContain("token=hash_main_0123456789");
     });
 
+    it("a secure email change without a new address never sends both codes to one inbox", () => {
+      const out = emailsFor(
+        payload(
+          "email_change",
+          { email: "old@example.com" },
+          { token: "111111", token_new: "222222", token_hash_new: "hash_for_current_000" },
+        ),
+      );
+      expect(out).toHaveLength(1);
+      expect(out[0]!.text).not.toContain("222222");
+    });
+
     it("a plain email change sends one email to the new address", () => {
       const out = emailsFor(
         payload("email_change", { email: "old@example.com", new_email: "new@example.com" }),
@@ -183,6 +195,30 @@ describe("Supabase send-email hook (standard 6.1 §11.6, DL-3790)", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(fetchMock.mock.calls[0]![0]).toBe("https://api.resend.com/emails");
       expect(JSON.parse(fetchMock.mock.calls[0]![1].body).to).toEqual(["a@example.com"]);
+      expect(fetchMock.mock.calls[0]![1].headers["Idempotency-Key"]).toBe(
+        "supabase-hook:msg_test_1:0",
+      );
+    });
+
+    it("sends both emails of a secure email change together", async () => {
+      const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+      vi.stubGlobal("fetch", fetchMock);
+      const body = JSON.stringify(
+        payload(
+          "email_change",
+          { email: "old@example.com", new_email: "new@example.com" },
+          { token: "111111", token_new: "222222", token_hash_new: "hash_for_current_000" },
+        ),
+      );
+      expect(await handleSendEmailHook(body, signed(body))).toEqual({ status: 200, body: {} });
+      const keys = fetchMock.mock.calls.map((c) => c[1].headers["Idempotency-Key"]);
+      expect(keys).toEqual(["supabase-hook:msg_test_1:0", "supabase-hook:msg_test_1:1"]);
+    });
+
+    it("answers 'not configured' while the Supabase address is missing", async () => {
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const body = JSON.stringify(payload("recovery", { email: "a@example.com" }));
+      expect((await handleSendEmailHook(body, signed(body))).status).toBe(503);
     });
 
     it("drops mail for a hidden sign-in address without calling Resend", async () => {

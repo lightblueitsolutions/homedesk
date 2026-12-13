@@ -104,6 +104,22 @@ describe("email (Resend, DL-029)", () => {
       vi.stubGlobal("fetch", fetchMock);
       expect(await sendEmail(msg)).toEqual({ sent: true });
       expect(fetchMock).toHaveBeenCalledTimes(2);
+      // The same one-time key on both tries, so Resend never sends it twice.
+      const k1 = fetchMock.mock.calls[0]![1].headers["Idempotency-Key"];
+      const k2 = fetchMock.mock.calls[1]![1].headers["Idempotency-Key"];
+      expect(k1).toMatch(/^[0-9a-f-]{36}$/);
+      expect(k2).toBe(k1);
+    });
+
+    it("uses the caller's one-time key when given, and a new one per email otherwise", async () => {
+      const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+      vi.stubGlobal("fetch", fetchMock);
+      await sendEmail(msg, { idempotencyKey: "supabase-hook:msg_1:0" });
+      await sendEmail(msg);
+      await sendEmail(msg);
+      const keys = fetchMock.mock.calls.map((c) => c[1].headers["Idempotency-Key"]);
+      expect(keys[0]).toBe("supabase-hook:msg_1:0");
+      expect(keys[1]).not.toBe(keys[2]);
     });
 
     it("tries exactly once more when there is no answer, then logs without the address or text", async () => {

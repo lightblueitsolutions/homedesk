@@ -16,8 +16,11 @@ import { sendEmail } from "./email";
  */
 
 const TOLERANCE_SECONDS = 5 * 60;
-/** Supabase waits only a few seconds for the hook; two quick tries fit inside that. */
-const HOOK_TRY_MS = 2_000;
+/**
+ * Supabase waits only a few seconds for the hook: each email gets two tries of at most 1.5 seconds,
+ * and the emails of one call go out together, so a call ends within about 3 seconds.
+ */
+const HOOK_TRY_MS = 1_500;
 
 type Verified = { ok: true; body: unknown } | { ok: false; status: 401 | 503 };
 
@@ -128,7 +131,7 @@ export function emailsFor(payload: unknown): HookEmail[] {
     const out: HookEmail[] = [];
     if (d.token_hash_new && token && email)
       out.push(one(email, type, token, verifyLink(d.token_hash_new, type, d.redirect_to)));
-    if (d.token_hash) {
+    if (d.token_hash && (newEmail || !d.token_hash_new)) {
       const code = String(d.token_new || (d.token_hash_new ? "" : token));
       out.push(one(newEmail || email, type, code, verifyLink(d.token_hash, type, d.redirect_to)));
     }
@@ -155,11 +158,21 @@ export async function handleSendEmailHook(rawBody: string, headers: Headers): Pr
   if (!v.ok)
     return failure(v.status, v.status === 503 ? "hook_not_configured" : "invalid_signature");
 
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return failure(503, "hook_not_configured");
+
+  const callId = headers.get("webhook-id") ?? "";
   const emails = emailsFor(v.body).filter((e) => !isUndeliverable(e.to));
-  for (const e of emails) {
-    const res = await sendEmail(e, { timeoutMs: HOOK_TRY_MS, kind: "supabase_auth" });
-    // Supabase shows this message to the person who asked for the email.
-    if (!res.sent) return failure(500, t("access.authEmail.failed"));
-  }
+  const results = await Promise.all(
+    emails.map((e, i) =>
+      sendEmail(e, {
+        timeoutMs: HOOK_TRY_MS,
+        kind: "supabase_auth",
+        // Supabase sends the same webhook-id when it calls again: Resend then sends nothing twice.
+        idempotencyKey: `supabase-hook:${callId}:${i}`,
+      }),
+    ),
+  );
+  // Supabase shows this message to the person who asked for the email.
+  if (results.some((r) => !r.sent)) return failure(500, t("access.authEmail.failed"));
   return { status: 200, body: {} };
 }

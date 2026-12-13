@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { t } from "@/core/i18n";
@@ -46,8 +47,13 @@ export function withSupportFooter(text: string, support?: SupportFooter | null):
 export type SendResult = { sent: true } | { sent: false; reason: "not_configured" | "failed" };
 
 export interface SendOptions {
-  /** How long one try may take before it is given up (default 8 seconds). */
+  /** How long one try may take before it is given up (default 5 seconds). */
   timeoutMs?: number;
+  /**
+   * Sent to Resend as its Idempotency-Key, the same on both tries, so a first try that did reach
+   * Resend is never sent twice. A new random key per call when left out.
+   */
+  idempotencyKey?: string;
   /** A short fixed word for the failure log, such as "sign_in_code" (never an address). */
   kind?: string;
 }
@@ -81,10 +87,11 @@ export async function sendEmail(
     }
   }
   if (p !== "resend") return { sent: false, reason: "not_configured" };
-  const timeoutMs = options.timeoutMs ?? 8_000;
+  const timeoutMs = options.timeoutMs ?? 5_000;
+  const idempotencyKey = (options.idempotencyKey ?? randomUUID()).slice(0, 256);
   let last: Attempt = { ok: false, retry: false, status: null };
   for (let attempt = 1; attempt <= 2; attempt += 1) {
-    last = await resend(message, timeoutMs);
+    last = await resend(message, timeoutMs, idempotencyKey);
     if (last.ok) return { sent: true };
     if (last.notConfigured) return { sent: false, reason: "not_configured" };
     if (!last.retry) break;
@@ -122,14 +129,22 @@ async function testOutbox(message: Omit<EmailMessage, "support">): Promise<SendR
 
 type Attempt = { ok: boolean; retry: boolean; status: number | null; notConfigured?: boolean };
 
-async function resend(message: Omit<EmailMessage, "support">, timeoutMs: number): Promise<Attempt> {
+async function resend(
+  message: Omit<EmailMessage, "support">,
+  timeoutMs: number,
+  idempotencyKey: string,
+): Promise<Attempt> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!key || !from) return { ok: false, retry: false, status: null, notConfigured: true };
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
       body: JSON.stringify({
         from,
         to: [message.to],

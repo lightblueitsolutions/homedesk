@@ -5,10 +5,11 @@ import { handleSendEmailHook } from "@/core/auth/send-email-hook";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const tooLarge = () =>
+    Response.json({ error: { http_code: 413, message: "too_large" } }, { status: 413 });
+  if (Number(request.headers.get("content-length") ?? 0) > 64_000) return tooLarge();
   const raw = await request.text();
-  if (raw.length > 64_000) {
-    return Response.json({ error: { http_code: 413, message: "too_large" } }, { status: 413 });
-  }
+  if (raw.length > 64_000) return tooLarge();
   const outcome = await handleSendEmailHook(raw, request.headers);
   return Response.json(outcome.body, {
     status: outcome.status,
