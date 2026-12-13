@@ -6155,3 +6155,31 @@ Question: The first live test error (13 Dec, HOMEDESK-1) arrived with the visito
 Decision: Sentry SDK 11 replaced sendDefaultPii with a dataCollection option whose defaults collect everything (user details and IP, cookies, headers, bodies, query strings, local variables). Every dataCollection switch is now off, and the scrubber also strips local variables, source lines and response details from every report. The unit test checks each switch. The test issue HOMEDESK-1 is resolved after the re-test.
 Decided by: Builder (privacy fix, follows DL-3630)
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3794 · 13 Dec 2026
+
+Question: Standard 6.1 §23 (Ibrahim's file of 13 Dec, "follow this precisely"): how are production errors turned into GitHub issues?
+Decision: A scheduled GitHub Action (sentry-poll, 18:30, 02:30, 10:30 UTC = 00:00, 08:00, 16:00 IST) reads unresolved production errors seen in the last 9 hours from Sentry (EU region) with SENTRY_READ_TOKEN and opens one issue per error, labelled sentry-autofix, keyed by a hidden Sentry id marker so no error gets two issues. Closed issues whose error returns are reopened with the needs-owner label and an owner mention. Each new issue starts the fix workflow by workflow_dispatch (the one event GitHub's own token may use to start another workflow).
+Decided by: Ibrahim (§23); details by Builder
+Tier: C (CI) · Card: TC-P11M23-01 · Affects: GitHub Actions, issues · Supersedes: none
+
+## DL-3795 · 13 Dec 2026
+
+Question: How does Claude fix an issue?
+Decision: sentry-autofix workflow runs anthropics/claude-code-action with CLAUDE_CODE_OAUTH_TOKEN (Ibrahim's Claude plan), limited tools (read, edit, git, npm checks, gh issue view and gh pr create). Claude must find the cause, add a test, run type check, lint, format and unit tests, open a pull request with "Fixes #N", the Sentry link, and "Autofix-Class" and "Autofix-Confidence" lines, and never merge, label or approve. No personal data in commits or tests.
+Decided by: Ibrahim (§23); details by Builder
+Tier: C (CI, AI access) · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3796 · 13 Dec 2026
+
+Question: When does an automatic fix merge by itself?
+Decision: sentry-autofix-merge runs on workflow_run from main's copy (a pull request cannot change its own rules). Merge only if: auto_merge_enabled is on; no protected file (every Tier C path of check-tier-c.mjs plus supabase/, migrations, money/payment/cash/wallet/incentive/points/voucher/refund/delete files, scripts/, .github/, package files, next.config, instrumentation); 3 code files or fewer and 150 changed lines or fewer; a test file changed; every check completed green (skipped/neutral allowed; anything still running waits); Claude classed it minor with high confidence. Otherwise needs-owner label and an owner mention. A minor merge closes the issue with autofix-merged and appends a DL-AUTOFIX entry to the decision log on main. Migrations never merge by themselves.
+Decided by: Ibrahim (§23); details by Builder
+Tier: C (automatic merge to production) · Card: TC-P11M23-03 · Affects: GitHub Actions, production releases · Supersedes: none
+
+## DL-3797 · 13 Dec 2026
+
+Question: The independent review of PR 205 (13 Dec) found the §23 automation NOT READY: forged Sentry errors (the browser key is public) could steer Claude, no check on who opened the pull request, missing required checks and commit statuses, renamed files dodging the protected list, gaps in that list, and a label trigger open to triage users. What changes?
+Decision: Error text is flattened, stripped and capped, and Claude is told it is data. Fix workflow: dispatch only, and only for open issues the check opened. Claude's tools narrowed to named checks, its own branch and PR creation; no edits to package, scripts, workflow, config or CLAUDE.md files, no web. Merge needs the fix bot as author of the PR and every commit, same repository, a linked Sentry-check issue, every required check (listed in config) present and green with re-runs judged by the latest, green commit statuses, old names of renamed files checked, a wider protected list, real test files only counted as tests, at most 3 automatic merges per 24 hours and 5 new issues per check; "not planned" issues are not reopened. Residual risk (tests are code and run during the fix job) stated in docs/sentry-setup.md.
+Decided by: Builder (review fixes)
+Tier: C · Card: TC-P11M23-01..03 · Affects: GitHub Actions · Supersedes: none
