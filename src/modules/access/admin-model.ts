@@ -84,6 +84,10 @@ export const ADMIN_ERRORS = [
   "description_invalid",
   // Standard 6.1 §5.5 (signed-in devices).
   "session_gone",
+  // Standard 6.1 §5.7 (two-factor).
+  "needs_app",
+  "code_wrong",
+  "unavailable",
   "failed",
 ] as const;
 export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];
