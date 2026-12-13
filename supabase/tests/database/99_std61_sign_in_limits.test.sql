@@ -58,10 +58,10 @@ select is(public.auth_password_sign_in('platform', 'test.admin', 'Right-pass-1',
   'a locked super admin also opens again after 15 minutes');
 
 -- ---------------------------------------------------------------- 3 codes, every kind together
-update public.tenant_settings set sign_in_method = 'password_email_otp' where tenant_id = :tenant_a;
-select ok(public.auth_start_session('staff', :a_field2, gen_random_uuid(), '10.25.0.1', 'Test', false) ? 'code', 'code 1 after a password');
-select ok(public.auth_start_session('staff', :a_field2, gen_random_uuid(), '10.25.0.2', 'Test', false) ? 'code', 'code 2 after a password');
-update public.tenant_settings set sign_in_method = 'password' where tenant_id = :tenant_a;
+insert into app_auth.role_two_factor (role_id, tenant_id, mode, methods, remember_days) select r.id, r.tenant_id, 'mandatory', array['email'], 0 from public.roles r where r.tenant_id = :tenant_a on conflict (role_id) do update set mode = 'mandatory', methods = array['email'], remember_days = 0; -- every role: password then email code (DL-3120)
+select ok(public.auth_start_session('staff', :a_field2, gen_random_uuid(), '10.25.0.1', 'Test', false, null, null, true) ? 'code', 'code 1 after a password');
+select ok(public.auth_start_session('staff', :a_field2, gen_random_uuid(), '10.25.0.2', 'Test', false, null, null, true) ? 'code', 'code 2 after a password');
+delete from app_auth.role_two_factor where tenant_id = :tenant_a; -- two-factor off again
 insert into hold values ('third', public.auth_begin_code_sign_in('demo.field2', '10.25.0.3'));
 select ok((select v ? 'code' from hold where k = 'third') and not (public.auth_begin_code_sign_in('demo.field2', '10.25.0.4') ? 'code'),
   'an email-code sign-in counts with the codes after a password: the third goes out, a fourth does not');
