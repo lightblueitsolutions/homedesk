@@ -6061,6 +6061,6 @@ Tier: B · Affects: error reporting, build · Supersedes: none
 ## DL-3792 · 13 Dec 2026
 
 Question: How is "an event arrives" proven without leaving a test route in the app?
-Decision: No web route. scripts/sentry-test-event.ts sends one test error through the same scrubber; after deploy, one error is raised by hand in a browser on the live sign-in page and checked in Sentry. A new-issue email alert ("HomeDesk: email on every new issue", every 5 minutes at most) goes to the organisation's members.
+Decision: No web route. tools/sentry-test-event.ts sends one test error through the same scrubber; after deploy, one error is raised by hand in a browser on the live sign-in page and checked in Sentry. A new-issue email alert ("HomeDesk: email on every new issue", every 5 minutes at most) goes to the organisation's members.
 Decided by: Builder
 Tier: B · Affects: error reporting · Supersedes: none

@@ -1,5 +1,5 @@
 // Proves that error reports reach Sentry, with HomeDesk's own privacy scrubbing applied.
-// Run:  SENTRY_DSN=... node --experimental-strip-types scripts/sentry-test-event.ts
+// Run:  SENTRY_DSN=... node --experimental-strip-types tools/sentry-test-event.ts
 // The DSN is read from the environment only; it is never printed. The test error carries a fake
 // phone number and email so the result in Sentry also shows that scrubbing works: both must
 // appear as [number] and [email]. There is no web route for this, so nothing in the app needs

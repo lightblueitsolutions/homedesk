@@ -43,4 +43,4 @@ Without a token, stack traces show built file names. To get real file and line n
 
 ## Proving it works
 
-`SENTRY_DSN=... node --experimental-strip-types scripts/sentry-test-event.ts` sends one test error (with a fake phone and email, which must show as `[number]` and `[email]` in Sentry). There is deliberately no web route for this, so nothing in the app needs locking.
+`SENTRY_DSN=... node --experimental-strip-types tools/sentry-test-event.ts` sends one test error (with a fake phone and email, which must show as `[number]` and `[email]` in Sentry). There is deliberately no web route for this, so nothing in the app needs locking.
