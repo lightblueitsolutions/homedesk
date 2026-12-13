@@ -1576,7 +1576,7 @@ Tier: B · Affects: process · Supersedes: none
 
 Question: Two readings of section 10 to confirm with Ibrahim (independent review S1).
 Decision: Built as follows until he says otherwise. (1) The plan says "once per job per stage"; the build alerts once per job per kind (not sent out, not finished) and per start time, so a job moving New to Verification to Ready gets one "not sent out" alert, not one per stage. (2) A job in an "on hold" stage counts as not sent out, so a job parked on hold on purpose still alerts once its limit passes. Changing either is a small edit to app.delay_alert_due.
-Decided by: Builder (waiting for Ibrahim)
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
 Tier: B · Affects: delay alerts · Supersedes: none
 
 ## DL-600 · 23 Nov 2026
@@ -6362,6 +6362,6 @@ Tier: B · Affects: branches · Supersedes: none
 ## DL-4702 · 13 Dec 2026
 
 Question: The live project has no Super admin sign-in, so nobody can open the Onboard page. How is one made without a password in chat or a terminal?
-Decision: A GitHub "Set up Super admin" button (.github/workflows/setup-super-admin.yml) runs the existing account script (scripts/provision-accounts.mjs). Ibrahim stores his chosen password and the Supabase server key as GitHub secrets himself, presses Run once with his username and email, then deletes the password secret. Only the repository owner can run it. Waiting for Ibrahim's approval card before merge.
-Decided by: Builder (waiting for Ibrahim)
+Decision: A GitHub "Set up Super admin" button (.github/workflows/setup-super-admin.yml) runs the existing account script (scripts/provision-accounts.mjs). Ibrahim stores his chosen password and the Supabase server key as GitHub secrets himself, presses Run once with his username and email, then deletes the password secret. Only the repository owner can run it. Approved by Ibrahim on 13 Dec 2026.
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
 Tier: C · Affects: platform_admins, sign-in · Supersedes: none
