@@ -120,6 +120,8 @@ select is(pg_temp.act(:a_owner, 'reenable', :a_field2, 'Came back'), '22023',
 select is(app.run_username_release(), 0, 'nothing is freed twice');
 
 -- --------------------------------------------------------------- 4. sign in with username, email or mobile (5.4)
+-- Mobile sign-in is a company switch since standard 6.1 §5.3 (DL-3131); these companies have it on.
+update public.tenant_settings set is_mobile_sign_in_on = true;
 update public.staff_profiles set email = 'reception@test.invalid' where id = :a_reception;
 select is(app.auth_find_staff('reception@test.invalid'), :a_reception::uuid, 'an email finds the person');
 select is(app.auth_find_staff(' RECEPTION@Test.Invalid '), :a_reception::uuid, 'in any case');
