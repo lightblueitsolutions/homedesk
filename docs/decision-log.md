@@ -6002,6 +6002,62 @@ Question: Custom roles copied from Branch Manager before today do not get "Mark 
 Decision: No: that would give a money right to roles the Owner set by hand. People in such a role cannot give the Cashier role until the Owner adds the right to their role. Only the Demo Healthcare sandbox exists today.
 Decided by: Builder · Tier: C · Affects: custom roles · Supersedes: none
 
+## DL-3100 · 12 Dec 2026
+
+Question: Standard 6.1 §1.4 says a sign-in lock from wrong tries is a 15-minute soft lock. HomeDesk kept the account locked until a manager unlocked it. Which applies?
+Decision: Ibrahim, answer 6 to the 6.1 audit (12 Dec 2026): follow the standard. A lock from wrong tries opens by itself 15 minutes after it was set; a manager can still Unblock sooner. Applies to staff and super admins. People locked when the change lands open 15 minutes after their last wrong try.
+Decided by: Ibrahim (audit answer 6)
+Tier: C · Affects: sign-in, staff account states · Supersedes: the "until a manager unlocks" part of Phase 1 spec 4.4
+
+## DL-3101 · 12 Dec 2026
+
+Question: How does a lock open after 15 minutes without a scheduled job (standard 13 asks for less scheduled database load)?
+Decision: The time a lock opens is kept with the sign-in counters (app_auth.sign_in_state.locked_until, server-only). Every sign-in attempt (password or email code) first opens a lock whose time has passed: the person becomes Active, the run of wrong tries starts again and the activity log records "unlocked by itself after 15 minutes". The staff list may show Locked until the person next tries; its note says the lock opens by itself. No new scheduled job.
+Decided by: Builder
+Tier: C · Affects: sign-in · Supersedes: none
+
+## DL-3102 · 12 Dec 2026
+
+Question: Standard 6.1 §1.4: "5 failures in 10 minutes" and "OTP requests: 3 per user per 5 minutes, all channels combined". HomeDesk counted 5 wrong tries in a row with no time window, and counted codes separately per kind (DL-2893, review B2 of PR 157).
+Decision: Follow the standard. Only wrong tries in the last 10 minutes count towards the lock. Every kind of code (after a password, email-code sign-in, Owner handover) counts together towards 3 per person in 5 minutes. Known cost, written on the review card: someone who knows a person's username can ask for 3 email codes and make that person wait up to 5 minutes for their next code; the per-address limit (10 codes per address in 5 minutes) and the 20-failure address block still apply. Test 40 of 99_std_sign_in now checks the new rule.
+Decided by: Builder (Ibrahim: "where in doubt, follow the standard")
+Tier: C · Affects: sign-in codes · Supersedes: DL-2893 (per-kind counting)
+
+## DL-3110 · 12 Dec 2026
+
+Question: Standard 6.1 §5.5: automatic sign-out after inactivity is 1 hour to 30 days, default 8 hours, plus an optional fixed daily sign-out time. HomeDesk allowed 5 to 480 minutes and had no daily time.
+Decision: Ibrahim, answer 12 to the 6.1 audit (12 Dec 2026): follow the standard. Any change is 60 to 43,200 minutes (1 hour to 30 days); new companies keep 8 hours. Companies already below 1 hour (the demo and test companies at 30 minutes) keep their value until they change it, so nothing changes for them on the day this lands. The Product Admin's tenant screen may still set 5 minutes up for test companies.
+Decided by: Ibrahim (audit answer 12)
+Tier: C · Affects: tenant_settings, sign-in · Supersedes: the 5-480 range of Phase 1 section 4.4
+
+## DL-3111 · 12 Dec 2026
+
+Question: How does the daily sign-out time work?
+Decision: The Super Admin may set one time of day. Each session started from then on is given its end: the next time that clock time comes round in the company's time zone (tenant_settings.time_zone), worked out day by day in local time so clock changes are handled. The live-session check refuses a session past that time and the gatekeeper says "daily_sign_out". A change applies from each person's next sign-in (sessions already running keep the end they were given). The standard says "the active location's timezone"; HomeDesk sessions are not tied to one branch, so the company's time zone is used.
+Decided by: Builder
+Tier: C · Affects: sign-in, live-session check · Supersedes: none
+
+## DL-3112 · 12 Dec 2026
+
+Question: Where does a session's "approximate place" come from?
+Decision: From the city, region and country headers Vercel adds to every request (x-vercel-ip-city, x-vercel-ip-country-region, x-vercel-ip-country), read only when running on Vercel, cleaned to plain text and capped at 120 characters. No paid IP lookup and nothing extra sent anywhere. Local and CI runs show "Place unknown".
+Decided by: Builder
+Tier: C · Affects: sessions · Supersedes: none
+
+## DL-3113 · 12 Dec 2026
+
+Question: Who sees which signed-in devices, and who may sign out which?
+Decision: Every person sees their own devices on My profile and may sign out any other one, or all others at once. The Owner (shown as Super Admin) sees each person's devices on their staff page and may sign out a chosen device. Nobody ends the device they are using this way (Sign out does that). Each ending is in the activity log with device, place and who ended it. Session lists never show the sign-in token. The company-wide list waits for the new Settings structure (Audit Trail area) and is added there.
+Decided by: Builder (standard 5.5)
+Tier: C · Affects: sessions, My profile, staff page · Supersedes: none
+
+## DL-3115 · 12 Dec 2026
+
+Question: Do the new sign-in saves (end a device, sign-out rules) need a one-time request key?
+Decision: No. They go through one new server-only door, public.sign_in_action, acting as the person's live session with the visitor address (the account-actions pattern), but not through keyed_action: ending a device twice or saving the same rules twice changes nothing more, and sign-in already sits outside one-time keys (DL-2400 list). Keeping it out of keyed_action also avoids every thread redefining that door's list at the same time.
+Decided by: Builder
+Tier: C · Affects: sign-in door · Supersedes: none
+
 ## DL-3480 · 12 Dec 2026
 
 Question: How does Undo work for routine changes (standard 6.1 section 9.10)?
@@ -6140,4 +6196,11 @@ Tier: B · Affects: error reporting, build · Supersedes: none
 Question: How is "an event arrives" proven without leaving a test route in the app?
 Decision: No web route. tools/sentry-test-event.ts sends one test error through the same scrubber; after deploy, one error is raised by hand in a browser on the live sign-in page and checked in Sentry. A new-issue email alert ("HomeDesk: email on every new issue", every 5 minutes at most) goes to the organisation's members.
 Decided by: Builder
+Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3793 · 13 Dec 2026
+
+Question: The first live test error (13 Dec, HOMEDESK-1) arrived with the visitor's IP address and city, although sendDefaultPii was off. Why, and what changes?
+Decision: Sentry SDK 11 replaced sendDefaultPii with a dataCollection option whose defaults collect everything (user details and IP, cookies, headers, bodies, query strings, local variables). Every dataCollection switch is now off, and the scrubber also strips local variables, source lines and response details from every report. The unit test checks each switch. The test issue HOMEDESK-1 is resolved after the re-test.
+Decided by: Builder (privacy fix, follows DL-3630)
 Tier: B · Affects: error reporting · Supersedes: none
