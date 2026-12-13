@@ -55,12 +55,28 @@ jobs:
           cache: gradle
       - uses: android-actions/setup-android@v3
       - name: Install from the lock file
-        run: npm ci
+        run: npm ci 2>&1 | tee -a "$RUNNER_TEMP/build.log"; test "${PIPESTATUS[0]}" -eq 0
+        shell: bash
       - name: Copy the app settings into the Android project
-        run: npx cap sync android
+        run: npx cap sync android 2>&1 | tee -a "$RUNNER_TEMP/build.log"; test "${PIPESTATUS[0]}" -eq 0
+        shell: bash
       - name: Test build (debug-signed APK)
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        shell: bash
+        run: ./gradlew --no-daemon assembleDebug 2>&1 | tee -a "$RUNNER_TEMP/build.log"; test "${PIPESTATUS[0]}" -eq 0
+      # Build errors as annotations on the check, so they can be read without opening the log.
+      - name: Show build errors
+        if: failure()
+        shell: bash
+        run: |
+          LOG="$RUNNER_TEMP/build.log"
+          [ -f "$LOG" ] || exit 0
+          MSG=$( (grep -nE "error:|\\* What went wrong|FAILURE:|ERR!|\\[fatal\\]|Could not |e: " "$LOG" || tail -n 40 "$LOG") | head -n 40 | cut -c1-300)
+          MSG="${MSG//'%'/'%25'}"; MSG="${MSG//$'\n'/'%0A'}"
+          echo "::error title=Android build failed::$MSG"
+          AFTER=$(grep -nA12 "What went wrong" "$LOG" | head -n 40 | cut -c1-300)
+          AFTER="${AFTER//'%'/'%25'}"; AFTER="${AFTER//$'\n'/'%0A'}"
+          [ -n "$AFTER" ] && echo "::error title=Gradle says::$AFTER" || true
       - name: Keep the test APK
         uses: actions/upload-artifact@v4
         with:
