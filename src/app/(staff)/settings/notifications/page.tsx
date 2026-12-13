@@ -1,39 +1,47 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { Card, PageHeader } from "@/core/ui";
+import { PageHeader } from "@/core/ui";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
-import { ChannelSwitches } from "@/modules/messaging/components/ChannelSwitches";
-import { saveNotificationChannels } from "@/modules/messaging/server/actions";
+import { NotificationRules } from "@/modules/messaging/components/NotificationRules";
+import { loadNotificationSettings } from "@/modules/messaging/server/notification-settings";
+import {
+  saveEmailChannel,
+  saveEventChannel,
+  saveNotificationChannels,
+  saveNotificationText,
+} from "@/modules/messaging/server/actions";
+import { notificationScreenLinks } from "@/modules/messaging/server/screen-links";
 
 export const metadata: Metadata = {
-  title: `${t("messaging.channels.title")} · ${t("shell.product.name")}`,
+  title: `${t("settings.screens6.names.messaging-channels")} · ${t("shell.product.name")}`,
 };
 
-/** Notification channels (standard 11). Settings managers see them; the Owner changes them. */
-export default async function NotificationChannelsPage() {
+/**
+ * Settings > Rule Settings > General > Notifications (standard 6.1 §11.5): By event (default) and
+ * By channel over the same data. Settings managers see it; the Owner or the manage-settings right
+ * changes event switches and texts; only the Owner switches a whole channel.
+ */
+export default async function NotificationsPage() {
   const me = await requireStaff("access.manage_settings");
-  const { data } = await (
-    await userClient()
-  )
-    .from("tenant_settings")
-    .select("is_push_notifications_on")
-    .eq("tenant_id", me.tenantId)
-    .maybeSingle();
-  const pushOn =
-    (data as { is_push_notifications_on?: boolean } | null)?.is_push_notifications_on ?? true;
+  const view = await loadNotificationSettings(await userClient(), me.tenantId);
   return (
     <div className="app-stack">
-      <PageHeader title={t("messaging.channels.title")} breadcrumbs={[t("settings.nav.group")]} />
-      <Card subtitle={me.isOwner ? undefined : t("messaging.channels.ownerOnly")}>
-        <p>{t("messaging.channels.intro")}</p>
-        <ChannelSwitches
-          initialPush={pushOn}
-          disabled={!me.isOwner}
-          save={saveNotificationChannels}
-        />
-        <p>{t("messaging.channels.expiry")}</p>
-      </Card>
+      <PageHeader
+        title={t("settings.screens6.names.messaging-channels")}
+        breadcrumbs={[t("settings.nav.group")]}
+      />
+      <p className="adm-muted">{t("messaging.rules.intro")}</p>
+      <NotificationRules
+        view={view}
+        mayManage
+        isOwner={me.isOwner}
+        screens={notificationScreenLinks()}
+        saveSwitch={saveEventChannel}
+        saveText={saveNotificationText}
+        savePush={saveNotificationChannels}
+        saveEmail={saveEmailChannel}
+      />
     </div>
   );
 }

@@ -6170,6 +6170,34 @@ Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and scree
 Decided by: Builder (standard 6.1)
 Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
 
+## DL-3530 · 12 Dec 2026
+
+Question: Where does the company choose which alerts go by push and by email (standard 6.1 §11.5)?
+Decision: Settings, General rules, Notifications, with two views: By event (one row per alert, a toggle per channel, the bell always on) and By channel (the master push and email switches for the Owner, whether each channel is ready, and which alerts use it). Customer SMS and WhatsApp texts are listed with a link to the screen where they are set.
+Decided by: Builder (standard 6.1 §11.5, §8)
+Tier: B · Affects: Settings, Notifications · Supersedes: none
+
+## DL-3531 · 12 Dec 2026
+
+Question: Where are the staff alert texts edited?
+Decision: In Template Master (§8.8), with a Type switch on the header: Customer messages (the existing WhatsApp link texts) and Staff alerts (in-app and email texts per alert, named placeholders as buttons, a preview with sample values, and Reset to default).
+Decided by: Builder (standard 6.1 §8.8, §11.4)
+Tier: B · Affects: Template Master · Supersedes: none
+
+## DL-3532 · 12 Dec 2026
+
+Question: How does the company see the nightly tamper check of the Audit Trail?
+Decision: One plain line under the Audit Trail heading: when it last ran and how many entries it checked, or a red line telling them to contact Light Blue IT Solutions if it failed, or "not run yet".
+Decided by: Builder (standard 6.1 §10.2)
+Tier: C (shown under card TC-P10M10-03) · Affects: Audit Trail · Supersedes: none
+
+## DL-3630 · 12 Dec 2026
+
+Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 of 12 Dec: "wire the SDK with personal-data scrubbing and replay off, DSN from an environment variable")?
+Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
+Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
+Tier: B · Affects: error reporting · Supersedes: none
+
 ## DL-3650 · 12 Dec 2026
 
 Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?

@@ -1,5 +1,11 @@
 # Change log
 
+## Notification settings screens and the tamper check line (12 Dec 2026)
+
+- Settings, Notifications shows every alert By event or By channel, with a toggle per channel (DL-3530).
+- Template Master gains a Staff alerts type for the company's own alert texts, with a preview and reset (DL-3531).
+- The Audit Trail shows when the nightly tamper check last ran and whether it passed (DL-3532).
+
 ## Notifications per event, with the company's own texts (12 Dec 2026)
 
 - Every alert HomeDesk can send is now listed in one place. For each staff alert, the company can switch browser push and email on or off; the bell always shows it (DL-3520 to DL-3523).

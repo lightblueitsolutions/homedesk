@@ -554,3 +554,17 @@ export async function loadMySignIns(limit = 30): Promise<SignIn[]> {
     isAiConnector: Boolean(r.is_ai_connector),
   }));
 }
+
+/** The last nightly tamper check of the Audit Trail (standard 6.1 §10.2); null when none ran yet. */
+export async function loadActivityChainStatus(): Promise<{
+  checkedAt: string;
+  isOk: boolean;
+  checkedLinks: number;
+} | null> {
+  const db = await userClient();
+  const { data } = await db.rpc("activity_chain_status");
+  const row = (Array.isArray(data) ? data[0] : data) as
+    { checked_at: string; is_ok: boolean; checked_links: number | string } | undefined;
+  if (!row) return null;
+  return { checkedAt: row.checked_at, isOk: row.is_ok, checkedLinks: Number(row.checked_links) };
+}

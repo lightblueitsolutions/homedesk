@@ -524,6 +524,9 @@
     },
     "activity": {
       "title": "Audit Trail",
+      "chainOk": "Tamper check: no change found ({count} entries checked, {when}).",
+      "chainBad": "Tamper check FAILED on {when}: an entry was changed, removed or added out of order. Tell Light Blue IT Solutions.",
+      "chainNone": "Tamper check: not run yet. It runs every night.",
       "hint": "Who did what, when, and from which internet address. Nothing here can be changed or deleted.",
       "who": "Person",
       "anyone": "Anyone",
