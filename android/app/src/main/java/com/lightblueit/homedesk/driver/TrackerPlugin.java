@@ -147,6 +147,13 @@ public class TrackerPlugin extends Plugin {
             call.reject("Missing pass, job or upload address.");
             return;
         }
+        // The pass only ever goes back to the HomeDesk site this app loads (review N5).
+        String appUrl = getBridge().getConfig().getServerUrl();
+        String appHost = appUrl == null ? null : Uri.parse(appUrl).getHost();
+        if (appHost == null || !appHost.equalsIgnoreCase(Uri.parse(uploadUrl).getHost())) {
+            call.reject("Upload address is not the HomeDesk site.");
+            return;
+        }
         if (!granted(Manifest.permission.ACCESS_FINE_LOCATION) && !granted(Manifest.permission.ACCESS_COARSE_LOCATION)) {
             call.reject("Location is not allowed.", "permission");
             return;

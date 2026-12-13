@@ -221,6 +221,7 @@ public class TrackingService extends Service {
                     break;
                 }
                 store.remove(batch);
+                if (o == Uploader.Outcome.REFUSED) continue;
                 if (o == Uploader.Outcome.SENT_JOB_CLOSED && job.equals(state.activeJob())) {
                     state.stopTracking();
                     handler.post(this::stopLocation);

@@ -20,6 +20,8 @@ final class Uploader {
         SENT_JOB_CLOSED,
         /** Signed out, or the pass is no longer valid: stop and forget the points. */
         SIGNED_OUT,
+        /** The server will never take this batch (malformed or too large): drop it and go on. */
+        REFUSED,
         /** No connection or a server problem: keep the points and try again later. */
         RETRY
     }
@@ -56,6 +58,8 @@ final class Uploader {
             }
             int status = conn.getResponseCode();
             if (status == 401) return Outcome.SIGNED_OUT;
+            // A batch the server refuses as it stands would block every later point if retried.
+            if (status == 400 || status == 413) return Outcome.REFUSED;
             if (status != 200) return Outcome.RETRY;
             JSONObject answer = new JSONObject(read(conn.getInputStream()));
             return answer.optBoolean("jobOpen", false) ? Outcome.SENT : Outcome.SENT_JOB_CLOSED;

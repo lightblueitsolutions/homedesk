@@ -1,4 +1,4 @@
--- Android driver app (DL-4200..4219, cards TC-P12M1-01..04): the upload pass, the upload door, the
+-- Android driver app (DL-4200..4212, cards TC-P12M1-01..04): the upload pass, the upload door, the
 -- trail table's rights, separation, the history rules and the clean-up.
 begin;
 \ir _fixtures.psql
@@ -260,12 +260,64 @@ update app_auth.sessions set revoked_at = now(), revoked_reason = 'idle' where s
 select is(pg_temp.up((select v from t where k = 'pass'), jsonb_build_array(
     pg_temp.pt('00000000-0000-4000-8000-0000000000e1', 9.96, now()))) ->> 'accepted', '1',
   'going idle with the phone in a pocket does not stop the trip being recorded');
-update app_auth.sessions set revoked_reason = 'signed_out' where session_id = (select v from t where k = 's1')::uuid;
+-- Signing out of ONE other device (a laptop) is not signing out of the phone.
+insert into t values ('laptop', pg_temp.session(:a_field1));
+update app_auth.sessions set revoked_at = now(), revoked_reason = 'signed_out' where session_id = (select v from t where k = 'laptop')::uuid;
 select is(pg_temp.up((select v from t where k = 'pass'), jsonb_build_array(
-    pg_temp.pt('00000000-0000-4000-8000-0000000000e2', 9.96, now()))) ->> 'error', 'signed_out',
-  'signing out stops it');
-update app_auth.sessions set revoked_reason = 'signed_out_everywhere' where session_id = (select v from t where k = 's1')::uuid;
-select is(pg_temp.up((select v from t where k = 'pass'), '[]') ->> 'error', 'signed_out', 'so does Sign out everywhere');
+    pg_temp.pt('00000000-0000-4000-8000-0000000000e2', 9.96, now()))) ->> 'accepted', '1',
+  'signing out of another device does not stop the phone');
+-- Review N1: a phone with no fix yet sends 0,0 (skipped); a rough fix is kept but does not move the pin.
+select is(pg_temp.up((select v from t where k = 'pass'), jsonb_build_array(
+    jsonb_build_object('id', '00000000-0000-4000-8000-0000000000e4', 'latitude', 0, 'longitude', 0,
+                       'accuracy_m', 9, 'recorded_at', now()))) ->> 'skipped', '1', 'a 0,0 point is skipped');
+select is(pg_temp.up((select v from t where k = 'pass'), jsonb_build_array(
+    jsonb_build_object('id', '00000000-0000-4000-8000-0000000000e5', 'latitude', 9.5, 'longitude', 76.28,
+                       'accuracy_m', 2000, 'recorded_at', now()))) ->> 'accepted', '1', 'a rough point is taken');
+select isnt((select latitude from public.location_points where job_id = (select v from t where k = 'job')::uuid and is_latest),
+  9.500000::numeric, 'but a rough point does not move the map pin');
+-- Review B1: "End my other sessions" from a second device, after the phone has gone idle. The real
+-- action only re-marks open sessions, so the idle phone row is not touched; the pass must stop anyway.
+insert into t values ('laptop2', pg_temp.session(:a_field1));
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+set local role service_role;
+select public.sign_in_action((select v from t where k = 'laptop2')::uuid, '198.18.0.12', 'end_my_others', '{}');
+reset role;
+select is((select revoked_reason from app_auth.sessions where session_id = (select v from t where k = 's1')::uuid), 'idle',
+  'the idle phone session is left as it was by "End my other sessions"');
+select is(pg_temp.up((select v from t where k = 'pass'), jsonb_build_array(
+    pg_temp.pt('00000000-0000-4000-8000-0000000000e3', 9.96, now()))) ->> 'error', 'signed_out',
+  '"End my other sessions" still stops the idle phone');
+
+-- The same for Sign out everywhere (another driver: each action leaves its own trace).
+select is(app.driver_app_revoked_since(:tenant_a, (select id from public.staff_profiles where user_id = :a_field2),
+  :a_field2, now()), false, 'nothing has ended the second driver''s sessions yet');
+-- As the server's staff screen does it: the Owner's own session, then the account action.
+insert into t values ('owner_s', pg_temp.session(:a_owner));
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+set local role service_role;
+select lives_ok(format($$select public.access_action(%L, '198.18.0.14', 'sign_out_everywhere', %L, null)$$,
+  (select v from t where k = 'owner_s'), (select id from public.staff_profiles where user_id = :a_field2)),
+  'the Owner signs the second driver out everywhere (no open session to end)');
+reset role;
+select is(app.driver_app_revoked_since(:tenant_a, (select id from public.staff_profiles where user_id = :a_field2),
+  :a_field2, now()), true, 'Sign out everywhere stops an idle phone pass even when no open session was left');
+
+-- And for a password change (company B's driver changes their own password).
+update public.tenant_settings set is_own_password_change_allowed = true where tenant_id = :tenant_b;
+select public.auth_provision_password(:b_field, 'Driver-pass-71');
+insert into t values ('b_s', pg_temp.session(:b_field));
+select is(app.driver_app_revoked_since(:tenant_b, (select id from public.staff_profiles where user_id = :b_field),
+  :b_field, now()), false, 'nothing has ended company B''s driver''s sessions yet');
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+set local role service_role;
+select is(public.auth_change_own_password((select v from t where k = 'b_s')::uuid, 'Driver-pass-71', 'Driver-pass-72-new',
+  '198.18.0.13'), 'ok', 'company B''s driver changes their password');
+reset role;
+select is(app.driver_app_revoked_since(:tenant_b, (select id from public.staff_profiles where user_id = :b_field),
+  :b_field, now()), true, 'a password change stops an idle phone pass');
+
+update app_auth.sessions set revoked_reason = 'signed_out' where session_id = (select v from t where k = 's1')::uuid;
+select is(pg_temp.up((select v from t where k = 'pass'), '[]') ->> 'error', 'signed_out', 'signing out on the phone stops it');
 
 insert into t values ('s2', pg_temp.session(:a_field1));
 insert into t select 'pass2', pg_temp.pass((select v from t where k = 's2')::uuid, (select v from t where k = 'job')::uuid);
@@ -290,11 +342,16 @@ select is(pg_temp.pass((select v from t where k = 's2')::uuid, (select v from t 
 select is(app.driver_trail_cleanup(now() + interval '31 days') >= 6, true, 'the trail is deleted after 30 days');
 select is((select count(*)::int from public.driver_location_points where job_id = (select v from t where k = 'job')::uuid), 0,
   'none of it is left');
+select is((select (new_values ->> 'points_deleted')::int >= 6 from public.activity_log
+           where tenant_id = :tenant_a and action = 'field.driver_app.trail_cleaned' order by created_at desc limit 1), true,
+  'the clean-up writes how many points it deleted to the company''s activity log');
 -- The nightly retention run clears it with the company's limit too.
 insert into public.driver_location_points (tenant_id, job_id, branch_id, staff_id, client_point_id, latitude, longitude, recorded_at)
 select tenant_id, id, branch_id, (select id from public.staff_profiles where user_id = :a_field1), gen_random_uuid(), 9.9, 76.2,
        now() - interval '40 days'
 from public.jobs where id = (select v from t where k = 'job')::uuid;
+select is((app.retention_counts(:tenant_a, 12::smallint, 30::smallint) ->> 'location_rows')::int >= 1, true,
+  'the retention screen''s preview counts old trail rows too');
 select is(app.retention_delete_locations(:tenant_a, now() - interval '30 days') >= 1, true,
   'the nightly retention run deletes old trail rows');
 select is((select count(*)::int from public.driver_location_points where job_id = (select v from t where k = 'job')::uuid), 0,

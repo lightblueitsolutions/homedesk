@@ -1,7 +1,7 @@
 -- Android driver app (Ibrahim, 13 Dec 2026): the phone records the driver's location every 30 seconds
 -- while a job is in progress, also with the screen locked or the app closed, keeps the points on the
 -- phone when there is no signal and sends them later. Tier C (schema; compliance data: location).
--- Cards TC-P12M1-01..04, DL-4200..4219.
+-- Cards TC-P12M1-01..04, DL-4200..4212.
 --
 -- What this migration adds:
 --   1. driver_location_points: the 30-second trail sent by the app. Required tenant_id, row level
@@ -227,6 +227,38 @@ $$;
 -- ---------------------------------------------------------------------------
 
 -- Checks a pass and returns its parts, or raises 42501 'pass_invalid' / 'signed_out'.
+-- An idled phone session keeps its pass (DL-4205), but anything that ends ALL of a person's
+-- sessions after the pass was made must still stop it. Those paths only touch sessions that are
+-- still open, so an already-idle phone session is not re-marked: look for the other traces they
+-- leave instead (review B1, DL-4212). Any new "end every session" path must leave one of these.
+create or replace function app.driver_app_revoked_since(p_tenant uuid, p_staff uuid, p_user uuid,
+                                                        p_since timestamptz)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+           -- another session of the person ended by an "every device" action (signing out of one
+           -- other device, or that device idling, does not count)
+           select 1 from app_auth.sessions s
+           where s.user_id = p_user and s.revoked_at >= p_since
+             and s.revoked_reason in ('signed_out_everywhere', 'password_changed',
+                                      'email_changed', 'locked', 'disabled', 'suspended'))
+      or exists (
+           -- sign out everywhere, end my other sessions, password or email change, lock,
+           -- deactivation, suspension: each writes one of these to the activity log
+           select 1 from public.activity_log a
+           where a.tenant_id = p_tenant and a.record_type = 'staff_profiles' and a.record_id = p_staff
+             and a.created_at >= p_since
+             and (a.action in ('access.staff.signed_out_everywhere', 'access.session.ended_others',
+                               'access.staff.password_changed', 'access.staff.locked',
+                               'access.staff.disabled', 'access.staff.suspended')
+                  or (a.action = 'access.staff.updated' and a.new_values ? 'email')));
+$$;
+
+comment on function app.driver_app_revoked_since(uuid, uuid, uuid, timestamptz) is
+  'Driver app: true when every session of the person was ended after the given time (DL-4212).';
+
 create or replace function app.driver_app_check_pass(p_pass text,
   out tenant_id uuid, out staff_id uuid, out job_id uuid, out session_id uuid, out issued_at timestamptz)
 language plpgsql stable security definer
@@ -271,6 +303,10 @@ begin
      or (v_s.revoked_at is not null and v_s.revoked_reason is distinct from 'idle')
      or v_s.created_at < now() - interval '7 days'
      or (v_s.ends_at is not null and v_s.ends_at < now()) then
+    raise exception 'Not signed in.' using errcode = '42501', hint = 'signed_out';
+  end if;
+  if v_s.revoked_reason = 'idle'
+     and app.driver_app_revoked_since(tenant_id, staff_id, v_s.user_id, issued_at) then
     raise exception 'Not signed in.' using errcode = '42501', hint = 'signed_out';
   end if;
   select sp.status into v_status from public.staff_profiles sp
@@ -322,7 +358,8 @@ begin
                               where sp.tenant_id = v_pass.tenant_id and sp.id = v_pass.staff_id),
                       'role', 'service_role', 'session_id', v_pass.session_id)::text, true);
 
-  select * into v_job from public.jobs j where j.tenant_id = v_pass.tenant_id and j.id = v_pass.job_id for update;
+  select * into v_job from public.jobs j where j.tenant_id = v_pass.tenant_id and j.id = v_pass.job_id
+  for no key update;
   if v_job.id is null or v_job.started_at is null then
     raise exception 'Not signed in.' using errcode = '42501', hint = 'pass_invalid';
   end if;
@@ -347,6 +384,7 @@ begin
     end;
     if v_id is null or v_lat is null or v_lng is null or v_at is null
        or v_lat not between -90 and 90 or v_lng not between -180 and 180
+       or (v_lat = 0 and v_lng = 0)   -- a phone with no fix yet reports 0,0 (review N1)
        or (v_acc is not null and v_acc not between 0 and 100000)
        or not v_tracks
        or v_at < v_job.started_at - interval '1 minute' or v_at > v_until + interval '1 minute'
@@ -364,7 +402,8 @@ begin
       get diagnostics v_rows = row_count;
       v_saved := v_saved + v_rows;
     end if;
-    if v_l_at is null or v_at > v_l_at then
+    -- A rough fix (worse than 500 m) is kept in the trail but does not move the map pin (review N1).
+    if (v_acc is null or v_acc <= 500) and (v_l_at is null or v_at > v_l_at) then
       v_l_lat := v_lat; v_l_lng := v_lng; v_l_acc := v_acc; v_l_at := least(v_at, now());
     end if;
   end loop;
@@ -421,14 +460,45 @@ language plpgsql volatile security definer
 set search_path = ''
 as $$
 declare
-  v_rows integer;
+  v_rows  integer := 0;
+  v_one   record;
 begin
-  with gone as (
-    delete from public.driver_location_points p where p.recorded_at < p_now - interval '30 days' returning 1
-  )
-  select count(*)::integer into v_rows from gone;
+  -- One activity-log line per company with how many points went (review S3), never which ones.
+  for v_one in
+    with gone as (
+      delete from public.driver_location_points p where p.recorded_at < p_now - interval '30 days'
+      returning p.tenant_id
+    )
+    select g.tenant_id, count(*)::integer as n from gone g group by g.tenant_id
+  loop
+    perform app.log_activity(v_one.tenant_id, 'field.driver_app.trail_cleaned', 'driver_location_points', null, null,
+                             null, jsonb_build_object('points_deleted', v_one.n, 'older_than_days', 30));
+    v_rows := v_rows + v_one.n;
+  end loop;
   return v_rows;
 end;
+$$;
+
+-- The retention screen's preview ("what a change would remove") counts the trail too (review S3).
+-- Kept as 20261203100000 otherwise.
+create or replace function app.retention_counts(p_tenant_id uuid, p_photo_months smallint, p_location_days smallint,
+                                                p_now timestamptz default now())
+returns jsonb
+language sql stable security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'photos', (select count(*) from public.attachments a
+               join public.jobs j on j.tenant_id = a.tenant_id and j.id = a.job_id
+               where a.tenant_id = p_tenant_id and a.purpose in ('job_photo', 'proof_of_delivery', 'checklist_photo')
+                 and a.erased_at is null and a.created_at < p_now - make_interval(months => p_photo_months)
+                 and (j.completed_at is not null or j.cancelled_at is not null)),
+    'location_rows', (select count(*) from public.location_points p
+                      where p.tenant_id = p_tenant_id
+                        and p.recorded_at < p_now - make_interval(days => least(p_location_days, 30::smallint)))
+                   + (select count(*) from public.driver_location_points d
+                      where d.tenant_id = p_tenant_id
+                        and d.recorded_at < p_now - make_interval(days => least(p_location_days, 30::smallint))))
 $$;
 
 -- Consent withdrawn: the person's kept history goes at once (as 20261123010300), trail included.

@@ -1,4 +1,4 @@
-// Android driver app: shared rules for the phone's uploads (DL-4200..4219). Pure, so the server
+// Android driver app: shared rules for the phone's uploads (DL-4200..4212). Pure, so the server
 // route and the tests use the same code. The database checks every rule again.
 
 /** The word the app adds to its browser identity, so the web app knows it runs inside the app. */

@@ -6393,3 +6393,10 @@ Question: Signing and builds.
 Decision: Play App Signing: Google keeps the app signing key; HomeDesk keeps only an upload key, made on Ibrahim's own computer, never in git, chat or logs, and stored as four GitHub repository secrets. The GitHub Actions workflow "Android driver app" builds a debug-signed test APK on pull requests and, when run by hand, the release APK and AAB signed with the upload key. This cloud container cannot download the Android SDK (dl.google.com is blocked), so no APK was built here.
 Decided by: Builder (coordinator's brief)
 Tier: C · Card: none (CI file; listed in the PR) · Affects: GitHub Actions · Supersedes: none
+
+## DL-4212 · 13 Dec 2026
+
+Question: Independent review B1: Sign out everywhere, "End my other sessions", a password or email change only re-mark sessions that are still open, so a phone session that had already gone idle was not touched and its pass kept working.
+Decision: When the phone's session is idle, the pass is also refused if, after the pass was made, any of these happened to the same person: another session ended by Sign out everywhere, password or email change, lock, deactivation or suspension; or the activity log shows Sign out everywhere, End my other sessions, password change, lock, deactivation, suspension or an email change. The sign-in functions themselves are not changed (two open sign-in PRs redefine them). Rule for later work: any new "end every session" path must leave one of these traces. Also from the review: the left-menu Sign out stops the tracker; the phone drops a batch the server refuses as malformed (400/413) instead of retrying it forever; the 30-day clean-up writes a count per company to the activity log; the retention screen's preview counts the trail; 0,0 points are skipped and fixes worse than 500 m do not move the map pin; the phone sends the pass only to the HomeDesk site it loads; the Android build no longer uses the third-party SDK setup step (it failed on GitHub).
+Decided by: Builder
+Tier: C · Card: TC-P12M1-02 · Affects: Database, Android app, GitHub Actions · Supersedes: none
