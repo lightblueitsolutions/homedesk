@@ -6323,3 +6323,10 @@ Question: What limits apply?
 Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
+
+## DL-3322 · 13 Dec 2026
+
+Question: The §22 AI Assistant migration (20261213100000) rewrote the list of saves that need a one-time key in full, which drops the Terminology save added on 12 Dec. How do we keep it?
+Decision: A later migration (20261213300100) adds save_terminology back to the list as it stands, so other threads' entries stay. The Terminology database test checks it.
+Decided by: Builder
+Tier: C · Card: TC-P9M613-02 · Affects: app.request_key_rpc_functions · Supersedes: none
