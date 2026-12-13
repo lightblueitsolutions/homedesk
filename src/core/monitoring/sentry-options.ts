@@ -93,6 +93,17 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent | null {
   if (event.message) event.message = scrubText(event.message);
   for (const ex of event.exception?.values ?? []) {
     if (ex.value) ex.value = scrubText(ex.value);
+    // Never local variables or source lines around a frame: they can hold anything.
+    for (const frame of ex.stacktrace?.frames ?? []) {
+      delete frame.vars;
+      delete frame.pre_context;
+      delete frame.context_line;
+      delete frame.post_context;
+    }
+  }
+  if (event.contexts) {
+    delete event.contexts.response;
+    delete event.contexts.state;
   }
   if (event.breadcrumbs) {
     event.breadcrumbs = event.breadcrumbs.map((b) => ({
@@ -156,7 +167,22 @@ export function sentryOptions(dsn: string) {
     environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? "development",
     // The git commit the build came from (next.config.ts), the same name source maps upload under.
     release: process.env.NEXT_PUBLIC_BUILD_ID,
-    sendDefaultPii: false,
+    // SDK 11 collects user details, IP address, cookies, headers, bodies, query strings and local
+    // variables unless told not to (the old sendDefaultPii switch is gone). Everything off.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      graphQL: { document: false, variables: false },
+      genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      queues: false,
+      stackFrameVariables: false,
+      frameContextLines: 0,
+    },
     // One request in twenty timed by default, to stay inside the free plan;
     // NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE (0 to 1) changes it.
     tracesSampleRate: rate(process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE, 0.05),

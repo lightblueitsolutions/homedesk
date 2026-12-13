@@ -82,6 +82,8 @@ export const ADMIN_ERRORS = [
   // Standard 6.3: the Owner role is never duplicated; role description length.
   "role_owner_copy",
   "description_invalid",
+  // Standard 6.1 §5.5 (signed-in devices).
+  "session_gone",
   "failed",
 ] as const;
 export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];
