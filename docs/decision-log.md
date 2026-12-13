@@ -6009,33 +6009,61 @@ Decision: No. They go through one new server-only door, public.sign_in_action, a
 Decided by: Builder
 Tier: C · Affects: sign-in door · Supersedes: none
 
-## DL-3480 · 12 Dec 2026
+## DL-3120 · 12 Dec 2026
 
-Question: How does Undo work for routine changes (standard 6.1 section 9.10)?
-Decision: Switching a row on or off in the Settings lists (transport options, vehicles and the other list screens) now saves at once and shows "<name> switched off." with an Undo button for 8 seconds, instead of a confirmation. Undo saves the reverse switch as its own change, so the activity log keeps both rows. One shared helper (useUndo in the core interface folder) so other routine reversible actions can adopt it. Confirmation dialogs stay for things that cannot be undone (money, cancellations, deletes of uploaded files) and for leaving unsaved changes. The Undo bar is at least 44 px tall and never wider than the screen.
+Question: Standard 6.1 §5.7 two-step sign-in replaces the company-wide sign-in choice (DL-2895: "Password", "Password + email code", "Email code").
+Decision: Ibrahim, answer 5 to the 6.1 audit (12 Dec 2026): full §5.7 two-factor, same model as QuDesk. Two-factor is set per role (Off / Optional / Mandatory, allowed methods, remember a computer 0-30 days, may people turn it off themselves, backup codes for Super Admins) and per person (on, locked on). The company sign-in choice is retired: the column stays for history (no data loss) and nothing reads it. Companies that had "Password + email code" or "Email code" get every role set to Mandatory with the email code only and 0 remember days, so their people sign in exactly as before. Every other company keeps two-factor off until its Super Admin turns it on. The choice disappears from Company settings and the Product Admin's tenant screen; a note points to the role page.
+Decided by: Ibrahim (audit answer 5)
+Tier: C · Affects: sign-in, roles, staff, tenant_settings · Supersedes: DL-2895 (company sign-in method)
+
+## DL-3121 · 12 Dec 2026
+
+Question: The three sign-in paths and "never email code then email code".
+Decision: (1) password then authenticator code; (2) password then email code; (3) email code then authenticator code. An email code alone (the "Sign in another way" path) starts a session only when two-factor does not apply to the person, or it applies, the role allows the app and the person has one set up (then the app code follows). Otherwise the email-code path answers exactly as for an unknown person and sends nothing; a code sent before a change no longer signs in; the database refuses the session itself (42501). After a password the person may switch from the app to an email code and back; after an email code they may not switch to another email code.
+Decided by: Builder (standard 5.7)
+Tier: C · Affects: sign-in · Supersedes: none
+
+## DL-3122 · 12 Dec 2026
+
+Question: Forgotten password where two-factor applies.
+Decision: No self-service reset (standard 5.7): the forgot-password path (email code, then a new password without the current one, DL-2881) is not open to a person two-factor applies to. A manager asks for a new password instead (access_force_password), which is logged and now also tells the person by a bell notice. The Super Admin resets a person's two-factor (authenticator, backup codes, remembered computers removed; logged; the person is told). A Super Admin cannot reset their own: another Super Admin, or the Product Admin on a verified support request with the request written as the reason (Product Admin's tenant screen), does.
+Decided by: Builder (standard 5.7)
+Tier: C · Affects: sign-in, staff page, platform tenant screen · Supersedes: DL-2881 where two-factor applies
+
+## DL-3123 · 12 Dec 2026
+
+Question: How is the authenticator key kept?
+Decision: RFC 6238 (SHA-1, 6 digits, 30 seconds; the step before or after is accepted for clock drift), as QuDesk. The key is made on the server, shown once as a QR code and as text to type, and kept only after the person enters a right code. It is encrypted on the server (AES-256-GCM, key derived with HKDF from TWO_FACTOR_KEY when set, else from the server's Supabase secret key) before it reaches the database, and never goes back to a browser. The database remembers the last code step used, so a code works once. Changing that server key means people set up their authenticator again (an admin resets them); recorded for the runbook.
 Decided by: Builder
-Tier: B · Affects: Settings list screens, core interface · Supersedes: none
+Tier: C · Affects: app_auth.totp · Supersedes: none
 
-## DL-3410 · 12 Dec 2026
+## DL-3124 · 12 Dec 2026
 
-Question: Standard 6.1 section 9.3 wants a one-click Sign Out pinned at the bottom of the side menu, visible without scrolling. Where does it go?
-Decision: A "Sign out" row at the very foot of the left menu, under the person's name, outside the scrolling list, so it is always in sight on every staff page (and in the phone drawer). It signs out exactly like the top-bar button (offline work sent first, saved jobs removed from the device), which stays as the profile-menu Sign Out. Field staff phones keep the Sign Out button in their header (section 9.3 mobile). The HomeDesk staff console keeps its top-bar Sign Out; it has no left menu foot.
-Decided by: Builder (standard 6.1 section 9.3)
-Tier: B · Affects: Left menu · Supersedes: none
+Question: Remember this computer, and backup codes.
+Decision: After a passed second step the person may ask to be remembered on that computer for the role's days (0-30; the Super Admin role defaults to 0, other roles 7). The browser gets a random token in an http-only cookie (30 days at most); the database keeps only its SHA-256 hash, with an end date, tied to the session. Signing out, signing out everywhere, a device ended by the Super Admin, a password change, turning the person's two-factor off, a new authenticator and a reset all forget it; an idle sign-out does not. Backup codes: Super Admin roles only (a role switch, on by default): 10 codes, shown once, single use, stored as SHA-256 hashes; a new set cancels the old one; using one is logged with how many are left.
+Decided by: Builder (standard 5.7)
+Tier: C · Affects: sign-in, My profile · Supersedes: none
 
-## DL-3420 · 12 Dec 2026
+## DL-3125 · 12 Dec 2026
 
-Question: The top-bar Refresh reloaded the whole browser page, losing typed input, open panels and the scroll position (standard 6.1 section 9.5 forbids window.location.reload()). How does it refresh now?
-Decision: A soft refresh: the router reads the open page again from the server and the screen keeps what is typed, what is open and where it is scrolled. Screen parts that keep their own live data (Today board, workspace board, dashboard figures, the bell) re-read it in the same click through one shared "refresh" signal. HomeDesk keeps no browser-side data cache, so there is none to clear. The update banner's "Refresh now" still loads the new version in full, because a new deployment needs it.
-Decided by: Builder (standard 6.1 section 9.5)
-Tier: B · Affects: Top bar, boards, bell · Supersedes: none
+Question: Email codes while email sending is not set up (no Resend key).
+Decision: Ibrahim (12 Dec 2026, 13:49 UTC): hide the email code as a two-factor method and as a sign-in path, refuse Mandatory two-factor that relies on it, nobody may be locked out. Built as: the server tells the database whether email is ready (isEmailConfigured); without it the email code is not a usable method, a role or person setting that would rely on the email code alone is refused ("email_not_ready"), "Forgot password" and "Sign in another way" are hidden and their route refuses, and a person whose role already relies only on the email code (the converted companies of DL-3120) signs in with the password alone; the activity log records "two-factor skipped: email not set up" each time. Today only Demo Healthcare exists and it uses the password only, so nothing changes for it.
+Decided by: Ibrahim (12 Dec 2026 addition 2)
+Tier: C · Affects: sign-in · Supersedes: none
 
-## DL-3430 · 12 Dec 2026
+## DL-3126 · 12 Dec 2026
 
-Question: Standard 6.1 section 9.6 gaps in the "new version available" banner: no check right after the page loads, no slide-down in about 200 ms, and no warning before losing unsaved typing. How are they closed?
-Decision: The banner checks the live version once at load, then every minute, on return to view and on reconnect, as before. It is one slim line of at least 40 px in the brand colour above the top bar (so it never covers it on phones) and slides down in 0.2 s. When the person has typed into a box and not sent the form, "Refresh now" first opens an in-app "You have unsaved changes" dialog (Stay and save first / Update anyway); it never reloads by itself. Typing in the menu search does not count. "Verified across two production deploys" can only be checked after this lands; it is listed for the re-audit.
-Decided by: Builder (standard 6.1 section 9.6)
-Tier: B · Affects: Update banner · Supersedes: none
+Question: Wrong second-step codes.
+Decision: A wrong authenticator or backup code counts towards the person's 5 wrong tries (standard 1.4) and the address limit, like a wrong password; the 5th locks the account (15-minute automatic unlock, DL-3100) and ends the waiting session. A pass clears the count. A waiting second step lasts 30 minutes.
+Decided by: Builder (standard 1.4, 5.7)
+Tier: C · Affects: sign-in · Supersedes: none
+
+## DL-3127 · 12 Dec 2026
+
+Question: Who changes two-factor where?
+Decision: Role page: the Super Admin, for every role including built-in ones and the Super Admin role (its permissions stay locked; its two-factor section is editable). Staff page: whoever may manage that person (Super Admin, or a manager with access.manage_staff over that person) turns two-factor on or off for them and locks it; not for themselves. My profile: the person's own switch when the role is Optional (off only when the role lets people turn it off and it is not locked); set up or replace the authenticator; Super Admins make backup codes. Every change is in the activity log with before and after. These saves use the sign-in door public.sign_in_action (no one-time key, DL-3115).
+Decided by: Builder (standard 5.7)
+Tier: C · Affects: roles, staff, My profile · Supersedes: none
 
 ## DL-3450 · 12 Dec 2026
 
@@ -6064,34 +6092,6 @@ Question: How are error reports wired (standard 6.1 §1.5; Ibrahim's addition 3 
 Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (browser) is set; in the browser it loads after the page, so first-load weight is unchanged (+0.9 KB measured). One scrubber removes request bodies, cookies, headers, query strings, user details except the internal id, extra data and console breadcrumbs, and masks emails and phone-like numbers in messages. sendDefaultPii off, replay sample rates 0, traces 10% by default. No build plugin and no source-map upload (needs a Sentry token). The owner adds the DSN (docs/sentry-setup.md).
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
-
-## DL-3300 · 12 Dec 2026
-
-Question: Standard 6.1 §8 asks for Settings under three headings (Master Settings, Rule Settings, Audit Trail). How does HomeDesk get there without losing any setting?
-Decision: Ibrahim's answer 9 (12 Dec): same structure and UI as QuDesk, but every HomeDesk setting kept and only moved. One list (src/core/nav/settings-screens.ts) places all 39 existing settings screens plus the Audit Trail into the three headings and their groups, in the §8.3 order, with fixed English names (§8.2: Organisation Profile, Location Master, User Master, Role Master, Template Master; the rest plain Title Case). Every screen keeps its own address, module switch and current permission (§8.9: rename and move only). A screen missing from the list still shows under Rule Settings > General, and a unit test fails if any settings screen is not placed.
-Decided by: Ibrahim (answer 9) and Builder (grouping)
-Tier: B · Affects: Settings menu · Supersedes: the Settings page layout of DL-2240
-
-## DL-3301 · 12 Dec 2026
-
-Question: How does the Settings menu look and behave?
-Decision: QuDesk's frame in HomeDesk's own look: from 1100 px wide, a white panel on the left with a search box, the three headings and groups with an icon that open and close (§8.4), screens along a tree line, the open one marked; below 1100 px one grouped picker above the screen so the screen keeps the full width. /settings opens the first screen the person may view, or the home page when they may view none. Screens at older addresses (/staff, /branches, /activity, /earnings/rules, /money/pay-later/settings, /customers/flags) sit in the same frame through their own layout files. Personal preferences stay on My profile (§8.1); the Owner's "finish setup" reminder shows above the screen until the wizard is done.
-Decided by: Builder (Ibrahim asked for QuDesk's structure and UI)
-Tier: B · Affects: Settings menu · Supersedes: DL-2240, DL-2241
-
-## DL-3302 · 12 Dec 2026
-
-Question: What permission keys do Settings screens get (§8.5)?
-Decision: Each screen has its own prefix in the same list: `<prefix>.view`, plus `.manage` and `.delete` on list screens, `.manage` on Organisation Profile, Terminology and every Rule Settings screen, view only on Subscription and Audit Trail; extra keys sit with their screen (settings.location_regional.manage, audit.export). Until the roles grid (§6.3, thread B) stores these keys, the existing permission still decides who opens a screen; holding a screen's new `.view` key also shows it in the menu. The redirect of a refused Settings link to the first screen the person can view (§8.4) needs the sign-in gate and comes with the roles work.
-Decided by: Builder
-Tier: B (display only; no permission is granted or removed) · Affects: Settings menu · Supersedes: none
-
-## DL-3303 · 12 Dec 2026
-
-Question: Where do the activity log and the company data download go?
-Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
-Decided by: Builder (standard 6.1)
-Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
 
 ## DL-3650 · 12 Dec 2026
 
@@ -6148,6 +6148,13 @@ Question: How is "an event arrives" proven without leaving a test route in the a
 Decision: No web route. tools/sentry-test-event.ts sends one test error through the same scrubber; after deploy, one error is raised by hand in a browser on the live sign-in page and checked in Sentry. A new-issue email alert ("HomeDesk: email on every new issue", every 5 minutes at most) goes to the organisation's members.
 Decided by: Builder
 Tier: B · Affects: error reporting · Supersedes: none
+
+## DL-3330 · 12 Dec 2026
+
+Question: Standard 6.1 §8.5 wants a Subscription screen that every company can view but never edit. What does it show?
+Decision: Settings > Master Settings > Organisation > Subscription (/settings/subscription): the company's state (Active, Read-only ...), plan, paid-until date, locations in use against the plan's limit and every module On or Off, from the existing my_company_plan answer; a line says plans change only in HomeDesk's console. Super Admin only by default (§8.5); nothing on it can be changed, so no new permission or database change.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings · Supersedes: none
 
 ## DL-3793 · 13 Dec 2026
 
@@ -6212,3 +6219,122 @@ Question: The independent review of PR 205 (13 Dec) found the §23 automation NO
 Decision: Error text is flattened, stripped and capped, and Claude is told it is data. Fix workflow: dispatch only, and only for open issues the check opened. Claude's tools narrowed to named checks, its own branch and PR creation; no edits to package, scripts, workflow, config or CLAUDE.md files, no web. Merge needs the fix bot as author of the PR and every commit, same repository, a linked Sentry-check issue, every required check (listed in config) present and green with re-runs judged by the latest, green commit statuses, old names of renamed files checked, a wider protected list, real test files only counted as tests, at most 3 automatic merges per 24 hours and 5 new issues per check; "not planned" issues are not reopened. Residual risk (tests are code and run during the fix job) stated in docs/sentry-setup.md.
 Decided by: Builder (review fixes)
 Tier: C · Card: TC-P11M23-01..03 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3798 · 13 Dec 2026
+
+Question: The first live §23 run (issue 207, 13 Dec 11:03 UTC) stopped before Claude started: the Claude action refuses runs started by a bot, and the fix is started by the Sentry check through the workflow token (actor github-actions). What changes?
+Decision: The fix step allows exactly that one bot (`allowed_bots: github-actions`), not all bots. The workflow's first step still refuses any issue not opened by the Sentry check.
+Decided by: Builder (bug fix inside approved card TC-P11M23-02, card cmsg_018iPxArNKZrka8CPzWioQG1G67Eufmj8Zsiagqg3E5AQQ)
+Tier: C · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3799 · 13 Dec 2026
+
+Question: In the live §23 test (issue 207, deliberate error with no real code behind it) Claude correctly refused to guess and opened no pull request, but only left a comment; the owner was not told. §23 says anything uncertain reaches the owner. What changes?
+Decision: After Claude's step, if no `sentry-autofix/issue-N` pull request exists (Claude stopped, the report looked suspicious, or the run failed), the issue gets the needs-owner label and a mention of the owner with the run link.
+Decided by: Builder (bug fix inside approved card TC-P11M23-02, card cmsg_018iPxArNKZrka8CPzWioQG1G67Eufmj8Zsiagqg3E5AQQ)
+Tier: C · Card: TC-P11M23-02 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3800 · 13 Dec 2026
+
+Question: Ibrahim asked on 13 Dec 2026 for HomeDesk, ShiftDesk and QuDesk to handle Sentry fixes the same way: small fixes merge themselves, larger ones wait for his approval as drafts. HomeDesk left a major automatic-fix pull request open as a normal pull request with the needs-owner label. What changes?
+Decision: On the major path, sentry-autofix-merge (classify.mjs) first turns the pull request into a draft (GraphQL convertPullRequestToDraft), then adds needs-owner and tags the owner as before. If GitHub refuses the conversion, the label and mention still go out. The minor rules are unchanged.
+Decided by: Ibrahim (call, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M23-03 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3801 · 13 Dec 2026
+
+Question: Ibrahim asked on a call on 13 Dec 2026 that a large Sentry fix waits as a draft for his approval and, once he approves it, merges into production by itself, the same on HomeDesk, ShiftDesk and QuDesk. HomeDesk only told him to merge it himself, and a later check run could turn a draft he had marked ready back into a draft. What changes?
+Decision: A new workflow, sentry-fix-approval, records the owner's Approve review on an automatic-fix pull request, and sentry-autofix-merge (main's copy, via workflow_run) now also runs on it. classify.mjs merges a held fix when the owner's latest deciding review is Approve on the head commit and every check is green (classifyApproved in lib.mjs): size, confidence, protected areas and the daily limit do not apply to that commit, and the Tier C marker is not required because his approval is the approval. Files under .github/, supabase/ and migrations are never merged this way. The major path now turns a fix into a draft only the first time, so marking it ready is not undone. Unapproved fixes keep every rule.
+Decided by: Ibrahim (call, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M26-01 · Affects: GitHub Actions · Supersedes: none
+
+## DL-3900 · 13 Dec 2026
+
+Question: Ibrahim asked on 13 Dec 2026 for HomeDesk's AI connector to match QuDesk's finished LBIT v6.1 §22 build. How do AI apps sign in?
+Decision: Through the Supabase project's built-in OAuth 2.1 server (already on, Authorization Path `/connect-ai`, dynamic client registration on). The MCP endpoint is `/connect-ai` (POST, stateless Streamable HTTP); `/.well-known/oauth-protected-resource/connect-ai` points to Supabase. HomeDesk's own OAuth pages, token tables and `/api/oauth/*` routes are retired; `/api/mcp` answers 410 with the new link.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M27-02 · Affects: sign-in, /connect-ai, proxy · Supersedes: DL-1007
+
+## DL-3901 · 13 Dec 2026
+
+Question: What are the defaults of the three §22 switches?
+Decision: Company switch Off for every company, including companies that had the November connector on (they switch it on again on purpose). Role switch No for every role except the built-in Owner role; a new role starts No. Each person's own switch On. All three must be on for an AI app to work.
+Decided by: Builder (following §22 and QuDesk)
+Tier: C · Card: TC-P11M27-01 · Affects: tenant_settings, roles, staff_profiles · Supersedes: none
+
+## DL-3902 · 13 Dec 2026
+
+Question: What happens to November connector connections?
+Decision: The migration ends them all (grants revoked, AI sessions revoked, tokens and unused codes deleted) and drops the old connector functions. Its tables stay, empty of live data, so the tenant purge keeps working; a later cleanup can drop them.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-02 · Affects: app_auth · Supersedes: none
+
+## DL-3903 · 13 Dec 2026
+
+Question: Where is an AI request checked?
+Decision: In app.session_user_id, the gate every security rule already uses. A Supabase OAuth token (client_id claim) counts only while its Supabase session belongs to that AI app, a live HomeDesk connection exists, and the company, role and person switches are on and the person is active. Otherwise the request sees no data, and the refusal reason (company off, role off, own switch off, inactive, HomeDesk staff) is shown to the AI app and logged.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: database gate · Supersedes: none
+
+## DL-3904 · 13 Dec 2026
+
+Question: What may the AI do?
+Decision: Exactly what the person's role allows; the November allow-list is removed (app.ai_connector_allows dropped). Hard locks stay: the AI never changes roles, permissions, staff accounts or any AI switch, never completes or cancels an order, and app.is_owner is false for it.
+Decided by: Builder (following §22: the AI never gets more than the role allows)
+Tier: C · Card: TC-P11M27-03 · Affects: permission_scope, my_access, is_owner · Supersedes: DL-1005
+
+## DL-3905 · 13 Dec 2026
+
+Question: Which permissions does the AI Assistant screen use?
+Decision: New module `ai_assistant` with keys `ai_assistant.view` (see the settings and everyone's AI Activity) and `ai_assistant.manage` (company switch, disconnect anyone). `access.use_ai_connector` is removed; whether a role may connect is now the role's AI assistant switch, set by the Owner.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-03 · Affects: permission_keys, Role Master · Supersedes: none
+
+## DL-3906 · 13 Dec 2026
+
+Question: What ends a connection?
+Decision: Disconnect (one or all, own or anyone's with manage), the person's switch, the role switch, the company switch, a role change, the person no longer active, Sign out everywhere, a password change and an email change. Each marks the connection ended with its reason, revokes the Supabase consent and deletes that app's Supabase sessions. Two-factor reset should call app.ai_end_where(..., 'two_factor_reset'); that hook is left for PR #185.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_connections, auth.oauth_consents, auth.sessions · Supersedes: none
+
+## DL-3907 · 13 Dec 2026
+
+Question: How is AI work recorded?
+Decision: Connections, disconnections, refusals and tool calls are activity log rows with record type `ai_connections`. Every row written during an AI request gets via = ai_connector and the new ai_app column (the app's name); the Audit Trail shows "via AI assistant (name)" and the CSV export carries it.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: activity_log, Audit Trail · Supersedes: none
+
+## DL-3908 · 13 Dec 2026
+
+Question: Where are the screens?
+Decision: As in QuDesk: Rule Settings, General, AI Assistant (company switch, connections, everyone's AI Activity); Role Master, AI assistant card on each role; the user menu's AI Assistant page (own switch, link, connected apps as one card each, My AI Activity); the connect page with a Connected screen. HomeDesk's design system, light and dark, phone widths.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: B · Affects: screens · Supersedes: none
+
+## DL-3909 · 13 Dec 2026
+
+Question: Who sees whose AI Activity?
+Decision: Each person sees only their own. The Owner and roles with ai_assistant.view see every person's on one page and can filter to one user, role, AI app or dates. The CSV download also needs access.export_activity_log. AI Activity cannot be read through an AI app.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M27-03 · Affects: ai_activity · Supersedes: none
+
+## DL-3910 · 13 Dec 2026
+
+Question: Which tools does the AI app get?
+Decision: whoami, list_workspaces, list_orders, get_order, find_customers, list_leads, today_board and add_customer_note. The November create_first_entry and move_order_stage tools are left out: their database doors run only with the server key, so they cannot run as the person under the new sign-in. They can come back once those doors accept a signed-in caller.
+Decided by: Builder
+Tier: B · Affects: MCP tools · Supersedes: none
+
+## DL-3911 · 13 Dec 2026
+
+Question: How is it confirmed that the person themself is connecting?
+Decision: The connect page needs a normal HomeDesk sign-in. When the company uses an email code and the code was confirmed more than 10 minutes ago, the page asks the person to sign in again before Allow. HomeDesk platform staff are refused.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-02 · Affects: /connect-ai/allow · Supersedes: none
+
+## DL-3912 · 13 Dec 2026
+
+Question: What limits apply?
+Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
+Decided by: Builder
+Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none

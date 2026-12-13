@@ -1,19 +1,24 @@
 "use client";
 
-import { LogOut, UserRound } from "lucide-react";
+import { Bot, LogOut, UserRound } from "lucide-react";
 import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { postJson } from "./post";
 import { prepareSignOut } from "@/modules/offline/sync";
 
-/** Top-bar account controls: My profile and Sign out. */
+/**
+ * Top-bar account controls: My profile, AI Assistant (only when the company and the person's role
+ * allow it, standard 6.1 §22.6) and Sign out.
+ */
 export function UserMenu({
   name,
   profileHref,
+  aiHref,
   signInPath,
 }: {
   name: string;
   profileHref?: string;
+  aiHref?: string;
   signInPath: string;
 }) {
   async function signOut() {
@@ -32,6 +37,17 @@ export function UserMenu({
       ) : (
         <span className="app-user__name">{name}</span>
       )}
+      {aiHref ? (
+        <a
+          className="app-user__link"
+          href={aiHref}
+          title={t("aiAssistant.nav.mine")}
+          aria-label={t("aiAssistant.nav.mine")}
+          data-testid="user-menu-ai"
+        >
+          <Bot size={18} aria-hidden="true" />
+        </a>
+      ) : null}
       <Button
         variant="ghost"
         title={t("access.session.signOut")}

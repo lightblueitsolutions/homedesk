@@ -355,3 +355,98 @@ describe("Automatic fix: minor merges, anything else waits for the owner", () =>
     ).toBe("skip");
   });
 });
+
+describe("Automatic fix: the owner's GitHub approval merges a held fix", () => {
+  const sha = "abc123";
+  const review = (login: string, state: string, commit_id = sha) => ({
+    user: { login },
+    state,
+    commit_id,
+  });
+  const owner = config.notify.mention;
+  const bigFix = [
+    { filename: "src/modules/payments/lib/total.ts", additions: 180, deletions: 40 },
+    { filename: "src/modules/jobs/lib/a.ts", additions: 5, deletions: 0 },
+    { filename: "src/modules/jobs/lib/b.ts", additions: 5, deletions: 0 },
+    { filename: "src/modules/jobs/lib/c.ts", additions: 5, deletions: 0 },
+  ];
+  const base = {
+    checks: green,
+    config,
+    ownCheckName: "Automatic fix: merge or ask the owner",
+    author: "claude[bot]",
+    commitAuthors: ["claude[bot]"],
+  };
+
+  it("counts only the owner's latest deciding review, on the commit that would merge", () => {
+    expect(lib.ownerApproved([review(owner, "APPROVED")], owner, sha)).toBe(true);
+    expect(lib.ownerApproved([review("someone-else", "APPROVED")], owner, sha)).toBe(false);
+    expect(lib.ownerApproved([review(owner, "APPROVED", "older")], owner, sha)).toBe(false);
+    expect(
+      lib.ownerApproved(
+        [review(owner, "APPROVED"), review(owner, "CHANGES_REQUESTED")],
+        owner,
+        sha,
+      ),
+    ).toBe(false);
+    expect(
+      lib.ownerApproved([review(owner, "APPROVED"), review(owner, "COMMENTED")], owner, sha),
+    ).toBe(true);
+    expect(lib.ownerApproved([], owner, sha)).toBe(false);
+  });
+
+  it("merges an approved fix that is too big or sensitive to merge by itself", () => {
+    expect(lib.classify({ ...base, prFiles: bigFix, body: minorBody }).minor).toBe(false);
+    expect(lib.classifyApproved({ ...base, prFiles: bigFix }).ok).toBe(true);
+  });
+
+  it("does not need the Tier C marker once the owner approved, but needs every other check", () => {
+    const tierCRed = green.map((c) =>
+      c.name === "Tier C marker" ? { ...c, conclusion: "failure" } : c,
+    );
+    expect(lib.classifyApproved({ ...base, prFiles: bigFix, checks: tierCRed }).ok).toBe(true);
+    const ciRed = green.map((c, i) => (i === 0 ? { ...c, conclusion: "failure" } : c));
+    expect(lib.classifyApproved({ ...base, prFiles: bigFix, checks: ciRed }).ok).toBe(false);
+    const running = green.map((c, i) => (i === 0 ? { ...c, status: "in_progress" } : c));
+    const r = lib.classifyApproved({ ...base, prFiles: bigFix, checks: running });
+    expect(r.reasons.some((x: string) => x.startsWith("checks still running"))).toBe(true);
+  });
+
+  it("never merges automation or database changes, or a fix the bot did not make", () => {
+    for (const filename of [
+      ".github/workflows/ci.yml",
+      "supabase/migrations/1_x.sql",
+      "db/migrations/2_y.sql",
+    ]) {
+      expect(
+        lib.classifyApproved({ ...base, prFiles: [{ filename, additions: 1, deletions: 0 }] }).ok,
+      ).toBe(false);
+    }
+    expect(lib.classifyApproved({ ...base, prFiles: bigFix, author: "someone" }).ok).toBe(false);
+    expect(
+      lib.classifyApproved({ ...base, prFiles: bigFix, commitAuthors: ["claude[bot]", "x"] }).ok,
+    ).toBe(false);
+    expect(lib.classifyApproved({ ...base, prFiles: bigFix, linkedIssueOk: false }).ok).toBe(false);
+    expect(
+      lib.classifyApproved({
+        ...base,
+        prFiles: bigFix,
+        config: { ...config, auto_merge_enabled: false },
+      }).ok,
+    ).toBe(false);
+  });
+
+  it("writes a decision-log entry that names the owner's approval", () => {
+    const entry = lib.decisionLogEntry({
+      date: "13 Dec 2026",
+      issueNumber: 12,
+      prNumber: 34,
+      sentryLink: "https://de.sentry.io/x",
+      title: "Sentry: TypeError",
+      codeFiles: 4,
+      lines: 235,
+      approvedBy: owner,
+    });
+    expect(entry).toContain(`${owner} approved it on GitHub`);
+  });
+});
