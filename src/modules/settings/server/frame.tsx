@@ -4,6 +4,7 @@ import { cache, type ReactNode } from "react";
 import { t } from "@/core/i18n";
 import { redirect } from "next/navigation";
 import { can, requireStaff, type StaffAccess } from "@/core/auth/access";
+import { maySetting } from "@/core/permissions/settings-access";
 import { companyPlan as readCompanyPlan } from "@/core/auth/company-plan";
 import { userClient } from "@/core/auth/supabase";
 import { withoutOffModules } from "@/core/nav/modules";
@@ -43,6 +44,16 @@ export async function firstSettingsHref(me: StaffAccess): Promise<string | null>
 export async function requireSetting(permission: string, self: string): Promise<StaffAccess> {
   const me = await requireStaff();
   if (can(me, permission)) return me;
+  return leaveSetting(me, self);
+}
+
+/**
+ * Opens a Settings screen that has its own keys (standard 6.1 §8.5): the screen's View, Create/Edit
+ * or Delete key, or the key that already gave it. Anyone else lands as requireSetting says.
+ */
+export async function requireScreen(screen: string, self: string): Promise<StaffAccess> {
+  const me = await requireStaff();
+  if (maySetting(me, screen, "view")) return me;
   return leaveSetting(me, self);
 }
 

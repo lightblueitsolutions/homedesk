@@ -1,7 +1,7 @@
-import { requireSetting } from "@/modules/settings/server/frame";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { UploadRulesScreen } from "@/modules/settings/components/UploadRulesScreen";
 
 export default async function Page() {
-  await requireSetting("access.manage_settings", "/settings/uploads");
+  await requireScreen("order_uploads", "/settings/uploads");
   return <UploadRulesScreen />;
 }

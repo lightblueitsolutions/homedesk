@@ -1,7 +1,7 @@
-import { requireSetting } from "@/modules/settings/server/frame";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { StagesScreen } from "@/modules/settings/components/StagesScreen";
 
 export default async function Page() {
-  await requireSetting("access.manage_settings", "/settings/stages");
+  await requireScreen("stages", "/settings/stages");
   return <StagesScreen />;
 }

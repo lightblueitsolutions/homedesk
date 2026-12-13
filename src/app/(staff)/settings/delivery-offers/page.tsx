@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireSetting } from "@/modules/settings/server/frame";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
 
 import { userClient } from "@/core/auth/supabase";
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 /** Urgent surcharge, promised time and late-delivery compensation per workspace (Phase 3 8.2, 8.3). */
 export default async function DeliveryOffersSettingsPage() {
-  await requireSetting("loyalty.manage_settings", "/settings/delivery-offers");
+  await requireScreen("delivery_offers", "/settings/delivery-offers");
   const settings = await loadOffersSettings(await userClient());
   return <OffersSettingsScreen settings={settings} save={saveOffersSettings} />;
 }

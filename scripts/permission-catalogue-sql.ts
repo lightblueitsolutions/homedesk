@@ -1,11 +1,17 @@
 // Turns the code catalogue (src/core/permissions/catalogue.ts) into the SQL that loads it into the
 // database (standard 6.1, "Catalogues generated from code"). Pure: the generator script writes the
 // result to supabase/catalogue/permission_keys.sql, and a unit test fails when that file differs.
-import { PERMISSIONS, areaOf, moduleOf } from "../src/core/permissions/catalogue.ts";
+import {
+  ALL_PERMISSIONS,
+  SETTINGS_LEGACY,
+  areaOf,
+  moduleOf,
+} from "../src/core/permissions/catalogue.ts";
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
 export function permissionCatalogueSql(): string {
+  const PERMISSIONS = ALL_PERMISSIONS;
   const rows = PERMISSIONS.map((p, i) => `  (${q(p.key)}, ${q(moduleOf(p.key))}, ${(i + 1) * 10})`);
   const keys = PERMISSIONS.map((p) => q(p.key)).join(", ");
   const scoped = PERMISSIONS.filter((p) => p.scopes && p.scopes.length > 1);
@@ -14,6 +20,10 @@ export function permissionCatalogueSql(): string {
     .join("\n");
   const areas = PERMISSIONS.filter((p) => areaOf(p.key))
     .map((p) => `    when ${q(p.key)} then ${q(areaOf(p.key)!)}`)
+    .join("\n");
+  const legacy = Object.entries(SETTINGS_LEGACY)
+    .filter(([, k]) => k)
+    .map(([screen, k]) => `    when ${q(screen)} then ${q(k!)}`)
     .join("\n");
   return `-- GENERATED from src/core/permissions/catalogue.ts by scripts/generate-permission-catalogue.ts.
 -- Do not edit by hand: change the catalogue and run \`npm run generate:permissions\`.
@@ -56,5 +66,58 @@ ${areas}
 $$;
 revoke all on function app.permission_area(text) from public, anon;
 grant execute on function app.permission_area(text) to authenticated, service_role;
+
+-- Standard 6.1 §8.5: the key that already opens and changes each Settings screen (null: Owner only).
+create or replace function app.settings_legacy_key(p_screen text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case p_screen
+${legacy}
+    else null
+  end
+$$;
+revoke all on function app.settings_legacy_key(text) from public, anon;
+grant execute on function app.settings_legacy_key(text) to authenticated, service_role;
+
+-- May the signed-in person use this Settings screen (view, manage or delete)? The Owner; or the
+-- screen's own key (manage or delete also give view); or, unless p_legacy is false (parts that
+-- are the Owner's alone today), the key that already gave the screen. Only ever adds to today.
+create or replace function app.may_setting(p_screen text, p_action text, p_legacy boolean default true)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_legacy text;
+begin
+  if app.current_tenant_id() is null then
+    return false;
+  end if;
+  if coalesce(app.is_owner(), false) then
+    return true;
+  end if;
+  if app.has_permission('settings.' || p_screen || '.' || p_action) then
+    return true;
+  end if;
+  if p_action = 'view' and (app.has_permission('settings.' || p_screen || '.manage')
+                            or app.has_permission('settings.' || p_screen || '.delete')) then
+    return true;
+  end if;
+  if p_legacy then
+    v_legacy := app.settings_legacy_key(p_screen);
+    if v_legacy is not null and app.has_permission(v_legacy) then
+      return true;
+    end if;
+  end if;
+  return false;
+end;
+$$;
+revoke all on function app.may_setting(text, text, boolean) from public, anon;
+grant execute on function app.may_setting(text, text, boolean) to authenticated, service_role;
 `;
 }

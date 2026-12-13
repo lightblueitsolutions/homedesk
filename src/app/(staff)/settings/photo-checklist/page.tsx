@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireSetting } from "@/modules/settings/server/frame";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
 
 import { userClient } from "@/core/auth/supabase";
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 /** The photo checklist (Phase 3 section 12, DL-956 to DL-965): photos a job must have before a stage. */
 export default async function PhotoChecklistPage() {
-  await requireSetting("access.manage_settings", "/settings/photo-checklist");
+  await requireScreen("photo_checklist", "/settings/photo-checklist");
   const { workspaces, items } = await loadChecklistSettings(await userClient());
   return <ChecklistSettingsScreen workspaces={workspaces} items={items} save={saveChecklistItem} />;
 }

@@ -1,7 +1,7 @@
-import { requireSetting } from "@/modules/settings/server/frame";
+import { requireScreen } from "@/modules/settings/server/frame";
 import { WorkspacesScreen } from "@/modules/settings/components/WorkspacesScreen";
 
 export default async function Page() {
-  await requireSetting("access.manage_settings", "/settings/workspaces");
+  await requireScreen("workspaces", "/settings/workspaces");
   return <WorkspacesScreen />;
 }

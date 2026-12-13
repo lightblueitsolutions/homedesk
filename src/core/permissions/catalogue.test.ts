@@ -2,7 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { permissionCatalogueSql } from "../../../scripts/permission-catalogue-sql.ts";
+import { SETTINGS_SCREENS } from "@/core/nav/settings-screens";
 import {
+  SETTINGS_LEGACY,
+  SETTINGS_PERMISSIONS,
+  SETTINGS_WIRED,
   DB_MODULES,
   GROUP_EXTRAS,
   GROUPS,
@@ -106,5 +110,36 @@ describe("permission catalogue (standard 6.1)", () => {
 
   it("addedOn is a real date", () => {
     for (const p of PERMISSIONS) expect(Number.isNaN(Date.parse(p.addedOn)), p.key).toBe(false);
+  });
+});
+
+describe("Settings screen keys (standard 6.1 §8.5/§8.6)", () => {
+  it("every Settings screen says what gives it today (its key, or Owner only)", () => {
+    for (const s of SETTINGS_SCREENS) expect(SETTINGS_LEGACY, s.prefix).toHaveProperty(s.prefix);
+    for (const k of Object.values(SETTINGS_LEGACY))
+      if (k)
+        expect(
+          PERMISSIONS.some((p) => p.key === k),
+          k,
+        ).toBe(true);
+  });
+
+  it("wired screens get settings.<screen>.<action> for exactly their actions, labelled", () => {
+    for (const prefix of SETTINGS_WIRED) {
+      const screen = SETTINGS_SCREENS.find((s) => s.prefix === prefix);
+      expect(screen, prefix).toBeTruthy();
+      const keys = SETTINGS_PERMISSIONS.filter(
+        (p) => p.place.kind === "setting" && p.place.screen === prefix,
+      ).map((p) => p.key);
+      expect(keys).toEqual(screen!.actions.map((a) => `settings.${prefix}.${a}`));
+      for (const k of keys) expect(permissionLabel(k), k).not.toBe(k);
+    }
+    expect(SETTINGS_PERMISSIONS.every((p) => SETTINGS_WIRED.includes(p.key.split(".")[1]!))).toBe(
+      true,
+    );
+  });
+
+  it("an Owner-only screen is never wired here without its own database change", () => {
+    for (const prefix of SETTINGS_WIRED) expect(SETTINGS_LEGACY[prefix], prefix).not.toBeNull();
   });
 });

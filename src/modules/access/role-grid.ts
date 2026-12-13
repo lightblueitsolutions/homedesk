@@ -7,9 +7,12 @@
 // not in the map is off.
 
 import {
+  ALL_PERMISSIONS,
   GROUP_EXTRAS,
   GROUPS,
   PERMISSIONS,
+  SETTINGS_LEGACY,
+  SETTINGS_PERMISSIONS,
   REPORT_GROUPS,
   ROWS,
   SWITCH_CARDS,
@@ -18,6 +21,12 @@ import {
   type PermissionDef,
   type Scope,
 } from "@/core/permissions/catalogue";
+import {
+  SETTINGS_GROUPS,
+  SETTINGS_SCREENS,
+  type ScreenAction,
+  type SettingsHead,
+} from "@/core/nav/settings-screens";
 
 export type Grants = Record<string, Scope>;
 export type TriState = "on" | "some" | "off";
@@ -284,6 +293,119 @@ export function setMaster(reports: ReportRow[], g: Grants, on: boolean): Grants 
   return next;
 }
 
+// ------------------------------------------------------------------------------- Settings
+
+/**
+ * Standard 6.1 §8.6: every Settings screen as a row with View, Create/Edit and Delete. A screen
+ * with its own keys (catalogue SETTINGS_WIRED) can be switched cell by cell; what already gives it
+ * today (its legacy key, for example Company settings) shows its cells on and locked; a screen
+ * that is the Owner's alone today shows "Owner only".
+ */
+export const SETTING_COLUMNS: readonly ScreenAction[] = ["view", "manage", "delete"];
+
+export interface SettingRow {
+  /** The screen's key prefix. */
+  id: string;
+  navId: string;
+  group: string;
+  /** The screen's own keys, per column (wired screens only). */
+  cells: Partial<Record<ScreenAction, string>>;
+  /** The columns the screen has (§8.5 table). */
+  applies: readonly ScreenAction[];
+  /** The key that already gives the whole screen, or null when it is the Owner's alone today. */
+  legacy: string | null;
+}
+
+export interface SettingGroup {
+  id: string;
+  head: SettingsHead;
+  rows: SettingRow[];
+}
+
+export function buildSettings(): SettingGroup[] {
+  return SETTINGS_GROUPS.map((sg) => ({
+    id: sg.id,
+    head: sg.head,
+    rows: SETTINGS_SCREENS.filter((sc) => sc.group === sg.id).map((sc) => {
+      const cells: Partial<Record<ScreenAction, string>> = {};
+      for (const p of SETTINGS_PERMISSIONS)
+        if (p.place.kind === "setting" && p.place.screen === sc.prefix)
+          cells[p.place.action] = p.key;
+      return {
+        id: sc.prefix,
+        navId: sc.navId,
+        group: sg.id,
+        cells,
+        applies: sc.actions,
+        legacy: SETTINGS_LEGACY[sc.prefix] ?? null,
+      };
+    }),
+  })).filter((g) => g.rows.length > 0);
+}
+
+/** A screen whose cells can be switched one by one (it has its own keys). */
+export const settingWired = (row: SettingRow) => Object.keys(row.cells).length > 0;
+
+/** Why a cell cannot be switched here, if it cannot. */
+export function settingCellLock(
+  row: SettingRow,
+  col: ScreenAction,
+  g: Grants,
+): "na" | "owner" | "legacy" | null {
+  if (!row.applies.includes(col)) return "na";
+  if (row.legacy && row.legacy in g) return "legacy";
+  if (!row.cells[col]) return row.legacy ? "legacy" : "owner";
+  return null;
+}
+
+/** On for this role: its own key, View given by Create/Edit or Delete, or the legacy key. */
+export function settingCellOn(row: SettingRow, col: ScreenAction, g: Grants): boolean {
+  if (!row.applies.includes(col)) return false;
+  if (row.legacy && row.legacy in g) return true;
+  const own = row.cells[col];
+  if (own && own in g) return true;
+  if (col === "view")
+    return Boolean(
+      (row.cells.manage && row.cells.manage in g) || (row.cells.delete && row.cells.delete in g),
+    );
+  return false;
+}
+
+export function settingRowState(row: SettingRow, g: Grants): TriState {
+  const cols = row.applies;
+  return triOf(cols.filter((c) => settingCellOn(row, c, g)).length, cols.length);
+}
+
+/** One cell, with Auto-View (§8.6): Create/Edit or Delete turn View on; View off clears the row. */
+export function setSettingCell(row: SettingRow, g: Grants, col: ScreenAction, on: boolean): Grants {
+  const key = row.cells[col];
+  if (!key || settingCellLock(row, col, g)) return g;
+  if (on) {
+    let next = add(g, key);
+    if (col !== "view" && row.cells.view) next = add(next, row.cells.view);
+    return next;
+  }
+  if (col === "view") return setSettingRow(row, g, false);
+  return drop(g, key);
+}
+
+export function setSettingRow(row: SettingRow, g: Grants, on: boolean): Grants {
+  if (row.legacy && row.legacy in g) return g;
+  return Object.values(row.cells).reduce<Grants>(
+    (acc, k) => (k ? (on ? add(acc, k) : drop(acc, k)) : acc),
+    g,
+  );
+}
+
+export function settingGroupState(rows: SettingRow[], g: Grants): TriState {
+  const cells = rows.flatMap((r) => r.applies.map((c) => settingCellOn(r, c, g)));
+  return triOf(cells.filter(Boolean).length, cells.length);
+}
+
+export function setSettingGroup(rows: SettingRow[], g: Grants, on: boolean): Grants {
+  return rows.reduce((acc, r) => setSettingRow(r, acc, on), g);
+}
+
 // ------------------------------------------------------------------------------- Summary, New
 
 /** Only keys the catalogue knows (anything else is dropped before saving). */
@@ -291,7 +413,7 @@ export function cleanGrants(g: Record<string, string>): Grants {
   const out: Grants = {};
   for (const [k, v] of Object.entries(g)) {
     const scopes = scopesOf(k);
-    if (PERMISSIONS.some((p) => p.key === k) && (scopes as readonly string[]).includes(v))
+    if (ALL_PERMISSIONS.some((p) => p.key === k) && (scopes as readonly string[]).includes(v))
       out[k] = v as Scope;
   }
   return out;
@@ -299,7 +421,10 @@ export function cleanGrants(g: Record<string, string>): Grants {
 
 /** Live summary (standard 6.3): "12 of 40 permissions", sub-permissions and reports counted. */
 export function summary(g: Grants): { on: number; total: number } {
-  return { on: PERMISSIONS.filter((p) => p.key in g).length, total: PERMISSIONS.length };
+  return {
+    on: ALL_PERMISSIONS.filter((p) => p.key in g).length,
+    total: ALL_PERMISSIONS.length,
+  };
 }
 
 /**
@@ -312,5 +437,5 @@ export function isNewFor(def: PermissionDef | undefined, savedAt: string | null)
 }
 
 export function defOf(key: string): PermissionDef | undefined {
-  return PERMISSIONS.find((p) => p.key === key);
+  return ALL_PERMISSIONS.find((p) => p.key === key);
 }
