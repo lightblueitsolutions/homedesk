@@ -124,6 +124,25 @@ describe("settings screens", () => {
     expect(screen.getByText("External driver")).toBeTruthy();
   });
 
+  it("switching a row off offers Undo, and Undo switches it back (standard 6.1 section 9.10)", async () => {
+    wrap(<TransportScreen />);
+    await screen.findByText("Own bike");
+    const before = screen
+      .getAllByRole("switch")
+      .find((s) => /Own bike/.test(s.getAttribute("aria-label") ?? ""));
+    expect(before?.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(before!);
+    expect(await screen.findByText("Own bike switched off.")).toBeTruthy();
+    const ownBike = () =>
+      screen
+        .getAllByRole("switch")
+        .find((s) => /Own bike/.test(s.getAttribute("aria-label") ?? ""));
+    await waitFor(() => expect(ownBike()?.getAttribute("aria-checked")).toBe("false"));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(ownBike()?.getAttribute("aria-checked")).toBe("true"));
+    await waitFor(() => expect(screen.queryByText("Own bike switched off.")).toBeNull());
+  });
+
   it("vehicles: a duplicate number written another way is refused", async () => {
     wrap(<VehiclesScreen />);
     const add = async (name: string, number: string) => {
