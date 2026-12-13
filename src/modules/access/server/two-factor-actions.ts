@@ -116,3 +116,20 @@ export async function makeMyBackupCodes(): Promise<AdminResult<{ codes: string[]
   const saved = await door("my_backup_codes", { hashes });
   return saved.ok ? { ok: true, data: { codes } } : saved;
 }
+
+/** My own username, from My profile (standard 6.1 §5.1). */
+export async function changeMyUsername(
+  username: unknown,
+): Promise<AdminResult<{ username: string }>> {
+  if (typeof username !== "string" || username.length > 60)
+    return { ok: false, errors: ["username_invalid"] };
+  return door("my_username", { username: username.trim() });
+}
+
+/** Sign-in with a mobile number and password, a company switch (standard 6.1 §5.3). */
+export async function setMobileSignIn(
+  on: unknown,
+): Promise<AdminResult<{ is_mobile_sign_in_on: boolean }>> {
+  if (typeof on !== "boolean") return { ok: false, errors: ["value_invalid"] };
+  return door("mobile_sign_in", { on });
+}
