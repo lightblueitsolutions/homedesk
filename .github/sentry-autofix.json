@@ -1,0 +1,40 @@
+{
+  "comment": "Standard 6.1 \u00a723 settings, in one place. The check times live in .github/workflows/sentry-poll.yml (cron, in UTC) and must match schedule_ist.",
+  "schedule_ist": ["00:00", "08:00", "16:00"],
+  "auto_merge_enabled": true,
+  "sentry": {
+    "region": "https://de.sentry.io",
+    "org": "light-blue-it-solutions",
+    "project": "homedesk",
+    "environment": "production",
+    "lookback_hours": 9
+  },
+  "github": {
+    "issue_label": "sentry-autofix",
+    "merged_label": "autofix-merged",
+    "owner_label": "needs-owner",
+    "branch_prefix": "sentry-autofix/"
+  },
+  "minor": {
+    "max_code_files": 3,
+    "max_changed_lines": 150,
+    "require_test_file": true,
+    "require_confidence": "high"
+  },
+  "protected_paths_extra": [
+    "^supabase/",
+    "(^|/)migrations?/",
+    "^src/modules/(payments|cash|driver-pay|incentives|wallet|wallets|vouchers|memberships|referrals)/",
+    "(^|/)(money|payment|payments|cash|wallet|incentive|points|voucher|refund|delete|deletion|purge)[^/]*$",
+    "^scripts/",
+    "^\\.github/",
+    "^package(-lock)?\\.json$",
+    "^next\\.config\\.ts$",
+    "^src/instrumentation"
+  ],
+  "notify": {
+    "mention": "lightblueitsolutions",
+    "how": "GitHub mention and the needs-owner label (GitHub emails the owner)"
+  },
+  "watch_hours_after_merge": 24
+}

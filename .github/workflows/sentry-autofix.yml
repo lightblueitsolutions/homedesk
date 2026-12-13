@@ -1,0 +1,80 @@
+name: Sentry automatic fix
+
+# Standard 6.1 §23.1 step 4: Claude fixes one Sentry issue and opens a pull request with a test.
+# Started by the Sentry check for each new issue, or by a person adding the sentry-autofix label.
+# Claude never merges here; sentry-autofix-merge.yml decides after the checks.
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "Issue number to fix"
+        required: true
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+concurrency:
+  group: sentry-autofix-${{ github.event.inputs.issue || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    name: Claude fixes the error
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'sentry-autofix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ISSUE: ${{ github.event.inputs.issue || github.event.issue.number }}
+      HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - name: Claude key present?
+        if: env.HAS_CLAUDE != 'true'
+        run: echo "CLAUDE_CODE_OAUTH_TOKEN is not set in GitHub secrets; no fix started (docs/sentry-setup.md)."
+      - uses: actions/checkout@v4
+        if: env.HAS_CLAUDE == 'true'
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        if: env.HAS_CLAUDE == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.HAS_CLAUDE == 'true'
+        run: npm ci
+      - name: Fix with Claude
+        if: env.HAS_CLAUDE == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: >-
+            --max-turns 60
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(gh issue view:*),Bash(gh pr create:*),Bash(gh pr list:*),Bash(npm run:*),Bash(npx vitest:*),Bash(npx tsc:*),Bash(npx eslint:*),Bash(npx prettier:*),Bash(node scripts/check-:*)"
+          prompt: |
+            You are fixing one production error in HomeDesk, reported by Sentry, under standard 6.1 §23.
+            Repository: ${{ github.repository }}. Issue: #${{ env.ISSUE }}.
+
+            1. Read the issue: `gh issue view ${{ env.ISSUE }}`. It holds the Sentry link, the stack trace and counts.
+            2. Read CLAUDE.md and docs/ as needed. Find the real cause in the code. Do not guess.
+            3. Make the smallest correct fix, and add or extend a test that fails without the fix and passes with it.
+            4. Run and make green: `npm run typecheck`, `npm run lint -- --max-warnings 0`, `npm run format:check`, `npm test`.
+               Never skip, disable or weaken a test or a check to get green.
+            5. Read .github/sentry-autofix.json. If the fix needs any protected area (sign-in, two-factor, permissions,
+               row level security, money or pay, data deletion, database migrations, scripts/, .github/, package files),
+               or more than `max_code_files` code files, it is MAJOR. Still open the pull request; it will wait for the owner.
+               Never add a database migration in an automatic fix unless it is unavoidable, and then class it MAJOR.
+            6. Create branch `sentry-autofix/issue-${{ env.ISSUE }}`, commit, push, and open a pull request to main with
+               `gh pr create`. Title: "Fix: <short plain description>". The body must contain, each on its own line:
+               - `Fixes #${{ env.ISSUE }}`
+               - the Sentry link from the issue
+               - one or two plain sentences: what was wrong and what changed
+               - `Autofix-Class: minor` or `Autofix-Class: major`
+               - `Autofix-Confidence: high`, `medium` or `low` (high only if you are sure the cause is found and fixed)
+               - `Reason:` why you chose that class
+            7. Do not merge, approve or label the pull request. If you cannot find the cause, comment on the issue
+               with what you checked, add no pull request, and stop.
+            No personal data (names, phones, emails, addresses) in commits, tests, comments or the pull request.
