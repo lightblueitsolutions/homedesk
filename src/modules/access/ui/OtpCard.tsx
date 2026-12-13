@@ -7,9 +7,11 @@ import {
   type ClipboardEvent,
   type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import { ArrowLeft } from "lucide-react";
 import { t } from "@/core/i18n";
+import { Toggle } from "@/core/ui/toggle";
 import { errorKey, postJson } from "./post";
 
 const RESEND_WAIT = 30;
@@ -28,6 +30,8 @@ export function OtpCard({
   backHref,
   startAgainHref,
   nextPath,
+  rememberDays = 0,
+  extra,
 }: {
   mode: "session" | "codeOnly";
   /** What was typed on the identify step (kept in memory only), used to ask for a fresh code. */
@@ -38,7 +42,12 @@ export function OtpCard({
   startAgainHref?: string;
   /** Forgot password: after the code, open My profile to choose a new password (DL-2881). */
   nextPath?: string;
+  /** Two-factor by email code (standard 6.1 §5.7): offer to remember this computer for these days. */
+  rememberDays?: number;
+  /** Other ways to finish the second step (authenticator, backup code), shown under the links. */
+  extra?: ReactNode;
 }) {
+  const [remember, setRemember] = useState(false);
   const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -90,7 +99,7 @@ export function OtpCard({
     setNote(null);
     const res = await postJson(
       mode === "session" ? "/api/auth/code" : "/api/auth/code-only/verify",
-      { code },
+      mode === "session" && rememberDays > 0 ? { code, remember } : { code },
     );
     if (res.ok && typeof res.data.next === "string") {
       // The forgot-password path goes to My profile, unless the server sends the person elsewhere
@@ -193,6 +202,13 @@ export function OtpCard({
               ))}
             </div>
           </div>
+          {mode === "session" && rememberDays > 0 ? (
+            <Toggle
+              checked={remember}
+              onChange={setRemember}
+              label={t("access.twoFactor.remember", { n: rememberDays })}
+            />
+          ) : null}
           <button type="submit" className="auth-primary" disabled={busy || code.length !== 6}>
             {busy ? t("access.code.working") : t("access.code.submit")}
           </button>
@@ -210,6 +226,7 @@ export function OtpCard({
             )}
             {backControl}
           </div>
+          {extra}
         </>
       ) : (
         <div className="auth-links">{startAgain}</div>
