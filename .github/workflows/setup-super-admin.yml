@@ -1,0 +1,61 @@
+# One-time (and safe to run again): creates or updates HomeDesk's Super admin sign-in on the live
+# Supabase project, using the existing account script. The Super admin is the only person who can
+# open the platform console and onboard a company.
+#
+# Ibrahim does this from GitHub, never from a terminal, and no password passes through chat:
+#   1. Repository Settings > Secrets and variables > Actions > New repository secret:
+#        HOMEDESK_SUPABASE_SECRET_KEY  the server key from Supabase (Project Settings > API Keys)
+#        SUPER_ADMIN_PASSWORD          a password he chooses (8+ characters, a letter and a number)
+#   2. Actions > "Set up Super admin" > Run workflow, fill username, email and name, press Run.
+#   3. Delete SUPER_ADMIN_PASSWORD from the secrets afterwards (the database keeps only a hash).
+# Running it again with a new password changes the password and unlocks a locked Super admin.
+name: Set up Super admin
+
+on:
+  workflow_dispatch:
+    inputs:
+      username:
+        description: "Super admin username (3-30 lowercase letters, numbers, dots, dashes)"
+        required: true
+      email:
+        description: "Super admin email (receives the sign-in codes)"
+        required: true
+      name:
+        description: "Name shown in the console"
+        required: false
+        default: "Super admin"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: setup-super-admin
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    # Only the repository owner may run it.
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Create or update the Super admin
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://ilztqpzmtvtgsxtcxgbs.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.HOMEDESK_SUPABASE_SECRET_KEY }}
+          SUPER_ADMIN_PASSWORD: ${{ secrets.SUPER_ADMIN_PASSWORD }}
+          SUPER_ADMIN_USERNAME: ${{ inputs.username }}
+          SUPER_ADMIN_EMAIL: ${{ inputs.email }}
+          SUPER_ADMIN_NAME: ${{ inputs.name }}
+          DEMO_OWNER_PASSWORD: ""
+        run: |
+          if [ -z "$SUPABASE_SECRET_KEY" ] || [ -z "$SUPER_ADMIN_PASSWORD" ]; then
+            echo "Add the secrets HOMEDESK_SUPABASE_SECRET_KEY and SUPER_ADMIN_PASSWORD first."; exit 1
+          fi
+          node scripts/provision-accounts.mjs
