@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Input, Toggle, ToggleList } from "@/core/ui";
+import { ActionButton, Badge, Button, Input, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatMoney } from "@/modules/money/model";
 import { Field } from "@/modules/customers/components/Field";
@@ -130,9 +130,9 @@ function PackageForm({
       <Toggle checked={active} onChange={setActive} label={t("memberships.packages.active")} />
       <p className="mbr-muted">{t("memberships.packages.soldStay")}</p>
       <div className="mbr-actions">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
           {t("memberships.common.save")}
-        </Button>
+        </ActionButton>
         <Button variant="ghost" onClick={onDone}>
           {t("memberships.common.cancel")}
         </Button>

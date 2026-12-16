@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { t } from "@/core/i18n";
 import {
+  ActionButton,
   Button,
   Card,
   DataTable,
@@ -259,9 +260,9 @@ export function StagesScreen({
             <Button variant="secondary" onClick={() => setOpen(false)}>
               {t("settings.common.cancel")}
             </Button>
-            <Button variant="primary" onClick={() => void save()}>
+            <ActionButton doneLabel={false} variant="primary" onAction={() => save()}>
               {t("settings.common.save")}
-            </Button>
+            </ActionButton>
           </>
         }
       >
