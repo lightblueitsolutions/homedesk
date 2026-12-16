@@ -71,9 +71,28 @@
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
+/* The product mark and name, where the real menu (wide screens) or top bar (narrow) shows them. */
+.hd-loading-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 8px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.hd-loading-shell__top {
+  display: flex;
+  align-items: center;
+}
+.hd-loading-shell__top .hd-loading-shell__brand {
+  padding: 0 var(--space-4);
+}
 @media (min-width: 1024px) {
   .hd-loading-shell--rail .hd-loading-shell__rail {
     display: block;
+  }
+  .hd-loading-shell--rail .hd-loading-shell__top .hd-loading-shell__brand {
+    display: none;
   }
 }
 @keyframes hd-loading-sweep {
