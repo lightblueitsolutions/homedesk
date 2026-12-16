@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Field, Input } from "@/core/ui";
+import { ActionButton, Field, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { passwordProblem } from "@/core/auth/password-policy";
 import { PasswordInput } from "./PasswordInput";
@@ -102,9 +102,16 @@ export function LinkForm({
           autoComplete="new-password"
         />
       </Field>
-      <Button type="submit" variant="primary" size="lg" fullWidth disabled={busy}>
+      <ActionButton
+        busy={busy}
+        doneLabel={false}
+        type="submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+      >
         {busy ? t("access.link.working") : t("access.link.submit")}
-      </Button>
+      </ActionButton>
     </form>
   );
 }

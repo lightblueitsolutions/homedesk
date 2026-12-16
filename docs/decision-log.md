@@ -6415,6 +6415,13 @@ Decision: Three ways. (1) The action must name its kind, and the type allows onl
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/ui/optimistic.ts, tests/unit/perceived-performance.test.tsx · Supersedes: none
 
+## DL-4921 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 12 (sign-in, codes, new password, first-sign-in link, data export, and the Super admin console). What changes?
+Decision: (1) The sign-in, code and two-factor buttons already showed "Signing in…" or "Checking…" at once; they now also tell screen readers they are busy. (2) New password, first-sign-in link, company sign-in rules, staff access actions (new link, suspend, re-activate and so on), and the console's onboarding, plans, Super admin users, SMS credits and templates show busy words at once with a spinner and cannot be pressed twice. (3) No new loading files for sign-in or the console: sign-in already has one, and the console keeps answering with real redirects (DL from the speed work), which a streamed loading screen would turn into soft ones. Permissions and plans are never optimistic. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: access sign-in UI, StaffAccessActions, TenantSettingsForm, platform UI, sms UI · Supersedes: none
+
 ## DL-4902 · 16 Dec 2026
 
 Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?

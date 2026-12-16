@@ -209,7 +209,12 @@ export function OtpCard({
               label={t("access.twoFactor.remember", { n: rememberDays })}
             />
           ) : null}
-          <button type="submit" className="auth-primary" disabled={busy || code.length !== 6}>
+          <button
+            type="submit"
+            className="auth-primary"
+            aria-busy={busy}
+            disabled={busy || code.length !== 6}
+          >
             {busy ? t("access.code.working") : t("access.code.submit")}
           </button>
           <div className="auth-links">
