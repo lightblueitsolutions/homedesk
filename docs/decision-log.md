@@ -6373,6 +6373,97 @@ Decision: The test clicked the Sunday switch and pressed Save without checking t
 Decided by: Builder
 Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Supersedes: none
 
+## DL-4200 · 13 Dec 2026
+
+Question: Ibrahim asked for "one new table for driver location points" for the Android driver app. HomeDesk already has location_points (one latest point per job, history only with the company switch and the driver's consent). Reuse it or add the table?
+Decision: Add driver_location_points as asked: the app's 30-second trail (driver, job, time, latitude, longitude, accuracy, plus the phone's own point id). location_points keeps serving the live "latest point" (dispatch map, customer tracking link); the upload door moves it too. Required tenant_id, row level security on, reads as location history (the driver, branch managers of the job's branch, the Owner; super admin per accepted risk).
+Decided by: Ibrahim (thread message 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P12M1-01 · Affects: Database · Supersedes: none
+
+## DL-4201 · 13 Dec 2026
+
+Question: Capacitor wraps the web app: does the app load the deployed HomeDesk address or carry a static copy of the screens?
+Decision: It loads the deployed address (server.url, default https://homedesk-gray.vercel.app/field; HOMEDESK_APP_URL for a test build). HomeDesk is a server-rendered Next.js app with server routes and sign-in cookies, so a static copy cannot work without a rebuild; loading the live app keeps one codebase and every fix reaches the phone at once without a Play update. Only a "No connection" page ships inside the app. The native part is only the tracker.
+Decided by: Builder (coordinator's brief: decide and log)
+Tier: B · Card: none · Affects: Android app · Supersedes: none
+
+## DL-4202 · 13 Dec 2026
+
+Question: How does the app show only the driver screens?
+Decision: The app adds "HomeDeskDriverApp/1" to its browser identity. The proxy sends a signed-in staff member in the app to /field when they open any page outside the driver screens (/field..., /me, sign-in pages, /privacy, /offline, link pages, API routes). This only shapes what the app shows; every page and the database still check access. In the app the field job page hands location to the phone's tracker instead of the browser's.
+Decided by: Builder
+Tier: C · Card: TC-P12M1-02 · Affects: Proxy, field screens · Supersedes: none
+
+## DL-4203 · 13 Dec 2026
+
+Question: Is the 30-second trail kept when the company's 30-day location history switch is off, or the driver has not agreed?
+Decision: Built as recommended to Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG15hidyNsVFEvcfzJ8mZntQB, answer pending): follow the decided rule (Playbook 10.5 item 4). The live latest point always moves while a job is in progress; the trail rows are kept only with the company switch on and the driver's consent, and are deleted at once when either is switched off. One function (app.driver_trail_kept) decides it, so the other answer is a one-line change.
+Decided by: Builder, pending Ibrahim
+Tier: C · Card: TC-P12M1-03 · Affects: Database · Supersedes: none
+
+## DL-4204 · 13 Dec 2026
+
+Question: The phone's background tracker runs when the web page is closed, so it has no browser sign-in. How does it prove who it is without a second sign-in or a new table?
+Decision: An upload pass. The signed-in app asks POST /api/driver-app/pass; the database (session door driver_app_action) gives it only to the job's tracked person while the job is In progress and started within 12 hours, and logs "tracking started" (no coordinates). The pass names company, person, job, HomeDesk session and time and is signed with a key derived from the database's private random key (app.request_secrets); it is never stored. The tracker sends POST /api/driver-app/points with it; the server-key-only door driver_app_upload checks the signature, its age (14 hours), the session, the person's status and the job on every call, and accepts points only from the job's start to its end. Unique (company, person, phone point id) makes a resend save once (the idempotency rule; location points are excluded from request_keys per DL-2406).
+Decided by: Builder
+Tier: C · Card: TC-P12M1-02 · Affects: Database, server routes · Supersedes: none
+
+## DL-4205 · 13 Dec 2026
+
+Question: "Stop tracking when the driver signs out": what counts?
+Decision: Pressing Sign out (menu or idle dialog), Sign out everywhere, being disabled, suspended or locked, a password change, or the 7-day session limit stop it: the app stops the tracker and forgets unsent points, and the server refuses the pass. The idle time-out alone does not stop a trip in progress (the phone is in a pocket); the pass keeps working until the job ends or 14 hours.
+Decided by: Builder
+Tier: C · Card: TC-P12M1-02 · Affects: Database, app · Supersedes: none
+
+## DL-4206 · 13 Dec 2026
+
+Question: Permission flow for background location on Android 10 and later.
+Decision: A HomeDesk explainer screen (/field/location-permission) first, with Google Play's prominent-disclosure sentence, then Android's "while using the app" prompt, then "Allow all the time" (Android 11+ opens the app's location setting), then notifications (Android 13+) for the "tracking on" notification. A banner on every driver screen leads there until location is allowed all the time. Tracking also works with "while using the app" when the job is started from the open app (foreground service), but Android may not restart it after the app is killed without "all the time".
+Decided by: Builder
+Tier: B · Card: none · Affects: Android app, field screens · Supersedes: none
+
+## DL-4207 · 13 Dec 2026
+
+Question: Offline queue on the phone.
+Decision: Points go into the app's private SQLite database first and are sent from there in batches of 100 when the network is back (network callback) and every minute. At most 10,000 points are kept (oldest dropped). Each job keeps its own pass until its points are sent. Sign-out deletes them.
+Decided by: Builder
+Tier: B · Card: none · Affects: Android app · Supersedes: none
+
+## DL-4208 · 13 Dec 2026
+
+Question: Who can change or delete a trail point?
+Decision: Nobody. No user rights to write; an update, truncate or a delete by a signed-in user is refused by a trigger. Only HomeDesk's own trusted clean-up deletes: the nightly retention run (company limit, at most 30 days), a daily safety-net run at 02:20 UTC (30 days), and the "consent withdrawn" / "company history off" triggers.
+Decided by: Builder (coordinator's brief: append-only)
+Tier: C · Card: TC-P12M1-04 · Affects: Database · Supersedes: none
+
+## DL-4209 · 13 Dec 2026
+
+Question: Phone backups.
+Decision: allowBackup off and data-extraction rules exclude everything, so saved points and passes never go to cloud backup or another phone.
+Decided by: Builder
+Tier: B · Card: none · Affects: Android app · Supersedes: none
+
+## DL-4210 · 13 Dec 2026
+
+Question: Privacy policy page.
+Decision: Public page /privacy (in the language file), location first. The contact line shows only when PRIVACY_CONTACT_EMAIL is set in Vercel: Ibrahim must set it (a Light Blue IT Solutions address) before submitting to Google Play.
+Decided by: Builder
+Tier: B · Card: none · Affects: Public pages · Supersedes: none
+
+## DL-4211 · 13 Dec 2026
+
+Question: Signing and builds.
+Decision: Play App Signing: Google keeps the app signing key; HomeDesk keeps only an upload key, made on Ibrahim's own computer, never in git, chat or logs, and stored as four GitHub repository secrets. The GitHub Actions workflow "Android driver app" builds a debug-signed test APK on pull requests and, when run by hand, the release APK and AAB signed with the upload key. This cloud container cannot download the Android SDK (dl.google.com is blocked), so no APK was built here.
+Decided by: Builder (coordinator's brief)
+Tier: C · Card: none (CI file; listed in the PR) · Affects: GitHub Actions · Supersedes: none
+
+## DL-4212 · 13 Dec 2026
+
+Question: Independent review B1: Sign out everywhere, "End my other sessions", a password or email change only re-mark sessions that are still open, so a phone session that had already gone idle was not touched and its pass kept working.
+Decision: When the phone's session is idle, the pass is also refused if, after the pass was made, any of these happened to the same person: another session ended by Sign out everywhere, password or email change, lock, deactivation or suspension; or the activity log shows Sign out everywhere, End my other sessions, password change, a password reset by emailed link, lock, deactivation, suspension or an email change. The sign-in functions themselves are not changed (two open sign-in PRs redefine them). Rule for later work: any new "end every session" path must leave one of these traces. Also from the review: the left-menu Sign out stops the tracker; the phone drops a batch the server refuses as malformed (400/413) instead of retrying it forever; the 30-day clean-up writes a count per company to the activity log; the retention screen's preview counts the trail; 0,0 points are skipped and fixes worse than 500 m do not move the map pin; the phone sends the pass only to the HomeDesk site it loads; the Android build no longer uses the third-party SDK setup step (it failed on GitHub).
+Decided by: Builder
+Tier: C · Card: TC-P12M1-02 · Affects: Database, Android app, GitHub Actions · Supersedes: none
+
 ## DL-4703 · 13 Dec 2026
 
 Question: Ibrahim does not want a Super admin sign-in step to add a company ("just add a tenant", 13 Dec 2026 20:58 UTC). How was AL SHIFA MEDICAL SOLUTIONS LLP added?

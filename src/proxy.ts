@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { routeModule } from "@/core/nav/modules";
 import { forget, mayUseMemory, memoryKey, recall, remember } from "@/core/auth/session-cache";
+import { isDriverAppAgent, isDriverAppPath } from "@/modules/driver-app/model";
 import {
   CONNECT_COOKIE,
   LANDING_PATHS,
@@ -51,6 +52,10 @@ const PUBLIC = [
   /^\/connect-ai$/,
   /^\/\.well-known\/oauth-(authorization-server|protected-resource)(\/connect-ai|\/auth\/v1)?$/,
   /^\/api\/mcp$/,
+  // Android driver app (DL-4204, DL-4210): the privacy policy (Google Play needs a public link) and
+  // the background tracker's upload, which checks its own signed upload pass on every call.
+  /^\/privacy$/,
+  /^\/api\/driver-app\/points$/,
 ];
 const CODE = [
   /^\/sign-in\/code$/,
@@ -187,6 +192,16 @@ export async function proxy(request: NextRequest) {
   }
   if (s.kind === "staff" && onPlatform) {
     return isApi ? json(403) : redirectTo(request, "/");
+  }
+  // Inside the Android driver app only the driver screens open (DL-4202). This only shapes what the
+  // app shows; every page still checks access itself.
+  if (
+    s.kind === "staff" &&
+    !isApi &&
+    isDriverAppAgent(request.headers.get("user-agent")) &&
+    !isDriverAppPath(path)
+  ) {
+    return redirectTo(request, "/field");
   }
   // Super admin only pages: Support is sent back to the tenant list here, with a real redirect,
   // because pages now stream behind a loading screen (DL-2830). The pages check again themselves.

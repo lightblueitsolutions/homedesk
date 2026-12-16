@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HomeDesk Driver</string>
+    <string name="title_activity_main">HomeDesk Driver</string>
+    <string name="package_name">com.lightblueit.homedesk.driver</string>
+    <string name="custom_url_scheme">com.lightblueit.homedesk.driver</string>
+    <string name="tracking_channel">Job tracking</string>
+    <string name="tracking_channel_description">Shows while HomeDesk shares your location for a job in progress.</string>
+</resources>

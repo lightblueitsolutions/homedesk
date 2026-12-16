@@ -11,3 +11,9 @@ playwright-report
 coverage
 .vercel
 .vitest
+
+# Android signing keys never go in git (DL-4211)
+*.jks
+*.keystore
+*.p12
+android/key.properties
