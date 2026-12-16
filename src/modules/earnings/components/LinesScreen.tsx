@@ -3,7 +3,16 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useMemo, useState } from "react";
-import { Button, Dialog, Input, PageHeader, RowToggle, Select, SelectAllToggle } from "@/core/ui";
+import {
+  ActionButton,
+  Button,
+  Dialog,
+  Input,
+  PageHeader,
+  RowToggle,
+  Select,
+  SelectAllToggle,
+} from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatMoney } from "@/modules/money/model";
@@ -197,16 +206,18 @@ export function LinesScreen({
           <div className="earn-actions">
             {page.can_approve ? (
               <>
-                <Button
+                <ActionButton
+                  busyLabel={t("core.feel.working")}
                   variant="primary"
                   disabled={busy || !decidable.length}
-                  onClick={async () => {
+                  onAction={async () => {
                     const r = await run(() => keyed(actions.approve)(decidable.map((l) => l.id)));
                     if (r) await finish(r.count);
                   }}
+                  doneLabel={false}
                 >
                   {t("earnings.lines.approve")}
-                </Button>
+                </ActionButton>
                 <Button
                   variant="danger"
                   disabled={busy || !decidable.length}
@@ -245,18 +256,20 @@ export function LinesScreen({
             <Button variant="ghost" onClick={() => setDialog(null)}>
               {t("earnings.common.cancel")}
             </Button>
-            <Button
+            <ActionButton
+              busyLabel={t("core.feel.working")}
               variant="danger"
               disabled={busy || !text.trim()}
-              onClick={async () => {
+              onAction={async () => {
                 const r = await run(() =>
                   keyed(actions.reject)({ lineIds: decidable.map((l) => l.id), reason: text }),
                 );
                 if (r) await finish(r.count);
               }}
+              doneLabel={false}
             >
               {t("earnings.lines.reject")}
-            </Button>
+            </ActionButton>
           </div>
         }
       >
@@ -276,18 +289,20 @@ export function LinesScreen({
             <Button variant="ghost" onClick={() => setDialog(null)}>
               {t("earnings.common.cancel")}
             </Button>
-            <Button
+            <ActionButton
+              busyLabel={t("core.feel.working")}
               variant="primary"
               disabled={busy}
-              onClick={async () => {
+              onAction={async () => {
                 const r = await run(() =>
                   keyed(actions.settle)({ lineIds: settleable.map((l) => l.id), note: text }),
                 );
                 if (r) await finish(r.count);
               }}
+              doneLabel={false}
             >
               {t("earnings.lines.settle")}
-            </Button>
+            </ActionButton>
           </div>
         }
       >

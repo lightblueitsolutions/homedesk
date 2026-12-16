@@ -23,7 +23,8 @@ click-test. Details and measures: docs/perf-feel.md.
 - Step 1 done: screens and existing parts listed for Ibrahim.
 - Step 2 built (pull request open): the six shared parts (loading blocks, images that fade in,
   busy buttons, change-first-then-save with roll back, live lists and tables, floating messages).
-- Step 3 next: one pull request per area (12 areas).
+- Step 3 in progress: one pull request per area (12 areas). Area 6 (earnings, driver pay,
+  promoter pay: loading shapes and busy buttons; pay never shown early) built (DL-4915).
 - Step 4: before and after measures.
 
 ## How to try it
