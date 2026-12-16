@@ -4,6 +4,7 @@ import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { isUuid } from "@/core/auth/route";
+import { companyPlan } from "@/core/auth/company-plan";
 import { groupPermissions } from "@/modules/access/admin-model";
 import { loadPermissionKeys, loadRoleGrants, loadRoles } from "@/modules/access/server/admin-data";
 import { copyRole, saveRole } from "@/modules/access/server/admin-actions";
@@ -12,7 +13,9 @@ import { userClient } from "@/core/auth/supabase";
 import { isEmailConfigured } from "@/core/auth/email";
 import { RoleTwoFactor, type RoleTwoFactorValues } from "@/modules/access/ui/TwoFactorPanels";
 import { saveRoleTwoFactor } from "@/modules/access/server/two-factor-actions";
+import { RoleAiAssistant } from "@/modules/ai-assistant/components/RoleAiAssistant";
 import "@/modules/access/ui/admin/admin.css";
+import "@/modules/ai-assistant/components/ai-assistant.css";
 
 export const metadata: Metadata = {
   title: `${t("access.admin.roles.editTitle")} · ${t("shell.product.name")}`,
@@ -24,10 +27,12 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
   if (!me.isOwner) redirect("/");
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [roles, keys, grants] = await Promise.all([
+  const [roles, keys, grants, ai, plan] = await Promise.all([
     loadRoles(),
     loadPermissionKeys(),
     loadRoleGrants(id),
+    (await userClient()).from("roles").select("ai_assistant").eq("id", id).maybeSingle(),
+    companyPlan(),
   ]);
   const role = roles.find((r) => r.id === id);
   if (!role) notFound();
@@ -53,6 +58,12 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
         grants={grants}
         readOnly={role.isBuiltIn}
         save={saveRole}
+      />
+      <RoleAiAssistant
+        roleId={role.id}
+        on={isOwnerRole || (ai.data as { ai_assistant?: boolean } | null)?.ai_assistant === true}
+        isOwnerRole={isOwnerRole}
+        planOk={!plan?.modulesOff.includes("ai_assistant")}
       />
       {/* Two-factor per role (standard 6.1 §5.7): every role, the Super Admin role too. */}
       {twoFactor ? (

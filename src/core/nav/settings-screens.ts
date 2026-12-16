@@ -114,7 +114,9 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
   { navId: "settings-vouchers", group: "customers", prefix: "vouchers", actions: VED },
 
   // Rule Settings: General first, then the same module groups.
-  { navId: "settings-ai-assistant", group: "generalRules", prefix: "ai_assistant", actions: VE },
+  // Super Admin only, with no permission keys of its own: who may use an AI assistant is the one
+  // "AI assistant (MCP)" setting on each role (Ibrahim, 13 Dec 2026; DL-3921).
+  { navId: "settings-ai-assistant", group: "generalRules", prefix: "ai_assistant", actions: [] },
   { navId: "settings-dashboard", group: "generalRules", prefix: "dashboard_access", actions: VE },
   { navId: "settings-retention", group: "generalRules", prefix: "retention", actions: VE },
   { navId: "settings-sign-in", group: "generalRules", prefix: "sign_in_rules", actions: VE },

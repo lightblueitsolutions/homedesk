@@ -8,9 +8,8 @@ import { activityArgs, activityText, csvCell, filtersFrom } from "@/modules/ai-a
 import type { AiActivityRow } from "@/modules/ai-assistant/lib/view";
 
 /**
- * CSV export of the company's AI Activity (standard 6.1 §22.7), under the activity log download
- * permission. The database checks ai_assistant.view and the download permission, and logs the
- * download itself.
+ * CSV export of the company's AI Activity (standard 6.1 §22.7), for the Super Admin. The database
+ * checks who asks and logs the download itself.
  */
 export async function GET(req: NextRequest) {
   const me = await getAccess();

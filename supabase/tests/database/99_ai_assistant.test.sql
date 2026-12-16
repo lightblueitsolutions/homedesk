@@ -1,11 +1,12 @@
--- AI Assistant (standard 6.1 §22, DL-3900 to DL-3912): the three switches and their defaults,
--- connecting through Supabase's OAuth server, the gate on every statement, every way a connection
--- ends (each stops the token at once), "via AI assistant (X)" on the audit trail, AI Activity
--- (one's own against everyone's), two connections, and that nothing reaches another company.
+-- AI Assistant (standard 6.1 §22, DL-3900 to DL-3912, DL-3920 to DL-3925): one AI setting per
+-- role (no company switch, no AI permission key), each person's own switch Off by default, the
+-- plan lock, connecting through Supabase's OAuth server, the gate on every statement, every way a
+-- connection ends (each stops the token at once), "via AI assistant (X)" on the audit trail, AI
+-- Activity (one's own against everyone's), two connections, and that nothing reaches another company.
 begin;
 \ir _fixtures.psql
 
-select plan(84);
+select plan(94);
 
 \set a_customer '''d1d00000-0000-4000-8000-000000000001'''
 \set claude '''c1a00000-0000-4000-8000-000000000001'''
@@ -129,42 +130,79 @@ select ok(to_regprocedure('public.ai_use_token(text, inet, integer, integer)') i
   'the home-made OAuth doors and the fixed allow-list are removed');
 select is((select count(*)::int from app_auth.ai_grants where revoked_at is null), 0, 'no November connection is live');
 
--- ======================================================================== defaults (§22.4 to §22.6)
-select is((select count(*)::int from public.tenant_settings where is_ai_connector_on), 0,
-  'every company starts with AI assistant access Off');
+-- ======================================================================== one AI setting, per role (§22.4 to §22.6)
+select ok(not exists (select 1 from information_schema.columns
+                      where table_schema = 'public' and table_name = 'tenant_settings' and column_name = 'is_ai_connector_on')
+          and to_regprocedure('public.set_ai_assistant_access(boolean)') is null
+          and to_regprocedure('app.tg_tenant_settings_ai()') is null,
+  'there is no company-wide AI switch any more');
 select ok((select bool_and(ai_assistant) from public.roles where is_built_in and base_key = 'owner')
           and not (select bool_or(ai_assistant) from public.roles where not (is_built_in and base_key = 'owner')),
-  'only the Owner role may connect by default');
+  'only the Super Admin''s role has AI assistant by default');
 insert into public.roles (id, tenant_id, name, ai_assistant) values ('d1e90000-0000-4000-8000-000000000001', :tenant_a, 'AI test role', true);
 select is((select ai_assistant from public.roles where id = 'd1e90000-0000-4000-8000-000000000001'), false,
   'a new role starts at No, whatever it was created with');
-select ok((select bool_and(ai_access_on) from public.staff_profiles), 'every person''s own AI access starts On');
-select is((select count(*)::int from public.permission_keys where key in ('ai_assistant.view', 'ai_assistant.manage')), 2,
-  'the AI Assistant screen has its view and manage keys');
+select ok(not exists (select 1 from public.staff_profiles where ai_access_on), 'every person''s own AI access starts Off');
+select col_default_is('public', 'staff_profiles', 'ai_access_on', 'false', 'a new person''s own AI access is Off');
+select is((select count(*)::int from public.permission_keys where key like 'ai\_assistant.%' or module = 'ai_assistant'), 0,
+  'Role Master has no AI permission rows: the role''s AI assistant setting is the only one');
 select is((select count(*)::int from public.permission_keys where key = 'access.use_ai_connector'), 0,
   'the November permission is gone');
-select ok(app.request_key_rpc_functions() @> array['set_ai_assistant_access', 'set_role_ai_assistant', 'set_my_ai_access', 'ai_disconnect'],
+select ok(app.request_key_rpc_functions() @> array['set_role_ai_assistant', 'set_my_ai_access', 'ai_disconnect']
+          and not ('set_ai_assistant_access' = any (app.request_key_rpc_functions())),
   'the screens'' changes take one-time keys');
+select ok('ai_assistant' = any (app.p4_module_keys())
+          and not exists (select 1 from public.plans p where not exists (
+                            select 1 from public.plan_modules pm
+                            where pm.plan_id = p.id and pm.module_key = 'ai_assistant' and pm.is_on)),
+  'AI Assistant is a plan module, on in every plan');
+
+-- ======================================================================== the Super Admin, before switching it on
+select is(pg_temp.browser(:a_owner, 'select to_jsonb(public.my_ai_menu())'), 'true'::jsonb,
+  'the Super Admin sees AI Assistant in their menu (their role always has it)');
+select is(pg_temp.browser(:a_owner, 'select public.my_access() -> ''ai_menu'''), 'true'::jsonb, 'my_access gives the same menu answer');
+select is(pg_temp.browser(:a_owner, 'select public.my_ai_state() -> ''user_on'''), 'false'::jsonb,
+  'their own switch is Off until they switch it On');
+select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'reason', 'user_off', 'connecting before switching it On is refused');
+select ok(exists (select 1 from public.activity_log where tenant_id = :tenant_a and action = 'ai_assistant.connection.refused'
+                  and new_values ->> 'reason' = 'user_off' and created_by = :a_owner),
+  'the refusal is in the person''s AI Activity');
+select is(pg_temp.browser_try(:a_owner, format('select public.set_role_ai_assistant(%L, false)',
+            (select role_id from public.staff_profiles where id = :a_owner))), 'owner_role',
+  'the Super Admin''s role always keeps AI assistant');
+select is(pg_temp.browser(:a_reception, 'select to_jsonb(public.my_ai_menu())'), 'false'::jsonb, 'a role without AI assistant: no menu entry');
+select is(pg_temp.browser(:a_reception, 'select public.my_access() -> ''ai_menu'''), 'false'::jsonb,
+  'my_access gives the same menu answer, role without AI assistant');
+select is(pg_temp.browser(:a_owner, 'select public.set_my_ai_access(true)') ->> 'ok', 'true', 'the Super Admin switches My AI access On');
+select ok(exists (select 1 from public.activity_log where tenant_id = :tenant_a and record_type = 'staff_profiles'
+                  and record_id = :a_owner and new_values ? 'ai_access_on'),
+  'the switch change is on the audit trail');
 
 -- ======================================================================== refusals (§22.2 item 6)
-select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'reason', 'tenant_off', 'company switch Off: refused');
-select ok(exists (select 1 from public.activity_log where tenant_id = :tenant_a and action = 'ai_assistant.connection.refused'
-                  and new_values ->> 'reason' = 'tenant_off' and created_by = :a_owner),
-  'the refusal is in the person''s AI Activity');
-select is(pg_temp.browser_try(:a_manager, 'select public.set_ai_assistant_access(true)'), 'not_allowed',
-  'only someone with ai_assistant.manage switches the company on');
-select is(pg_temp.browser(:a_owner, 'select public.set_ai_assistant_access(true)') ->> 'ok', 'true', 'the Owner switches it On');
-select ok(exists (select 1 from public.activity_log where tenant_id = :tenant_a and record_type = 'tenant_settings'
-                  and new_values ? 'is_ai_connector_on'),
-  'the switch change is on the audit trail');
-select is(pg_temp.connect('reception', :a_reception, :claude) ->> 'reason', 'role_off', 'a role without AI access: refused');
+select is(pg_temp.connect('reception', :a_reception, :claude) ->> 'reason', 'role_off', 'a role without AI assistant: refused');
 select is(pg_temp.browser(:super_admin, format('select public.ai_connection_open(%L::uuid, true)', :claude)) ->> 'reason', 'product_staff',
   'HomeDesk''s own staff never connect');
 select is(pg_temp.connect('gone', :a_owner, :gone_app) ->> 'reason', 'unknown_app', 'an AI app Supabase no longer holds: refused');
-select is(pg_temp.connect('b_owner', :b_owner, :claude) ->> 'reason', 'tenant_off', 'company B keeps its own switch (Off)');
+select is(pg_temp.connect('b_owner', :b_owner, :claude) ->> 'reason', 'user_off', 'company B''s Super Admin keeps their own switch (Off)');
+
+-- ======================================================================== the plan lock (§22.4)
+set local session_replication_role = replica;
+insert into public.tenant_module_overrides (tenant_id, module_key, override_state, reason)
+values (:tenant_a, 'ai_assistant', 'off', 'AI test off')
+on conflict (tenant_id, module_key) do update set override_state = 'off';
+set local session_replication_role = origin;
+select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'reason', 'plan', 'a plan without AI Assistant: refused');
+select is(pg_temp.browser(:a_owner, 'select to_jsonb(public.my_ai_menu())'), 'false'::jsonb, '... no menu entry');
+select is(pg_temp.browser(:a_owner, 'select public.my_ai_state() -> ''plan_ok'''), 'false'::jsonb, '... the page says why');
+select is(pg_temp.browser_try(:a_owner, format('select public.set_role_ai_assistant(%L, true)',
+            (select role_id from public.staff_profiles where id = :a_manager))), 'plan',
+  '... and no role can be set to Yes');
+set local session_replication_role = replica;
+update public.tenant_module_overrides set override_state = 'from_plan' where tenant_id = :tenant_a and module_key = 'ai_assistant';
+set local session_replication_role = origin;
 
 -- ======================================================================== connecting and the gate
-select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'ok', 'true', 'the Owner connects Claude');
+select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'ok', 'true', 'the Super Admin connects Claude');
 select is((select client_name from app_auth.ai_connections where user_id = :a_owner and ended_at is null), 'Claude',
   'the connection keeps the app''s registered name');
 select ok(exists (select 1 from public.activity_log where tenant_id = :tenant_a and action = 'ai_assistant.connection.connected'
@@ -199,16 +237,15 @@ select ok(not exists (select 1 from public.activity_log where via is null and ai
 
 -- The AI never changes AI access, or connects another AI.
 select is(pg_temp.ai_try('owner', 'select public.set_my_ai_access(false)'), 'not_through_ai', 'the AI cannot switch off My AI access');
-select is(pg_temp.ai_try('owner', 'select public.set_ai_assistant_access(false)'), 'not_through_ai', 'nor the company switch');
 select is(pg_temp.ai_try('owner', format('select public.set_role_ai_assistant(%L, true)', 'd1e90000-0000-4000-8000-000000000001')),
   'not_through_ai', 'nor a role''s AI setting');
 select is(pg_temp.ai_try('owner', format('select public.ai_connection_open(%L::uuid, true)', :chatgpt)), 'not_through_ai',
   'nor connect another AI');
 select is(pg_temp.ai_try('owner', 'select public.ai_activity()'), 'not_through_ai', 'AI Activity is not shared with the AI');
-select is(pg_temp.browser_try(:a_owner, format('update public.tenant_settings set is_ai_connector_on = false where tenant_id = %L', :tenant_a)),
+select is(pg_temp.browser_try(:a_owner, format('update public.staff_profiles set ai_access_on = false where id = %L', :a_owner)),
   'not_allowed', 'the switches change only through their own screens');
-select is(pg_temp.browser_try(:a_owner, format('update public.staff_profiles set ai_access_on = false where id = %L', :a_field1)),
-  'not_allowed', 'not even the Owner changes someone''s My AI access');
+select is(pg_temp.browser_try(:a_owner, format('update public.staff_profiles set ai_access_on = true where id = %L', :a_field1)),
+  'not_allowed', 'not even the Super Admin changes someone''s My AI access');
 
 -- Tool calls: logged, and limited to 60 a minute per person.
 select is(pg_temp.ai_try('owner', $$select public.ai_tool_log('get_order', 'Viewed order PD-1', false, 'done', 'jobs', null, '/jobs/x')$$), 'ok',
@@ -223,15 +260,11 @@ select is(pg_temp.ai_try('owner', 'select public.ai_tool_begin()'), 'ai_rate_lim
 delete from app_auth.ai_rate;
 
 -- ======================================================================== two connections, two cards (§22.6 item 4)
-select is(pg_temp.connect('owner_gpt', :a_owner, :chatgpt) ->> 'ok', 'true', 'the Owner also connects ChatGPT');
+select is(pg_temp.connect('owner_gpt', :a_owner, :chatgpt) ->> 'ok', 'true', 'the Super Admin also connects ChatGPT');
 select is(jsonb_array_length(pg_temp.browser(:a_owner, 'select public.my_ai_state()') -> 'connections'), 2,
   'two connections show as two cards');
 select ok(pg_temp.browser(:a_owner, 'select public.my_ai_state()') -> 'connections' -> 0 ? 'actions_7d',
   'each card counts its actions in the last 7 days');
-select is(pg_temp.browser(:a_owner, 'select to_jsonb(public.my_ai_menu())'), 'true'::jsonb, 'the user menu shows AI Assistant');
-select is(pg_temp.browser(:a_reception, 'select to_jsonb(public.my_ai_menu())'), 'false'::jsonb, 'not to a role without AI access');
-select is(pg_temp.browser(:a_owner, 'select public.my_access() -> ''ai_menu'''), 'true'::jsonb, 'my_access gives the same menu answer');
-select is(pg_temp.browser(:a_reception, 'select public.my_access() -> ''ai_menu'''), 'false'::jsonb, 'my_access gives the same menu answer, role without AI access');
 
 -- ======================================================================== every way a connection ends (each stops the token now)
 select is(pg_temp.browser(:a_owner, format('select public.ai_disconnect(%L::uuid)',
@@ -249,22 +282,25 @@ select ok(pg_temp.ended('owner', 'own_switch'), '... recorded as switched off by
 select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'reason', 'user_off', '... and refuses a new connection');
 select is(pg_temp.browser(:a_owner, 'select public.set_my_ai_access(true)') ->> 'ok', 'true', 'switched back On');
 select is(pg_temp.ai_staff('owner'), null, '... the old connection does not come back');
-
 select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'ok', 'true', 'connected again');
-select is(pg_temp.browser(:a_owner, format('select public.set_role_ai_assistant(%L, false)',
-            (select role_id from public.staff_profiles where id = :a_owner))) ->> 'ok', 'true', 'the Owner role set to No');
-select is(pg_temp.ai_staff('owner'), null, '... stops the token');
-select ok(pg_temp.ended('owner', 'role_off'), '... recorded as the role');
-select is(pg_temp.browser(:a_owner, format('select public.set_role_ai_assistant(%L, true)',
-            (select role_id from public.staff_profiles where id = :a_owner))) ->> 'ok', 'true', 'and back to Yes');
 
--- A Branch Manager's role allowed, so two people have AI Activity.
+-- A role set to Yes, then No (the Branch Manager's role).
 select is(pg_temp.browser(:a_owner, format('select public.set_role_ai_assistant(%L, true)',
-            (select role_id from public.staff_profiles where id = :a_manager))) ->> 'ok', 'true', 'the Owner allows the Branch Manager role');
+            (select role_id from public.staff_profiles where id = :a_manager))) ->> 'ok', 'true', 'the Super Admin allows the Branch Manager role');
 select is(pg_temp.browser_try(:a_manager, format('select public.set_role_ai_assistant(%L, true)',
-            (select role_id from public.staff_profiles where id = :a_reception))), 'not_allowed', 'only the Owner changes a role''s AI setting');
-select is(pg_temp.connect('manager', :a_manager, :claude) ->> 'ok', 'true', 'the manager connects Claude');
-select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'ok', 'true', 'the Owner connects again');
+            (select role_id from public.staff_profiles where id = :a_reception))), 'not_allowed', 'only the Super Admin changes a role''s AI setting');
+select is(pg_temp.browser(:a_manager, 'select to_jsonb(public.my_ai_menu())'), 'true'::jsonb, 'the Branch Manager now sees AI Assistant');
+select is(pg_temp.connect('manager', :a_manager, :claude) ->> 'reason', 'user_off', '... and switches it On before connecting');
+select is(pg_temp.browser(:a_manager, 'select public.set_my_ai_access(true)') ->> 'ok', 'true', 'the Branch Manager switches My AI access On');
+select is(pg_temp.connect('manager', :a_manager, :claude) ->> 'ok', 'true', 'the Branch Manager connects Claude');
+select is(pg_temp.browser(:a_owner, format('select public.set_role_ai_assistant(%L, false)',
+            (select role_id from public.staff_profiles where id = :a_manager))) ->> 'ok', 'true', 'the Branch Manager role set to No');
+select is(pg_temp.ai_staff('manager'), null, '... stops the token at once');
+select ok(pg_temp.ended('manager', 'role_off'), '... recorded as the role');
+select is(pg_temp.browser(:a_manager, 'select to_jsonb(public.my_ai_menu())'), 'false'::jsonb, '... and the menu entry goes');
+select is(pg_temp.browser(:a_owner, format('select public.set_role_ai_assistant(%L, true)',
+            (select role_id from public.staff_profiles where id = :a_manager))) ->> 'ok', 'true', 'and back to Yes');
+select is(pg_temp.connect('manager', :a_manager, :claude) ->> 'ok', 'true', 'the Branch Manager connects again');
 select is(pg_temp.ai_try('manager', $$select public.ai_tool_log('today_board', 'Viewed today''s board', false, 'done')$$), 'ok',
   'the manager''s AI uses a tool');
 
@@ -274,9 +310,11 @@ select ok(not exists (select 1 from jsonb_array_elements(pg_temp.browser(:a_mana
           and jsonb_array_length(pg_temp.browser(:a_manager, 'select public.ai_activity()')) > 0,
   'each person sees only their own AI Activity');
 select is(pg_temp.browser_try(:a_manager, 'select public.ai_activity(true)'), 'not_allowed',
-  'everyone''s AI Activity needs ai_assistant.view');
+  'everyone''s AI Activity is for the Super Admin');
+select is(pg_temp.browser_try(:a_manager, 'select public.ai_assistant_settings()'), 'not_allowed',
+  'so is the list of every connection');
 select ok((select count(distinct r ->> 'staff_id') from jsonb_array_elements(pg_temp.browser(:a_owner, 'select public.ai_activity(true)')) r) >= 2,
-  'the Owner sees every person''s AI Activity on one page');
+  'the Super Admin sees every person''s AI Activity on one page');
 select ok(not exists (select 1 from jsonb_array_elements(pg_temp.browser(:a_owner,
             format('select public.ai_activity(true, %L::uuid)', :a_manager))) r where (r ->> 'staff_id')::uuid <> :a_manager::uuid),
   '... and one person at a time');
@@ -286,7 +324,7 @@ select ok(not exists (select 1 from jsonb_array_elements(pg_temp.browser(:b_owne
 select is(jsonb_array_length(pg_temp.browser(:b_owner, 'select public.ai_assistant_settings()') -> 'connections'), 0,
   'nor its connections');
 
--- ======================================================================== people, sign-out and the company switch
+-- ======================================================================== people, sign-out and Disconnect all
 update public.staff_profiles set status = 'locked' where id = :a_manager;
 select is(pg_temp.ai_staff('manager'), null, 'a locked account''s AI stops at once');
 update public.staff_profiles set status = 'active' where id = :a_manager;
@@ -296,12 +334,13 @@ where staff_id = :a_owner and revoked_at is null;
 select is(pg_temp.ai_staff('owner'), null, 'Sign out everywhere ends the person''s AI connections too');
 
 select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'ok', 'true', 'connected once more');
-select is(pg_temp.browser(:a_owner, 'select public.set_ai_assistant_access(false)') ->> 'ok', 'true', 'the company switch Off');
+select is(pg_temp.browser_try(:a_manager, 'select public.ai_disconnect(null, ''all'')'), 'not_allowed',
+  'only the Super Admin disconnects everyone');
+select ok((pg_temp.browser(:a_owner, 'select public.ai_disconnect(null, ''all'')') ->> 'ended')::int >= 1,
+  'the Super Admin''s Disconnect all');
 select is(pg_temp.ai_staff('owner'), null, '... stops every AI token in the company');
 select is((select count(*)::int from app_auth.ai_connections where tenant_id = :tenant_a and ended_at is null), 0,
   '... and ends every connection');
-select is(pg_temp.browser(:a_owner, 'select public.set_ai_assistant_access(true)') ->> 'ok', 'true', 'switched back On');
-select is(pg_temp.ai_staff('owner'), null, '... no connection comes back');
 
 select * from finish();
 rollback;

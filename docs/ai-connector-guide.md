@@ -1,6 +1,6 @@
 # HomeDesk AI Assistant: guide
 
-Standard: LBIT v6.1 §22 (AI connector for tenant users). Decisions: DL-3900 to DL-3912. It replaces the November AI connector (DL-1005 to DL-1010), which had its own sign-in pages and its own tokens.
+Standard: LBIT v6.1 §22 (AI connector for tenant users). Decisions: DL-3900 to DL-3912, and DL-3920 to DL-3925 (one AI setting per role, no company switch). It replaces the November AI connector (DL-1005 to DL-1010), which had its own sign-in pages and its own tokens.
 
 ## What it is
 
@@ -8,31 +8,37 @@ Each person can connect an AI app they already use (Claude, ChatGPT or any other
 
 Technically the link is an MCP server (Model Context Protocol, Streamable HTTP) at `https://<your HomeDesk address>/connect-ai`. Sign-in goes through the Supabase project's own OAuth 2.1 server (PKCE, dynamic client registration). HomeDesk issues no tokens of its own any more.
 
-## The three switches
+## Who can use it: one setting per role, then each person's own switch
 
-| Switch              | Where                                      | Who can change it                       | Default              |
-| ------------------- | ------------------------------------------ | --------------------------------------- | -------------------- |
-| Company switch      | Rule Settings, General, **AI Assistant**   | Roles with "Switch AI assistant access" | Off                  |
-| Role switch         | Role Master, a role, **AI assistant** card | The Owner                               | No (Owner role: Yes) |
-| Person's own switch | User menu, **AI Assistant** (My AI access) | The person                              | On                   |
+| Setting                       | Where                                       | Who can change it | Default                      |
+| ----------------------------- | ------------------------------------------- | ----------------- | ---------------------------- |
+| AI assistant (MCP), on a role | Role Master, a role, **AI assistant (MCP)** | The Super Admin   | No (Super Admin: always Yes) |
+| My AI access, per person      | User menu, **AI Assistant**                 | The person        | Off                          |
 
-An AI app works only while all three are on, the person is active, and the connection has not been disconnected. Turning any of them off ends the affected connections at once; turning it back on does not bring them back, people connect again.
+There is no company-wide switch and there are no AI permission rows in Role Master: the role setting is the only AI control a company has. To stop AI for the whole company, the Super Admin sets the roles to No (their own role keeps it; they simply leave their own switch Off) and can press Disconnect all in Rule Settings, AI Assistant.
 
-The AI never changes roles, permissions, staff accounts or any AI switch, never completes or cancels an order, and is never treated as the Owner for Owner-only company rules, whatever the role allows.
+An AI app works only while the person's role has AI assistant (MCP), the person's own switch is On, the company's plan includes AI Assistant, the person is active, and the connection has not been disconnected. Turning the role setting or the person's switch off ends the affected connections at once; turning it back on does not bring them back, people connect again.
 
-## Turning it on (Owner)
+**Plan.** AI Assistant is a plan module (on in every plan today). When HomeDesk switches it off for a company's plan, or for one company in the console, the role setting is locked with a short note, no role can be set to Yes, and every AI app of that company is refused.
 
-1. Open **Rule Settings, General, AI Assistant** and switch on **Let people connect an AI assistant**.
-2. Open **Role Master**, choose each role that should use it, and switch on **Allow AI assistant** in its AI assistant card. The Owner role has it already.
-3. Optional: in Role Master, give "View AI Assistant settings and everyone's AI Activity" to roles that should see every person's AI Activity, and "Switch AI assistant access and disconnect AI apps" to roles that may change the company switch and disconnect anyone.
+The AI never changes roles, permissions, staff accounts or any AI setting, never completes or cancels an order, and is never treated as the Owner for Owner-only company rules, whatever the role allows.
+
+## Turning it on (Super Admin)
+
+1. Open **Role Master**, choose each role that should use it, and switch on **Allow AI assistant (MCP)** in its AI assistant (MCP) card. The Super Admin's role has it already and cannot lose it.
+2. People on those roles now see **AI Assistant** in their user menu. Each person switches it on for themself.
+
+**Rule Settings, General, AI Assistant** (Super Admin only) lists every connected AI app with Disconnect and Disconnect all, and everyone's AI Activity. It has no switch.
 
 ## Connecting an AI app (each person)
 
-1. Open the user menu (top right) and choose **AI Assistant**. Press **Copy the link**.
-2. In Claude: Settings, Connectors, Add custom connector. In ChatGPT: Settings, Connectors (developer mode), Create. Paste the link and save.
-3. Sign in with your company account when asked. If your company uses an email code and your sign-in is older than 10 minutes, HomeDesk asks you to sign in again first.
-4. The connect page shows who you are signed in as, your company and the AI app's name. Press **Allow**. The page says **Connected** and sends you back to the app.
-5. Ask the app something, for example "Which orders are due today?"
+1. Open the user menu (top right) and choose **AI Assistant**.
+2. Switch on **My AI access**. Your own link and the steps appear only now.
+3. Press **Copy the link**.
+4. In Claude: Settings, Connectors, **Add custom connector**. Give it a name (for example HomeDesk), paste the link and add it. (ChatGPT: Settings, Connectors (developer mode), Create, then paste the link.)
+5. Press Connect and sign in with your HomeDesk login when asked. If your company uses an email code and your sign-in is older than 10 minutes, HomeDesk asks you to sign in again first.
+6. The connect page shows who you are signed in as, your company and the AI app's name. Press **Allow**. The page says **Connected** and sends you back to the app.
+7. Ask the app something, for example "Which orders are due today?"
 
 Each app you connect is its own card under **Connected AI apps**, with **Disconnect**. **My AI Activity** lists everything done through your connections, newest first. HomeDesk's own platform staff cannot connect.
 
@@ -55,11 +61,11 @@ Creating first entries and moving stages are not offered yet: those database doo
 
 - Every connection, disconnection, refusal and tool call is an AI Activity row (activity log, record type `ai_connections`).
 - Every change the AI makes is also in the **Audit Trail** under the person's name, with **via AI assistant (app name)**.
-- Each person sees only their own AI Activity. People with "View AI Assistant settings and everyone's AI Activity" (the Owner always) see every person's on Rule Settings, General, AI Assistant, and can filter to one user, one role, one AI app or a date range. The CSV download also needs the activity log export permission.
+- Each person sees only their own AI Activity. The Super Admin sees every person's on Rule Settings, General, AI Assistant, and can filter to one user, one role, one AI app or a date range, and download it as CSV.
 
 ## When a connection ends
 
-Disconnect (one app or all), the person's own switch, the role switch, the company switch, a role change, the person being disabled, **Sign out everywhere**, a password change or an email change. Each one marks the connection ended with its reason, revokes the Supabase consent and deletes the app's sessions, so the next call is refused.
+Disconnect (one app or all), the person's own switch, the role setting set to No, a role change, the person being disabled, **Sign out everywhere**, a password change or an email change. Each one marks the connection ended with its reason, revokes the Supabase consent and deletes the app's sessions, so the next call is refused.
 
 Limits: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company.
 
@@ -69,6 +75,7 @@ Limits: 20 connect attempts a minute per person; 60 tool calls a minute per pers
 2. Apply migration `20261213100000_s22_ai_assistant.sql` before the app deploy. It ends every November connection, sets every company switch Off and removes the old connector functions. The old tables stay until tenant purge.
 3. Deploy the app. `NEXT_PUBLIC_SITE_URL` must be the final HomeDesk address, so the copied link and the metadata documents carry it.
 4. Old links (`/api/mcp`) now answer 410 with the new link; people connect again.
+5. Migration `20261213200000_s22_ai_role_only.sql` (DL-3920 to DL-3925) removes the company switch and the two AI permission keys, makes AI Assistant a plan module (on in every plan), and sets each person's own switch Off by default. Nobody gains access: a company whose switch was Off has its roles other than the Super Admin's set back to No, and every person's own switch goes Off except for people with an AI app connected at that moment.
 
 ## For the Owner: before using it with real data
 

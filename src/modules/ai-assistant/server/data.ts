@@ -10,7 +10,8 @@ export interface MyAiState {
   username: string;
   role_name: string;
   company: string;
-  tenant_on: boolean;
+  /** The company's plan includes AI Assistant (§22.4). */
+  plan_ok: boolean;
   role_ok: boolean;
   user_on: boolean;
   refusal: string | null;
@@ -18,7 +19,7 @@ export interface MyAiState {
 }
 
 export interface AiSettings {
-  on: boolean;
+  plan_ok: boolean;
   connections: AiConnectionRow[];
 }
 

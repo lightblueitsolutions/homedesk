@@ -72,7 +72,7 @@ select is((select count(*)::int from public.tenant_subscriptions where tenant_id
 select is((select p.plan_key from public.tenant_subscriptions s join public.plans p on p.id = s.plan_id
            where s.tenant_id = :tenant_a), 'full', 'a tenant made outside onboarding starts on Full (DL-1507)');
 select is((select count(*)::int from public.tenant_module_overrides where tenant_id = :tenant_a and override_state = 'from_plan'),
-          12, 'every module follows the plan until the super admin overrides it');
+          13, 'every module follows the plan until the super admin overrides it');
 select throws_ok($$ update public.tenant_module_overrides set override_state = 'off'
                     where tenant_id = 'd1000000-0000-4000-8000-000000000000' and module_key = 'money' $$,
                  '23514', null, 'a required module cannot be overridden off');
@@ -245,7 +245,7 @@ select is((select count(*)::int from public.platform_admins), 1, 'Support sees o
 select is((select count(*)::int from public.platform_activity_log), 0, 'Support cannot read the platform log');
 select is((select count(*)::int from public.platform_users_list()), 0, 'Support gets no platform users list');
 select is((select count(*)::int from public.platform_tenant_list()), 2, 'Support sees the tenant list');
-select is((select count(*)::int from public.platform_tenant_modules(:tenant_a)), 12, 'Support sees a tenant''s modules');
+select is((select count(*)::int from public.platform_tenant_modules(:tenant_a)), 13, 'Support sees a tenant''s modules');
 select is((select count(*)::int from public.access_sign_in_overview(:tenant_a)) > 0, true,
           'Support sees a tenant''s sign-in overview');
 reset role;

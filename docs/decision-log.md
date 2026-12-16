@@ -6345,6 +6345,48 @@ Decision: 20 connect attempts a minute per person; 60 tool calls a minute per pe
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
 
+## DL-3920 · 13 Dec 2026
+
+Question: Ibrahim found the AI assistant setup confusing (13 Dec 2026): a company switch in Settings, an AI card on each role and two AI rows in the role's permission list. Should HomeDesk keep a company-wide AI switch?
+Decision: No. The company switch (`tenant_settings.is_ai_connector_on`), its function `set_ai_assistant_access`, its triggers and every check of it are removed. To stop AI for the company, the Super Admin sets the roles to No (and can Disconnect all). In his words: "the tenant doesn't need a master switch ... he'll manually go to the roles and turn off AI assistant."
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M28-01 · Affects: tenant_settings, the AI gate, my_access, Settings, AI Assistant · Supersedes: DL-3901 (company switch)
+
+## DL-3921 · 13 Dec 2026
+
+Question: How many AI controls does Role Master show?
+Decision: One per role, "AI assistant (MCP)": No by default for every role, new and copied included, always Yes for the Super Admin's role (it cannot be set to No). The permission keys `ai_assistant.view` and `ai_assistant.manage` are removed, so the permission list has no AI rows; Rule Settings, General, AI Assistant (every connection, Disconnect all, everyone's AI Activity and its CSV) is for the Super Admin only, and the Settings screen list gives it no keys of its own.
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M28-02 · Affects: permission_keys, role_permissions, Role Master, AI Assistant settings · Supersedes: DL-3905
+
+## DL-3922 · 13 Dec 2026
+
+Question: What is a person's own AI switch by default, and when is the link shown?
+Decision: Off by default. A person whose role has AI assistant (MCP) sees AI Assistant in their user menu; the page shows My AI access, and only once they switch it On does it show their link with numbered steps for adding it as a custom connector (Claude: Settings, Connectors, Add custom connector, paste the link, sign in with the HomeDesk login).
+Decided by: Ibrahim (request, 13 Dec 2026); details by Builder
+Tier: C · Card: TC-P11M28-01 · Affects: staff_profiles.ai_access_on, /me/ai-assistant · Supersedes: DL-3901 (own switch On)
+
+## DL-3923 · 13 Dec 2026
+
+Question: Where does the plan lock for AI (§22.4) live without a company switch?
+Decision: "ai_assistant" becomes a plan module (app.p4_module_keys), on in every existing plan. When HomeDesk switches it off for a plan or for one company in the console, the role setting shows locked with a short note, `set_role_ai_assistant` refuses Yes (hint `plan`), the menu entry goes, and the gate refuses every AI token of that company with the reason `plan`. The Subscription screen lists it with the other modules.
+Decided by: Builder (following §22.4)
+Tier: C · Card: TC-P11M28-01 · Affects: plan_modules, app.ai_refusal, set_role_ai_assistant, my_access · Supersedes: none
+
+## DL-3924 · 13 Dec 2026
+
+Question: What happens to existing settings when the company switch goes?
+Decision: Nobody gains AI access. In a company whose switch was Off, every role except the Super Admin's goes back to No. Every person's own switch goes Off, except a person with an AI app connected at that moment, whose switch and connection stay. The migration records each change on the audit trail as usual.
+Decided by: Builder
+Tier: C · Card: TC-P11M28-01 · Affects: roles.ai_assistant, staff_profiles.ai_access_on · Supersedes: none
+
+## DL-3925 · 13 Dec 2026
+
+Question: What still ends a connection at once?
+Decision: Unchanged from DL-3906, without the company switch: a role set to No, the person's own switch Off, a role change, the person no longer active, Disconnect (one or all), Sign out everywhere, a password change and an email change. Old AI Activity rows that say a connection ended because the company switch went Off keep their wording.
+Decided by: Builder
+Tier: C · Card: TC-P11M28-01 · Affects: app_auth.ai_connections · Supersedes: DL-3906 (company switch)
+
 ## DL-4700 · 13 Dec 2026
 
 Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
