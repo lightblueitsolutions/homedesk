@@ -191,7 +191,7 @@ export function WorkspaceHome({
                 canConfirm={canConfirm}
                 canCancel={canCancel}
                 categories={categories}
-                onConfirm={() => void confirm(j)}
+                onConfirm={() => confirm(j)}
                 onChanged={(message) => {
                   setErrors([]);
                   setNotice(message);

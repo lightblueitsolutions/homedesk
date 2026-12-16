@@ -28,6 +28,13 @@ export interface ToastItem {
   action?: ToastAction;
   /** Milliseconds; 0 stays until closed. */
   duration: number;
+  /** Called when the message is closed by the person (not when it leaves by itself). */
+  onClose?: () => void;
+}
+export interface ToastOptions {
+  action?: ToastAction;
+  duration?: number;
+  onClose?: () => void;
 }
 
 const MAX = 3;
@@ -38,11 +45,7 @@ let seq = 0;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-function push(
-  message: string,
-  tone: ToastTone,
-  opts: { action?: ToastAction; duration?: number } = {},
-) {
+function push(message: string, tone: ToastTone, opts: ToastOptions = {}) {
   seq += 1;
   const item: ToastItem = {
     id: seq,
@@ -50,6 +53,7 @@ function push(
     tone,
     action: opts.action,
     duration: opts.duration ?? (tone === "danger" ? 0 : TOAST_MS),
+    onClose: opts.onClose,
   };
   items = [...items, item].slice(-MAX);
   emit();
@@ -57,12 +61,9 @@ function push(
 }
 
 export const toast = {
-  info: (message: string, opts?: { action?: ToastAction; duration?: number }) =>
-    push(message, "info", opts),
-  success: (message: string, opts?: { action?: ToastAction; duration?: number }) =>
-    push(message, "success", opts),
-  error: (message: string, opts?: { action?: ToastAction; duration?: number }) =>
-    push(message, "danger", opts),
+  info: (message: string, opts?: ToastOptions) => push(message, "info", opts),
+  success: (message: string, opts?: ToastOptions) => push(message, "success", opts),
+  error: (message: string, opts?: ToastOptions) => push(message, "danger", opts),
   dismiss(id: number) {
     const next = items.filter((i) => i.id !== id);
     if (next.length !== items.length) {
@@ -115,7 +116,10 @@ function ToastView({ item }: { item: ToastItem }) {
         className="hd-toast__btn"
         aria-label={t("core.feel.dismiss")}
         title={t("core.feel.dismiss")}
-        onClick={() => toast.dismiss(item.id)}
+        onClick={() => {
+          toast.dismiss(item.id);
+          item.onClose?.();
+        }}
       >
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2" fill="none" />

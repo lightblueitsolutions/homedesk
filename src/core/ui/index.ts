@@ -67,3 +67,5 @@ export type { LowRiskKind, NeverOptimisticKind, OptimisticOptions } from "./opti
 export { DataTable, DataList } from "./data-view";
 export type { LiveTableProps, DataListProps } from "./data-view";
 export { toast, Toaster, AlertSlot } from "./toast";
+export { useSoftNavigate } from "./soft-navigate";
+export type { ToastOptions, ToastAction } from "./toast";
