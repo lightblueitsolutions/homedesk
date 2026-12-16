@@ -1,25 +1,24 @@
-import { t } from "@/core/i18n";
+import { PageSkeleton, type PageShape } from "./skeleton";
 import "./loading.css";
 
 /**
  * What a screen shows the moment it is opened, while its data is still on the way: grey blocks
- * in the shape of a page. It has no data of its own, so Next.js can send it ahead of the click and
- * the screen changes at once (the slow-clicks audit, December 2026).
+ * in the shape of the screen (standard 8.1 section 25.1). It has no data of its own, so Next.js
+ * can send it ahead of the click and the screen changes at once (the slow-clicks audit, December
+ * 2026). Pick the `shape` that matches the screen; see PageSkeleton.
  */
-export function PageLoading({ variant = "page" }: { variant?: "page" | "phone" }) {
+export function PageLoading({
+  variant = "page",
+  shape,
+}: {
+  variant?: "page" | "phone";
+  shape?: PageShape;
+}) {
   return (
-    <div className={`hd-loading hd-loading--${variant}`} role="status" aria-live="polite">
-      <span className="hd-loading__label">{t("shell.loading.page")}</span>
-      <div className="hd-loading__bar hd-loading__bar--title" />
-      <div className="hd-loading__row">
-        <div className="hd-loading__bar hd-loading__bar--tile" />
-        <div className="hd-loading__bar hd-loading__bar--tile" />
-        <div className="hd-loading__bar hd-loading__bar--tile" />
-      </div>
-      <div className="hd-loading__bar hd-loading__bar--block" />
-      <div className="hd-loading__bar hd-loading__bar--line" />
-      <div className="hd-loading__bar hd-loading__bar--line hd-loading__bar--short" />
-    </div>
+    <PageSkeleton
+      shape={shape ?? (variant === "phone" ? "phone" : "page")}
+      phone={variant === "phone"}
+    />
   );
 }
 

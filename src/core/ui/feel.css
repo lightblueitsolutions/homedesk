@@ -1,0 +1,384 @@
+/* Standard 8.1 section 25, perceived performance: the shared look of loading blocks, images that
+   fade in, busy buttons, live lists and floating messages. Same tokens as the rest of the product. */
+
+/* ---------- 25.1 Skeleton: one shimmer for every grey block ---------- */
+.hd-skel {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--surface-sunken) 0%,
+    var(--surface-hover) 50%,
+    var(--surface-sunken) 100%
+  );
+  background-size: 200% 100%;
+  animation: hd-skel-sweep 1.4s ease-in-out infinite;
+}
+.hd-skel--fixed {
+  flex: 0 0 auto;
+}
+.hd-skel-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+.hd-skel-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--surface);
+  box-sizing: border-box;
+  min-width: 0;
+}
+.hd-skel-tile {
+  min-height: 88px;
+  justify-content: center;
+}
+.hd-skel-chart {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.hd-skel-chart__bar {
+  flex: 1 1 0;
+  border-radius: 6px 6px 2px 2px;
+}
+.hd-skel-row td {
+  pointer-events: none;
+}
+.hd-skel-row:hover td {
+  background: transparent !important;
+}
+.hd-skel-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 14px);
+  background: var(--surface);
+  overflow: hidden;
+}
+.hd-skel-list__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+}
+.hd-skel-list__row:last-child {
+  border-bottom: 0;
+}
+.hd-skel-list__body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.hd-skel-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 560px;
+}
+.hd-skel-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hd-skel-area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.hd-skel-area__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@keyframes hd-skel-sweep {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* ---------- 25.2 / 25.3 ReservedImage: space kept, blurred preview, fade in ---------- */
+.hd-rimg {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  background-color: var(--surface-sunken);
+  background-size: cover;
+  background-position: center;
+}
+.hd-rimg__blur {
+  position: absolute;
+  inset: -8px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(12px);
+  transform: scale(1.05);
+  transition: opacity 0.25s ease;
+}
+.hd-rimg__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.hd-rimg[data-state="loaded"] .hd-rimg__img {
+  opacity: 1;
+}
+.hd-rimg[data-state="loaded"] .hd-rimg__blur {
+  opacity: 0;
+}
+.hd-rimg--round {
+  border-radius: 50%;
+}
+
+/* ---------- 25.4 ActionButton: busy and done states ---------- */
+.hd-action-btn {
+  position: relative;
+}
+.hd-action-btn[aria-busy="true"] {
+  cursor: progress;
+}
+.hd-action-btn__spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: hd-spin 0.7s linear infinite;
+  flex: 0 0 auto;
+}
+.hd-action-btn[data-state="done"] {
+  transition: background-color 0.15s;
+}
+.hd-action-btn__check {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+@keyframes hd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- 25.6 DataList / DataTable: keep old rows, dimmed, while new ones come ---------- */
+.hd-live[data-refreshing="true"] {
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
+}
+.hd-live {
+  transition: opacity 0.2s ease;
+}
+.hd-live-row--new {
+  animation: hd-live-in 0.2s ease;
+}
+.hd-live-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@keyframes hd-live-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Toast and alert layer: floats over the page, never pushes it ---------- */
+.hd-toasts {
+  position: fixed;
+  z-index: 950;
+  left: 50%;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .hd-toasts {
+    left: auto;
+    right: 24px;
+    transform: none;
+    bottom: 24px;
+    align-items: flex-end;
+  }
+}
+.hd-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(440px, calc(100vw - 32px));
+  min-height: 44px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-modal);
+  font-size: 13px;
+  font-weight: 600;
+  box-sizing: border-box;
+  animation: hd-toast-in 0.2s ease;
+}
+.hd-toast[data-tone="danger"] {
+  background: var(--danger, #b42318);
+}
+.hd-toast__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hd-toast__btn {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.hd-toast__btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.hd-toast__btn:active {
+  transform: scale(0.96);
+}
+.hd-toast__btn--action {
+  color: var(--brand-soft, #c9f2df);
+}
+@keyframes hd-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A reserved strip for an in-page message: the space is there before and after, so nothing moves. */
+.hd-alert-slot {
+  display: block;
+  min-height: var(--hd-alert-slot, 44px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-skel,
+  .hd-action-btn__spinner {
+    animation-duration: 0s;
+    animation: none;
+  }
+  .hd-rimg__img,
+  .hd-rimg__blur,
+  .hd-live,
+  .hd-live-row--new,
+  .hd-toast {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ---------- Whole-screen shapes (PageSkeleton) ---------- */
+.hd-skel-page {
+  padding: var(--space-6);
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.hd-skel-page--phone {
+  padding: var(--space-4);
+}
+.hd-skel-page__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 40px;
+}
+.hd-skel-page__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.hd-skel-page__filters {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.hd-skel-page__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-4);
+}
+.hd-skel-page__two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+.hd-skel-page__board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+.hd-skel-page__column,
+.hd-skel-page__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.hd-skel-page__detail {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.hd-skel-page__settings {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+@media (max-width: 767px) {
+  .hd-skel-page {
+    padding: var(--space-4);
+  }
+  .hd-skel-page__detail,
+  .hd-skel-page__settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hd-skel-page__actions {
+    display: none;
+  }
+}
