@@ -6415,6 +6415,13 @@ Decision: Three ways. (1) The action must name its kind, and the type allows onl
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/ui/optimistic.ts, tests/unit/perceived-performance.test.tsx · Supersedes: none
 
+## DL-4916 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 7 (Staff, roles, branches, staff documents, activity, my profile, AI assistant page, owner handover, offline changes, setup). What changes?
+Decision: (1) Each route has its own loading shape. (2) Save staff, Save branch, Save role, Copy role, Save formats, Save hours, Add or remove a holiday, Save pin codes, Change password, Change username, Sign out a device, AI connect and disconnect, staff document add, open, views, abandon, replace and remove, photo remove, and the setup steps show busy words at once ("Saving…" for saves, "Working…" for the rest) with a spinner and cannot be pressed twice. (3) Permissions and roles are never optimistic (section 25.5). No database or server rule change. The staff list's look is left to the separate buttons clean-up so the two do not clash.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/staff, branches, staff-documents, activity, me, owner-handover, offline-changes, setup; access, branch-hours, field-extras, staff-documents, ai-assistant, setup UI · Supersedes: none
+
 ## DL-4902 · 16 Dec 2026
 
 Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
