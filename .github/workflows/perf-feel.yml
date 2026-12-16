@@ -1,0 +1,71 @@
+name: Feel measures
+
+# Standard 8.1 section 25.7: how the key screens feel, before and after the section 25 work.
+# Runs on its own (never part of the normal checks) and only against a throwaway local Supabase made
+# inside the run, never against a preview or the live site.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**measure**"]
+
+permissions:
+  contents: read
+
+jobs:
+  feel:
+    name: Feel measures (standard 8.1 section 25.7), throwaway local database
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      EMAIL_PROVIDER: test-outbox
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # A throwaway local Supabase with sign-in (Auth), the data API and file storage (customer photos), nothing else. The config is
+      # generated here, not kept in git, so nothing in it can reach the live project.
+      - name: Start a fresh local Supabase (database, Auth, data API, file storage)
+        run: |
+          supabase init --force
+          sed -i 's/^major_version = .*/major_version = 17/' supabase/config.toml
+          # Same as the hosted project must be: nobody may create a sign-in through the public API.
+          sed -i 's/^enable_signup = true/enable_signup = false/' supabase/config.toml
+          supabase start -x realtime,imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+          for f in supabase/seed/*.sql; do psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f "$f"; done
+      - name: Local keys and a throwaway test password (never a real one)
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/sb.env"
+          get() { grep "^$1=" "$RUNNER_TEMP/sb.env" | head -1 | cut -d= -f2- | tr -d '"'; }
+          pub=$(get PUBLISHABLE_KEY); [ -n "$pub" ] || pub=$(get ANON_KEY)
+          sec=$(get SECRET_KEY); [ -n "$sec" ] || sec=$(get SERVICE_ROLE_KEY)
+          pw="ci-$(openssl rand -hex 12)-7"
+          echo "::add-mask::$pw"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(get API_URL)"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$pub"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$sec"
+            echo "TEST_USER_PASSWORD=$pw"
+            echo "HOMEDESK_TEST_OUTBOX_DIR=$RUNNER_TEMP/outbox"
+          } >> "$GITHUB_ENV"
+      - name: Test sign-ins for every seeded person
+        run: node scripts/provision-accounts.mjs --test-users
+      - run: npm run build
+      - name: Measure how the key screens feel (opens pages and menu links only)
+        run: HD_FEEL=1 npx playwright test --project=feel --trace off --workers=1 | tee feel.log
+      - name: Results
+        if: always()
+        run: grep '^FEEL ' feel.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-feel
+          path: test-results/perf-feel.json
