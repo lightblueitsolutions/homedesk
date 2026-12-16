@@ -31,6 +31,8 @@ click-test. Details and measures: docs/perf-feel.md.
   new entry, dispatch, batches, recycle bin, uploads, Appointments) built (DL-4912).
 - Step 3 in progress: one pull request per area (12 areas). Area 4 (customers directory, record,
   import, flag types) built (DL-4913).
+- Step 3 in progress: one pull request per area (12 areas). Area 5 (money screens: loading
+  shapes and busy buttons; money is never shown as saved early) built (DL-4914).
 - Step 4: before and after measures.
 
 ## How to try it

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Icon, PageHeader, Select } from "@/core/ui";
+import { ActionButton, Badge, Button, Icon, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatDateTime } from "@/modules/customers/components/format";
@@ -273,11 +273,12 @@ function HandoverFlow({
             {t("money.receive.wrongTries", { count: attempt.wrong_tries })}
           </p>
         ) : null}
-        <Button
+        <ActionButton
+          busy={busy}
+          doneLabel={false}
           variant="ghost"
-          disabled={busy}
-          onClick={() =>
-            void run(() => actions.cancel(started.attempt_id)).then(() => {
+          onAction={() =>
+            run(() => actions.cancel(started.attempt_id)).then(() => {
               setStarted(null);
               setAttempt(null);
               setKey(newKey());
@@ -285,7 +286,7 @@ function HandoverFlow({
           }
         >
           {t("money.receive.cancel")}
-        </Button>
+        </ActionButton>
       </div>
     );
   }
@@ -367,19 +368,21 @@ function HandoverFlow({
           </p>
         ) : null}
         <MoneyErrors errors={errors} />
-        <Button
+        <ActionButton
+          busy={busy}
+          doneLabel={false}
           type="submit"
           variant="primary"
           size="lg"
           fullWidth
-          disabled={busy || !parseAmount(counted)}
+          disabled={!parseAmount(counted)}
         >
           {who.driverId
             ? t("money.receive.recordDriver")
             : started
               ? t("money.receive.startAgain")
               : t("money.receive.getCode")}
-        </Button>
+        </ActionButton>
       </form>
     </div>
   );
