@@ -27,7 +27,8 @@ click-test. Details and measures: docs/perf-feel.md.
 - Step 4 done (lab numbers, docs/perf-feel.md): in-app clicks faster on 4G where a screen has its
   own loading shape. First paint on a first 4G visit swung between about 0.55 s and 0.9 s by chance
   (a race with React's batched reveals, not the new loading files); fixed by showing the product
-  mark and name in the loading frame (DL-4902), re-measure pending. Home layout shift 0.101 and slow
+  mark and name in the loading frame (DL-4902); re-measured (run 49893869102): steady at about
+  0.59 s on 4G. Home layout shift 0.101 and slow
   Customers/Settings full load are open items.
 
 ## How to try it
