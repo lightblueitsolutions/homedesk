@@ -112,9 +112,7 @@ test("every Company settings section saves on its own and keeps its change after
       sql(
         `select concat_ws('|', support_name, support_phone, time_format, customer_label_singular, is_own_password_change_allowed, cash_overdue_after_hours, address_city) from ${TS}`,
       ),
-    ).toBe(
-      `Sept Help Desk|+919800000002|24h|Client|${ownPasswordBefore ? "f" : "t"}|10|Kochi`,
-    );
+    ).toBe(`Sept Help Desk|+919800000002|24h|Client|${ownPasswordBefore ? "f" : "t"}|10|Kochi`);
 
     for (const w of [320, 390, 768, 1024, 1440]) {
       await expectNoSidewaysScroll(page, w, "company settings");
