@@ -6128,6 +6128,62 @@ Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SE
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3360 · 12 Dec 2026
+
+Question: Standard 6.1 §2.6 says a suspended company's users can sign in but see only a "Subscription suspended" page and the Subscription settings (Super Admin). HomeDesk signed them out at once with no reason shown (DL-1520).
+Decision: The gate (src/proxy.ts) sends a staff session that ended only because its company is "suspended" to /suspended, and lets it open only that page and Sign out. public.my_suspended_company() decides, and only for a session otherwise in good standing (not ended, idle, past 7 days, waiting for a code or a new password, an AI assistant, or a deactivated person). app.session_user_id() and public.my_session() are unchanged, so row rules and the write guard still give the session nothing.
+Decided by: Ibrahim (answer 10, 12 Dec 2026: suspended page yes)
+Tier: C (TC-P9M613-05) · Affects: suspended companies · Supersedes: the "signed out at once" part of DL-1520 for suspended companies only
+
+## DL-3361 · 12 Dec 2026
+
+Question: Where does the Super Admin see the "Subscription settings" while suspended?
+Decision: On the same page, as a read-only "Your subscription" block (plan, billing, paid until) with how to renew. HomeDesk records payments itself (Phase 4 section 7), so there is nothing for the company to change; opening the full Settings would need the session to read company rows.
+Decided by: the standard (Ibrahim: "where in doubt follow the standard")
+Tier: C (TC-P9M613-05) · Affects: suspended companies · Supersedes: none
+
+## DL-3362 · 12 Dec 2026
+
+Question: Which states get the page?
+Decision: Only "suspended". Read-only companies keep working with their banner; a company scheduled for removal keeps its Super Admin's download-only session (DL-1529); a removed company's people are signed out as before.
+Decided by: the standard
+Tier: C (TC-P9M613-05) · Affects: company states · Supersedes: none
+
+## DL-3363 · 12 Dec 2026
+
+Question: How is the suspended flow tested in the browser, given the browser gates share two seeded companies?
+Decision: Suspending a shared seeded company in the browser run would break tests running beside it. The database tests cover every suspended case; unit tests cover the gate rule; a browser test checks that no one else can open the page. A full browser walk-through waits for a third seeded company.
+Decided by: builder (assumption)
+Tier: B · Affects: tests · Supersedes: none
+
+## DL-3300 · 12 Dec 2026
+
+Question: Standard 6.1 §8 asks for Settings under three headings (Master Settings, Rule Settings, Audit Trail). How does HomeDesk get there without losing any setting?
+Decision: Ibrahim's answer 9 (12 Dec): same structure and UI as QuDesk, but every HomeDesk setting kept and only moved. One list (src/core/nav/settings-screens.ts) places all 39 existing settings screens plus the Audit Trail into the three headings and their groups, in the §8.3 order, with fixed English names (§8.2: Organisation Profile, Location Master, User Master, Role Master, Template Master; the rest plain Title Case). Every screen keeps its own address, module switch and current permission (§8.9: rename and move only). A screen missing from the list still shows under Rule Settings > General, and a unit test fails if any settings screen is not placed.
+Decided by: Ibrahim (answer 9) and Builder (grouping)
+Tier: B · Affects: Settings menu · Supersedes: the Settings page layout of DL-2240
+
+## DL-3301 · 12 Dec 2026
+
+Question: How does the Settings menu look and behave?
+Decision: QuDesk's frame in HomeDesk's own look: from 1100 px wide, a white panel on the left with a search box, the three headings and groups with an icon that open and close (§8.4), screens along a tree line, the open one marked; below 1100 px one grouped picker above the screen so the screen keeps the full width. /settings opens the first screen the person may view, or the home page when they may view none. Screens at older addresses (/staff, /branches, /activity, /earnings/rules, /money/pay-later/settings, /customers/flags) sit in the same frame through their own layout files. Personal preferences stay on My profile (§8.1); the Owner's "finish setup" reminder shows above the screen until the wizard is done.
+Decided by: Builder (Ibrahim asked for QuDesk's structure and UI)
+Tier: B · Affects: Settings menu · Supersedes: DL-2240, DL-2241
+
+## DL-3302 · 12 Dec 2026
+
+Question: What permission keys do Settings screens get (§8.5)?
+Decision: Each screen has its own prefix in the same list: `<prefix>.view`, plus `.manage` and `.delete` on list screens, `.manage` on Organisation Profile, Terminology and every Rule Settings screen, view only on Subscription and Audit Trail; extra keys sit with their screen (settings.location_regional.manage, audit.export). Until the roles grid (§6.3, thread B) stores these keys, the existing permission still decides who opens a screen; holding a screen's new `.view` key also shows it in the menu. The redirect of a refused Settings link to the first screen the person can view (§8.4) needs the sign-in gate and comes with the roles work.
+Decided by: Builder
+Tier: B (display only; no permission is granted or removed) · Affects: Settings menu · Supersedes: none
+
+## DL-3303 · 12 Dec 2026
+
+Question: Where do the activity log and the company data download go?
+Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none
+
 ## DL-3650 · 12 Dec 2026
 
 Question: Standard 6.1 §19.1 asks for `docs/environments.md`. What does it list?
@@ -6344,6 +6400,13 @@ Question: What limits apply?
 Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
+
+## DL-3364 · 13 Dec 2026
+
+Question: Sessions now carry the company's daily sign-out time (standard 5.5, PR 184). Should the suspended page respect it?
+Decision: Yes. my_suspended_company() answers nothing for a session past its daily sign-out time, the same as for a 7-day-old or idle one. A two-step sign-in that is not finished is already refused (the session still waits for its code).
+Decided by: Builder
+Tier: C · Card: TC-P9M613-05 · Affects: public.my_suspended_company · Supersedes: none
 
 ## DL-4700 · 13 Dec 2026
 
