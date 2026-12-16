@@ -8,6 +8,7 @@ import { currentSessionId } from "@/core/auth/sign-in";
 import {
   adminErrorKeys,
   BRANCH_CODE_FORMATS,
+  BRANCH_CODE_MAX,
   permissionScopes,
   type AdminResult,
   type BranchCodeFormat,
@@ -208,7 +209,7 @@ export async function saveBranch(
     // the one filled in automatically).
     contact_email: text(a.contactEmail, 254),
   };
-  const code = a.branchCode === undefined ? undefined : text(a.branchCode, 10);
+  const code = a.branchCode === undefined ? undefined : text(a.branchCode, BRANCH_CODE_MAX);
   if (code === null) return invalid();
   const head = optionalId(a.headStaffId);
   if (
