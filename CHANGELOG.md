@@ -1,5 +1,10 @@
 # Change log
 
+## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)
+
+- Every sign-out (with the reason, such as signed out, idle or ended by the Owner) and every failed sign-in (wrong password, wrong code, too many codes) is now in the activity log (DL-3500 to DL-3502).
+- Every activity log entry is linked into a tamper-evident chain, and a daily check confirms nothing was changed or removed; a failed check shows in the log (DL-3503 to DL-3505).
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).
