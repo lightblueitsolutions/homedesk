@@ -6414,3 +6414,10 @@ Question: How does `useOptimisticMutation` refuse the section 25.5 never-list?
 Decision: Three ways. (1) The action must name its kind, and the type allows only status, toggle, pin, note, reorder and small edit. (2) When it runs, any other kind (money, billing, payroll, financial figure, sensitive record, permission, role, permanent delete) throws `OptimisticRefused`, so a forced cast cannot slip through. (3) A unit test scans the code: no money, earnings, driver pay, payment modes, memberships, points, vouchers, referrals, incentive, delivery offers, console, access or roles, SMS credits or export file may import the hook, and no call anywhere may name a never-list kind. Section 25.5's "medical or clinical records" is written as "sensitive record" to keep the code industry-neutral (standard section 16). A failed change rolls back only itself and offers Try again with the same one-time key (standard 1.3), so a retry cannot save twice.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/ui/optimistic.ts, tests/unit/perceived-performance.test.tsx · Supersedes: none
+
+## DL-4918 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 9 (Reports: points, offer usage, campaign results; Ratings; Complaints; Announcements). What changes?
+Decision: (1) Each route has its own loading shape. (2) In the three reports, Show and the quick ranges change only the address: the report stays on screen until the new figures arrive and the scroll is kept; before the page is ready the form still works as a plain reload. (3) Complaint save, new complaint, refresh, announcement send, read and acknowledge show busy words at once and cannot be pressed twice. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/reports, ratings, complaints, announcements; campaign-reports, complaints, announcements UI · Supersedes: none
