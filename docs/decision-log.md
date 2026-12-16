@@ -6469,3 +6469,9 @@ Question: Standard 8.1 section 25, area 9 (Reports: points, offer usage, campaig
 Decision: (1) Each route has its own loading shape. (2) In the three reports, Show and the quick ranges change only the address: the report stays on screen until the new figures arrive and the scroll is kept; before the page is ready the form still works as a plain reload. (3) Complaint save, new complaint, refresh, announcement send, read and acknowledge show busy words at once and cannot be pressed twice. No database or server rule change.
 Decided by: Builder (Ibrahim's go, 16 Dec 2026)
 Tier: B · Card: none · Affects: src/app/(staff)/reports, ratings, complaints, announcements; campaign-reports, complaints, announcements UI · Supersedes: none
+## DL-4919 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 10 (Field phone screens: field home, the order on the phone, photo checklist, customer location). What changes?
+Decision: (1) The big main button (Start, Deliver, Complete) already says "Working…" at once; it now keeps saying it until the next step is on screen, so the old step never flickers back and it cannot be pressed twice. The same for Complete and Start anyway in their dialogs, proof photos, checklist photos and removing one, and the customer location pin, link and stop. (2) The phone keeps its existing loading shape (phone layout). (3) Results on the phone stay inline under the buttons, not floating, so a floating message never covers the big thumb button. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/modules/field/components/FieldJobView.tsx; field-extras PhotoChecklistPanel; locate JobLocationPanel · Supersedes: none

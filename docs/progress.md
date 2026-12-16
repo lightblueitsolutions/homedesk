@@ -41,6 +41,8 @@ click-test. Details and measures: docs/perf-feel.md.
   loading frame, busy Save buttons) built (DL-4917).
 - Step 3 in progress: one pull request per area (12 areas). Area 9 (reports, ratings,
   complaints, announcements) built (DL-4918).
+- Step 3 in progress: one pull request per area (12 areas). Area 10 (field phone screens:
+  buttons stay busy until the next step shows) built (DL-4919).
 - Step 4: before and after measures.
 
 ## How to try it

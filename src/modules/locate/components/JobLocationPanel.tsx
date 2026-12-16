@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import { ExternalLink, MapPin } from "lucide-react";
-import { Badge, Button, Field, Input } from "@/core/ui";
+import { ActionButton, Badge, Button, Field, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import {
   coordsText,
@@ -83,13 +83,15 @@ export function JobLocationPanel({
     setError(null);
     setNote(null);
     const r = await postLocate(action, body);
-    setBusy(false);
     if (!r.ok) {
+      setBusy(false);
       setError(r.error);
       return false;
     }
-    setNote(done);
+    // Busy until the new point shows (standard 8.1 section 25.4).
     await reload();
+    setBusy(false);
+    setNote(done);
     return true;
   };
 
@@ -182,20 +184,18 @@ export function JobLocationPanel({
               <p className="locate-waiting" role="status">
                 {t("locate.job.waiting", { time: time(data.openLink.expiresAt) })}
               </p>
-              <Button
+              <ActionButton
+                busyLabel={t("core.feel.working")}
+                doneLabel={false}
                 type="button"
                 variant="ghost"
                 disabled={busy}
-                onClick={() =>
-                  void run(
-                    "revoke",
-                    { requestId: data.openLink!.requestId },
-                    t("locate.job.stopped"),
-                  )
+                onAction={() =>
+                  run("revoke", { requestId: data.openLink!.requestId }, t("locate.job.stopped"))
                 }
               >
                 {t("locate.job.stop")}
-              </Button>
+              </ActionButton>
             </div>
           ) : null}
 
@@ -243,14 +243,15 @@ export function JobLocationPanel({
           {pinning ? (
             <div className="locate-row locate-row--wrap">
               <p className="locate-muted">{t("locate.job.pinHint")}</p>
-              <Button
+              <ActionButton
+                doneLabel={false}
                 type="button"
                 variant="primary"
                 disabled={busy || !draft}
-                onClick={() => void savePin()}
+                onAction={() => savePin()}
               >
                 {t("locate.job.savePin")}
-              </Button>
+              </ActionButton>
             </div>
           ) : null}
           {pasting ? (
@@ -266,14 +267,15 @@ export function JobLocationPanel({
                   onChange={(e) => setLink(e.target.value)}
                 />
               </Field>
-              <Button
+              <ActionButton
+                doneLabel={false}
                 type="button"
                 variant="primary"
                 disabled={busy || !link.trim()}
-                onClick={() => void saveLink()}
+                onAction={() => saveLink()}
               >
                 {t("locate.job.saveLink")}
-              </Button>
+              </ActionButton>
             </div>
           ) : null}
           <p className="locate-status" role="status" aria-live="polite">
