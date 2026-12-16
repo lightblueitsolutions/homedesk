@@ -6198,6 +6198,35 @@ Decision: Sentry SDK 11 replaced sendDefaultPii with a dataCollection option who
 Decided by: Builder (privacy fix, follows DL-3630)
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3850 · 13 Dec 2026
+
+Question: Standard 6.1 §11.6 asks for Supabase's own auth emails to go through a Send Email hook on the app, sent by the same sender and Resend key. HomeDesk sign-ins use hidden addresses (DL-030), so Supabase never needs to reach staff. How is the hook built?
+Decision: New route POST /api/auth/send-email (public in the proxy; it reads no cookie). It checks the Standard Webhooks signature with SEND_EMAIL_HOOK_SECRET (HMAC-SHA256, 5-minute window, constant-time compare), builds the email for each Supabase type (signup, invite, magic link, recovery, email change to one or both addresses with Supabase's reversed token fields, code, reauthentication, notices) and sends it through sendEmail. Mail for an undeliverable address (every HomeDesk sign-in is @login.homedesk.invalid) is dropped and answered "done", so Supabase links never reach a HomeDesk person. The emails of one call go out together, each with two tries of at most 1.5 seconds, inside Supabase's short hook wait; each carries a Resend Idempotency-Key from Supabase's webhook-id, so a Supabase re-call or our retry never sends twice. A secure email change without a new address sends only the current-address email. Missing NEXT_PUBLIC_SUPABASE_URL answers 503. A failure answers 500 with "We couldn't send the email, try again." Missing secret answers 503. Supabase custom SMTP stays off.
+Decided by: Builder (standard text, Ibrahim's "follow this precisely" 13 Dec 2026)
+Tier: C (login) · Card: TC-P61M36-01 · Affects: src/core/auth/send-email-hook.ts, src/app/api/auth/send-email/route.ts, src/proxy.ts · Supersedes: the "Supabase never sends" note in docs/supabase-auth-settings.md
+
+## DL-3851 · 13 Dec 2026
+
+Question: Which domain, sender and Resend region?
+Decision: Sending subdomain mail.homedesk.in (homedesk.in is the product's domain on Vercel; its DNS is at GoDaddy, so Ibrahim adds the records). EMAIL_FROM = "HomeDesk <no-reply@homedesk.in>", set by the builder in Vercel for Production and Preview on 13 Dec 2026 (inert until RESEND_API_KEY exists). Region Tokyo (ap-northeast-1): Resend offers North Virginia, Ireland, São Paulo and Tokyo, no India. One key named homedesk-vercel, sending access only, held only in Vercel.
+Update 13 Dec 2026 09:30 UTC: Ibrahim's Resend domain is homedesk.in (his Supabase screen shows no-reply@homedesk.in), so EMAIL_FROM is now "HomeDesk <no-reply@homedesk.in>"; the mail.homedesk.in plan is dropped.
+Decided by: Builder (standard text); domain by Ibrahim
+Tier: B · Affects: Vercel settings, docs/email-setup.md · Supersedes: key name homedesk-production in the old guide
+
+## DL-3852 · 13 Dec 2026
+
+Question: §11.6 point 5: how do failed sends behave?
+Decision: sendEmail tries once more only when the failure may pass (no answer in time, 429, or 5xx from Resend), with the same Resend Idempotency-Key on both tries so a first try that did arrive is not sent twice; each try waits at most 5 seconds (was one 10-second try); a refusal (other 4xx) is not retried. After the last try it writes one log line {"event":"email.send_failed","kind","status"} with no address, subject or text; kind is a fixed word checked against a pattern. The three "code could not be sent" messages now read "We couldn't send the email, try again." Codes never switch to SMS or WhatsApp silently (unchanged).
+Decided by: Builder (standard text)
+Tier: C (login) · Card: TC-P61M36-02 · Affects: src/core/auth/email.ts, src/core/auth/sign-in.ts, src/locales/en/access.json · Supersedes: none
+
+## DL-3853 · 13 Dec 2026
+
+Question: What waits for Ibrahim before email works?
+Decision: Waiting for Ibrahim (needs his browser sign-ins; no money): Resend free account, domain mail.homedesk.in in Tokyo, DNS records at GoDaddy (DKIM, SPF, MX, DMARC p=none), the key into Vercel as RESEND_API_KEY (Production and Preview), the Supabase Send Email hook switched on with its secret into Vercel as SEND_EMAIL_HOOK_SECRET, custom SMTP off, email rate limit raised, redeploy. Then the builder runs the Gmail/Outlook inbox checks of §11.6 point 6. Steps in docs/email-setup.md.
+Decided by: Builder
+Tier: B · Affects: pre-pilot checklist · Supersedes: none
+
 ## DL-3794 · 13 Dec 2026
 
 Question: Standard 6.1 §23 (Ibrahim's file of 13 Dec, "follow this precisely"): how are production errors turned into GitHub issues?

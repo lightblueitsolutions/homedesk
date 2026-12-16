@@ -13,7 +13,7 @@
     "errors": {
       "invalid": "Sign-in details incorrect.",
       "address_blocked": "Too many attempts. Try again in 15 minutes.",
-      "code_not_sent": "We could not send your sign-in code. Ask your Owner to check your email address, then try again.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "unavailable": "Sign-in is not available right now. Try again in a minute.",
       "missing": "Enter your username, email or mobile number and your password.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again."
@@ -45,7 +45,7 @@
       "address_blocked": "Too many attempts. Try again in 15 minutes.",
       "wait": "Wait a few seconds before asking for another code.",
       "not_waiting": "Start again to get a new code.",
-      "code_not_sent": "We could not send the code. Try again in a minute.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "unavailable": "This is not available right now. Try again in a minute.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
       "wrongApp": "That code is not right. Check the app and try again."
@@ -730,7 +730,7 @@
       "too_many": "That code was tried too many times. Ask for a new code.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
       "wait": "Wait a few seconds before asking for another code.",
-      "code_not_sent": "We could not send the code. Try again in a minute.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "no_email": "Add an email address to this account first: the code goes there.",
       "target_invalid": "This person must be active, have signed in once, have an email address, and not already be an Owner.",
       "role_invalid": "Choose the role you will have afterwards.",
@@ -743,6 +743,29 @@
       "signed_out": "You are signed out. Sign in again.",
       "address_blocked": "Too many tries from this connection. Wait a minute and try again."
     }
+  },
+  "authEmail": {
+    "subject": {
+      "signup": "Confirm your HomeDesk email address",
+      "invite": "Your HomeDesk invitation",
+      "magiclink": "Your HomeDesk sign-in link",
+      "recovery": "Reset your HomeDesk password",
+      "email_change": "Confirm your new HomeDesk email address",
+      "email": "Your HomeDesk sign-in code",
+      "reauthentication": "Your HomeDesk confirmation code",
+      "notice": "A change to your HomeDesk sign-in"
+    },
+    "body": {
+      "signup": "Confirm this email address for HomeDesk with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, ignore this email.",
+      "invite": "You have been invited to HomeDesk. Open this link to accept:\n{link}\n\nIf you were not expecting this, ignore this email.",
+      "magiclink": "Your HomeDesk sign-in code is {code}. You can also open this link:\n{link}\n\nIf you did not try to sign in, tell your manager.",
+      "recovery": "Reset your HomeDesk password with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, tell your manager.",
+      "email_change": "Confirm this email address change for HomeDesk with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, tell your manager.",
+      "email": "Your HomeDesk sign-in code is {code}. If you did not try to sign in, tell your manager.",
+      "reauthentication": "Your HomeDesk confirmation code is {code}. If you did not ask for this, tell your manager.",
+      "notice": "Something about how you sign in to HomeDesk changed just now. If this was not you, tell your manager straight away."
+    },
+    "failed": "We couldn't send the email, try again."
   },
   "twoFactor": {
     "title": "Two-step sign-in",
