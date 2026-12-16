@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Button, Input } from "@/core/ui";
+import { ActionButton, Button, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -130,9 +130,9 @@ export function OutcomePanel({
             <Button variant="ghost" onClick={() => setOutcome(null)}>
               {t("leads.common.cancel")}
             </Button>
-            <Button variant="primary" disabled={busy} onClick={() => void submit()}>
-              {busy ? t("leads.common.saving") : t("leads.call.save")}
-            </Button>
+            <ActionButton variant="primary" busy={busy} onAction={submit} doneLabel={false}>
+              {t("leads.call.save")}
+            </ActionButton>
           </div>
         </div>
       ) : null}
