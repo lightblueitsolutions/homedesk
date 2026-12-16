@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Input, Toggle } from "@/core/ui";
+import { ActionButton, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import type { DocumentType, StaffDocErrorKey, StaffDocResult } from "../model";
@@ -33,13 +33,14 @@ function TypeRow({ type, save }: { type: DocumentType; save: WithKey<Save> }) {
           <Input value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} />
         </Field>
         <div className="sdoc-type__actions">
-          <Button
+          <ActionButton
+            doneLabel={false}
             variant="secondary"
             disabled={busy || label.trim() === type.label || !label.trim()}
-            onClick={() => void send({ label, isActive: type.is_active })}
+            onAction={() => send({ label, isActive: type.is_active })}
           >
             {t("staffDocuments.actions.save")}
-          </Button>
+          </ActionButton>
           <Toggle
             label={t("staffDocuments.types.inUse")}
             checked={type.is_active}
@@ -99,9 +100,15 @@ export function DocumentTypesScreen({
           </Field>
           <DocErrors errors={errors} />
           <div className="sdoc-form__actions">
-            <Button type="submit" variant="primary" disabled={busy || !label.trim()}>
+            <ActionButton
+              busy={busy}
+              doneLabel={false}
+              type="submit"
+              variant="primary"
+              disabled={!label.trim()}
+            >
               {t("staffDocuments.types.add")}
-            </Button>
+            </ActionButton>
           </div>
         </form>
       </section>

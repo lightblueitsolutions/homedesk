@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button, Card, Input, PageHeader, Select, Toggle } from "@/core/ui";
+import { ActionButton, Card, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
@@ -184,9 +184,14 @@ export function ReferralSettingsScreen({
           <ReferralErrors errors={save.errors} />
           {canEdit ? (
             <div className="ref-actions">
-              <Button variant="primary" disabled={save.busy} onClick={() => void submit()}>
+              <ActionButton
+                variant="primary"
+                disabled={save.busy}
+                onAction={() => submit()}
+                doneLabel={false}
+              >
                 {t("referrals.settings.save")}
-              </Button>
+              </ActionButton>
               <span role="status" aria-live="polite" className="ref-muted ref-small">
                 {saved ? t("referrals.settings.saved") : null}
               </span>
@@ -287,9 +292,14 @@ function PromotersCard({
               </Field>
             </div>
             <div className="ref-actions">
-              <Button variant="secondary" disabled={add.busy} onClick={() => void addOutside()}>
+              <ActionButton
+                variant="secondary"
+                disabled={add.busy}
+                onAction={() => addOutside()}
+                doneLabel={false}
+              >
                 {t("referrals.promoters.addOutside")}
-              </Button>
+              </ActionButton>
             </div>
             {page.staff.length ? (
               <div className="ref-pick">
@@ -303,13 +313,14 @@ function PromotersCard({
                     ]}
                   />
                 </Field>
-                <Button
+                <ActionButton
                   variant="secondary"
                   disabled={add.busy || !staffId}
-                  onClick={() => void addStaff()}
+                  onAction={() => addStaff()}
+                  doneLabel={false}
                 >
                   {t("referrals.promoters.addStaff")}
-                </Button>
+                </ActionButton>
               </div>
             ) : null}
             <ReferralErrors errors={add.errors} />
