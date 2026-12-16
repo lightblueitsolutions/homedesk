@@ -6415,6 +6415,13 @@ Decision: Three ways. (1) The action must name its kind, and the type allows onl
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/ui/optimistic.ts, tests/unit/perceived-performance.test.tsx · Supersedes: none
 
+## DL-4911 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 2 (Leads, All leads, Add lead, Lead import, the lead and follow-up call screens, Follow-ups, and turning a lead or follow-up into an order). What changes?
+Decision: (1) Every route has its own loading shape: lists show filters and cards, the call screens a detail layout, add/import/convert a form. (2) Changing a filter or the search keeps the old cards on screen, dimmed, until the new ones arrive, and an older, slower answer can no longer replace a newer one. (3) Save call, Save lead, Add lead, Import, Give to them, Show more and Refresh show their busy words at once ("Saving…", "Importing…", "Loading…") with a small spinner and cannot be pressed twice. (4) "Call saved", "Lead saved" and "Leads given" float over the page as messages instead of pushing the page down. Refusals from the form you just pressed stay beside its button, where you are looking (a shift right after your own press does not count as a layout shift). (5) Lead cards have a pressed state. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/leads, follow-ups; src/modules/leads/components · Supersedes: none
+
 ## DL-4902 · 16 Dec 2026
 
 Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
