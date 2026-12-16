@@ -46,6 +46,17 @@ const registry: ModuleRegistry = {
           icon: "settings",
           permission: "access.manage_settings",
         },
+        {
+          // Standard 6.1 §5.3/§5.5/§8 (DL-3140): sign-out rules, mobile sign-in and devices.
+          id: "settings-sign-in",
+          labelKey: "access.signInRules.nav",
+          href: "/settings/sign-in",
+          icon: "clock",
+          section: "company",
+          descriptionKey: "access.signInRules.navDesc",
+          // Super Admin only: the database answers and changes these for the Super Admin alone.
+          ownerOnly: true,
+        },
       ],
     },
   ],
