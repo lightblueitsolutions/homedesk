@@ -23,7 +23,8 @@ click-test. Details and measures: docs/perf-feel.md.
 - Step 1 done: screens and existing parts listed for Ibrahim.
 - Step 2 built (pull request open): the six shared parts (loading blocks, images that fade in,
   busy buttons, change-first-then-save with roll back, live lists and tables, floating messages).
-- Step 3 next: one pull request per area (12 areas).
+- Step 3 in progress: one pull request per area (12 areas). Area 4 (customers directory, record,
+  import, flag types) built (DL-4913).
 - Step 4 done (lab numbers, docs/perf-feel.md): in-app clicks faster on 4G where a screen has its
   own loading shape. First paint on a first 4G visit swung between about 0.55 s and 0.9 s by chance
   (a race with React's batched reveals, not the new loading files); fixed by showing the product

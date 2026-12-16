@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   DataTable,
+  SkeletonList,
   Icon,
   Input,
   PageHeader,
@@ -52,6 +53,8 @@ export function CustomerDirectory() {
   const [sort, setSort] = useState<Sort>("recent");
   const [page, setPage] = useState(0);
   const [rows, setRows] = useState<CustomerListRow[] | null>(null);
+  // Which search the rows on screen answer; while a newer one loads they stay, dimmed (25.6).
+  const [shownFor, setShownFor] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [flagTypes, setFlagTypes] = useState<FlagType[]>([]);
@@ -70,8 +73,12 @@ export function CustomerDirectory() {
       .catch(() => setFlagTypes([]));
   }, [repo]);
 
+  const searchKey = JSON.stringify([query, branchId, flagTypeId, lastJob, sort, page]);
+  const refreshing = rows !== null && shownFor !== searchKey;
+
   useEffect(() => {
     let live = true;
+    const key = JSON.stringify([query, branchId, flagTypeId, lastJob, sort, page]);
     const timer = setTimeout(() => {
       repo
         .find({
@@ -83,8 +90,8 @@ export function CustomerDirectory() {
           limit: PAGE,
           offset: page * PAGE,
         })
-        .then((r) => live && (setRows(r), setError(null)))
-        .catch((e) => live && setError(errorText(e)));
+        .then((r) => live && (setRows(r), setShownFor(key), setError(null)))
+        .catch((e) => live && (setShownFor(key), setError(errorText(e))));
     }, 200);
     return () => {
       live = false;
@@ -327,60 +334,69 @@ export function CustomerDirectory() {
         </p>
       ) : null}
 
-      <Card flush>
-        <div
-          className={`cust-table-wide cust-dir__table${branches.length > 1 ? " cust-dir__table--branch" : ""}`}
-        >
-          <DataTable
-            dense
-            columns={columns}
-            rows={rows ?? []}
-            empty={rows === null ? t("customers.list.loading") : t("customers.list.empty")}
-            onRowClick={(r) => router.push(`/customers/${r.id}`)}
-          />
-        </div>
-        <ul className="cust-cards" aria-label={t("customers.list.title")}>
-          {(rows ?? []).map((r) => (
-            <li key={r.id} className="cust-card">
-              <Link href={`/customers/${r.id}`} className="cust-card__link">
-                <span className="cust-dir__who">
-                  <span className="cust-dir__avatar" aria-hidden="true">
-                    {initials(r.name)}
-                  </span>
-                  <span className="cust-card__name">{r.name}</span>
-                </span>
-                <span className="cust-card__mobile">{formatPhone(r.mobile)}</span>
-              </Link>
-              {area(r) ? <span className="cust-muted">{area(r)}</span> : null}
-              <span className="cust-dir__chips">
-                {memberChip(r)}
-                <FlagChips flags={r.flags} />
-              </span>
-              <span className="cust-dir__meta">
-                {[
-                  orders(r) === undefined
-                    ? null
-                    : orders(r) === 1
-                      ? t("customers.list.ordersCountOne")
-                      : t("customers.list.ordersCount", { n: orders(r) ?? 0 }),
-                  !extras.points_on || !points(r)
-                    ? null
-                    : Number(extra.get(r.id)?.points) === 1
-                      ? t("customers.list.pointsCountOne")
-                      : t("customers.list.pointsCount", { n: points(r) }),
-                  branches.length > 1 ? branchName.get(r.preferred_branch_id ?? "") : null,
-                  t("customers.list.lastOrderOn", { when: formatLastOrder(r.last_job_at) }),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </li>
-          ))}
-          {rows !== null && rows.length === 0 ? (
-            <li className="app-empty">{t("customers.list.empty")}</li>
+      <div className="hd-live" data-refreshing={refreshing || undefined} aria-busy={refreshing}>
+        <Card flush>
+          <div
+            className={`cust-table-wide cust-dir__table${branches.length > 1 ? " cust-dir__table--branch" : ""}`}
+          >
+            <DataTable
+              dense
+              columns={columns}
+              rows={rows ?? undefined}
+              skeletonRows={8}
+              label={t("customers.list.title")}
+              empty={t("customers.list.empty")}
+              onRowClick={(r) => router.push(`/customers/${r.id}`)}
+            />
+          </div>
+          {rows === null ? (
+            <div className="cust-cards">
+              <SkeletonList rows={6} avatar />
+            </div>
           ) : null}
-        </ul>
-      </Card>
+          <ul className="cust-cards" aria-label={t("customers.list.title")}>
+            {(rows ?? []).map((r) => (
+              <li key={r.id} className="cust-card">
+                <Link href={`/customers/${r.id}`} className="cust-card__link">
+                  <span className="cust-dir__who">
+                    <span className="cust-dir__avatar" aria-hidden="true">
+                      {initials(r.name)}
+                    </span>
+                    <span className="cust-card__name">{r.name}</span>
+                  </span>
+                  <span className="cust-card__mobile">{formatPhone(r.mobile)}</span>
+                </Link>
+                {area(r) ? <span className="cust-muted">{area(r)}</span> : null}
+                <span className="cust-dir__chips">
+                  {memberChip(r)}
+                  <FlagChips flags={r.flags} />
+                </span>
+                <span className="cust-dir__meta">
+                  {[
+                    orders(r) === undefined
+                      ? null
+                      : orders(r) === 1
+                        ? t("customers.list.ordersCountOne")
+                        : t("customers.list.ordersCount", { n: orders(r) ?? 0 }),
+                    !extras.points_on || !points(r)
+                      ? null
+                      : Number(extra.get(r.id)?.points) === 1
+                        ? t("customers.list.pointsCountOne")
+                        : t("customers.list.pointsCount", { n: points(r) }),
+                    branches.length > 1 ? branchName.get(r.preferred_branch_id ?? "") : null,
+                    t("customers.list.lastOrderOn", { when: formatLastOrder(r.last_job_at) }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </li>
+            ))}
+            {rows !== null && rows.length === 0 ? (
+              <li className="app-empty">{t("customers.list.empty")}</li>
+            ) : null}
+          </ul>
+        </Card>
+      </div>
 
       {total > PAGE ? (
         <div className="cust-pager">
