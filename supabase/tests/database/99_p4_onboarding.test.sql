@@ -49,7 +49,10 @@ create temp table good as select jsonb_build_object(
   'display_name', 'Sunrise Laundry', 'currency_code', 'INR', 'time_zone', 'Asia/Kolkata',
   'phone_country_code', '+91', 'plan_key', 'growth', 'billing_cycle', 'yearly', 'allowed_branches', 2,
   'paid_until', (current_date + 365)::text, 'owner_name', 'Anitha Menon', 'owner_mobile', '98470 12345',
-  'owner_email', 'Anitha@Example.com', 'appointments', true) v;
+  'owner_email', 'Anitha@Example.com', 'appointments', true,
+  -- Standard 6.1 §2.5 (DL-3342): the first location is made at onboarding.
+  'location_address_line1', '12 MG Road', 'location_city', 'Kochi', 'location_state', 'IN-KL',
+  'location_postal_code', '682016') v;
 grant select on good to authenticated;
 
 -- ===========================================================================

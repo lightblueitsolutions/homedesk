@@ -6,6 +6,19 @@ import { t } from "@/core/i18n";
 import { whatsAppDigits } from "@/core/phone";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { errorKey, postJson } from "@/modules/access/ui/post";
+import { AddressForm } from "@/core/address/AddressForm";
+import {
+  addressProblems,
+  cleanAddress,
+  emptyAddress,
+  isAddressProblem,
+  PROBLEM_FIELD,
+  withCountry,
+  type AddressCatalogue,
+  type AddressField,
+  type AddressParts,
+  type AddressProblem,
+} from "@/core/address/model";
 import { COUNTRIES, onboardProblems, type CountryCode, type OnboardForm } from "../model";
 import "./platform-console.css";
 
@@ -79,7 +92,14 @@ function Result({ made }: { made: Made }) {
   );
 }
 
-export function OnboardScreen({ plans }: { plans: PlanOption[] }) {
+export function OnboardScreen({
+  plans,
+  catalogue,
+}: {
+  plans: PlanOption[];
+  /** Countries and states for the first location's address (standard 12.5). */
+  catalogue: AddressCatalogue;
+}) {
   const firstPlan = plans.find((p) => p.planKey === "core") ?? plans[0];
   const [f, setF] = useState<OnboardForm>({
     legalName: "",
@@ -95,16 +115,28 @@ export function OnboardScreen({ plans }: { plans: PlanOption[] }) {
     ownerMobile: "",
     ownerEmail: "",
     appointments: false,
+    locationName: "",
+    locationPhone: "",
+    locationEmail: "",
   });
+  const [addr, setAddr] = useState<AddressParts>(() => emptyAddress({ countryCode: "IN" }));
+  const [addrErrors, setAddrErrors] = useState<Partial<Record<AddressField, AddressProblem>>>({});
   const [key, setKey] = useState(newKey);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [made, setMade] = useState<Made | null>(null);
   const country = COUNTRIES.find((c) => c.code === f.country) ?? COUNTRIES[0];
+  // The first location is in the company's country: its address form offers only that country.
+  const placeCatalogue: AddressCatalogue = {
+    countries: catalogue.countries.filter((c) => c.code === f.country),
+    states: catalogue.states.filter((s) => s.countryCode === f.country),
+  };
 
   function setCountry(code: CountryCode) {
     const c = COUNTRIES.find((x) => x.code === code) ?? COUNTRIES[0];
     setF({ ...f, country: c.code, currency: c.currency, timeZone: c.timeZone });
+    setAddr((a) => withCountry(a, c.code, catalogue));
+    setAddrErrors({});
   }
   function setPlan(planKey: string) {
     const p = plans.find((x) => x.planKey === planKey);
@@ -115,6 +147,13 @@ export function OnboardScreen({ plans }: { plans: PlanOption[] }) {
     e.preventDefault();
     const problems = onboardProblems(f);
     if (problems.length) return setError(t(`platform.onboard.errors.${problems[0]}`));
+    // The first location's address: the company's country, the one address rule (DL-3342).
+    const where = { ...addr, countryCode: f.country };
+    const addrProblems = addressProblems(where, catalogue);
+    setAddrErrors(addrProblems);
+    if (Object.keys(addrProblems).length)
+      return setError(t("platform.onboard.errors.location_address"));
+    const place = cleanAddress(where, catalogue);
     setBusy(true);
     setError(null);
     const res = await postJson("/api/platform/onboard", {
@@ -133,10 +172,23 @@ export function OnboardScreen({ plans }: { plans: PlanOption[] }) {
         owner_mobile: f.ownerMobile,
         owner_email: f.ownerEmail.trim(),
         appointments: f.appointments,
+        location_name: f.locationName.trim(),
+        location_address_line1: place.line1,
+        location_address_line2: place.line2,
+        location_address_line3: place.line3,
+        location_city: place.city,
+        location_state: place.stateCode,
+        location_postal_code: place.postalCode,
+        location_phone: f.locationPhone,
+        location_email: f.locationEmail.trim(),
       },
     });
     setBusy(false);
-    if (!res.ok) return setError(t(`platform.onboard.errors.${errorKey(res.data)}`));
+    if (!res.ok) {
+      const problem = res.data.problem;
+      if (isAddressProblem(problem)) setAddrErrors({ [PROBLEM_FIELD[problem]]: problem });
+      return setError(t(`platform.onboard.errors.${errorKey(res.data)}`));
+    }
     setMade({
       link: typeof res.data.link === "string" ? res.data.link : null,
       company: String(res.data.company ?? f.displayName ?? f.legalName),
@@ -176,9 +228,10 @@ export function OnboardScreen({ plans }: { plans: PlanOption[] }) {
       aria-label={t("platform.onboard.title")}
     >
       <h2 className="platform-h2 platform-form__wide">{t("platform.onboard.company")}</h2>
-      {text("legalName", t("platform.onboard.legalName"))}
+      {text("legalName", t("platform.onboard.legalName"), { max: 120 })}
       {text("displayName", t("platform.onboard.displayName"), {
         hint: t("platform.onboard.displayNameHint"),
+        max: 120,
       })}
       <Field label={t("platform.onboard.country")} id="ob-country">
         <Select
@@ -250,6 +303,39 @@ export function OnboardScreen({ plans }: { plans: PlanOption[] }) {
         type: "email",
         mode: "email",
       })}
+
+      <h2 className="platform-h2 platform-form__wide">{t("platform.onboard.location")}</h2>
+      <p className="pc-muted platform-form__wide">{t("platform.onboard.locationIntro")}</p>
+      {text("locationName", t("platform.onboard.locationName"), {
+        hint: t("platform.onboard.locationNameHint"),
+        max: 80,
+      })}
+      <Field
+        label={t("platform.onboard.locationPhone")}
+        hint={t("platform.onboard.locationPhoneHint")}
+        id="ob-locationPhone"
+      >
+        <PhoneInput
+          id="ob-locationPhone"
+          value={f.locationPhone}
+          defaultCode={country.phone}
+          onChange={(locationPhone) => setF({ ...f, locationPhone })}
+        />
+      </Field>
+      {text("locationEmail", t("platform.onboard.locationEmail"), {
+        hint: t("platform.onboard.locationEmailHint"),
+        max: 254,
+        type: "email",
+        mode: "email",
+      })}
+      <div className="platform-form__wide">
+        <AddressForm
+          value={{ ...addr, countryCode: f.country }}
+          onChange={(a) => setAddr({ ...a, countryCode: f.country })}
+          errors={addrErrors}
+          catalogue={placeCatalogue}
+        />
+      </div>
 
       {error ? (
         <p className="pc-error platform-form__wide" role="alert">

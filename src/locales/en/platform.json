@@ -316,6 +316,14 @@
     "ownerMobile": "Owner mobile",
     "ownerMobileHint": "Type the number without the country code. Use Change country for a number from another country.",
     "ownerEmail": "Owner email",
+    "location": "First location",
+    "locationIntro": "Every company starts with one location, so its people can work on day one. More are added later under Settings.",
+    "locationName": "Location name",
+    "locationNameHint": "Left empty, the company's display name is used.",
+    "locationPhone": "Location phone",
+    "locationPhoneHint": "Left empty, the Super Admin's mobile number is used.",
+    "locationEmail": "Location email",
+    "locationEmailHint": "Left empty, the Super Admin's email address is used.",
     "submit": "Create company and set-up link",
     "done": "{company} is ready. Send the Owner this set-up link. It works once and only for 24 hours, and it is shown only now.",
     "linkHint": "If it expires, open the company and make a new link from the Owner's row.",
@@ -327,7 +335,7 @@
     "message": "Hello {name}, HomeDesk is ready for {company}. Open this link within 24 hours to choose your username and password: {link}",
     "errors": {
       "invalid": "Check the form and try again.",
-      "name": "Enter the company's legal name.",
+      "name": "Enter the company's legal name (2 to 120 characters).",
       "region": "Check the currency, time zone and phone code. The phone code must belong to a country on HomeDesk's list.",
       "plan": "Choose a plan that is offered.",
       "branches": "Allowed branches must be between 1 and 1000.",
@@ -337,7 +345,11 @@
       "owner_email": "Enter the Owner's email address.",
       "not_allowed": "Only a super admin can onboard a company.",
       "not_signed_in": "Your session has ended. Sign in again.",
-      "unavailable": "The company could not be created right now. Try again in a minute."
+      "unavailable": "The company could not be created right now. Try again in a minute.",
+      "location_name": "The location name must be 2 to 80 characters.",
+      "location_address": "Check the first location's address.",
+      "location_phone": "Check the location's phone number.",
+      "location_email": "Check the location's email address."
     }
   }
 }
