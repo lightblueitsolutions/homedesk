@@ -317,13 +317,23 @@ describe("job rules", () => {
     fireEvent.change(input, { target: { value: "3.30pm" } });
     expect(screen.getByText("Reads as 3:30 PM.")).toBeTruthy();
     fireEvent.click(screen.getByRole("switch"));
+    // Each section saves on its own (DL-4722): the time's Save leaves the unsaved switch out.
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save cancel time" }));
     });
-    expect(save).toHaveBeenCalledWith(
-      { autoCancelAt: "3.30pm", isCompletionAssignedOnly: true },
+    expect(save).toHaveBeenLastCalledWith(
+      { autoCancelAt: "3.30pm", isCompletionAssignedOnly: false },
       expect.any(String),
     );
+    expect(screen.getByText("Not saved yet: press Save in this section.")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save completion rule" }));
+    });
+    expect(save).toHaveBeenLastCalledWith(
+      { autoCancelAt: "3:30 PM", isCompletionAssignedOnly: true },
+      expect.any(String),
+    );
+    expect(screen.getAllByText("Saved.")).toHaveLength(2);
   });
 });
 
