@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, Toggle, ToggleList } from "@/core/ui";
+import { ActionButton, Input, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import type { AnnouncementErrorKey, Audience } from "../model";
@@ -155,9 +155,14 @@ export function ComposeForm({ audience, timeZone }: { audience: Audience; timeZo
           </p>
         ) : null}
         <div className="ann-card__actions">
-          <Button variant="primary" disabled={busy || !ready} onClick={() => void submit()}>
+          <ActionButton
+            doneLabel={false}
+            variant="primary"
+            disabled={busy || !ready}
+            onAction={() => submit()}
+          >
             {t("announcements.compose.send")}
-          </Button>
+          </ActionButton>
         </div>
       </div>
     </section>
