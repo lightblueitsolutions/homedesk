@@ -425,7 +425,7 @@ describe("Rating settings", () => {
     });
     fireEvent.click(screen.getByRole("switch", { name: "Asha" }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save who sees ratings" }));
     });
     expect(save).toHaveBeenCalledWith(
       {
@@ -436,14 +436,14 @@ describe("Rating settings", () => {
       },
       expect.any(String),
     );
-    expect(await screen.findByText("Rating settings saved.")).toBeTruthy();
+    expect(await screen.findByText("Saved.")).toBeTruthy();
   });
 
   it("others see the settings but cannot change them", () => {
     render(
       <RatingSettingsScreen initial={initial} canEdit={false} save={vi.fn()} saveLink={vi.fn()} />,
     );
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
     expect(screen.getByText("Only the Super Admin can change these settings.")).toBeTruthy();
   });
 });

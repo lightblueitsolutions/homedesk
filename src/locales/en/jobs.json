@@ -258,7 +258,11 @@
     "cancelTextRequired": "Explanation required",
     "cancelActive": "In use",
     "cancelSave": "Save reason",
-    "cancelNew": "New reason"
+    "cancelNew": "New reason",
+    "saveSection": {
+      "time": "Save cancel time",
+      "completion": "Save completion rule"
+    }
   },
   "errors": {
     "address_invalid": "That address does not belong to this customer.",
