@@ -1,7 +1,7 @@
 {
   "title": "Opening hours",
   "hint": "First entry warns when a request is for a day this {loc} is closed. Recurring orders and delay alerts follow these hours.",
-  "managerOnly": "Only the Owner or this {loc}'s manager changes its hours.",
+  "managerOnly": "Only the Super Admin or this {loc}'s manager changes its hours.",
   "open": "Open",
   "closed": "Closed",
   "opensAt": "Opens",

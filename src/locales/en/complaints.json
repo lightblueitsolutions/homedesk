@@ -34,7 +34,7 @@
   },
   "escalated": {
     "manager": "Passed to the branch manager",
-    "owner": "Passed to the Owner"
+    "owner": "Passed to the Super Admin"
   },
   "fields": {
     "assignedTo": "Looked after by",
@@ -95,7 +95,7 @@
     "reopenReason": "Why is it reopened?",
     "escalated": "Passed up",
     "escalatedManager": "To the branch manager at {time}",
-    "escalatedOwner": "to the Owner at {time}"
+    "escalatedOwner": "to the Super Admin at {time}"
   },
   "history": {
     "made": "Complaint made",
@@ -103,7 +103,7 @@
     "note": "Note added",
     "assigned": "Given to a new person",
     "toManager": "Passed to the branch manager because it stayed open too long",
-    "toOwner": "Passed to the Owner because it stayed open too long"
+    "toOwner": "Passed to the Super Admin because it stayed open too long"
   },
   "panel": {
     "title": "Complaints and redo visits",
@@ -129,7 +129,7 @@
     "addCategory": "Add category",
     "escalation": "Passing a complaint up",
     "toManager": "Pass to the branch manager after (hours open)",
-    "toOwner": "Pass to the Owner after (hours open)",
+    "toOwner": "Pass to the Super Admin after (hours open)",
     "hoursHint": "Whole hours, {min} to {max}.",
     "redo": "Redo visits",
     "redoHint": "What happens when a visit is made again because the first one went wrong.",
@@ -139,7 +139,7 @@
     "redoInvoiceHint": "Off: a redo visit can be closed without an invoice.",
     "redoDriver": "Pay drivers for redo trips",
     "redoDriverHint": "On: the driver is paid as for any trip. Off: a redo visit makes no driver pay line.",
-    "redoOwnerOnly": "Only the Owner can change the redo switches."
+    "redoOwnerOnly": "Only the Super Admin can change the redo switches."
   },
   "errors": {
     "not_signed_in": "Please sign in again.",
@@ -163,8 +163,8 @@
     "note_required": "Write a note.",
     "note_invalid": "The note is too long.",
     "hours_invalid": "Enter whole hours in the allowed range.",
-    "hours_order": "The Owner step cannot come before the manager step.",
-    "owner_only": "Only the Owner can change this.",
+    "hours_order": "The Super Admin step cannot come before the manager step.",
+    "owner_only": "Only the Super Admin can change this.",
     "label_invalid": "Write a category name.",
     "label_taken": "That category already exists.",
     "last_category": "At least one category must stay in use.",

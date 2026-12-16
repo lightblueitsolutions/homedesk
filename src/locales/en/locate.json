@@ -99,7 +99,7 @@
     "navDesc": "Send customers a one-time link that saves their exact location on the order.",
     "title": "Location by link",
     "intro": "When this is on, staff can send a customer a one-time HomeDesk link. The customer allows location in the browser and the exact point is saved on the order.",
-    "ownerOnly": "Only the Owner changes these settings.",
+    "ownerOnly": "Only the Super Admin changes these settings.",
     "onLabel": "Location links",
     "onHint": "Off: no new links, and links already sent stop working. Staff can still place the pin or paste a Google Maps link.",
     "hours": "Hours a link works",

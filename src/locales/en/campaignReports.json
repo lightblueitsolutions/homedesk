@@ -22,7 +22,7 @@
     "downloadHelp": "Downloading is recorded in the activity log.",
     "updatedAt": "Updated {time}",
     "truncated": "Only the first 500 are shown. Narrow the dates or the {loc}.",
-    "noAccess": "You may not view this report. Ask the Owner for the permission \"View reports\".",
+    "noAccess": "You may not view this report. Ask the Super Admin for the permission \"View reports\".",
     "totalRow": "Total",
     "branchRule": "{Locs} are listed one by one. A figure for all {locs} adds up your own {locs} only."
   },

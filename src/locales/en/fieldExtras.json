@@ -2,7 +2,7 @@
   "pincodes": {
     "title": "Areas served (pin codes)",
     "hint": "First entry warns when an address is outside these pin codes and asks for a reason before it goes on. Leave the list empty to serve every area.",
-    "managerOnly": "Only the Owner or this {loc}'s manager changes the pin codes it serves.",
+    "managerOnly": "Only the Super Admin or this {loc}'s manager changes the pin codes it serves.",
     "none": "No pin codes listed: every area is served.",
     "count": "{n} pin codes served",
     "add": "Add pin codes",

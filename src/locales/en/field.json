@@ -155,7 +155,7 @@
     "link_not_ready": "The link is ready once this order is dispatched on its own or started.",
     "location_invalid": "The location could not be read.",
     "mobile_pending": "Add the customer's mobile number on the desk first.",
-    "no_start_stage": "This workspace has no In progress stage. Ask the Owner to add one.",
+    "no_start_stage": "This workspace has no In progress stage. Ask the Super Admin to add one.",
     "not_allowed": "You are not allowed to do this.",
     "not_found": "This job was not found.",
     "not_signed_in": "You are signed out. Sign in again.",
@@ -186,11 +186,11 @@
     "consentCompanyOff": "Your company does not keep location history, so only your latest location is ever saved.",
     "saved": "Saved.",
     "failed": "That did not save. Check your connection and try again.",
-    "notAllowed": "Only the Owner can change this.",
+    "notAllowed": "Only the Super Admin can change this.",
     "settingsTitle": "Location",
     "settingsNav": "Location history",
     "keepLabel": "Keep staff location history",
     "keepHint": "When on, HomeDesk keeps the route of each person who also agrees on their own profile, for up to 30 days. When off, only each person's latest location is kept. Turning this off deletes all saved routes straight away.",
-    "ownerOnly": "Only the Owner can change this setting."
+    "ownerOnly": "Only the Super Admin can change this setting."
   }
 }

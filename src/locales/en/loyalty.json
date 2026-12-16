@@ -27,7 +27,7 @@
     "monthsHint": "From 1 to 120. Default 12.",
     "withVoucher": "Allow voucher and points on the same job",
     "withVoucherHint": "Off: a job with a voucher cannot be paid with points, and a job paid with points cannot take a voucher.",
-    "fixed": "Using points always needs the customer's 6-digit code by SMS. When no SMS can be sent, a branch manager or the Owner can use them without a code.",
+    "fixed": "Using points always needs the customer's 6-digit code by SMS. When no SMS can be sent, a branch manager or the Super Admin can use them without a code.",
     "save": "Save",
     "saved": "Saved.",
     "ownerOnly": "Only people who may manage loyalty settings can change these."

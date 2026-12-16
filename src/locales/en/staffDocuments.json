@@ -9,7 +9,7 @@
     "number": "Number",
     "numberHint": "The number printed on the document, if it has one.",
     "expiresOn": "Expires on",
-    "expiresHint": "Leave empty if it does not expire. The Owner is told 30 days before.",
+    "expiresHint": "Leave empty if it does not expire. The Super Admin is told 30 days before.",
     "file": "Photo or PDF",
     "fileHint": "Take a clear photo or choose a PDF, up to 5 MB."
   },
@@ -18,7 +18,7 @@
     "submit": "Add document",
     "sending": "Sending…",
     "saved": "Document added.",
-    "noTypes": "No document types are switched on. Ask the Owner to add one in Settings."
+    "noTypes": "No document types are switched on. Ask the Super Admin to add one in Settings."
   },
   "expiry": {
     "expired": "Expired",
@@ -72,7 +72,7 @@
     "title": "My documents",
     "link": "My documents",
     "linkHint": "Add your ID proof, licence or vehicle papers.",
-    "hint": "Only the Owner and people the Owner allows can open your documents. Each opening is recorded.",
+    "hint": "Only the Super Admin and people the Super Admin allows can open your documents. Each opening is recorded.",
     "listTitle": "What I have sent",
     "empty": "You have not sent any documents yet."
   },
@@ -96,9 +96,9 @@
     "file_type_invalid": "Choose a photo (JPG, PNG, WEBP or HEIC) or a PDF.",
     "file_too_big": "The file is larger than 5 MB. Take the photo again at a lower size.",
     "too_many_pending": "You have unfinished uploads. Clear them first.",
-    "too_many_documents": "This person already has 30 documents. The Owner can remove old ones.",
+    "too_many_documents": "This person already has 30 documents. The Super Admin can remove old ones.",
     "already_removed": "This document is removed.",
-    "owner_only": "Only the Owner can remove a staff document.",
+    "owner_only": "Only the Super Admin can remove a staff document.",
     "reason_required": "Say why the document is removed.",
     "not_stored": "This file has not finished uploading.",
     "label_invalid": "A type name is 1 to 60 characters.",
