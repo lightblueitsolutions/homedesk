@@ -6421,6 +6421,7 @@ Question: Standard 8.1 section 25, area 9 (Reports: points, offer usage, campaig
 Decision: (1) Each route has its own loading shape. (2) In the three reports, Show and the quick ranges change only the address: the report stays on screen until the new figures arrive and the scroll is kept; before the page is ready the form still works as a plain reload. (3) Complaint save, new complaint, refresh, announcement send, read and acknowledge show busy words at once and cannot be pressed twice. No database or server rule change.
 Decided by: Builder (Ibrahim's go, 16 Dec 2026)
 Tier: B · Card: none · Affects: src/app/(staff)/reports, ratings, complaints, announcements; campaign-reports, complaints, announcements UI · Supersedes: none
+
 ## DL-4902 · 16 Dec 2026
 
 Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
