@@ -382,3 +382,30 @@
     display: none;
   }
 }
+
+/* Inside the office page frame the frame already pads the page, and the page title moves into the
+   top bar (DL-2011, DL-2012): from 900px the title line is not in the page, from 1280px the
+   buttons are not either. The loading shape follows, so nothing moves when the page arrives. */
+.app-content .hd-skel-page,
+.field-content .hd-skel-page {
+  padding: 0;
+}
+.app-content .hd-skel-page {
+  gap: var(--space-4);
+}
+@media (min-width: 900px) {
+  .app-content .hd-skel-page__title > .hd-skel:first-child {
+    display: none;
+  }
+  .app-content .hd-skel-page__title {
+    justify-content: flex-end;
+  }
+  .app-content .hd-skel-page__title:not(:has(.hd-skel-page__actions > *)) {
+    display: none;
+  }
+}
+@media (min-width: 1280px) {
+  .app-content .hd-skel-page__title {
+    display: none;
+  }
+}
