@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { Toaster } from "@/core/ui/toast";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { LeadsListScreen, type ListFilters } from "./components/LeadsListScreen";
 import { LeadCallScreen } from "./components/LeadCallScreen";
@@ -107,6 +108,9 @@ describe("My leads and All leads", () => {
   it("All leads: choose leads with row toggles and give them to someone", async () => {
     const assign = vi.fn().mockResolvedValue({ ok: true, data: { changed: 1 } });
     const reload = vi.fn().mockResolvedValue({ rows: [lead(1)], total: 1 });
+    // The result floats over the page (standard 8.1 section 25.2): the message layer is mounted
+    // once in the real app.
+    render(<Toaster />);
     render(
       <LeadsListScreen
         initial={{ rows: [lead(1), lead(2, { status: "converted" })], total: 2 }}
