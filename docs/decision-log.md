@@ -6184,6 +6184,20 @@ Decision: No web route. tools/sentry-test-event.ts sends one test error through 
 Decided by: Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3320 · 12 Dec 2026
+
+Question: Standard 6.1 §8.7 wants one Terminology screen for every renameable word; Ibrahim's answer 2 says every company must be able to change its terminology from Settings, simply. Which words, and how are they saved?
+Decision: The keys are the words HomeDesk already lets a company choose: location (one, many), location head, customer (one, many) and front desk. They stay in their tenant_settings columns. One new door, public.save_terminology, saves all six in one step: Super Admin only, every word 2 to 40 characters, the location word never "Brand" (the location word checks are the existing app.admin_save_branch_words), through the one-time key door. Staff and record words are not renamed: the product spec lists no such keys, and a company's own workspace and stage names are data (§3.7).
+Decided by: Ibrahim (answer 2) and Builder (keys from the spec)
+Tier: C (TC-P9M613-02) · Affects: tenant_settings words · Supersedes: none
+
+## DL-3321 · 12 Dec 2026
+
+Question: Where does the Terminology screen sit and what happens to the old word fields?
+Decision: Settings > Master Settings > Words & Templates > Terminology (/settings/terminology), a table of Word, Default, One, Many and Reset (one card per word on a phone). Everyone who may open company settings sees it; only the Super Admin changes it. The location word panel on Company settings keeps only the branch ID format (it goes with the §3.6 change), and the customer and front-desk fields leave the Company settings form (their values still travel unchanged with its save).
+Decided by: Builder
+Tier: C (with DL-3320) · Affects: Settings · Supersedes: the word part of DL-2760
+
 ## DL-3330 · 12 Dec 2026
 
 Question: Standard 6.1 §8.5 wants a Subscription screen that every company can view but never edit. What does it show?
@@ -6344,6 +6358,20 @@ Question: What limits apply?
 Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
+
+## DL-3322 · 13 Dec 2026
+
+Question: The §22 AI Assistant migration (20261213100000) rewrote the list of saves that need a one-time key in full, which drops the Terminology save added on 12 Dec. How do we keep it?
+Decision: A later migration (20261213300100) adds save_terminology back to the list as it stands, so other threads' entries stay. The Terminology database test checks it.
+Decided by: Builder
+Tier: C · Card: TC-P9M613-02 · Affects: app.request_key_rpc_functions · Supersedes: none
+
+## DL-3323 · 16 Dec 2026
+
+Question: The new per-section Save test (PR 226) changes the customer word in the Names section of Company settings, but this PR moves that word to the Terminology screen. What does the test change instead?
+Decision: In the Names section it changes the company display name (and puts it back afterwards). The customer word is saved and checked on the Terminology screen by that screen's own tests.
+Decided by: Builder
+Tier: B · Affects: tests/acceptance/settings-save.spec.ts · Supersedes: none
 
 ## DL-4700 · 13 Dec 2026
 
