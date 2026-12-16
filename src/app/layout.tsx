@@ -15,6 +15,8 @@ import "@/core/ui/look-density.css";
 import "@/core/ui/touch-and-sheets.css";
 import { EARLY_INPUT_SCRIPT } from "@/core/ui/early-input";
 import { EarlyInputKeeper } from "@/core/ui/EarlyInputKeeper";
+// Floating messages for every screen (standard 8.1 section 25): over the page, never pushing it.
+import { Toaster } from "@/core/ui/toast";
 
 export const metadata: Metadata = {
   title: t("shell.product.name"),
@@ -37,6 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: EARLY_INPUT_SCRIPT }} />
         {children}
         <EarlyInputKeeper />
+        <Toaster />
       </body>
     </html>
   );

@@ -14,6 +14,23 @@ All of Phases 1 to 4 are built and on `main`, running on the hosted sandbox with
 - **Platform (HomeDesk's own staff):** company onboarding, setup wizard, plans and module switches, company states, Support access.
 - **Standard v4.1/6.1 work so far:** one-time key on every save, company profile and regional settings, phones stored with country code, link codes, sign-in rules, audit trail, notifications, speed work (loading screens, one-query permissions, lighter checks, scheduled-job load cut).
 
+## Standard 8.1 section 25: how the app feels (in progress, 16 Dec 2026)
+
+Goal: every screen shows grey blocks shaped like the page at once, never jumps, answers every tap at
+once, and updates only what changed. Not merged: each part is a pull request waiting for Ibrahim's
+click-test. Details and measures: docs/perf-feel.md.
+
+- Step 1 done: screens and existing parts listed for Ibrahim.
+- Step 2 built (pull request open): the six shared parts (loading blocks, images that fade in,
+  busy buttons, change-first-then-save with roll back, live lists and tables, floating messages).
+- Step 3 next: one pull request per area (12 areas).
+- Step 4 done (lab numbers, docs/perf-feel.md): in-app clicks faster on 4G where a screen has its
+  own loading shape. First paint on a first 4G visit swung between about 0.55 s and 0.9 s by chance
+  (a race with React's batched reveals, not the new loading files); fixed by showing the product
+  mark and name in the loading frame (DL-4902); re-measured (run 49893869102): steady at about
+  0.59 s on 4G. Home layout shift 0.101 and slow
+  Customers/Settings full load are open items.
+
 ## How to try it
 
 1. Open https://homedesk-gray.vercel.app/sign-in (Vercel may ask you to sign in to Vercel first, because deployment protection is on).

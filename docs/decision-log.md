@@ -6400,3 +6400,24 @@ Question: How do we prove Settings save?
 Decision: A browser test (tests/acceptance/settings-save.spec.ts) signs in as the Owner of the separation-test company, changes and saves each section of Company settings, Messages and ratings and Order rules one at a time, reloads, and checks the change is still on screen and in the database. It also checks that an unsaved change in one section is not sent with another, that an unfinished address says so beside its Save, and that the page never scrolls sideways at 320 to 1440 pixels. It puts every value back afterwards.
 Decided by: Builder
 Tier: B · Card: none · Affects: tests/acceptance · Supersedes: none
+
+## DL-4900 · 16 Dec 2026
+
+Question: Standard 8.1 section 25.8 asks for six shared parts. Where do they live and how do they fit what exists?
+Decision: All six are in `src/core/ui` and exported from `@/core/ui` (docs/perf-feel.md). The existing loading screen (`PageLoading`) now draws with the shared skeleton and takes a `shape` that matches the screen. `ActionButton` is a new button with the design system's classes; the design system `Button` itself is unchanged, so the separate buttons cleanup can land without clashes. `DataTable` from `@/core/ui` is now our own table with the same classes and columns as the design system one (7 screens use it; same look), with grey rows, kept rows while refreshing and row-by-row redraws. The `Toaster` is mounted once in the root layout. No database change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/core/ui, src/app/layout.tsx, src/locales/en/core.json · Supersedes: none
+
+## DL-4901 · 16 Dec 2026
+
+Question: How does `useOptimisticMutation` refuse the section 25.5 never-list?
+Decision: Three ways. (1) The action must name its kind, and the type allows only status, toggle, pin, note, reorder and small edit. (2) When it runs, any other kind (money, billing, payroll, financial figure, sensitive record, permission, role, permanent delete) throws `OptimisticRefused`, so a forced cast cannot slip through. (3) A unit test scans the code: no money, earnings, driver pay, payment modes, memberships, points, vouchers, referrals, incentive, delivery offers, console, access or roles, SMS credits or export file may import the hook, and no call anywhere may name a never-list kind. Section 25.5's "medical or clinical records" is written as "sensitive record" to keep the code industry-neutral (standard section 16). A failed change rolls back only itself and offers Try again with the same one-time key (standard 1.3), so a retry cannot save twice.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/ui/optimistic.ts, tests/unit/perceived-performance.test.tsx · Supersedes: none
+
+## DL-4902 · 16 Dec 2026
+
+Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
+Decision: The only part of a signed-in page the browser can paint before any data arrives is the frame shown while the menu loads (ShellLoading). It had no words or pictures, so nothing counted as shown until the real menu was revealed. React 19 holds each reveal of a streamed part until at least 300 ms after the page's first paint, so whether the menu data reached the browser before or after that first paint decided between about 0.55 s and 0.9 s. Timeline notes from two measure runs of the same code (49891055432 and the earlier 49887622840) showed different screens flipping, so the earlier reading that the new per-route loading files caused it was wrong. The frame now shows the product mark and name where the real menu (wide screens) or top bar (narrow screens and the field phone) shows them, so the first paint always has real content in it. Nothing else changes; the page itself still arrives when its data does.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/ui/PageLoading.tsx, src/core/ui/loading.css · Supersedes: none
