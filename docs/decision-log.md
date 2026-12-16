@@ -6414,3 +6414,10 @@ Question: How does `useOptimisticMutation` refuse the section 25.5 never-list?
 Decision: Three ways. (1) The action must name its kind, and the type allows only status, toggle, pin, note, reorder and small edit. (2) When it runs, any other kind (money, billing, payroll, financial figure, sensitive record, permission, role, permanent delete) throws `OptimisticRefused`, so a forced cast cannot slip through. (3) A unit test scans the code: no money, earnings, driver pay, payment modes, memberships, points, vouchers, referrals, incentive, delivery offers, console, access or roles, SMS credits or export file may import the hook, and no call anywhere may name a never-list kind. Section 25.5's "medical or clinical records" is written as "sensitive record" to keep the code industry-neutral (standard section 16). A failed change rolls back only itself and offers Try again with the same one-time key (standard 1.3), so a retry cannot save twice.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/ui/optimistic.ts, tests/unit/perceived-performance.test.tsx · Supersedes: none
+
+## DL-4919 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 10 (Field phone screens: field home, the order on the phone, photo checklist, customer location). What changes?
+Decision: (1) The big main button (Start, Deliver, Complete) already says "Working…" at once; it now keeps saying it until the next step is on screen, so the old step never flickers back and it cannot be pressed twice. The same for Complete and Start anyway in their dialogs, proof photos, checklist photos and removing one, and the customer location pin, link and stop. (2) The phone keeps its existing loading shape (phone layout). (3) Results on the phone stay inline under the buttons, not floating, so a floating message never covers the big thumb button. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/modules/field/components/FieldJobView.tsx; field-extras PhotoChecklistPanel; locate JobLocationPanel · Supersedes: none
