@@ -13,6 +13,12 @@ export function t(key: string, vars?: Vars): string {
     if (node && typeof node === "object") node = (node as Record<string, unknown>)[part];
     else node = undefined;
   }
+  // A section may hold keys that contain dots themselves (access.permissions."jobs.cancel").
+  if (typeof node !== "string" && file && path.length > 2) {
+    const section = (en as Record<string, Record<string, unknown> | undefined>)[file]?.[path[0]!];
+    if (section && typeof section === "object")
+      node = (section as Record<string, unknown>)[path.slice(1).join(".")];
+  }
   if (typeof node !== "string") {
     if (process.env.NODE_ENV !== "production") console.warn(`Missing language key: ${key}`);
     return key;
