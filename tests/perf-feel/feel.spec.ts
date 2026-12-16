@@ -49,6 +49,15 @@ const OBSERVE = `
     new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__feel.events.push({ name: e.name, duration: e.duration, start: e.startTime }); })
       .observe({ type: "event", buffered: true, durationThreshold: 16 });
   } catch (e) {}
+  window.__diag = { text: NaN, textWhat: "", frames: 0 };
+  (function loop() {
+    window.__diag.frames++;
+    if (Number.isNaN(window.__diag.text) && document.body) {
+      const t = (document.body.innerText || "").trim();
+      if (t.length) { window.__diag.text = performance.now(); window.__diag.textWhat = t.slice(0, 60); }
+    }
+    if (performance.now() < 15000) requestAnimationFrame(loop);
+  })();
 `;
 
 const median = (xs: number[]) => {
@@ -140,6 +149,25 @@ for (const net of Object.keys(NETWORKS) as (keyof typeof NETWORKS)[]) {
             cls: (window as unknown as { __feel: { cls: number } }).__feel.cls,
           };
         });
+        const diag = await page.evaluate(() => {
+          const w = window as unknown as { $RT?: number; __diag: { text: number; textWhat: string } };
+          const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+          const css = performance
+            .getEntriesByType("resource")
+            .filter((e) => e.name.endsWith(".css"))
+            .map((e) => Math.round((e as PerformanceResourceTiming).responseEnd));
+          return {
+            respStart: Math.round(nav.responseStart),
+            respEnd: Math.round(nav.responseEnd),
+            domInteractive: Math.round(nav.domInteractive),
+            cssCount: css.length,
+            cssLast: css.length ? Math.max(...css) : NaN,
+            rt: w.$RT === undefined ? null : Math.round(w.$RT),
+            text: Math.round(w.__diag.text),
+            textWhat: w.__diag.textWhat,
+          };
+        });
+        console.log(`DIAG ${JSON.stringify({ screen: s.name, net, run: r, fcp: Math.round(paint.fcp), ready: Math.round(t.ready), ...diag })}`);
         first.push(paint.fcp);
         cls.push(paint.cls);
         ready.push(t.ready);
