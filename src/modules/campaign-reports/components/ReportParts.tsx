@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Download } from "lucide-react";
-import { Button, Card, Input, Select } from "@/core/ui";
+import { Card, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { SoftFilterForm } from "./SoftFilterForm";
 import { Field } from "@/modules/customers/components/Field";
 import {
   downloadHref,
@@ -54,7 +55,7 @@ export function ReportFilterBar({
   const ranges = quickRanges(report.today);
   return (
     <section className="cr-filters" aria-label={t("campaignReports.common.quickRanges")}>
-      <form method="get" action={path} className="cr-filters__form">
+      <SoftFilterForm path={path} className="cr-filters__form">
         <Field label={t("campaignReports.common.from")}>
           <Input type="date" name="from" defaultValue={report.from} max={report.today} />
         </Field>
@@ -73,18 +74,14 @@ export function ReportFilterBar({
             />
           </Field>
         ) : null}
-        <div className="cr-filters__go">
-          <Button type="submit" variant="primary">
-            {t("campaignReports.common.show")}
-          </Button>
-        </div>
-      </form>
+      </SoftFilterForm>
       <ul className="cr-ranges">
         {ranges.map((r) => (
           <li key={r.key}>
             <Link
               className="cr-link"
               href={reportHref(path, { from: r.from, to: r.to, branchId: filters.branchId })}
+              scroll={false}
               aria-current={report.from === r.from && report.to === r.to ? "true" : undefined}
             >
               {t(r.labelKey)}

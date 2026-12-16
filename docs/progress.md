@@ -39,6 +39,8 @@ click-test. Details and measures: docs/perf-feel.md.
   documents, activity, my profile, setup) built (DL-4916).
 - Step 3 in progress: one pull request per area (12 areas). Area 8 (all Settings screens:
   loading frame, busy Save buttons) built (DL-4917).
+- Step 3 in progress: one pull request per area (12 areas). Area 9 (reports, ratings,
+  complaints, announcements) built (DL-4918).
 - Step 4: before and after measures.
 
 ## How to try it
