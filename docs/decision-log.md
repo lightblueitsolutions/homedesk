@@ -6421,6 +6421,7 @@ Question: Standard 8.1 section 25, area 8 (all 36 Settings screens). What change
 Decision: (1) The Settings menu frame stays on screen while a Settings screen loads; the panel area shows a title and form cards (one loading file for every Settings screen, since they share the frame). (2) The shared section Save shows "Saving…" with a spinner at once and cannot be pressed twice; its "Saved" and "Not saved yet" words beside the button are unchanged. (3) Every other Settings save, add, renew, copy, test and apply-to-all button shows busy words at once ("Saving…" or "Working…") and cannot be pressed twice. (4) Settings are never optimistic: toggles keep their current behaviour (they show the new position and save with the section). No database or server rule change. The design-system Button, the settings building blocks and the look of lists are left to the separate buttons clean-up.
 Decided by: Builder (Ibrahim's go, 16 Dec 2026)
 Tier: B · Card: none · Affects: src/app/(staff)/settings/loading.tsx; src/core/ui/section-save.tsx; Settings screen components · Supersedes: none
+
 ## DL-4902 · 16 Dec 2026
 
 Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
