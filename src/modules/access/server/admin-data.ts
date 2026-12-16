@@ -214,6 +214,8 @@ export interface CompanySettings {
   numberFormat: string;
   /** Standard §2.3 / §12.5 registered address; all empty until the Owner first gives it. */
   registeredAddress: AddressParts;
+  /** Standard 6.1 §2.3: the square logo's stored file, or null. */
+  logoPath: string | null;
 }
 
 export async function loadCompanySettings(tenantId: string): Promise<CompanySettings | null> {
@@ -223,7 +225,7 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
     db
       .from("tenant_settings")
       .select(
-        "currency_code, time_zone, phone_country_code, customer_label_singular, customer_label_plural, front_desk_label, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control, support_name, support_email, support_phone, country_code, state_code, time_format, date_format, number_format, address_line1, address_line2, address_line3, address_city, address_state_code, address_country_code, address_postal_code",
+        "currency_code, time_zone, phone_country_code, customer_label_singular, customer_label_plural, front_desk_label, sign_in_method, is_own_password_change_allowed, idle_sign_out_minutes, is_front_desk_hub_tenant_wide, is_contact_sharing_on, cash_overdue_after_hours, external_driver_cash_limit_amount, cancellation_control, support_name, support_email, support_phone, country_code, state_code, time_format, date_format, number_format, address_line1, address_line2, address_line3, address_city, address_state_code, address_country_code, address_postal_code, logo_path",
       )
       .eq("tenant_id", tenantId)
       .maybeSingle(),
@@ -269,6 +271,7 @@ export async function loadCompanySettings(tenantId: string): Promise<CompanySett
       countryCode: (s.address_country_code as string | null) ?? "",
       postalCode: (s.address_postal_code as string | null) ?? "",
     },
+    logoPath: (s.logo_path as string | null) ?? null,
   };
 }
 
@@ -277,12 +280,14 @@ export async function loadTenantBasics(tenantId: string): Promise<{
   phoneCountryCode: string;
   signInMethod: string;
   displayName: string;
+  /** Standard 6.1 §2.3: the company logo's stored file, or null. */
+  logoPath: string | null;
 }> {
   const db = await userClient();
   const [s, tnt] = await Promise.all([
     db
       .from("tenant_settings")
-      .select("time_zone, phone_country_code, sign_in_method")
+      .select("time_zone, phone_country_code, sign_in_method, logo_path")
       .eq("tenant_id", tenantId)
       .maybeSingle(),
     db.from("tenants").select("display_name").eq("id", tenantId).maybeSingle(),
@@ -292,6 +297,7 @@ export async function loadTenantBasics(tenantId: string): Promise<{
     phoneCountryCode: (s.data?.phone_country_code as string) ?? "+91",
     signInMethod: (s.data?.sign_in_method as string) ?? "password",
     displayName: (tnt.data?.display_name as string) ?? "",
+    logoPath: (s.data?.logo_path as string | null) ?? null,
   };
 }
 
@@ -362,6 +368,8 @@ export interface BranchDetail {
   branchCode: string;
   contactEmail: string | null;
   headStaffId: string | null;
+  /** Standard 6.1 §3.3: the location's own square logo, or null (the company's is shown). */
+  logoPath: string | null;
   /** Standard 3.4: the branch's own formats; null = the company's. */
   format: {
     usesOwnFormat: boolean;
@@ -381,7 +389,7 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
     db
       .from("branches")
       .select(
-        "id, name, trade_name, type_label, parent_branch_id, address, address_line1, address_line2, address_line3, city, state_code, country_code, map_link, latitude, longitude, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer, branch_code, contact_email, head_staff_id, uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format",
+        "id, name, trade_name, type_label, parent_branch_id, address, address_line1, address_line2, address_line3, city, state_code, country_code, map_link, latitude, longitude, pin_code, phone, google_review_link, is_active, in_charge_staff_id, is_in_charge_cancel_approver, is_in_charge_completed_editor, is_in_charge_cash_receiver, is_in_charge_day_closer, branch_code, contact_email, head_staff_id, uses_own_format, override_country_code, override_state_code, override_phone_country_code, override_time_zone, override_time_format, override_date_format, override_number_format, logo_path",
       )
       .eq("id", branchId)
       .maybeSingle(),
@@ -427,6 +435,7 @@ export async function loadBranchDetail(branchId: string): Promise<BranchDetail |
     branchCode: r.branch_code as string,
     contactEmail: (r.contact_email as string | null) ?? null,
     headStaffId: (r.head_staff_id as string | null) ?? null,
+    logoPath: (r.logo_path as string | null) ?? null,
     format: {
       usesOwnFormat: Boolean(r.uses_own_format),
       countryCode: (r.override_country_code as string | null) ?? null,

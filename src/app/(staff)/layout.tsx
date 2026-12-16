@@ -17,6 +17,7 @@ import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
 import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { getSupportContact } from "@/core/regional/server";
+import { logoSrc } from "@/modules/access/logos/model";
 
 async function StaffFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
@@ -29,7 +30,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     // The menu uses the company's own customer word (for example "Members" or "Clients").
     supabase
       .from("tenant_settings")
-      .select("customer_label_singular, customer_label_plural, time_zone")
+      .select("customer_label_singular, customer_label_plural, time_zone, logo_path")
       .eq("tenant_id", me.tenantId)
       .maybeSingle(),
     // The person's own left menu colour (light or dark), read as themselves.
@@ -75,6 +76,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
               // already carries the answer, so the frame makes no extra trip.
               aiHref={me.aiMenu ? "/me/ai-assistant" : undefined}
               signInPath="/sign-in"
+              companyLogo={logoSrc((data?.logo_path as string | null | undefined) ?? null)}
             />
             <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
           </>
