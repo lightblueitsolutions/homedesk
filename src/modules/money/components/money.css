@@ -1156,3 +1156,210 @@ a.money-submit {
     transition: none;
   }
 }
+
+/* ---------- Money overview number tiles (prototype match, DL-2180 to DL-2185) ----------
+ * The same measurements, colours and movement as the home page's four figures (DL-2140,
+ * today.css "The four figures"), so both pages read as one product. Four in a row, two from
+ * 1180px down, one from 560px down; every track is minmax(0, 1fr), so nothing scrolls sideways.
+ */
+.money-tiles-wrap {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.money-tiles__period {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.money-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.money-tiles[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.money-tiles[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.money-tiles[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.money-tile {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel, 14px);
+  box-shadow: var(--shadow-raise);
+  color: var(--ink);
+  text-decoration: none;
+  animation: look-enter 0.45s var(--ease-out) backwards;
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s;
+}
+.money-tiles > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.money-tiles > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.money-tiles > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.money-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--grad-logo);
+  background-size: 280% 100%;
+  animation: look-drift 7s ease-in-out infinite;
+}
+a.money-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-pop);
+}
+.money-tile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.money-tile__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+.money-tile__value {
+  font-family: var(--font-figures);
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.money-tile__value[data-alert="true"] {
+  color: var(--danger);
+}
+.money-tile__note {
+  font-size: 0.71875rem;
+  font-weight: 650;
+  color: var(--ink-secondary);
+}
+.money-tile__note[data-tone="up"] {
+  color: var(--brand-strong);
+}
+.money-tile__note[data-tone="down"] {
+  color: var(--danger);
+}
+.money-tile__spark {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin-top: auto;
+}
+.money-tile__spark-line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  animation: look-fade 0.9s var(--ease-out) backwards;
+}
+.money-tile__spark-area {
+  fill: var(--brand-soft);
+  opacity: 0.7;
+  animation: look-fade 0.8s 0.5s backwards;
+}
+.money-tile__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 30px;
+  margin-top: auto;
+  min-width: 0;
+}
+.money-tile__bars > i {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 14px;
+  min-height: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+  opacity: 0.45;
+  transform-origin: bottom;
+  animation: money-grow 0.7s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+.money-tile__bars > i.is-today {
+  background: var(--brand);
+  opacity: 1;
+}
+.money-tile__meter {
+  display: block;
+  height: 6px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.money-tile__meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--danger);
+  transform-origin: left;
+  animation: money-grow-x 1s var(--ease-out) backwards;
+}
+@keyframes money-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 1180px) {
+  .money-tiles,
+  .money-tiles[data-count="3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .money-tiles,
+  .money-tiles[data-count="3"],
+  .money-tiles[data-count="2"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .money-tile__value {
+    font-size: 1.375rem;
+  }
+  .money-tile {
+    padding: 10px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .money-tile,
+  .money-tile::before,
+  .money-tile__bars > i,
+  .money-tile__meter > i,
+  .money-tile__spark-line,
+  .money-tile__spark-area {
+    animation: none;
+  }
+  .money-tile {
+    transition: none;
+  }
+  a.money-tile:hover {
+    transform: none;
+  }
+}
