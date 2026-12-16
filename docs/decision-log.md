@@ -6366,6 +6366,13 @@ Decision: A later migration (20261213300100) adds save_terminology back to the l
 Decided by: Builder
 Tier: C · Card: TC-P9M613-02 · Affects: app.request_key_rpc_functions · Supersedes: none
 
+## DL-3323 · 16 Dec 2026
+
+Question: The new per-section Save test (PR 226) changes the customer word in the Names section of Company settings, but this PR moves that word to the Terminology screen. What does the test change instead?
+Decision: In the Names section it changes the company display name (and puts it back afterwards). The customer word is saved and checked on the Terminology screen by that screen's own tests.
+Decided by: Builder
+Tier: B · Affects: tests/acceptance/settings-save.spec.ts · Supersedes: none
+
 ## DL-4700 · 13 Dec 2026
 
 Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
