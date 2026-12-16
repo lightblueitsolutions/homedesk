@@ -133,7 +133,9 @@ function ToastView({ item }: { item: ToastItem }) {
 export function Toaster() {
   const list = useSyncExternalStore(subscribe, snapshot, () => empty);
   return (
-    <div className="hd-toasts" aria-label={t("core.feel.notices")}>
+    // No name on the container: a plain box may not carry one (axe aria-prohibited-attr). Each
+    // message announces itself (role status or alert).
+    <div className="hd-toasts">
       {list.map((item) => (
         <ToastView key={item.id} item={item} />
       ))}
