@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Input, Toggle } from "@/core/ui";
+import { ActionButton, Badge, Button, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatDate } from "@/modules/customers/components/format";
@@ -58,13 +58,24 @@ function Coupons({ voucher, actions }: { voucher: VoucherRow; actions: VoucherSc
           <Input inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} />
         </Field>
         <div className="vch-actions">
-          <Button variant="secondary" disabled={busy} onClick={() => void make()}>
+          <ActionButton
+            busyLabel={t("core.feel.working")}
+            doneLabel={false}
+            variant="secondary"
+            disabled={busy}
+            onAction={() => make()}
+          >
             {t("vouchers.coupons.make")}
-          </Button>
+          </ActionButton>
           {voucher.coupons_made > 0 ? (
-            <Button variant="ghost" onClick={() => void download()}>
+            <ActionButton
+              busyLabel={t("core.feel.working")}
+              doneLabel={false}
+              variant="ghost"
+              onAction={() => download()}
+            >
               {t("vouchers.coupons.download")}
-            </Button>
+            </ActionButton>
           ) : null}
         </div>
       </div>

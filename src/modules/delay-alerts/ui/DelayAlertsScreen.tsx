@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Input, Toggle } from "@/core/ui";
+import { ActionButton, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -142,9 +142,9 @@ function WorkspaceCard({
         </p>
       ) : null}
       <div className="da-buttons">
-        <Button variant="primary" type="submit" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
           {t("delayAlerts.save")}
-        </Button>
+        </ActionButton>
       </div>
     </form>
   );

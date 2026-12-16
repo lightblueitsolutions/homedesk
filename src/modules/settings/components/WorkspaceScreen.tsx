@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { t } from "@/core/i18n";
-import { Button, Card, Field, Input, PageHeader, Select, Tabs, Toggle } from "@/core/ui";
+import { ActionButton, Card, Field, Input, PageHeader, Select, Tabs, Toggle } from "@/core/ui";
 import type { CompletionRule, Stage, Workspace } from "../types";
 import { sortStages } from "../validation";
 import { REMINDER_MINUTES } from "./WorkspacesScreen";
@@ -238,9 +238,9 @@ function Basics({
           </p>
         ) : null}
         <div className="settings-actions">
-          <Button variant="primary" onClick={() => void save()}>
+          <ActionButton doneLabel={false} variant="primary" onAction={() => save()}>
             {t("settings.workspace.save")}
-          </Button>
+          </ActionButton>
         </div>
       </div>
     </Card>
@@ -411,13 +411,14 @@ function Rules({
                     onChange={(e) => setTime(e.target.value)}
                   />
                 </Field>
-                <Button
+                <ActionButton
+                  doneLabel={false}
                   variant="secondary"
                   disabled={!isOwner || !/^\d{2}:\d{2}$/.test(time) || time === own}
-                  onClick={() => void onSave({ pending_auto_cancel_at: time })}
+                  onAction={() => onSave({ pending_auto_cancel_at: time })}
                 >
                   {t("settings.workspace.save")}
-                </Button>
+                </ActionButton>
               </div>
             ) : null}
           </>
