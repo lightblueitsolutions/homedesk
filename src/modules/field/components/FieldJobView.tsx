@@ -8,7 +8,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
 import { whatsAppDigits } from "@/core/phone";
-import { ActionButton, Badge, Button, Dialog, Field, useRefreshAndWait } from "@/core/ui";
+import {
+  ActionButton,
+  Badge,
+  Button,
+  Dialog,
+  Field,
+  ReservedImage,
+  useRefreshAndWait,
+} from "@/core/ui";
 import { LiveTimer, ServerClock } from "@/modules/jobs/components/LiveTimer";
 import {
   formatDay,
@@ -327,11 +335,10 @@ export function FieldJobView({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={fileUrls[p.storage_path]}
+                    <ReservedImage
+                      src={fileUrls[p.storage_path]!}
                       alt={t("field.job.photo", { n: i + 1 })}
-                      loading="lazy"
+                      aspectRatio={1}
                     />
                   </a>
                 ) : null,
