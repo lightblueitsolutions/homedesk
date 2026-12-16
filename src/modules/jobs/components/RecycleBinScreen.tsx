@@ -3,13 +3,11 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, PageHeader } from "@/core/ui";
+import { ActionButton, PageHeader, toast, useRefreshAndWait } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatShortDate } from "@/core/dates";
-import type { JobsErrorKey, JobsResult } from "../model";
-import { ErrorList } from "./ErrorList";
+import type { JobsResult } from "../model";
 
 export interface BinRow {
   id: string;
@@ -30,22 +28,20 @@ export function RecycleBinScreen({
   timeZone: string;
   restore: WithKey<(id: string) => Promise<JobsResult>>;
 }) {
-  const router = useRouter();
+  const [, refreshAndWait] = useRefreshAndWait();
   const [busy, setBusy] = useState<string | null>(null);
-  const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const run = async (id: string) => {
     setBusy(id);
-    setErrors([]);
     const r = await keyed(restore)(id);
+    // The button keeps turning until the list has re-read, so the row never flickers back.
+    if (r.ok) await refreshAndWait();
+    else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
     setBusy(null);
-    if (!r.ok) setErrors(r.errors);
-    else router.refresh();
   };
   return (
     <div className="app-stack">
       <PageHeader title={t("jobs.bin.title")} breadcrumbs={[t("jobs.nav.group")]} />
       <p className="jobs-muted">{t("jobs.bin.intro")}</p>
-      <ErrorList errors={errors} />
       {items.length === 0 ? (
         <p className="app-empty">{t("jobs.bin.empty")}</p>
       ) : (
@@ -66,14 +62,17 @@ export function RecycleBinScreen({
                   <Link href={`/customers/${i.customerId}`}>{t("jobs.bin.openCustomer")}</Link>
                 ) : null}
               </div>
-              <Button
+              <ActionButton
                 variant="secondary"
                 size="sm"
-                disabled={busy !== null}
-                onClick={() => void run(i.id)}
+                disabled={busy !== null && busy !== i.id}
+                busy={busy === i.id}
+                busyLabel={t("core.feel.working")}
+                doneLabel={false}
+                onAction={() => run(i.id)}
               >
                 {t("jobs.bin.restore")}
-              </Button>
+              </ActionButton>
             </li>
           ))}
         </ul>
