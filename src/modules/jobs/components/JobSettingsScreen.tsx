@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button, Input, PageHeader, Toggle } from "@/core/ui";
+import { Input, PageHeader, SectionSave, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatTimeOfDay, parseTimeOfDay, type JobsErrorKey, type JobsResult } from "../model";
@@ -31,23 +31,47 @@ export function JobSettingsScreen({
 }) {
   const [time, setTime] = useState(formatTimeOfDay(autoCancelAt));
   const [assignedOnly, setAssignedOnly] = useState(isCompletionAssignedOnly);
-  const [errors, setErrors] = useState<JobsErrorKey[]>([]);
-  const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // What the server holds now: each section saves on its own over these (DL-4722).
+  const [base, setBase] = useState({
+    time: formatTimeOfDay(autoCancelAt),
+    assignedOnly: isCompletionAssignedOnly,
+  });
+  type Sec = "time" | "completion";
+  const [status, setStatus] = useState<
+    Record<Sec, { busy: boolean; saved: boolean; errors: JobsErrorKey[] }>
+  >({
+    time: { busy: false, saved: false, errors: [] },
+    completion: { busy: false, saved: false, errors: [] },
+  });
+  const setOne = (id: Sec, next: Partial<(typeof status)[Sec]>) =>
+    setStatus((st) => ({ ...st, [id]: { ...st[id], ...next } }));
   const parsed = parseTimeOfDay(time);
 
-  const submit = async () => {
-    setBusy(true);
-    setErrors([]);
-    setSaved(false);
-    const r = await keyed(save)({ autoCancelAt: time, isCompletionAssignedOnly: assignedOnly });
-    setBusy(false);
-    if (!r.ok) setErrors(r.errors);
+  const submit = async (id: Sec) => {
+    setOne(id, { busy: true, saved: false, errors: [] });
+    const sendTime = id === "time" ? time : base.time;
+    const sendAssigned = id === "completion" ? assignedOnly : base.assignedOnly;
+    const r = await keyed(save)({ autoCancelAt: sendTime, isCompletionAssignedOnly: sendAssigned });
+    if (!r.ok) setOne(id, { busy: false, errors: r.errors });
     else {
-      setTime(formatTimeOfDay(r.data.autoCancelAt));
-      setSaved(true);
+      const savedTime = formatTimeOfDay(r.data.autoCancelAt);
+      if (id === "time") setTime(savedTime);
+      setBase({ time: savedTime, assignedOnly: sendAssigned });
+      setOne(id, { busy: false, saved: true });
     }
   };
+  const saveRow = (id: Sec) =>
+    canEdit ? (
+      <SectionSave
+        label={t(`jobs.settings.saveSection.${id}`)}
+        onSave={() => void submit(id)}
+        busy={status[id].busy}
+        saved={status[id].saved}
+        dirty={id === "time" ? time !== base.time : assignedOnly !== base.assignedOnly}
+        disabled={id === "time" && !parsed}
+        errors={<ErrorList errors={status[id].errors} />}
+      />
+    ) : null;
 
   return (
     <div className="app-stack">
@@ -71,6 +95,7 @@ export function JobSettingsScreen({
             onChange={(e) => setTime(e.target.value)}
           />
         </Field>
+        {saveRow("time")}
       </section>
       <section className="jobs-panel">
         <h2 className="jobs-panel__title">{t("jobs.settings.completionTitle")}</h2>
@@ -82,22 +107,9 @@ export function JobSettingsScreen({
           hint={t("jobs.settings.assignedOnlyHint")}
         />
         <p className="jobs-muted">{t("jobs.settings.driversNote")}</p>
+        {saveRow("completion")}
       </section>
-      <ErrorList errors={errors} />
-      {saved ? (
-        <p className="jobs-notice" role="status">
-          {t("jobs.settings.saved")}
-        </p>
-      ) : null}
-      {canEdit ? (
-        <div className="jobs-actions">
-          <Button variant="primary" disabled={busy || !parsed} onClick={() => void submit()}>
-            {t("jobs.common.save")}
-          </Button>
-        </div>
-      ) : (
-        <p className="jobs-muted">{t("jobs.settings.ownerOnly")}</p>
-      )}
+      {canEdit ? null : <p className="jobs-muted">{t("jobs.settings.ownerOnly")}</p>}
     </div>
   );
 }
