@@ -94,10 +94,15 @@ async function waitReady(page: Page, path: string, t0: number, timeout = 30_000)
           const here = location.pathname === path;
           const loading = document.querySelector(LOADING);
           const main = document.querySelector("main, [role=main], .app-main, body");
-          const visible = Boolean(loading) || (here && (main?.textContent ?? "").trim().length > 0);
-          if (visible && Number.isNaN(first)) first = now - t0;
-          if (here && !loading && (main?.textContent ?? "").trim().length > 0)
-            return resolve({ first, ready: now - t0 });
+          // Only what the browser has painted counts: nothing is painted before the first paint.
+          const fcp = performance.getEntriesByName("first-contentful-paint")[0]?.startTime;
+          const painted = fcp !== undefined;
+          const at = Math.max(now, painted ? fcp : now) - t0;
+          const visible =
+            painted && (Boolean(loading) || (here && (main?.textContent ?? "").trim().length > 0));
+          if (visible && Number.isNaN(first)) first = at;
+          if (painted && here && !loading && (main?.textContent ?? "").trim().length > 0)
+            return resolve({ first, ready: at });
           if (now > end) return resolve({ first, ready: NaN });
           requestAnimationFrame(tick);
         };
@@ -138,34 +143,43 @@ for (const net of Object.keys(NETWORKS) as (keyof typeof NETWORKS)[]) {
         cls.push(paint.cls);
         ready.push(t.ready);
 
-        // In-app click from Home (or the field home) to this screen through the menu link.
+        // In-app move from another screen to this one.
         const startPath = s.phone ? "/field/earnings" : s.path === "/" ? "/customers" : "/";
         await page.goto(startPath, { waitUntil: "load" });
         await waitReady(page, startPath, 0);
         await page.waitForTimeout(1000);
-        const link = page.locator(`a[href="${s.path}"]:visible`).first();
-        if (await link.count()) {
-          await page.evaluate(() => {
-            (window as unknown as { __feel: { events: unknown[] } }).__feel.events = [];
-          });
-          const box = await link.boundingBox();
-          const t0 = await page.evaluate(() => performance.now());
-          if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-          else await link.click();
-          const n = await waitReady(page, s.path, t0);
-          navFirst.push(n.first);
-          navReady.push(n.ready);
-          await page.waitForTimeout(500);
-          const ev = await page.evaluate(() =>
+        // The same in-app move a menu link makes (Next.js router push), started by a real tap on a
+        // button we add, so it is the same for every screen and every version.
+        await page.evaluate((path) => {
+          const b = document.createElement("button");
+          b.id = "feel-go";
+          b.textContent = "go";
+          b.style.cssText =
+            "position:fixed;right:8px;bottom:8px;z-index:99999;width:60px;height:40px";
+          b.addEventListener("click", () => {
             (
-              window as unknown as { __feel: { events: { name: string; duration: number }[] } }
-            ).__feel.events.filter((e) =>
-              ["pointerdown", "pointerup", "click", "mousedown", "mouseup"].includes(e.name),
-            ),
-          );
-          // Under 16 ms the browser does not report the event: the response came within one frame.
-          tap.push(ev.length ? Math.max(...ev.map((e) => e.duration)) : 16);
-        }
+              window as unknown as { next: { router: { push: (p: string) => void } } }
+            ).next.router.push(path);
+          });
+          document.body.appendChild(b);
+          (window as unknown as { __feel: { events: unknown[] } }).__feel.events = [];
+        }, s.path);
+        const box = await page.locator("#feel-go").boundingBox();
+        const t0 = await page.evaluate(() => performance.now());
+        await page.mouse.click(box!.x + 30, box!.y + 20);
+        const n = await waitReady(page, s.path, t0);
+        navFirst.push(n.first);
+        navReady.push(n.ready);
+        await page.waitForTimeout(500);
+        const ev = await page.evaluate(() =>
+          (
+            window as unknown as { __feel: { events: { name: string; duration: number }[] } }
+          ).__feel.events.filter((e) =>
+            ["pointerdown", "pointerup", "click", "mousedown", "mouseup"].includes(e.name),
+          ),
+        );
+        // Under 16 ms the browser does not report the event: the response came within one frame.
+        tap.push(ev.length ? Math.max(...ev.map((e) => e.duration)) : 16);
         await ctx.close();
       }
       const row = {
