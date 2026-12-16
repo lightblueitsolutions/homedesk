@@ -24,7 +24,10 @@ click-test. Details and measures: docs/perf-feel.md.
 - Step 2 built (pull request open): the six shared parts (loading blocks, images that fade in,
   busy buttons, change-first-then-save with roll back, live lists and tables, floating messages).
 - Step 3 next: one pull request per area (12 areas).
-- Step 4: before and after measures.
+- Step 4 done (lab numbers, docs/perf-feel.md): in-app clicks faster on 4G where a screen has its
+  own loading shape; a first visit on 4G got about 340 ms slower to first paint on four screens
+  (open item, fix before landing); Home layout shift 0.101 and slow Customers/Settings full load are
+  open items.
 
 ## How to try it
 
