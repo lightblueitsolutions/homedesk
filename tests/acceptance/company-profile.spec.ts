@@ -24,18 +24,21 @@ test.describe("company profile and regional settings", () => {
         `select coalesce(support_name, '') from public.tenant_settings where tenant_id = '${DEMO}'`,
       )
     ) {
-      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await page.getByRole("button", { name: "Save support contact" }).click();
       await expect(page.locator(".adm-errors")).toContainText("support name");
     }
 
     await page.getByLabel("Support name").fill("Demo Help Desk");
     await page.getByLabel("Support email").fill("help@demo-healthcare.test");
     await page.getByRole("textbox", { name: "Support number" }).fill("9800000001");
+    // Each section has its own Save, right below its boxes (DL-4720).
+    await page.getByRole("button", { name: "Save support contact" }).click();
+    await expect(page.getByRole("status")).toBeVisible();
     await page.getByLabel("State or region").selectOption("IN-KL");
     await page.getByLabel("Time format").selectOption("24h");
     await expect(page.getByText(/Example: .*1,00,000\.00/)).toBeVisible();
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("status")).toBeVisible();
+    await page.getByRole("button", { name: "Save country and formats" }).click();
+    await expect(page.getByRole("status")).toHaveCount(2);
     expect(
       sql(
         `select support_name || '|' || support_phone || '|' || state_code || '|' || time_format from public.tenant_settings where tenant_id = '${DEMO}'`,

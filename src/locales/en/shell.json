@@ -119,5 +119,12 @@
   },
   "loading": {
     "page": "Loading"
+  },
+  "sectionSave": {
+    "saving": "Saving…",
+    "saved": "Saved.",
+    "unsaved": "Not saved yet: press Save in this section.",
+    "fixAbove": "Some boxes above need a change. They are marked in red.",
+    "otherSection": "Fill in {section} first, then save this section again."
   }
 }

@@ -23,13 +23,21 @@ async function setPendingLeads(page: Page, on: boolean) {
 
 async function jobSettings(page: Page, input: { time?: string; assignedOnly?: boolean }) {
   await page.goto("/settings/jobs");
-  if (input.time) await page.getByRole("textbox", { name: "Time" }).fill(input.time);
+  // Each section has its own Save (DL-4722).
+  if (input.time) {
+    await page.getByRole("textbox", { name: "Time" }).fill(input.time);
+    await page.getByRole("button", { name: "Save cancel time" }).click();
+    await expect(page.getByRole("status")).toBeVisible();
+  }
   if (input.assignedOnly !== undefined) {
     const sw = page.getByRole("switch", { name: "Only the assigned field person" });
-    if ((await sw.getAttribute("aria-checked")) !== String(input.assignedOnly)) await sw.click();
+    if ((await sw.getAttribute("aria-checked")) !== String(input.assignedOnly)) {
+      await sw.click();
+      await expect(sw).toHaveAttribute("aria-checked", String(input.assignedOnly));
+    }
+    await page.getByRole("button", { name: "Save completion rule" }).click();
+    await expect(page.getByRole("status").last()).toBeVisible();
   }
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toBeVisible();
 }
 
 test("R2/R6: pending leads switch per workspace, and the daily auto-cancel at the company's time", async ({

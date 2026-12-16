@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button, Input, PageHeader, Select, Toggle, ToggleList } from "@/core/ui";
+import { Button, Input, PageHeader, SectionSave, Select, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import type { MessagingErrorKey, MessagingResult } from "../model";
@@ -97,24 +97,61 @@ export function RatingSettingsScreen({
   const [viewers, setViewers] = useState(
     () => new Map(initial.staff.map((s) => [s.id, s.isViewer])),
   );
-  const [errors, setErrors] = useState<MessagingErrorKey[]>([]);
-  const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async () => {
-    setBusy(true);
-    setErrors([]);
-    setSaved(false);
-    const r = await keyed(save)({
-      isRatingRequestSent: on,
-      googleReviewPromptAfter: after,
-      ratingVisibility: visibility,
-      viewers: [...viewers].map(([staffId, isEnabled]) => ({ staffId, isEnabled })),
-    });
-    setBusy(false);
-    if (r.ok) setSaved(true);
-    else setErrors(r.errors);
+  // What the server holds now: each section saves on its own over these (DL-4721), so a change
+  // left in one section is neither sent nor lost when another section is saved.
+  const [base, setBase] = useState(() => ({
+    on: initial.isRatingRequestSent,
+    after: initial.googleReviewPromptAfter,
+    visibility: initial.ratingVisibility,
+    viewers: new Map(initial.staff.map((s) => [s.id, s.isViewer])),
+  }));
+  type Sec = "ratings" | "google" | "visibility";
+  const [status, setStatus] = useState<
+    Record<Sec, { busy: boolean; saved: boolean; errors: MessagingErrorKey[] }>
+  >({
+    ratings: { busy: false, saved: false, errors: [] },
+    google: { busy: false, saved: false, errors: [] },
+    visibility: { busy: false, saved: false, errors: [] },
+  });
+  const setOne = (id: Sec, next: Partial<(typeof status)[Sec]>) =>
+    setStatus((st) => ({ ...st, [id]: { ...st[id], ...next } }));
+  const viewersDiffer = [...viewers].some(([id, on]) => (base.viewers.get(id) ?? false) !== on);
+  const dirty: Record<Sec, boolean> = {
+    ratings: on !== base.on,
+    google: after !== base.after,
+    visibility: visibility !== base.visibility || viewersDiffer,
   };
+
+  const submit = async (id: Sec) => {
+    setOne(id, { busy: true, saved: false, errors: [] });
+    const next = {
+      on: id === "ratings" ? on : base.on,
+      after: id === "google" ? after : base.after,
+      visibility: id === "visibility" ? visibility : base.visibility,
+      viewers: id === "visibility" ? new Map(viewers) : base.viewers,
+    };
+    const r = await keyed(save)({
+      isRatingRequestSent: next.on,
+      googleReviewPromptAfter: next.after,
+      ratingVisibility: next.visibility,
+      viewers: [...next.viewers].map(([staffId, isEnabled]) => ({ staffId, isEnabled })),
+    });
+    if (r.ok) {
+      setBase(next);
+      setOne(id, { busy: false, saved: true });
+    } else setOne(id, { busy: false, errors: r.errors });
+  };
+  const saveRow = (id: Sec) =>
+    canEdit ? (
+      <SectionSave
+        label={t(`messaging.settings.saveSection.${id}`)}
+        onSave={() => void submit(id)}
+        busy={status[id].busy}
+        saved={status[id].saved}
+        dirty={dirty[id]}
+        errors={<Errors errors={status[id].errors} />}
+      />
+    ) : null;
 
   return (
     <div className="app-stack">
@@ -129,6 +166,7 @@ export function RatingSettingsScreen({
           hint={t("messaging.settings.ratingsOnHint")}
         />
         <p className="msg-muted">{t("messaging.settings.templatesNote")}</p>
+        {saveRow("ratings")}
       </section>
       <section className="msg-panel">
         <h2 className="msg-panel__title">{t("messaging.settings.googleTitle")}</h2>
@@ -145,6 +183,7 @@ export function RatingSettingsScreen({
             ]}
           />
         </Field>
+        {saveRow("google")}
       </section>
       <section className="msg-panel">
         <h2 className="msg-panel__title">{t("messaging.settings.visibilityTitle")}</h2>
@@ -172,22 +211,9 @@ export function RatingSettingsScreen({
             onChange={(id, next) => setViewers((m) => new Map(m).set(id, next))}
           />
         ) : null}
+        {saveRow("visibility")}
       </section>
-      <Errors errors={errors} />
-      {saved ? (
-        <p className="msg-note" role="status">
-          {t("messaging.settings.saved")}
-        </p>
-      ) : null}
-      {canEdit ? (
-        <div className="msg-buttons">
-          <Button variant="primary" disabled={busy} onClick={() => void submit()}>
-            {t("messaging.settings.save")}
-          </Button>
-        </div>
-      ) : (
-        <p className="msg-muted">{t("messaging.settings.ownerOnly")}</p>
-      )}
+      {canEdit ? null : <p className="msg-muted">{t("messaging.settings.ownerOnly")}</p>}
       <section className="msg-panel">
         <h2 className="msg-panel__title">{t("messaging.settings.linksTitle")}</h2>
         <p className="msg-muted">{t("messaging.settings.linksHint")}</p>
