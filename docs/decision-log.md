@@ -6421,6 +6421,7 @@ Question: Standard 8.1 section 25, area 11 (customer link pages and pictures: tr
 Decision: (1) Pictures of people and jobs keep their space before they load and fade in over 250 ms (sections 25.2 and 25.3): the field person's photo on the tracking page (loaded first, as the page's main picture), staff photos, photo checklist thumbnails and proof photos on the phone. Stored photos have no tiny preview saved today, so the space shows a soft grey until the picture arrives; adding a stored tiny preview would need a database change and is not part of this UI-only work. (2) The booking and rating pages' main buttons announce that they are busy to screen readers; their visible "Sending…" words were already instant, and Verify now says "Working…" while it checks. (3) The link pages keep their phone-shaped loading screen. No database or server rule change.
 Decided by: Builder (Ibrahim's go, 16 Dec 2026)
 Tier: B · Card: none · Affects: TechnicianCard, StaffPhotoPanel, PhotoChecklistPanel, FieldJobView, BookingPage, RatingForm · Supersedes: none
+
 ## DL-4902 · 16 Dec 2026
 
 Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
