@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Button, Field, Select } from "@/core/ui";
+import { Button, Field, Select, SkeletonList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { addDays, type CalendarDay } from "../model";
 import type { AppointmentPlace } from "../server/data";
@@ -31,7 +31,9 @@ export function AppointmentsCalendar({
   const [from, setFrom] = useState(today);
   const query = `${place}|${from}`;
   const [answer, setAnswer] = useState<{ q: string; days: CalendarDay[] } | null>(null);
-  const days = answer?.q === query ? answer.days : null;
+  // The last days stay on screen, dimmed, while the next ones load (section 25.6).
+  const days = answer?.days ?? null;
+  const loading = answer?.q !== query;
 
   useEffect(() => {
     const [branchId, workspaceId] = place.split("|");
@@ -83,11 +85,15 @@ export function AppointmentsCalendar({
         <span className="bk-muted">{t("booking.calendar.zone", { zone: timeZone })}</span>
       </div>
       {days === null ? (
-        <p className="bk-muted" role="status">
-          {t("booking.calendar.loading")}
-        </p>
+        <div role="status" aria-label={t("booking.calendar.loading")}>
+          <SkeletonList rows={4} />
+        </div>
       ) : (
-        <div className="bk-cal__days">
+        <div
+          className="bk-cal__days hd-live"
+          data-refreshing={loading || undefined}
+          aria-busy={loading}
+        >
           {days.map((d) => (
             <section key={d.day} className="bk-cal__day" aria-label={dayName(d.day)}>
               <p className="bk-cal__dayname">{dayName(d.day)}</p>
