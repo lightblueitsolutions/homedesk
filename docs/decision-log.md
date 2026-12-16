@@ -6415,6 +6415,13 @@ Decision: Three ways. (1) The action must name its kind, and the type allows onl
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/ui/optimistic.ts, tests/unit/perceived-performance.test.tsx · Supersedes: none
 
+## DL-4910 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 1 (Home, daily job sheet, Dashboard, Search). What changes?
+Decision: (1) Each screen has its own loading shape: the home page draws the real home grid (two panels, four figures, two rows of two panels) in grey; the Dashboard tiles and charts; the daily sheet a table; Search a list. To give the home page its own loading screen without changing its address, it moved into the route group `(staff)/(home)`. (2) Changing the branch on Home, or the day or location on the Dashboard, now re-reads only the figures in place: the page keeps its scroll, the old figures stay dimmed until the new ones arrive, and the address still follows the choice. The daily sheet's branch and Previous / Today / Next do the same through the new `useSoftNavigate` helper. (3) Refresh, Confirm lead, Cancel lead and Add location show "Refreshing…" / "Confirming…" / "Saving…" at once and cannot be pressed twice. (4) The new-lead warning, "Lead confirmed" and lead errors float over the page as messages instead of pushing the board down; the new-lead warning stays until closed. (5) A new search keeps the old results, dimmed, until the new ones arrive. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/(home), dashboard, today/sheet, search; src/modules/today, insights, jobs/components/PendingLeadCard.tsx, customers/components/SearchResults.tsx; src/core/ui/soft-navigate.ts · Supersedes: none
+
 ## DL-4902 · 16 Dec 2026
 
 Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
