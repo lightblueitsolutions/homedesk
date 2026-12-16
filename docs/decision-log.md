@@ -6421,6 +6421,7 @@ Question: Standard 8.1 section 25, area 4 (Customers: directory, customer record
 Decision: (1) Each route has its own loading shape (table, record, form, settings), and the customer record shows a record-shaped outline instead of the word "Loading". (2) Typing in the search, changing a filter, the sort or the page keeps the current rows on screen, dimmed, until the new ones arrive; the first load shows grey rows (phone: grey cards). (3) Change mobile, Send code again, Merge, Remove details, the reason dialogs, Add customer, Save profile, Save address, Add note, Save note, Add flag, Open photo, Add flag type, Check file, Import and Try again show busy words at once and cannot be pressed twice; they keep turning until the record on screen is the new one. (4) Picking a photo shows "Sending…" until it is saved. Optimistic updates are not used: notes and flags are low-risk but the record re-reads in one step, and a wrong "saved" on a customer record is worse than a short wait. No database or server rule change.
 Decided by: Builder (Ibrahim's go, 16 Dec 2026)
 Tier: B · Card: none · Affects: src/app/(staff)/customers; src/modules/customers/components · Supersedes: none
+
 ## DL-4902 · 16 Dec 2026
 
 Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
