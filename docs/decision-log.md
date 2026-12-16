@@ -6421,6 +6421,7 @@ Question: Standard 8.1 section 25, area 6 (Earnings: lines, rules, my earnings, 
 Decision: (1) Each route has its own loading shape. (2) Approve, Reject, Settle, Correct, Override, Record tip, Save rule, Preview, Save profile, team shares, referral record/cancel, referral settings and the referrer search show busy words at once ("Saving…" for saves, "Working…" for decisions and searches) with a spinner and cannot be pressed twice. The button stays busy until the new figures are on screen. (3) Pay is never optimistic (section 25.5): nothing is shown as approved, settled or saved before the server agrees. No database or server rule change.
 Decided by: Builder (Ibrahim's go, 16 Dec 2026)
 Tier: B · Card: none · Affects: src/app/(staff)/earnings; src/modules/earnings, driver-pay, referrals components · Supersedes: none
+
 ## DL-4902 · 16 Dec 2026
 
 Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
