@@ -29,6 +29,8 @@ click-test. Details and measures: docs/perf-feel.md.
   area 2 Leads and Follow-ups, built (pull requests open, waiting for click-test).
 - Step 3 in progress: one pull request per area (12 areas). Area 3 (orders board, job sheet,
   new entry, dispatch, batches, recycle bin, uploads, Appointments) built (DL-4912).
+- Step 3 in progress: one pull request per area (12 areas). Area 4 (customers directory, record,
+  import, flag types) built (DL-4913).
 - Step 4: before and after measures.
 
 ## How to try it
