@@ -31,6 +31,10 @@ export default defineConfig({
       dependencies: ["gates"],
       fullyParallel: false,
     },
+    // Standard 8.1 section 25.7 feel measures: only in their own workflow (perf-feel.yml).
+    ...(process.env.HD_FEEL === "1"
+      ? [{ name: "feel", testMatch: /perf-feel\/.*\.spec\.ts/, dependencies: [] }]
+      : []),
   ],
   webServer: {
     command: `npx next start -p ${port}`,
