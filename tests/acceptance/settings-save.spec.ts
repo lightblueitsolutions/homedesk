@@ -113,7 +113,7 @@ test("every Company settings section saves on its own and keeps its change after
         `select concat_ws('|', support_name, support_phone, time_format, customer_label_singular, is_own_password_change_allowed, cash_overdue_after_hours, address_city) from ${TS}`,
       ),
     ).toBe(
-      `Sept Help Desk|+919800000002|24h|Client|${ownPasswordBefore ? "false" : "true"}|10|Kochi`,
+      `Sept Help Desk|+919800000002|24h|Client|${ownPasswordBefore ? "f" : "t"}|10|Kochi`,
     );
 
     for (const w of [320, 390, 768, 1024, 1440]) {
@@ -129,7 +129,7 @@ test("every Company settings section saves on its own and keeps its change after
       `set session_replication_role = replica; update public.tenant_settings set support_name = ${q(name)}, support_email = ${q(email)},
          support_phone = ${q(phone)}, time_format = ${q(timeFormat)},
          customer_label_singular = ${q(word)},
-         is_own_password_change_allowed = ${ownPassword === "false" ? "false" : "true"},
+         is_own_password_change_allowed = ${ownPassword === "f" ? "false" : "true"},
          cash_overdue_after_hours = ${overdue || 12}, address_line1 = null, address_line2 = null,
          address_line3 = null, address_city = null, address_state_code = null,
          address_country_code = null, address_postal_code = null
