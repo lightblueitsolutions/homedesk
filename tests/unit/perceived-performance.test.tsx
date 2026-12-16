@@ -15,6 +15,12 @@ import {
 } from "@/core/ui/optimistic";
 import { DataList, DataTable } from "@/core/ui/data-view";
 import { AlertSlot, Toaster, toast } from "@/core/ui/toast";
+import { useRefreshAndWait } from "@/core/ui/refresh-and-wait";
+
+const routerRefresh = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: routerRefresh, push: vi.fn() }),
+}));
 
 const flush = () => act(async () => {});
 
@@ -381,5 +387,31 @@ describe("never-list scan", () => {
       if (/useOptimisticMutation/.test(text) && re.test(text)) hits.push(relative(root, f));
     }
     expect(hits).toEqual([]);
+  });
+});
+
+describe("useRefreshAndWait", () => {
+  it("resolves once the refresh has finished, not after the 10 s fallback", async () => {
+    routerRefresh.mockClear();
+    let go!: () => Promise<void>;
+    function Probe() {
+      const [, refreshAndWait] = useRefreshAndWait();
+      go = refreshAndWait;
+      return null;
+    }
+    render(<Probe />);
+    const started = Date.now();
+    let done = false;
+    let p!: Promise<void>;
+    // Start inside act, so React draws the transition; the promise settles in the effect after it.
+    await act(async () => {
+      p = go().then(() => {
+        done = true;
+      });
+    });
+    await p;
+    expect(done).toBe(true);
+    expect(routerRefresh).toHaveBeenCalledTimes(1);
+    expect(Date.now() - started).toBeLessThan(2_000);
   });
 });
