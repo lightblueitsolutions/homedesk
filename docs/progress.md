@@ -25,7 +25,11 @@ click-test. Details and measures: docs/perf-feel.md.
   busy buttons, change-first-then-save with roll back, live lists and tables, floating messages).
 - Step 3 in progress: one pull request per area (12 areas). Area 7 (staff, roles, branches,
   documents, activity, my profile, setup) built (DL-4916).
-- Step 4: before and after measures.
+- Step 4 done (lab numbers, docs/perf-feel.md): in-app clicks faster on 4G where a screen has its
+  own loading shape. First paint on a first 4G visit swung between about 0.55 s and 0.9 s by chance
+  (a race with React's batched reveals, not the new loading files); fixed by showing the product
+  mark and name in the loading frame (DL-4902), re-measure pending. Home layout shift 0.101 and slow
+  Customers/Settings full load are open items.
 
 ## How to try it
 
