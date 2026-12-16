@@ -185,7 +185,12 @@
     "save": "Save",
     "saved": "Rating settings saved.",
     "ownerOnly": "Only the Owner can change these settings.",
-    "templatesNote": "The message texts themselves are under Settings, Message templates."
+    "templatesNote": "The message texts themselves are under Settings, Message templates.",
+    "saveSection": {
+      "ratings": "Save rating requests",
+      "google": "Save review prompt",
+      "visibility": "Save who sees ratings"
+    }
   },
   "errors": {
     "not_signed_in": "Please sign in again.",
