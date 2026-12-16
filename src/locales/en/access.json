@@ -579,7 +579,15 @@
       "addressTitle": "Registered address",
       "addressHint": "Optional until you first give it. Once given it can be changed but not removed.",
       "twoFactorMoved": "Two-step sign-in is now set for each role: open Staff, then Roles, then a role.",
-      "signInMoved": "Automatic sign-out and mobile-number sign-in are on the Sign-in Rules screen."
+      "signInMoved": "Automatic sign-out and mobile-number sign-in are on the Sign-in Rules screen.",
+      "saveSection": {
+        "support": "Save support contact",
+        "address": "Save address",
+        "region": "Save country and formats",
+        "names": "Save names",
+        "signIn": "Save sign-in",
+        "work": "Save work rules"
+      }
     },
     "activity": {
       "title": "Audit Trail",

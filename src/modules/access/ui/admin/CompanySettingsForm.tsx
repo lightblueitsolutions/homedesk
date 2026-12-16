@@ -2,10 +2,10 @@
 import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Copy } from "lucide-react";
-import { Button, Input, Select, Toggle } from "@/core/ui";
+import { Button, Input, SectionSave, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
@@ -35,7 +35,6 @@ import {
   type AddressParts,
   type AddressProblem,
 } from "@/core/address/model";
-import { Errors } from "./Errors";
 import { Field } from "./Field";
 import "./admin.css";
 
@@ -48,6 +47,62 @@ import "./admin.css";
  */
 /** A fixed moment for the format preview, so the server and the browser draw the same text. */
 const SAMPLE = new Date(Date.UTC(2026, 11, 31, 10, 35, 0));
+
+/** The sections that save on their own, in screen order, and the boxes each one owns. */
+const SECTION_IDS = ["support", "address", "region", "names", "signIn", "work"] as const;
+type SectionId = (typeof SECTION_IDS)[number];
+type Draft = {
+  displayName: string;
+  customerLabelSingular: string;
+  customerLabelPlural: string;
+  frontDeskLabel: string;
+  signInMethod: CompanySettings["signInMethod"];
+  isOwnPasswordChangeAllowed: boolean;
+  isFrontDeskHubTenantWide: boolean;
+  isContactSharingOn: boolean;
+  cashOverdueAfterHours: string;
+  externalDriverCashLimitAmount: string;
+  cancellationControl: CompanySettings["cancellationControl"];
+  supportName: string;
+  supportEmail: string;
+  supportPhone: string;
+  countryCode: string;
+  stateCode: string;
+  timeFormat: string;
+  dateFormat: string;
+  numberFormat: string;
+};
+const SECTION_FIELDS: Record<Exclude<SectionId, "address">, Array<keyof Draft>> & {
+  address: Array<keyof Draft>;
+} = {
+  support: ["supportName", "supportEmail", "supportPhone"],
+  address: [],
+  region: ["countryCode", "stateCode", "timeFormat", "dateFormat", "numberFormat"],
+  names: ["displayName", "customerLabelSingular", "customerLabelPlural", "frontDeskLabel"],
+  signIn: ["isOwnPasswordChangeAllowed"],
+  work: [
+    "isFrontDeskHubTenantWide",
+    "isContactSharingOn",
+    "cancellationControl",
+    "cashOverdueAfterHours",
+    "externalDriverCashLimitAmount",
+  ],
+};
+const SECTION_TITLE: Record<SectionId, string> = {
+  support: "supportTitle",
+  address: "addressTitle",
+  region: "regionTitle",
+  names: "namesTitle",
+  signIn: "signInTitle",
+  work: "workTitle",
+};
+/** Which section a refusal belongs to, when it names one box (null: the whole save). */
+function sectionOfError(e: AdminErrorKey): SectionId | null {
+  if (e.startsWith("support_")) return "support";
+  if (e.startsWith("address_")) return "address";
+  return null;
+}
+type SectionStatus = { busy: boolean; saved: boolean; errors: AdminErrorKey[]; fix: boolean };
 
 export function CompanySettingsForm({
   initial,
@@ -63,7 +118,7 @@ export function CompanySettingsForm({
   states: RegionState[];
 }) {
   const router = useRouter();
-  const [v, setV] = useState({
+  const [v, setV] = useState<Draft>({
     displayName: initial.displayName,
     customerLabelSingular: initial.customerLabelSingular,
     customerLabelPlural: initial.customerLabelPlural,
@@ -136,9 +191,9 @@ export function CompanySettingsForm({
   };
   // Registered address (standard 2.3 / 12.5): starts in the company's country and state.
   const catalogue = useMemo(() => ({ countries, states }), [countries, states]);
-  const hadAddress = initial.registeredAddress.line1 !== "";
+  const hadSavedAddress = initial.registeredAddress.line1 !== "";
   const [addr, setAddr] = useState<AddressParts>(() =>
-    hadAddress
+    hadSavedAddress
       ? initial.registeredAddress
       : {
           ...initial.registeredAddress,
@@ -147,24 +202,44 @@ export function CompanySettingsForm({
         },
   );
   const [addrErrors, setAddrErrors] = useState<Partial<Record<AddressField, AddressProblem>>>({});
-  const [errors, setErrors] = useState<AdminErrorKey[]>([]);
-  const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // What the server holds now. Each section sends its own boxes over these, so saving one section
+  // never sends (or loses) half-typed changes in another (Ibrahim, 13 Dec 2026, DL-4720).
+  const [base, setBase] = useState(v);
+  const [baseAddr, setBaseAddr] = useState<AddressParts>(addr);
+  const [status, setStatus] = useState<Record<SectionId, SectionStatus>>(() => {
+    const r = {} as Record<SectionId, SectionStatus>;
+    for (const id of SECTION_IDS) r[id] = { busy: false, saved: false, errors: [], fix: false };
+    return r;
+  });
   const d = !canEdit;
+  const hadAddress = baseAddr.line1 !== "";
+  const setOne = (id: SectionId, next: Partial<SectionStatus>) =>
+    setStatus((st) => ({ ...st, [id]: { ...st[id], ...next } }));
+  const isDirty = (id: SectionId) =>
+    id === "address"
+      ? (Object.keys(addr) as Array<keyof AddressParts>).some((k) => addr[k] !== baseAddr[k])
+      : SECTION_FIELDS[id].some((k) => v[k] !== base[k]);
 
-  const submit = async () => {
-    setErrors([]);
-    setSaved(false);
-    const problems = addressProblems(addr, catalogue, hadAddress);
-    setAddrErrors(problems);
-    if (Object.keys(problems).length) return;
-    setBusy(true);
+  const saveSection = async (id: SectionId) => {
+    setOne(id, { saved: false, errors: [], fix: false });
+    if (id === "address") {
+      const problems = addressProblems(addr, catalogue, hadAddress);
+      setAddrErrors(problems);
+      if (Object.keys(problems).length) {
+        setOne(id, { fix: true });
+        return;
+      }
+    }
+    const next = { ...base };
+    if (id !== "address") for (const k of SECTION_FIELDS[id]) Object.assign(next, { [k]: v[k] });
+    const sendAddr = id === "address" ? addr : baseAddr;
+    setOne(id, { busy: true });
     const r = await keyed(save)({
-      ...v,
-      cashOverdueAfterHours: Number.parseInt(v.cashOverdueAfterHours, 10),
+      ...next,
+      cashOverdueAfterHours: Number.parseInt(next.cashOverdueAfterHours, 10),
       // Nothing typed and none saved yet: no registered address is sent.
       registeredAddress:
-        !hadAddress && isEmptyAddress(addr)
+        !hadAddress && isEmptyAddress(sendAddr)
           ? {
               line1: "",
               line2: "",
@@ -174,28 +249,72 @@ export function CompanySettingsForm({
               countryCode: "",
               postalCode: "",
             }
-          : cleanAddress(addr, catalogue),
+          : cleanAddress(sendAddr, catalogue),
     });
-    setBusy(false);
     if (r.ok) {
-      setSaved(true);
+      setBase(next);
+      if (id === "address") setBaseAddr(addr);
+      setOne(id, { busy: false, saved: true });
       router.refresh();
     } else {
       const fieldErrors: Partial<Record<AddressField, AddressProblem>> = {};
       for (const e of r.errors) if (isAddressProblem(e)) fieldErrors[PROBLEM_FIELD[e]] = e;
-      setAddrErrors(fieldErrors);
-      setErrors(r.errors.filter((e) => !isAddressProblem(e)));
+      if (id === "address") setAddrErrors(fieldErrors);
+      setOne(id, {
+        busy: false,
+        errors: r.errors.filter((e) => id === "address" || !isAddressProblem(e)),
+        fix: id === "address" && Object.keys(fieldErrors).length > 0,
+      });
     }
   };
 
+  /** The Save row of one section, with its own Saved / not saved yet / refusal message. */
+  const saveRow = (id: SectionId) => {
+    if (!canEdit) return null;
+    const st = status[id];
+    const elsewhere = st.errors.some((e) => sectionOfError(e) !== null && sectionOfError(e) !== id);
+    return (
+      <SectionSave
+        label={t(`access.admin.company.saveSection.${id}`)}
+        submit
+        busy={st.busy}
+        saved={st.saved}
+        dirty={isDirty(id)}
+        errors={
+          st.errors.length || st.fix ? (
+            <div className="adm-errors" role="alert">
+              {st.fix ? <p>{t("shell.sectionSave.fixAbove")}</p> : null}
+              {st.errors
+                .filter((e) => !isAddressProblem(e))
+                .map((e) => (
+                  <p key={e}>{t(`access.admin.errors.${e}`)}</p>
+                ))}
+              {elsewhere ? (
+                <p>
+                  {t("shell.sectionSave.otherSection", {
+                    section: t(
+                      `access.admin.company.${SECTION_TITLE[sectionOfError(st.errors.find((e) => sectionOfError(e) !== null && sectionOfError(e) !== id)!)!]}`,
+                    ),
+                  })}
+                </p>
+              ) : null}
+            </div>
+          ) : null
+        }
+      />
+    );
+  };
+  const formOf = (id: SectionId) => ({
+    className: "adm-panel",
+    "aria-labelledby": `company-${id}-title`,
+    onSubmit: (e: FormEvent) => {
+      e.preventDefault();
+      void saveSection(id);
+    },
+  });
+
   return (
-    <form
-      className="app-stack"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-    >
+    <div className="app-stack">
       <section className="adm-panel">
         <h2 className="adm-panel__title">{t("access.admin.company.fixedTitle")}</h2>
         <dl className="adm-facts">
@@ -239,8 +358,10 @@ export function CompanySettingsForm({
         <p className="adm-muted">{t("access.admin.company.fixedHint")}</p>
       </section>
 
-      <section className="adm-panel">
-        <h2 className="adm-panel__title">{t("access.admin.company.supportTitle")}</h2>
+      <form {...formOf("support")}>
+        <h2 className="adm-panel__title" id="company-support-title">
+          {t("access.admin.company.supportTitle")}
+        </h2>
         <p className="adm-muted">{t("access.admin.company.supportHint")}</p>
         <div className="adm-grid">
           <Field label={t("access.admin.company.supportName")} required>
@@ -275,10 +396,13 @@ export function CompanySettingsForm({
             />
           </Field>
         </div>
-      </section>
+        {saveRow("support")}
+      </form>
 
-      <section className="adm-panel">
-        <h2 className="adm-panel__title">{t("access.admin.company.addressTitle")}</h2>
+      <form {...formOf("address")}>
+        <h2 className="adm-panel__title" id="company-address-title">
+          {t("access.admin.company.addressTitle")}
+        </h2>
         {!hadAddress ? <p className="adm-muted">{t("access.admin.company.addressHint")}</p> : null}
         <AddressForm
           value={addr}
@@ -288,10 +412,13 @@ export function CompanySettingsForm({
           disabled={d}
           required={hadAddress || !isEmptyAddress(addr)}
         />
-      </section>
+        {saveRow("address")}
+      </form>
 
-      <section className="adm-panel">
-        <h2 className="adm-panel__title">{t("access.admin.company.regionTitle")}</h2>
+      <form {...formOf("region")}>
+        <h2 className="adm-panel__title" id="company-region-title">
+          {t("access.admin.company.regionTitle")}
+        </h2>
         <div className="adm-grid">
           <Field label={t("access.admin.company.country")} required>
             <Select
@@ -372,10 +499,13 @@ export function CompanySettingsForm({
             })}
           </p>
         ) : null}
-      </section>
+        {saveRow("region")}
+      </form>
 
-      <section className="adm-panel">
-        <h2 className="adm-panel__title">{t("access.admin.company.namesTitle")}</h2>
+      <form {...formOf("names")}>
+        <h2 className="adm-panel__title" id="company-names-title">
+          {t("access.admin.company.namesTitle")}
+        </h2>
         <div className="adm-grid">
           <Field label={t("access.admin.company.displayName")} required>
             <Input
@@ -413,10 +543,13 @@ export function CompanySettingsForm({
             />
           </Field>
         </div>
-      </section>
+        {saveRow("names")}
+      </form>
 
-      <section className="adm-panel">
-        <h2 className="adm-panel__title">{t("access.admin.company.signInTitle")}</h2>
+      <form {...formOf("signIn")}>
+        <h2 className="adm-panel__title" id="company-signIn-title">
+          {t("access.admin.company.signInTitle")}
+        </h2>
         <div className="adm-grid">
           {/* Two-factor is set per role now (standard 6.1 §5.7, DL-3120). */}
           <p className="adm-note adm-grid__wide">{t("access.admin.company.twoFactorMoved")}</p>
@@ -430,10 +563,13 @@ export function CompanySettingsForm({
           label={t("access.admin.company.ownPassword")}
           hint={t("access.admin.company.ownPasswordHint")}
         />
-      </section>
+        {saveRow("signIn")}
+      </form>
 
-      <section className="adm-panel">
-        <h2 className="adm-panel__title">{t("access.admin.company.workTitle")}</h2>
+      <form {...formOf("work")}>
+        <h2 className="adm-panel__title" id="company-work-title">
+          {t("access.admin.company.workTitle")}
+        </h2>
         <Toggle
           checked={v.isFrontDeskHubTenantWide}
           disabled={d}
@@ -500,23 +636,10 @@ export function CompanySettingsForm({
           </Field>
         </div>
         <p className="adm-muted">{t("access.admin.company.otherScreens")}</p>
-      </section>
+        {saveRow("work")}
+      </form>
 
-      <Errors errors={errors} />
-      {saved ? (
-        <p className="adm-note" role="status">
-          {t("access.admin.saved")}
-        </p>
-      ) : null}
-      {canEdit ? (
-        <div className="adm-buttons">
-          <Button variant="primary" type="submit" disabled={busy}>
-            {t("access.admin.save")}
-          </Button>
-        </div>
-      ) : (
-        <p className="adm-muted">{t("access.admin.company.ownerOnly")}</p>
-      )}
-    </form>
+      {canEdit ? null : <p className="adm-muted">{t("access.admin.company.ownerOnly")}</p>}
+    </div>
   );
 }

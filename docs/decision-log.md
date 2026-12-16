@@ -1576,7 +1576,7 @@ Tier: B · Affects: process · Supersedes: none
 
 Question: Two readings of section 10 to confirm with Ibrahim (independent review S1).
 Decision: Built as follows until he says otherwise. (1) The plan says "once per job per stage"; the build alerts once per job per kind (not sent out, not finished) and per start time, so a job moving New to Verification to Ready gets one "not sent out" alert, not one per stage. (2) A job in an "on hold" stage counts as not sent out, so a job parked on hold on purpose still alerts once its limit passes. Changing either is a small edit to app.delay_alert_due.
-Decided by: Builder (waiting for Ibrahim)
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
 Tier: B · Affects: delay alerts · Supersedes: none
 
 ## DL-600 · 23 Nov 2026
@@ -6365,3 +6365,59 @@ Question: What limits apply?
 Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
+
+## DL-4700 · 13 Dec 2026
+
+Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
+Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
+Decided by: Ibrahim (request and "Real company" choice, 13 Dec 2026); route by Builder
+Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: none
+
+## DL-4701 · 13 Dec 2026
+
+Question: What first branch does the new company get?
+Decision: The product default: onboarding creates no branch, and the Owner adds and names their own branches in the setup wizard (the same way the company renames the default pipeline names). Nothing invented. ("Head Office" was proposed first and withdrawn on Ibrahim's answer.)
+Decided by: Ibrahim (13 Dec 2026)
+Tier: B · Affects: branches · Supersedes: none
+
+## DL-4702 · 13 Dec 2026
+
+Question: The live project has no Super admin sign-in, so nobody can open the Onboard page. How is one made without a password in chat or a terminal?
+Decision: A GitHub "Set up Super admin" button (.github/workflows/setup-super-admin.yml) runs the existing account script (scripts/provision-accounts.mjs). Ibrahim stores his chosen password and the Supabase server key as GitHub secrets himself, presses Run once with his username and email, then deletes the password secret. Only the repository owner can run it. Approved by Ibrahim on 13 Dec 2026.
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
+Tier: C · Affects: platform_admins, sign-in · Supersedes: none
+
+## DL-3380 · 13 Dec 2026
+
+Question: The branch-hours acceptance test failed now and then on unrelated PRs (162, 165, 177): "Hours saved." showed but Sunday was still closed in the database. Why, and what do we change?
+Decision: The test clicked the Sunday switch and pressed Save without checking the switch had turned on. A click that lands before the page's scripts load is lost, so Save stored the week unchanged. The test now clicks until the switch shows the wanted state (never flipping one that already shows it) before it saves. The database checks are unchanged.
+Decided by: Builder
+Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Supersedes: none
+
+## DL-4703 · 13 Dec 2026
+
+Question: Ibrahim does not want a Super admin sign-in step to add a company ("just add a tenant", 13 Dec 2026 20:58 UTC). How was AL SHIFA MEDICAL SOLUTIONS LLP added?
+Decision: From the backend, at his direct request, doing exactly what the Onboard door (public.platform_onboard_tenant) does, in one transaction: app.create_tenant (INR, Asia/Kolkata, +91, customer word Patient for Healthcare), the onboarding record, a fresh setup-wizard row, the Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com) and a one-time Owner set-up link (24 hours, works once; only its hash stored), plus a platform activity row. The tenant triggers gave the sandbox defaults (Full plan, 1000 branches, paid-until empty, like Demo Healthcare). No branch (DL-4701), no Demo Healthcare data. Organisation ID 5494749536, tenant 13df30f4-aeac-46b3-b549-4844f71494be, Active. Checked: every company table has row level security, the Owner's role belongs to the company. Future companies are added the same way on his request. The DL-4702 Super admin button stays available but is not needed for this. Still open and Ibrahim's: outside security review, go-live gate, plan prices, and changing the shared demo password (TC-P1M1-06).
+Decided by: Ibrahim (chat, 13 Dec 2026)
+Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: DL-4700 (route)
+
+## DL-4720 · 13 Dec 2026
+
+Question: Ibrahim reported that Settings items do not save, that there is only one Save at the bottom, and that he cannot add details. What was wrong on Company settings, and what do we change?
+Decision: The live logs showed his three Save presses on Company settings all saved only the branch words (the last Save on the page); the six company sections above shared one Save, and nothing from them reached the server. A local copy also showed that when one box is unfinished (for example an address without its city or PIN code), that Save does nothing visible: the red message sits far up the page. Each Company settings section (Support contact, Registered address, Country and formats, Names, Sign-in, Work rules) is now its own form with its own Save right under its boxes, named for the section ("Save support contact"), and beside it "Saved.", "Not saved yet: press Save in this section." or the refusal in plain words. A section sends only its own boxes over what the server already holds, so a half-typed change in another section is neither sent nor lost. A refusal that belongs to another section (for example the support contact still empty) says which section to fill first. The server rules and the database are unchanged.
+Decided by: Ibrahim (request, 13 Dec 2026); layout by Builder
+Tier: B · Card: none · Affects: src/modules/access/ui/admin/CompanySettingsForm.tsx, src/core/ui/section-save.tsx · Supersedes: none
+
+## DL-4721 · 13 Dec 2026
+
+Question: Which other Settings screens had one Save shared by several sections?
+Decision: A walk through every Settings screen as the Owner found two more: Messages and ratings (rating requests, review prompt and who sees ratings shared one Save below them) and Order rules (the daily cancel time and the completion rule shared one Save). Both now use the same per-section Save as Company settings. Every other Settings screen already has its Save inside its section or saves each switch on its own.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/messaging/components/RatingSettingsScreen.tsx, src/modules/jobs/components/JobSettingsScreen.tsx · Supersedes: none
+
+## DL-4722 · 13 Dec 2026
+
+Question: How do we prove Settings save?
+Decision: A browser test (tests/acceptance/settings-save.spec.ts) signs in as the Owner of the separation-test company, changes and saves each section of Company settings, Messages and ratings and Order rules one at a time, reloads, and checks the change is still on screen and in the database. It also checks that an unsaved change in one section is not sent with another, that an unfinished address says so beside its Save, and that the page never scrolls sideways at 320 to 1440 pixels. It puts every value back afterwards.
+Decided by: Builder
+Tier: B · Card: none · Affects: tests/acceptance · Supersedes: none
