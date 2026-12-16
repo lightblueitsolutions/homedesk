@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Badge, Button, Dialog, Icon, Input } from "@/core/ui";
+import { Badge, Button, Dialog, Icon, Input, ReservedImage } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { uploadDirect, type FileMeta, type TicketResult } from "@/modules/jobs/direct-upload";
@@ -159,10 +159,11 @@ export function PhotoChecklistPanel({
                           rel="noopener noreferrer"
                           aria-label={t("fieldExtras.checklist.viewLabel", { label: item.label })}
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <ReservedImage
                             src={p.url}
                             alt={t("fieldExtras.checklist.photoAlt", { label: item.label })}
+                            width={80}
+                            height={80}
                           />
                         </a>
                       ) : (
