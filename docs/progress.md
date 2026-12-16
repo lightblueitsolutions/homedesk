@@ -45,6 +45,8 @@ click-test. Details and measures: docs/perf-feel.md.
   buttons stay busy until the next step shows) built (DL-4919).
 - Step 3 in progress: one pull request per area (12 areas). Area 11 (customer link pages and
   photos fade in without moving the page) built (DL-4920).
+- Step 3 in progress: one pull request per area (12 areas). Area 12 (sign-in pages and the
+  Super admin console) built (DL-4921).
 - Step 4: before and after measures.
 
 ## How to try it
