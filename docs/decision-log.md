@@ -6415,6 +6415,13 @@ Decision: Three ways. (1) The action must name its kind, and the type allows onl
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/ui/optimistic.ts, tests/unit/perceived-performance.test.tsx · Supersedes: none
 
+## DL-4914 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 5 (Money: cash overview, receive cash, day close, desk statement, Pay Later and its settings, the payment panel and collect dialog on an order). What changes?
+Decision: (1) Each route has its own loading shape. (2) Changing the branch, day or desk user keeps the old figures on screen, dimmed, until the new ones arrive, and an older, slower answer can no longer replace a newer one. (3) Every money save (collect, payment, refund, fee, invoice number, correction, reverse handover, settle, write-off, limit, reminder, receive cash, get code, cancel, confirm code, close the day) shows "Saving…" with a spinner at once and cannot be pressed twice. The button stays busy until the new figures are on screen, so an old total never shows as if the save had failed. (4) Money is never optimistic (section 25.5): nothing is shown as saved before the server agrees; refusals stay beside the button. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/money; src/modules/money/components · Supersedes: none
+
 ## DL-4902 · 16 Dec 2026
 
 Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
