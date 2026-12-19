@@ -2,7 +2,7 @@
 import { takeKey } from "@/core/idempotency/keyed";
 
 import { useEffect, useState } from "react";
-import { Button, Input, PageHeader, Select, Toggle } from "@/core/ui";
+import { ActionButton, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -109,15 +109,16 @@ function WorkspaceSound({
                   options={SOUND_KEYS.map((k) => ({ value: k, label: soundName(k) }))}
                 />
               </Field>
-              <Button
+              <ActionButton
+                doneLabel={false}
                 variant="secondary"
-                onClick={async () => {
+                onAction={async () => {
                   // Already allowed: play at once. Otherwise this tap is the one that allows it.
                   if (!playSound(sound, volume) && (await unlock())) playSound(sound, volume);
                 }}
               >
                 {t("messaging.sound.previewLabel", { sound: soundName(sound) })}
-              </Button>
+              </ActionButton>
               <Field label={`${name}: ${t("messaging.sound.volume")}`}>
                 <Input
                   type="range"
@@ -165,11 +166,12 @@ function WorkspaceSound({
           ) : null}
           {canEdit ? (
             <div className="msg-sound-row">
-              <Button
+              <ActionButton
+                doneLabel={false}
                 variant="primary"
                 aria-label={`${name}: ${t("messaging.sound.save")}`}
                 disabled={state === "busy"}
-                onClick={async () => {
+                onAction={async () => {
                   setState("busy");
                   try {
                     const r = await save(ws.id, {
@@ -186,7 +188,7 @@ function WorkspaceSound({
                 }}
               >
                 {t("messaging.sound.save")}
-              </Button>
+              </ActionButton>
               {state === "saved" ? (
                 <p className="msg-note" role="status">
                   {t("messaging.sound.saved")}
@@ -238,9 +240,10 @@ function DeviceSound({ test }: { test: { key: SoundKey; volume: number } }) {
         }}
       />
       <div className="msg-sound-row">
-        <Button
+        <ActionButton
+          doneLabel={false}
           variant="secondary"
-          onClick={async () => {
+          onAction={async () => {
             const played =
               playSound(test.key, test.volume) ||
               ((await unlock()) && playSound(test.key, test.volume));
@@ -248,7 +251,7 @@ function DeviceSound({ test }: { test: { key: SoundKey; volume: number } }) {
           }}
         >
           {t("messaging.sound.test")}
-        </Button>
+        </ActionButton>
         {note ? (
           <p className="msg-note" role="status">
             {note}

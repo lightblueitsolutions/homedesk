@@ -5,7 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Input, Select } from "@/core/ui";
+import { ActionButton, Badge, Button, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -175,9 +175,17 @@ export function AddDocumentForm({
         </p>
       ) : null}
       <div className="sdoc-form__actions">
-        <Button type="submit" variant="primary" size="lg" fullWidth disabled={busy || !typeId}>
+        <ActionButton
+          busy={busy}
+          doneLabel={false}
+          type="submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          disabled={!typeId}
+        >
           {busy ? t("staffDocuments.add.sending") : t("staffDocuments.add.submit")}
-        </Button>
+        </ActionButton>
       </div>
     </form>
   );
@@ -291,9 +299,15 @@ function DocumentRow({
       </dl>
       <div className="sdoc-row__actions">
         {isDesk && doc.is_stored ? (
-          <Button variant="primary" onClick={() => void open()} disabled={busy}>
+          <ActionButton
+            busyLabel={t("core.feel.working")}
+            doneLabel={false}
+            variant="primary"
+            onAction={() => open()}
+            disabled={busy}
+          >
             {t("staffDocuments.actions.open")}
-          </Button>
+          </ActionButton>
         ) : null}
         {isDesk && doc.is_stored ? (
           <Button variant="secondary" onClick={() => setMode(mode === "edit" ? "none" : "edit")}>
@@ -301,9 +315,14 @@ function DocumentRow({
           </Button>
         ) : null}
         {isDesk && doc.is_stored ? (
-          <Button variant="ghost" onClick={() => void showViews()}>
+          <ActionButton
+            busyLabel={t("core.feel.working")}
+            doneLabel={false}
+            variant="ghost"
+            onAction={() => showViews()}
+          >
             {t("staffDocuments.actions.views")}
-          </Button>
+          </ActionButton>
         ) : null}
         {isOwner && doc.is_stored ? (
           <Button variant="danger" onClick={() => setMode(mode === "remove" ? "none" : "remove")}>
@@ -311,13 +330,15 @@ function DocumentRow({
           </Button>
         ) : null}
         {!doc.is_stored && doc.is_mine_pending ? (
-          <Button
+          <ActionButton
+            busyLabel={t("core.feel.working")}
+            doneLabel={false}
             variant="secondary"
             disabled={busy}
-            onClick={() => void run(() => keyed(actions.abandon)(doc.id))}
+            onAction={() => run(() => keyed(actions.abandon)(doc.id))}
           >
             {t("staffDocuments.actions.clear")}
-          </Button>
+          </ActionButton>
         ) : null}
       </div>
       {mode === "edit" ? (
@@ -345,9 +366,9 @@ function DocumentRow({
             <Input type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} />
           </Field>
           <div className="sdoc-form__actions">
-            <Button type="submit" variant="primary" disabled={busy}>
+            <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
               {t("staffDocuments.actions.save")}
-            </Button>
+            </ActionButton>
           </div>
         </form>
       ) : null}
@@ -367,9 +388,9 @@ function DocumentRow({
             <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
           </Field>
           <div className="sdoc-form__actions">
-            <Button type="submit" variant="danger" disabled={busy}>
+            <ActionButton busy={busy} doneLabel={false} type="submit" variant="danger">
               {t("staffDocuments.remove.confirm")}
-            </Button>
+            </ActionButton>
           </div>
         </form>
       ) : null}

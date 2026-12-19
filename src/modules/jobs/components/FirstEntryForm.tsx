@@ -4,7 +4,16 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Button, Dialog, Input, PageHeader, Select, Toggle, ToggleList } from "@/core/ui";
+import {
+  ActionButton,
+  Button,
+  Dialog,
+  Input,
+  PageHeader,
+  Select,
+  Toggle,
+  ToggleList,
+} from "@/core/ui";
 import { t } from "@/core/i18n";
 import { CustomersProvider } from "@/modules/customers/components/CustomersProvider";
 import { ExistingCustomerCard, MobileLookup } from "@/modules/customers/components/MobileLookup";
@@ -314,8 +323,9 @@ function EntryForm({
     setBusy(true);
     setErrors([]);
     const r = await keyed(submit)({ ...payload(), duplicateReason });
-    setBusy(false);
+    // On success the button stays busy until the next page shows (section 25.4).
     if (!r.ok) {
+      setBusy(false);
       // Duplicate guard: show the open job(s) and let staff continue with a reason.
       if (r.duplicates) setDuplicates(r.duplicates);
       else setErrors(r.errors);
@@ -385,6 +395,7 @@ function EntryForm({
       router.push(`/jobs/${first.id}?created=${r.data.jobs.length}${notSaved}`);
     else if (r.data.next) router.push(r.data.next);
     else if (first) router.push(`/jobs/${first.id}?created=${r.data.jobs.length}`);
+    else setBusy(false);
   };
   const save = () => {
     setShowProblems(true);
@@ -800,9 +811,9 @@ function EntryForm({
           <Button variant="ghost" onClick={() => router.back()}>
             {t("jobs.common.cancel")}
           </Button>
-          <Button variant="primary" type="submit" disabled={busy}>
-            {busy ? t("jobs.common.saving") : t("jobs.entry.save")}
-          </Button>
+          <ActionButton variant="primary" type="submit" busy={busy} doneLabel={false}>
+            {t("jobs.entry.save")}
+          </ActionButton>
         </div>
       </form>
 

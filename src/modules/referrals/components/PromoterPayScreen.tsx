@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Button, Dialog, Input, PageHeader, RowToggle, Select } from "@/core/ui";
+import { ActionButton, Button, Dialog, Input, PageHeader, RowToggle, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatMoney } from "@/modules/money/model";
@@ -179,17 +179,17 @@ export function PromoterPayScreen({
 
       <ReferralErrors errors={act.errors} />
       <div className="ref-actions">
-        <Button
+        <ActionButton
+          busyLabel={t("core.feel.working")}
           variant="primary"
           disabled={!canApprove || act.busy}
-          onClick={() =>
-            void act
-              .run(() => keyed(actions.decide)({ ids: [...selected], approve: true }))
-              .then(finish)
+          onAction={() =>
+            act.run(() => keyed(actions.decide)({ ids: [...selected], approve: true })).then(finish)
           }
+          doneLabel={false}
         >
           {t("referrals.pay.approve")}
-        </Button>
+        </ActionButton>
         <Button
           variant="secondary"
           disabled={!canApprove || act.busy}
@@ -222,11 +222,12 @@ export function PromoterPayScreen({
             <Button variant="ghost" onClick={() => setPending(null)}>
               {t("referrals.common.back")}
             </Button>
-            <Button
+            <ActionButton
+              busyLabel={t("core.feel.working")}
               variant={pending?.kind === "reject" ? "danger" : "primary"}
               disabled={act.busy}
-              onClick={() =>
-                void act
+              onAction={() =>
+                act
                   .run(() =>
                     pending?.kind === "reject"
                       ? keyed(actions.decide)({ ids: [...selected], approve: false, reason: text })
@@ -234,9 +235,10 @@ export function PromoterPayScreen({
                   )
                   .then(finish)
               }
+              doneLabel={false}
             >
               {pending?.kind === "reject" ? t("referrals.pay.reject") : t("referrals.pay.settle")}
-            </Button>
+            </ActionButton>
           </div>
         }
       >

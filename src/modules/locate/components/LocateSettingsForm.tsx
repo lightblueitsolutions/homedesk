@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, Input, Toggle } from "@/core/ui";
+import { ActionButton, Field, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { LocateErrorKey, LocateSettings } from "../model";
 import { postLocate } from "./client";
@@ -89,14 +89,15 @@ export function LocateSettingsForm({
       </div>
       {canEdit ? (
         <div className="locate-row">
-          <Button
+          <ActionButton
+            doneLabel={false}
             type="button"
             variant="primary"
             disabled={busy || hoursBad || usesBad}
-            onClick={() => void save()}
+            onAction={() => save()}
           >
             {t("locate.settings.save")}
-          </Button>
+          </ActionButton>
         </div>
       ) : null}
       <p className="locate-status" role="status" aria-live="polite">

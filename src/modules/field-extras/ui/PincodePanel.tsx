@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button } from "@/core/ui";
+import { ActionButton, Button } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -168,13 +168,14 @@ export function PincodePanel({
         </div>
       ) : null}
       <div className="fx-row">
-        <Button
+        <ActionButton
+          doneLabel={false}
           variant="primary"
           disabled={busy || !dirty || pins.length > PINCODE_LIMIT}
-          onClick={() => void submit()}
+          onAction={() => submit()}
         >
           {t("fieldExtras.pincodes.save")}
-        </Button>
+        </ActionButton>
         {dirty ? <span className="fx-muted">{t("fieldExtras.pincodes.unsaved")}</span> : null}
         {saved && !dirty ? (
           <span className="fx-ok" role="status">
