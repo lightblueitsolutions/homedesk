@@ -18,6 +18,9 @@ import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { getSupportContact } from "@/core/regional/server";
 import { SetupGate } from "@/modules/setup/ui/SetupGate";
+import { loadTopQuickButtons } from "@/modules/jobs/server/data";
+import { TopQuickEntry } from "@/modules/jobs/components/TopQuickEntry";
+import { createQuickEntry } from "./jobs/actions";
 
 async function StaffFrame({ children }: { children: ReactNode }) {
   const me = await requireStaff();
@@ -26,24 +29,30 @@ async function StaffFrame({ children }: { children: ReactNode }) {
   // is made as the signed-in person, so row rules still decide what comes back; none depends on
   // another, so they run side by side instead of one after another.
   const supabase = await userClient();
-  const [settings, profile, plan, railCounts, workspaces, support, landing] = await Promise.all([
-    // The menu uses the company's own customer word (for example "Members" or "Clients").
-    supabase
-      .from("tenant_settings")
-      .select("customer_label_singular, customer_label_plural, time_zone")
-      .eq("tenant_id", me.tenantId)
-      .maybeSingle(),
-    // The person's own left menu colour (light or dark), read as themselves.
-    supabase.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
-    // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
-    companyPlan(),
-    loadRailCounts(supabase, me.staffId),
-    // The workspaces as rows under Workspace home, for people who may open it.
-    can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
-    // The help menu's support contact (standard 2.3).
-    getSupportContact(me.tenantId),
-    supabase.rpc("my_landing_path"),
-  ]);
+  // Quick Entry buttons (for example "Emergency Visit") sit in the top bar of every page for people
+  // who may make first entries, in the branches each button is switched on for (DL-5100). The
+  // database checks the same again when a button is used (create_quick_entry).
+  const mayQuickEntry = can(me, "jobs.create_first_entry");
+  const [settings, profile, plan, railCounts, workspaces, support, landing, quickButtons] =
+    await Promise.all([
+      // The menu uses the company's own customer word (for example "Members" or "Clients").
+      supabase
+        .from("tenant_settings")
+        .select("customer_label_singular, customer_label_plural, time_zone, phone_country_code")
+        .eq("tenant_id", me.tenantId)
+        .maybeSingle(),
+      // The person's own left menu colour (light or dark), read as themselves.
+      supabase.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
+      // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
+      companyPlan(),
+      loadRailCounts(supabase, me.staffId),
+      // The workspaces as rows under Workspace home, for people who may open it.
+      can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
+      // The help menu's support contact (standard 2.3).
+      getSupportContact(me.tenantId),
+      supabase.rpc("my_landing_path"),
+      mayQuickEntry ? loadTopQuickButtons(supabase, me.branchIds) : Promise.resolve([]),
+    ]);
   const data = settings.data;
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
@@ -62,6 +71,17 @@ async function StaffFrame({ children }: { children: ReactNode }) {
         homeHref={typeof landing.data === "string" ? landing.data : "/"}
         menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
         modulesOff={plan?.modulesOff ?? []}
+        quickEntry={
+          quickButtons.length ? (
+            <TopQuickEntry
+              buttons={quickButtons}
+              countryCode={
+                (data as { phone_country_code?: string } | null)?.phone_country_code ?? "+91"
+              }
+              submit={createQuickEntry}
+            />
+          ) : undefined
+        }
         account={
           <>
             <NotificationBell />
