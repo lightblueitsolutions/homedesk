@@ -35,6 +35,8 @@ click-test. Details and measures: docs/perf-feel.md.
   shapes and busy buttons; money is never shown as saved early) built (DL-4914).
 - Step 3 in progress: one pull request per area (12 areas). Area 6 (earnings, driver pay,
   promoter pay: loading shapes and busy buttons; pay never shown early) built (DL-4915).
+- Step 3 in progress: one pull request per area (12 areas). Area 7 (staff, roles, branches,
+  documents, activity, my profile, setup) built (DL-4916).
 - Step 4 done (lab numbers, docs/perf-feel.md): in-app clicks faster on 4G where a screen has its
   own loading shape. First paint on a first 4G visit swung between about 0.55 s and 0.9 s by chance
   (a race with React's batched reveals, not the new loading files); fixed by showing the product

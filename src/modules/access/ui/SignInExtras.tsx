@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Field, Input, Toggle } from "@/core/ui";
+import { ActionButton, Field, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { AdminResult } from "../admin-model";
 
@@ -56,13 +56,14 @@ export function MyUsernameForm({
         </p>
       ) : null}
       <div>
-        <Button
+        <ActionButton
+          doneLabel={false}
           variant="secondary"
-          onClick={submit}
+          onAction={submit}
           disabled={busy || value.trim() === initial || value.trim().length < 3}
         >
           {t("access.profile.usernameChange")}
-        </Button>
+        </ActionButton>
       </div>
     </div>
   );
