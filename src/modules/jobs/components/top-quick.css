@@ -47,6 +47,9 @@
 .app-topquick__more {
   display: none;
 }
+.app-topquick__more-label {
+  display: none;
+}
 @media (min-width: 1440px) {
   .app-topquick__btn {
     padding: 0 var(--space-3);
@@ -66,6 +69,42 @@
   }
   .app-topquick[data-many] .app-topquick__more {
     display: inline-flex;
+  }
+}
+
+/* Small phones: the buttons take their own line under the bar, with their names, wrapping, so
+   the bar never grows wider than the screen (320 px included). */
+@media (max-width: 480px) {
+  .app-topbar:has(> .app-topquick) {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+  .app-topbar > .app-topquick {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  .app-topquick .app-topquick__row {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .app-topquick .app-topquick__btn,
+  .app-topquick[data-many] .app-topquick__more {
+    flex: 1 1 auto;
+    max-width: 100%;
+    padding: 0 var(--space-3);
+  }
+  .app-topquick .app-topquick__label {
+    display: inline;
+    max-width: calc(100vw - 6rem);
+  }
+  /* More than two: one full-width Quick Entry button opens the list, so the bar stays short. */
+  .app-topquick[data-many] .app-topquick__more {
+    width: 100%;
+  }
+  .app-topquick__more-label {
+    display: inline;
+    color: var(--ink);
   }
 }
 

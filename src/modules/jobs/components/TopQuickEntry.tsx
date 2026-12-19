@@ -79,6 +79,7 @@ export function TopQuickEntry({
           onClick={() => setMenuOpen((v) => !v)}
         >
           <Icon name="bolt" size={18} />
+          <span className="app-topquick__more-label">{t("jobs.quick.title")}</span>
         </button>
       ) : null}
       {menuOpen ? (

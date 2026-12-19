@@ -15,15 +15,19 @@ test.describe("top bar Quick Entry: people who may make first entries", () => {
       const button = page.locator(".app-topbar").getByRole("button", { name: NAME });
       await expect(button).toBeVisible();
       await expect(button).toContainText("Repeat order");
-      await button.click();
+      // The app must be running before a tap can open anything (no click before hydration).
+      await expect(page.locator(".app-main[data-running]")).toHaveCount(1);
       const dialog = page.getByRole("dialog", { name: "Repeat order" });
-      await expect(dialog).toBeVisible();
+      await expect(async () => {
+        if (!(await dialog.isVisible())) await button.click();
+        await expect(dialog).toBeVisible({ timeout: 1000 });
+      }).toPass({ timeout: 10000 });
       await dialog.getByRole("button", { name: "Close" }).first().click();
       await expect(dialog).toHaveCount(0);
     });
   }
 
-  for (const width of [390, 768, 1024, 1280]) {
+  for (const width of [320, 390, 768, 1024, 1280]) {
     test(`fits the bar with no sideways scroll at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/");
