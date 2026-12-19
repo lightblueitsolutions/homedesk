@@ -156,7 +156,7 @@ export function SignInFlow({
         </div>
         {alert}
         {identityField}
-        <button type="submit" className="auth-primary" disabled={busy}>
+        <button type="submit" className="auth-primary" aria-busy={busy} disabled={busy}>
           {t("access.code.sendOtp")}
         </button>
         <div className="auth-links">
@@ -187,7 +187,7 @@ export function SignInFlow({
           placeholder={t("access.signIn.passwordPlaceholder")}
         />
       </div>
-      <button type="submit" className="auth-primary" disabled={busy}>
+      <button type="submit" className="auth-primary" aria-busy={busy} disabled={busy}>
         {busy ? t("access.signIn.working") : t("access.signIn.submit")}
       </button>
       {offersOtp ? (

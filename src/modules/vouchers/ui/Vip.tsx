@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Input, Toggle } from "@/core/ui";
+import { ActionButton, Badge, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatDate } from "@/modules/customers/components/format";
@@ -101,9 +101,9 @@ export function VipAmountForm({
         <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </Field>
       <div className="vch-actions">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
           {t("vouchers.common.save")}
-        </Button>
+        </ActionButton>
       </div>
       <VoucherErrors errors={errors} />
       {saved ? (

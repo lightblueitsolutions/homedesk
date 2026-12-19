@@ -4,7 +4,16 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Button, Dialog, Input, PageHeader, RowToggle, Select, SelectAllToggle } from "@/core/ui";
+import {
+  ActionButton,
+  Button,
+  Dialog,
+  Input,
+  PageHeader,
+  RowToggle,
+  Select,
+  SelectAllToggle,
+} from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatMoney } from "@/modules/money/model";
@@ -267,16 +276,18 @@ export function PayoutsScreen({
             {t("driverPay.payouts.selected", { count: selected.size })}
           </span>
           <div className="earn-actions">
-            <Button
+            <ActionButton
+              busyLabel={t("core.feel.working")}
               variant="primary"
               disabled={busy || !approvable.length}
-              onClick={async () => {
+              onAction={async () => {
                 const r = await run(() => keyed(actions.approve)(approvable.map((l) => l.id)));
                 if (r) await finish(r.count);
               }}
+              doneLabel={false}
             >
               {t("driverPay.payouts.approve", { count: approvable.length })}
-            </Button>
+            </ActionButton>
             <Button
               variant="secondary"
               disabled={busy || !settleable.length}
@@ -298,16 +309,18 @@ export function PayoutsScreen({
             <Button variant="ghost" onClick={() => setEdit(null)}>
               {t("driverPay.common.cancel")}
             </Button>
-            <Button
+            <ActionButton
+              busyLabel={t("core.feel.working")}
               variant="primary"
               disabled={busy || !settleable.length}
-              onClick={async () => {
+              onAction={async () => {
                 const r = await run(() => keyed(actions.settle)(settleable.map((l) => l.id)));
                 if (r) await finish(r.count);
               }}
+              doneLabel={false}
             >
               {t("driverPay.payouts.settleConfirm")}
-            </Button>
+            </ActionButton>
           </div>
         }
       >
@@ -338,19 +351,20 @@ export function PayoutsScreen({
             <Button variant="ghost" onClick={() => setEdit(null)}>
               {t("driverPay.common.cancel")}
             </Button>
-            <Button
+            <ActionButton
               variant="primary"
               disabled={busy || !amount.trim() || !reason.trim()}
-              onClick={async () => {
+              onAction={async () => {
                 if (edit?.kind !== "override") return;
                 const r = await run(() =>
                   keyed(actions.override)({ payoutId: edit.line.id, amount, reason }),
                 );
                 if (r) await finish(1);
               }}
+              doneLabel={false}
             >
               {t("driverPay.common.save")}
-            </Button>
+            </ActionButton>
           </div>
         }
       >
@@ -378,10 +392,10 @@ export function PayoutsScreen({
             <Button variant="ghost" onClick={() => setEdit(null)}>
               {t("driverPay.common.cancel")}
             </Button>
-            <Button
+            <ActionButton
               variant="primary"
               disabled={busy || !amount.trim() || !reason.trim()}
-              onClick={async () => {
+              onAction={async () => {
                 if (edit?.kind !== "correct") return;
                 const r = await run(() =>
                   actions.correct({
@@ -394,9 +408,10 @@ export function PayoutsScreen({
                 );
                 if (r) await finish(1);
               }}
+              doneLabel={false}
             >
               {t("driverPay.common.save")}
-            </Button>
+            </ActionButton>
           </div>
         }
       >

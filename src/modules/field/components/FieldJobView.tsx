@@ -8,7 +8,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
 import { whatsAppDigits } from "@/core/phone";
-import { Badge, Button, Dialog, Field } from "@/core/ui";
+import {
+  ActionButton,
+  Badge,
+  Button,
+  Dialog,
+  Field,
+  ReservedImage,
+  useRefreshAndWait,
+} from "@/core/ui";
 import { LiveTimer, ServerClock } from "@/modules/jobs/components/LiveTimer";
 import {
   formatDay,
@@ -70,6 +78,7 @@ export function FieldJobView({
   collect?: SheetCollect | null;
 }) {
   const router = useRouter();
+  const [, refreshAndWait] = useRefreshAndWait();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<FieldErrorKey | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -139,17 +148,24 @@ export function FieldJobView({
     setError(null);
     setNotice(null);
     const r = await postField("start", { jobId: job.id });
+    if (r.ok) {
+      // The big button keeps saying "Working…" until the next step shows (8.1 section 25.4).
+      await refreshAndWait();
+      setBusy(false);
+      return;
+    }
     setBusy(false);
-    if (r.ok) return router.refresh();
     // A busy van opens the reason dialog instead of a plain error.
     if (r.error === "vehicle_clash") setClashOpen(true);
     else setError(r.error);
   };
   const startAnyway = async () => {
     if (await run("start", { clashReason: clashReason.trim() })) {
+      setBusy(true);
+      await refreshAndWait();
+      setBusy(false);
       setClashOpen(false);
       setClashReason("");
-      router.refresh();
     }
   };
   const complete = async () => {
@@ -157,13 +173,15 @@ export function FieldJobView({
     if (done) {
       // The job ended: stop the phone's tracker (points not sent yet are still sent).
       if (inApp) void stopTracker(false);
-      setConfirming(false);
       try {
         sessionStorage.removeItem(noteKey);
       } catch {
         /* storage blocked */
       }
-      router.refresh();
+      setBusy(true);
+      await refreshAndWait();
+      setBusy(false);
+      setConfirming(false);
     }
   };
   const sendLink = async () => {
@@ -188,14 +206,15 @@ export function FieldJobView({
       metaOf(job.id, file, "proof_of_delivery"),
       file,
     ).catch(() => ({ ok: false, errors: ["failed"] }));
-    setBusy(false);
     if (fileInput.current) fileInput.current.value = "";
     if (!r.ok) {
+      setBusy(false);
       setError("failed");
       return;
     }
+    await refreshAndWait();
+    setBusy(false);
     setNotice(t("field.job.proofAdded"));
-    router.refresh();
   };
 
   const isProduct = job.workspace.type === "product_delivery";
@@ -332,11 +351,10 @@ export function FieldJobView({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={fileUrls[p.storage_path]}
+                    <ReservedImage
+                      src={fileUrls[p.storage_path]!}
                       alt={t("field.job.photo", { n: i + 1 })}
-                      loading="lazy"
+                      aspectRatio={1}
                     />
                   </a>
                 ) : null,
@@ -464,6 +482,7 @@ export function FieldJobView({
               type="button"
               className="field-main"
               disabled={busy}
+              aria-busy={busy}
               onClick={
                 main === "start"
                   ? start
@@ -495,9 +514,15 @@ export function FieldJobView({
               <Button variant="secondary" onClick={() => setConfirming(false)}>
                 {t("field.job.cancel")}
               </Button>
-              <Button variant="primary" onClick={complete} disabled={busy}>
-                {busy ? t("field.job.working") : t("field.job.confirmComplete")}
-              </Button>
+              <ActionButton
+                variant="primary"
+                onAction={complete}
+                busy={busy}
+                busyLabel={t("field.job.working")}
+                doneLabel={false}
+              >
+                {t("field.job.confirmComplete")}
+              </ActionButton>
             </div>
           }
         >
@@ -541,13 +566,16 @@ export function FieldJobView({
               >
                 {t("field.job.cancel")}
               </Button>
-              <Button
+              <ActionButton
                 variant="primary"
-                onClick={startAnyway}
-                disabled={busy || !clashReason.trim()}
+                onAction={startAnyway}
+                busy={busy}
+                busyLabel={t("field.job.working")}
+                doneLabel={false}
+                disabled={!clashReason.trim()}
               >
-                {busy ? t("field.job.working") : t("field.job.startAnyway")}
-              </Button>
+                {t("field.job.startAnyway")}
+              </ActionButton>
             </div>
           }
         >

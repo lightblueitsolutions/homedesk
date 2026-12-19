@@ -33,7 +33,8 @@
     "addLocation": "Add map link",
     "cancelled": "{number} cancelled.",
     "cancelRequested": "Cancellation of {number} sent for approval.",
-    "locationSaved": "Map link saved on {number}."
+    "locationSaved": "Map link saved on {number}.",
+    "confirming": "Confirming…"
   },
   "card": {
     "numberPending": "Mobile number pending",
@@ -258,7 +259,11 @@
     "cancelTextRequired": "Explanation required",
     "cancelActive": "In use",
     "cancelSave": "Save reason",
-    "cancelNew": "New reason"
+    "cancelNew": "New reason",
+    "saveSection": {
+      "time": "Save cancel time",
+      "completion": "Save completion rule"
+    }
   },
   "errors": {
     "address_invalid": "That address does not belong to this customer.",

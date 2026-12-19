@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { keyed } from "@/core/idempotency/keyed";
 import { t } from "@/core/i18n";
-import { Button, Dialog, Toggle } from "@/core/ui";
+import { ActionButton, Button, Dialog, Toggle } from "@/core/ui";
 import {
   disconnectAi,
   setAiAssistantAccess,
@@ -80,9 +80,16 @@ function Confirm({
           <Button variant="secondary" type="button" onClick={onNo}>
             {t("aiAssistant.connect.cancel")}
           </Button>
-          <Button variant="danger" type="button" disabled={busy} onClick={onYes}>
+          <ActionButton
+            busyLabel={t("core.feel.working")}
+            doneLabel={false}
+            variant="danger"
+            type="button"
+            disabled={busy}
+            onAction={onYes}
+          >
             {confirmLabel}
-          </Button>
+          </ActionButton>
         </div>
       }
     />
@@ -171,15 +178,17 @@ export function DisconnectButton({
     run(() => keyed(disconnectAi)(id ? { id } : { scope }), t("aiAssistant.common.disconnected"));
   return (
     <>
-      <Button
+      <ActionButton
+        busyLabel={t("core.feel.working")}
+        doneLabel={false}
         variant={variant}
         size="sm"
         type="button"
         disabled={busy}
-        onClick={() => (confirm ? setAsking(true) : void go())}
+        onAction={() => (confirm ? setAsking(true) : go())}
       >
         {label}
-      </Button>
+      </ActionButton>
       {error ? (
         <span className="aia-error" role="alert">
           {error}
@@ -215,9 +224,9 @@ export function CopyLink({ value }: { value: string }) {
   }
   return (
     <>
-      <Button variant="secondary" type="button" onClick={() => void copy()}>
+      <ActionButton doneLabel={false} variant="secondary" type="button" onAction={() => copy()}>
         {t("aiAssistant.mine.copy")}
-      </Button>
+      </ActionButton>
       {said ? (
         <span className="aia-note" role="status">
           {said}

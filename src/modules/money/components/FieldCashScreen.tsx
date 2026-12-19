@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge, Button, Icon } from "@/core/ui";
+import { ActionButton, Badge, Icon } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatDateTime } from "@/modules/customers/components/format";
 import {
@@ -153,15 +153,17 @@ export function FieldCashScreen({
           />
           <p className="money-muted">{t("money.field.timeLeft", { seconds: left })}</p>
           <MoneyErrors errors={errors} />
-          <Button
+          <ActionButton
+            busy={busy}
+            doneLabel={false}
             type="submit"
             variant="primary"
             size="lg"
             fullWidth
-            disabled={busy || code.length !== 6}
+            disabled={code.length !== 6}
           >
             {t("money.field.confirm", { amount: money(waiting.counted_amount) })}
-          </Button>
+          </ActionButton>
         </form>
       ) : cash.cash_in_hand > 0 ? (
         <p className="money-hint">{t("money.field.howTo")}</p>

@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, Card, Input, PageHeader, Select } from "@/core/ui";
+import { ActionButton, Button, Card, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
@@ -197,9 +197,15 @@ export function AddLeadForm({
           <Button variant="ghost" onClick={() => router.back()}>
             {t("leads.common.cancel")}
           </Button>
-          <Button variant="primary" disabled={busy || !branchId} onClick={() => void save()}>
-            {busy ? t("leads.common.saving") : t("leads.add.save")}
-          </Button>
+          <ActionButton
+            variant="primary"
+            busy={busy}
+            disabled={!branchId}
+            onAction={save}
+            doneLabel={false}
+          >
+            {t("leads.add.save")}
+          </ActionButton>
         </div>
       </Card>
     </div>
