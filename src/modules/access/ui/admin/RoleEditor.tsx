@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Dialog, Input, Toggle } from "@/core/ui";
+import { ActionButton, Button, Dialog, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { AdminErrorKey, AdminResult } from "../../admin-model";
 import type { RoleInput } from "../../server/admin-actions";
@@ -203,13 +203,14 @@ export function RoleEditor({
             </Button>
           ) : null}
           {readOnly && step === 2 ? null : (
-            <Button
+            <ActionButton
               variant="primary"
-              disabled={busy}
-              onClick={() => (readOnly ? setStep(2) : proceed())}
+              busy={busy}
+              doneLabel={false}
+              onAction={() => (readOnly ? setStep(2) : proceed())}
             >
               {step === 2 ? t("access.roleGrid.saveRole") : t("access.roleGrid.proceed")}
-            </Button>
+            </ActionButton>
           )}
         </div>
       </div>
@@ -240,16 +241,17 @@ export function RoleEditor({
             <Button variant="secondary" onClick={() => setConfirm(null)}>
               {t("access.roleGrid.keepEditing")}
             </Button>
-            <Button
+            <ActionButton
               variant="primary"
-              disabled={busy}
-              onClick={() => {
+              busy={busy}
+              doneLabel={false}
+              onAction={() => {
                 setConfirm(null);
                 void doSave();
               }}
             >
               {t("access.roleGrid.saveAnyway")}
-            </Button>
+            </ActionButton>
           </>
         }
       />
