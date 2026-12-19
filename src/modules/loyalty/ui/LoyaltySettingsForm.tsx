@@ -135,16 +135,11 @@ export function LoyaltySettingsForm({
       />
       <p className="pts-muted">{t("loyalty.settings.fixed")}</p>
       <div className="pts-actions">
-        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
+        <ActionButton busy={busy} done={saved} type="submit" variant="primary">
           {t("loyalty.settings.save")}
         </ActionButton>
       </div>
       <PointsErrors errors={errors} />
-      {saved ? (
-        <p className="pts-ok" role="status">
-          {t("loyalty.settings.saved")}
-        </p>
-      ) : null}
     </form>
   );
 }

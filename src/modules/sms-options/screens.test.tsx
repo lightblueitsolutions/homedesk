@@ -45,7 +45,7 @@ describe("Owner's SMS options", () => {
       },
       expect.any(String),
     );
-    expect(screen.getByRole("status").textContent).toBe("Saved.");
+    expect(await screen.findByText("Saved")).toBeTruthy();
   });
 });
 
