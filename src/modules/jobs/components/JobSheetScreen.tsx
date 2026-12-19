@@ -3,9 +3,9 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
+  ActionButton,
   Badge,
   Button,
   Dialog,
@@ -14,7 +14,9 @@ import {
   PageHeader,
   Select,
   StageTrack,
+  toast,
   Toggle,
+  useRefreshAndWait,
 } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
@@ -161,7 +163,6 @@ export function JobSheetScreen({
    */
   codeCancel?: WithKey<CodeCancelActions | null>;
 }) {
-  const router = useRouter();
   const { job } = sheet;
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
@@ -182,17 +183,24 @@ export function JobSheetScreen({
     : sheet.completion_blockers;
   const stageName = (id: string | null) => sheet.stages.find((s) => s.id === id)?.name ?? "";
 
+  // A save keeps its button busy until the page shows the result (standard 8.1 section 25.4);
+  // the other buttons wait with it, so nothing is sent twice.
+  const [, refreshAndWait] = useRefreshAndWait();
   const run = async (fn: () => Promise<Done>) => {
     setBusy(true);
     setErrors([]);
     const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
-    setBusy(false);
     if (!r.ok) {
-      setErrors(r.errors);
+      setBusy(false);
+      // In a dialog the refusal stays beside its button; on the page it floats over it, so the
+      // stages never jump down (section 25.2).
+      if (dialog) setErrors(r.errors);
+      else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
       return false;
     }
     setDialog(null);
-    router.refresh();
+    await refreshAndWait();
+    setBusy(false);
     return true;
   };
 
@@ -269,8 +277,6 @@ export function JobSheetScreen({
           </div>
         ) : null}
 
-        <ErrorList errors={errors} />
-
         {job.cancel_requested_at && !job.cancelled_at ? (
           <div className="jobs-alert" role="status">
             <Icon name="alert" size={20} />
@@ -295,14 +301,15 @@ export function JobSheetScreen({
             <p>{t("jobs.sheet.pendingHelp")}</p>
             <div className="jobs-actions">
               {can.move ? (
-                <Button
+                <ActionButton
                   variant="primary"
                   disabled={busy}
                   icon={<Icon name="check" size={16} />}
-                  onClick={() => void run(() => keyed(actions.confirm)(job.id))}
+                  onAction={() => run(() => keyed(actions.confirm)(job.id))}
+                  doneLabel={false}
                 >
                   {t("jobs.home.confirm")}
-                </Button>
+                </ActionButton>
               ) : null}
               {can.cancel ? (
                 <Button variant="danger" disabled={busy} onClick={() => setDialog("cancel")}>
@@ -332,7 +339,7 @@ export function JobSheetScreen({
                 sheet={sheet}
                 busy={busy}
                 onApprove={(note) =>
-                  void run(() =>
+                  run(() =>
                     keyed(actions.decideVerification)({
                       jobId: job.id,
                       approve: true,
@@ -347,22 +354,23 @@ export function JobSheetScreen({
             {open ? (
               <div className="jobs-actions">
                 {moves.forward.map((s) => (
-                  <Button
+                  <ActionButton
                     key={s.id}
                     variant={s === moves.forward[0] ? "primary" : "secondary"}
                     disabled={busy}
-                    onClick={() =>
+                    onAction={() =>
                       s.tag === "completed" && moneyDue
                         ? setCollecting(true)
-                        : void run(() =>
+                        : run(() =>
                             keyed(actions.move)({ jobId: job.id, stageId: s.id, reason: null }),
                           )
                     }
+                    doneLabel={false}
                   >
                     {s.tag === "completed" && moneyDue
                       ? t("money.collect.button")
                       : t("jobs.sheet.moveTo", { stage: s.name })}
-                  </Button>
+                  </ActionButton>
                 ))}
                 {moves.onHold && can.move ? (
                   <Button variant="secondary" disabled={busy} onClick={() => setDialog("hold")}>
@@ -370,11 +378,11 @@ export function JobSheetScreen({
                   </Button>
                 ) : null}
                 {moves.back && can.move ? (
-                  <Button
+                  <ActionButton
                     variant="ghost"
                     disabled={busy}
-                    onClick={() =>
-                      void run(() =>
+                    onAction={() =>
+                      run(() =>
                         keyed(actions.move)({
                           jobId: job.id,
                           stageId: moves.back!.id,
@@ -382,9 +390,10 @@ export function JobSheetScreen({
                         }),
                       )
                     }
+                    doneLabel={false}
                   >
                     {t("jobs.sheet.moveBack", { stage: moves.back.name })}
-                  </Button>
+                  </ActionButton>
                 ) : null}
                 {can.cancel ? (
                   <Button variant="danger" disabled={busy} onClick={() => setDialog("cancel")}>
@@ -437,7 +446,7 @@ export function JobSheetScreen({
                     busy={busy}
                     countryCode={countryCode}
                     onSave={(mobile) =>
-                      void run(() => keyed(actions.setMobile)({ jobId: job.id, mobile }))
+                      run(() => keyed(actions.setMobile)({ jobId: job.id, mobile }))
                     }
                   />
                 ) : (
@@ -561,7 +570,7 @@ export function JobSheetScreen({
               jobId={job.id}
               busy={busy}
               onUpload={(fd) =>
-                void run(() => uploadForm(actions.prepareUpload, actions.abandonUpload, fd))
+                run(() => uploadForm(actions.prepareUpload, actions.abandonUpload, fd))
               }
             />
           ) : null}
@@ -603,7 +612,7 @@ export function JobSheetScreen({
             onClose={() => setDialog(null)}
             onDone={() => {
               setDialog(null);
-              router.refresh();
+              void refreshAndWait();
             }}
           />
         ) : dialog === "cancel" ? (
@@ -614,7 +623,7 @@ export function JobSheetScreen({
             onClose={() => setDialog(null)}
             onDone={() => {
               setDialog(null);
-              router.refresh();
+              void refreshAndWait();
             }}
             cancel={async (input) => {
               const r = await keyed(actions.cancel)(input);
@@ -629,9 +638,7 @@ export function JobSheetScreen({
             errors={errors}
             onClose={() => setDialog(null)}
             onSave={(reason) =>
-              void run(() =>
-                keyed(actions.move)({ jobId: job.id, stageId: moves.onHold!.id, reason }),
-              )
+              run(() => keyed(actions.move)({ jobId: job.id, stageId: moves.onHold!.id, reason }))
             }
           />
         ) : null}
@@ -641,7 +648,7 @@ export function JobSheetScreen({
             errors={errors}
             onClose={() => setDialog(null)}
             onSave={(note, outcome) =>
-              void run(() =>
+              run(() =>
                 keyed(actions.decideVerification)({ jobId: job.id, approve: false, note, outcome }),
               )
             }
@@ -653,7 +660,7 @@ export function JobSheetScreen({
             errors={errors}
             onClose={() => setDialog(null)}
             onDecide={(approve, note) =>
-              void run(() => keyed(actions.decideCancel)({ jobId: job.id, approve, note }))
+              run(() => keyed(actions.decideCancel)({ jobId: job.id, approve, note }))
             }
           />
         ) : null}
@@ -689,7 +696,7 @@ function VerificationBox({
 }: {
   sheet: Sheet;
   busy: boolean;
-  onApprove: (note: string | null) => void;
+  onApprove: (note: string | null) => Promise<unknown> | void;
   onReject: () => void;
 }) {
   const [note, setNote] = useState("");
@@ -704,13 +711,14 @@ function VerificationBox({
         <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <div className="jobs-actions">
-        <Button
+        <ActionButton
           variant="primary"
           disabled={busy || !hasPhoto}
-          onClick={() => onApprove(note.trim() || null)}
+          onAction={() => onApprove(note.trim() || null)}
+          doneLabel={false}
         >
           {t("jobs.sheet.approve")}
-        </Button>
+        </ActionButton>
         <Button variant="danger" disabled={busy} onClick={onReject}>
           {t("jobs.sheet.reject")}
         </Button>
@@ -725,7 +733,7 @@ function AddMobile({
   countryCode,
 }: {
   busy: boolean;
-  onSave: (mobile: string) => void;
+  onSave: (mobile: string) => Promise<unknown> | void;
   countryCode: string;
 }) {
   const [mobile, setMobile] = useState("");
@@ -735,13 +743,13 @@ function AddMobile({
       <Field label={t("jobs.entry.mobile")}>
         <PhoneInput value={mobile} defaultCode={countryCode} onChange={setMobile} />
       </Field>
-      <Button
+      <ActionButton
         variant="secondary"
         disabled={busy || !isValidPhone(mobile)}
-        onClick={() => onSave(mobile)}
+        onAction={() => onSave(mobile)}
       >
         {t("jobs.sheet.addMobile")}
-      </Button>
+      </ActionButton>
     </div>
   );
 }
@@ -846,7 +854,7 @@ function UploadForm({
 }: {
   jobId: string;
   busy: boolean;
-  onUpload: (fd: FormData) => void;
+  onUpload: (fd: FormData) => Promise<unknown> | void;
 }) {
   const [purpose, setPurpose] = useState("job_photo");
   const [file, setFile] = useState<File | null>(null);
@@ -870,20 +878,21 @@ function UploadForm({
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
       </Field>
-      <Button
+      <ActionButton
         variant="secondary"
         disabled={busy || !file}
-        onClick={() => {
+        busyLabel={t("core.feel.sending")}
+        onAction={() => {
           if (!file) return;
           const fd = new FormData();
           fd.set("jobId", jobId);
           fd.set("purpose", purpose);
           fd.set("file", file);
-          onUpload(fd);
+          return onUpload(fd);
         }}
       >
         {t("jobs.sheet.upload")}
-      </Button>
+      </ActionButton>
     </div>
   );
 }
@@ -899,7 +908,7 @@ function ReasonDialog({
   busy: boolean;
   errors: JobsErrorKey[];
   onClose: () => void;
-  onSave: (reason: string) => void;
+  onSave: (reason: string) => Promise<unknown> | void;
 }) {
   const [text, setText] = useState("");
   return (
@@ -912,13 +921,13 @@ function ReasonDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("jobs.common.close")}
           </Button>
-          <Button
+          <ActionButton
             variant="primary"
             disabled={busy || !text.trim()}
-            onClick={() => onSave(text.trim())}
+            onAction={() => onSave(text.trim())}
           >
             {t("jobs.common.save")}
-          </Button>
+          </ActionButton>
         </div>
       }
     >
@@ -941,7 +950,7 @@ function RejectDialog({
   busy: boolean;
   errors: JobsErrorKey[];
   onClose: () => void;
-  onSave: (note: string | null, outcome: "cancel" | "back_to_new") => void;
+  onSave: (note: string | null, outcome: "cancel" | "back_to_new") => Promise<unknown> | void;
 }) {
   const [note, setNote] = useState("");
   const [outcome, setOutcome] = useState<"cancel" | "back_to_new">("back_to_new");
@@ -955,13 +964,13 @@ function RejectDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("jobs.common.close")}
           </Button>
-          <Button
+          <ActionButton
             variant="danger"
             disabled={busy}
-            onClick={() => onSave(note.trim() || null, outcome)}
+            onAction={() => onSave(note.trim() || null, outcome)}
           >
             {t("jobs.sheet.reject")}
-          </Button>
+          </ActionButton>
         </div>
       }
     >
@@ -994,7 +1003,7 @@ function DecideCancelDialog({
   busy: boolean;
   errors: JobsErrorKey[];
   onClose: () => void;
-  onDecide: (approve: boolean, note: string | null) => void;
+  onDecide: (approve: boolean, note: string | null) => Promise<unknown> | void;
 }) {
   const [note, setNote] = useState("");
   return (
@@ -1004,20 +1013,20 @@ function DecideCancelDialog({
       onClose={onClose}
       footer={
         <div className="jobs-actions">
-          <Button
+          <ActionButton
             variant="ghost"
             disabled={busy}
-            onClick={() => onDecide(false, note.trim() || null)}
+            onAction={() => onDecide(false, note.trim() || null)}
           >
             {t("jobs.sheet.keepJob")}
-          </Button>
-          <Button
+          </ActionButton>
+          <ActionButton
             variant="danger"
             disabled={busy}
-            onClick={() => onDecide(true, note.trim() || null)}
+            onAction={() => onDecide(true, note.trim() || null)}
           >
             {t("jobs.sheet.approveCancel")}
-          </Button>
+          </ActionButton>
         </div>
       }
     >

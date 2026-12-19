@@ -3,7 +3,15 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button, Input, PageHeader, SectionSave, Select, Toggle, ToggleList } from "@/core/ui";
+import {
+  ActionButton,
+  Input,
+  PageHeader,
+  SectionSave,
+  Select,
+  Toggle,
+  ToggleList,
+} from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import type { MessagingErrorKey, MessagingResult } from "../model";
@@ -53,10 +61,11 @@ function BranchLink({
           />
         </Field>
         {canEdit ? (
-          <Button
+          <ActionButton
+            doneLabel={false}
             variant="secondary"
             disabled={busy}
-            onClick={async () => {
+            onAction={async () => {
               setBusy(true);
               setErrors([]);
               const r = await keyed(save)({ branchId: branch.id, link: value });
@@ -66,7 +75,7 @@ function BranchLink({
             }}
           >
             {t("messaging.settings.saveLink")}
-          </Button>
+          </ActionButton>
         ) : null}
       </div>
       <Errors errors={errors} />

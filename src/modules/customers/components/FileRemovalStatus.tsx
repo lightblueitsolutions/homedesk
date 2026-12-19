@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button } from "@/core/ui";
+import { ActionButton } from "@/core/ui";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { errorText } from "./format";
 import type { FileRemoval } from "../types";
@@ -55,9 +55,15 @@ export function FileRemovalStatus({ customerId }: { customerId: string }) {
         </p>
       ) : null}
       {problem ? <p>{problem}</p> : null}
-      <Button variant="secondary" onClick={retry} disabled={busy}>
-        {busy ? t("customers.removals.trying") : t("customers.removals.retry")}
-      </Button>
+      <ActionButton
+        busy={busy}
+        busyLabel={t("customers.removals.trying")}
+        doneLabel={false}
+        variant="secondary"
+        onAction={retry}
+      >
+        {t("customers.removals.retry")}
+      </ActionButton>
     </div>
   );
 }

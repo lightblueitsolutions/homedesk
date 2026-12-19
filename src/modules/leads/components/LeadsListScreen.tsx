@@ -5,7 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Input, PageHeader, RowToggle, Select } from "@/core/ui";
+import { ActionButton, Badge, Input, PageHeader, RowToggle, Select, toast } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
@@ -22,12 +22,10 @@ import {
   type DueFilter,
   type Lead,
   type LeadList,
-  type LeadsErrorKey,
   type LeadsResult,
   type Option,
   type StatusFilter,
 } from "../model";
-import { LeadsErrors } from "./LeadsErrors";
 
 export interface ListFilters {
   view: "mine" | "all";
@@ -107,15 +105,18 @@ export function LeadsListScreen({
   const [busy, setBusy] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const [giveTo, setGiveTo] = useState("");
-  const [errors, setErrors] = useState<LeadsErrorKey[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
   const first = useRef(true);
+  const asked = useRef(0);
   // When the list was read: "overdue" is decided against it, not on every render.
   const [readAt, setReadAt] = useState(() => Date.now());
 
+  // The old rows stay, dimmed, while a filter or search is read again; only the newest answer is
+  // shown when the filters change quickly (standard 8.1 section 25.6).
   const load = async (f: ListFilters, more = false) => {
+    const ticket = ++asked.current;
     setBusy(true);
     const next = await refresh({ ...f, offset: more ? list.rows.length : 0 });
+    if (ticket !== asked.current) return;
     setBusy(false);
     if (!next) return;
     setReadAt(Date.now());
@@ -141,12 +142,10 @@ export function LeadsListScreen({
 
   const give = async () => {
     if (!assign || !giveTo || !chosen.length) return;
-    setBusy(true);
-    setErrors([]);
     const r = await keyed(assign)({ leadIds: chosen, ownerId: giveTo });
-    setBusy(false);
-    if (!r.ok) return setErrors(r.errors);
-    setNotice(t("leads.list.assigned", { n: r.data.changed }));
+    // The result floats over the page and never pushes the list down (section 25.2).
+    if (!r.ok) return void toast.error(r.errors.map((e) => t(`leads.errors.${e}`)).join(" "));
+    toast.success(t("leads.list.assigned", { n: r.data.changed }));
     await load(filters);
   };
 
@@ -233,13 +232,6 @@ export function LeadsListScreen({
         ) : null}
       </section>
 
-      {notice ? (
-        <p className="leads-notice" role="status">
-          {notice}
-        </p>
-      ) : null}
-      <LeadsErrors errors={errors} />
-
       {all && assign && openRows.length ? (
         <section className="leads-assign" aria-label={t("leads.list.assignTitle")}>
           <p className="leads-muted">{t("leads.list.chosen", { n: chosen.length })}</p>
@@ -254,13 +246,14 @@ export function LeadsListScreen({
                 ]}
               />
             </Field>
-            <Button
+            <ActionButton
               variant="secondary"
               disabled={busy || !giveTo || !chosen.length}
-              onClick={() => void give()}
+              onAction={give}
+              doneLabel={false}
             >
               {t("leads.list.assign")}
-            </Button>
+            </ActionButton>
           </div>
         </section>
       ) : null}
@@ -272,7 +265,11 @@ export function LeadsListScreen({
       {list.rows.length === 0 ? (
         <p className="leads-empty">{all ? t("leads.all.empty") : t("leads.mine.empty")}</p>
       ) : (
-        <ul className="leads-cards">
+        <ul
+          className="leads-cards hd-live"
+          data-refreshing={busy ? "true" : undefined}
+          aria-busy={busy || undefined}
+        >
           {list.rows.map((lead) => {
             const overdue =
               isOpen(lead.status) &&
@@ -333,9 +330,14 @@ export function LeadsListScreen({
       )}
       {list.rows.length < list.total ? (
         <div className="leads-actions">
-          <Button variant="secondary" disabled={busy} onClick={() => void load(filters, true)}>
+          <ActionButton
+            variant="secondary"
+            onAction={() => load(filters, true)}
+            busyLabel={t("leads.common.loading")}
+            doneLabel={false}
+          >
             {t("leads.list.more")}
-          </Button>
+          </ActionButton>
         </div>
       ) : null}
     </div>

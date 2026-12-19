@@ -94,21 +94,28 @@ describe("dashboard", () => {
     expect(screen.queryByText("Services of the day")).toBeNull();
   });
 
+  // A new location or day re-reads the figures in place and the address follows, without a new
+  // page (standard 8.1 section 25.6).
+  const here = () => `${window.location.pathname}${window.location.search}`;
+
   it("opens one location from the all-locations list", () => {
-    push.mockClear();
-    render(<DashboardScreen initial={all} refresh={vi.fn()} />);
+    const refresh = vi.fn(async () => null);
+    render(<DashboardScreen initial={all} refresh={refresh} />);
     const list = screen.getByText("Clinic locations").closest("section") ?? document.body;
     fireEvent.click(within(list as HTMLElement).getAllByRole("button", { name: "Open" })[0]!);
-    expect(push).toHaveBeenCalledWith(`/dashboard?b=${id(1)}`);
+    expect(here()).toBe(`/dashboard?b=${id(1)}`);
+    expect(refresh).toHaveBeenCalledWith({ day: all.day, branchId: id(1) });
   });
 
   it("goes to yesterday and to a chosen day", () => {
-    push.mockClear();
-    render(<DashboardScreen initial={one} refresh={vi.fn()} />);
+    const refresh = vi.fn(async () => null);
+    render(<DashboardScreen initial={one} refresh={refresh} />);
     fireEvent.click(screen.getByRole("button", { name: "Yesterday" }));
-    expect(push).toHaveBeenLastCalledWith(`/dashboard?b=${id(1)}&d=2026-11-22`);
+    expect(here()).toBe(`/dashboard?b=${id(1)}&d=2026-11-22`);
+    expect(refresh).toHaveBeenLastCalledWith({ day: "2026-11-22", branchId: id(1) });
     fireEvent.change(screen.getByLabelText("Choose a day"), { target: { value: "2026-11-01" } });
-    expect(push).toHaveBeenLastCalledWith(`/dashboard?b=${id(1)}&d=2026-11-01`);
+    expect(here()).toBe(`/dashboard?b=${id(1)}&d=2026-11-01`);
+    expect(refresh).toHaveBeenLastCalledWith({ day: "2026-11-01", branchId: id(1) });
     expect(screen.getByRole("button", { name: "Today" }).getAttribute("aria-pressed")).toBe("true");
     expect((screen.getByRole("button", { name: "Day after" }) as HTMLButtonElement).disabled).toBe(
       true,

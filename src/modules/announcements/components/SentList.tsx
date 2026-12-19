@@ -4,7 +4,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Badge, Button } from "@/core/ui";
+import { ActionButton, Badge, Button } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import { audienceWords, type AnnouncementErrorKey, type SentAnnouncement } from "../model";
@@ -58,11 +58,12 @@ function SentRow({ item, timeZone }: { item: SentAnnouncement; timeZone: string 
         ) : null}
         {live && confirm ? (
           <>
-            <Button
+            <ActionButton
+              doneLabel={false}
               variant="danger"
               size="sm"
               disabled={busy}
-              onClick={async () => {
+              onAction={async () => {
                 setBusy(true);
                 setErrors([]);
                 const r = await keyed(withdrawAnnouncement)(item.id);
@@ -72,7 +73,7 @@ function SentRow({ item, timeZone }: { item: SentAnnouncement; timeZone: string 
               }}
             >
               {t("announcements.withdrawConfirm")}
-            </Button>
+            </ActionButton>
             <Button variant="ghost" size="sm" onClick={() => setConfirm(false)}>
               {t("announcements.withdrawKeep")}
             </Button>

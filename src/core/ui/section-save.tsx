@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { t } from "@/core/i18n";
+import { ActionButton } from "./action-button";
 import "./section-save.css";
 
 /**
@@ -33,26 +34,22 @@ export function SectionSave({
   /** The button submits the section's form, so Enter in a box saves the section too. */
   submit?: boolean;
 }) {
-  const HD = (globalThis as unknown as { HomeDesk: Record<string, unknown> }).HomeDesk;
-  const Button = HD.Button as (p: {
-    variant?: string;
-    type?: "button" | "submit";
-    disabled?: boolean;
-    onClick?: () => void;
-    children?: ReactNode;
-  }) => ReactNode;
   return (
     <div className="section-save">
       {errors}
       <div className="section-save__row">
-        <Button
+        {/* Shows "Saving…" with a spinner at once and cannot be pressed twice (8.1 section 25.4). */}
+        <ActionButton
           variant="primary"
           type={submit ? "submit" : "button"}
-          disabled={busy || disabled}
-          onClick={submit ? undefined : onSave}
+          busy={busy}
+          busyLabel={t("shell.sectionSave.saving")}
+          doneLabel={false}
+          disabled={disabled}
+          onAction={submit ? undefined : onSave}
         >
-          {busy ? t("shell.sectionSave.saving") : label}
-        </Button>
+          {label}
+        </ActionButton>
         {saved && !dirty ? (
           <p className="section-save__saved" role="status">
             {t("shell.sectionSave.saved")}

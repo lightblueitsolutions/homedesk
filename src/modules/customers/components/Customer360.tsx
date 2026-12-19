@@ -4,7 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileRemovalStatus } from "./FileRemovalStatus";
-import { Badge, Button, Card, Input, PageHeader, Select, Tabs } from "@/core/ui";
+import {
+  ActionButton,
+  Badge,
+  Button,
+  Card,
+  Input,
+  PageHeader,
+  PageSkeleton,
+  Select,
+  Tabs,
+} from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { Segmented } from "./Segmented";
@@ -53,7 +63,7 @@ export function Customer360({ id }: { id: string }) {
   const [mergeOther, setMergeOther] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    repo
+    return repo
       .get(id)
       .then(setDetail)
       .catch((e) => {
@@ -78,14 +88,15 @@ export function Customer360({ id }: { id: string }) {
     setError(null);
     try {
       await fn();
-      load();
+      // The button keeps turning until the record on screen is the new one (section 25.4).
+      await load();
     } catch (e) {
       setError(errorText(e));
       throw e;
     }
   };
 
-  if (detail === undefined) return <p className="app-empty">{t("customers.common.loading")}</p>;
+  if (detail === undefined) return <PageSkeleton shape="detail" />;
   if (detail === null)
     return (
       <div className="cust-page">
@@ -312,7 +323,7 @@ function FlagsCard({
   flagTypes: FlagType[];
   canAdd: boolean;
   canRemove: boolean;
-  onAdd: (flagTypeId: string) => void;
+  onAdd: (flagTypeId: string) => Promise<unknown> | void;
   onRemove: (customerFlagId: string) => void;
 }) {
   const t = useLabelled();
@@ -356,16 +367,17 @@ function FlagsCard({
               ]}
             />
           </Field>
-          <Button
+          <ActionButton
             variant="secondary"
             disabled={!pick}
-            onClick={() => {
-              onAdd(pick);
+            onAction={() => {
+              const done = onAdd(pick);
               setPick("");
+              return done;
             }}
           >
             {t("customers.flags.addButton")}
-          </Button>
+          </ActionButton>
         </div>
       ) : null}
     </Card>
@@ -411,10 +423,10 @@ function ProfileCard({
         canEdit ? (
           <div className="cust-actions">
             {saved ? <span className="cust-muted">{t("customers.common.saved")}</span> : null}
-            <Button
+            <ActionButton
               variant="primary"
               disabled={!dirty || !form.name?.trim()}
-              onClick={() =>
+              onAction={() =>
                 onSave({
                   ...form,
                   name: form.name?.trim(),
@@ -427,7 +439,7 @@ function ProfileCard({
               }
             >
               {t("customers.common.save")}
-            </Button>
+            </ActionButton>
           </div>
         ) : undefined
       }
@@ -580,9 +592,9 @@ function AddressesCard({
             <Button variant="ghost" onClick={() => setEditing(null)}>
               {t("customers.common.cancel")}
             </Button>
-            <Button variant="primary" onClick={save}>
+            <ActionButton variant="primary" onAction={save}>
               {t("customers.common.save")}
-            </Button>
+            </ActionButton>
           </div>
         </div>
       ) : null}
@@ -688,17 +700,17 @@ function NotesCard({
             />
           </Field>
           <div className="cust-actions">
-            <Button
+            <ActionButton
               variant="secondary"
               disabled={!body.trim()}
-              onClick={() =>
+              onAction={() =>
                 onAdd(body.trim())
                   .then(() => setBody(""))
                   .catch(() => undefined)
               }
             >
               {t("customers.notes.add")}
-            </Button>
+            </ActionButton>
           </div>
         </div>
       ) : null}
@@ -730,18 +742,18 @@ function NotesCard({
                     <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
                       {t("customers.common.cancel")}
                     </Button>
-                    <Button
+                    <ActionButton
                       variant="secondary"
                       size="sm"
                       disabled={!editing.body.trim()}
-                      onClick={() =>
+                      onAction={() =>
                         onEdit(n.id, editing.body.trim())
                           .then(() => setEditing(null))
                           .catch(() => undefined)
                       }
                     >
                       {t("customers.common.save")}
-                    </Button>
+                    </ActionButton>
                   </>
                 ) : (
                   <>
@@ -789,6 +801,7 @@ function PhotosCard({
 }) {
   const t = useLabelled();
   const [problem, setProblem] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const shown = photos.filter(live);
   return (
     <Card title={t("customers.detail.photosTitle")}>
@@ -808,10 +821,18 @@ function PhotosCard({
                   return;
                 }
                 setProblem(null);
-                onAdd(f).catch(() => undefined);
+                setSending(true);
+                onAdd(f)
+                  .catch(() => undefined)
+                  .finally(() => setSending(false));
               }}
             />
           </Field>
+          {sending ? (
+            <p className="cust-muted" role="status">
+              {t("core.feel.sending")}
+            </p>
+          ) : null}
           {problem ? <p className="cust-error">{problem}</p> : null}
         </div>
       ) : null}
@@ -827,10 +848,12 @@ function PhotosCard({
                 <span className="cust-muted">{formatDateTime(p.created_at)}</span>
               </div>
               <div className="cust-actions">
-                <Button
+                <ActionButton
+                  doneLabel={false}
+                  busyLabel={t("core.feel.working")}
                   variant="ghost"
                   size="sm"
-                  onClick={() =>
+                  onAction={() =>
                     onOpen(p).then((url) => {
                       if (url) window.open(url, "_blank", "noopener");
                       else setProblem(t("customers.photos.cannotOpen"));
@@ -838,7 +861,7 @@ function PhotosCard({
                   }
                 >
                   {t("customers.photos.open")}
-                </Button>
+                </ActionButton>
                 {mine || (canAdd && isOwner) ? (
                   <Button variant="ghost" size="sm" onClick={() => onDelete(p.id)}>
                     {t("customers.common.delete")}
