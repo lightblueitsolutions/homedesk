@@ -6540,3 +6540,24 @@ Question: Standard 8.1 section 25 (perceived performance) was held as 13 draft p
 Decision: Ibrahim chose "Merge all 13 now" on decision card cmsg_018iPxArNKZrka8CPzWioQG1S4SbdvJF4euc9bEo6Sz71J on 19 Dec 2026 at 18:40 UTC. The 12 area branches were merged into the shared-parts branch (pull request 228; the three field photo files that 235, 238 and 239 all touched have their import lines joined), every check ran once on the combined result, and pull request 228 lands on main as one change. Screens only: no database, rule or server function change.
 Decided by: Ibrahim (decision card)
 Tier: B · Card: none · Affects: pull requests 228-240 · Supersedes: none
+
+## DL-5100 · 19 Dec 2026
+
+Question: Ibrahim asked that a Quick Entry button such as "Emergency Visit" show in the top bar at all times, for every user of that branch with first entry access, for that button's department (workspace), and only in the branch or branches selected for the button. Who sees which button, and how?
+Decision: The top bar of every staff page shows the company's Quick Entry buttons to a person who has the "make first entries" permission (jobs.create_first_entry), and only buttons that are switched on, whose workspace is switched on, that are switched on for at least one of the person's own active branches, where that branch offers the workspace. Read on the server as the signed-in person (row rules apply); nothing is shown to anyone else. Using a button still goes through create_quick_entry, which checks the permission, the branch and the button's branch link in the database. With two or more of the person's branches the entry asks which branch first. Wide screens (1440 px and over) show name and colour; narrower ones the coloured icon; phones up to 640 px show 44 px buttons; up to 480 px the buttons take their own line under the bar with their names (more than two: one full-width Quick Entry button opens the list), so the bar never scrolls sideways, 320 px included. HomeDesk has no per-person department limit today, so "of whichever that department is" is read as the button's own workspace offered in the branch. The in-page buttons on the workspace home stay.
+Decided by: Builder (Ibrahim's request, 19 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/layout.tsx, AppShell, jobs top-quick · Supersedes: none
+
+## DL-5101 · 19 Dec 2026
+
+Question: The Quick Entry dialog lived inside the workspace home. Where does it live now?
+Decision: Moved unchanged into its own file (QuickEntryDialog) so the top bar and the workspace home share it; it gained an optional branch choice. No behaviour change on the workspace home.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components · Supersedes: none
+
+## DL-5102 · 19 Dec 2026
+
+Question: Ibrahim saw "This could not be saved. Check the details and try again." on Settings > Quick Entry (Al Shifa, Clinic) at 20:34 UTC on 19 Dec 2026. Why?
+Decision: Not reproduced. The database and its logs show no Quick Entry save attempt reached it in that window (the two saves just before were workspace saves and succeeded), so the change was refused before the database or the connection dropped; the server kept no note of which. From now on the settings door writes every refused change to the server log with only its kind (operation, table, status, reason code; no names, numbers or values), and a dropped connection shows "HomeDesk could not be reached. Check the internet connection and try again." instead of blaming the details.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none

@@ -43,7 +43,8 @@
     "placeholder": "The message has a placeholder that does not exist or is not closed. Use only the listed ones.",
     "signedOut": "You have been signed out. Sign in again.",
     "notAllowed": "You do not have permission to do this.",
-    "duplicate": "This already exists. Use a different name or number."
+    "duplicate": "This already exists. Use a different name or number.",
+    "offline": "HomeDesk could not be reached. Check the internet connection and try again."
   },
   "colours": {
     "blue": "Blue",
