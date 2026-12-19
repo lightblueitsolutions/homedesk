@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button, Input } from "@/core/ui";
+import { ActionButton, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { sharesValid, type EarningsResult, type JobEarnings } from "../model";
@@ -76,11 +76,11 @@ export function EarningsJobPanel({
           <EarningsErrors errors={errors} />
           {data.shares?.can_edit ? (
             <div>
-              <Button
+              <ActionButton
                 variant="secondary"
                 disabled={busy || !sharesValid(values)}
-                onClick={() =>
-                  void run(() =>
+                onAction={() =>
+                  run(() =>
                     keyed(setShares)({
                       jobId,
                       shares: team.map((m, i) => ({
@@ -90,9 +90,10 @@ export function EarningsJobPanel({
                     }),
                   )
                 }
+                doneLabel={false}
               >
                 {t("earnings.job.saveShares")}
-              </Button>
+              </ActionButton>
             </div>
           ) : null}
         </div>

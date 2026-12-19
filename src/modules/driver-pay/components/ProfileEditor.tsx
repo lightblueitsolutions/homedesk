@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button, Icon, Input, PageHeader, Select, Toggle } from "@/core/ui";
+import { ActionButton, Button, Icon, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatMoney } from "@/modules/money/model";
@@ -172,9 +172,14 @@ export function ProfileEditor({
 
           <DriverPayErrors errors={[...problems, ...errors.filter((e) => !problems.includes(e))]} />
           <div className="earn-actions">
-            <Button variant="primary" disabled={busy} onClick={() => void save()}>
+            <ActionButton
+              variant="primary"
+              disabled={busy}
+              onAction={() => save()}
+              doneLabel={false}
+            >
               {t("driverPay.editor.save")}
-            </Button>
+            </ActionButton>
             <Button variant="ghost" onClick={() => onClose(false)}>
               {t("driverPay.common.cancel")}
             </Button>
@@ -261,9 +266,15 @@ function PreviewBox({
         />
       </Field>
       <div>
-        <Button variant="secondary" disabled={busy} onClick={() => void show()}>
+        <ActionButton
+          busyLabel={t("core.feel.working")}
+          variant="secondary"
+          disabled={busy}
+          onAction={() => show()}
+          doneLabel={false}
+        >
           {t("driverPay.preview.show")}
-        </Button>
+        </ActionButton>
       </div>
       <DriverPayErrors errors={errors} />
       {result ? (

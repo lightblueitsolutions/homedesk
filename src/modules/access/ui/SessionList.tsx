@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Monitor, Smartphone, Bot } from "lucide-react";
-import { Badge, Button, Dialog } from "@/core/ui";
+import { ActionButton, Badge, Button, Dialog } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { AdminResult } from "../admin-model";
 import "./sessions.css";
@@ -126,9 +126,15 @@ export function SessionList({
             <Button variant="ghost" onClick={() => setConfirm(null)} disabled={busy}>
               {t("access.sessions.cancel")}
             </Button>
-            <Button variant="primary" onClick={run} disabled={busy}>
+            <ActionButton
+              busyLabel={t("core.feel.working")}
+              doneLabel={false}
+              variant="primary"
+              onAction={run}
+              disabled={busy}
+            >
               {t("access.sessions.confirm")}
-            </Button>
+            </ActionButton>
           </>
         }
       >

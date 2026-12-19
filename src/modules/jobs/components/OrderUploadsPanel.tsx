@@ -2,9 +2,8 @@
 import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Badge, Button, Dialog, Icon, Input } from "@/core/ui";
+import { ActionButton, Badge, Button, Dialog, Icon, Input, useRefreshAndWait } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import type { JobsErrorKey, JobsResult } from "../model";
@@ -41,7 +40,7 @@ export function OrderUploadsPanel({
   actions: OrderUploadActions;
   variant?: "desk" | "phone";
 }) {
-  const router = useRouter();
+  const [, refreshAndWait] = useRefreshAndWait();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
@@ -56,12 +55,14 @@ export function OrderUploadsPanel({
     setErrors([]);
     setTooBig(null);
     const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
-    setBusy(false);
     if (!r.ok) {
+      setBusy(false);
       setErrors(r.errors);
       return false;
     }
-    router.refresh();
+    // Busy until the new list shows, so the file never seems to vanish (section 25.4).
+    await refreshAndWait();
+    setBusy(false);
     return true;
   };
 
@@ -170,9 +171,15 @@ export function OrderUploadsPanel({
             </button>
           ) : (
             <div className="order-uploads__add">
-              <Button variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
-                {busy ? t("jobs.uploads.uploading") : t(`jobs.uploads.add.${data.file_kind}`)}
-              </Button>
+              <ActionButton
+                variant="secondary"
+                busy={busy}
+                busyLabel={t("jobs.uploads.uploading")}
+                doneLabel={false}
+                onAction={() => input.current?.click()}
+              >
+                {t(`jobs.uploads.add.${data.file_kind}`)}
+              </ActionButton>
             </div>
           )}
           <input
@@ -207,17 +214,19 @@ export function OrderUploadsPanel({
             <Button variant="secondary" onClick={() => setRemoving(null)}>
               {t("jobs.common.cancel")}
             </Button>
-            <Button
+            <ActionButton
               variant="danger"
-              disabled={busy || !reason.trim()}
-              onClick={() =>
-                void run(() => keyed(actions.remove)({ attachmentId: removing!, reason })).then(
+              disabled={!reason.trim()}
+              busy={busy}
+              doneLabel={false}
+              onAction={() =>
+                run(() => keyed(actions.remove)({ attachmentId: removing!, reason })).then(
                   (ok) => ok && setRemoving(null),
                 )
               }
             >
               {t("jobs.uploads.remove")}
-            </Button>
+            </ActionButton>
           </>
         }
       >

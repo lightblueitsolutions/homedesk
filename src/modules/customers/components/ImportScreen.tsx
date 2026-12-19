@@ -3,7 +3,7 @@
 import { useAddressSetup } from "@/core/address/AddressForm";
 import Link from "next/link";
 import { useState } from "react";
-import { Button, Card, PageHeader, Select, StatTile } from "@/core/ui";
+import { ActionButton, Button, Card, PageHeader, Select, StatTile } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { errorText, importMessage } from "./format";
@@ -139,13 +139,16 @@ export function ImportScreen() {
               <Button variant="ghost" onClick={() => setStep("upload")}>
                 {t("customers.common.back")}
               </Button>
-              <Button
+              <ActionButton
+                busy={busy}
+                busyLabel={t("customers.import.checking")}
+                doneLabel={false}
                 variant="primary"
-                disabled={missing.length > 0 || busy}
-                onClick={() => run(true)}
+                disabled={missing.length > 0}
+                onAction={() => run(true)}
               >
-                {busy ? t("customers.import.checking") : t("customers.import.preview")}
-              </Button>
+                {t("customers.import.preview")}
+              </ActionButton>
             </div>
           }
         >
@@ -196,13 +199,16 @@ export function ImportScreen() {
                   <Button variant="ghost" onClick={() => setStep("map")}>
                     {t("customers.common.back")}
                   </Button>
-                  <Button
+                  <ActionButton
+                    busy={busy}
+                    busyLabel={t("customers.import.importing")}
+                    doneLabel={false}
                     variant="primary"
-                    disabled={busy || result.new + result.updated === 0}
-                    onClick={() => run(false)}
+                    disabled={result.new + result.updated === 0}
+                    onAction={() => run(false)}
                   >
-                    {busy ? t("customers.import.importing") : t("customers.import.import")}
-                  </Button>
+                    {t("customers.import.import")}
+                  </ActionButton>
                 </>
               ) : (
                 <Link href="/customers">{t("customers.import.backToList")}</Link>

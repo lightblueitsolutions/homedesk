@@ -5,7 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import Link from "next/link";
 import { useState } from "react";
 import { Phone } from "lucide-react";
-import { Badge, Button, Dialog, Icon, Input, Select } from "@/core/ui";
+import { ActionButton, Badge, Button, Dialog, Icon, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatClockTime } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
@@ -63,7 +63,8 @@ export function PendingLeadCard({
   canConfirm: boolean;
   canCancel: boolean;
   categories: CancelCategory[];
-  onConfirm: () => void;
+  /** Return the save, so the button stays busy until it is done (standard 8.1 section 25.4). */
+  onConfirm: () => Promise<unknown> | void;
   onChanged: (notice: string) => void;
   actions: PendingLeadActions;
 }) {
@@ -125,9 +126,15 @@ export function PendingLeadCard({
         {canConfirm || canCancel ? (
           <div className="jobs-lead__buttons">
             {canConfirm ? (
-              <Button variant="primary" icon={<Icon name="check" size={16} />} onClick={onConfirm}>
+              <ActionButton
+                variant="primary"
+                icon={<Icon name="check" size={16} />}
+                onAction={onConfirm}
+                busyLabel={t("jobs.home.confirming")}
+                doneLabel={false}
+              >
                 {t("jobs.home.confirm")}
-              </Button>
+              </ActionButton>
             ) : null}
             {canConfirm && job.location_kind !== "map_link" ? (
               <Button variant="secondary" onClick={() => setDialog("location")}>
@@ -216,13 +223,15 @@ export function CancelDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("jobs.cancel.keep")}
           </Button>
-          <Button
+          <ActionButton
             variant="danger"
-            disabled={busy || !categoryId || textMissing}
-            onClick={() => void save()}
+            busy={busy}
+            disabled={!categoryId || textMissing}
+            onAction={save}
+            doneLabel={false}
           >
             {t("jobs.cancel.save")}
-          </Button>
+          </ActionButton>
         </div>
       }
     >
@@ -294,9 +303,15 @@ function LocationDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("jobs.leadLocation.close")}
           </Button>
-          <Button variant="primary" disabled={busy || !valid} onClick={() => void send()}>
+          <ActionButton
+            variant="primary"
+            busy={busy}
+            disabled={!valid}
+            onAction={send}
+            doneLabel={false}
+          >
             {t("jobs.leadLocation.save")}
-          </Button>
+          </ActionButton>
         </div>
       }
     >

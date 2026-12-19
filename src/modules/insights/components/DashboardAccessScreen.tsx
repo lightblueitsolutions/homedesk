@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useState } from "react";
-import { Badge, Button, Card, Input, PageHeader, Toggle } from "@/core/ui";
+import { ActionButton, Badge, Card, Input, PageHeader, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -175,13 +175,14 @@ export function DashboardAccessScreen({
             hint={t("insights.access.keys.compare_branchesHint")}
           />
           <div className="insights-create__actions">
-            <Button
+            <ActionButton
+              doneLabel={false}
               variant="primary"
               disabled={busy !== null || name.trim().length < 2}
-              onClick={() => void create()}
+              onAction={() => create()}
             >
               {t("insights.access.create.submit")}
-            </Button>
+            </ActionButton>
             <Link className="insights-link" href="/staff" prefetch={false}>
               {t("insights.access.staffLink")}
             </Link>
