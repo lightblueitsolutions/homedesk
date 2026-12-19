@@ -3,10 +3,9 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import { keyed } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
-import { Toggle } from "@/core/ui";
+import { ActionButton, Toggle, toast, useSoftNavigate } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
@@ -102,12 +101,10 @@ export function WorkspaceHome({
   categories?: CancelCategory[];
   actions: WorkspaceHomeActions;
 }) {
-  const router = useRouter();
+  const [switching, go_] = useSoftNavigate();
   const [board, setBoard] = useState(initialBoard);
   const [refreshing, setRefreshing] = useState(false);
   const [newLeads, setNewLeads] = useState(0);
-  const [errors, setErrors] = useState<JobsErrorKey[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
   const [quick, setQuick] = useState<QuickButton | null>(null);
   const seen = useRef(new Set(initialBoard.jobs.filter((j) => j.is_pending_lead).map((j) => j.id)));
 
@@ -155,16 +152,38 @@ export function WorkspaceHome({
   const go = (w: string, b: string | null) => {
     const q = new URLSearchParams({ w });
     if (b) q.set("b", b);
-    router.push(`/jobs?${q.toString()}`);
+    go_(`/jobs?${q.toString()}`);
   };
 
+  // Results float over the page (section 25.2); errors stay until closed.
+  const showErrors = (errs: JobsErrorKey[]) =>
+    toast.error(errs.map((e) => t(`jobs.errors.${e}`)).join(" "));
+
   const confirm = async (job: BoardJob) => {
-    setErrors([]);
     const r = await keyed(actions.confirm)(job.id);
-    if (!r.ok) setErrors(r.errors);
-    else setNotice(t("jobs.home.confirmed", { number: job.job_number }));
+    if (!r.ok) showErrors(r.errors);
+    else toast.success(t("jobs.home.confirmed", { number: job.job_number }));
     await refresh();
   };
+
+  // New leads float over the page until closed; they never push the board down (section 25.2).
+  const newLeadsToast = useRef<number | null>(null);
+  useEffect(() => {
+    if (newLeadsToast.current !== null) toast.dismiss(newLeadsToast.current);
+    newLeadsToast.current =
+      newLeads > 0
+        ? toast.info(t("jobs.home.newLeadAlert", { count: newLeads }), {
+            duration: 0,
+            onClose: () => setNewLeads(0),
+          })
+        : null;
+  }, [newLeads]);
+  useEffect(
+    () => () => {
+      if (newLeadsToast.current !== null) toast.dismiss(newLeadsToast.current);
+    },
+    [],
+  );
 
   // Pending leads as a slim strip between the board's filters and its columns, like the approved
   // prototype (DL-2120): still above every stage, oldest first, each with its big live timer.
@@ -193,8 +212,7 @@ export function WorkspaceHome({
                 categories={categories}
                 onConfirm={() => confirm(j)}
                 onChanged={(message) => {
-                  setErrors([]);
-                  setNotice(message);
+                  if (message) toast.success(message);
                   void refresh();
                 }}
                 actions={actions}
@@ -207,7 +225,7 @@ export function WorkspaceHome({
 
   return (
     <ServerClock serverTime={board.server_time}>
-      <div className="app-stack jobs-home">
+      <div className="app-stack jobs-home hd-live" data-refreshing={switching || undefined}>
         <PageHeader
           title={workspace.name}
           breadcrumbs={[t("jobs.nav.group")]}
@@ -234,9 +252,15 @@ export function WorkspaceHome({
                   ]}
                 />
               ) : null}
-              <Button variant="secondary" onClick={() => void refresh()} disabled={refreshing}>
-                {refreshing ? t("jobs.home.refreshing") : t("jobs.home.refresh")}
-              </Button>
+              <ActionButton
+                variant="secondary"
+                busy={refreshing}
+                busyLabel={t("jobs.home.refreshing")}
+                doneLabel={false}
+                onAction={refresh}
+              >
+                {t("jobs.home.refresh")}
+              </ActionButton>
               {canCreate ? (
                 <Link className="jobs-link-button" href={`/jobs/new?w=${workspaceId}`}>
                   <Icon name="plus" size={16} />
@@ -248,22 +272,6 @@ export function WorkspaceHome({
           // Each workspace is its own row under Workspace home in the left menu, not a tab here
           // (Ibrahim, 3 Dec 2026, DL-2001).
         />
-
-        {newLeads > 0 ? (
-          <div className="jobs-alert" role="alert">
-            <Icon name="bell" size={20} />
-            <span>{t("jobs.home.newLeadAlert", { count: newLeads })}</span>
-            <Button variant="ghost" size="sm" onClick={() => setNewLeads(0)}>
-              {t("jobs.home.dismiss")}
-            </Button>
-          </div>
-        ) : null}
-        {notice ? (
-          <p className="jobs-notice" role="status">
-            {notice}
-          </p>
-        ) : null}
-        <ErrorList errors={errors} />
 
         {canCreate && myButtons.length && entryBranch ? (
           <div className="jobs-quick" aria-label={t("jobs.quick.title")}>
@@ -289,9 +297,8 @@ export function WorkspaceHome({
           pendingStrip={pendingStrip}
           onSwitchDelivered={async (on) => {
             if (!actions.setDeliveredColumn) return;
-            setErrors([]);
             const r = await keyed(actions.setDeliveredColumn)({ workspaceId, on });
-            if (!r.ok) setErrors(r.errors);
+            if (!r.ok) showErrors(r.errors);
             await refresh();
           }}
         />
@@ -304,7 +311,7 @@ export function WorkspaceHome({
             onClose={() => setQuick(null)}
             onDone={(number) => {
               setQuick(null);
-              setNotice(t("jobs.quick.added", { number }));
+              toast.success(t("jobs.quick.added", { number }));
               void refresh();
             }}
             submit={actions.quickEntry}
@@ -537,13 +544,15 @@ function QuickEntryDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("jobs.common.close")}
           </Button>
-          <Button
+          <ActionButton
             variant="primary"
-            disabled={busy || duplicates !== null}
-            onClick={() => void send()}
+            disabled={duplicates !== null}
+            busy={busy}
+            onAction={() => send()}
+            doneLabel={false}
           >
             {t("jobs.quick.save")}
-          </Button>
+          </ActionButton>
         </div>
       }
     >

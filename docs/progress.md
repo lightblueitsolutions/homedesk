@@ -27,6 +27,8 @@ click-test. Details and measures: docs/perf-feel.md.
   (pull request open, waiting for click-test).
 - Step 3 (one pull request per area, 12 areas): area 1 Home, daily sheet, Dashboard and Search, and
   area 2 Leads and Follow-ups, built (pull requests open, waiting for click-test).
+- Step 3 in progress: one pull request per area (12 areas). Area 3 (orders board, job sheet,
+  new entry, dispatch, batches, recycle bin, uploads, Appointments) built (DL-4912).
 - Step 4 done (lab numbers, docs/perf-feel.md): in-app clicks faster on 4G where a screen has its
   own loading shape. First paint on a first 4G visit swung between about 0.55 s and 0.9 s by chance
   (a race with React's batched reveals, not the new loading files); fixed by showing the product
