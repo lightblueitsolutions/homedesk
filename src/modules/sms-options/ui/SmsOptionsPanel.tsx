@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button, Toggle } from "@/core/ui";
+import { ActionButton, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { SmsOptionError, SmsOptionResult, SmsSwitches } from "../model";
 import { SmsOptionErrors } from "./Errors";
@@ -69,9 +69,9 @@ export function SmsOptionsPanel({
         </p>
       ) : null}
       <div className="smsopt-actions">
-        <Button variant="primary" disabled={busy} onClick={() => void submit()}>
+        <ActionButton doneLabel={false} variant="primary" disabled={busy} onAction={() => submit()}>
           {t("smsOptions.settings.save")}
-        </Button>
+        </ActionButton>
       </div>
     </section>
   );

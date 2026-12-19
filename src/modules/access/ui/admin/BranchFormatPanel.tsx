@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Select, Toggle } from "@/core/ui";
+import { ActionButton, Button, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { keyed, type WithKey } from "@/core/idempotency/keyed";
 import {
@@ -230,9 +230,15 @@ export function BranchFormatPanel({
       ) : null}
       {mayEdit ? (
         <div className="adm-buttons">
-          <Button variant="primary" type="button" disabled={busy} onClick={() => void submit()}>
+          <ActionButton
+            doneLabel={false}
+            variant="primary"
+            type="button"
+            disabled={busy}
+            onAction={() => submit()}
+          >
             {t("access.admin.branchFormat.save")}
-          </Button>
+          </ActionButton>
         </div>
       ) : null}
     </section>

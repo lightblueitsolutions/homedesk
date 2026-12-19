@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Dialog } from "@/core/ui";
+import { ActionButton, Button, Dialog } from "@/core/ui";
 import { Field } from "./Field";
 import { useLabelled } from "./CustomersProvider";
 
@@ -44,10 +44,11 @@ function ReasonDialogBody({
           <Button variant="ghost" onClick={onClose}>
             {t("customers.common.cancel")}
           </Button>
-          <Button
+          <ActionButton
+            busy={busy}
             variant="danger"
-            disabled={!ok || busy}
-            onClick={async () => {
+            disabled={!ok}
+            onAction={async () => {
               setBusy(true);
               try {
                 await onConfirm(reason.trim());
@@ -60,7 +61,7 @@ function ReasonDialogBody({
             }}
           >
             {confirmLabel}
-          </Button>
+          </ActionButton>
         </div>
       }
     >

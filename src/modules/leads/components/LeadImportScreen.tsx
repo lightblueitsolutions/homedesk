@@ -4,7 +4,16 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Input, PageHeader, Select, StatTile, ToggleList } from "@/core/ui";
+import {
+  ActionButton,
+  Button,
+  Card,
+  Input,
+  PageHeader,
+  Select,
+  StatTile,
+  ToggleList,
+} from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -331,20 +340,23 @@ export function LeadImportScreen({
               <Button variant="ghost" onClick={() => setStep("upload")}>
                 {t("leads.common.back")}
               </Button>
-              <Button
+              <ActionButton
                 variant="primary"
-                disabled={busy || mapping.mobile < 0 || !chosen.length || counts.leads === 0}
-                onClick={() => void run()}
-              >
-                {busy
-                  ? sent
+                busy={busy}
+                disabled={mapping.mobile < 0 || !chosen.length || counts.leads === 0}
+                onAction={run}
+                busyLabel={
+                  sent
                     ? t("leads.import.progress", {
                         done: sent.toLocaleString("en-IN"),
                         total: sendTotal.toLocaleString("en-IN"),
                       })
                     : t("leads.import.importing")
-                  : t("leads.import.import", { n: counts.leads })}
-              </Button>
+                }
+                doneLabel={false}
+              >
+                {t("leads.import.import", { n: counts.leads })}
+              </ActionButton>
             </div>
           </Card>
         </>

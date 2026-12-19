@@ -738,3 +738,11 @@
 .leads-h3 {
   letter-spacing: -0.005em;
 }
+
+/* Pressed state on every tap (standard 8.1 section 25.4). */
+.leads-card__main:active {
+  transform: scale(0.99);
+}
+.leads-card__main {
+  transition: transform 0.12s ease;
+}

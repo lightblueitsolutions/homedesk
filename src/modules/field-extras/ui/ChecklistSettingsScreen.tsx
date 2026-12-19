@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Input, Select, Toggle, PageHeader } from "@/core/ui";
+import { ActionButton, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import type {
@@ -91,13 +91,14 @@ function Row({
         {item ? (
           <Toggle checked={active} onChange={setActive} label={t("fieldExtras.checklist.active")} />
         ) : null}
-        <Button
+        <ActionButton
+          doneLabel={false}
           variant={item ? "secondary" : "primary"}
           disabled={busy || !dirty || !label.trim() || !stageId}
-          onClick={() => void submit()}
+          onAction={() => submit()}
         >
           {item ? t("fieldExtras.checklist.save") : t("fieldExtras.checklist.add")}
-        </Button>
+        </ActionButton>
         {done ? (
           <span className="fx-ok" role="status">
             {done}
