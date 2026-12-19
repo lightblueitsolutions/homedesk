@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Field } from "@/core/ui";
+import { ActionButton, Button, Field } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { passwordProblem } from "@/core/auth/password-policy";
 import { PasswordInput } from "./PasswordInput";
@@ -69,9 +69,16 @@ export function NewPasswordForm() {
           autoComplete="new-password"
         />
       </Field>
-      <Button type="submit" variant="primary" size="lg" fullWidth disabled={busy}>
+      <ActionButton
+        busy={busy}
+        doneLabel={false}
+        type="submit"
+        variant="primary"
+        size="lg"
+        fullWidth
+      >
         {busy ? t("access.newPassword.working") : t("access.newPassword.submit")}
-      </Button>
+      </ActionButton>
       <Button type="button" variant="ghost" fullWidth disabled={busy} onClick={leave}>
         {t("access.newPassword.signOut")}
       </Button>

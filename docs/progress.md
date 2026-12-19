@@ -45,6 +45,8 @@ click-test. Details and measures: docs/perf-feel.md.
   buttons stay busy until the next step shows) built (DL-4919).
 - Step 3 in progress: one pull request per area (12 areas). Area 11 (customer link pages and
   photos fade in without moving the page) built (DL-4920).
+- Step 3 in progress: one pull request per area (12 areas). Area 12 (sign-in pages and the
+  Super admin console) built (DL-4921).
 - Step 4 done (lab numbers, docs/perf-feel.md): in-app clicks faster on 4G where a screen has its
   own loading shape. First paint on a first 4G visit swung between about 0.55 s and 0.9 s by chance
   (a race with React's batched reveals, not the new loading files); fixed by showing the product

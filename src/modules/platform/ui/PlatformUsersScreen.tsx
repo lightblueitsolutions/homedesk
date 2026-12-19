@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, Field, Input, Select } from "@/core/ui";
+import { ActionButton, Button, Field, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import { errorKey, postJson } from "@/modules/access/ui/post";
@@ -131,9 +131,9 @@ function AddForm({
         </p>
       ) : null}
       <div className="platform-form__actions platform-form__wide">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
           {t("platform.users.addSubmit")}
-        </Button>
+        </ActionButton>
       </div>
     </form>
   );
@@ -197,44 +197,52 @@ function UserRow({
       <div className="pc-actions">
         {isMe ? null : u.isActive ? (
           <>
-            <Button
+            <ActionButton
+              busyLabel={t("core.feel.working")}
+              doneLabel={false}
               type="button"
               variant="secondary"
               size="sm"
               disabled={busy}
-              onClick={() => void act("set_role", { role: otherRole })}
+              onAction={() => act("set_role", { role: otherRole })}
             >
               {t(`platform.users.makeRole.${otherRole}`)}
-            </Button>
-            <Button
+            </ActionButton>
+            <ActionButton
+              busyLabel={t("core.feel.working")}
+              doneLabel={false}
               type="button"
               variant="secondary"
               size="sm"
               disabled={busy}
-              onClick={() => void act("new_link")}
+              onAction={() => act("new_link")}
             >
               {t("platform.users.newLink")}
-            </Button>
-            <Button
+            </ActionButton>
+            <ActionButton
+              busyLabel={t("core.feel.working")}
+              doneLabel={false}
               type="button"
               variant="danger"
               size="sm"
               disabled={busy}
-              onClick={() => void act("deactivate")}
+              onAction={() => act("deactivate")}
             >
               {t("platform.users.switchOff")}
-            </Button>
+            </ActionButton>
           </>
         ) : (
-          <Button
+          <ActionButton
+            busyLabel={t("core.feel.working")}
+            doneLabel={false}
             type="button"
             variant="secondary"
             size="sm"
             disabled={busy}
-            onClick={() => void act("reactivate")}
+            onAction={() => act("reactivate")}
           >
             {t("platform.users.switchOn")}
-          </Button>
+          </ActionButton>
         )}
         {error ? (
           <p className="pc-error" role="alert">
