@@ -155,6 +155,7 @@ export function BookingPage({
               type="button"
               className="bk-primary"
               disabled={busy || !isValidPhone(mobile, "mobile")}
+              aria-busy={busy}
               onClick={() => void sendCode()}
             >
               {busy ? t("booking.public.sending") : t("booking.public.sendCode")}
@@ -185,9 +186,10 @@ export function BookingPage({
               type="button"
               className="bk-primary"
               disabled={busy || typed.replace(/\s/g, "").length !== 6}
+              aria-busy={busy}
               onClick={() => void verify()}
             >
-              {t("booking.public.verify.button")}
+              {busy ? t("core.feel.working") : t("booking.public.verify.button")}
             </button>
             <button
               type="button"
@@ -649,6 +651,7 @@ function BookingForm({
           type="button"
           className="bk-primary"
           disabled={busy || !ready}
+          aria-busy={busy}
           onClick={() => void submit()}
         >
           {busy ? t("booking.public.form.sending") : t("booking.public.form.submit")}

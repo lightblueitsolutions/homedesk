@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button, Dialog, Input, Select } from "@/core/ui";
+import { ActionButton, Button, Dialog, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatMoney } from "@/modules/money/model";
@@ -176,10 +176,10 @@ function TipDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("driverPay.common.cancel")}
           </Button>
-          <Button
+          <ActionButton
             variant="primary"
             disabled={busy || !amount.trim() || !modeId}
-            onClick={async () => {
+            onAction={async () => {
               const r = await run(() =>
                 actions.recordTip({
                   jobId: data.job_id,
@@ -193,9 +193,10 @@ function TipDialog({
               );
               if (r) onClose();
             }}
+            doneLabel={false}
           >
             {t("driverPay.job.saveTip")}
-          </Button>
+          </ActionButton>
         </div>
       }
     >
@@ -258,18 +259,19 @@ function OverrideDialog({
           <Button variant="ghost" onClick={onClose}>
             {t("driverPay.common.cancel")}
           </Button>
-          <Button
+          <ActionButton
             variant="primary"
             disabled={busy || !amount.trim() || !reason.trim()}
-            onClick={async () => {
+            onAction={async () => {
               const r = await run(() =>
                 keyed(actions.override)({ payoutId: line.id, amount, reason }),
               );
               if (r) onClose();
             }}
+            doneLabel={false}
           >
             {t("driverPay.common.save")}
-          </Button>
+          </ActionButton>
         </div>
       }
     >

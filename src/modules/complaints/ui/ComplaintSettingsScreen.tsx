@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Card, Input, PageHeader, Toggle } from "@/core/ui";
+import { ActionButton, Card, Input, PageHeader, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -75,9 +75,14 @@ function CategoryItem({
             onChange={setActive}
           />
         ) : null}
-        <Button variant="secondary" disabled={busy || !label.trim()} onClick={() => void submit()}>
+        <ActionButton
+          doneLabel={false}
+          variant="secondary"
+          disabled={busy || !label.trim()}
+          onAction={() => submit()}
+        >
           {row ? t("complaints.common.save") : t("complaints.settings.addCategory")}
-        </Button>
+        </ActionButton>
       </div>
       <ComplaintsErrors errors={errors} />
       {saved ? (
@@ -202,9 +207,9 @@ export function ComplaintSettingsScreen({
             </p>
           ) : null}
           <div className="cmp-actions cmp-actions--start">
-            <Button variant="primary" type="submit" disabled={busy}>
+            <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
               {t("complaints.common.save")}
-            </Button>
+            </ActionButton>
           </div>
         </form>
       </Card>

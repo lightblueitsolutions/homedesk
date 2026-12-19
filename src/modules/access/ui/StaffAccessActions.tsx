@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Dialog, Field, Input } from "@/core/ui";
+import { ActionButton, Button, Dialog, Field, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { whatsAppDigits } from "@/core/phone";
 import { takeKey } from "@/core/idempotency/keyed";
@@ -144,19 +144,21 @@ export function StaffAccessActions({
   return (
     <div className="access-actions">
       {order.filter(show).map((a) => (
-        <Button
+        <ActionButton
+          busyLabel={t("core.feel.working")}
           key={a}
           size="sm"
           variant={a === "disable" || a === "suspend" ? "danger" : "secondary"}
-          onClick={() => {
+          onAction={() => {
             setReason("");
             setError(null);
-            if (DIRECT.includes(a)) void run(a);
-            else setOpen(a);
+            if (DIRECT.includes(a)) return run(a);
+            setOpen(a);
           }}
+          doneLabel={false}
         >
           {labels[a]}
-        </Button>
+        </ActionButton>
       ))}
       {error && !open ? (
         <span className="access-actions__error" role="alert">
@@ -174,13 +176,15 @@ export function StaffAccessActions({
             <Button variant="secondary" onClick={() => setOpen(null)}>
               {t("access.actions.cancel")}
             </Button>
-            <Button
+            <ActionButton
+              busyLabel={t("core.feel.working")}
               variant={open === "disable" || open === "suspend" ? "danger" : "primary"}
               disabled={busy || (!!open && WITH_REASON.includes(open) && reason.trim().length < 3)}
-              onClick={() => open && void run(open)}
+              onAction={() => open && run(open)}
+              doneLabel={false}
             >
               {t("access.actions.confirm")}
-            </Button>
+            </ActionButton>
           </>
         }
       >

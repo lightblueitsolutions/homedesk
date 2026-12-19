@@ -5,7 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Card, Input, PageHeader, Select } from "@/core/ui";
+import { ActionButton, Button, Card, Input, PageHeader, Select, toast } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
@@ -107,11 +107,11 @@ export function LeadCallScreen({
 }) {
   const router = useRouter();
   const open = isOpen(lead.status);
-  const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
   const saved = (o: CallOutcome) => {
-    setNotice(t("leads.call.saved", { outcome: t(`leads.outcomes.${o}`) }));
+    // The result floats over the page and never pushes it down (standard 8.1 section 25.2).
+    toast.success(t("leads.call.saved", { outcome: t(`leads.outcomes.${o}`) }));
     router.refresh();
   };
 
@@ -122,12 +122,6 @@ export function LeadCallScreen({
         breadcrumbs={[t("leads.mine.title")]}
         meta={<StatusBadge lead={lead} />}
       />
-      {notice ? (
-        <p className="leads-notice" role="status">
-          {notice}
-        </p>
-      ) : null}
-
       <section className="leads-callhead" aria-label={t("leads.call.contact")}>
         <DialNumber mobile={lead.mobile} countryCode={countryCode} />
         <CustomerNote lead={lead} timeZone={timeZone} />
@@ -203,7 +197,7 @@ export function LeadCallScreen({
             onDone={(changed) => {
               setEditing(false);
               if (changed) {
-                setNotice(t("leads.edit.saved"));
+                toast.success(t("leads.edit.saved"));
                 router.refresh();
               }
             }}
@@ -379,9 +373,9 @@ function EditLead({
         <Button variant="ghost" onClick={() => onDone(false)}>
           {t("leads.common.cancel")}
         </Button>
-        <Button variant="primary" disabled={busy} onClick={() => void submit()}>
-          {busy ? t("leads.common.saving") : t("leads.edit.save")}
-        </Button>
+        <ActionButton variant="primary" busy={busy} onAction={submit} doneLabel={false}>
+          {t("leads.edit.save")}
+        </ActionButton>
       </div>
     </Card>
   );

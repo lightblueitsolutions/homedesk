@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Badge, Button, Card, Input } from "@/core/ui";
+import { ActionButton, Badge, Button, Card, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatDate } from "@/modules/customers/components/format";
@@ -123,17 +123,19 @@ export function ReferralJobCard({
                   <Button variant="ghost" onClick={() => setCancelling(false)}>
                     {t("referrals.common.back")}
                   </Button>
-                  <Button
+                  <ActionButton
+                    busyLabel={t("core.feel.working")}
                     variant="danger"
                     disabled={act.busy}
-                    onClick={() =>
-                      void act
+                    onAction={() =>
+                      act
                         .run(() => keyed(actions.cancel)({ referralId: r.id, reason }))
                         .then((ok) => ok && setCancelling(false))
                     }
+                    doneLabel={false}
                   >
                     {t("referrals.job.cancelConfirm")}
-                  </Button>
+                  </ActionButton>
                 </div>
               </>
             ) : null}
@@ -157,20 +159,21 @@ export function ReferralJobCard({
               <Button variant="ghost" onClick={() => setAdding(false)}>
                 {t("referrals.common.back")}
               </Button>
-              <Button
+              <ActionButton
                 variant="primary"
                 disabled={!pick || act.busy}
-                onClick={() =>
+                onAction={() =>
                   pick &&
-                  void act
+                  act
                     .run(() =>
                       keyed(actions.record)({ jobId, kind: pick.kind, referrerId: pick.id }),
                     )
                     .then((ok) => ok && setAdding(false))
                 }
+                doneLabel={false}
               >
                 {t("referrals.job.save")}
-              </Button>
+              </ActionButton>
             </div>
           </>
         )}

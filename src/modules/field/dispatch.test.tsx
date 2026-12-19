@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DispatchPanel } from "./components/DispatchPanel";
+import { Toaster, toast } from "@/core/ui/toast";
 import type { DispatchOptions } from "./model";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -61,6 +62,7 @@ describe("dispatch to an external driver above the cash limit", () => {
   it("offers a branch manager the allow step for the chosen driver, then asks to save again", async () => {
     refuseWith("driver_cash_limit");
     const overrideDriverLimit = vi.fn(async () => ({ ok: true as const, data: null }));
+    render(<Toaster />);
     render(
       <DispatchPanel
         options={options()}
@@ -85,7 +87,9 @@ describe("dispatch to an external driver above the cash limit", () => {
       reason: "Only driver free",
     });
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("status").textContent).toMatch(/save again/i);
+    // The result floats over the page (section 25.2).
+    expect(document.querySelector(".hd-toast")?.textContent).toMatch(/save again/i);
+    act(() => toast.clear());
   });
 
   it("only explains the rule to someone who cannot allow it", async () => {

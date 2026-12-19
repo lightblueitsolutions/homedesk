@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { t } from "@/core/i18n";
-import { Button, Card, Field, Input, PageHeader, Select, Toggle } from "@/core/ui";
+import { ActionButton, Card, Field, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { uploadFileKinds, type Stage, type UploadRule, type Workspace } from "../types";
 import { sortStages } from "../validation";
 import { saveError, useRows } from "./useRows";
@@ -174,13 +174,14 @@ function RuleCard({
               />
             </Field>
             <div className="settings-actions">
-              <Button
+              <ActionButton
+                doneLabel={false}
                 variant="secondary"
                 disabled={!instructionOk || trimmed === (rule.instruction ?? "")}
-                onClick={() => void save({ instruction: trimmed || null })}
+                onAction={() => save({ instruction: trimmed || null })}
               >
                 {t("settings.uploads.saveInstruction")}
-              </Button>
+              </ActionButton>
             </div>
           </>
         ) : null}
