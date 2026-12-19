@@ -1,0 +1,163 @@
+/* Quick Entry buttons in the top bar (DL-5100). Never wider than the bar: names show only on wide
+   screens; below that the coloured icon; on a phone with more than two, one button opens a list. */
+.app-topquick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+}
+.app-topquick__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.app-topquick__btn,
+.app-topquick__more {
+  --qc: #2f6fed;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 36px;
+  height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--qc) 45%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--qc) 12%, var(--surface));
+  color: var(--qc);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-topquick__btn:hover,
+.app-topquick__more:hover {
+  background: color-mix(in srgb, var(--qc) 20%, var(--surface));
+}
+.app-topquick__label {
+  display: none;
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+.app-topquick__more {
+  display: none;
+}
+@media (min-width: 1440px) {
+  .app-topquick__btn {
+    padding: 0 var(--space-3);
+  }
+  .app-topquick__label {
+    display: inline;
+  }
+}
+@media (max-width: 640px) {
+  .app-topquick__btn,
+  .app-topquick__more {
+    min-width: 44px;
+    height: 44px;
+  }
+  .app-topquick[data-many] .app-topquick__row {
+    display: none;
+  }
+  .app-topquick[data-many] .app-topquick__more {
+    display: inline-flex;
+  }
+}
+
+/* The list behind the one phone button. */
+.app-topquick__menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: min(18rem, calc(100vw - 2 * var(--space-3)));
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.app-topquick__item {
+  --qc: #2f6fed;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-2);
+  align-items: center;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.app-topquick__item:hover {
+  background: var(--surface-hover);
+}
+.app-topquick__item svg {
+  grid-row: 1 / span 2;
+  color: var(--qc);
+}
+.app-topquick__item-label {
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-topquick__item-ws {
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+
+/* The company's chosen colour for each button (the same set as the Settings swatches). */
+[data-colour="blue"].app-topquick__btn,
+[data-colour="blue"].app-topquick__more,
+[data-colour="blue"].app-topquick__item {
+  --qc: #2f6fed;
+}
+[data-colour="green"].app-topquick__btn,
+[data-colour="green"].app-topquick__more,
+[data-colour="green"].app-topquick__item {
+  --qc: #1a8f4c;
+}
+[data-colour="amber"].app-topquick__btn,
+[data-colour="amber"].app-topquick__more,
+[data-colour="amber"].app-topquick__item {
+  --qc: #b87407;
+}
+[data-colour="red"].app-topquick__btn,
+[data-colour="red"].app-topquick__more,
+[data-colour="red"].app-topquick__item {
+  --qc: #c9372c;
+}
+[data-colour="purple"].app-topquick__btn,
+[data-colour="purple"].app-topquick__more,
+[data-colour="purple"].app-topquick__item {
+  --qc: #7a4fd1;
+}
+[data-colour="teal"].app-topquick__btn,
+[data-colour="teal"].app-topquick__more,
+[data-colour="teal"].app-topquick__item {
+  --qc: #0f8a8a;
+}
+[data-colour="pink"].app-topquick__btn,
+[data-colour="pink"].app-topquick__more,
+[data-colour="pink"].app-topquick__item {
+  --qc: #d1457f;
+}
+[data-colour="grey"].app-topquick__btn,
+[data-colour="grey"].app-topquick__more,
+[data-colour="grey"].app-topquick__item {
+  --qc: #6b7280;
+}

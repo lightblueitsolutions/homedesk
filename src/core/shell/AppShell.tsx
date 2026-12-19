@@ -120,6 +120,7 @@ export function AppShell({
   children,
   labelVars,
   account,
+  quickEntry,
   railTone = "light",
   menuAccess = "all",
   modulesOff = NO_MODULES_OFF,
@@ -131,6 +132,11 @@ export function AppShell({
   children: ReactNode;
   labelVars?: Record<string, string>;
   account?: ReactNode;
+  /**
+   * The company's Quick Entry buttons this person may use (DL-5100). Shown in the top bar on
+   * every page, before the clock.
+   */
+  quickEntry?: ReactNode;
   /** The person's own left menu colour (Ibrahim, 23 Nov; set on My profile). */
   railTone?: "dark" | "light";
   /** What the person may open: the menu hides the rest (the server still checks every page). */
@@ -358,6 +364,7 @@ export function AppShell({
             />
           ) : null}
           <div className="app-topbar__end">
+            {quickEntry}
             <Clock />
             <BackButton fallbackHref={homeHref} />
             <RefreshButton />

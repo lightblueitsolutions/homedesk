@@ -17,7 +17,8 @@ export function createHttpSettingsRepository(): SettingsRepository {
         body: JSON.stringify(one ? { ...payload, requestKey: one.key } : payload),
       });
     } catch {
-      throw new Error(t("settings.errors.save"));
+      // No answer at all (connection dropped): say so instead of blaming the details (DL-5102).
+      throw new Error(t("settings.errors.offline"));
     }
     one?.answered();
     const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
