@@ -24,6 +24,8 @@ test.describe("company profile and regional settings", () => {
         `select coalesce(support_name, '') from public.tenant_settings where tenant_id = '${DEMO}'`,
       )
     ) {
+      // A tap before the app runs does nothing, so wait for it (the check itself is unchanged).
+      await expect(page.locator(".app-main[data-running]")).toHaveCount(1);
       await page.getByRole("button", { name: "Save support contact" }).click();
       await expect(page.locator(".adm-errors")).toContainText("support name");
     }
