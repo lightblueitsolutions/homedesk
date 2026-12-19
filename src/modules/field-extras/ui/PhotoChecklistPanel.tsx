@@ -2,9 +2,8 @@
 import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Badge, Button, Dialog, Icon, Input } from "@/core/ui";
+import { ActionButton, Badge, Button, Dialog, Icon, Input, useRefreshAndWait } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { uploadDirect, type FileMeta, type TicketResult } from "@/modules/jobs/direct-upload";
@@ -51,7 +50,7 @@ export function PhotoChecklistPanel({
   actions: ChecklistActions;
   variant?: "desk" | "phone";
 }) {
-  const router = useRouter();
+  const [, refreshAndWait] = useRefreshAndWait();
   const input = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -72,7 +71,8 @@ export function PhotoChecklistPanel({
       setErrors(("errors" in r && r.errors ? r.errors : ["failed"]) as FieldExtrasErrorKey[]);
       return false;
     }
-    router.refresh();
+    // Busy until the new photo list shows, so a photo never seems to vanish (8.1 section 25.4).
+    await refreshAndWait();
     return true;
   };
 
@@ -249,17 +249,19 @@ export function PhotoChecklistPanel({
             <Button variant="secondary" onClick={() => setRemoving(null)}>
               {t("fieldExtras.checklist.cancel")}
             </Button>
-            <Button
+            <ActionButton
               variant="danger"
               disabled={busy !== null || !reason.trim()}
-              onClick={() =>
-                void finish(() => keyed(actions.remove)({ attachmentId: removing!, reason })).then(
+              busyLabel={t("core.feel.working")}
+              doneLabel={false}
+              onAction={() =>
+                finish(() => keyed(actions.remove)({ attachmentId: removing!, reason })).then(
                   (ok) => ok && setRemoving(null),
                 )
               }
             >
               {t("fieldExtras.checklist.remove")}
-            </Button>
+            </ActionButton>
           </>
         }
       >

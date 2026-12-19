@@ -41,6 +41,8 @@ click-test. Details and measures: docs/perf-feel.md.
   loading frame, busy Save buttons) built (DL-4917).
 - Step 3 in progress: one pull request per area (12 areas). Area 9 (reports, ratings,
   complaints, announcements) built (DL-4918).
+- Step 3 in progress: one pull request per area (12 areas). Area 10 (field phone screens:
+  buttons stay busy until the next step shows) built (DL-4919).
 - Step 4 done (lab numbers, docs/perf-feel.md): in-app clicks faster on 4G where a screen has its
   own loading shape. First paint on a first 4G visit swung between about 0.55 s and 0.9 s by chance
   (a race with React's batched reveals, not the new loading files); fixed by showing the product
