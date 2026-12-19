@@ -4,11 +4,14 @@ import type { ReactNode } from "react";
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
-    <a href={href} {...rest}>
+    <a href={href} {...Object.fromEntries(Object.entries(rest).filter(([k]) => k !== "scroll"))}>
       {children}
     </a>
   ),
 }));
+
+// Show changes the address without reloading the page (standard 8.1 section 25.6).
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 import { CampaignsScreen } from "./components/CampaignsScreen";
 import { PointsScreen } from "./components/PointsScreen";

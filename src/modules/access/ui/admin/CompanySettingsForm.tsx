@@ -5,7 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Copy } from "lucide-react";
-import { Button, Input, SectionSave, Select, Toggle } from "@/core/ui";
+import { ActionButton, Input, SectionSave, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
@@ -330,7 +330,9 @@ export function CompanySettingsForm({
             <dd className="adm-copy">
               <span className="adm-copy__value">{initial.organisationId ?? "-"}</span>
               {initial.organisationId ? (
-                <Button
+                <ActionButton
+                  busyLabel={t("core.feel.working")}
+                  doneLabel={false}
                   variant="ghost"
                   type="button"
                   icon={<Copy size={14} />}
@@ -338,10 +340,10 @@ export function CompanySettingsForm({
                   aria-label={
                     copied ? t("access.admin.company.copied") : t("access.admin.company.copyId")
                   }
-                  onClick={() => void copyId()}
+                  onAction={() => copyId()}
                 >
                   {copied ? t("access.admin.company.copied") : t("access.admin.company.copy")}
-                </Button>
+                </ActionButton>
               ) : null}
             </dd>
           </div>

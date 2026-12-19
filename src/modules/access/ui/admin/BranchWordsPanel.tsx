@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Dialog, Select } from "@/core/ui";
+import { ActionButton, Button, Dialog, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { keyed, type WithKey } from "@/core/idempotency/keyed";
 import {
@@ -104,14 +104,15 @@ export function BranchWordsPanel({
             <Button variant="secondary" type="button" onClick={() => setAsking(false)}>
               {t("access.admin.cancel")}
             </Button>
-            <Button
+            <ActionButton
+              doneLabel={false}
               variant="primary"
               type="button"
               disabled={busy}
-              onClick={() => void submitFormat()}
+              onAction={() => submitFormat()}
             >
               {t("access.admin.branchWords.confirm")}
-            </Button>
+            </ActionButton>
           </div>
         }
       />
