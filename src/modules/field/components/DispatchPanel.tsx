@@ -4,7 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/core/i18n";
-import { Button, Card, Field, Input, Select, ToggleList } from "@/core/ui";
+import {
+  ActionButton,
+  Button,
+  Card,
+  Field,
+  Input,
+  Select,
+  ToggleList,
+  toast,
+  useRefreshAndWait,
+} from "@/core/ui";
 import { trackingMessage, whatsappUrl, type DispatchOptions, type FieldErrorKey } from "../model";
 import type { SmsOptionResult } from "@/modules/sms-options/model";
 import { LinkSmsButton } from "@/modules/sms-options/ui/LinkSmsButton";
@@ -45,6 +55,7 @@ export function DispatchPanel({
     | null;
 }) {
   const router = useRouter();
+  const [, refreshAndWait] = useRefreshAndWait();
   const o = options;
   const assignedNow = o.team.find((m) => m.role === "assigned")?.staff_id ?? "";
   const [assigned, setAssigned] = useState(assignedNow);
@@ -59,7 +70,6 @@ export function DispatchPanel({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<FieldErrorKey | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [allowOpen, setAllowOpen] = useState(false);
 
@@ -78,7 +88,6 @@ export function DispatchPanel({
   const save = async (move: boolean) => {
     setBusy(true);
     setError(null);
-    setNotice(null);
     const r = await postField("dispatch", {
       jobId: o.job.id,
       move,
@@ -93,10 +102,14 @@ export function DispatchPanel({
         externalDriverId: isExternal ? external || null : null,
       },
     });
+    if (!r.ok) {
+      setBusy(false);
+      return setError(r.error);
+    }
+    // Busy until the page shows the saved crew, then the result floats over it (section 25.4).
+    await refreshAndWait();
     setBusy(false);
-    if (!r.ok) return setError(r.error);
-    setNotice(t("field.dispatch.saved"));
-    router.refresh();
+    toast.success(t("field.dispatch.saved"));
   };
 
   const sendLink = async () => {
@@ -124,7 +137,7 @@ export function DispatchPanel({
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
-      setNotice(t("field.dispatch.copied"));
+      toast.success(t("field.dispatch.copied"));
     } catch {
       /* the link stays on screen to copy by hand */
     }
@@ -135,7 +148,7 @@ export function DispatchPanel({
     const r = await driverLimit!.action(input);
     if (r.ok) {
       setError(null);
-      setNotice(t("field.dispatch.driverAllowed"));
+      toast.success(t("field.dispatch.driverAllowed"));
       router.refresh();
     }
     return r;
@@ -177,11 +190,6 @@ export function DispatchPanel({
           onClose={() => setAllowOpen(false)}
           action={allowDriver}
         />
-      ) : null}
-      {notice ? (
-        <p className="field-note field-note--ok" role="status">
-          {notice}
-        </p>
       ) : null}
 
       <div className="dispatch-grid">
@@ -327,29 +335,32 @@ export function DispatchPanel({
             <div className="field-dialog-actions">
               {o.workspace.has_dispatched_stage ? (
                 <>
-                  <Button
+                  <ActionButton
                     variant="secondary"
-                    onClick={() => save(false)}
+                    onAction={() => save(false)}
+                    doneLabel={false}
                     disabled={busy || !o.job.is_open}
                   >
                     {t("field.dispatch.saveOnly")}
-                  </Button>
-                  <Button
+                  </ActionButton>
+                  <ActionButton
                     variant="primary"
-                    onClick={() => save(true)}
+                    onAction={() => save(true)}
+                    doneLabel={false}
                     disabled={busy || !o.job.is_open}
                   >
                     {t("field.dispatch.save")}
-                  </Button>
+                  </ActionButton>
                 </>
               ) : (
-                <Button
+                <ActionButton
                   variant="primary"
-                  onClick={() => save(false)}
+                  onAction={() => save(false)}
+                  doneLabel={false}
                   disabled={busy || !o.job.is_open}
                 >
                   {t("field.dispatch.saveOnly")}
-                </Button>
+                </ActionButton>
               )}
             </div>
           </div>
@@ -369,9 +380,14 @@ export function DispatchPanel({
               </p>
               {o.link.allowed ? (
                 <div className="field-dialog-actions">
-                  <Button variant="primary" onClick={sendLink} disabled={busy}>
+                  <ActionButton
+                    variant="primary"
+                    onAction={sendLink}
+                    disabled={busy}
+                    doneLabel={false}
+                  >
                     {t("field.dispatch.sendLink")}
-                  </Button>
+                  </ActionButton>
                   {link ? (
                     <Button variant="secondary" onClick={copy}>
                       {t("field.dispatch.copyLink")}

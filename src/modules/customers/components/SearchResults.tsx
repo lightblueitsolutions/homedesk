@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, PageHeader } from "@/core/ui";
+import { Card, PageHeader, SkeletonList } from "@/core/ui";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { FlagChips } from "./FlagChips";
 import { errorText } from "./format";
@@ -17,7 +17,9 @@ import type { CustomerListRow } from "../types";
 export function SearchResults({ query }: { query: string }) {
   const { repo, viewer } = useCustomers();
   const t = useLabelled();
-  const [rows, setRows] = useState<CustomerListRow[] | null>(null);
+  // The rows and the words they were found for: a new search keeps the old rows, dimmed, until
+  // the new ones arrive (standard 8.1 section 25.6).
+  const [found, setFound] = useState<{ query: string; rows: CustomerListRow[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const searchable = viewer.permissions.view && query.trim().length >= 2;
   useEffect(() => {
@@ -25,13 +27,14 @@ export function SearchResults({ query }: { query: string }) {
     let live = true;
     repo
       .find({ query, limit: 20 })
-      .then((r) => live && setRows(r))
+      .then((r) => live && setFound({ query, rows: r }))
       .catch((e) => live && setError(errorText(e)));
     return () => {
       live = false;
     };
   }, [repo, query, searchable]);
-  const shown = searchable ? rows : [];
+  const shown = searchable ? (found?.rows ?? null) : [];
+  const refreshing = searchable && found !== null && found.query !== query;
   return (
     <div className="cust-page">
       <PageHeader title={t("customers.search.title", { query })} />
@@ -41,9 +44,13 @@ export function SearchResults({ query }: { query: string }) {
         </p>
       ) : null}
       <Card title={t("customers.search.customers")}>
-        {shown === null ? <p className="cust-muted">{t("customers.common.loading")}</p> : null}
+        {shown === null ? <SkeletonList rows={4} /> : null}
         {shown?.length === 0 ? <p className="cust-muted">{t("customers.search.none")}</p> : null}
-        <ul className="cust-list">
+        <ul
+          className="cust-list hd-live"
+          data-refreshing={refreshing ? "true" : undefined}
+          aria-busy={refreshing || undefined}
+        >
           {(shown ?? []).map((r) => (
             <li key={r.id} className="cust-list__item">
               <div className="cust-list__main">

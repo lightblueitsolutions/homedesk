@@ -604,7 +604,15 @@
       "regionDiffers": "{country} usually uses time zone {zone}, phone code {code} and currency {currency}. HomeDesk support changes those for you; your formats change when you save.",
       "addressTitle": "Registered address",
       "addressHint": "Optional until you first give it. Once given it can be changed but not removed.",
-      "twoFactorMoved": "Two-step sign-in is now set for each role: open Staff, then Roles, then a role."
+      "twoFactorMoved": "Two-step sign-in is now set for each role: open Staff, then Roles, then a role.",
+      "saveSection": {
+        "support": "Save support contact",
+        "address": "Save address",
+        "region": "Save country and formats",
+        "names": "Save names",
+        "signIn": "Save sign-in",
+        "work": "Save work rules"
+      }
     },
     "activity": {
       "title": "Audit Trail",

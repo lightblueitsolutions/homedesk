@@ -3,7 +3,7 @@
 import { keyed } from "@/core/idempotency/keyed";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, Button } from "@/core/ui";
+import { ActionButton, Badge, Button } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import type { AnnouncementErrorKey, AnnouncementResult, MyAnnouncement } from "../model";
@@ -76,22 +76,26 @@ export function AnnouncementCard({
       ) : null}
       <div className="ann-card__actions">
         {waiting && item.mustAcknowledge ? (
-          <Button
+          <ActionButton
+            busyLabel={t("core.feel.working")}
+            doneLabel={false}
             variant="primary"
             disabled={busy}
-            onClick={() => void act(keyed(acknowledgeAnnouncement))}
+            onAction={() => act(keyed(acknowledgeAnnouncement))}
           >
             {t("announcements.acknowledge")}
-          </Button>
+          </ActionButton>
         ) : null}
         {waiting && !item.mustAcknowledge ? (
-          <Button
+          <ActionButton
+            busyLabel={t("core.feel.working")}
+            doneLabel={false}
             variant="secondary"
             disabled={busy}
-            onClick={() => void act(keyed(markAnnouncementRead))}
+            onAction={() => act(keyed(markAnnouncementRead))}
           >
             {t("announcements.dismiss")}
-          </Button>
+          </ActionButton>
         ) : null}
         {!waiting && item.mustAcknowledge && item.isAcknowledged ? (
           <Badge tone="brand">{t("announcements.acknowledged")}</Badge>

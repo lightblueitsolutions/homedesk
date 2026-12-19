@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Badge, Button, Dialog, Icon, Input, Select, Toggle } from "@/core/ui";
+import { ActionButton, Badge, Button, Dialog, Icon, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatDateTime } from "@/modules/customers/components/format";
@@ -593,9 +593,9 @@ function Footer({
       <Button variant="ghost" onClick={onClose} disabled={busy}>
         {t("money.common.back")}
       </Button>
-      <button type="submit" form={form} className="money-submit" disabled={busy}>
+      <ActionButton type="submit" form={form} variant="primary" busy={busy} doneLabel={false}>
         {label}
-      </button>
+      </ActionButton>
     </div>
   );
 }

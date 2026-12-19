@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Input, Toggle } from "@/core/ui";
+import { ActionButton, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -135,9 +135,9 @@ export function LoyaltySettingsForm({
       />
       <p className="pts-muted">{t("loyalty.settings.fixed")}</p>
       <div className="pts-actions">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
           {t("loyalty.settings.save")}
-        </Button>
+        </ActionButton>
       </div>
       <PointsErrors errors={errors} />
       {saved ? (

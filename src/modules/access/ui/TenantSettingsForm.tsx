@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Field, Input, Toggle } from "@/core/ui";
+import { ActionButton, Field, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { errorKey, postJson } from "./post";
 import "./platform.css";
@@ -127,9 +127,9 @@ export function TenantSettingsForm({
         />
       </div>
       <div className="platform-form__wide platform-form__actions">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
           {t("platform.tenant.save")}
-        </Button>
+        </ActionButton>
         {message ? (
           <span
             role={message.ok ? "status" : "alert"}
