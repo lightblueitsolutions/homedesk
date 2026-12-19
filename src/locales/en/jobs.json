@@ -53,7 +53,9 @@
     "title": "Quick Entry",
     "description": "Type the mobile number. The rest can be filled in on the job sheet.",
     "save": "Add",
-    "added": "{number} added."
+    "added": "{number} added.",
+    "topButton": "{label} ({workspace})",
+    "chooseBranch": "Choose {loc}"
   },
   "entry": {
     "title": "New entry",
