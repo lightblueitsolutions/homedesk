@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { keyed, type WithKey } from "@/core/idempotency/keyed";
-import { Button, Input, Toggle } from "@/core/ui";
+import { ActionButton, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatTimeOfDay, parseTimeOfDay, type JobsErrorKey, type JobsResult } from "../model";
@@ -79,9 +79,14 @@ export function AutoClosePanel({
       ) : null}
       {canEdit ? (
         <div className="jobs-actions">
-          <Button variant="primary" disabled={busy || !parsed} onClick={() => void submit()}>
+          <ActionButton
+            doneLabel={false}
+            variant="primary"
+            disabled={busy || !parsed}
+            onAction={() => submit()}
+          >
             {t("jobs.settings.autoCloseSave")}
-          </Button>
+          </ActionButton>
         </div>
       ) : null}
     </section>
