@@ -6445,6 +6445,12 @@ Question: Standard 8.1 section 25, area 5 (Money: cash overview, receive cash, d
 Decision: (1) Each route has its own loading shape. (2) Changing the branch, day or desk user keeps the old figures on screen, dimmed, until the new ones arrive, and an older, slower answer can no longer replace a newer one. (3) Every money save (collect, payment, refund, fee, invoice number, correction, reverse handover, settle, write-off, limit, reminder, receive cash, get code, cancel, confirm code, close the day) shows "Saving…" with a spinner at once and cannot be pressed twice. The button stays busy until the new figures are on screen, so an old total never shows as if the save had failed. (4) Money is never optimistic (section 25.5): nothing is shown as saved before the server agrees; refusals stay beside the button. No database or server rule change.
 Decided by: Builder (Ibrahim's go, 16 Dec 2026)
 Tier: B · Card: none · Affects: src/app/(staff)/money; src/modules/money/components · Supersedes: none
+## DL-4915 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 6 (Earnings: lines, rules, my earnings, incentive calculator, driver payouts, payment profiles, promoter pay, and the earnings, driver pay and referral cards on an order). What changes?
+Decision: (1) Each route has its own loading shape. (2) Approve, Reject, Settle, Correct, Override, Record tip, Save rule, Preview, Save profile, team shares, referral record/cancel, referral settings and the referrer search show busy words at once ("Saving…" for saves, "Working…" for decisions and searches) with a spinner and cannot be pressed twice. The button stays busy until the new figures are on screen. (3) Pay is never optimistic (section 25.5): nothing is shown as approved, settled or saved before the server agrees. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/earnings; src/modules/earnings, driver-pay, referrals components · Supersedes: none
 
 ## DL-4902 · 16 Dec 2026
 
