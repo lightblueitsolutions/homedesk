@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Dialog, Input, Select } from "@/core/ui";
+import { ActionButton, Button, Dialog, Input, Select } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { ExistingCustomerCard, MobileLookup } from "./MobileLookup";
@@ -106,9 +106,9 @@ function QuickCreateBody({ open, onClose, onDone }: QuickCreateProps) {
               {t("customers.lookup.open")}
             </Button>
           ) : (
-            <Button variant="primary" disabled={saving} onClick={save}>
-              {saving ? t("customers.common.saving") : t("customers.create.save")}
-            </Button>
+            <ActionButton busy={saving} variant="primary" onAction={save} doneLabel={false}>
+              {t("customers.create.save")}
+            </ActionButton>
           )}
         </div>
       }

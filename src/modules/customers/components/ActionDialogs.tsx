@@ -2,7 +2,7 @@
 import { keyed } from "@/core/idempotency/keyed";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Dialog, Input } from "@/core/ui";
+import { ActionButton, Button, Dialog, Input } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { Segmented } from "./Segmented";
@@ -108,13 +108,14 @@ function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: 
               {t("customers.changeMobile.mergeInstead")}
             </Button>
           ) : (
-            <Button
+            <ActionButton
+              busy={busy}
               variant="primary"
-              disabled={!ok || busy || (otpId !== null && !codeOk)}
-              onClick={() => void save()}
+              disabled={!ok || (otpId !== null && !codeOk)}
+              onAction={() => save()}
             >
               {otpId ? t("smsOptions.mobile.confirm") : t("customers.changeMobile.save")}
-            </Button>
+            </ActionButton>
           )}
         </div>
       }
@@ -160,9 +161,15 @@ function ChangeMobileBody({ open, customer, onClose, onChanged, onOfferMerge }: 
               />
             </Field>
             <div>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void sendCode()}>
+              <ActionButton
+                busy={busy}
+                doneLabel={false}
+                size="sm"
+                variant="ghost"
+                onAction={() => sendCode()}
+              >
                 {t("smsOptions.mobile.resend")}
-              </Button>
+              </ActionButton>
             </div>
           </>
         ) : null}
@@ -264,10 +271,11 @@ function MergeBody({ open, customer, presetOtherId, onClose, onMerged }: MergePr
           <Button variant="ghost" onClick={onClose}>
             {t("customers.common.cancel")}
           </Button>
-          <Button
+          <ActionButton
+            busy={busy}
             variant="danger"
-            disabled={!keepId || !mergeId || reason.trim().length < 3 || busy}
-            onClick={async () => {
+            disabled={!keepId || !mergeId || reason.trim().length < 3}
+            onAction={async () => {
               setBusy(true);
               setError(null);
               try {
@@ -281,7 +289,7 @@ function MergeBody({ open, customer, presetOtherId, onClose, onMerged }: MergePr
             }}
           >
             {t("customers.merge.confirm")}
-          </Button>
+          </ActionButton>
         </div>
       }
     >
@@ -399,10 +407,11 @@ function AnonymiseBody({ open, customer, onClose, onDone }: AnonymiseProps) {
           <Button variant="ghost" onClick={onClose}>
             {t("customers.common.cancel")}
           </Button>
-          <Button
+          <ActionButton
+            busy={busy}
             variant="danger"
-            disabled={word !== "REMOVE" || reason.trim().length < 3 || busy}
-            onClick={async () => {
+            disabled={word !== "REMOVE" || reason.trim().length < 3}
+            onAction={async () => {
               setBusy(true);
               setError(null);
               try {
@@ -417,7 +426,7 @@ function AnonymiseBody({ open, customer, onClose, onDone }: AnonymiseProps) {
             }}
           >
             {t("customers.anonymise.confirm")}
-          </Button>
+          </ActionButton>
         </div>
       }
     >
