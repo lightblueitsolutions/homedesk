@@ -17,7 +17,7 @@ test.describe("top bar Quick Entry: people who may make first entries", () => {
       await expect(button).toContainText("Repeat order");
       // The app must be running before a tap can open anything (no click before hydration).
       await expect(page.locator(".app-main[data-running]")).toHaveCount(1);
-      const dialog = page.getByRole("dialog", { name: "Repeat order" });
+      const dialog = page.getByRole("dialog").filter({ hasText: "Repeat order" });
       await expect(async () => {
         if (!(await dialog.isVisible())) await button.click();
         await expect(dialog).toBeVisible({ timeout: 1000 });
