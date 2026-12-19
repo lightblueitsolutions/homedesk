@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Dialog, Input, Toggle } from "@/core/ui";
+import { ActionButton, Button, Dialog, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import {
   permissionScopes,
@@ -73,10 +73,11 @@ export function CopyRoleButton({
             <Button variant="secondary" onClick={() => setOpen(false)}>
               {t("access.admin.cancel")}
             </Button>
-            <Button
+            <ActionButton
+              doneLabel={false}
               variant="primary"
               disabled={busy}
-              onClick={async () => {
+              onAction={async () => {
                 setBusy(true);
                 const r = await keyed(copy)({ sourceRoleId, name });
                 setBusy(false);
@@ -85,7 +86,7 @@ export function CopyRoleButton({
               }}
             >
               {t("access.admin.roles.copySubmit")}
-            </Button>
+            </ActionButton>
           </>
         }
       >
@@ -240,9 +241,9 @@ export function RoleEditor({
       ) : null}
       {readOnly ? null : (
         <div className="adm-buttons">
-          <Button variant="primary" type="submit" disabled={busy}>
+          <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
             {t("access.admin.save")}
-          </Button>
+          </ActionButton>
         </div>
       )}
     </form>

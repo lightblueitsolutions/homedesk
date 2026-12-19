@@ -113,7 +113,7 @@ export function RatingForm({
           {t("messaging.rate.failed")}
         </p>
       ) : null}
-      <button type="submit" className="msg-rate__submit" disabled={busy}>
+      <button type="submit" className="msg-rate__submit" disabled={busy} aria-busy={busy}>
         {busy ? t("messaging.rate.sending") : t("messaging.rate.submit")}
       </button>
     </form>

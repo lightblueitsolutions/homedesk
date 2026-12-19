@@ -1,8 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Badge, Button, Card, Icon, Input, PageHeader, Select, StatTile } from "@/core/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ActionButton,
+  Badge,
+  Button,
+  Card,
+  Icon,
+  Input,
+  PageHeader,
+  Select,
+  StatTile,
+} from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatClockTime } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
@@ -36,17 +45,26 @@ export function DashboardScreen({
   initial: Dashboard;
   refresh: (input: { day: string | null; branchId: string | null }) => Promise<Dashboard | null>;
 }) {
-  const router = useRouter();
   const [board, setBoard] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [pending, startTransition] = useTransition();
+  // A new day or location re-reads the figures in place: the page keeps its scroll, the old
+  // figures stay dimmed until the new ones arrive (standard 8.1 section 25.6).
+  const [switching, setSwitching] = useState(false);
+  const asked = useRef(0);
 
-  const reload = useCallback(async () => {
-    setBusy(true);
-    const next = await refresh({ day: board.day, branchId: board.branch_id }).catch(() => null);
-    setBusy(false);
-    if (next) setBoard(next);
-  }, [refresh, board.day, board.branch_id]);
+  const load = useCallback(
+    async (day: string | null, branchId: string | null) => {
+      const ticket = ++asked.current;
+      const next = await refresh({ day, branchId }).catch(() => null);
+      if (ticket !== asked.current) return; // A newer choice started: its answer wins.
+      if (next) setBoard(next);
+    },
+    [refresh],
+  );
+
+  const reload = useCallback(
+    () => load(board.day, board.branch_id),
+    [load, board.day, board.branch_id],
+  );
 
   // The top-bar Refresh re-reads the figures at once (standard 6.1 section 9.5).
   useSoftRefresh(reload);
@@ -60,8 +78,16 @@ export function DashboardScreen({
     return () => window.clearInterval(id);
   }, [reload, board.day, board.today]);
 
-  const go = (day: string | null, branchId: string | null) =>
-    startTransition(() => router.push(dashboardHref(day, branchId, board.today)));
+  const go = async (day: string | null, branchId: string | null) => {
+    // The address follows the choice, without a new page.
+    window.history.pushState(null, "", dashboardHref(day, branchId, board.today));
+    setSwitching(true);
+    try {
+      await load(day, branchId);
+    } finally {
+      setSwitching(false);
+    }
+  };
 
   const kind = dayKind(board.day, board.today);
   const single = board.branch_id !== null;
@@ -69,7 +95,7 @@ export function DashboardScreen({
   const fmt = (v: number | string) => formatMoney(v, board.currency);
 
   return (
-    <div className="app-stack insights" aria-busy={busy || pending}>
+    <div className="app-stack insights" aria-busy={switching || undefined}>
       <PageHeader
         title={t("insights.dashboard.title")}
         breadcrumbs={[t("insights.dashboard.breadcrumb")]}
@@ -81,9 +107,14 @@ export function DashboardScreen({
           </span>
         }
         actions={
-          <Button variant="secondary" onClick={() => void reload()} disabled={busy}>
-            {busy ? t("insights.dashboard.refreshing") : t("insights.dashboard.refresh")}
-          </Button>
+          <ActionButton
+            variant="secondary"
+            onAction={reload}
+            busyLabel={t("insights.dashboard.refreshing")}
+            doneLabel={false}
+          >
+            {t("insights.dashboard.refresh")}
+          </ActionButton>
         }
       />
 
@@ -92,7 +123,7 @@ export function DashboardScreen({
           <Field label={t("insights.dashboard.location")}>
             <Select
               value={board.branch_id ?? ""}
-              onChange={(e) => go(board.day, e.target.value || null)}
+              onChange={(e) => void go(board.day, e.target.value || null)}
               options={[
                 ...(board.can_compare
                   ? [{ value: "", label: t("insights.dashboard.allLocations") }]
@@ -109,7 +140,7 @@ export function DashboardScreen({
               type="button"
               className="insights-seg__item"
               aria-pressed={kind === "today"}
-              onClick={() => go(null, board.branch_id)}
+              onClick={() => void go(null, board.branch_id)}
             >
               {t("insights.dashboard.today")}
             </button>
@@ -117,7 +148,7 @@ export function DashboardScreen({
               type="button"
               className="insights-seg__item"
               aria-pressed={kind === "yesterday"}
-              onClick={() => go(shiftDay(board.today, -1), board.branch_id)}
+              onClick={() => void go(shiftDay(board.today, -1), board.branch_id)}
             >
               {t("insights.dashboard.yesterday")}
             </button>
@@ -132,7 +163,7 @@ export function DashboardScreen({
                   <Icon name="chevronRight" size={16} />
                 </span>
               }
-              onClick={() => go(shiftDay(board.day, -1), board.branch_id)}
+              onClick={() => void go(shiftDay(board.day, -1), board.branch_id)}
             />
             <Input
               type="date"
@@ -141,7 +172,7 @@ export function DashboardScreen({
               max={board.today}
               onChange={(e) => {
                 const v = e.target.value;
-                if (v) go(v, board.branch_id);
+                if (v) void go(v, board.branch_id);
               }}
             />
             <Button
@@ -150,7 +181,7 @@ export function DashboardScreen({
               title={t("insights.dashboard.nextDay")}
               icon={<Icon name="chevronRight" size={16} />}
               disabled={board.day >= board.today}
-              onClick={() => go(shiftDay(board.day, 1), board.branch_id)}
+              onClick={() => void go(shiftDay(board.day, 1), board.branch_id)}
             />
           </div>
         </div>
@@ -164,20 +195,23 @@ export function DashboardScreen({
         </p>
       </section>
 
-      {board.groups.map((g) => (
-        <GroupBlock
-          key={g.type_label}
-          group={g}
-          single={single}
-          showLabel={board.groups.length > 1}
-          fmt={fmt}
-          openBranch={(id) => go(board.day, id)}
-        />
-      ))}
+      {/* Old figures stay, dimmed, until the new day or location arrives (section 25.6). */}
+      <div className="app-stack hd-live" data-refreshing={switching ? "true" : undefined}>
+        {board.groups.map((g) => (
+          <GroupBlock
+            key={g.type_label}
+            group={g}
+            single={single}
+            showLabel={board.groups.length > 1}
+            fmt={fmt}
+            openBranch={(id) => void go(board.day, id)}
+          />
+        ))}
 
-      {single && board.services ? (
-        <ServicesCard services={board.services} truncated={board.services_truncated} fmt={fmt} />
-      ) : null}
+        {single && board.services ? (
+          <ServicesCard services={board.services} truncated={board.services_truncated} fmt={fmt} />
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Field } from "@/core/ui";
+import { ActionButton, Field } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { passwordProblem } from "@/core/auth/password-policy";
 import { PasswordInput } from "./PasswordInput";
@@ -82,9 +82,9 @@ export function ProfilePasswordForm({ recovery = false }: { recovery?: boolean }
         />
       </Field>
       <div>
-        <Button type="submit" variant="primary" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
           {t("access.profile.save")}
-        </Button>
+        </ActionButton>
       </div>
     </form>
   );

@@ -185,13 +185,13 @@ function LeadsPanel({
                   canConfirm={lead.canConfirm}
                   canCancel={lead.canCancel}
                   categories={lead.categories}
-                  onConfirm={() => {
-                    void keyed(actions.confirm)(l.job.id).then((r) =>
+                  onConfirm={() =>
+                    keyed(actions.confirm)(l.job.id).then((r) =>
                       r.ok
                         ? onChanged(t("jobs.home.confirmed", { number: l.job.job_number }))
                         : onChanged(null, r.errors),
-                    );
-                  }}
+                    )
+                  }
                   onChanged={(message) => onChanged(message)}
                   actions={actions}
                 />

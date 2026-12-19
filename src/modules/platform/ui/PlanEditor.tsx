@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, Field, Input, Toggle } from "@/core/ui";
+import { ActionButton, Button, Field, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { errorKey, postJson } from "@/modules/access/ui/post";
 import { MODULE_KEYS, REQUIRED_MODULE_KEYS, priceInput, type PlanRow } from "../model";
@@ -143,9 +143,9 @@ export function PlanEditor({ plan }: { plan: PlanRow }) {
         </p>
       ) : null}
       <div className="platform-form__actions platform-form__wide">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
           {t("platform.plans.save")}
-        </Button>
+        </ActionButton>
         <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
           {t("platform.plans.cancel")}
         </Button>
@@ -199,9 +199,9 @@ export function DefaultSmsPrice() {
         </p>
       ) : null}
       <div className="platform-form__actions platform-form__wide">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
           {t("platform.plans.defaultSmsSave")}
-        </Button>
+        </ActionButton>
       </div>
     </form>
   );

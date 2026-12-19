@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/core/ui";
+import { ActionButton } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { canFinish, SETUP_STEPS, type SetupState } from "../model";
 import "./setup.css";
@@ -60,25 +60,29 @@ export function SetupWizard({ state, mark }: { state: SetupState; mark: WithKey<
                 <a className="setup__open" href={`${s.path}?from=setup`}>
                   {t("setup.open")}
                 </a>
-                <Button
+                <ActionButton
+                  busyLabel={t("core.feel.working")}
+                  doneLabel={false}
                   type="button"
                   size="sm"
                   variant={done ? "secondary" : "primary"}
                   disabled={busy !== null}
-                  onClick={() => void act(s.key, "done")}
+                  onAction={() => act(s.key, "done")}
                 >
                   {t("setup.markDone")}
-                </Button>
+                </ActionButton>
                 {s.required ? null : (
-                  <Button
+                  <ActionButton
+                    busyLabel={t("core.feel.working")}
+                    doneLabel={false}
                     type="button"
                     size="sm"
                     variant="ghost"
                     disabled={busy !== null}
-                    onClick={() => void act(s.key, "skip")}
+                    onAction={() => act(s.key, "skip")}
                   >
                     {t("setup.skip")}
-                  </Button>
+                  </ActionButton>
                 )}
               </div>
             </li>
@@ -101,14 +105,15 @@ export function SetupWizard({ state, mark }: { state: SetupState; mark: WithKey<
             </div>
           </div>
           <div className="setup__actions">
-            <Button
+            <ActionButton
+              doneLabel={false}
               type="button"
               variant="primary"
               disabled={busy !== null || !canFinish(state)}
-              onClick={() => void act(null, "finish")}
+              onAction={() => act(null, "finish")}
             >
               {t("setup.finish")}
-            </Button>
+            </ActionButton>
           </div>
         </li>
       </ol>

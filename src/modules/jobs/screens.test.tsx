@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { WorkspaceHome } from "./components/WorkspaceHome";
+import { Toaster, toast } from "@/core/ui/toast";
 import { JobSettingsScreen } from "./components/JobSettingsScreen";
 import { AutoClosePanel } from "./components/AutoClosePanel";
 import { DuplicateWarning } from "./components/DuplicateWarning";
@@ -270,11 +271,16 @@ describe("workspace home", () => {
       jobs: [...board.jobs, job(4, { is_pending_lead: true, stage_id: null })],
     };
     home({ refresh: vi.fn(async () => next) });
+    render(<Toaster />);
     await act(async () => {
       vi.advanceTimersByTime(30_000);
     });
     vi.useRealTimers();
-    expect(screen.getByRole("alert").textContent).toContain("New pending lead waiting (1)");
+    // It floats over the page (section 25.2) and stays until closed.
+    expect(document.querySelector(".hd-toast")?.textContent).toContain(
+      "New pending lead waiting (1)",
+    );
+    act(() => toast.clear());
   });
 });
 

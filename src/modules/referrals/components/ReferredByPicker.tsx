@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Button } from "@/core/ui";
+import { ActionButton } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
@@ -63,13 +63,15 @@ export function ReferredByPicker({
             }}
           />
         </Field>
-        <Button
+        <ActionButton
+          busyLabel={t("core.feel.working")}
           variant="secondary"
           disabled={disabled || busy || !valid}
-          onClick={() => void search()}
+          onAction={() => search()}
+          doneLabel={false}
         >
           {t("referrals.picker.find")}
-        </Button>
+        </ActionButton>
       </div>
       {matches && !matches.length ? (
         <p className="ref-muted ref-small" role="status">

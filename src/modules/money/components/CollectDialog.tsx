@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button, Dialog, Icon, Input, Select } from "@/core/ui";
+import { ActionButton, Button, Dialog, Icon, Input, Select } from "@/core/ui";
 import { Field } from "@/modules/customers/components/Field";
 import { t } from "@/core/i18n";
 import {
@@ -193,18 +193,18 @@ export function CollectDialog({
           <Button variant="secondary" onClick={onClose} disabled={busy}>
             {t("money.common.cancel")}
           </Button>
-          <Button
+          <ActionButton
+            busy={busy}
+            doneLabel={false}
             variant="primary"
             size="lg"
-            onClick={() => void save()}
-            disabled={busy || !canSave}
+            onAction={() => save()}
+            disabled={!canSave}
           >
-            {busy
-              ? t("money.common.saving")
-              : check.due > 0
-                ? t("money.collect.saveWithMoney", { amount: money(check.due) })
-                : t("money.collect.save")}
-          </Button>
+            {check.due > 0
+              ? t("money.collect.saveWithMoney", { amount: money(check.due) })
+              : t("money.collect.save")}
+          </ActionButton>
         </div>
       }
     >

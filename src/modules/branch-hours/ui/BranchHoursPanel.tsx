@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Input, Toggle } from "@/core/ui";
+import { ActionButton, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatShortDate } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
@@ -209,9 +209,9 @@ export function BranchHoursPanel({
           </p>
         ) : null}
         <div className="bh-buttons">
-          <Button variant="primary" type="submit" disabled={busy}>
+          <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
             {t("branchHours.saveWeek")}
-          </Button>
+          </ActionButton>
         </div>
       </form>
 
@@ -230,7 +230,9 @@ export function BranchHoursPanel({
                   <span className="bh-holiday__date">{showDay(h.on)}</span>
                   <span>{h.name}</span>
                 </span>
-                <Button
+                <ActionButton
+                  busyLabel={t("core.feel.working")}
+                  doneLabel={false}
                   variant="secondary"
                   type="button"
                   disabled={busy}
@@ -238,10 +240,10 @@ export function BranchHoursPanel({
                     name: h.name,
                     date: showDay(h.on),
                   })}
-                  onClick={() => void remove(h)}
+                  onAction={() => remove(h)}
                 >
                   {t("branchHours.holidays.remove")}
-                </Button>
+                </ActionButton>
               </li>
             ))}
           </ul>
@@ -265,9 +267,9 @@ export function BranchHoursPanel({
           <Field label={t("branchHours.holidays.name")} required>
             <Input value={hName} maxLength={80} onChange={(e) => setHName(e.target.value)} />
           </Field>
-          <Button variant="secondary" type="submit" disabled={busy}>
+          <ActionButton busy={busy} doneLabel={false} variant="secondary" type="submit">
             {t("branchHours.holidays.add")}
-          </Button>
+          </ActionButton>
         </form>
         <Errors errors={hErrors} />
         {hNote ? (

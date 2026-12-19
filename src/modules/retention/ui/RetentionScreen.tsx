@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Dialog, Input } from "@/core/ui";
+import { ActionButton, Button, Dialog, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -163,12 +163,18 @@ export function RetentionScreen({
           </p>
         ) : null}
         <div className="rt-buttons">
-          <Button type="button" disabled={busy} onClick={() => void check(patch())}>
+          <ActionButton
+            busyLabel={t("core.feel.working")}
+            doneLabel={false}
+            type="button"
+            disabled={busy}
+            onAction={() => check(patch())}
+          >
             {t("retention.check")}
-          </Button>
-          <Button variant="primary" type="submit" disabled={busy}>
+          </ActionButton>
+          <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
             {t("retention.save")}
-          </Button>
+          </ActionButton>
         </div>
       </form>
       <Dialog
@@ -188,14 +194,15 @@ export function RetentionScreen({
             <Button type="button" onClick={() => setConfirm(null)}>
               {t("retention.cancel")}
             </Button>
-            <Button
+            <ActionButton
+              doneLabel={false}
               variant="primary"
               type="button"
               disabled={busy}
-              onClick={() => void store(patch())}
+              onAction={() => store(patch())}
             >
               {t("retention.confirm")}
-            </Button>
+            </ActionButton>
           </div>
         }
       />
