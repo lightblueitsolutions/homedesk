@@ -83,3 +83,35 @@ export function pickTopQuickButtons(input: {
       branches: x.branches,
     }));
 }
+
+const list = (v: unknown): Row[] =>
+  Array.isArray(v) ? (v as Row[]) : v && typeof v === "object" ? [v as Row] : [];
+
+/** Turns the one embedded read (buttons with workspace, links, branch and branch workspaces) into lists. */
+export function flattenTopQuick(buttons: Row[]): {
+  buttons: Row[];
+  buttonBranches: Row[];
+  branchWorkspaces: Row[];
+  branches: Row[];
+  workspaces: Row[];
+} {
+  const out = {
+    buttons: [] as Row[],
+    buttonBranches: [] as Row[],
+    branchWorkspaces: [] as Row[],
+    branches: [] as Row[],
+    workspaces: [] as Row[],
+  };
+  for (const b of buttons) {
+    out.buttons.push(b);
+    out.workspaces.push(...list(b.workspaces));
+    for (const l of list(b.quick_entry_button_branches)) {
+      out.buttonBranches.push(l);
+      for (const br of list(l.branches)) {
+        out.branches.push(br);
+        out.branchWorkspaces.push(...list(br.branch_workspaces));
+      }
+    }
+  }
+  return out;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { pickTopQuickButtons, type TopQuickButton } from "./top-quick";
+import { flattenTopQuick, pickTopQuickButtons, type TopQuickButton } from "./top-quick";
 import { TopQuickEntry } from "./components/TopQuickEntry";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -127,6 +127,35 @@ describe("pickTopQuickButtons (DL-5100)", () => {
     });
     expect(out.map((b) => b.label)).toEqual(["Urgent medicine", "Emergency Visit"]);
     expect(out[1]!.branches.map((b) => b.name)).toEqual(["Kochi", "Mylapore"]);
+  });
+});
+
+describe("flattenTopQuick", () => {
+  it("reads the one embedded answer the same as the separate lists", () => {
+    const embedded = [
+      {
+        ...base.buttons[0]!,
+        workspaces: base.workspaces[0],
+        quick_entry_button_branches: [
+          {
+            button_id: id(100),
+            branch_id: MYLAPORE,
+            is_enabled: true,
+            branches: {
+              id: MYLAPORE,
+              name: "Mylapore",
+              is_active: true,
+              branch_workspaces: [{ branch_id: MYLAPORE, workspace_id: CLINIC, is_enabled: true }],
+            },
+          },
+          // A branch the person cannot read comes back empty.
+          { button_id: id(100), branch_id: OTHER, is_enabled: true, branches: null },
+        ],
+      },
+    ];
+    expect(
+      pickTopQuickButtons({ myBranchIds: [MYLAPORE, OTHER], ...flattenTopQuick(embedded) }),
+    ).toEqual(pickTopQuickButtons(base));
   });
 });
 

@@ -2,7 +2,7 @@ import "server-only";
 import { loadUrgentIds } from "@/modules/delivery-offers/server/data";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Board, BranchOption, QuickButton, Sheet, WorkspaceOption } from "../model";
-import { pickTopQuickButtons, type TopQuickButton } from "../top-quick";
+import { flattenTopQuick, pickTopQuickButtons, type TopQuickButton } from "../top-quick";
 
 // Reads for the jobs screens. Every one runs as the signed-in person (the caller passes the
 // user's database connection), so row level security decides what comes back.
@@ -168,36 +168,21 @@ export async function loadRecycleBin(db: SupabaseClient): Promise<BinItem[]> {
 }
 
 /**
- * The Quick Entry buttons for the top bar (DL-5100). Read as the signed-in person, so row rules
- * keep it to their company; only call it for people allowed to make first entries.
+ * The Quick Entry buttons for the top bar (DL-5100). One read (with the button's workspace, its
+ * branch links, each branch and the workspaces that branch offers), so every page pays a single
+ * extra trip. Read as the signed-in person, so row rules keep it to their company; only call it
+ * for people allowed to make first entries.
  */
 export async function loadTopQuickButtons(
   db: SupabaseClient,
   branchIds: string[],
 ): Promise<TopQuickButton[]> {
   if (!branchIds.length) return [];
-  const [qb, qbb, bw, b, w] = await Promise.all([
-    db
-      .from("quick_entry_buttons")
-      .select("id, workspace_id, label, colour, is_active, sort_order")
-      .eq("is_active", true),
-    db
-      .from("quick_entry_button_branches")
-      .select("button_id, branch_id, is_enabled")
-      .eq("is_enabled", true),
-    db
-      .from("branch_workspaces")
-      .select("branch_id, workspace_id, is_enabled")
-      .eq("is_enabled", true),
-    db.from("branches").select("id, name, is_active").eq("is_active", true),
-    db.from("workspaces").select("id, display_name, is_active, sort_order").eq("is_active", true),
-  ]);
-  return pickTopQuickButtons({
-    myBranchIds: branchIds,
-    buttons: rows(qb),
-    buttonBranches: rows(qbb),
-    branchWorkspaces: rows(bw),
-    branches: rows(b),
-    workspaces: rows(w),
-  });
+  const r = await db
+    .from("quick_entry_buttons")
+    .select(
+      "id, workspace_id, label, colour, is_active, sort_order, workspaces(id, display_name, is_active, sort_order), quick_entry_button_branches(button_id, branch_id, is_enabled, branches(id, name, is_active, branch_workspaces(branch_id, workspace_id, is_enabled)))",
+    )
+    .eq("is_active", true);
+  return pickTopQuickButtons({ myBranchIds: branchIds, ...flattenTopQuick(rows(r)) });
 }
