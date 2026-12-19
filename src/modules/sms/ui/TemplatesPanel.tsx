@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Input, Select, Toggle } from "@/core/ui";
+import { ActionButton, Badge, Button, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatShortDate } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
@@ -120,9 +120,9 @@ export function TemplatesPanel({
           />
         </Field>
         <div>
-          <Button type="submit" variant="primary" disabled={busy}>
+          <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
             {t("sms.templates.add")}
-          </Button>
+          </ActionButton>
         </div>
         <SmsErrors errors={errors} />
         {saved ? (

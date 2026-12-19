@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Badge, Button, Icon, PageHeader, Select } from "@/core/ui";
+import { ActionButton, Badge, Icon, PageHeader, Select, toast } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatClockTime } from "@/core/dates";
 import { LiveTimer, ServerClock, useServerNow } from "@/modules/jobs/components/LiveTimer";
@@ -41,8 +40,7 @@ export interface HomeExtras {
 }
 import { OutNowMap, type MapPin } from "./OutNowMap";
 import { HomePanels, PanelHead, type HomeLeadActions } from "./HomePanels";
-import { ErrorList } from "@/modules/jobs/components/ErrorList";
-import type { CancelCategory, JobsErrorKey } from "@/modules/jobs/model";
+import type { CancelCategory } from "@/modules/jobs/model";
 import type { HomePanels as Panels } from "../model";
 import { useSoftRefresh } from "@/core/shell/soft-refresh";
 
@@ -65,15 +63,16 @@ export function TodayBoard({
   refresh: (input: { branchId: string | null }) => Promise<Board | null>;
   home?: HomeExtras;
 }) {
-  const router = useRouter();
+  // The branch shown. Changing it re-reads the board in place: the page keeps its scroll and only
+  // the figures change (standard 8.1 section 25.6).
+  const [branch, setBranch] = useState(branchId);
+  const branchRef = useRef(branchId);
+  const [switching, setSwitching] = useState(false);
   const [board, setBoard] = useState(initialBoard);
-  const [busy, setBusy] = useState(false);
   const [newLeads, setNewLeads] = useState(0);
   const [panels, setPanels] = useState(home?.panels ?? null);
   const panelsRef = useRef(panels);
   const asked = useRef(0);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const lastPending = useRef({
     count: initialBoard.pending?.count ?? 0,
     newestAt: initialBoard.pending?.newest_at ?? null,
@@ -81,7 +80,7 @@ export function TodayBoard({
 
   const reload = useCallback(async () => {
     const ticket = ++asked.current;
-    setBusy(true);
+    const branchId = branchRef.current;
     let next: Board | null;
     if (home) {
       const both = await home
@@ -96,7 +95,6 @@ export function TodayBoard({
       next = await refresh({ branchId }).catch(() => null);
     }
     if (ticket !== asked.current) return; // A newer refresh started: its answer wins.
-    setBusy(false);
     if (!next) return;
     const seen = {
       count: next.pending?.count ?? 0,
@@ -106,7 +104,40 @@ export function TodayBoard({
     if (added > 0) setNewLeads((n) => n + added);
     lastPending.current = seen;
     setBoard(next);
-  }, [refresh, branchId, home]);
+  }, [refresh, home]);
+
+  const go = async (b: string | null) => {
+    branchRef.current = b;
+    setBranch(b);
+    // The address follows the choice (so a reload or a shared link shows the same branch) without
+    // a new page.
+    window.history.pushState(null, "", b ? `/?b=${b}` : "/");
+    setSwitching(true);
+    try {
+      await reload();
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  // New leads float over the page until closed; they never push the board down (section 25.2).
+  const newLeadsToast = useRef<number | null>(null);
+  useEffect(() => {
+    if (newLeadsToast.current !== null) toast.dismiss(newLeadsToast.current);
+    newLeadsToast.current =
+      newLeads > 0
+        ? toast.info(t("jobs.home.newLeadAlert", { count: newLeads }), {
+            duration: 0,
+            onClose: () => setNewLeads(0),
+          })
+        : null;
+  }, [newLeads]);
+  useEffect(
+    () => () => {
+      if (newLeadsToast.current !== null) toast.dismiss(newLeadsToast.current);
+    },
+    [],
+  );
 
   // The top-bar Refresh re-reads the board at once (standard 6.1 section 9.5).
   useSoftRefresh(reload);
@@ -131,10 +162,9 @@ export function TodayBoard({
     document.title = waiting ? `(${waiting}) ${base}` : base;
   }, [waiting]);
 
-  const go = (b: string | null) => router.push(b ? `/?b=${b}` : "/");
-  const sheetBranch = branchId ?? board.branches[0]?.id ?? null;
+  const sheetBranch = branch ?? board.branches[0]?.id ?? null;
   const stagesPanel = board.stages ? (
-    <StagesPanel stages={board.stages} showLocs={branchId === null} />
+    <StagesPanel stages={board.stages} showLocs={branch === null} />
   ) : null;
   const outNowPanel = board.out_now ? (
     <OutNowTile
@@ -166,17 +196,22 @@ export function TodayBoard({
                 <Select
                   className="today-branch"
                   aria-label={t("today.board.branch")}
-                  value={branchId ?? ""}
-                  onChange={(e) => go(e.target.value || null)}
+                  value={branch ?? ""}
+                  onChange={(e) => void go(e.target.value || null)}
                   options={[
                     { value: "", label: t("today.board.allBranches") },
                     ...board.branches.map((b) => ({ value: b.id, label: b.name })),
                   ]}
                 />
               ) : null}
-              <Button variant="secondary" onClick={() => void reload()} disabled={busy}>
-                {busy ? t("today.board.refreshing") : t("today.board.refresh")}
-              </Button>
+              <ActionButton
+                variant="secondary"
+                onAction={reload}
+                busyLabel={t("today.board.refreshing")}
+                doneLabel={false}
+              >
+                {t("today.board.refresh")}
+              </ActionButton>
               {board.can.stages && sheetBranch ? (
                 <Link className="today-link-button" href={sheetHref(sheetBranch, null)}>
                   <Icon name="receipt" size={16} />
@@ -187,72 +222,59 @@ export function TodayBoard({
           }
         />
 
-        {newLeads > 0 ? (
-          <div className="today-alert" role="alert">
-            <Icon name="bell" size={20} />
-            <span>{t("jobs.home.newLeadAlert", { count: newLeads })}</span>
-            <Button variant="ghost" size="sm" onClick={() => setNewLeads(0)}>
-              {t("jobs.home.dismiss")}
-            </Button>
-          </div>
-        ) : null}
+        {/* While another branch loads, the old figures stay, dimmed (section 25.6). */}
+        <div className="app-stack hd-live" data-refreshing={switching ? "true" : undefined}>
+          {!hasAnyTile(board) && !panels?.workspaces ? (
+            <p className="app-empty">{t("today.board.nothing")}</p>
+          ) : null}
 
-        {notice ? (
-          <p className="jobs-notice" role="status">
-            {notice}
-          </p>
-        ) : null}
-        <ErrorList errors={errors} />
-
-        {!hasAnyTile(board) && !panels?.workspaces ? (
-          <p className="app-empty">{t("today.board.nothing")}</p>
-        ) : null}
-
-        {/* One page, read top to bottom by urgency (DL-3010..3014): what waits for a call, what is
+          {/* One page, read top to bottom by urgency (DL-3010..3014): what waits for a call, what is
             late, the day's figures, what is open by stage and by workspace, who is out now, then
             the day's money, ratings and checks. */}
-        {home && panels ? (
-          <HomePanels
-            board={board}
-            panels={panels}
-            branchId={branchId}
-            lead={home.lead}
-            stages={stagesPanel}
-            outNow={outNowPanel}
-            onChanged={(message, errs) => {
-              setErrors(errs ?? []);
-              setNotice(message);
-              void reload();
-            }}
-          />
-        ) : (
-          <>
-            {board.pending ? <PendingTile pending={board.pending} branchId={branchId} /> : null}
-            {stagesPanel || outNowPanel ? (
-              <div className="today-home__grid today-home__grid--main">
-                {stagesPanel}
-                {outNowPanel}
-              </div>
-            ) : null}
-          </>
-        )}
+          {home && panels ? (
+            <HomePanels
+              board={board}
+              panels={panels}
+              branchId={branch}
+              lead={home.lead}
+              stages={stagesPanel}
+              outNow={outNowPanel}
+              onChanged={(message, errs) => {
+                // Results float over the page (section 25.2); errors stay until closed.
+                if (errs?.length) toast.error(errs.map((e) => t(`jobs.errors.${e}`)).join(" "));
+                else if (message) toast.success(message);
+                void reload();
+              }}
+            />
+          ) : (
+            <>
+              {board.pending ? <PendingTile pending={board.pending} branchId={branch} /> : null}
+              {stagesPanel || outNowPanel ? (
+                <div className="today-home__grid today-home__grid--main">
+                  {stagesPanel}
+                  {outNowPanel}
+                </div>
+              ) : null}
+            </>
+          )}
 
-        {/* The per-workspace lead summary stays for people who see leads waiting but may not open
+          {/* The per-workspace lead summary stays for people who see leads waiting but may not open
             a workspace board, so the home page shows them no lead rows (DL-2141). */}
-        {home && panels && board.pending && panels.leads == null ? (
-          <PendingTile pending={board.pending} branchId={branchId} />
-        ) : null}
+          {home && panels && board.pending && panels.leads == null ? (
+            <PendingTile pending={board.pending} branchId={branch} />
+          ) : null}
 
-        {board.sales || board.cash || board.ratings || board.verification ? (
-          <div className="today-home__grid today-home__grid--four">
-            {board.sales ? <SalesTile sales={board.sales} currency={board.currency} /> : null}
-            {board.cash ? <CashTile cash={board.cash} currency={board.currency} /> : null}
-            {board.ratings ? <RatingsTile ratings={board.ratings} /> : null}
-            {board.verification ? (
-              <VerificationTile verification={board.verification} branchId={branchId} />
-            ) : null}
-          </div>
-        ) : null}
+          {board.sales || board.cash || board.ratings || board.verification ? (
+            <div className="today-home__grid today-home__grid--four">
+              {board.sales ? <SalesTile sales={board.sales} currency={board.currency} /> : null}
+              {board.cash ? <CashTile cash={board.cash} currency={board.currency} /> : null}
+              {board.ratings ? <RatingsTile ratings={board.ratings} /> : null}
+              {board.verification ? (
+                <VerificationTile verification={board.verification} branchId={branch} />
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
     </ServerClock>
   );

@@ -5,7 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, Select, Toggle, ToggleList } from "@/core/ui";
+import { ActionButton, Input, Select, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { isValidUsername } from "@/core/auth/password-policy";
@@ -382,13 +382,15 @@ export function StaffForm({
         </p>
       ) : null}
       <div className="adm-buttons">
-        <Button
+        <ActionButton
+          busy={busy}
+          doneLabel={false}
           variant="primary"
           type="submit"
-          disabled={busy || usernameState === "taken" || usernameState === "checking"}
+          disabled={usernameState === "taken" || usernameState === "checking"}
         >
           {isNew ? t("access.admin.staff.addSubmit") : t("access.admin.save")}
-        </Button>
+        </ActionButton>
         {isNew ? (
           <Link className="adm-link-button adm-link-button--secondary" href="/staff">
             {t("access.admin.cancel")}

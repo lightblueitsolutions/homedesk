@@ -4,8 +4,8 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Badge, Button, PageHeader, Toggle } from "@/core/ui";
+import { useRef, useState } from "react";
+import { ActionButton, Badge, PageHeader, toast, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatDialNumber, telHref } from "@/modules/jobs/model";
 import {
@@ -44,10 +44,14 @@ export function FollowUpScreen({
   const [list, setList] = useState(initial);
   const [mine, setMine] = useState(false);
   const [busy, setBusy] = useState(false);
+  const asked = useRef(0);
 
+  // The old list stays, dimmed, until the new one arrives (standard 8.1 section 25.6).
   const reload = async (m: boolean) => {
+    const ticket = ++asked.current;
     setBusy(true);
     const next = await refresh(m);
+    if (ticket !== asked.current) return;
     setBusy(false);
     if (next) setList(next);
   };
@@ -64,9 +68,14 @@ export function FollowUpScreen({
           </span>
         }
         actions={
-          <Button variant="secondary" disabled={busy} onClick={() => void reload(mine)}>
+          <ActionButton
+            variant="secondary"
+            onAction={() => reload(mine)}
+            busyLabel={t("leads.common.loading")}
+            doneLabel={false}
+          >
             {t("leads.common.refresh")}
-          </Button>
+          </ActionButton>
         }
       />
       <div className="leads-filters">
@@ -82,7 +91,11 @@ export function FollowUpScreen({
       {list.rows.length === 0 ? (
         <p className="leads-empty">{t("leads.followUps.empty")}</p>
       ) : (
-        <ul className="leads-cards">
+        <ul
+          className="leads-cards hd-live"
+          data-refreshing={busy ? "true" : undefined}
+          aria-busy={busy || undefined}
+        >
           {list.rows.map((r) => (
             <FollowUpCard
               key={`${r.kind}-${r.id}`}
@@ -175,7 +188,6 @@ export function ItemCallScreen({
   save: WithKey<(input: OutcomeInput & { itemId: string }) => Promise<LeadsResult<unknown>>>;
 }) {
   const router = useRouter();
-  const [notice, setNotice] = useState<string | null>(null);
   return (
     <div className="leads leads--call">
       <PageHeader
@@ -183,11 +195,6 @@ export function ItemCallScreen({
         breadcrumbs={[t("leads.followUps.title")]}
         meta={<Badge tone="neutral">{kindLabel(item.kind)}</Badge>}
       />
-      {notice ? (
-        <p className="leads-notice" role="status">
-          {notice}
-        </p>
-      ) : null}
       <section className="leads-callhead" aria-label={t("leads.call.contact")}>
         {item.mobile ? <DialNumber mobile={item.mobile} countryCode={countryCode} /> : null}
         <dl className="leads-facts">
@@ -226,7 +233,7 @@ export function ItemCallScreen({
           timeZone={timeZone}
           save={(input) => keyed(save)({ ...input, itemId: item.id })}
           onSaved={(o) => {
-            setNotice(t("leads.call.saved", { outcome: t(`leads.outcomes.${o}`) }));
+            toast.success(t("leads.call.saved", { outcome: t(`leads.outcomes.${o}`) }));
             router.refresh();
           }}
         />

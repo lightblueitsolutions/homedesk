@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { Badge, Button, Icon, Input, PageHeader, Select } from "@/core/ui";
+import { useRef, useState, type ReactNode } from "react";
+import { ActionButton, Badge, Button, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatShortDate } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
@@ -68,8 +68,16 @@ export function DayCloseScreen({
   const money = (n: number) => formatMoney(n, currency);
   const closable = branches.filter((b) => b.can_close);
 
+  // Only the latest choice may land; the old day stays, dimmed, until it does (25.6).
+  const latest = useRef(0);
+  const [loading, setLoading] = useState(false);
   const reload = async (id: string, day: string | null) => {
-    setP(await actions.load({ branchId: id, day }).catch(() => null));
+    const ticket = ++latest.current;
+    setLoading(true);
+    const next = await actions.load({ branchId: id, day }).catch(() => null);
+    if (ticket !== latest.current) return;
+    setLoading(false);
+    setP(next);
     setCounted("");
     setReason("");
     setKey(newKey());
@@ -87,7 +95,11 @@ export function DayCloseScreen({
   const corrections = list<Correction>(c.corrections);
 
   return (
-    <div className="app-stack money-screen">
+    <div
+      className="app-stack money-screen hd-live"
+      data-refreshing={loading || undefined}
+      aria-busy={loading}
+    >
       <PageHeader title={t("money.close.title")} breadcrumbs={[t("money.nav.group")]} />
       <div className="money-filters">
         {closable.length > 1 ? (
@@ -250,14 +262,16 @@ export function DayCloseScreen({
                 </Field>
               ) : null}
               <MoneyErrors errors={errors} />
-              <Button
+              <ActionButton
+                busy={busy}
+                doneLabel={false}
                 type="submit"
                 variant="primary"
                 size="lg"
-                disabled={busy || !counted.trim() || !countedOk}
+                disabled={!counted.trim() || !countedOk}
               >
                 {t("money.close.closeButton", { day: day(p.day) })}
-              </Button>
+              </ActionButton>
             </form>
           ) : p.open_day !== p.day ? (
             <Button variant="secondary" onClick={() => void reload(branchId, null)}>

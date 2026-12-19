@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Input, PageHeader, Select } from "@/core/ui";
+import { ActionButton, Button, Card, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -241,9 +241,14 @@ export function NewComplaintScreen({
           <Button variant="ghost" onClick={() => router.back()}>
             {t("complaints.common.cancel")}
           </Button>
-          <Button variant="primary" disabled={busy || !options} onClick={() => void save()}>
+          <ActionButton
+            doneLabel={false}
+            variant="primary"
+            disabled={busy || !options}
+            onAction={() => save()}
+          >
             {busy ? t("complaints.common.saving") : t("complaints.new.save")}
-          </Button>
+          </ActionButton>
         </div>
       </Card>
     </div>
