@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { WorkspaceHome } from "./components/WorkspaceHome";
+import { Toaster, toast } from "@/core/ui/toast";
 import { JobSettingsScreen } from "./components/JobSettingsScreen";
 import { AutoClosePanel } from "./components/AutoClosePanel";
 import { DuplicateWarning } from "./components/DuplicateWarning";
@@ -270,11 +271,16 @@ describe("workspace home", () => {
       jobs: [...board.jobs, job(4, { is_pending_lead: true, stage_id: null })],
     };
     home({ refresh: vi.fn(async () => next) });
+    render(<Toaster />);
     await act(async () => {
       vi.advanceTimersByTime(30_000);
     });
     vi.useRealTimers();
-    expect(screen.getByRole("alert").textContent).toContain("New pending lead waiting (1)");
+    // It floats over the page (section 25.2) and stays until closed.
+    expect(document.querySelector(".hd-toast")?.textContent).toContain(
+      "New pending lead waiting (1)",
+    );
+    act(() => toast.clear());
   });
 });
 
@@ -317,13 +323,23 @@ describe("job rules", () => {
     fireEvent.change(input, { target: { value: "3.30pm" } });
     expect(screen.getByText("Reads as 3:30 PM.")).toBeTruthy();
     fireEvent.click(screen.getByRole("switch"));
+    // Each section saves on its own (DL-4722): the time's Save leaves the unsaved switch out.
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save cancel time" }));
     });
-    expect(save).toHaveBeenCalledWith(
-      { autoCancelAt: "3.30pm", isCompletionAssignedOnly: true },
+    expect(save).toHaveBeenLastCalledWith(
+      { autoCancelAt: "3.30pm", isCompletionAssignedOnly: false },
       expect.any(String),
     );
+    expect(screen.getByText("Not saved yet: press Save in this section.")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save completion rule" }));
+    });
+    expect(save).toHaveBeenLastCalledWith(
+      { autoCancelAt: "3:30 PM", isCompletionAssignedOnly: true },
+      expect.any(String),
+    );
+    expect(screen.getAllByText("Saved.")).toHaveLength(2);
   });
 });
 

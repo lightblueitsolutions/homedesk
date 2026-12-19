@@ -1,4 +1,5 @@
 import { t } from "@/core/i18n";
+import { ReservedImage } from "@/core/ui";
 import "./field-extras.css";
 
 /**
@@ -22,13 +23,15 @@ export function TechnicianCard({
   return (
     <div className="fx-tech" data-testid="technician-card">
       {hasPhoto ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        // Space kept and a soft fade in, so the card never jumps (8.1 sections 25.2, 25.3).
+        <ReservedImage
           className="fx-avatar fx-avatar--tracking"
           src={`/api/track/${code}/photo`}
           alt={t("fieldExtras.tracking.photoAlt", { name })}
           width={96}
           height={96}
+          round
+          priority
         />
       ) : null}
       <div className="fx-tech__text">

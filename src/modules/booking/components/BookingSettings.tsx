@@ -2,7 +2,7 @@
 import { keyed } from "@/core/idempotency/keyed";
 
 import { useState, useSyncExternalStore } from "react";
-import { Button, Field, Input, Toggle, ToggleList } from "@/core/ui";
+import { ActionButton, Button, Field, Input, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { BookingErrorKey, BookingSettings as Settings, BranchBookingSettings } from "../model";
 import {
@@ -176,9 +176,16 @@ function BranchCard({
     <div className="bk-group" role="group" aria-label={t("booking.settings.newCodeSure")}>
       <p className="bk-label">{t("booking.settings.newCodeSure")}</p>
       <div className="bk-row">
-        <Button type="button" variant="primary" disabled={busy} onClick={() => void renew()}>
+        <ActionButton
+          busyLabel={t("core.feel.working")}
+          doneLabel={false}
+          type="button"
+          variant="primary"
+          disabled={busy}
+          onAction={() => renew()}
+        >
           {t("booking.settings.newCodeYes")}
-        </Button>
+        </ActionButton>
         <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
           {t("booking.settings.newCodeNo")}
         </Button>
@@ -254,23 +261,30 @@ function BranchCard({
         </Field>
       </div>
       <div className="bk-row">
-        <Button
+        <ActionButton
+          doneLabel={false}
           type="button"
           variant="primary"
           disabled={busy || aheadBad || limitBad}
-          onClick={() => void save()}
+          onAction={() => save()}
         >
           {t("booking.settings.save")}
-        </Button>
+        </ActionButton>
       </div>
       {url ? (
         <div className="bk-group">
           <p className="bk-label">{t("booking.settings.linkTitle")}</p>
           <p className="bk-url">{url}</p>
           <div className="bk-row">
-            <Button type="button" variant="secondary" onClick={() => void copy()}>
+            <ActionButton
+              busyLabel={t("core.feel.working")}
+              doneLabel={false}
+              type="button"
+              variant="secondary"
+              onAction={() => copy()}
+            >
               {copied ? t("booking.settings.copied") : t("booking.settings.copy")}
-            </Button>
+            </ActionButton>
             <a
               className="bk-secondary"
               style={{ width: "auto", minHeight: 40 }}
@@ -413,14 +427,15 @@ function SlotRow({
         />
       </Field>
       <div className="bk-row">
-        <Button
+        <ActionButton
+          doneLabel={false}
           type="button"
           variant="secondary"
           disabled={busy || bad}
-          onClick={() => void save()}
+          onAction={() => save()}
         >
           {t("booking.settings.saveSlots")}
-        </Button>
+        </ActionButton>
       </div>
       <Status error={bad ? "value_invalid" : error} saved={saved} />
     </div>

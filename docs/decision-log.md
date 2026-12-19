@@ -1576,7 +1576,7 @@ Tier: B · Affects: process · Supersedes: none
 
 Question: Two readings of section 10 to confirm with Ibrahim (independent review S1).
 Decision: Built as follows until he says otherwise. (1) The plan says "once per job per stage"; the build alerts once per job per kind (not sent out, not finished) and per start time, so a job moving New to Verification to Ready gets one "not sent out" alert, not one per stage. (2) A job in an "on hold" stage counts as not sent out, so a job parked on hold on purpose still alerts once its limit passes. Changing either is a small edit to app.delay_alert_due.
-Decided by: Builder (waiting for Ibrahim)
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
 Tier: B · Affects: delay alerts · Supersedes: none
 
 ## DL-600 · 23 Nov 2026
@@ -6453,3 +6453,171 @@ Question: What limits apply?
 Decision: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company. Over the limit the AI app is told to wait.
 Decided by: Builder
 Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
+
+## DL-4700 · 13 Dec 2026
+
+Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
+Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
+Decided by: Ibrahim (request and "Real company" choice, 13 Dec 2026); route by Builder
+Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: none
+
+## DL-4701 · 13 Dec 2026
+
+Question: What first branch does the new company get?
+Decision: The product default: onboarding creates no branch, and the Owner adds and names their own branches in the setup wizard (the same way the company renames the default pipeline names). Nothing invented. ("Head Office" was proposed first and withdrawn on Ibrahim's answer.)
+Decided by: Ibrahim (13 Dec 2026)
+Tier: B · Affects: branches · Supersedes: none
+
+## DL-4702 · 13 Dec 2026
+
+Question: The live project has no Super admin sign-in, so nobody can open the Onboard page. How is one made without a password in chat or a terminal?
+Decision: A GitHub "Set up Super admin" button (.github/workflows/setup-super-admin.yml) runs the existing account script (scripts/provision-accounts.mjs). Ibrahim stores his chosen password and the Supabase server key as GitHub secrets himself, presses Run once with his username and email, then deletes the password secret. Only the repository owner can run it. Approved by Ibrahim on 13 Dec 2026.
+Decided by: Ibrahim (decision card cmsg_018iPxArNKZrka8CPzWioQG17BcNdoqquEPTyqY9q2svse, 13 Dec 2026 19:50 UTC)
+Tier: C · Affects: platform_admins, sign-in · Supersedes: none
+
+## DL-3380 · 13 Dec 2026
+
+Question: The branch-hours acceptance test failed now and then on unrelated PRs (162, 165, 177): "Hours saved." showed but Sunday was still closed in the database. Why, and what do we change?
+Decision: The test clicked the Sunday switch and pressed Save without checking the switch had turned on. A click that lands before the page's scripts load is lost, so Save stored the week unchanged. The test now clicks until the switch shows the wanted state (never flipping one that already shows it) before it saves. The database checks are unchanged.
+Decided by: Builder
+Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Supersedes: none
+
+## DL-4703 · 13 Dec 2026
+
+Question: Ibrahim does not want a Super admin sign-in step to add a company ("just add a tenant", 13 Dec 2026 20:58 UTC). How was AL SHIFA MEDICAL SOLUTIONS LLP added?
+Decision: From the backend, at his direct request, doing exactly what the Onboard door (public.platform_onboard_tenant) does, in one transaction: app.create_tenant (INR, Asia/Kolkata, +91, customer word Patient for Healthcare), the onboarding record, a fresh setup-wizard row, the Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com) and a one-time Owner set-up link (24 hours, works once; only its hash stored), plus a platform activity row. The tenant triggers gave the sandbox defaults (Full plan, 1000 branches, paid-until empty, like Demo Healthcare). No branch (DL-4701), no Demo Healthcare data. Organisation ID 5494749536, tenant 13df30f4-aeac-46b3-b549-4844f71494be, Active. Checked: every company table has row level security, the Owner's role belongs to the company. Future companies are added the same way on his request. The DL-4702 Super admin button stays available but is not needed for this. Still open and Ibrahim's: outside security review, go-live gate, plan prices, and changing the shared demo password (TC-P1M1-06).
+Decided by: Ibrahim (chat, 13 Dec 2026)
+Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: DL-4700 (route)
+
+## DL-4720 · 13 Dec 2026
+
+Question: Ibrahim reported that Settings items do not save, that there is only one Save at the bottom, and that he cannot add details. What was wrong on Company settings, and what do we change?
+Decision: The live logs showed his three Save presses on Company settings all saved only the branch words (the last Save on the page); the six company sections above shared one Save, and nothing from them reached the server. A local copy also showed that when one box is unfinished (for example an address without its city or PIN code), that Save does nothing visible: the red message sits far up the page. Each Company settings section (Support contact, Registered address, Country and formats, Names, Sign-in, Work rules) is now its own form with its own Save right under its boxes, named for the section ("Save support contact"), and beside it "Saved.", "Not saved yet: press Save in this section." or the refusal in plain words. A section sends only its own boxes over what the server already holds, so a half-typed change in another section is neither sent nor lost. A refusal that belongs to another section (for example the support contact still empty) says which section to fill first. The server rules and the database are unchanged.
+Decided by: Ibrahim (request, 13 Dec 2026); layout by Builder
+Tier: B · Card: none · Affects: src/modules/access/ui/admin/CompanySettingsForm.tsx, src/core/ui/section-save.tsx · Supersedes: none
+
+## DL-4721 · 13 Dec 2026
+
+Question: Which other Settings screens had one Save shared by several sections?
+Decision: A walk through every Settings screen as the Owner found two more: Messages and ratings (rating requests, review prompt and who sees ratings shared one Save below them) and Order rules (the daily cancel time and the completion rule shared one Save). Both now use the same per-section Save as Company settings. Every other Settings screen already has its Save inside its section or saves each switch on its own.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/messaging/components/RatingSettingsScreen.tsx, src/modules/jobs/components/JobSettingsScreen.tsx · Supersedes: none
+
+## DL-4722 · 13 Dec 2026
+
+Question: How do we prove Settings save?
+Decision: A browser test (tests/acceptance/settings-save.spec.ts) signs in as the Owner of the separation-test company, changes and saves each section of Company settings, Messages and ratings and Order rules one at a time, reloads, and checks the change is still on screen and in the database. It also checks that an unsaved change in one section is not sent with another, that an unfinished address says so beside its Save, and that the page never scrolls sideways at 320 to 1440 pixels. It puts every value back afterwards.
+Decided by: Builder
+Tier: B · Card: none · Affects: tests/acceptance · Supersedes: none
+
+## DL-4900 · 16 Dec 2026
+
+Question: Standard 8.1 section 25.8 asks for six shared parts. Where do they live and how do they fit what exists?
+Decision: All six are in `src/core/ui` and exported from `@/core/ui` (docs/perf-feel.md). The existing loading screen (`PageLoading`) now draws with the shared skeleton and takes a `shape` that matches the screen. `ActionButton` is a new button with the design system's classes; the design system `Button` itself is unchanged, so the separate buttons cleanup can land without clashes. `DataTable` from `@/core/ui` is now our own table with the same classes and columns as the design system one (7 screens use it; same look), with grey rows, kept rows while refreshing and row-by-row redraws. The `Toaster` is mounted once in the root layout. No database change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/core/ui, src/app/layout.tsx, src/locales/en/core.json · Supersedes: none
+
+## DL-4901 · 16 Dec 2026
+
+Question: How does `useOptimisticMutation` refuse the section 25.5 never-list?
+Decision: Three ways. (1) The action must name its kind, and the type allows only status, toggle, pin, note, reorder and small edit. (2) When it runs, any other kind (money, billing, payroll, financial figure, sensitive record, permission, role, permanent delete) throws `OptimisticRefused`, so a forced cast cannot slip through. (3) A unit test scans the code: no money, earnings, driver pay, payment modes, memberships, points, vouchers, referrals, incentive, delivery offers, console, access or roles, SMS credits or export file may import the hook, and no call anywhere may name a never-list kind. Section 25.5's "medical or clinical records" is written as "sensitive record" to keep the code industry-neutral (standard section 16). A failed change rolls back only itself and offers Try again with the same one-time key (standard 1.3), so a retry cannot save twice.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/ui/optimistic.ts, tests/unit/perceived-performance.test.tsx · Supersedes: none
+
+## DL-4910 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 1 (Home, daily job sheet, Dashboard, Search). What changes?
+Decision: (1) Each screen has its own loading shape: the home page draws the real home grid (two panels, four figures, two rows of two panels) in grey; the Dashboard tiles and charts; the daily sheet a table; Search a list. To give the home page its own loading screen without changing its address, it moved into the route group `(staff)/(home)`. (2) Changing the branch on Home, or the day or location on the Dashboard, now re-reads only the figures in place: the page keeps its scroll, the old figures stay dimmed until the new ones arrive, and the address still follows the choice. The daily sheet's branch and Previous / Today / Next do the same through the new `useSoftNavigate` helper. (3) Refresh, Confirm lead, Cancel lead and Add location show "Refreshing…" / "Confirming…" / "Saving…" at once and cannot be pressed twice. (4) The new-lead warning, "Lead confirmed" and lead errors float over the page as messages instead of pushing the board down; the new-lead warning stays until closed. (5) A new search keeps the old results, dimmed, until the new ones arrive. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/(home), dashboard, today/sheet, search; src/modules/today, insights, jobs/components/PendingLeadCard.tsx, customers/components/SearchResults.tsx; src/core/ui/soft-navigate.ts · Supersedes: none
+
+## DL-4911 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 2 (Leads, All leads, Add lead, Lead import, the lead and follow-up call screens, Follow-ups, and turning a lead or follow-up into an order). What changes?
+Decision: (1) Every route has its own loading shape: lists show filters and cards, the call screens a detail layout, add/import/convert a form. (2) Changing a filter or the search keeps the old cards on screen, dimmed, until the new ones arrive, and an older, slower answer can no longer replace a newer one. (3) Save call, Save lead, Add lead, Import, Give to them, Show more and Refresh show their busy words at once ("Saving…", "Importing…", "Loading…") with a small spinner and cannot be pressed twice. (4) "Call saved", "Lead saved" and "Leads given" float over the page as messages instead of pushing the page down. Refusals from the form you just pressed stay beside its button, where you are looking (a shift right after your own press does not count as a layout shift). (5) Lead cards have a pressed state. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/leads, follow-ups; src/modules/leads/components · Supersedes: none
+
+## DL-4912 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 3 (Orders: workspace board, job sheet, new entry, dispatch, delivery slip, route batches, recycle bin, order uploads, Appointments). What changes?
+Decision: (1) Every route has its own loading shape: the board shows its columns, the job sheet and slip a detail layout, new entry and dispatch a form, batches and recycle bin list rows, Appointments a grid. (2) Changing the branch on the board keeps the old board on screen, dimmed, until the new one arrives (no full reload, scroll kept). Appointments' Previous/Today/Next keep the old days dimmed while the next days load. (3) Accept order, every stage move, Approve/Reject, Add mobile, Upload, Restore, Save dispatch, Send tracking link, Save in each job dialog and Save entry show their busy words at once with a small spinner and cannot be pressed twice. After a stage move or restore the button keeps turning until the page has re-read, so the old stage never flickers back. (4) "Order accepted", "Added", "Dispatch saved" and "New pending lead waiting" float over the page instead of pushing the board down; the new-lead message stays until closed. Refusals inside a dialog stay beside its button; refusals from the job sheet's own buttons float as messages. (5) Optimistic updates are not used here: stage moves can be refused by the server for money or verification rules, so they wait for the server (section 25.5). No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/jobs, appointments; src/modules/jobs/components; src/modules/field/components/DispatchPanel.tsx; src/modules/booking/components/AppointmentsCalendar.tsx · Supersedes: none
+
+## DL-4913 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 4 (Customers: directory, customer record, import, flag types). What changes?
+Decision: (1) Each route has its own loading shape (table, record, form, settings), and the customer record shows a record-shaped outline instead of the word "Loading". (2) Typing in the search, changing a filter, the sort or the page keeps the current rows on screen, dimmed, until the new ones arrive; the first load shows grey rows (phone: grey cards). (3) Change mobile, Send code again, Merge, Remove details, the reason dialogs, Add customer, Save profile, Save address, Add note, Save note, Add flag, Open photo, Add flag type, Check file, Import and Try again show busy words at once and cannot be pressed twice; they keep turning until the record on screen is the new one. (4) Picking a photo shows "Sending…" until it is saved. Optimistic updates are not used: notes and flags are low-risk but the record re-reads in one step, and a wrong "saved" on a customer record is worse than a short wait. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/customers; src/modules/customers/components · Supersedes: none
+
+## DL-4914 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 5 (Money: cash overview, receive cash, day close, desk statement, Pay Later and its settings, the payment panel and collect dialog on an order). What changes?
+Decision: (1) Each route has its own loading shape. (2) Changing the branch, day or desk user keeps the old figures on screen, dimmed, until the new ones arrive, and an older, slower answer can no longer replace a newer one. (3) Every money save (collect, payment, refund, fee, invoice number, correction, reverse handover, settle, write-off, limit, reminder, receive cash, get code, cancel, confirm code, close the day) shows "Saving…" with a spinner at once and cannot be pressed twice. The button stays busy until the new figures are on screen, so an old total never shows as if the save had failed. (4) Money is never optimistic (section 25.5): nothing is shown as saved before the server agrees; refusals stay beside the button. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/money; src/modules/money/components · Supersedes: none
+
+## DL-4915 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 6 (Earnings: lines, rules, my earnings, incentive calculator, driver payouts, payment profiles, promoter pay, and the earnings, driver pay and referral cards on an order). What changes?
+Decision: (1) Each route has its own loading shape. (2) Approve, Reject, Settle, Correct, Override, Record tip, Save rule, Preview, Save profile, team shares, referral record/cancel, referral settings and the referrer search show busy words at once ("Saving…" for saves, "Working…" for decisions and searches) with a spinner and cannot be pressed twice. The button stays busy until the new figures are on screen. (3) Pay is never optimistic (section 25.5): nothing is shown as approved, settled or saved before the server agrees. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/earnings; src/modules/earnings, driver-pay, referrals components · Supersedes: none
+
+## DL-4916 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 7 (Staff, roles, branches, staff documents, activity, my profile, AI assistant page, owner handover, offline changes, setup). What changes?
+Decision: (1) Each route has its own loading shape. (2) Save staff, Save branch, Save role, Copy role, Save formats, Save hours, Add or remove a holiday, Save pin codes, Change password, Change username, Sign out a device, AI connect and disconnect, staff document add, open, views, abandon, replace and remove, photo remove, and the setup steps show busy words at once ("Saving…" for saves, "Working…" for the rest) with a spinner and cannot be pressed twice. (3) Permissions and roles are never optimistic (section 25.5). No database or server rule change. The staff list's look is left to the separate buttons clean-up so the two do not clash.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/staff, branches, staff-documents, activity, me, owner-handover, offline-changes, setup; access, branch-hours, field-extras, staff-documents, ai-assistant, setup UI · Supersedes: none
+
+## DL-4917 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 8 (all 36 Settings screens). What changes?
+Decision: (1) The Settings menu frame stays on screen while a Settings screen loads; the panel area shows a title and form cards (one loading file for every Settings screen, since they share the frame). (2) The shared section Save shows "Saving…" with a spinner at once and cannot be pressed twice; its "Saved" and "Not saved yet" words beside the button are unchanged. (3) Every other Settings save, add, renew, copy, test and apply-to-all button shows busy words at once ("Saving…" or "Working…") and cannot be pressed twice. (4) Settings are never optimistic: toggles keep their current behaviour (they show the new position and save with the section). No database or server rule change. The design-system Button, the settings building blocks and the look of lists are left to the separate buttons clean-up.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/settings/loading.tsx; src/core/ui/section-save.tsx; Settings screen components · Supersedes: none
+
+## DL-4918 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 9 (Reports: points, offer usage, campaign results; Ratings; Complaints; Announcements). What changes?
+Decision: (1) Each route has its own loading shape. (2) In the three reports, Show and the quick ranges change only the address: the report stays on screen until the new figures arrive and the scroll is kept; before the page is ready the form still works as a plain reload. (3) Complaint save, new complaint, refresh, announcement send, read and acknowledge show busy words at once and cannot be pressed twice. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/app/(staff)/reports, ratings, complaints, announcements; campaign-reports, complaints, announcements UI · Supersedes: none
+
+## DL-4919 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 10 (Field phone screens: field home, the order on the phone, photo checklist, customer location). What changes?
+Decision: (1) The big main button (Start, Deliver, Complete) already says "Working…" at once; it now keeps saying it until the next step is on screen, so the old step never flickers back and it cannot be pressed twice. The same for Complete and Start anyway in their dialogs, proof photos, checklist photos and removing one, and the customer location pin, link and stop. (2) The phone keeps its existing loading shape (phone layout). (3) Results on the phone stay inline under the buttons, not floating, so a floating message never covers the big thumb button. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: src/modules/field/components/FieldJobView.tsx; field-extras PhotoChecklistPanel; locate JobLocationPanel · Supersedes: none
+
+## DL-4920 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 11 (customer link pages and pictures: tracking, booking, rating, location, wallet; staff photos, checklist photos, proof photos). What changes?
+Decision: (1) Pictures of people and jobs keep their space before they load and fade in over 250 ms (sections 25.2 and 25.3): the field person's photo on the tracking page (loaded first, as the page's main picture), staff photos, photo checklist thumbnails and proof photos on the phone. Stored photos have no tiny preview saved today, so the space shows a soft grey until the picture arrives; adding a stored tiny preview would need a database change and is not part of this UI-only work. (2) The booking and rating pages' main buttons announce that they are busy to screen readers; their visible "Sending…" words were already instant, and Verify now says "Working…" while it checks. (3) The link pages keep their phone-shaped loading screen. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: TechnicianCard, StaffPhotoPanel, PhotoChecklistPanel, FieldJobView, BookingPage, RatingForm · Supersedes: none
+
+## DL-4921 · 16 Dec 2026
+
+Question: Standard 8.1 section 25, area 12 (sign-in, codes, new password, first-sign-in link, data export, and the Super admin console). What changes?
+Decision: (1) The sign-in, code and two-factor buttons already showed "Signing in…" or "Checking…" at once; they now also tell screen readers they are busy. (2) New password, first-sign-in link, company sign-in rules, staff access actions (new link, suspend, re-activate and so on), and the console's onboarding, plans, Super admin users, SMS credits and templates show busy words at once with a spinner and cannot be pressed twice. (3) No new loading files for sign-in or the console: sign-in already has one, and the console keeps answering with real redirects (DL from the speed work), which a streamed loading screen would turn into soft ones. Permissions and plans are never optimistic. No database or server rule change.
+Decided by: Builder (Ibrahim's go, 16 Dec 2026)
+Tier: B · Card: none · Affects: access sign-in UI, StaffAccessActions, TenantSettingsForm, platform UI, sms UI · Supersedes: none
+
+## DL-4902 · 16 Dec 2026
+
+Question: Why was the first visible content on a first visit over slow 4G sometimes about 0.55 s and sometimes about 0.9 s, for the same screen and the same code?
+Decision: The only part of a signed-in page the browser can paint before any data arrives is the frame shown while the menu loads (ShellLoading). It had no words or pictures, so nothing counted as shown until the real menu was revealed. React 19 holds each reveal of a streamed part until at least 300 ms after the page's first paint, so whether the menu data reached the browser before or after that first paint decided between about 0.55 s and 0.9 s. Timeline notes from two measure runs of the same code (49891055432 and the earlier 49887622840) showed different screens flipping, so the earlier reading that the new per-route loading files caused it was wrong. The frame now shows the product mark and name where the real menu (wide screens) or top bar (narrow screens and the field phone) shows them, so the first paint always has real content in it. Nothing else changes; the page itself still arrives when its data does.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/ui/PageLoading.tsx, src/core/ui/loading.css · Supersedes: none
+
+## DL-4922 · 19 Dec 2026
+
+Question: Standard 8.1 section 25 (perceived performance) was held as 13 draft pull requests (228 to 240) waiting for Ibrahim. How does it land?
+Decision: Ibrahim chose "Merge all 13 now" on decision card cmsg_018iPxArNKZrka8CPzWioQG1S4SbdvJF4euc9bEo6Sz71J on 19 Dec 2026 at 18:40 UTC. The 12 area branches were merged into the shared-parts branch (pull request 228; the three field photo files that 235, 238 and 239 all touched have their import lines joined), every check ran once on the combined result, and pull request 228 lands on main as one change. Screens only: no database, rule or server function change.
+Decided by: Ibrahim (decision card)
+Tier: B · Card: none · Affects: pull requests 228-240 · Supersedes: none
