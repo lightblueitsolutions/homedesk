@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Input } from "@/core/ui";
+import { ActionButton, Badge, Button, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -105,9 +105,9 @@ function CorrectForm({
       <Field label={t("sms.topUp.note")}>
         <Input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
-      <Button type="submit" variant="primary" disabled={busy}>
+      <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
         {t("sms.correct.save")}
-      </Button>
+      </ActionButton>
       <Button variant="ghost" onClick={() => setOpen(false)}>
         {t("sms.correct.cancel")}
       </Button>
@@ -199,9 +199,9 @@ export function CreditsPanel({
           <Field label={t("sms.topUp.note")} hint={t("sms.topUp.noteHint")}>
             <Input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
-          <Button type="submit" variant="primary" disabled={busy}>
+          <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
             {t("sms.topUp.save")}
-          </Button>
+          </ActionButton>
         </form>
       )}
       <SmsErrors errors={errors} />

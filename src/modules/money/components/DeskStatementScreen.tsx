@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Badge, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
@@ -31,17 +31,26 @@ export function DeskStatementScreen({
   const [busy, setBusy] = useState(false);
   const money = (n: number) => formatMoney(n, currency);
 
+  // Only the latest choice may land; the old figures stay, dimmed, until it does (25.6).
+  const latest = useRef(0);
   const reload = async (nextDay: string, nextStaff: string | null) => {
     if (!isDay(nextDay)) return;
+    const ticket = ++latest.current;
     setBusy(true);
-    setS(await load({ day: nextDay, staffId: nextStaff }).catch(() => null));
+    const next = await load({ day: nextDay, staffId: nextStaff }).catch(() => null);
+    if (ticket !== latest.current) return;
+    setS(next);
     setBusy(false);
   };
 
   const totals = s ? statementTotals(s) : null;
 
   return (
-    <div className="app-stack money-screen" aria-busy={busy}>
+    <div
+      className="app-stack money-screen hd-live"
+      data-refreshing={busy || undefined}
+      aria-busy={busy}
+    >
       <PageHeader title={t("money.statement.title")} breadcrumbs={[t("money.nav.group")]} />
       <div className="money-filters">
         <Field label={t("money.common.day")}>

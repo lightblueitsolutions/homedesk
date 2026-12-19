@@ -33,7 +33,8 @@
     "addLocation": "Add map link",
     "cancelled": "{number} cancelled.",
     "cancelRequested": "Cancellation of {number} sent for approval.",
-    "locationSaved": "Map link saved on {number}."
+    "locationSaved": "Map link saved on {number}.",
+    "confirming": "Confirming…"
   },
   "card": {
     "numberPending": "Mobile number pending",

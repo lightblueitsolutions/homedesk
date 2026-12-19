@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Button, Field, Input, Select, Toggle } from "@/core/ui";
+import { ActionButton, Button, Field, Input, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { whatsAppDigits } from "@/core/phone";
 import { PhoneInput } from "@/core/phone/PhoneInput";
@@ -343,9 +343,9 @@ export function OnboardScreen({
         </p>
       ) : null}
       <div className="platform-form__actions platform-form__wide">
-        <Button type="submit" variant="primary" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
           {t("platform.onboard.submit")}
-        </Button>
+        </ActionButton>
       </div>
     </form>
   );

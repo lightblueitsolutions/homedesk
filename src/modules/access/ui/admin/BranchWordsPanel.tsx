@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Dialog, Input, Select } from "@/core/ui";
+import { ActionButton, Button, Dialog, Input, Select } from "@/core/ui";
 import { t, type CompanyWords } from "@/core/i18n";
 import { keyed, type WithKey } from "@/core/idempotency/keyed";
 import {
@@ -165,9 +165,15 @@ export function BranchWordsPanel({
         ) : null}
       </div>
       <div className="adm-buttons">
-        <Button variant="primary" type="button" disabled={busy} onClick={() => void submitWords()}>
+        <ActionButton
+          doneLabel={false}
+          variant="primary"
+          type="button"
+          disabled={busy}
+          onAction={() => submitWords()}
+        >
           {t("access.admin.branchWords.save")}
-        </Button>
+        </ActionButton>
       </div>
 
       <h3 className="adm-panel__title">{t("access.admin.branchWords.formatTitle")}</h3>
@@ -215,14 +221,15 @@ export function BranchWordsPanel({
             <Button variant="secondary" type="button" onClick={() => setAsking(false)}>
               {t("access.admin.cancel")}
             </Button>
-            <Button
+            <ActionButton
+              doneLabel={false}
               variant="primary"
               type="button"
               disabled={busy}
-              onClick={() => void submitFormat()}
+              onAction={() => submitFormat()}
             >
               {t("access.admin.branchWords.confirm")}
-            </Button>
+            </ActionButton>
           </div>
         }
       />

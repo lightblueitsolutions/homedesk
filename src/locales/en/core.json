@@ -57,5 +57,16 @@
   },
   "undo": {
     "action": "Undo"
+  },
+  "feel": {
+    "loading": "Loading…",
+    "saving": "Saving…",
+    "sending": "Sending…",
+    "working": "Working…",
+    "done": "Done",
+    "saved": "Saved",
+    "retry": "Try again",
+    "dismiss": "Close message",
+    "refreshing": "Updating…"
   }
 }
