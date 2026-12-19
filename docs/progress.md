@@ -17,36 +17,15 @@ All of Phases 1 to 4 are built and on `main`, running on the hosted sandbox with
 ## Standard 8.1 section 25: how the app feels (in progress, 16 Dec 2026)
 
 Goal: every screen shows grey blocks shaped like the page at once, never jumps, answers every tap at
-once, and updates only what changed. Not merged: each part is a pull request waiting for Ibrahim's
-click-test. Details and measures: docs/perf-feel.md.
+once, and updates only what changed. Approved by Ibrahim on card cmsg_018iPxArNKZrka8CPzWioQG1S4SbdvJF4euc9bEo6Sz71J
+(19 Dec 2026) and merged as one change. Details and measures: docs/perf-feel.md.
 
 - Step 1 done: screens and existing parts listed for Ibrahim.
-- Step 2 built (pull request open): the six shared parts (loading blocks, images that fade in,
-  busy buttons, change-first-then-save with roll back, live lists and tables, floating messages).
-- Step 3 (one pull request per area, 12 areas): area 1 Home, daily sheet, Dashboard and Search built
-  (pull request open, waiting for click-test).
-- Step 3 (one pull request per area, 12 areas): area 1 Home, daily sheet, Dashboard and Search, and
-  area 2 Leads and Follow-ups, built (pull requests open, waiting for click-test).
-- Step 3 in progress: one pull request per area (12 areas). Area 3 (orders board, job sheet,
-  new entry, dispatch, batches, recycle bin, uploads, Appointments) built (DL-4912).
-- Step 3 in progress: one pull request per area (12 areas). Area 4 (customers directory, record,
-  import, flag types) built (DL-4913).
-- Step 3 in progress: one pull request per area (12 areas). Area 5 (money screens: loading
-  shapes and busy buttons; money is never shown as saved early) built (DL-4914).
-- Step 3 in progress: one pull request per area (12 areas). Area 6 (earnings, driver pay,
-  promoter pay: loading shapes and busy buttons; pay never shown early) built (DL-4915).
-- Step 3 in progress: one pull request per area (12 areas). Area 7 (staff, roles, branches,
-  documents, activity, my profile, setup) built (DL-4916).
-- Step 3 in progress: one pull request per area (12 areas). Area 8 (all Settings screens:
-  loading frame, busy Save buttons) built (DL-4917).
-- Step 3 in progress: one pull request per area (12 areas). Area 9 (reports, ratings,
-  complaints, announcements) built (DL-4918).
-- Step 3 in progress: one pull request per area (12 areas). Area 10 (field phone screens:
-  buttons stay busy until the next step shows) built (DL-4919).
-- Step 3 in progress: one pull request per area (12 areas). Area 11 (customer link pages and
-  photos fade in without moving the page) built (DL-4920).
-- Step 3 in progress: one pull request per area (12 areas). Area 12 (sign-in pages and the
-  Super admin console) built (DL-4921).
+- Step 2 done: the six shared parts (loading blocks, images that fade in, busy buttons,
+  change-first-then-save with roll back, live lists and tables, floating messages).
+- Step 3 done, all 12 areas (DL-4910..4921): Home, Leads, Orders, Customers, Money, Earnings,
+  Staff, Settings, Reports, Field phone screens, customer link pages and photos, sign-in and the
+  Super admin console.
 - Step 4 done (lab numbers, docs/perf-feel.md): in-app clicks faster on 4G where a screen has its
   own loading shape. First paint on a first 4G visit swung between about 0.55 s and 0.9 s by chance
   (a race with React's batched reveals, not the new loading files); fixed by showing the product
