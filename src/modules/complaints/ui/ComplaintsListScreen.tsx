@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Input, PageHeader, Select, Tabs, Toggle } from "@/core/ui";
+import { ActionButton, Input, PageHeader, Select, Tabs, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { LIST_VIEWS, waitedText, type ComplaintList, type ListView, type Option } from "../model";
@@ -81,9 +81,15 @@ export function ComplaintsListScreen({
         breadcrumbs={[t("complaints.nav.group")]}
         actions={
           <>
-            <Button variant="secondary" disabled={busy} onClick={() => void load(filters)}>
+            <ActionButton
+              busyLabel={t("core.feel.working")}
+              doneLabel={false}
+              variant="secondary"
+              disabled={busy}
+              onAction={() => load(filters)}
+            >
               {t("complaints.list.refresh")}
-            </Button>
+            </ActionButton>
             {canCreate ? (
               <Link className="cmp-button-link cmp-button-link--primary" href="/complaints/new">
                 {t("complaints.list.new")}

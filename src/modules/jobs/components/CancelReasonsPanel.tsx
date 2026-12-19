@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Input, Toggle } from "@/core/ui";
+import { ActionButton, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import type { CancelCategory, JobsErrorKey, JobsResult } from "../model";
@@ -116,13 +116,14 @@ function ReasonRow({
         ) : null}
       </div>
       {canEdit ? (
-        <Button
+        <ActionButton
+          doneLabel={false}
           variant={c ? "secondary" : "primary"}
           disabled={busy || !changed || !name.trim()}
-          onClick={() => void submit()}
+          onAction={() => submit()}
         >
           {c ? t("jobs.settings.cancelSave") : t("jobs.settings.cancelAdd")}
-        </Button>
+        </ActionButton>
       ) : null}
       <ErrorList errors={errors} />
     </li>

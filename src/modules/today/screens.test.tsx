@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { Toaster, toast } from "@/core/ui/toast";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { TodayBoard } from "./components/TodayBoard";
 import { DailySheetScreen } from "./components/DailySheetScreen";
@@ -270,6 +271,8 @@ describe("Today board", () => {
   });
 
   it("warns about a new lead even when another was confirmed in the same refresh", async () => {
+    toast.clear();
+    render(<Toaster />);
     const next = {
       ...full,
       pending: { ...full.pending!, count: 2, newest_at: "2026-11-23T10:44:50Z" },
@@ -281,10 +284,13 @@ describe("Today board", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Reload board" }));
     });
-    expect(screen.getByRole("alert").textContent).toMatch(/1/);
+    // The new-lead message floats over the page (standard 8.1 section 25.2).
+    expect(document.querySelector(".hd-toast")?.textContent).toMatch(/1/);
   });
 
   it("refreshes on the button and warns when a new lead arrives", async () => {
+    toast.clear();
+    render(<Toaster />);
     const next = {
       ...full,
       pending: { ...full.pending!, count: 3, newest_at: "2026-11-23T10:44:50Z" },
@@ -295,7 +301,8 @@ describe("Today board", () => {
       fireEvent.click(screen.getByRole("button", { name: "Reload board" }));
     });
     expect(refresh).toHaveBeenCalledWith({ branchId: null });
-    expect(screen.getByRole("alert").textContent).toMatch(/1/);
+    // The new-lead message floats over the page (standard 8.1 section 25.2).
+    expect(document.querySelector(".hd-toast")?.textContent).toMatch(/1/);
   });
 });
 

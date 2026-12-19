@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { t } from "@/core/i18n";
 import {
+  ActionButton,
   Button,
   Card,
   DataTable,
@@ -293,9 +294,15 @@ export function WorkspacesScreen() {
             <Button variant="secondary" onClick={() => setAllOpen(false)} disabled={allBusy}>
               {t("settings.common.cancel")}
             </Button>
-            <Button variant="primary" onClick={() => void applyToAll()} disabled={allBusy}>
+            <ActionButton
+              busyLabel={t("core.feel.working")}
+              doneLabel={false}
+              variant="primary"
+              onAction={() => applyToAll()}
+              disabled={allBusy}
+            >
               {t("settings.workspaces.applyAllSave")}
-            </Button>
+            </ActionButton>
           </>
         }
       >
@@ -322,9 +329,9 @@ export function WorkspacesScreen() {
             <Button variant="secondary" onClick={() => setOpen(false)}>
               {t("settings.common.cancel")}
             </Button>
-            <Button variant="primary" onClick={() => void save()}>
+            <ActionButton doneLabel={false} variant="primary" onAction={() => save()}>
               {t("settings.common.save")}
-            </Button>
+            </ActionButton>
           </>
         }
       >

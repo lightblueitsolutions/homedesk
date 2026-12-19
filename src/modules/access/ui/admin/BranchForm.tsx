@@ -5,7 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, Select, Toggle, ToggleList } from "@/core/ui";
+import { ActionButton, Input, Select, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
@@ -386,9 +386,9 @@ export function BranchForm({
         </p>
       ) : null}
       <div className="adm-buttons">
-        <Button variant="primary" type="submit" disabled={busy}>
+        <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
           {isNew ? t("access.admin.branches.addSubmit") : t("access.admin.save")}
-        </Button>
+        </ActionButton>
         <Link className="adm-link-button adm-link-button--secondary" href="/branches">
           {t("access.admin.branches.back")}
         </Link>
