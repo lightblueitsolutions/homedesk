@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, Input, PageHeader, Select, Toggle } from "@/core/ui";
+import { ActionButton, Badge, Card, Input, PageHeader, Select, Toggle } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { errorText } from "./format";
@@ -53,15 +53,15 @@ export function FlagTypesScreen() {
               options={TONES.map((x) => ({ value: x, label: t(`customers.flagTypes.tones.${x}`) }))}
             />
           </Field>
-          <Button
+          <ActionButton
             variant="primary"
             disabled={!name.trim()}
-            onClick={() =>
+            onAction={() =>
               save({ name: name.trim(), tone, sort_order: rows.length + 1 }).then(() => setName(""))
             }
           >
             {t("customers.flagTypes.add")}
-          </Button>
+          </ActionButton>
         </div>
       </Card>
       {error ? (

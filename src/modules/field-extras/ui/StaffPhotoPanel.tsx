@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button } from "@/core/ui";
+import { ActionButton, Button, ReservedImage } from "@/core/ui";
 import { t } from "@/core/i18n";
 import {
   STAFF_PHOTO_MAX_BYTES,
@@ -143,8 +143,14 @@ export function StaffPhotoPanel({
       <p className="fx-muted">{t("fieldExtras.photo.hint")}</p>
       <div className="fx-tech">
         {has ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="fx-avatar" src={src} alt={t("fieldExtras.photo.alt", { name })} />
+          <ReservedImage
+            className="fx-avatar"
+            src={src}
+            alt={t("fieldExtras.photo.alt", { name })}
+            width={80}
+            height={80}
+            round
+          />
         ) : (
           <p className="fx-muted">{t("fieldExtras.photo.none")}</p>
         )}
@@ -157,9 +163,15 @@ export function StaffPhotoPanel({
                 : t("fieldExtras.photo.choose")}
           </Button>
           {has ? (
-            <Button variant="ghost" disabled={busy} onClick={() => void drop()}>
+            <ActionButton
+              busyLabel={t("core.feel.working")}
+              doneLabel={false}
+              variant="ghost"
+              disabled={busy}
+              onAction={() => drop()}
+            >
               {t("fieldExtras.photo.remove")}
-            </Button>
+            </ActionButton>
           ) : null}
         </div>
       </div>

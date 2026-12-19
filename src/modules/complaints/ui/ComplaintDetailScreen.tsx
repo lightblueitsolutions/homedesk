@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button, Card, PageHeader, Select } from "@/core/ui";
+import { ActionButton, Button, Card, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -197,11 +197,11 @@ export function ComplaintDetailScreen({
           <div className="cmp-detail">
             <div className="cmp-moves">
               {nextStatuses(c.status).map((s) => (
-                <Button
+                <ActionButton
                   key={s}
                   variant={move === s ? "primary" : "secondary"}
                   disabled={busy}
-                  onClick={() => {
+                  onAction={() => {
                     setErrors([]);
                     if (NOTE_REQUIRED.includes(s)) {
                       setMove(move === s ? null : s);
@@ -212,9 +212,10 @@ export function ComplaintDetailScreen({
                       () => setMove(null),
                     );
                   }}
+                  doneLabel={false}
                 >
                   {t(`complaints.moveTo.${s}`)}
-                </Button>
+                </ActionButton>
               ))}
             </div>
             {move ? (
@@ -236,11 +237,12 @@ export function ComplaintDetailScreen({
                   />
                 </Field>
                 <div className="cmp-actions cmp-actions--start">
-                  <Button
+                  <ActionButton
+                    doneLabel={false}
                     variant="primary"
                     disabled={busy}
-                    onClick={() =>
-                      void run(
+                    onAction={() =>
+                      run(
                         () => actions.setStatus(c.id, move, moveNote, key.current),
                         () => {
                           setMove(null);
@@ -250,7 +252,7 @@ export function ComplaintDetailScreen({
                     }
                   >
                     {t(`complaints.moveTo.${move}`)}
-                  </Button>
+                  </ActionButton>
                   <Button variant="ghost" onClick={() => setMove(null)}>
                     {t("complaints.common.cancel")}
                   </Button>
@@ -268,18 +270,19 @@ export function ComplaintDetailScreen({
               />
             </Field>
             <div className="cmp-actions cmp-actions--start">
-              <Button
+              <ActionButton
+                doneLabel={false}
                 variant="secondary"
                 disabled={busy || !note.trim()}
-                onClick={() =>
-                  void run(
+                onAction={() =>
+                  run(
                     () => actions.addNote(c.id, note, key.current),
                     () => setNote(""),
                   )
                 }
               >
                 {t("complaints.detail.saveNote")}
-              </Button>
+              </ActionButton>
             </div>
 
             {!closed && people.length ? (
@@ -303,11 +306,12 @@ export function ComplaintDetailScreen({
                     onChange={(e) => setAssignNote(e.target.value)}
                   />
                 </Field>
-                <Button
+                <ActionButton
+                  doneLabel={false}
                   variant="secondary"
                   disabled={busy || !assignTo}
-                  onClick={() =>
-                    void run(
+                  onAction={() =>
+                    run(
                       () => actions.assign(c.id, assignTo, assignNote, key.current),
                       () => {
                         setAssignTo("");
@@ -317,7 +321,7 @@ export function ComplaintDetailScreen({
                   }
                 >
                   {t("complaints.detail.give")}
-                </Button>
+                </ActionButton>
               </div>
             ) : null}
             <ComplaintsErrors errors={errors} />

@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
+import { useRefreshAndWait } from "@/core/ui/refresh-and-wait";
 import type { MoneyErrorKey, MoneyResult } from "../model";
 
 /** A fresh one-time key for one form: a double tap or a retry saves once (the database checks it). */
@@ -20,9 +20,14 @@ export function MoneyErrors({ errors }: { errors: MoneyErrorKey[] }) {
   );
 }
 
-/** Runs one action: busy while it runs, errors when refused, the page refreshed when it worked. */
+/**
+ * Runs one action: busy while it runs, errors when refused, the page refreshed when it worked.
+ * The button stays busy until the new figures are on screen, so no old total shows as if the
+ * save had failed (standard 8.1 section 25.4). Nothing is ever shown before the server agrees
+ * (section 25.5: money is never optimistic).
+ */
 export function useAction(refresh = true) {
-  const router = useRouter();
+  const [, refreshAndWait] = useRefreshAndWait();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<MoneyErrorKey[]>([]);
   const run = useCallback(
@@ -30,15 +35,16 @@ export function useAction(refresh = true) {
       setBusy(true);
       setErrors([]);
       const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
-      setBusy(false);
       if (!r.ok) {
+        setBusy(false);
         setErrors(r.errors);
         return null;
       }
-      if (refresh) router.refresh();
+      if (refresh) await refreshAndWait();
+      setBusy(false);
       return r.data;
     },
-    [router, refresh],
+    [refreshAndWait, refresh],
   );
   return { busy, errors, setErrors, run };
 }

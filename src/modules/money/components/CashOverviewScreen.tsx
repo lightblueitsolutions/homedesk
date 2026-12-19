@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
+import { ActionButton, Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import { formatDateTime } from "@/modules/customers/components/format";
@@ -51,13 +51,16 @@ export function CashOverviewScreen({
   const [reverse, setReverse] = useState<Handover | null>(null);
   const money = (n: number) => formatMoney(n, currency);
 
+  const [loading, setLoading] = useState(false);
   const reload = async (id: string) => {
     const ticket = ++latest.current;
+    setLoading(true);
     const [next, pictures] = await Promise.all([
       actions.load(id || null).catch(() => null),
       actions.charts ? actions.charts(id || null).catch(() => null) : Promise.resolve(undefined),
     ]);
     if (ticket !== latest.current) return;
+    setLoading(false);
     if (next) setData(next);
     if (pictures !== undefined) setCharts(pictures);
   };
@@ -67,7 +70,11 @@ export function CashOverviewScreen({
   const driverTotal = data.drivers.reduce((a, d) => a + Number(d.pending), 0);
 
   return (
-    <div className="app-stack money-screen">
+    <div
+      className="app-stack money-screen hd-live"
+      data-refreshing={loading || undefined}
+      aria-busy={loading}
+    >
       <PageHeader title={t("money.overview.title")} breadcrumbs={[t("money.nav.group")]} />
       {data.branches.length > 1 ? (
         <div className="money-filters">
@@ -275,9 +282,15 @@ function ReverseDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             {t("money.common.back")}
           </Button>
-          <button type="submit" form="money-reverse-form" className="money-submit" disabled={busy}>
+          <ActionButton
+            type="submit"
+            form="money-reverse-form"
+            variant="primary"
+            busy={busy}
+            doneLabel={false}
+          >
             {t("money.overview.reverseSave")}
-          </button>
+          </ActionButton>
         </div>
       }
     >

@@ -1437,3 +1437,12 @@
     width: 100%;
   }
 }
+
+/* Home page loading blocks (standard 8.1 section 25.1): a panel's frame with grey lines. */
+.today-home__skel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  animation: none;
+}

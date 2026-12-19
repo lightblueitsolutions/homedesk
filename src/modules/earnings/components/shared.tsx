@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
 import { Badge, Icon } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useRefreshAndWait } from "@/core/ui/refresh-and-wait";
 import { formatDate } from "@/modules/customers/components/format";
 import { formatMoney } from "@/modules/money/model";
 import { statusTone, type EarningsErrorKey, type EarningsResult, type Line } from "../model";
@@ -22,7 +22,7 @@ export function EarningsErrors({ errors }: { errors: EarningsErrorKey[] }) {
 
 /** Runs one action: busy while it runs, errors when refused, the page refreshed when it worked. */
 export function useAction(refresh = true) {
-  const router = useRouter();
+  const [, refreshAndWait] = useRefreshAndWait();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<EarningsErrorKey[]>([]);
   const run = useCallback(
@@ -30,15 +30,17 @@ export function useAction(refresh = true) {
       setBusy(true);
       setErrors([]);
       const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
-      setBusy(false);
       if (!r.ok) {
+        setBusy(false);
         setErrors(r.errors);
         return null;
       }
-      if (refresh) router.refresh();
+      // Busy until the new figures are on screen (standard 8.1 section 25.4); never optimistic.
+      if (refresh) await refreshAndWait();
+      setBusy(false);
       return r.data;
     },
-    [router, refresh],
+    [refreshAndWait, refresh],
   );
   return { busy, errors, setErrors, run };
 }

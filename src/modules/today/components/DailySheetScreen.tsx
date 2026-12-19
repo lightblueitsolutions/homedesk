@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Button, Icon, PageHeader, Select } from "@/core/ui";
+import { Button, Icon, PageHeader, Select, useSoftNavigate } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatClockTime } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
@@ -31,10 +30,17 @@ export function DailySheetScreen({
   branches: TodayBranch[];
   customerLabel: string;
 }) {
-  const router = useRouter();
+  // Another branch or day replaces only the sheet; the old one stays, dimmed, until the new one is
+  // ready, and the page keeps its scroll (standard 8.1 section 25.6).
+  const [pending, navigate] = useSoftNavigate();
   const day = sheet.day;
   const dayText = formatDay(day, sheet.time_zone);
-  const go = (branchId: string, d: string | null) => router.push(sheetHref(branchId, d));
+  const go = (branchId: string, d: string | null) => navigate(sheetHref(branchId, d));
+  const soft = (href: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // a new tab stays a new tab
+    e.preventDefault();
+    navigate(href);
+  };
 
   const download = () => {
     const before = document.title;
@@ -78,6 +84,7 @@ export function DailySheetScreen({
           <Link
             className="today-link-button today-link-button--quiet"
             href={sheetHref(sheet.branch.id, shiftDay(day, -1))}
+            onClick={soft(sheetHref(sheet.branch.id, shiftDay(day, -1)))}
           >
             {t("today.sheet.previous")}
           </Link>
@@ -85,6 +92,7 @@ export function DailySheetScreen({
             <Link
               className="today-link-button today-link-button--quiet"
               href={sheetHref(sheet.branch.id, null)}
+              onClick={soft(sheetHref(sheet.branch.id, null))}
             >
               {t("today.sheet.today")}
             </Link>
@@ -92,13 +100,19 @@ export function DailySheetScreen({
           <Link
             className="today-link-button today-link-button--quiet"
             href={sheetHref(sheet.branch.id, shiftDay(day, 1))}
+            onClick={soft(sheetHref(sheet.branch.id, shiftDay(day, 1)))}
           >
             {t("today.sheet.next")}
           </Link>
         </div>
       </div>
 
-      <article className="today-print" aria-labelledby="today-sheet-heading">
+      <article
+        className="today-print hd-live"
+        data-refreshing={pending ? "true" : undefined}
+        aria-busy={pending || undefined}
+        aria-labelledby="today-sheet-heading"
+      >
         <header className="today-print__head">
           <h2 id="today-sheet-heading" className="today-print__title">
             {t("today.sheet.heading", { branch: sheet.branch.name, day: dayText })}
