@@ -15,5 +15,18 @@ export async function POST(request: Request) {
     db,
     r.body,
   );
+  // A refused change is written to the server log with only its kind (no names, numbers or
+  // values), so a "could not be saved" a person reports can be traced (DL-5102).
+  if (result.status >= 400 && result.status !== 401) {
+    console.warn(
+      JSON.stringify({
+        where: "api/settings",
+        op: typeof r.body.op === "string" ? r.body.op.slice(0, 30) : null,
+        table: typeof r.body.table === "string" ? r.body.table.slice(0, 40) : null,
+        status: result.status,
+        error: result.body.error ?? null,
+      }),
+    );
+  }
   return reply(result.body, result.status);
 }
