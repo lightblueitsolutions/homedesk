@@ -422,9 +422,9 @@ function ProfileCard({
       footer={
         canEdit ? (
           <div className="cust-actions">
-            {saved ? <span className="cust-muted">{t("customers.common.saved")}</span> : null}
             <ActionButton
               variant="primary"
+              done={saved}
               disabled={!dirty || !form.name?.trim()}
               onAction={() =>
                 onSave({

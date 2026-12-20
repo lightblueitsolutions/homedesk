@@ -188,13 +188,10 @@ export function ReferralSettingsScreen({
                 variant="primary"
                 disabled={save.busy}
                 onAction={() => submit()}
-                doneLabel={false}
+                done={saved}
               >
                 {t("referrals.settings.save")}
               </ActionButton>
-              <span role="status" aria-live="polite" className="ref-muted ref-small">
-                {saved ? t("referrals.settings.saved") : null}
-              </span>
             </div>
           ) : null}
         </div>
