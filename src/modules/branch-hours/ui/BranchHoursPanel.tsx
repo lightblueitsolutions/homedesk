@@ -203,13 +203,8 @@ export function BranchHoursPanel({
           })}
         </ul>
         <Errors errors={weekErrors} />
-        {weekSaved ? (
-          <p className="bh-note" role="status">
-            {t("branchHours.saved")}
-          </p>
-        ) : null}
         <div className="bh-buttons">
-          <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
+          <ActionButton busy={busy} done={weekSaved} variant="primary" type="submit">
             {t("branchHours.saveWeek")}
           </ActionButton>
         </div>

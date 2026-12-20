@@ -4,11 +4,9 @@ import { keyed } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Badge, Button, Dialog, Icon, Input, PageHeader, Select } from "@/core/ui";
+import { Badge, Icon, PageHeader, Select } from "@/core/ui";
 import { ActionButton, Toggle, toast, useSoftNavigate } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { PhoneInput } from "@/core/phone/PhoneInput";
-import { Field } from "@/modules/customers/components/Field";
 import { Segmented } from "@/modules/customers/components/Segmented";
 import {
   boardView,
@@ -24,9 +22,8 @@ import {
   type WorkspaceOption,
 } from "../model";
 import { LiveTimer, ServerClock, useServerNow } from "./LiveTimer";
-import { DuplicateWarning } from "./DuplicateWarning";
 import { PendingLeadCard, type PendingLeadActions } from "./PendingLeadCard";
-import { ErrorList } from "./ErrorList";
+import { QuickEntryDialog } from "./QuickEntryDialog";
 import { useSoftRefresh } from "@/core/shell/soft-refresh";
 
 export interface WorkspaceHomeActions extends PendingLeadActions {
@@ -493,95 +490,5 @@ function BoardArea({
         ))}
       </div>
     </section>
-  );
-}
-
-function QuickEntryDialog({
-  button,
-  branchId,
-  onClose,
-  onDone,
-  submit,
-  countryCode,
-}: {
-  countryCode: string;
-  button: QuickButton;
-  branchId: string;
-  onClose: () => void;
-  onDone: (jobNumber: string) => void;
-  submit: WorkspaceHomeActions["quickEntry"];
-}) {
-  const [mobile, setMobile] = useState("");
-  const [numberPending, setNumberPending] = useState(false);
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState<JobsErrorKey[]>([]);
-  const [duplicates, setDuplicates] = useState<DuplicateJob[] | null>(null);
-  const send = async (duplicateReason: string | null = null) => {
-    setBusy(true);
-    setErrors([]);
-    const r = await keyed(submit)({
-      buttonId: button.id,
-      branchId,
-      mobile: numberPending ? null : mobile.replace(/[^\d+]/g, ""),
-      isNumberPending: numberPending,
-      customerName: name.trim() || null,
-      duplicateReason,
-    });
-    setBusy(false);
-    if (r.ok) onDone(r.data.jobs[0]?.job_number ?? "");
-    else if (r.duplicates) setDuplicates(r.duplicates);
-    else setErrors(r.errors);
-  };
-  return (
-    <Dialog
-      open
-      title={button.label}
-      description={t("jobs.quick.description")}
-      onClose={onClose}
-      footer={
-        <div className="jobs-actions">
-          <Button variant="ghost" onClick={onClose}>
-            {t("jobs.common.close")}
-          </Button>
-          <ActionButton
-            variant="primary"
-            disabled={duplicates !== null}
-            busy={busy}
-            onAction={() => send()}
-            doneLabel={false}
-          >
-            {t("jobs.quick.save")}
-          </ActionButton>
-        </div>
-      }
-    >
-      <div className="app-stack">
-        <Toggle
-          checked={numberPending}
-          onChange={setNumberPending}
-          label={t("jobs.entry.numberPending")}
-          hint={t("jobs.entry.numberPendingHint")}
-        />
-        {numberPending ? (
-          <Field label={t("jobs.entry.customerName")}>
-            <Input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-          </Field>
-        ) : (
-          <Field label={t("jobs.entry.mobile")} required>
-            <PhoneInput autoFocus value={mobile} defaultCode={countryCode} onChange={setMobile} />
-          </Field>
-        )}
-        <ErrorList errors={errors} />
-        {duplicates ? (
-          <DuplicateWarning
-            duplicates={duplicates}
-            busy={busy}
-            onBack={() => setDuplicates(null)}
-            onContinue={(reason) => void send(reason)}
-          />
-        ) : null}
-      </div>
-    </Dialog>
   );
 }

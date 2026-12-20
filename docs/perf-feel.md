@@ -21,6 +21,15 @@ All live in `src/core/ui` and are exported from `@/core/ui`. Their look is in `s
 1. Every area has a `loading.tsx` whose `PageLoading shape` matches the real screen.
 2. Every picture uses `ReservedImage` (or `next/image` with fixed size for our own static files).
 3. Every button that saves, sends or changes something is an `ActionButton` (or shows the same busy state).
+   **Saved feedback (Ibrahim, 20 Dec 2026, DL-5140):** the save button itself reads Save, then
+   "Saving…" (disabled), then "Saved" with a small green animated tick at the top right of its card,
+   then Save again after about 2 seconds or as soon as a box in that card is changed. Never put a
+   separate "Saved." note beside a button. When the server can refuse without throwing, pass
+   `done={saved}` (true only when the save worked). For a save with no button to change (a switch
+   that saves when flipped, a dialog that closes), put `<SavedSignal show={saved} />` where the note
+   would have been; for an ok message pass it through `isSavedNote()` so a plain "Saved." becomes
+   the tick and other news stays in words. Settings sections use `SectionSave` (already does this).
+   The tick comes from `flashSavedTick` (`saved-tick.ts`); never copy it into a screen.
 4. Optimistic changes only through `useOptimisticMutation` and only for the low-risk kinds. **Never** for money, billing, staff pay, financial figures, sensitive records, permissions or roles, or deletes that cannot be undone. A test (`tests/unit/perceived-performance.test.tsx`, "never-list scan") fails the build if a money, pay, points, plans, roles or console screen imports the hook, or if any call names a never-list kind.
 5. Filters, tabs and sorting change only the list they belong to, keep the scroll position and what was typed, and keep the old rows visible (dimmed) while new ones load.
 6. Messages use the toast layer or an `AlertSlot`; nothing pushes the page down when it appears.

@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Field, Select } from "@/core/ui";
+import { Field, SavedSignal, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 
 /** My profile: the screen the logo and sign-in open, for this person on every device. */
@@ -49,7 +49,7 @@ export function LandingPagePicker({
           {t("shell.landing.failed")}
         </p>
       ) : null}
-      {state === "saved" ? <p role="status">{t("shell.landing.saved")}</p> : null}
+      <SavedSignal show={state === "saved"} message={t("shell.landing.saved")} />
     </div>
   );
 }

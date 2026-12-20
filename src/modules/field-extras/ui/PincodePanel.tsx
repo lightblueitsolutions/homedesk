@@ -169,7 +169,7 @@ export function PincodePanel({
       ) : null}
       <div className="fx-row">
         <ActionButton
-          doneLabel={false}
+          done={saved && !dirty}
           variant="primary"
           disabled={busy || !dirty || pins.length > PINCODE_LIMIT}
           onAction={() => submit()}
@@ -177,11 +177,6 @@ export function PincodePanel({
           {t("fieldExtras.pincodes.save")}
         </ActionButton>
         {dirty ? <span className="fx-muted">{t("fieldExtras.pincodes.unsaved")}</span> : null}
-        {saved && !dirty ? (
-          <span className="fx-ok" role="status">
-            {t("fieldExtras.pincodes.saved")}
-          </span>
-        ) : null}
       </div>
     </section>
   );
