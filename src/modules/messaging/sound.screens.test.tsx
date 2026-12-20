@@ -141,7 +141,7 @@ describe("Pending lead sound settings (DL-175)", () => {
       is_pending_reminder_on: true,
       pending_reminder_minutes: 1,
     });
-    expect(await screen.findByText("Saved.")).toBeTruthy();
+    expect(await screen.findByText("Saved")).toBeTruthy();
   });
 
   it("switching sound or repeat off hides their choices; toggles, not tick boxes", () => {

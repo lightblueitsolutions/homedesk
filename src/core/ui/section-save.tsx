@@ -8,8 +8,9 @@ import "./section-save.css";
 /**
  * The Save of one Settings section, placed inside that section (Ibrahim, 13 Dec 2026: one Save at
  * the foot of a long page was missed, and a refused save showed its message far from the button).
- * It shows, right beside the button, whether the section was saved, still has unsaved changes,
- * or was refused (the refusal text comes from the screen as `errors`).
+ * The button itself reads "Saving…" then "Saved" (with the green tick at the top right of the
+ * section, ActionButton), and beside it "Not saved yet" while the section has unsaved changes.
+ * A refusal shows above it (the text comes from the screen as `errors`).
  */
 export function SectionSave({
   label,
@@ -44,19 +45,13 @@ export function SectionSave({
           type={submit ? "submit" : "button"}
           busy={busy}
           busyLabel={t("shell.sectionSave.saving")}
-          doneLabel={false}
+          done={saved && !dirty}
           disabled={disabled}
           onAction={submit ? undefined : onSave}
         >
           {label}
         </ActionButton>
-        {saved && !dirty ? (
-          <p className="section-save__saved" role="status">
-            {t("shell.sectionSave.saved")}
-          </p>
-        ) : dirty ? (
-          <p className="section-save__unsaved">{t("shell.sectionSave.unsaved")}</p>
-        ) : null}
+        {dirty ? <p className="section-save__unsaved">{t("shell.sectionSave.unsaved")}</p> : null}
       </div>
     </div>
   );

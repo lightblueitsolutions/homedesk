@@ -136,13 +136,8 @@ function WorkspaceCard({
           ))}
         </div>
       ) : null}
-      {saved ? (
-        <p className="da-note" role="status">
-          {t("delayAlerts.saved")}
-        </p>
-      ) : null}
       <div className="da-buttons">
-        <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
+        <ActionButton busy={busy} done={saved} variant="primary" type="submit">
           {t("delayAlerts.save")}
         </ActionButton>
       </div>

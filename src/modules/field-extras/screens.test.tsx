@@ -36,7 +36,7 @@ describe("pin code panel", () => {
       { branchId: BRANCH, pins: ["682001", "682002", "682003"] },
       expect.any(String),
     );
-    expect(await screen.findByText("Pin codes saved.")).toBeTruthy();
+    expect(await screen.findByText("Saved")).toBeTruthy();
   });
 
   it("removes a code, and an empty list means every area is served", () => {

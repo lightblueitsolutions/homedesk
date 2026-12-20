@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ActionButton, Field } from "@/core/ui";
+import { ActionButton, Field, SavedSignal, isSavedNote } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { passwordProblem } from "@/core/auth/password-policy";
 import { PasswordInput } from "./PasswordInput";
@@ -44,7 +44,8 @@ export function ProfilePasswordForm({ recovery = false }: { recovery?: boolean }
 
   return (
     <form className="auth-form" onSubmit={submit} noValidate>
-      {msg ? (
+      <SavedSignal show={isSavedNote(msg)} message={msg?.text} />
+      {msg && !isSavedNote(msg) ? (
         <p className={msg.ok ? "auth-note" : "auth-error"} role={msg.ok ? "status" : "alert"}>
           {msg.text}
         </p>
