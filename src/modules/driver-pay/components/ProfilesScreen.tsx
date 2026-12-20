@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Badge, Button, Icon, PageHeader, Toggle, ToggleList } from "@/core/ui";
+import { Badge, Button, Icon, PageHeader, SavedSignal, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatMoney } from "@/modules/money/model";
 import {
@@ -100,11 +100,7 @@ export function ProfilesScreen({
           ) : undefined
         }
       />
-      {saved ? (
-        <p className="earn-ok" role="status">
-          {t("driverPay.editor.saved")}
-        </p>
-      ) : null}
+      <SavedSignal show={saved} />
       <DriverPayErrors errors={errors} />
 
       {data.profiles.length ? (

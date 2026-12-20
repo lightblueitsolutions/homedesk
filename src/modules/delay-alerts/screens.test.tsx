@@ -73,7 +73,7 @@ describe("delay alerts screen", () => {
       },
       expect.any(String),
     );
-    expect(await screen.findByText("Saved.")).toBeTruthy();
+    expect(await screen.findByText("Saved")).toBeTruthy();
   });
 
   it("stops a limit out of range before it is sent", async () => {

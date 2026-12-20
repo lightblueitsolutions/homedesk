@@ -669,11 +669,6 @@ export function PayLaterSettingsScreen({
         }}
       >
         <MoneyErrors errors={errors} />
-        {saved ? (
-          <p className="money-note money-note--ok" role="status">
-            {t("money.payLater.saved")}
-          </p>
-        ) : null}
         <Toggle
           checked={isOn}
           onChange={setIsOn}
@@ -700,9 +695,9 @@ export function PayLaterSettingsScreen({
           value={formatMoney(initial.total_owed, currency)}
         />
         <div className="money-actions money-actions--end">
-          <button type="submit" className="money-submit" disabled={busy}>
+          <ActionButton type="submit" variant="primary" busy={busy} done={saved}>
             {t("money.payLater.saveSettings")}
-          </button>
+          </ActionButton>
         </div>
       </form>
       <Link className="money-link" href="/money/pay-later">
