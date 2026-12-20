@@ -5,7 +5,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ActionButton, Badge, Button, Input, Select } from "@/core/ui";
+import { ActionButton, Badge, Button, Input, SavedSignal, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -174,6 +174,8 @@ export function AddDocumentForm({
           {t("staffDocuments.add.saved")}
         </p>
       ) : null}
+      {/* The words say more than "Saved", so they stay; the green tick shows too. */}
+      <SavedSignal show={saved} quiet />
       <div className="sdoc-form__actions">
         <ActionButton
           busy={busy}

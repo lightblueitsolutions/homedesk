@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Toggle } from "@/core/ui";
+import { SavedSignal, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { MessagingResult } from "../model";
 
@@ -52,8 +52,14 @@ export function ChannelSwitches({
         hint={t("messaging.channels.pushHint")}
       />
       <p role="status" aria-live="polite">
-        {note ? t(`messaging.channels.${note}`) : null}
+        {/* "Saved." is the green tick (heard by screen readers); other news stays in words. */}
+        {note === "saved" ? (
+          <span className="hd-sr-only">{t("messaging.channels.saved")}</span>
+        ) : note ? (
+          t(`messaging.channels.${note}`)
+        ) : null}
       </p>
+      <SavedSignal show={note === "saved"} quiet />
     </div>
   );
 }

@@ -436,7 +436,7 @@ describe("Rating settings", () => {
       },
       expect.any(String),
     );
-    expect(await screen.findByText("Saved.")).toBeTruthy();
+    expect(await screen.findByText("Saved")).toBeTruthy();
   });
 
   it("others see the settings but cannot change them", () => {

@@ -429,6 +429,6 @@ describe("Pay-later list and settings", () => {
       fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
     });
     expect(save).toHaveBeenCalledWith({ isOn: true, defaultLimit: "1500" });
-    expect(screen.getByText("Saved.")).toBeTruthy();
+    expect(await screen.findByText("Saved")).toBeTruthy();
   });
 });
