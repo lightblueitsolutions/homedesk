@@ -4,7 +4,16 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { useState } from "react";
-import { ActionButton, Badge, Card, Input, PageHeader, Toggle } from "@/core/ui";
+import {
+  ActionButton,
+  Badge,
+  Card,
+  Input,
+  PageHeader,
+  SavedSignal,
+  Toggle,
+  isSavedNote,
+} from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -106,7 +115,11 @@ export function DashboardAccessScreen({
           {t(`insights.access.errors.${error}`)}
         </p>
       ) : null}
-      {notice ? (
+      <SavedSignal
+        show={isSavedNote(notice ? { ok: true, text: notice } : null)}
+        message={notice ?? undefined}
+      />
+      {notice && !isSavedNote({ ok: true, text: notice }) ? (
         <p className="insights-notice" role="status">
           {notice}
         </p>
