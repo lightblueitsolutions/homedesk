@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Badge, Button, Dialog, Field, Input, Select, Toggle } from "@/core/ui";
+import { Badge, Button, Dialog, Field, Input, SavedSignal, Select, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { AdminResult } from "../admin-model";
 import type { AuthenticatorSetup } from "@/core/auth/two-factor";
@@ -425,7 +425,10 @@ export function RoleTwoFactor({
           ) : null}
         </>
       ) : null}
-      {message ? <p className="adm-note">{message}</p> : null}
+      <SavedSignal show={message === t("access.admin.saved")} />
+      {message && message !== t("access.admin.saved") ? (
+        <p className="adm-note">{message}</p>
+      ) : null}
       <div>
         <Button
           variant="primary"

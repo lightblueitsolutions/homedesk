@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ActionButton, Button, Dialog, Input } from "@/core/ui";
+import { ActionButton, Button, Dialog, Input, SavedSignal } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
 import {
@@ -162,6 +162,8 @@ export function RetentionScreen({
             {t("retention.saved")}
           </p>
         ) : null}
+        {/* The words say more than "Saved", so they stay; the green tick shows too. */}
+        <SavedSignal show={saved} quiet />
         <div className="rt-buttons">
           <ActionButton
             busyLabel={t("core.feel.working")}

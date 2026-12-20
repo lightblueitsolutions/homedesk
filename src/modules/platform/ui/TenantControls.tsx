@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Button, Field, Input, Select, Toggle } from "@/core/ui";
+import { Button, Field, Input, SavedSignal, Select, Toggle, isSavedNote } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { errorKey, postJson } from "@/modules/access/ui/post";
 import type { ModuleState, TenantStatus } from "../model";
@@ -81,7 +81,9 @@ function Box({ id, title, children }: { id: string; title: string; children: Rea
 }
 
 function Msg({ msg }: { msg: { kind: "ok" | "error"; text: string } | null }) {
-  if (!msg) return null;
+  // "Saved." is the green tick; refusals and what a change does stay in words.
+  const saved = isSavedNote(msg ? { ok: msg.kind === "ok", text: msg.text } : null);
+  if (!msg || saved) return <SavedSignal show={saved} message={msg?.text} />;
   return (
     <p
       className={msg.kind === "ok" ? "pc-ok" : "pc-error"}

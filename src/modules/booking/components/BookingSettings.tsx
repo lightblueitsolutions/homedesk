@@ -2,7 +2,7 @@
 import { keyed } from "@/core/idempotency/keyed";
 
 import { useState, useSyncExternalStore } from "react";
-import { ActionButton, Button, Field, Input, Toggle, ToggleList } from "@/core/ui";
+import { ActionButton, Button, Field, Input, SavedSignal, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { BookingErrorKey, BookingSettings as Settings, BranchBookingSettings } from "../model";
 import {
@@ -19,8 +19,9 @@ function Status({ error, saved }: { error: BookingErrorKey | null; saved: boolea
       {error ? (
         <span className="bk-error">{t(`booking.errors.${error}`)}</span>
       ) : saved ? (
-        t("booking.settings.saved")
+        <span className="hd-sr-only">{t("booking.settings.saved")}</span>
       ) : null}
+      <SavedSignal show={saved && !error} quiet />
     </p>
   );
 }

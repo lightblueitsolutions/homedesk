@@ -380,13 +380,8 @@ export function BranchForm({
       ) : null}
 
       <Errors errors={errors} />
-      {saved ? (
-        <p className="adm-note" role="status">
-          {t("access.admin.saved")}
-        </p>
-      ) : null}
       <div className="adm-buttons">
-        <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
+        <ActionButton busy={busy} done={saved} variant="primary" type="submit">
           {isNew ? t("access.admin.branches.addSubmit") : t("access.admin.save")}
         </ActionButton>
         <Link className="adm-link-button adm-link-button--secondary" href="/branches">

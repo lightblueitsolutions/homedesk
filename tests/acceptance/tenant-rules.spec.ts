@@ -26,8 +26,10 @@ async function jobSettings(page: Page, input: { time?: string; assignedOnly?: bo
   // Each section has its own Save (DL-4722).
   if (input.time) {
     await page.getByRole("textbox", { name: "Time" }).fill(input.time);
-    await page.getByRole("button", { name: "Save cancel time" }).click();
-    await expect(page.getByRole("status")).toBeVisible();
+    // The Save button itself reads "Saved" once the server has saved (DL-5140).
+    const save = await page.getByRole("button", { name: "Save cancel time" }).elementHandle();
+    await save!.click();
+    await expect.poll(() => save!.getAttribute("data-state")).toBe("done");
   }
   if (input.assignedOnly !== undefined) {
     const sw = page.getByRole("switch", { name: "Only the assigned field person" });
@@ -35,8 +37,9 @@ async function jobSettings(page: Page, input: { time?: string; assignedOnly?: bo
       await sw.click();
       await expect(sw).toHaveAttribute("aria-checked", String(input.assignedOnly));
     }
-    await page.getByRole("button", { name: "Save completion rule" }).click();
-    await expect(page.getByRole("status").last()).toBeVisible();
+    const save = await page.getByRole("button", { name: "Save completion rule" }).elementHandle();
+    await save!.click();
+    await expect.poll(() => save!.getAttribute("data-state")).toBe("done");
   }
 }
 

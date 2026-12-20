@@ -92,14 +92,15 @@ function Row({
           <Toggle checked={active} onChange={setActive} label={t("fieldExtras.checklist.active")} />
         ) : null}
         <ActionButton
-          doneLabel={false}
+          done={Boolean(item && done)}
           variant={item ? "secondary" : "primary"}
           disabled={busy || !dirty || !label.trim() || !stageId}
           onAction={() => submit()}
         >
           {item ? t("fieldExtras.checklist.save") : t("fieldExtras.checklist.add")}
         </ActionButton>
-        {done ? (
+        {/* An edit shows "Saved" on the button itself; a new item says it was added. */}
+        {done && !item ? (
           <span className="fx-ok" role="status">
             {done}
           </span>

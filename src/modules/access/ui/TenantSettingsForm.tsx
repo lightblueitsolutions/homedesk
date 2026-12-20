@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ActionButton, Field, Input, Toggle } from "@/core/ui";
+import { ActionButton, Field, Input, SavedSignal, Toggle, isSavedNote } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { errorKey, postJson } from "./post";
 import "./platform.css";
@@ -130,7 +130,8 @@ export function TenantSettingsForm({
         <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
           {t("platform.tenant.save")}
         </ActionButton>
-        {message ? (
+        <SavedSignal show={isSavedNote(message)} message={message?.text} />
+        {message && !isSavedNote(message) ? (
           <span
             role={message.ok ? "status" : "alert"}
             className={message.ok ? "platform-row__muted" : "auth-error"}

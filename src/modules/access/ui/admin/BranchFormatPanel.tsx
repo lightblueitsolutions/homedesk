@@ -223,15 +223,10 @@ export function BranchFormatPanel({
         </>
       ) : null}
       <Errors errors={errors} />
-      {saved ? (
-        <p className="adm-note" role="status">
-          {t("access.admin.saved")}
-        </p>
-      ) : null}
       {mayEdit ? (
         <div className="adm-buttons">
           <ActionButton
-            doneLabel={false}
+            done={saved}
             variant="primary"
             type="button"
             disabled={busy}
