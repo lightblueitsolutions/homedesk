@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Badge, Button, Icon, PageHeader, Toggle } from "@/core/ui";
+import { Badge, Button, Icon, PageHeader, SavedSignal, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { formatDate } from "@/modules/customers/components/format";
 import { formatMoney } from "@/modules/money/model";
@@ -117,11 +117,7 @@ export function RulesScreen({
           </Button>
         }
       />
-      {saved ? (
-        <p className="earn-ok" role="status">
-          {t("earnings.editor.saved")}
-        </p>
-      ) : null}
+      <SavedSignal show={saved} />
       <EarningsErrors errors={errors} />
       {rules.length ? (
         <ul className="earn-list">

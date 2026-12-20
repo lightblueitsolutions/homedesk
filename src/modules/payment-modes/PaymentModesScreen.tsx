@@ -4,7 +4,19 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState, useTransition } from "react";
 import { t } from "@/core/i18n";
-import { Badge, Button, Card, Dialog, Field, Icon, Input, PageHeader, Toggle } from "@/core/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  Field,
+  Icon,
+  Input,
+  PageHeader,
+  SavedSignal,
+  Toggle,
+  isSavedNote,
+} from "@/core/ui";
 import type { ActionResult } from "./actions";
 import {
   type PaymentMode,
@@ -122,7 +134,11 @@ export function PaymentModesScreen({
       />
       <p className="pm-intro">{t("paymentModes.screen.intro")}</p>
 
-      {notice ? (
+      <SavedSignal
+        show={isSavedNote(notice ? { ok: notice.tone === "ok", text: notice.text } : null)}
+        message={notice?.text}
+      />
+      {notice && !isSavedNote({ ok: notice.tone === "ok", text: notice.text }) ? (
         <p
           className="pm-notice"
           data-tone={notice.tone}

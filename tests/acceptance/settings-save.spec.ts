@@ -24,7 +24,8 @@ const section = (page: Page, title: string): Locator =>
 
 async function saveAndSee(form: Locator, button: string) {
   await form.getByRole("button", { name: button }).click();
-  await expect(form.getByRole("status")).toHaveText("Saved.");
+  // The button itself reads "Saved" (no separate note, 20 Dec 2026).
+  await expect(form.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
 }
 
 test("every Company settings section saves on its own and keeps its change after a reload", async ({
@@ -152,7 +153,7 @@ test("Messages and ratings: each section saves on its own and keeps its change a
     const next = (await prompt.inputValue()) === "five_stars" ? "any_rating" : "five_stars";
     await prompt.selectOption(next);
     await page.getByRole("button", { name: "Save review prompt" }).click();
-    await expect(page.getByRole("status")).toHaveText("Saved.");
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Show the Google review prompt after")).toHaveValue(next);
     expect(sql(`select google_review_prompt_after from ${TS}`)).toBe(next);
@@ -178,7 +179,7 @@ test("Order rules: the cancel time and the completion rule each save on their ow
     await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
     await page.getByRole("textbox", { name: "Time" }).fill("4:15 AM");
     await page.getByRole("button", { name: "Save cancel time" }).click();
-    await expect(page.getByRole("status")).toHaveText("Saved.");
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("textbox", { name: "Time" })).toHaveValue("4:15 AM");
     expect(sql(`select pending_auto_cancel_at from ${TS}`)).toBe("04:15:00");

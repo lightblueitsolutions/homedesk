@@ -72,15 +72,10 @@ export function AutoClosePanel({
         />
       </Field>
       <ErrorList errors={errors} />
-      {saved ? (
-        <p className="jobs-notice" role="status">
-          {t("jobs.settings.saved")}
-        </p>
-      ) : null}
       {canEdit ? (
         <div className="jobs-actions">
           <ActionButton
-            doneLabel={false}
+            done={saved}
             variant="primary"
             disabled={busy || !parsed}
             onAction={() => submit()}

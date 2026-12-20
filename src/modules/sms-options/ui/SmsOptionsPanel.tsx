@@ -63,13 +63,8 @@ export function SmsOptionsPanel({
       />
       <p className="smsopt-muted">{t("smsOptions.settings.cancelNote")}</p>
       <SmsOptionErrors errors={errors} />
-      {saved ? (
-        <p className="smsopt-ok" role="status">
-          {t("smsOptions.settings.saved")}
-        </p>
-      ) : null}
       <div className="smsopt-actions">
-        <ActionButton doneLabel={false} variant="primary" disabled={busy} onAction={() => submit()}>
+        <ActionButton done={saved} variant="primary" disabled={busy} onAction={() => submit()}>
           {t("smsOptions.settings.save")}
         </ActionButton>
       </div>
