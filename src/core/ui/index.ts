@@ -35,6 +35,9 @@ export type { IconName, NavEntry, Column, Tone } from "./ds/types";
 export { Toggle, ToggleList, RowToggle, SelectAllToggle } from "./toggle";
 export type { ToggleProps, ToggleListItem } from "./toggle";
 export { SectionSave } from "./section-save";
+// Saved: the button reads "Saved" and a green tick shows at the top right of the card (20 Dec 2026).
+export { SavedSignal, isSavedNote } from "./saved-signal";
+export { flashSavedTick } from "./saved-tick";
 
 // Standard 8.1 section 25 (perceived performance): the six shared parts.
 export {

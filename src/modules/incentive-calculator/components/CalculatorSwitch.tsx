@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Toggle } from "@/core/ui";
+import { SavedSignal, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { CalcResult } from "../model";
 import "./calculator.css";
@@ -46,8 +46,14 @@ export function CalculatorSwitch({
         hint={t("incentiveCalculator.settings.hint")}
       />
       <p className="ic-muted ic-small" role="status" aria-live="polite">
-        {note ? t(`incentiveCalculator.settings.${note}`) : null}
+        {/* "Saved." is the green tick (heard by screen readers); other news stays in words. */}
+        {note === "saved" ? (
+          <span className="hd-sr-only">{t("incentiveCalculator.settings.saved")}</span>
+        ) : note ? (
+          t(`incentiveCalculator.settings.${note}`)
+        ) : null}
       </p>
+      <SavedSignal show={note === "saved"} quiet />
     </div>
   );
 }

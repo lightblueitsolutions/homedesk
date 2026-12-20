@@ -4,7 +4,7 @@ import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ActionButton, Button, ReservedImage } from "@/core/ui";
+import { ActionButton, Button, ReservedImage, SavedSignal } from "@/core/ui";
 import { t } from "@/core/i18n";
 import {
   STAFF_PHOTO_MAX_BYTES,
@@ -196,7 +196,9 @@ export function StaffPhotoPanel({
           ))}
         </div>
       ) : null}
-      {note ? (
+      {/* A saved picture shows the green tick; other news (removed) stays in words. */}
+      <SavedSignal show={note === t("fieldExtras.photo.saved")} />
+      {note && note !== t("fieldExtras.photo.saved") ? (
         <p className="fx-ok" role="status">
           {note}
         </p>

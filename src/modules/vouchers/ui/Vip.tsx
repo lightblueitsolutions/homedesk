@@ -101,16 +101,11 @@ export function VipAmountForm({
         <Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </Field>
       <div className="vch-actions">
-        <ActionButton busy={busy} doneLabel={false} type="submit" variant="primary">
+        <ActionButton busy={busy} done={saved} type="submit" variant="primary">
           {t("vouchers.common.save")}
         </ActionButton>
       </div>
       <VoucherErrors errors={errors} />
-      {saved ? (
-        <p className="vch-ok" role="status">
-          {t("vouchers.vip.saved")}
-        </p>
-      ) : null}
     </form>
   );
 }

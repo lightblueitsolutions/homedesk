@@ -339,7 +339,7 @@ describe("job rules", () => {
       { autoCancelAt: "3:30 PM", isCompletionAssignedOnly: true },
       expect.any(String),
     );
-    expect(screen.getAllByText("Saved.")).toHaveLength(2);
+    expect(screen.getAllByText("Saved")).toHaveLength(2);
   });
 });
 

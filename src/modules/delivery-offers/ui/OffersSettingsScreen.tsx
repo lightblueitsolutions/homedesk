@@ -154,14 +154,9 @@ function WorkspaceCard({
         />
       ) : null}
       <OffersErrors errors={errors} />
-      {saved ? (
-        <p className="dof-muted" role="status">
-          {t("deliveryOffers.settings.saved")}
-        </p>
-      ) : null}
       {ro ? null : (
         <div className="dof-buttons">
-          <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
+          <ActionButton busy={busy} done={saved} variant="primary" type="submit">
             {t("deliveryOffers.settings.save")}
           </ActionButton>
         </div>

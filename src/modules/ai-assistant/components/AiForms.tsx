@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { keyed } from "@/core/idempotency/keyed";
 import { t } from "@/core/i18n";
-import { ActionButton, Button, Dialog, Toggle } from "@/core/ui";
+import { ActionButton, Button, Dialog, SavedSignal, Toggle, isSavedNote } from "@/core/ui";
 import {
   disconnectAi,
   setAiAssistantAccess,
@@ -44,7 +44,12 @@ function Messages({ error, note }: { error: string | null; note: string | null }
           {error}
         </p>
       ) : null}
-      {note ? (
+      {/* "Saved." is the green tick; other news stays in words. */}
+      <SavedSignal
+        show={isSavedNote(note ? { ok: true, text: note } : null)}
+        message={note ?? undefined}
+      />
+      {note && !isSavedNote({ ok: true, text: note }) ? (
         <p className="aia-status aia-note" role="status">
           {note}
         </p>
