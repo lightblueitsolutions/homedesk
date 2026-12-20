@@ -32,7 +32,7 @@ test.describe("Phase 2 section 3: branch hours and holidays", () => {
     await expect(sunday).toHaveAttribute("aria-checked", "false");
     await setSwitch(sunday, true);
     await page.getByRole("button", { name: "Save hours" }).click();
-    await expect(page.getByText("Hours saved.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
     expect(
       sql(`select is_open from public.branch_hours where branch_id = '${BRANCH}' and weekday = 7`),
     ).toBe("t");
@@ -40,7 +40,7 @@ test.describe("Phase 2 section 3: branch hours and holidays", () => {
     // Put Sunday back as it was.
     await setSwitch(page.getByRole("switch", { name: /Sunday/ }), false);
     await page.getByRole("button", { name: "Save hours" }).click();
-    await expect(page.getByText("Hours saved.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
     expect(
       sql(`select is_open from public.branch_hours where branch_id = '${BRANCH}' and weekday = 7`),
     ).toBe("f");

@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import { useState } from "react";
-import { Toggle } from "@/core/ui";
+import { SavedSignal, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 
 type Save = (
@@ -43,8 +43,14 @@ export function OfflineSwitch({
         hint={t("offline.settings.hint")}
       />
       <p role="status" aria-live="polite">
-        {note ? t(`offline.settings.${note}`) : null}
+        {/* "Saved." is the green tick (heard by screen readers); other news stays in words. */}
+        {note === "saved" ? (
+          <span className="hd-sr-only">{t("offline.settings.saved")}</span>
+        ) : note ? (
+          t(`offline.settings.${note}`)
+        ) : null}
       </p>
+      <SavedSignal show={note === "saved"} quiet />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ActionButton, Field, Input, Toggle } from "@/core/ui";
+import { ActionButton, Field, Input, SavedSignal, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import type { LocateErrorKey, LocateSettings } from "../model";
 import { postLocate } from "./client";
@@ -104,8 +104,9 @@ export function LocateSettingsForm({
         {error ? (
           <span className="locate-error">{t(`locate.errors.${error}`)}</span>
         ) : saved ? (
-          t("locate.settings.saved")
+          <span className="hd-sr-only">{t("locate.settings.saved")}</span>
         ) : null}
+        <SavedSignal show={saved && !error} quiet />
       </p>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Toggle } from "@/core/ui";
+import { SavedSignal, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { postField } from "./client";
 import "./field.css";
@@ -49,8 +49,14 @@ export function HistorySwitch({
         hint={hint}
       />
       <p className="field-hint" role="status" aria-live="polite">
-        {note ? t(`field.history.${note}`) : null}
+        {/* "Saved." is the green tick (heard by screen readers); other news stays in words. */}
+        {note === "saved" ? (
+          <span className="hd-sr-only">{t("field.history.saved")}</span>
+        ) : note ? (
+          t(`field.history.${note}`)
+        ) : null}
       </p>
+      <SavedSignal show={note === "saved"} quiet />
     </div>
   );
 }
