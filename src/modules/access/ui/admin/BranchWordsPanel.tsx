@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ActionButton, Button, Dialog, Input, Select } from "@/core/ui";
+import { ActionButton, Button, Dialog, Input, SavedSignal, Select } from "@/core/ui";
 import { t, type CompanyWords } from "@/core/i18n";
 import { keyed, type WithKey } from "@/core/idempotency/keyed";
 import {
@@ -203,6 +203,8 @@ export function BranchWordsPanel({
         </div>
       ) : null}
       <Errors errors={errors} />
+      {/* The green tick for saved words; the note stays, as it says when open screens change. */}
+      <SavedSignal show={note === t("access.admin.branchWords.saved")} quiet />
       {note ? (
         <p className="adm-note" role="status">
           {note}
