@@ -6569,6 +6569,13 @@ Decision: Ibrahim chose "Merge all 13 now" on decision card cmsg_018iPxArNKZrka8
 Decided by: Ibrahim (decision card)
 Tier: B · Card: none · Affects: pull requests 228-240 · Supersedes: none
 
+## DL-5140 · 20 Dec 2026
+
+Question: Ibrahim (20 Dec 2026, Settings > Lead Sound screenshot): the separate "Saved." box beside every Save button should go. How does a save show it worked, everywhere in the product?
+Decision: The save button itself changes: Save, "Saving…" (disabled, so no double save), "Saved" with a tick, then back to Save after 2 seconds or as soon as a box in the same card is changed. A small green animated tick also appears at the top right of the card (or dialog, section or form) around the button, drawn on top of the page so nothing moves and nothing scrolls sideways. One shared part does it: `ActionButton` (with `done` when the server can refuse without throwing) and `SavedSignal` for saves without a button to change (switches that save at once, dialogs that close). About 40 screens moved to it; every Settings section Save (`SectionSave`) included. Messages that say more than "Saved" (for example "Password changed. Your other devices are signed out.", "Document added.", the retention limits note, the branch words note) keep their words and also show the tick. With "reduce motion" on, the tick appears and goes without moving. Screen readers hear the button's own words ("Saving…", "Saved"), or "Saved." from `SavedSignal`. Save logic, one-time keys, permissions and money are unchanged: screens only.
+Decided by: Ibrahim (chat message)
+Tier: B · Card: none · Affects: src/core/ui/action-button.tsx, saved-tick.ts, saved-signal.tsx, section-save.tsx and the screens that showed a "Saved." note · Supersedes: none
+
 ## DL-5100 · 19 Dec 2026
 
 Question: Ibrahim asked that a Quick Entry button such as "Emergency Visit" show in the top bar at all times, for every user of that branch with first entry access, for that button's department (workspace), and only in the branch or branches selected for the button. Who sees which button, and how?

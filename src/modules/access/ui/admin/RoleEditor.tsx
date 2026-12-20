@@ -234,14 +234,9 @@ export function RoleEditor({
       ))}
 
       <Errors errors={errors} />
-      {saved ? (
-        <p className="adm-note" role="status">
-          {t("access.admin.saved")}
-        </p>
-      ) : null}
       {readOnly ? null : (
         <div className="adm-buttons">
-          <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
+          <ActionButton busy={busy} done={saved} variant="primary" type="submit">
             {t("access.admin.save")}
           </ActionButton>
         </div>

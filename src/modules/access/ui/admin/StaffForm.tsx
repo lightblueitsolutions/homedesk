@@ -332,15 +332,10 @@ export function StaffForm({
       ) : null}
 
       <Errors errors={errors} />
-      {saved ? (
-        <p className="adm-note" role="status">
-          {t("access.admin.saved")}
-        </p>
-      ) : null}
       <div className="adm-buttons">
         <ActionButton
           busy={busy}
-          doneLabel={false}
+          done={saved}
           variant="primary"
           type="submit"
           disabled={usernameState === "taken" || usernameState === "checking"}

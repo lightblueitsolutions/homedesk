@@ -76,7 +76,7 @@ function CategoryItem({
           />
         ) : null}
         <ActionButton
-          doneLabel={false}
+          done={saved}
           variant="secondary"
           disabled={busy || !label.trim()}
           onAction={() => submit()}
@@ -85,11 +85,6 @@ function CategoryItem({
         </ActionButton>
       </div>
       <ComplaintsErrors errors={errors} />
-      {saved ? (
-        <p className="cmp-muted" role="status">
-          {t("complaints.common.saved")}
-        </p>
-      ) : null}
     </li>
   );
 }
@@ -201,13 +196,8 @@ export function ComplaintSettingsScreen({
             onChange={setDriver}
           />
           <ComplaintsErrors errors={errors} />
-          {saved ? (
-            <p className="cmp-muted" role="status">
-              {t("complaints.common.saved")}
-            </p>
-          ) : null}
           <div className="cmp-actions cmp-actions--start">
-            <ActionButton busy={busy} doneLabel={false} variant="primary" type="submit">
+            <ActionButton busy={busy} done={saved} variant="primary" type="submit">
               {t("complaints.common.save")}
             </ActionButton>
           </div>

@@ -60,7 +60,7 @@ describe("branch hours panel", () => {
     )[0];
     expect(arg.days).toHaveLength(7);
     expect(arg.days[6]).toMatchObject({ isOpen: true, opensAt: "09:00" });
-    expect(await screen.findByText("Hours saved.")).toBeTruthy();
+    expect(await screen.findByText("Saved")).toBeTruthy();
   });
 
   it("stops a week with no open day before it is sent", async () => {
