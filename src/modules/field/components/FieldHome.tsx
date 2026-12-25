@@ -44,13 +44,12 @@ export function FieldHome({ data }: { data: FieldHomeData }) {
             <ol className="field-list">
               {data.upcoming.map((c, i) => (
                 <li key={c.id}>
-                  <Link
-                    href={`/field/jobs/${c.id}`}
-                    className="field-card"
-                    aria-label={t("field.home.open", { number: c.job_number })}
-                  >
+                  <Link href={`/field/jobs/${c.id}`} className="field-card">
                     <span className="field-card__top">
-                      <span className="field-card__number">{c.job_number}</span>
+                      <span className="field-card__number">
+                        <span className="hd-sr-only">{t("field.home.open")}</span>{" "}
+                        {c.job_number}
+                      </span>
                       {c.stage_tag === "in_progress" ? (
                         <Badge tone="brand">{t("field.home.now")}</Badge>
                       ) : i === 0 || (i === 1 && data.upcoming[0]?.stage_tag === "in_progress") ? (
@@ -88,13 +87,12 @@ export function FieldHome({ data }: { data: FieldHomeData }) {
             <ol className="field-list">
               {data.completed_today.map((c) => (
                 <li key={c.id}>
-                  <Link
-                    href={`/field/jobs/${c.id}`}
-                    className="field-card"
-                    aria-label={t("field.home.open", { number: c.job_number })}
-                  >
+                  <Link href={`/field/jobs/${c.id}`} className="field-card">
                     <span className="field-card__top">
-                      <span className="field-card__number">{c.job_number}</span>
+                      <span className="field-card__number">
+                        <span className="hd-sr-only">{t("field.home.open")}</span>{" "}
+                        {c.job_number}
+                      </span>
                     </span>
                     <span className="field-card__name">{c.customer_name}</span>
                     <span className="field-card__line field-card__muted">
