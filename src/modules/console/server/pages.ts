@@ -66,8 +66,8 @@ const term = (from: unknown, to: unknown): string => {
   const n = termLength(text(from), text(to));
   const size =
     "months" in n
-      ? t(n.months === 1 ? "console.term.month" : "console.term.months", { n: n.months })
-      : t(n.days === 1 ? "console.term.day" : "console.term.days", { n: n.days });
+      ? t("console.term.months", { n: n.months })
+      : t("console.term.days", { n: n.days });
   return t("console.term.line", { from: dayText(text(from))!, to: dayText(text(to))!, size });
 };
 
@@ -76,13 +76,11 @@ function ending(end: unknown, today: unknown): Html | string {
   if (!end) return t("console.notSet");
   const n = daysLeft(text(end), text(today));
   const left =
-    n > 1
+    n > 0
       ? t("console.left.days", { n })
-      : n === 1
-        ? t("console.left.day")
-        : n === 0
-          ? t("console.left.today")
-          : t(n === -1 ? "console.left.agoOne" : "console.left.ago", { n: -n });
+      : n === 0
+        ? t("console.left.today")
+        : t(n === -1 ? "console.left.agoOne" : "console.left.ago", { n: -n });
   return html`<span${n <= 30 ? html` class="red"` : null}>${dayText(text(end))}, ${left}</span>`;
 }
 

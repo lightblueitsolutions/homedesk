@@ -122,17 +122,14 @@
   },
   "term": {
     "line": "{from} to {to} ({size})",
-    "month": "{n} month",
-    "months": "{n} months",
-    "day": "{n} day",
-    "days": "{n} days"
+    "months": "{n} {n|month|months}",
+    "days": "{n} {n|day|days}"
   },
   "left": {
-    "days": "{n} days left",
-    "day": "1 day left",
+    "days": "{n} {n|day|days} left",
     "today": "ends today",
     "agoOne": "ended yesterday",
-    "ago": "ended {n} days ago"
+    "ago": "ended {n} {n|day|days} ago"
   },
   "status": {
     "active": "Active",
