@@ -237,11 +237,51 @@ describe("first entry", () => {
     expect(errorOf("Mobile")).toBe("");
   });
 
-  it("asks for no number when the customer did not give one", async () => {
-    open();
-    fireEvent.click(screen.getByRole("switch", { name: /number/i }));
+  const type = (label: string | RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const lab = {
+    id: "x",
+    name: "Lab",
+    type: "service" as const,
+    isPendingLeadsOn: true,
+    branchIds: ["b"],
+  };
+  /** A service at the branch: no address and no location, so only the who and the what are left. */
+  const atBranch = (over: Partial<React.ComponentProps<typeof FirstEntryForm>> = {}) => {
+    const submit = open({ workspaces: [lab], initialWorkspaceId: "x", ...over });
+    fireEvent.click(screen.getByRole("switch", { name: "At the customer's home" }));
+    type(/^Name/, "Asha");
+    fireEvent.change(document.querySelector("textarea")!, { target: { value: "Blood test" } });
+    return submit;
+  };
+
+  it("saves a complete entry for the last day that can be booked", async () => {
+    const submit = atBranch();
+    type("Mobile", "9847012345");
+    type(/^Requested/, "2026-12-07");
     await save();
-    expect(screen.queryByText("Type the customer's mobile number.")).toBeNull();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit.mock.calls[0]![0]).toMatchObject({
+      mobile: "+919847012345",
+      requestedOn: "2026-12-07",
+      locationKind: "none",
+    });
+  });
+
+  it("saves for today, with the older plain number a lead brings", async () => {
+    const submit = atBranch({ initialMobile: "9847012345" });
+    await save();
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends nothing without the number, and saves when the customer has none to give", async () => {
+    const submit = atBranch();
+    await save();
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("switch", { name: "Mobile number pending" }));
+    await save();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit.mock.calls[0]![0]).toMatchObject({ mobile: null, isNumberPending: true });
   });
 
   it("names every location choice on offer, the location link too when the company has it", async () => {

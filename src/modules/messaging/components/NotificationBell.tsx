@@ -156,7 +156,7 @@ export function NotificationBell() {
   // notice must not take its place on the next page.
   const dismiss = () => {
     const ids = items.filter((i) => !i.read_at && ALERT_EVENTS.has(i.event_key)).map((i) => i.id);
-    dismissed.current = new Set(ids);
+    dismissed.current = new Set([...dismissed.current, ...ids]);
     keepDismissedAlerts(ids);
     setAlert(null);
   };

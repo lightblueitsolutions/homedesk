@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MessagesPanel } from "./components/MessagesPanel";
 import { NotificationBell } from "./components/NotificationBell";
+import { keepDismissedAlerts } from "./dismissed";
 import { RatingForm } from "./components/RatingForm";
 import { RatingSettingsScreen } from "./components/RatingSettingsScreen";
 import type { MessagesPanelData } from "./server/data";
@@ -337,6 +338,18 @@ describe("Bell", () => {
     ];
     render(<NotificationBell />);
     expect((await screen.findByRole("alert")).textContent).toContain("PD-000123");
+  });
+
+  it("goes from the other tabs of the device too, and another person's Dismiss brings nothing back", async () => {
+    render(<NotificationBell />);
+    await screen.findByRole("alert");
+    // The other tab's Dismiss, then someone else's on the same device.
+    keepDismissedAlerts([id(1)]);
+    keepDismissedAlerts([id(77)]);
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
   it("no second alert on the workspace home, which has its own", async () => {

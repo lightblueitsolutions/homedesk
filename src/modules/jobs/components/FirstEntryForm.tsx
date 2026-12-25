@@ -84,7 +84,7 @@ export interface EntryPayload {
 
 /** Brings the first box with an error into view, with the cursor in it. */
 function openFirstProblem(form: HTMLElement | null) {
-  const error = form?.querySelector(".hd-field__error, .jobs-field-error, .locate-error");
+  const error = form?.querySelector(".hd-field__error, .jobs-field-error, [data-save-problem]");
   if (!error) return;
   const box = error
     .closest(".hd-field")
@@ -281,7 +281,9 @@ function EntryForm({
   const needsAddress = chosenWs.some((w) => w.type === "product_delivery") || atHome;
   const hasService = chosenWs.some((w) => w.type === "service");
   const usingNewAddress = !addressId;
-  const addrProblems = usingNewAddress
+  // Shown exactly when it counts: a hidden, unused address never stops the save.
+  const addressShown = usingNewAddress && (needsAddress || !isBlankAddress(address));
+  const addrProblems = addressShown
     ? addressProblems(address, needsAddress, addressSetup.catalogue)
     : {};
   const nameMissing = (numberPending || !card) && !name.trim();
@@ -431,7 +433,6 @@ function EntryForm({
   };
   const save = () => {
     setShowProblems(true);
-    setAttempt((n) => n + 1);
     if (
       mobileProblem ||
       dateProblem ||
@@ -444,8 +445,10 @@ function EntryForm({
       locateProblem ||
       !needs.trim() ||
       !chosen.length
-    )
+    ) {
+      setAttempt((n) => n + 1);
       return;
+    }
     if (chosen.length > 1) setTripWarning(true);
     else void gate();
   };
@@ -593,7 +596,9 @@ function EntryForm({
             onChange={(id, on) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)))}
           />
           {showProblems && !chosen.length ? (
-            <p className="jobs-field-error">{t("jobs.errors.workspace_required")}</p>
+            <p className="jobs-field-error" role="alert">
+              {t("jobs.errors.workspace_required")}
+            </p>
           ) : null}
           {setPaymentChoices && chosenWs.length ? (
             <div className="jobs-entry__payment">
@@ -649,7 +654,7 @@ function EntryForm({
               />
             </Field>
           ) : null}
-          {usingNewAddress && (needsAddress || !isBlankAddress(address)) ? (
+          {addressShown ? (
             <AddressFields
               value={address}
               onChange={setAddress}
@@ -730,7 +735,7 @@ function EntryForm({
               />
             ) : null}
             {showProblems && locateProblem ? (
-              <p className="locate-error" role="alert">
+              <p className="locate-error" role="alert" data-save-problem>
                 {t("locate.entry.sendFirst")}
               </p>
             ) : null}
