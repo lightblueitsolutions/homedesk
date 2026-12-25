@@ -81,6 +81,8 @@ export interface ReadList {
   title: string;
   mustAcknowledge: boolean;
   readers: Reader[];
+  /** People of other branches it also went to: counted, not named (DL-5370). */
+  others: number;
 }
 
 export interface Audience {
@@ -143,6 +145,7 @@ export function parseReadList(raw: unknown): ReadList | null {
       readAt: typeof x.read_at === "string" ? x.read_at : null,
       isAcknowledged: x.is_acknowledged === true,
     })),
+    others: num(r.others),
   };
 }
 
