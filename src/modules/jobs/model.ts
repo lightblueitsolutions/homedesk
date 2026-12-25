@@ -288,6 +288,7 @@ export const ERROR_KEYS = [
   "source_invalid",
   "staff_invalid",
   "staff_required",
+  "slot_booked",
   "stage_invalid",
   "team_not_allowed",
   "too_old",

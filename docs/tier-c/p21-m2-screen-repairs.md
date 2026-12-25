@@ -45,8 +45,9 @@ A driver with no branch switched on, who collected money on this
 branch's orders, now appears on Receive cash.
 
 What could go wrong
-A driver who works for two branches shows at both, because they hold
-money from both. Who may open the list and receive cash is the same
+A driver who has taken money at two branches shows at both, with all
+the cash they still hold. The branch that receives it gets it in its
+own cash. Branch drivers already work this way. Who may open the list and receive cash is the same
 as before.
 
 Recommendation: Approve.
@@ -94,6 +95,9 @@ What changes
 2. When a mobile number added later belongs to a customer who is
    already there, the address typed on the order stays with the order
    and is saved with that customer. Until now it was lost.
+3. An order that moves to another address no longer sends the driver
+   to the map link of the old one, and a location link already sent to
+   the customer for the old address stops working.
 
 What could go wrong
 - The address is changed while the driver is on the way. The driver's

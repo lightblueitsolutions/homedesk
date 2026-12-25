@@ -264,6 +264,7 @@
     "mapTitle": "Match the columns of {file} ({rows} {rows|row|rows})",
     "notInFile": "Not in the file",
     "branch": "{Loc} for new {pluralLower}",
+    "branchesFailed": "The {locs} could not be read. Open this page again before you import.",
     "chooseBranch": "Choose {aLoc}",
     "column": "Column {n}",
     "needMobileAndName": "Choose the columns for mobile and name.",

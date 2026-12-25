@@ -276,6 +276,27 @@ describe("file import", () => {
   });
 });
 
+describe("file import when the branches cannot be read", () => {
+  it("says so and imports nothing (DL-5417)", async () => {
+    const repo = createMemoryCustomersRepository(sampleCustomersStore());
+    const { container } = render(
+      <CustomersProvider
+        repository={{ ...repo, branches: () => Promise.reject(new Error("offline")) }}
+        viewer={{ ...sampleViewer, permissions: { ...sampleViewer.permissions, import: true } }}
+      >
+        <AddressSetupProvider catalogue={sampleAddressCatalogue} defaults={sampleAddressDefaults}>
+          <ImportScreen />
+        </AddressSetupProvider>
+      </CustomersProvider>,
+    );
+    expect(await screen.findByText(/could not be read/)).toBeTruthy();
+    const file = new File(["mobile,name\n9847099002,Nowhere\n"], "list.csv", { type: "text/csv" });
+    fireEvent.change(container.querySelector("input[type=file]")!, { target: { files: [file] } });
+    const check = (await screen.findByRole("button", { name: "Preview" })) as HTMLButtonElement;
+    expect(check.disabled).toBe(true);
+  });
+});
+
 describe("memory sample follows the database rules", () => {
   it("merge moves everything and the old number finds the kept record", async () => {
     const store = sampleCustomersStore();

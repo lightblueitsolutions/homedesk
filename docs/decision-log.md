@@ -6971,14 +6971,14 @@ Tier: C (money screen) · Card: TC-P21M2-02 · Affects: src/modules/money/compon
 ## DL-5413 · 26 Dec 2026
 
 Question: An outside driver with no branch switched on is offered at dispatch for every branch, but did not appear on Receive cash. Whose cash can a branch receive?
-Decision: The drivers of the branch, and any driver who holds money taken on the branch's orders. Who may open the list and who may receive cash do not change.
+Decision: The drivers of the branch, and any driver who has ever taken money on the branch's orders, with what they still hold. This is the rule the page of one driver already had. Who may open the list and who may receive cash do not change.
 Decided by: Builder
 Tier: C (money) · Card: TC-P21M2-03 · Affects: public.money_receive_list · Supersedes: none
 
 ## DL-5414 · 26 Dec 2026
 
 Question: The database lets an advance be given back after an order is cancelled, but the order page hid every money button then. What does it offer?
-Decision: Refund only, to a person who may record money, and only while the customer has paid more than the order owes. Nothing else can be recorded on a cancelled order.
+Decision: Refund only, to a person who may record money, and only while the customer has paid more than the order owes. No other payment can be added to a cancelled order. Corrections by people with that right stay as they were.
 Decided by: Builder
 Tier: C (money screen) · Card: TC-P21M2-02 · Affects: PaymentPanel · Supersedes: none
 
@@ -7013,6 +7013,6 @@ Tier: C (sign-in page, text only) · Card: TC-P21M2-07 · Affects: AuthFrame · 
 ## DL-5419 · 26 Dec 2026
 
 Question: Phase 1 section 7.3 lets staff complete a Quick Entry later, but the order page had no way to change the need, the day, the time window or the address. And when a mobile number added later belonged to a customer who was already there, the address typed on the order was dropped. How are both put right?
-Decision: The order page has an "Edit request" button for everyone who may already edit the order. Only the parts that were changed are sent, so an order whose day has passed can still be corrected. A new day is today or up to 14 days ahead. A completed order keeps its day. The address is one of the customer's saved ones or a new one, which is saved with the customer. When the number turns out to be a known customer's, the address goes along: the same address already saved with that customer is used, else it is copied to them with its map point. The served pin codes are not asked about again here; New entry does that.
+Decision: The order page has an "Edit request" button for everyone who may already edit the order. Only the parts that were changed are sent, so an order whose day has passed can still be corrected. A new day is today or up to 14 days ahead. A completed order keeps its day. The address is one of the customer's saved ones or a new one, which is saved with the customer. A booked slot carries the day and the time, so those two then change on the Appointment card. An order that moves to another address takes that address's own map link or none (DL-321 fixed the link for good; that still holds while the address stays), and a location link already sent for the old address stops. When the number turns out to be a known customer's, the address goes along with an open location link: the same address already saved with that customer is used when nothing typed is lost, else it is copied to them with its map point. A deleted address does not come back. The served pin codes are not asked about again here; New entry does that.
 Decided by: Builder
-Tier: C (database) · Card: TC-P21M2-06 · Affects: public.update_job_request, public.set_job_mobile, app.jobs_address_moved, order page · Supersedes: none
+Tier: C (database) · Card: TC-P21M2-06 · Affects: public.update_job_request, public.set_job_mobile, app.jobs_address_moved, app.tg_jobs_location_locked, order page · Supersedes: DL-321 (only for an order that moves to another address)

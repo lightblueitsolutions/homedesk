@@ -42,6 +42,7 @@ export function EditRequestDialog({
   addresses,
   today,
   isDone,
+  hasSlot = false,
   errors,
   onClose,
   onSave,
@@ -53,6 +54,8 @@ export function EditRequestDialog({
   today: string;
   /** A completed order keeps its day. */
   isDone: boolean;
+  /** A booked time slot carries the day and the time; they change on the appointment card. */
+  hasSlot?: boolean;
   errors: JobsErrorKey[];
   onClose: () => void;
   onSave: (patch: RequestPatch) => Promise<unknown> | void;
@@ -124,7 +127,8 @@ export function EditRequestDialog({
             onChange={(e) => setNeeds(e.target.value)}
           />
         </Field>
-        {isDone ? null : (
+        {hasSlot ? <p className="jobs-muted">{t("jobs.sheet.slotKeepsDay")}</p> : null}
+        {isDone || hasSlot ? null : (
           <Field
             label={t("jobs.entry.requestedOn")}
             hint={t("jobs.entry.requestedOnHint")}
@@ -139,9 +143,11 @@ export function EditRequestDialog({
             />
           </Field>
         )}
-        <Field label={t("jobs.entry.window")} hint={t("jobs.entry.windowHint")}>
-          <Input value={window_} maxLength={80} onChange={(e) => setWindow(e.target.value)} />
-        </Field>
+        {hasSlot ? null : (
+          <Field label={t("jobs.entry.window")} hint={t("jobs.entry.windowHint")}>
+            <Input value={window_} maxLength={80} onChange={(e) => setWindow(e.target.value)} />
+          </Field>
+        )}
         <Field label={t("jobs.entry.address")}>
           <Select
             value={choice}

@@ -196,7 +196,12 @@ export default async function JobSheetPage({
             <JobSheetScreen
               sheet={sheet}
               // The day is the company's own, as the database checks it.
-              request={{ today: dayIn(settings.timeZone), addresses, save: updateJobRequest }}
+              request={{
+                today: dayIn(settings.timeZone),
+                hasSlot: Boolean(appointment?.slot),
+                addresses,
+                save: updateJobRequest,
+              }}
               serverTime={new Date().toISOString()}
               countryCode={settings.countryCode}
               created={Math.min(10, Math.max(0, Number(created) || 0))}

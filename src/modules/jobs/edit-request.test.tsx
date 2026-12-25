@@ -110,6 +110,13 @@ describe("edit the request of an order", () => {
     expect(screen.queryByLabelText(/^Requested for/)).toBeNull();
   });
 
+  it("leaves the day and the time of a booked slot to the appointment card", () => {
+    show({ hasSlot: true });
+    expect(screen.queryByLabelText(/^Requested for/)).toBeNull();
+    expect(screen.queryByLabelText(/^Time window/)).toBeNull();
+    expect(screen.getByText(/Change it under Appointment/)).toBeTruthy();
+  });
+
   it("has nothing to save until something changed", () => {
     show();
     expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", true);

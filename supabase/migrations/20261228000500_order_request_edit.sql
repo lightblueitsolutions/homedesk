@@ -3,6 +3,8 @@
 -- 2. When the mobile added later belongs to a customer who is already there, the address typed on
 --    the order was dropped and could not be put back. It is now saved with that customer and stays on
 --    the order.
+-- 3. An order that moves to another address no longer sends the driver to the map link of the old one,
+--    and a location link already sent for the old address stops.
 -- No existing row is changed.
 
 -- The same address under another customer: the one already saved there, else a copy with its point.
@@ -11,35 +13,46 @@ language plpgsql security definer
 set search_path = ''
 as $$
 declare
-  v_a  public.customer_addresses;
-  v_id uuid;
+  v_a     public.customer_addresses;
+  v_id    uuid;
+  -- A point somebody gave. The centre of a pin code area is worked out again by itself.
+  v_given boolean;
 begin
   select * into v_a from public.customer_addresses a
-  where a.tenant_id = p_tenant_id and a.id = p_address_id and a.erased_at is null;
+  where a.tenant_id = p_tenant_id and a.id = p_address_id and a.deleted_at is null and a.erased_at is null;
   if v_a.id is null then
     return null;
   end if;
   if v_a.customer_id = p_customer_id then
     return v_a.id;
   end if;
+  v_given := v_a.latitude is not null and v_a.location_source is distinct from 'pincode_centre';
+  -- Used only when nothing typed on the order would be lost; the one with a given point comes first.
   select a.id into v_id from public.customer_addresses a
   where a.tenant_id = p_tenant_id and a.customer_id = p_customer_id and a.deleted_at is null and a.erased_at is null
     and lower(a.address_text) = lower(v_a.address_text) and a.pin_code is not distinct from v_a.pin_code
-    and a.latitude is not distinct from v_a.latitude and a.longitude is not distinct from v_a.longitude
-  order by a.created_at limit 1;
+    and (v_a.landmark is null or lower(a.landmark) = lower(v_a.landmark))
+    and (v_a.map_link is null or a.map_link = v_a.map_link)
+    and (not v_given or (a.latitude = v_a.latitude and a.longitude = v_a.longitude))
+  order by (a.latitude is not null and a.location_source is distinct from 'pincode_centre') desc, a.created_at, a.id
+  limit 1;
   if v_id is not null then
     return v_id;
   end if;
-  insert into public.customer_addresses
-    (tenant_id, customer_id, label, label_text, address_text, address_line1, address_line2, address_line3, city,
-     state_code, country_code, map_link, landmark, pin_code, is_default, created_by)
-  values
-    (p_tenant_id, p_customer_id, v_a.label, v_a.label_text, v_a.address_text, v_a.address_line1, v_a.address_line2,
-     v_a.address_line3, v_a.city, v_a.state_code, v_a.country_code, v_a.map_link, v_a.landmark, v_a.pin_code,
-     false, app.current_staff_id())
-  returning id into v_id;
-  -- A point the customer or the desk gave is kept; the insert works out only a link or pin code point.
-  if v_a.location_source in ('customer_link', 'pin') and v_a.latitude is not null then
+  begin
+    insert into public.customer_addresses
+      (tenant_id, customer_id, label, label_text, address_text, address_line1, address_line2, address_line3, city,
+       state_code, country_code, map_link, landmark, pin_code, is_default, created_by)
+    values
+      (p_tenant_id, p_customer_id, v_a.label, v_a.label_text, v_a.address_text, v_a.address_line1, v_a.address_line2,
+       v_a.address_line3, v_a.city, v_a.state_code, v_a.country_code, v_a.map_link, v_a.landmark, v_a.pin_code,
+       false, app.current_staff_id())
+    returning id into v_id;
+  exception when check_violation then
+    -- An old one-line address that today's rules refuse never stops the number from being saved.
+    return null;
+  end;
+  if v_given then
     perform set_config('app.locate_point', 'on', true);
     update public.customer_addresses set latitude = v_a.latitude, longitude = v_a.longitude, location_source = v_a.location_source
     where tenant_id = p_tenant_id and id = v_id;
@@ -49,6 +62,45 @@ begin
 end;
 $$;
 revoke all on function app.jobs_address_moved(uuid, uuid, uuid) from public, anon, authenticated;
+
+-- How the location came is still fixed after the first entry (DL-321). One case is added: an order that
+-- moves to another address takes that address's own link, or none.
+create or replace function app.tg_jobs_location_locked() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if (new.location_kind = 'map_link') <> (new.location_link is not null) then
+      raise exception 'A Google Maps link goes with the "Google Maps link" location type.'
+        using errcode = '23514', hint = 'location_invalid';
+    end if;
+    return new;
+  end if;
+  -- Clearing the link (anonymise) is the only change allowed once the first entry is finished.
+  if new.location_link is null and old.location_link is not null and new.location_kind = old.location_kind then
+    return new;
+  end if;
+  if new.address_id is distinct from old.address_id and new.address_id is not null
+     and new.location_kind = (case when new.location_link is null then 'typed' else 'map_link' end)
+     and new.location_link is not distinct from (select case when app.is_map_link(a.map_link) then a.map_link end
+                                                 from public.customer_addresses a
+                                                 where a.tenant_id = new.tenant_id and a.id = new.address_id) then
+    return new;
+  end if;
+  if (new.location_kind, new.location_link) is distinct from (old.location_kind, old.location_link) then
+    if not old.is_pending_lead or old.cancelled_at is not null then
+      raise exception 'The location can only be given during the first entry.'
+        using errcode = '23514', hint = 'location_locked';
+    end if;
+    if (new.location_kind = 'map_link') <> (new.location_link is not null) then
+      raise exception 'A Google Maps link goes with the "Google Maps link" location type.'
+        using errcode = '23514', hint = 'location_invalid';
+    end if;
+  end if;
+  return new;
+end;
+$$;
 
 create or replace function public.update_job_request(p_job_id uuid, p_patch jsonb)
 returns void
@@ -63,6 +115,8 @@ declare
   v_on      date;
   v_address uuid;
   v_has_address boolean := p_patch ? 'address_id' or p_patch ? 'new_address';
+  v_moved   boolean := false;
+  v_link    text;
 begin
   select * into v_caller from app.jobs_caller();
   v_job := app.jobs_load(p_job_id);
@@ -82,6 +136,14 @@ begin
       perform app.jobs_fail('date_invalid', 'The requested date must be today or within 14 days.');
     end if;
   end if;
+  -- The day and the time of a booked slot change with the slot, on the appointment card.
+  if ((v_on is not null and v_on <> v_job.requested_on)
+      or (p_patch ? 'requested_window'
+          and nullif(btrim(p_patch ->> 'requested_window'), '') is distinct from v_job.requested_window))
+     and exists (select 1 from public.appointment_slots s
+                 where s.tenant_id = v_job.tenant_id and s.job_id = v_job.id and s.released_at is null) then
+    perform app.jobs_fail('slot_booked', 'This order has a booked time slot. Change the slot instead.');
+  end if;
   if v_has_address then
     v_address := app.jobs_address_for_entry(v_job.tenant_id, v_job.customer_id, nullif(p_patch ->> 'address_id', '')::uuid,
                                             case when jsonb_typeof(p_patch -> 'new_address') = 'object' then p_patch -> 'new_address' end);
@@ -91,14 +153,26 @@ begin
                          and w.workspace_type = 'product_delivery')) then
       perform app.jobs_fail('address_required', 'Choose or add the address.');
     end if;
+    v_moved := v_address is distinct from v_job.address_id;
+    select case when app.is_map_link(a.map_link) then a.map_link end into v_link
+    from public.customer_addresses a where a.tenant_id = v_job.tenant_id and a.id = v_address;
   end if;
   update public.jobs set
     needs_text = coalesce(v_needs, needs_text),
     requested_on = coalesce(v_on, requested_on),
     requested_window = case when p_patch ? 'requested_window' then nullif(btrim(p_patch ->> 'requested_window'), '') else requested_window end,
     address_id = case when v_has_address then v_address else address_id end,
-    proof_note = case when p_patch ? 'proof_note' then nullif(btrim(p_patch ->> 'proof_note'), '') else proof_note end
+    proof_note = case when p_patch ? 'proof_note' then nullif(btrim(p_patch ->> 'proof_note'), '') else proof_note end,
+    location_kind = case when not v_moved then location_kind when v_address is null then location_kind
+                         when v_link is null then 'typed' else 'map_link' end,
+    location_link = case when v_moved then v_link else location_link end
   where id = v_job.id;
+  -- A location link sent for the old address would put the customer's point there.
+  if v_moved then
+    update public.location_requests r set revoked_at = now(), revoked_by = v_caller.staff_id
+    where r.tenant_id = v_job.tenant_id and r.job_id = v_job.id and r.revoked_at is null
+      and r.expires_at > now() and r.use_count < r.max_uses;
+  end if;
 end;
 $$;
 
@@ -154,6 +228,12 @@ begin
     where tenant_id = v_job.tenant_id and trip_id = v_job.trip_id and id <> v_job.id
       and customer_id = v_job.customer_id and is_number_pending and cancelled_at is null;
   end if;
+  -- A location link sent for these orders follows them: the point belongs to the address they now have.
+  update public.location_requests r set address_id = j.address_id, customer_id = j.customer_id
+  from public.jobs j
+  where r.tenant_id = v_job.tenant_id and j.tenant_id = r.tenant_id and j.id = r.job_id and j.customer_id = v_target
+    and j.address_id is not null and r.address_id is distinct from j.address_id
+    and (j.id = v_job.id or (v_job.trip_id is not null and j.trip_id = v_job.trip_id));
   update public.customers set last_job_at = greatest(coalesce(last_job_at, v_job.created_at), v_job.created_at)
   where tenant_id = v_job.tenant_id and id = v_target;
   return v_target;

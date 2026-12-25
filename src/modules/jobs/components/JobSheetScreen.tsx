@@ -167,6 +167,7 @@ export function JobSheetScreen({
   /** "Edit request" (DL-5419): the company's day and the customer's saved addresses. */
   request?: {
     today: string;
+    hasSlot?: boolean;
     addresses: SavedAddress[];
     save: WithKey<(input: { jobId: string } & RequestPatch) => Promise<Done>>;
   };
@@ -744,6 +745,7 @@ export function JobSheetScreen({
             addresses={request.addresses}
             today={request.today}
             isDone={Boolean(job.completed_at)}
+            hasSlot={request.hasSlot}
             errors={errors}
             onClose={() => setDialog(null)}
             onSave={(patch) => run(() => keyed(request.save)({ jobId: job.id, ...patch }))}

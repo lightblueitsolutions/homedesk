@@ -181,3 +181,5 @@ $$;
 
 revoke all on function public.import_customers(jsonb, boolean, uuid) from public, anon;
 grant execute on function public.import_customers(jsonb, boolean, uuid) to authenticated, service_role;
+comment on function public.import_customers(jsonb, boolean, uuid) is
+  'CSV import: adds new customers with the chosen branch, fills empty fields of existing ones, reports bad rows. Preview with p_dry_run.';

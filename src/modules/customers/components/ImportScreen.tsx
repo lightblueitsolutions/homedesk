@@ -39,7 +39,7 @@ export function ImportScreen() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // New customers belong to a branch, so they show when the list is filtered by it (DL-5417).
-  const [branches, setBranches] = useState<BranchOption[]>([]);
+  const [branches, setBranches] = useState<BranchOption[] | null>(null);
   const [branchId, setBranchId] = useState("");
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export function ImportScreen() {
         // One branch: nothing to choose. More: the person says which.
         if (b.length === 1) setBranchId(b[0]!.id);
       })
-      .catch(() => setBranches([]));
+      .catch(() => setProblem(t("customers.import.branchesFailed")));
   }, [repo]);
 
   // The company country's postal code rule (standard 12.5), from the page's address setup.
@@ -117,7 +117,8 @@ export function ImportScreen() {
     URL.revokeObjectURL(url);
   };
 
-  const needsBranch = branches.length > 1 && !branchId;
+  // Until the branches are read nothing is imported: the customers would have none.
+  const needsBranch = !branches || (branches.length > 1 && !branchId);
   const missing = mapping ? missingRequired(mapping) : [];
 
   return (
@@ -168,7 +169,7 @@ export function ImportScreen() {
           }
         >
           <div className="cust-form-grid">
-            {branches.length > 1 ? (
+            {branches && branches.length > 1 ? (
               <Field label={t("customers.import.branch")} required>
                 <Select
                   value={branchId}
