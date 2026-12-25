@@ -40,6 +40,8 @@ export type EarlyInputState = {
   /** `held`: what the box holds, kept because a redraw may empty it before React hears of it. */
   touched: { el: Element; at: number; held: Held }[];
   forms: { form: HTMLFormElement; by: Element | null; at: number }[];
+  /** When the finger or mouse button went down, or 0: a press may be about to send a form. */
+  down: number;
   kick: (() => void) | null;
 };
 
@@ -47,35 +49,41 @@ export type EarlyInputState = {
  * The inline script. Plain ES5, no imports: it runs as soon as the browser reads <body>, long
  * before the app's own code arrives. Keep it in step with isOwned below.
  *
- * It also forgets a note once React has dealt with that change itself. React finishes a part of
- * the page there and then when an event for it arrives, so a change made half way is noted on the
- * way in and reported by React on the way out. For a list or file React always reports a change;
- * for text it does when the text differs from the last text it saw (its _valueTracker); `fresh`
- * checks that before React sees the event. A held form that is sent again is dropped, so it is
- * sent once.
+ * It also forgets a note once React reports that change itself. React finishes a part of the page
+ * there and then when an event for it arrives, so a change made half way is noted on the way in
+ * (note) and may be reported by React on the way out, right after `told`. React always reports
+ * a list or file; a redraw in between may have put the old choice back, so `told` first puts the
+ * person's own back. React reports text only when it differs from the last text it saw (its
+ * _valueTracker); otherwise the note stays and is handed over as usual.
+ *
+ * A held form that is sent again is dropped, so it is sent once.
  */
 export const EARLY_INPUT_SCRIPT = `(function(){
 var w=window;if(w.__hdEarlyInput)return;
-var s=w.__hdEarlyInput={touched:[],forms:[],kick:null};
+var s=w.__hdEarlyInput={touched:[],forms:[],down:0,kick:null},up=0;
 function owned(n){var k=Object.keys(n),f=null,i;for(i=0;i<k.length;i++)if(k[i].indexOf("${OWNED_PREFIX}")===0)f=n[k[i]];
 if(!f)return false;for(;f&&!f.alternate;f=f.return)if(f.flags&${UNFINISHED})return false;return true;}
 function field(t){return !!t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT");}
 function seen(list,key,v){for(var i=0;i<list.length;i++)if(list[i][key]===v)return true;return false;}
 function drop(list,key,v){for(var i=list.length-1;i>=0;i--)if(list[i][key]===v)list.splice(i,1);}
 function held(t){if(t.tagName==="SELECT")return [].map.call(t.options,function(o){return o.selected;});return t.type==="file"?null:t.value;}
-var fresh=false;
-function note(e){var t=e.target,i,k;if(!field(t))return;k=t._valueTracker;
-fresh=t.tagName==="SELECT"||t.type==="file"?e.type==="change":!!k&&k.getValue()!==t.value;
-for(i=0;i<s.touched.length;i++)if(s.touched[i].el===t)s.touched[i].held=held(t);
+function note(e){var t=e.target,i;if(!field(t))return;for(i=0;i<s.touched.length;i++)if(s.touched[i].el===t)s.touched[i].held=held(t);
 if(owned(t))return;if(!seen(s.touched,"el",t))s.touched.push({el:t,at:Date.now(),held:held(t)});if(s.kick)s.kick();}
 document.addEventListener("input",note,true);
 document.addEventListener("change",note,true);
-function told(e){if(fresh&&field(e.target)&&owned(e.target))drop(s.touched,"el",e.target);}
+function told(e){var t=e.target,i,h,list,k;if(!field(t)||!owned(t))return;for(i=0;i<s.touched.length&&s.touched[i].el!==t;i++);
+if(i===s.touched.length)return;h=s.touched[i].held;list=t.tagName==="SELECT";
+if(list)for(k=0;k<t.options.length;k++)t.options[k].selected=!!h[k];
+k=t._valueTracker;if(list||h===null?e.type==="change":k&&k.getValue()!==t.value)drop(s.touched,"el",t);}
 document.addEventListener("input",told);
 document.addEventListener("change",told);
 document.addEventListener("submit",function(e){var f=e.target;if(!f||f.tagName!=="FORM")return;if(owned(f))return drop(s.forms,"form",f);
 var a=f.getAttribute("action");if(a&&a.trim().toLowerCase().indexOf("javascript:")!==0)return;
 e.preventDefault();if(!seen(s.forms,"form",f))s.forms.push({form:f,by:e.submitter||null,at:Date.now()});if(s.kick)s.kick();},true);
+function lift(){clearTimeout(up);up=setTimeout(function(){s.down=0;},50);}
+w.addEventListener("pointerdown",function(e){if(e.button)return;clearTimeout(up);s.down=Date.now();},true);
+w.addEventListener("pointerup",lift,true);
+w.addEventListener("pointercancel",lift,true);
 })();`;
 
 /** True once React has finished taking over the part of the page this DOM node is in. */
@@ -88,6 +96,12 @@ export function isOwned(node: Element): boolean {
   }
   return true;
 }
+
+/**
+ * How long a finger or button that is down may hold a form back. The end of a press can go missing
+ * (a system menu opens, the window loses focus); the form must still be sent.
+ */
+const LONGEST_PRESS_MS = 5_000;
 
 /** How long to wait for React to take over a noted box before letting it go. */
 export const GIVE_UP_MS = 30_000;
@@ -167,12 +181,9 @@ function replayFields(state: EarlyInputState, now: number): boolean {
  * Replays whatever React now owns. Returns true while something is still waiting for React,
  * so the caller knows to look again shortly.
  */
-export function replayEarlyInput(
-  state: EarlyInputState,
-  now: number = Date.now(),
-  pressing = false,
-): boolean {
+export function replayEarlyInput(state: EarlyInputState, now: number = Date.now()): boolean {
   const replayed = replayFields(state, now);
+  const pressing = state.down > 0 && now - state.down < LONGEST_PRESS_MS;
   const forms: EarlyInputState["forms"] = [];
   for (const item of [...state.forms]) {
     const { form, by } = item;
@@ -204,10 +215,9 @@ export function startEarlyInputReplay(win: Window & { __hdEarlyInput?: EarlyInpu
   const state = win.__hdEarlyInput;
   if (!state) return () => {};
   let timer: number | null = null;
-  let pressing = false;
   const run = () => {
     timer = null;
-    if (replayEarlyInput(state, Date.now(), pressing)) schedule(100);
+    if (replayEarlyInput(state)) schedule(100);
   };
   const schedule = (ms: number) => {
     if (timer === null) timer = win.setTimeout(run, ms);
@@ -230,23 +240,11 @@ export function startEarlyInputReplay(win: Window & { __hdEarlyInput?: EarlyInpu
   };
   const PRESSES = ["pointerdown", "keydown", "click", "submit"] as const;
   for (const type of PRESSES) win.addEventListener(type, handOverNow, true);
-  const pressStarts = () => {
-    pressing = true;
-  };
-  const pressEnds = () => {
-    // The click comes right after the finger lifts; look again only after it.
-    win.setTimeout(() => (pressing = false), 50);
-  };
-  win.addEventListener("pointerdown", pressStarts, true);
-  for (const type of ["pointerup", "pointercancel"]) win.addEventListener(type, pressEnds, true);
   // Let React finish the change it is handling, then look.
   schedule(0);
   return () => {
     state.kick = null;
     for (const type of PRESSES) win.removeEventListener(type, handOverNow, true);
-    win.removeEventListener("pointerdown", pressStarts, true);
-    for (const type of ["pointerup", "pointercancel"])
-      win.removeEventListener(type, pressEnds, true);
     if (timer !== null) win.clearTimeout(timer);
     timer = null;
   };
