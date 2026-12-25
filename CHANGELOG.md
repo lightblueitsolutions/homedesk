@@ -2,7 +2,7 @@
 
 ## Fast typing is no longer lost on save (26 Dec 2026)
 
-- On a slow device, text typed while a page was still opening could vanish, or a save could go without it. It is now always kept (DL-5503).
+- On a slow device, text typed while a page was still opening could vanish, or a save could go without it. The page now takes the text over before any button acts on it (DL-5503).
 
 ## The admin console's address is reserved (26 Dec 2026)
 

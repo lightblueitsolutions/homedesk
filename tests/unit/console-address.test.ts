@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 
 vi.mock("server-only", () => ({}));
 
-const { proxy } = await import("@/proxy");
+const { proxy, config } = await import("@/proxy");
 
 const visit = (host: string, path: string, method = "GET") =>
   proxy(new NextRequest(`https://${host}${path}`, { method, headers: { host } }));
@@ -30,6 +31,28 @@ describe("the Product Admin Console address", () => {
     expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.text()).toBe("Not found");
+  });
+
+  // The proxy skips pictures and other fixed files on company addresses. On the console address it
+  // must run for them too, or the company app answers those paths itself.
+  it.each([
+    "/manifest.webmanifest",
+    "/favicon.ico",
+    "/icon.svg",
+    "/brand/logo.svg",
+    "/fonts/x.woff2",
+    "/_next/static/chunks/x.js",
+    "/_next/image",
+    "/link/abc.png",
+    "/anything.png",
+    "/",
+    "/sign-in",
+  ])("the check runs for %s, on this address only where the app needs it", (path) => {
+    const runs = (host: string) =>
+      unstable_doesMiddlewareMatch({ config, url: `https://${host}${path}`, headers: { host } });
+    expect(runs(CONSOLE)).toBe(true);
+    expect(runs(`${CONSOLE.toUpperCase()}`)).toBe(true);
+    expect(runs("www.homedesk.in")).toBe(path === "/" || path === "/sign-in");
   });
 
   it("refuses a save as well as a page", async () => {

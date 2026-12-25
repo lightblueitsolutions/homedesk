@@ -240,6 +240,8 @@ function json(status: number) {
 
 export const config = {
   matcher: [
+    // The console's address (src/core/auth/console-address.ts): every path, fixed files included.
+    { source: "/:path*", has: [{ type: "host", value: "product\\.admin\\.console\\..*" }] },
     "/((?!_next/static|_next/image|brand/|fonts/|favicon|manifest|.*\\.(?:svg|png|jpg|woff2)$).*)",
   ],
 };

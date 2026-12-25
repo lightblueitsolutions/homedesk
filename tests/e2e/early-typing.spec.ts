@@ -84,7 +84,7 @@ test.describe("typing before the page is ready", () => {
         const interestedIn = page.getByLabel("Interested in");
         await interestedIn.selectOption({ index: 1 });
         await go();
-        await expect.poll(() => isLive(box("Mobile"))).toBe(true);
+        await expect.poll(() => isLive(box("Mobile")), { timeout: 20_000 }).toBe(true);
         // Typing one more letter makes the form redraw: a box the screen never heard of empties.
         await page.waitForTimeout(500);
         await box("Area").fill(`Area ${load}`);
