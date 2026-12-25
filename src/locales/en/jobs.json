@@ -346,7 +346,8 @@
     "category_name_taken": "There is already a reason with this name.",
     "category_last_active": "Keep at least one reason switched on.",
     "payment_due": "Collect the payment, or put it on Pay Later, before moving this order past its payment stage.",
-    "field_payment_off": "In this workspace payment is taken at the desk, not by field staff."
+    "field_payment_off": "In this workspace payment is taken at the desk, not by field staff.",
+    "advance_unpaid": "Take the advance before this order leaves. This workspace holds advance orders until the advance is paid."
   },
   "duplicate": {
     "title": "Possible duplicate",

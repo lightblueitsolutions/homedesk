@@ -84,6 +84,7 @@ export const OWNER_ONLY_WORKSPACE_COLUMNS = [
   "completion_rule",
   "is_field_payment_allowed",
   "pending_auto_cancel_at",
+  "is_advance_hold_dispatch",
 ] as const;
 
 export interface Workspace {
@@ -109,6 +110,8 @@ export interface Workspace {
   completion_rule: CompletionRule;
   /** Off: payment is taken at the desk only (DL-1903). Owner only. */
   is_field_payment_allowed: boolean;
+  /** On: an advance order is not dispatched or started until money is recorded (DL-5340). Owner only. */
+  is_advance_hold_dispatch: boolean;
   /** "HH:MM" or "HH:MM:SS"; null = the company's auto-cancel time (DL-1904). Owner only. */
   pending_auto_cancel_at: string | null;
   /** Read only, from the server: true once the workspace has a job (type and prefix are then fixed, DL-430). */
