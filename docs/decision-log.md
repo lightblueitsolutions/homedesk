@@ -6547,3 +6547,10 @@ Question: The Product Admin Console's address (product.admin.console.<domain>) i
 Decision: A plain "Not found" for every page and route, with nothing about HomeDesk in the answer, and a robots.txt that asks search engines to stay out. The check runs first in the gatekeeper, before any sign-in cookie is read, so no company page or sign-in is ever served there (standard 8.1 section 24.1). The company addresses are unchanged. The console milestone replaces the "Not found" with the console itself.
 Decided by: Builder (Ibrahim's console request, 26 Dec 2026)
 Tier: B · Card: none · Affects: src/proxy.ts, src/core/auth/console-address.ts · Supersedes: none
+
+## DL-5503 · 26 Dec 2026
+
+Question: The browser check "new lead: ... typed early are saved" failed now and then. Is the test or the product at fault?
+Decision: The product. What a person types before a page's code is running is handed over by a keeper that looks every tenth of a second (DL-3000). A button pressed between the page becoming ready and that look acted on empty boxes, showed "Enter a valid mobile number" and wiped what had been typed. Seen in CI and repeated on a busy computer (2 of 60 runs). The keeper now also hands the text over at the start of every press or key, before the button acts; no failure in 60 runs of the same kind, and a unit test covers the exact moment. The Quick Entry test on /settings is a different case: Settings sends the person on to its first screen with a page load, so that test now waits for that screen.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/ui/early-input.ts, tests/e2e/top-quick-entry.spec.ts · Supersedes: none

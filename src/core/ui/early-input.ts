@@ -175,10 +175,19 @@ export function startEarlyInputReplay(win: Window & { __hdEarlyInput?: EarlyInpu
     if (timer === null) timer = win.setTimeout(run, ms);
   };
   state.kick = () => schedule(0);
+  // A press or key in the moment between React taking over the boxes and the next look must find
+  // the typed text already handed over; otherwise the button acts on empty boxes and its redraw
+  // wipes what the person typed (DL-5503). First in line on the window, so it runs before React.
+  const handOverNow = () => {
+    if (state.touched.length > 0) replayEarlyInput(state);
+  };
+  const PRESSES = ["pointerdown", "keydown", "click"] as const;
+  for (const type of PRESSES) win.addEventListener(type, handOverNow, true);
   // Let React finish the change it is handling, then look.
   schedule(0);
   return () => {
     state.kick = null;
+    for (const type of PRESSES) win.removeEventListener(type, handOverNow, true);
     if (timer !== null) win.clearTimeout(timer);
     timer = null;
   };

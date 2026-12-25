@@ -1,5 +1,9 @@
 # Change log
 
+## Fast typing is no longer lost on save (26 Dec 2026)
+
+- On a slow device, pressing a button in the first moment after a page became ready could say a box was empty and wipe what had been typed. The typed text is now always taken in first (DL-5503).
+
 ## The admin console's address is reserved (26 Dec 2026)
 
 - The address set aside for HomeDesk's own admin console shows only "Not found" until the console is ready. No company page or sign-in opens there (DL-5502).

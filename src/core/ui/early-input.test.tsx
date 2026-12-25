@@ -144,6 +144,25 @@ describe("text typed before the page is ready", () => {
     expect(sent).toEqual([{ name: "Asha", notes: "", kind: "a", file: "" }]);
   });
 
+  it("a button pressed the moment React is live already sees the typed text", async () => {
+    // The keeper looks every short while, so React can own the boxes a moment before the typed
+    // text is handed over. A press in that moment used to save empty boxes (CI, 25 Dec 2026).
+    const sent: Sent[] = [];
+    const f = serverPage((s) => sent.push(s));
+    stop = startEarlyInputReplay(win);
+    typeEarly(f.name, "Asha");
+    await new Promise((r) => setTimeout(r, 20)); // looked once: React owns nothing yet
+    await act(async () => {
+      root = hydrateRoot(host!, <Form onSend={(s) => sent.push(s)} />);
+    });
+    const button = f.form.querySelector("button")!;
+    await act(async () => {
+      button.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    });
+    await act(async () => button.click());
+    expect(sent.at(-1)?.name).toBe("Asha");
+  });
+
   it("leaves forms with their own address alone", () => {
     const f = serverPage(() => {});
     f.form.setAttribute("action", "/api/sign-out");
