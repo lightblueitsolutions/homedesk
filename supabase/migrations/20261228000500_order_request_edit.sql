@@ -27,15 +27,16 @@ begin
     return null;
   end if;
   v_given := v_a.latitude is not null and v_a.location_source is distinct from 'pincode_centre';
-  -- Used only when nothing typed on the order would be lost. A point read from the same map link is not
-  -- lost when the saved address has been put right since. A point set by hand or by the customer comes first.
+  -- Used only when nothing typed on the order would be lost. A point that only came from the same map link
+  -- is not lost: the saved address has it, or has been put right since. A point set by hand or by the customer comes first.
   select a.id into v_id from public.customer_addresses a
   where a.tenant_id = p_tenant_id and a.customer_id = p_customer_id and a.deleted_at is null and a.erased_at is null
     and lower(a.address_text) = lower(v_a.address_text) and a.pin_code is not distinct from v_a.pin_code
     and (v_a.landmark is null or lower(a.landmark) = lower(v_a.landmark))
     and (v_a.map_link is null or a.map_link = v_a.map_link)
     and (not v_given or (a.latitude = v_a.latitude and a.longitude = v_a.longitude)
-         or (v_a.location_source = 'map_link' and a.map_link = v_a.map_link and a.location_source in ('customer_link', 'pin')))
+         or (a.map_link = v_a.map_link and a.latitude is not null
+             and (v_a.latitude, v_a.longitude) = (select c.latitude, c.longitude from app.coords_from_map_link(v_a.map_link) c)))
   order by case when a.location_source in ('customer_link', 'pin') then 0 when a.location_source = 'map_link' then 1 else 2 end,
            a.created_at, a.id
   limit 1;
@@ -86,7 +87,7 @@ begin
   where tenant_id = p_job.tenant_id and id = p_job.id;
   -- Only a link that still waits for its answer follows the order. When the address does not go along the
   -- link stops, or the customer's point would go to the old one.
-  if v_address is null and p_job.address_id is not null then
+  if v_address is null then
     update public.location_requests r set revoked_at = now(), revoked_by = app.current_staff_id()
     where r.tenant_id = p_job.tenant_id and r.job_id = p_job.id
       and r.revoked_at is null and r.expires_at > now() and r.use_count < r.max_uses;
@@ -197,12 +198,14 @@ begin
     select case when app.is_map_link(a.map_link) then a.map_link end into v_link
     from public.customer_addresses a where a.tenant_id = v_job.tenant_id and a.id = v_address;
     -- The first address of an order that came with a map link: the link was given for this place, so the
-    -- order keeps it and the address gets it, unless the address already has a point of its own.
-    v_first := v_job.address_id is null and v_address is not null and v_link is null and v_job.location_link is not null;
+    -- order keeps it, unless a new address is typed with its own link. The address gets it when it has
+    -- neither a link nor a point somebody gave.
+    v_first := v_job.address_id is null and v_address is not null and v_job.location_link is not null
+               and (v_link is null or nullif(p_patch ->> 'address_id', '') is not null);
     if v_first then
       update public.customer_addresses a set map_link = v_job.location_link
       where a.tenant_id = v_job.tenant_id and a.id = v_address and a.map_link is null
-        and a.location_source is distinct from 'customer_link' and a.location_source is distinct from 'pin';
+        and (a.location_source is null or a.location_source = 'pincode_centre');
     end if;
   end if;
   update public.jobs set

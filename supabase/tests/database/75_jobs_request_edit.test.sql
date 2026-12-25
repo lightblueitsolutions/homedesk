@@ -198,6 +198,34 @@ select is(pg_temp.door(:a_reception, 'update_job_request', jsonb_build_object('j
 select is((select j.location_kind || ' ' || a.location_source || ' ' || a.latitude from public.customer_addresses a join public.jobs j on j.address_id = a.id
            where j.id = (select id from t where k = 'twelve')), 'map_link customer_link 9.600000', 'keeps that point');
 
+-- Nor is one the desk took from a pasted link: such a point stands on an address without a link of its own.
+create function pg_temp.place(p_k text, p_text text, p_link text, p_lat numeric, p_lng numeric) returns void language plpgsql as $$
+declare v_a uuid; begin
+  insert into public.customer_addresses (tenant_id, customer_id, address_text, address_line1, country_code, pin_code, map_link)
+  select tenant_id, customer_id, p_text, p_text, 'IN', '682001', p_link from public.jobs where id = (select id from t where k = p_k)
+  returning id into v_a;
+  if p_lat is not null then
+    perform set_config('app.locate_point', 'on', true);
+    update public.customer_addresses set latitude = p_lat, longitude = p_lng, location_source = 'map_link' where id = v_a;
+    perform set_config('app.locate_point', '', true);
+  end if;
+  insert into t values (p_k || ' address', v_a);
+end $$;
+insert into t values ('desk point', pg_temp.bare('Quick Desk', 'https://www.google.com/maps?q=9.970000,76.270000')),
+  ('own link', pg_temp.bare('Quick Own', 'https://www.google.com/maps?q=9.970000,76.270000'));
+select pg_temp.place('desk point', '9 Desk Lane', null, 9.99, 76.29);
+select is(pg_temp.door(:a_reception, 'update_job_request', jsonb_build_object('job_id', (select id from t where k = 'desk point'), 'patch',
+  jsonb_build_object('address_id', (select id from t where k = 'desk point address')))), 'ok', 'a saved address the desk placed');
+select is((select a.latitude || ' ' || coalesce(a.map_link, '-') from public.customer_addresses a where a.id = (select id from t where k = 'desk point address')),
+  '9.990000 -', 'stays where the desk put it');
+-- A saved address with an older link: the order keeps the link given for it, as at New entry.
+select pg_temp.place('own link', '9 Own Lane', 'https://www.google.com/maps?q=9.910000,76.210000', null, null);
+select is(pg_temp.door(:a_reception, 'update_job_request', jsonb_build_object('job_id', (select id from t where k = 'own link'), 'patch',
+  jsonb_build_object('address_id', (select id from t where k = 'own link address')))), 'ok', 'a saved address with its own link');
+select is((select j.location_link || ' ' || a.map_link from public.jobs j join public.customer_addresses a on a.id = j.address_id
+           where j.id = (select id from t where k = 'own link')),
+  'https://www.google.com/maps?q=9.970000,76.270000 https://www.google.com/maps?q=9.910000,76.210000', 'both keep what they had');
+
 -- An order at the branch lets go of its address: no link, and the kind says so.
 do $$ declare v_customer uuid; v_address uuid; v_job uuid; begin
   insert into public.customers (tenant_id, name, source) values ('d1000000-0000-4000-8000-000000000000', 'Quick Branch', 'phone') returning id into v_customer;
@@ -250,6 +278,18 @@ select is(pg_temp.new_address('sixteen', '10 Same Lane', '{"map_link": "https://
 select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'sixteen'), 'mobile', '9811100002'));
 select is((select address_id from public.jobs where id = (select id from t where k = 'sixteen')),
   (select address_id from public.jobs where id = (select id from t where k = 'fifteen')), 'uses the saved address with the better point');
+-- The same when the desk put the point right with another pasted link.
+do $$ begin
+  perform set_config('app.locate_point', 'on', true);
+  update public.customer_addresses set latitude = 9.99, longitude = 76.29, location_source = 'map_link'
+  where id = (select address_id from public.jobs where id = (select id from t where k = 'fifteen'));
+  perform set_config('app.locate_point', '', true);
+end $$;
+insert into t values ('desk again', pg_temp.bare('Quick Desk again'));
+select is(pg_temp.new_address('desk again', '10 Same Lane', '{"map_link": "https://www.google.com/maps?q=9.950000,76.250000"}'), 'ok', 'once more the same');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'desk again'), 'mobile', '9811100002'));
+select is((select address_id from public.jobs where id = (select id from t where k = 'desk again')),
+  (select address_id from public.jobs where id = (select id from t where k = 'fifteen')), 'uses the address as the desk put it right');
 -- Typed without the link: the order takes the saved address and its link.
 select is(pg_temp.new_address('seventeen', '10 Same Lane'), 'ok', 'the same words without the link');
 select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'seventeen'), 'mobile', '9811100002'));
