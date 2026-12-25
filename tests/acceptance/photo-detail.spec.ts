@@ -8,6 +8,7 @@ import {
   phone,
   sql,
 } from "./helpers";
+import { untilLive } from "../e2e/live";
 
 // A company's own detail that holds a photo can be filled at the desk and on the phone (DL-5409).
 test.use({ actionTimeout: 15_000 });
@@ -97,6 +98,8 @@ test("a photo detail is filled at the desk, then replaced on the phone", async (
     const field = await contextAs(browser, baseURL!, "demo.field1", phone);
     const fp = await field.newPage();
     await fp.goto(`/field/jobs/${id}`);
+    // A file chosen before the page's code runs is lost.
+    await untilLive(fp.getByLabel(LABEL, { exact: true }));
     await fp.getByLabel(LABEL, { exact: true }).setInputFiles(png);
     await expect.poll(saved).not.toBe(first);
     for (const width of [320, 360, 390]) await expectNoSidewaysScroll(fp, width, "field job");
