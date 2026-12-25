@@ -84,7 +84,7 @@ export function CustomField({
       <div className="jobs-field">
         <Field
           label={field.label}
-          hint={hint ? `${hint} ${allowed}` : allowed}
+          hint={hint ? `${hint} · ${allowed}` : allowed}
           error={error}
           id={id}
         >
