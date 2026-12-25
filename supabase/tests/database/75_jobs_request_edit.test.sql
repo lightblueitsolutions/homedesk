@@ -26,18 +26,19 @@ end;
 $$;
 
 -- A delivery entered with neither number nor address, as a Quick Entry leaves it.
-create function pg_temp.bare(p_name text) returns uuid
+create function pg_temp.bare(p_name text, p_link text default null) returns uuid
 language plpgsql as $$
 declare v_customer uuid; v_job uuid;
 begin
   insert into public.customers (tenant_id, name, source) values ('d1000000-0000-4000-8000-000000000000', p_name, 'phone')
   returning id into v_customer;
   insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, is_number_pending, order_source, needs_text,
-                           requested_on, stage_id, created_by, first_entry_by)
+                           requested_on, stage_id, created_by, first_entry_by, location_kind, location_link)
   select 'd1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', 'd1a00000-0000-4000-8000-000000000001',
          'PD-' || (980000 + (select count(*) from public.customers c where c.name like 'Quick %')), v_customer, true, 'phone', 'Quick entry', app.tenant_today('d1000000-0000-4000-8000-000000000000'),
          (select s.id from public.workspace_stages s where s.workspace_id = 'd1a00000-0000-4000-8000-000000000001' and s.tag = 'new' order by s.sort_order limit 1),
-         'd1c00000-0000-4000-8000-000000000003', 'd1c00000-0000-4000-8000-000000000003'
+         'd1c00000-0000-4000-8000-000000000003', 'd1c00000-0000-4000-8000-000000000003',
+         case when p_link is null then 'none' else 'map_link' end, p_link
   returning id into v_job;
   return v_job;
 end;
@@ -157,13 +158,119 @@ where id = (select address_id from public.jobs where id = (select id from t wher
 select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'nine'), 'mobile', '9811100002'));
 select is((select address_id from public.jobs where id = (select id from t where k = 'nine')), null, 'that was deleted stays deleted');
 
--- A booked slot keeps its day and time.
+-- A booked slot keeps its day and time, while time slots are on.
 insert into public.appointment_slots (tenant_id, branch_id, workspace_id, slot_starts_at, slot_ends_at, job_id)
 select tenant_id, branch_id, workspace_id, now() + interval '1 day', now() + interval '1 day 1 hour', id from public.jobs where id = (select id from t where k = 'eight');
+update public.tenant_settings set is_appointments_on = true where tenant_id = :tenant_a;
+insert into public.appointment_settings (tenant_id, branch_id, workspace_id, is_slots_on)
+values (:tenant_a, 'd1b00000-0000-4000-8000-000000000001', :ws_pd, true)
+on conflict (tenant_id, branch_id, workspace_id) do update set is_slots_on = true;
 select is(pg_temp.door(:a_reception, 'update_job_request', jsonb_build_object('job_id', (select id from t where k = 'eight'), 'patch',
   '{"requested_window": "later"}'::jsonb)), 'error slot_booked', 'the time of a booked slot changes with the slot');
 select is(pg_temp.door(:a_reception, 'update_job_request', jsonb_build_object('job_id', (select id from t where k = 'eight'), 'patch',
   '{"needs_text": "Three boxes"}'::jsonb)), 'ok', 'the rest can be changed');
+update public.appointment_settings set is_slots_on = false where tenant_id = :tenant_a and workspace_id = :ws_pd;
+select is(pg_temp.door(:a_reception, 'update_job_request', jsonb_build_object('job_id', (select id from t where k = 'eight'), 'patch',
+  '{"requested_window": "later"}'::jsonb)), 'ok', 'with time slots switched off, the time is changed here');
+
+-- The first address of an order that came with a map link: the link stays, and the address gets it.
+insert into t values ('ten', pg_temp.bare('Quick Ten', 'https://www.google.com/maps?q=9.970000,76.270000')),
+  ('eleven', pg_temp.bare('Quick Eleven', 'https://www.google.com/maps?q=9.970000,76.270000')), ('twelve', pg_temp.bare('Quick Twelve', 'https://www.google.com/maps?q=9.970000,76.270000'));
+select is(pg_temp.new_address('ten', '7 First Lane'), 'ok', 'the first address of an order with a link');
+select is(pg_temp.location('ten'), 'map_link https://www.google.com/maps?q=9.970000,76.270000', 'keeps the link the customer gave');
+select is((select a.map_link || ' ' || a.location_source || ' ' || a.latitude from public.customer_addresses a join public.jobs j on j.address_id = a.id
+           where j.id = (select id from t where k = 'ten')), 'https://www.google.com/maps?q=9.970000,76.270000 map_link 9.970000',
+  'and the address has it too');
+select is(pg_temp.new_address('eleven', '8 First Lane', '{"map_link": "https://www.google.com/maps?q=9.980000,76.280000"}'), 'ok', 'an address with its own link');
+select is(pg_temp.location('eleven'), 'map_link https://www.google.com/maps?q=9.980000,76.280000', 'is newer than the first one');
+-- A point the customer set on the saved address is not moved by the order's link.
+do $$ declare v_a uuid; begin
+  insert into public.customer_addresses (tenant_id, customer_id, address_text, address_line1, country_code, pin_code)
+  select tenant_id, customer_id, '9 Point Lane', '9 Point Lane', 'IN', '682001' from public.jobs where id = (select id from t where k = 'twelve')
+  returning id into v_a;
+  perform set_config('app.locate_point', 'on', true);
+  update public.customer_addresses set latitude = 9.6, longitude = 76.6, location_source = 'customer_link' where id = v_a;
+  perform set_config('app.locate_point', '', true);
+  insert into t values ('twelve address', v_a);
+end $$;
+select is(pg_temp.door(:a_reception, 'update_job_request', jsonb_build_object('job_id', (select id from t where k = 'twelve'), 'patch',
+  jsonb_build_object('address_id', (select id from t where k = 'twelve address')))), 'ok', 'a saved address with its own point');
+select is((select j.location_kind || ' ' || a.location_source || ' ' || a.latitude from public.customer_addresses a join public.jobs j on j.address_id = a.id
+           where j.id = (select id from t where k = 'twelve')), 'map_link customer_link 9.600000', 'keeps that point');
+
+-- An order at the branch lets go of its address: no link, and the kind says so.
+do $$ declare v_customer uuid; v_address uuid; v_job uuid; begin
+  insert into public.customers (tenant_id, name, source) values ('d1000000-0000-4000-8000-000000000000', 'Quick Branch', 'phone') returning id into v_customer;
+  insert into public.customer_addresses (tenant_id, customer_id, address_text, address_line1, country_code, pin_code, map_link)
+  values ('d1000000-0000-4000-8000-000000000000', v_customer, '6 Branch Lane', '6 Branch Lane', 'IN', '682001', 'https://www.google.com/maps?q=9.970000,76.270000')
+  returning id into v_address;
+  insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, address_id, is_number_pending, is_at_customer_home, order_source,
+                           needs_text, requested_on, stage_id, created_by, first_entry_by, location_kind, location_link)
+  select 'd1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', s.workspace_id, 'PD-989999', v_customer, v_address, true, false,
+         'phone', 'At the branch', app.tenant_today('d1000000-0000-4000-8000-000000000000'), s.id, 'd1c00000-0000-4000-8000-000000000003',
+         'd1c00000-0000-4000-8000-000000000003', 'map_link', 'https://www.google.com/maps?q=9.970000,76.270000'
+  from public.workspace_stages s where s.workspace_id = 'd1a00000-0000-4000-8000-000000000003' and s.tag = 'new' order by s.sort_order limit 1
+  returning id into v_job;
+  insert into t values ('at branch', v_job);
+end $$;
+select is(pg_temp.door(:a_reception, 'update_job_request', jsonb_build_object('job_id', (select id from t where k = 'at branch'), 'patch',
+  '{"address_id": null}'::jsonb)), 'ok', 'an order at the branch needs no address');
+select is(pg_temp.location('at branch'), 'typed -', 'and has no link left');
+
+-- A new number (nobody has it yet): every order of the trip keeps its address, a deleted one too.
+insert into t values ('thirteen', pg_temp.bare('Quick Thirteen')), ('fourteen', pg_temp.bare('Quick Fourteen'));
+do $$ declare v_trip uuid; begin
+  insert into public.trips (tenant_id, branch_id) select tenant_id, branch_id from public.jobs where id = (select id from t where k = 'thirteen')
+  returning id into v_trip;
+  update public.jobs set trip_id = v_trip, customer_id = (select customer_id from public.jobs where id = (select id from t where k = 'thirteen'))
+  where id in (select id from t where k in ('thirteen', 'fourteen'));
+end $$;
+select is(pg_temp.new_address('thirteen', '8 Trip Lane'), 'ok', 'a trip with one address');
+update public.jobs set address_id = (select address_id from public.jobs where id = (select id from t where k = 'thirteen'))
+where id = (select id from t where k = 'fourteen');
+update public.customer_addresses set deleted_at = now(), deleted_by = 'd1c00000-0000-4000-8000-000000000001', delete_reason = 'Test'
+where id = (select address_id from public.jobs where id = (select id from t where k = 'thirteen'));
+select isnt(pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'thirteen'), 'mobile', '9811177001')), 
+  'error', 'gets a number nobody has');
+select is((select count(*) from public.jobs j join public.jobs o on o.address_id = j.address_id
+           where j.id = (select id from t where k = 'thirteen') and o.id = (select id from t where k = 'fourteen') and not o.is_number_pending),
+  1::bigint, 'and both orders keep their address');
+
+-- The same words and link as a saved address whose point was put right since: that one is used, with its point.
+insert into t values ('fifteen', pg_temp.bare('Quick Fifteen')), ('sixteen', pg_temp.bare('Quick Sixteen')), ('seventeen', pg_temp.bare('Quick Seventeen'));
+select is(pg_temp.new_address('fifteen', '10 Same Lane', '{"map_link": "https://www.google.com/maps?q=9.950000,76.250000"}'), 'ok', 'an address with a link');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'fifteen'), 'mobile', '9811100002'));
+do $$ begin
+  perform set_config('app.locate_point', 'on', true);
+  update public.customer_addresses set latitude = 9.951, longitude = 76.251, location_source = 'customer_link'
+  where id = (select address_id from public.jobs where id = (select id from t where k = 'fifteen'));
+  perform set_config('app.locate_point', '', true);
+end $$;
+select is(pg_temp.new_address('sixteen', '10 Same Lane', '{"map_link": "https://www.google.com/maps?q=9.950000,76.250000"}'), 'ok', 'the same again');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'sixteen'), 'mobile', '9811100002'));
+select is((select address_id from public.jobs where id = (select id from t where k = 'sixteen')),
+  (select address_id from public.jobs where id = (select id from t where k = 'fifteen')), 'uses the saved address with the better point');
+-- Typed without the link: the order takes the saved address and its link.
+select is(pg_temp.new_address('seventeen', '10 Same Lane'), 'ok', 'the same words without the link');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'seventeen'), 'mobile', '9811100002'));
+select is(pg_temp.location('seventeen'), 'map_link https://www.google.com/maps?q=9.950000,76.250000', 'gives the order the saved link');
+
+-- A location link whose order ends up without its address stops; one that was already used is history.
+insert into t values ('eighteen', pg_temp.bare('Quick Eighteen')), ('nineteen', pg_temp.bare('Quick Nineteen'));
+select is(pg_temp.new_address('eighteen', '11 Gone Lane'), 'ok', 'an address with an open location link');
+select pg_temp.sent('eighteen');
+update public.customer_addresses set deleted_at = now(), deleted_by = 'd1c00000-0000-4000-8000-000000000001', delete_reason = 'Test'
+where id = (select address_id from public.jobs where id = (select id from t where k = 'eighteen'));
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'eighteen'), 'mobile', '9811100002'));
+select ok((select revoked_at is not null from public.location_requests where job_id = (select id from t where k = 'eighteen')),
+  'the link stops when the deleted address does not go along');
+select is(pg_temp.new_address('nineteen', '12 Used Lane'), 'ok', 'an address whose link was used');
+select pg_temp.sent('nineteen');
+update public.location_requests set use_count = max_uses where job_id = (select id from t where k = 'nineteen');
+insert into t select 'nineteen before', address_id from public.jobs where id = (select id from t where k = 'nineteen');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'nineteen'), 'mobile', '9811100002'));
+select is((select address_id from public.location_requests where job_id = (select id from t where k = 'nineteen')),
+  (select id from t where k = 'nineteen before'), 'a used link keeps the address it was answered for');
 
 select * from finish();
 rollback;

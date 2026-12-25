@@ -18,23 +18,26 @@ declare
   -- A point somebody gave. The centre of a pin code area is worked out again by itself.
   v_given boolean;
 begin
-  select * into v_a from public.customer_addresses a
-  where a.tenant_id = p_tenant_id and a.id = p_address_id and a.deleted_at is null and a.erased_at is null;
-  if v_a.id is null then
-    return null;
-  end if;
+  select * into v_a from public.customer_addresses a where a.tenant_id = p_tenant_id and a.id = p_address_id;
+  -- The same customer: nothing moves. A deleted address stays readable on the order it was used for.
   if v_a.customer_id = p_customer_id then
     return v_a.id;
   end if;
+  if v_a.id is null or v_a.deleted_at is not null or v_a.erased_at is not null then
+    return null;
+  end if;
   v_given := v_a.latitude is not null and v_a.location_source is distinct from 'pincode_centre';
-  -- Used only when nothing typed on the order would be lost; the one with a given point comes first.
+  -- Used only when nothing typed on the order would be lost. A point read from the same map link is not
+  -- lost when the saved address has been put right since. A point set by hand or by the customer comes first.
   select a.id into v_id from public.customer_addresses a
   where a.tenant_id = p_tenant_id and a.customer_id = p_customer_id and a.deleted_at is null and a.erased_at is null
     and lower(a.address_text) = lower(v_a.address_text) and a.pin_code is not distinct from v_a.pin_code
     and (v_a.landmark is null or lower(a.landmark) = lower(v_a.landmark))
     and (v_a.map_link is null or a.map_link = v_a.map_link)
-    and (not v_given or (a.latitude = v_a.latitude and a.longitude = v_a.longitude))
-  order by (a.latitude is not null and a.location_source is distinct from 'pincode_centre') desc, a.created_at, a.id
+    and (not v_given or (a.latitude = v_a.latitude and a.longitude = v_a.longitude)
+         or (v_a.location_source = 'map_link' and a.map_link = v_a.map_link and a.location_source in ('customer_link', 'pin')))
+  order by case when a.location_source in ('customer_link', 'pin') then 0 when a.location_source = 'map_link' then 1 else 2 end,
+           a.created_at, a.id
   limit 1;
   if v_id is not null then
     return v_id;
@@ -63,8 +66,42 @@ end;
 $$;
 revoke all on function app.jobs_address_moved(uuid, uuid, uuid) from public, anon, authenticated;
 
+-- An order whose number turns out to be another customer's: the address and an open location link go along.
+create function app.jobs_move_customer(p_job public.jobs, p_customer_id uuid) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_address uuid := app.jobs_address_moved(p_job.tenant_id, p_job.address_id, p_customer_id);
+  v_link    text;
+begin
+  -- An order without a map link takes the one saved with the address it now has.
+  if v_address is distinct from p_job.address_id and p_job.location_link is null then
+    select case when app.is_map_link(a.map_link) then a.map_link end into v_link
+    from public.customer_addresses a where a.tenant_id = p_job.tenant_id and a.id = v_address;
+  end if;
+  update public.jobs set customer_id = p_customer_id, is_number_pending = false, address_id = v_address,
+                         location_kind = case when v_link is null then location_kind else 'map_link' end,
+                         location_link = coalesce(location_link, v_link)
+  where tenant_id = p_job.tenant_id and id = p_job.id;
+  -- Only a link that still waits for its answer follows the order. When the address does not go along the
+  -- link stops, or the customer's point would go to the old one.
+  if v_address is null and p_job.address_id is not null then
+    update public.location_requests r set revoked_at = now(), revoked_by = app.current_staff_id()
+    where r.tenant_id = p_job.tenant_id and r.job_id = p_job.id
+      and r.revoked_at is null and r.expires_at > now() and r.use_count < r.max_uses;
+  else
+    update public.location_requests r set address_id = v_address, customer_id = p_customer_id
+    where r.tenant_id = p_job.tenant_id and r.job_id = p_job.id
+      and (r.address_id, r.customer_id) is distinct from (v_address, p_customer_id)
+      and r.revoked_at is null and r.expires_at > now() and r.use_count < r.max_uses;
+  end if;
+end;
+$$;
+revoke all on function app.jobs_move_customer(public.jobs, uuid) from public, anon, authenticated;
+
 -- How the location came is still fixed after the first entry (DL-321). One case is added: an order that
--- moves to another address takes that address's own link, or none.
+-- moves to another address, or lets go of its address, takes that address's own link, or none.
 create or replace function app.tg_jobs_location_locked() returns trigger
 language plpgsql
 set search_path = ''
@@ -81,7 +118,7 @@ begin
   if new.location_link is null and old.location_link is not null and new.location_kind = old.location_kind then
     return new;
   end if;
-  if new.address_id is distinct from old.address_id and new.address_id is not null
+  if new.address_id is distinct from old.address_id
      and new.location_kind = (case when new.location_link is null then 'typed' else 'map_link' end)
      and new.location_link is not distinct from (select case when app.is_map_link(a.map_link) then a.map_link end
                                                  from public.customer_addresses a
@@ -116,6 +153,7 @@ declare
   v_address uuid;
   v_has_address boolean := p_patch ? 'address_id' or p_patch ? 'new_address';
   v_moved   boolean := false;
+  v_first   boolean := false;
   v_link    text;
 begin
   select * into v_caller from app.jobs_caller();
@@ -136,12 +174,14 @@ begin
       perform app.jobs_fail('date_invalid', 'The requested date must be today or within 14 days.');
     end if;
   end if;
-  -- The day and the time of a booked slot change with the slot, on the appointment card.
+  -- The day and the time of a booked slot change with the slot, on the appointment card. With time slots
+  -- switched off that card is gone, so they change here.
   if ((v_on is not null and v_on <> v_job.requested_on)
       or (p_patch ? 'requested_window'
           and nullif(btrim(p_patch ->> 'requested_window'), '') is distinct from v_job.requested_window))
      and exists (select 1 from public.appointment_slots s
-                 where s.tenant_id = v_job.tenant_id and s.job_id = v_job.id and s.released_at is null) then
+                 where s.tenant_id = v_job.tenant_id and s.job_id = v_job.id and s.released_at is null)
+     and (app.booking_slot_settings(v_job.tenant_id, v_job.branch_id, v_job.workspace_id)).id is not null then
     perform app.jobs_fail('slot_booked', 'This order has a booked time slot. Change the slot instead.');
   end if;
   if v_has_address then
@@ -156,6 +196,14 @@ begin
     v_moved := v_address is distinct from v_job.address_id;
     select case when app.is_map_link(a.map_link) then a.map_link end into v_link
     from public.customer_addresses a where a.tenant_id = v_job.tenant_id and a.id = v_address;
+    -- The first address of an order that came with a map link: the link was given for this place, so the
+    -- order keeps it and the address gets it, unless the address already has a point of its own.
+    v_first := v_job.address_id is null and v_address is not null and v_link is null and v_job.location_link is not null;
+    if v_first then
+      update public.customer_addresses a set map_link = v_job.location_link
+      where a.tenant_id = v_job.tenant_id and a.id = v_address and a.map_link is null
+        and a.location_source is distinct from 'customer_link' and a.location_source is distinct from 'pin';
+    end if;
   end if;
   update public.jobs set
     needs_text = coalesce(v_needs, needs_text),
@@ -163,9 +211,8 @@ begin
     requested_window = case when p_patch ? 'requested_window' then nullif(btrim(p_patch ->> 'requested_window'), '') else requested_window end,
     address_id = case when v_has_address then v_address else address_id end,
     proof_note = case when p_patch ? 'proof_note' then nullif(btrim(p_patch ->> 'proof_note'), '') else proof_note end,
-    location_kind = case when not v_moved then location_kind when v_address is null then location_kind
-                         when v_link is null then 'typed' else 'map_link' end,
-    location_link = case when v_moved then v_link else location_link end
+    location_kind = case when not v_moved or v_first then location_kind when v_link is null then 'typed' else 'map_link' end,
+    location_link = case when v_moved and not v_first then v_link else location_link end
   where id = v_job.id;
   -- A location link sent for the old address would put the customer's point there.
   if v_moved then
@@ -188,6 +235,7 @@ declare
   v_mobile   text;
   v_existing uuid;
   v_target   uuid;
+  v_other    public.jobs;
 begin
   select * into v_caller from app.jobs_caller();
   v_job := app.jobs_load(p_job_id);
@@ -210,9 +258,7 @@ begin
       perform app.jobs_fail('customer_removed', 'This number belongs to a removed customer.');
     end if;
     -- The address typed on the order goes along to the customer it turns out to be (DL-5419).
-    update public.jobs set customer_id = v_target, is_number_pending = false,
-                           address_id = app.jobs_address_moved(tenant_id, address_id, v_target)
-    where id = v_job.id;
+    perform app.jobs_move_customer(v_job, v_target);
   else
     v_target := v_job.customer_id;
     if (select c.mobile from public.customers c where c.tenant_id = v_job.tenant_id and c.id = v_target) is not null then
@@ -223,17 +269,15 @@ begin
   end if;
   -- The other jobs of the same trip were for the same walk-in: they get the number too.
   if v_job.trip_id is not null then
-    update public.jobs set customer_id = v_target, is_number_pending = false,
-                           address_id = app.jobs_address_moved(tenant_id, address_id, v_target)
-    where tenant_id = v_job.tenant_id and trip_id = v_job.trip_id and id <> v_job.id
-      and customer_id = v_job.customer_id and is_number_pending and cancelled_at is null;
+    for v_other in
+      select * from public.jobs j
+      where j.tenant_id = v_job.tenant_id and j.trip_id = v_job.trip_id and j.id <> v_job.id
+        and j.customer_id = v_job.customer_id and j.is_number_pending and j.cancelled_at is null
+      order by j.id for update
+    loop
+      perform app.jobs_move_customer(v_other, v_target);
+    end loop;
   end if;
-  -- A location link sent for these orders follows them: the point belongs to the address they now have.
-  update public.location_requests r set address_id = j.address_id, customer_id = j.customer_id
-  from public.jobs j
-  where r.tenant_id = v_job.tenant_id and j.tenant_id = r.tenant_id and j.id = r.job_id and j.customer_id = v_target
-    and j.address_id is not null and r.address_id is distinct from j.address_id
-    and (j.id = v_job.id or (v_job.trip_id is not null and j.trip_id = v_job.trip_id));
   update public.customers set last_job_at = greatest(coalesce(last_job_at, v_job.created_at), v_job.created_at)
   where tenant_id = v_job.tenant_id and id = v_target;
   return v_target;

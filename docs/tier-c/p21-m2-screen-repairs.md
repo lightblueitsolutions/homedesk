@@ -97,13 +97,16 @@ What changes
    and is saved with that customer. Until now it was lost.
 3. An order that moves to another address no longer sends the driver
    to the map link of the old one, and a location link already sent to
-   the customer for the old address stops working.
+   the customer for the old address stops working. An order that had
+   no address yet keeps the map link the customer gave.
 
 What could go wrong
 - The address is changed while the driver is on the way. The driver's
   page shows the new address; the office should also call.
 - A number typed wrongly gives the address to another customer. The
   same is true today for the order itself.
+- If the address was deleted before the number is added, the order has
+  no address afterwards. The order page says so, and staff add it.
 
 Recommendation: Approve.
 ```

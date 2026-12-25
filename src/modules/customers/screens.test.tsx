@@ -294,6 +294,8 @@ describe("file import when the branches cannot be read", () => {
     fireEvent.change(container.querySelector("input[type=file]")!, { target: { files: [file] } });
     const check = (await screen.findByRole("button", { name: "Preview" })) as HTMLButtonElement;
     expect(check.disabled).toBe(true);
+    // The reason stays on the screen next to the greyed button.
+    expect(screen.getByText(/could not be read/)).toBeTruthy();
   });
 });
 

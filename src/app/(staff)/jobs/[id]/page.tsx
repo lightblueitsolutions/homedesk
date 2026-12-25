@@ -198,7 +198,8 @@ export default async function JobSheetPage({
               // The day is the company's own, as the database checks it.
               request={{
                 today: dayIn(settings.timeZone),
-                hasSlot: Boolean(appointment?.slot),
+                // With time slots off the Appointment card is gone: the day and time change here.
+                hasSlot: Boolean(appointment?.slots_on && appointment.slot),
                 addresses,
                 save: updateJobRequest,
               }}

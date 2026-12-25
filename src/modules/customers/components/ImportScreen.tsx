@@ -40,6 +40,8 @@ export function ImportScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   // New customers belong to a branch, so they show when the list is filtered by it (DL-5417).
   const [branches, setBranches] = useState<BranchOption[] | null>(null);
+  // Kept apart from the other problems: choosing a file must not hide why Preview is off.
+  const [branchesFailed, setBranchesFailed] = useState(false);
   const [branchId, setBranchId] = useState("");
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export function ImportScreen() {
         // One branch: nothing to choose. More: the person says which.
         if (b.length === 1) setBranchId(b[0]!.id);
       })
-      .catch(() => setProblem(t("customers.import.branchesFailed")));
+      .catch(() => setBranchesFailed(true));
   }, [repo]);
 
   // The company country's postal code rule (standard 12.5), from the page's address setup.
@@ -124,6 +126,11 @@ export function ImportScreen() {
   return (
     <div className="cust-page">
       <PageHeader title={t("customers.import.title")} breadcrumbs={[t("customers.list.title")]} />
+      {branchesFailed ? (
+        <p className="cust-error" role="alert">
+          {t("customers.import.branchesFailed")}
+        </p>
+      ) : null}
       {problem ? (
         <p className="cust-error" role="alert">
           {problem}
