@@ -28,6 +28,12 @@ export function useNeededFields() {
   return { needed, need: (missing: SheetField[]) => setNeeded(missing.map((f) => f.id)) };
 }
 
+/** What is saved for a typed value: nothing for an empty box, a number for number and money. */
+function asStored(field: SheetField, value: string): string | number | null {
+  if (value === "") return null;
+  return field.type === "number" || field.type === "money" ? Number(value) : value;
+}
+
 /** One of the company's own details on an order: its box, saved on its own. */
 export function CustomField({
   field,
@@ -46,6 +52,16 @@ export function CustomField({
   const initial = field.value === null || field.value === undefined ? "" : String(field.value);
   const [value, setValue] = useState(initial);
   const [reason, setReason] = useState("");
+  // The order can be read again while the box is open (the office filled it, or this save landed).
+  // An untouched box follows the saved value; what the person is typing is never replaced.
+  const [saved, setSaved] = useState(initial);
+  if (saved !== initial) {
+    setSaved(initial);
+    if (value === saved || String(asStored(field, value) ?? "") === initial) {
+      setValue(initial);
+      setReason("");
+    }
+  }
   const clearing = initial !== "" && value === "";
   const hint = field.required_before_stage_id
     ? t("jobs.sheet.requiredBefore", { stage: stageName })
@@ -78,11 +94,6 @@ export function CustomField({
       />
     );
   }
-  const typed = (): string | number | null => {
-    if (value === "") return null;
-    if (field.type === "number" || field.type === "money") return Number(value);
-    return value;
-  };
   return (
     <div className="jobs-field">
       <Field label={field.label} hint={hint} error={error} id={id}>
@@ -124,7 +135,7 @@ export function CustomField({
           size="sm"
           variant="secondary"
           disabled={disabled || (clearing && !reason.trim())}
-          onClick={() => void onSave(typed(), clearing ? reason.trim() : null)}
+          onClick={() => void onSave(asStored(field, value), clearing ? reason.trim() : null)}
         >
           {t("jobs.common.save")}
         </Button>

@@ -93,18 +93,19 @@ const sheet = (over: Partial<Sheet> = {}, job: Partial<Sheet["job"]> = {}): Shee
 const ok = vi.fn(async () => ({ ok: true as const, data: undefined }));
 const show = (s: Sheet, over: Partial<React.ComponentProps<typeof JobSheetScreen>> = {}) => {
   render(<Toaster />);
-  return render(
-    <JobSheetScreen
-      sheet={s}
-      serverTime="2026-11-23T10:00:00Z"
-      timeZone="Asia/Kolkata"
-      created={0}
-      can={{ move: true, cancel: true, approveCancel: false, verify: false, dispatch: true }}
-      actions={actionsOf()}
-      {...over}
-    />,
-  );
+  return render(page(s, over));
 };
+const page = (s: Sheet, over: Partial<React.ComponentProps<typeof JobSheetScreen>> = {}) => (
+  <JobSheetScreen
+    sheet={s}
+    serverTime="2026-11-23T10:00:00Z"
+    timeZone="Asia/Kolkata"
+    created={0}
+    can={{ move: true, cancel: true, approveCancel: false, verify: false, dispatch: true }}
+    actions={actionsOf()}
+    {...over}
+  />
+);
 
 afterEach(() => {
   act(() => toast.clear());
@@ -182,6 +183,38 @@ describe("the timer stops when the order ends", () => {
     show(sheet());
     expect(screen.getByText("Since entry").parentElement!.textContent).toContain("1d 00h 00m");
     expect(screen.getByText("In this stage").parentElement!.textContent).toContain("23h 30m 00s");
+  });
+});
+
+describe("an order read again while its page is open", () => {
+  const weight = (value: unknown) =>
+    sheet({
+      fields: [field(20, { label: "Weight", type: "number", value } as Partial<SheetField>)],
+    });
+  const box = () => screen.getByLabelText("Weight") as HTMLInputElement;
+  const reread = (first: unknown, then: unknown, type?: string) => {
+    const { rerender } = render(page(weight(first)));
+    if (type !== undefined) fireEvent.change(box(), { target: { value: type } });
+    rerender(page(weight(then)));
+  };
+
+  it("shows the value the office filled, and does not ask why it is being cleared", () => {
+    reread(null, 12);
+    expect(box().value).toBe("12");
+    expect(screen.queryByText("Why is this being cleared?")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
+  it("keeps what the person is typing", () => {
+    reread(null, 12, "15");
+    expect(box().value).toBe("15");
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+
+  it("settles on the saved value after the person's own save", () => {
+    reread(null, 12, "12.0");
+    expect(box().value).toBe("12");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 });
 
