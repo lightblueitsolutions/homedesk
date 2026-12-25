@@ -222,6 +222,35 @@ describe("payment panel on the job sheet", () => {
     expect(screen.getByRole("button", { name: "Correct" })).toBeTruthy();
   });
 
+  it("gives a cancelled order's advance back, and offers nothing else on it (DL-5414)", () => {
+    const base = panel();
+    const cancelled = {
+      ...base,
+      is_trip: false,
+      job_status: "cancelled",
+      jobs: [{ ...base.jobs[0]!, is_cancelled: true }],
+      invoice_rows: [],
+    } as JobPanel;
+    const show = (paid: number) => (
+      <PaymentPanel
+        panel={{
+          ...cancelled,
+          totals: { invoice: 0, delivery_fee: 0, grand_total: 0, paid, balance_due: -paid },
+        }}
+        currency="INR"
+        timeZone="Asia/Kolkata"
+        actions={panelActions()}
+      />
+    );
+    const view = render(show(200));
+    expect(screen.getByText("Owed back to the customer")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Refund" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Take/ })).toBeNull();
+    // Given back in full: nothing left to refund.
+    view.rerender(show(0));
+    expect(screen.queryByRole("button", { name: "Refund" })).toBeNull();
+  });
+
   it("lets a branch manager allow a driver above the cash limit, with a reason", async () => {
     const overrideDriverLimit = vi.fn(async () => ok(null));
     render(

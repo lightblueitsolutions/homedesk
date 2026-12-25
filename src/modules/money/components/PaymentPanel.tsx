@@ -217,7 +217,8 @@ export function PaymentPanel({
         </div>
       ) : null}
 
-      {can.record && live ? (
+      {/* A cancelled order still gives money back: its advance is owed to the customer (DL-5414). */}
+      {can.record && (live || overpaid > 0) ? (
         <div className="money-actions">
           {!payment && !ended && totals.balance_due > 0 && can.final ? (
             <Button
