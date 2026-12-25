@@ -247,9 +247,22 @@ describe("while React is half way through the form", () => {
           type="file"
           onChange={(e) => log.push(`file ${e.target.files?.length}`)}
         />
+        <input
+          aria-label="date"
+          type="date"
+          value="2026-12-01"
+          onChange={(e) => log.push(`date ${e.target.value}`)}
+        />
         {Array.from({ length: 40 }, (_, i) => (
           <Slow key={i} />
         ))}
+        <button
+          type="button"
+          aria-label="act"
+          onPointerDown={() => log.push(`pointerdown ${name}`)}
+          onKeyDown={() => log.push(`keydown ${name}`)}
+          onClick={() => log.push(`click ${name}`)}
+        />
         <button type="submit">{"Save"}</button>
       </form>
     );
@@ -271,7 +284,8 @@ describe("while React is half way through the form", () => {
   const settle = () => new Promise((r) => setTimeout(r, 700));
   const get = <T extends Element>(label: string) =>
     host!.querySelector(`[aria-label="${label}"]`) as unknown as T;
-  const button = () => host!.querySelector("button")!;
+  const button = () => host!.querySelector<HTMLElement>("button[type=submit]")!;
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   /** Opens the page, does `early`, starts React and the keeper, and stops when React is half way. */
   async function openHalfWay(early: () => void = () => {}) {
@@ -295,7 +309,9 @@ describe("while React is half way through the form", () => {
     root = hydrateRoot(host, page);
     stop = startEarlyInputReplay(win);
     const box = get<HTMLInputElement>("name");
-    const marked = () => Object.keys(box).some((k) => k.startsWith("__reactFiber$"));
+    // The date box is the last one before the slow part: once it is marked, so are the others.
+    const last = get<HTMLInputElement>("date");
+    const marked = () => Object.keys(last).some((k) => k.startsWith("__reactFiber$"));
     for (let i = 0; i < 20_000 && !marked(); i += 1) await turn();
     expect(marked()).toBe(true);
     expect(isOwned(box)).toBe(false);
@@ -329,6 +345,29 @@ describe("while React is half way through the form", () => {
     expect(log).toEqual(["file 1"]);
   });
 
+  it("a date filled in now (one event, as dictation and some pickers send), shown only later, is reported once", async () => {
+    await openHalfWay();
+    const date = get<HTMLInputElement>("date");
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    set.call(date, "2026-12-09"); // as a person does: React's own watcher is not told
+    date.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle();
+    expect(log).toEqual(["date 2026-12-09"]);
+  });
+
+  it.each(["pointerdown", "keydown", "click"])(
+    "a button that acts on %s sees all the typed text",
+    async (type) => {
+      await openHalfWay(() => {
+        typeEarly(get("name"), "As");
+        typeEarly(get("name"), "Asha");
+      });
+      get("act").dispatchEvent(new Event(type, { bubbles: true }));
+      await settle();
+      expect(log).toEqual([`${type} Asha`]);
+    },
+  );
+
   it("a single click, with nothing before it, saves the typed text", async () => {
     await openHalfWay(() => typeEarly(get("name"), "Asha"));
     button().click();
@@ -357,6 +396,15 @@ describe("while React is half way through the form", () => {
     expect(log).toEqual(["list b", "sent Asha"]);
   });
 
+  it("a form sent just after React finished, before the next look, saves the typed text", async () => {
+    await openHalfWay(() => typeEarly(get("name"), "Asha"));
+    get("date").dispatchEvent(new Event("input", { bubbles: true })); // React finishes here
+    expect(isOwned(get("name"))).toBe(true);
+    host!.querySelector("form")!.requestSubmit();
+    await settle();
+    expect(log).toEqual(["sent Asha"]);
+  });
+
   it("a form sent early and pressed again is sent once", async () => {
     await openHalfWay(() => {
       typeEarly(get("name"), "Asha");
@@ -364,6 +412,32 @@ describe("while React is half way through the form", () => {
       host!.querySelector("form")!.dispatchEvent(send);
     });
     button().click();
+    await settle();
+    expect(log).toEqual(["sent Asha"]);
+  });
+
+  it("a held form and a slow press on Save send it once", async () => {
+    await openHalfWay(() => {
+      typeEarly(get("name"), "Asha");
+      const send = new Event("submit", { bubbles: true, cancelable: true });
+      host!.querySelector("form")!.dispatchEvent(send);
+    });
+    button().dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await wait(350); // the finger is still down
+    button().dispatchEvent(new Event("pointerup", { bubbles: true }));
+    button().click();
+    await settle();
+    expect(log).toEqual(["sent Asha"]);
+  });
+
+  it("a held form is still sent when the press was on something else", async () => {
+    await openHalfWay(() => {
+      typeEarly(get("name"), "Asha");
+      const send = new Event("submit", { bubbles: true, cancelable: true });
+      host!.querySelector("form")!.dispatchEvent(send);
+    });
+    host!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    host!.dispatchEvent(new Event("pointercancel", { bubbles: true }));
     await settle();
     expect(log).toEqual(["sent Asha"]);
   });

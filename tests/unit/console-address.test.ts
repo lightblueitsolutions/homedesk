@@ -3,6 +3,8 @@ import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 
 vi.mock("server-only", () => ({}));
+// Without a database address the gatekeeper answers by itself, on any machine.
+vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
 
 const { proxy, config } = await import("@/proxy");
 

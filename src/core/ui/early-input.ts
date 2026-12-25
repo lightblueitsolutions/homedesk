@@ -48,9 +48,11 @@ export type EarlyInputState = {
  * before the app's own code arrives. Keep it in step with isOwned below.
  *
  * It also forgets a note once React has dealt with that change itself. React finishes a part of
- * the page there and then when an event for it arrives, so a list or file changed half way is
- * noted on the way in and already reported on the way out; and a held form that is sent again is
- * sent only once.
+ * the page there and then when an event for it arrives, so a change made half way is noted on the
+ * way in and reported by React on the way out. For a list or file React always reports a change;
+ * for text it does when the text differs from the last text it saw (its _valueTracker); `fresh`
+ * checks that before React sees the event. A held form that is sent again is dropped, so it is
+ * sent once.
  */
 export const EARLY_INPUT_SCRIPT = `(function(){
 var w=window;if(w.__hdEarlyInput)return;
@@ -61,11 +63,16 @@ function field(t){return !!t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.ta
 function seen(list,key,v){for(var i=0;i<list.length;i++)if(list[i][key]===v)return true;return false;}
 function drop(list,key,v){for(var i=list.length-1;i>=0;i--)if(list[i][key]===v)list.splice(i,1);}
 function held(t){if(t.tagName==="SELECT")return [].map.call(t.options,function(o){return o.selected;});return t.type==="file"?null:t.value;}
-function note(e){var t=e.target,i;if(!field(t))return;for(i=0;i<s.touched.length;i++)if(s.touched[i].el===t)s.touched[i].held=held(t);
+var fresh=false;
+function note(e){var t=e.target,i,k;if(!field(t))return;k=t._valueTracker;
+fresh=t.tagName==="SELECT"||t.type==="file"?e.type==="change":!!k&&k.getValue()!==t.value;
+for(i=0;i<s.touched.length;i++)if(s.touched[i].el===t)s.touched[i].held=held(t);
 if(owned(t))return;if(!seen(s.touched,"el",t))s.touched.push({el:t,at:Date.now(),held:held(t)});if(s.kick)s.kick();}
 document.addEventListener("input",note,true);
 document.addEventListener("change",note,true);
-document.addEventListener("change",function(e){var t=e.target;if(t&&(t.tagName==="SELECT"||t.type==="file")&&owned(t))drop(s.touched,"el",t);});
+function told(e){if(fresh&&field(e.target)&&owned(e.target))drop(s.touched,"el",e.target);}
+document.addEventListener("input",told);
+document.addEventListener("change",told);
 document.addEventListener("submit",function(e){var f=e.target;if(!f||f.tagName!=="FORM")return;if(owned(f))return drop(s.forms,"form",f);
 var a=f.getAttribute("action");if(a&&a.trim().toLowerCase().indexOf("javascript:")!==0)return;
 e.preventDefault();if(!seen(s.forms,"form",f))s.forms.push({form:f,by:e.submitter||null,at:Date.now()});if(s.kick)s.kick();},true);
@@ -160,7 +167,11 @@ function replayFields(state: EarlyInputState, now: number): boolean {
  * Replays whatever React now owns. Returns true while something is still waiting for React,
  * so the caller knows to look again shortly.
  */
-export function replayEarlyInput(state: EarlyInputState, now: number = Date.now()): boolean {
+export function replayEarlyInput(
+  state: EarlyInputState,
+  now: number = Date.now(),
+  pressing = false,
+): boolean {
   const replayed = replayFields(state, now);
   const forms: EarlyInputState["forms"] = [];
   for (const item of [...state.forms]) {
@@ -169,7 +180,8 @@ export function replayEarlyInput(state: EarlyInputState, now: number = Date.now(
     // React applies the replayed text on its next turn, not at once: a form whose boxes were
     // replayed in this pass is sent on the next pass, so its submit handler sees the new text.
     const fieldsPending = replayed || state.touched.some((w) => form.contains(w.el));
-    if (!isOwned(form) || fieldsPending) {
+    // A press under way may be on this form's own button, which sends it: wait for its end.
+    if (!isOwned(form) || fieldsPending || pressing) {
       if (now - item.at < GIVE_UP_MS) forms.push(item);
       continue;
     }
@@ -192,9 +204,10 @@ export function startEarlyInputReplay(win: Window & { __hdEarlyInput?: EarlyInpu
   const state = win.__hdEarlyInput;
   if (!state) return () => {};
   let timer: number | null = null;
+  let pressing = false;
   const run = () => {
     timer = null;
-    if (replayEarlyInput(state)) schedule(100);
+    if (replayEarlyInput(state, Date.now(), pressing)) schedule(100);
   };
   const schedule = (ms: number) => {
     if (timer === null) timer = win.setTimeout(run, ms);
@@ -217,11 +230,23 @@ export function startEarlyInputReplay(win: Window & { __hdEarlyInput?: EarlyInpu
   };
   const PRESSES = ["pointerdown", "keydown", "click", "submit"] as const;
   for (const type of PRESSES) win.addEventListener(type, handOverNow, true);
+  const pressStarts = () => {
+    pressing = true;
+  };
+  const pressEnds = () => {
+    // The click comes right after the finger lifts; look again only after it.
+    win.setTimeout(() => (pressing = false), 50);
+  };
+  win.addEventListener("pointerdown", pressStarts, true);
+  for (const type of ["pointerup", "pointercancel"]) win.addEventListener(type, pressEnds, true);
   // Let React finish the change it is handling, then look.
   schedule(0);
   return () => {
     state.kick = null;
     for (const type of PRESSES) win.removeEventListener(type, handOverNow, true);
+    win.removeEventListener("pointerdown", pressStarts, true);
+    for (const type of ["pointerup", "pointercancel"])
+      win.removeEventListener(type, pressEnds, true);
     if (timer !== null) win.clearTimeout(timer);
     timer = null;
   };
