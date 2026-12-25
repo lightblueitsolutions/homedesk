@@ -16,6 +16,14 @@
 
 - New list of every promise made for HomeDesk, from the phase documents and from requests in chat, with its true state, proof and the milestone where it gets finished: docs/feature-ledger.md (DL-5500).
 
+## Fast typing is no longer lost on save (26 Dec 2026)
+
+- On a slow device, text typed while a page was still opening could vanish, or a save could go without it. The page now takes the text over before any button acts on it (DL-5503).
+
+## The admin console's address is reserved (26 Dec 2026)
+
+- The address set aside for HomeDesk's own admin console shows only "Not found" until the console is ready. No company page or sign-in opens there (DL-5502).
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).
