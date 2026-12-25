@@ -1,0 +1,133 @@
+# Tier C review cards: screen repairs (P21-M2)
+
+Decisions DL-5411 to DL-5419. No existing record is changed or removed by any of them. Each database
+change can be undone by a new migration that puts the old function back.
+
+```
+TC-P21M2-01  ·  Day-end close names every order still out
+Area: money, app.money_day_checklist (migration 20261228000100, DL-5411)
+
+What changes
+The list before closing the day shows every unfinished order that is
+out with staff, sent out or started, with the person who has it.
+Before, an order that was sent out and not started was missing.
+
+What could go wrong
+The list is longer than people are used to. It informs only; the day
+can still be closed.
+
+Recommendation: Approve.
+```
+
+```
+TC-P21M2-02  ·  Cash screens on a phone, refund on a cancelled order
+Area: money screens, no database change (DL-5412, DL-5414)
+
+What changes
+1. A long overdue sentence wraps instead of pushing the page wider.
+2. A cancelled order that was paid in advance shows a Refund button to
+   people who may record money, only while money is owed back. Until
+   now the order page had no way to record it.
+
+What could go wrong
+A refund is recorded by mistake. It is corrected like any other
+payment, with a correction entry; nothing is edited or deleted.
+
+Recommendation: Approve.
+```
+
+```
+TC-P21M2-03  ·  Receive cash from every outside driver who has some
+Area: money, public.money_receive_list (migration 20261228000200, DL-5413)
+
+What changes
+A driver with no branch switched on, who collected money on this
+branch's orders, now appears on Receive cash.
+
+What could go wrong
+A driver who works for two branches shows at both, because they hold
+money from both. Who may open the list and receive cash is the same
+as before.
+
+Recommendation: Approve.
+```
+
+```
+TC-P21M2-04  ·  Tracking page shows the branch's time
+Area: public page, public.tracking_page (migration 20261228000300, DL-5415)
+
+What changes
+"Last updated" is printed on the branch's clock, not on the clock of
+the phone that opened the page. The page now also receives the
+branch's time zone and 12 or 24 hour choice. Nothing about the
+customer or the driver is added.
+
+What could go wrong
+A customer in another country reads the branch's time, not their own.
+
+Recommendation: Approve.
+```
+
+```
+TC-P21M2-05  ·  New customers belong to a branch
+Area: customers (migration 20261228000400, DL-5417)
+
+What changes
+A customer made by a new order, a booking or the file import gets
+that branch as preferred branch, so the list filtered by branch shows
+them. The import asks for the branch when there is a choice.
+
+What could go wrong
+A wrong branch is picked at import. It can be changed on the
+customer. Customers saved before this change stay without a branch.
+
+Recommendation: Approve.
+```
+
+```
+TC-P21M2-06  ·  Edit request on the order page
+Area: orders (migration 20261228000500, DL-5419)
+
+What changes
+1. People who may already edit an order can change what is needed, the
+   day, the time window and the address on the order page.
+2. When a mobile number added later belongs to a customer who is
+   already there, the address typed on the order stays with the order
+   and is saved with that customer. Until now it was lost.
+
+What could go wrong
+- The address is changed while the driver is on the way. The driver's
+  page shows the new address; the office should also call.
+- A number typed wrongly gives the address to another customer. The
+  same is true today for the order itself.
+
+Recommendation: Approve.
+```
+
+```
+TC-P21M2-07  ·  Two texts on access screens
+Area: sign-in pages and company settings, no database change
+(DL-5416, DL-5418)
+
+What changes
+1. "Built by LIGHT BLUE IT SOLUTIONS" stands in small type under every
+   sign-in page.
+2. A company that has used all the branches of its plan reads that
+   limit and its number, instead of a general refusal.
+
+What could go wrong
+Nothing in how sign-in or the limit works is changed.
+
+Recommendation: Approve.
+```
+
+```
+TC-P21M2-08  ·  Clean-up screen: words agree with their numbers
+Area: retention screen, text only (DL-5406)
+
+What changes
+The two sentences read "1 photo" and "2 photos". What is cleaned up
+and when does not change.
+
+Recommendation: Approve.
+```

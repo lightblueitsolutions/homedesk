@@ -1,5 +1,15 @@
 # Change log
 
+## Money, tracking, customers and the order's request (26 Dec 2026)
+
+- Day-end close names every order still out with staff, sent out or started, with the person who has it (DL-5411).
+- Receive cash lists every outside driver who holds money from the branch's orders (DL-5413). The cash screen fits a phone (DL-5412).
+- The advance of a cancelled order can be refunded from the order page (DL-5414).
+- The customer's tracking page prints the time on the branch's clock (DL-5415).
+- New customers from an order, a booking or the file import belong to a branch, so the branch filter finds them (DL-5417).
+- "Edit request" on the order page changes the need, the day, the time window and the address. An address typed on an order stays when its mobile number is added later (DL-5419).
+- A company at its plan's branch limit reads the limit (DL-5416). The sign-in pages carry one line with the maker's name (DL-5418).
+
 ## One way to print dates, times and lengths of time (26 Dec 2026)
 
 - Orders, the board, New entry, leads, Today and the field pages print dates and times in the company's own format, and an order's pages in its branch's own. Long waits read "13 d 23 h" instead of "335 h 21 min" (DL-5410).

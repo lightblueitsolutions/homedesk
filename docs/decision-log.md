@@ -6953,3 +6953,66 @@ Question: Orders, the board, New entry, leads, Today and the field pages printed
 Decision: These screens print through the shared company formats (DL-5380). A length of time shows its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". A time of day without a date follows the company's clock. A page about one order or one lead, and the daily job sheet, print in the formats of the record's own branch where that branch has its own. Seconds stay only on the running clocks and on "updated at" of Today. Working out a calendar day in a time zone has one home, src/core/regional/days.ts. The live timers keep their own form, because they tick.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none
+
+## DL-5411 · 26 Dec 2026
+
+Question: Day-end close listed only the orders whose work had started. An order sent out and not started yet was missing. What should the list name?
+Decision: Every unfinished order of the branch that is out with staff, dispatched or in progress, with its number and the person who has it. The list informs and does not stop the close. A day that was closed earlier shows the list as it was saved then.
+Decided by: Builder
+Tier: C (money) · Card: TC-P21M2-01 · Affects: app.money_day_checklist, Day-end close · Supersedes: none
+
+## DL-5412 · 26 Dec 2026
+
+Question: On a phone, the overdue sentence on the cash screen was wider than the screen. What gives way?
+Decision: The sentence wraps. The cash screen on the phone does not scroll sideways at 320 px and wider.
+Decided by: Builder
+Tier: C (money screen) · Card: TC-P21M2-02 · Affects: src/modules/money/components/money.css · Supersedes: none
+
+## DL-5413 · 26 Dec 2026
+
+Question: An outside driver with no branch switched on is offered at dispatch for every branch, but did not appear on Receive cash. Whose cash can a branch receive?
+Decision: The drivers of the branch, and any driver who holds money taken on the branch's orders. Who may open the list and who may receive cash do not change.
+Decided by: Builder
+Tier: C (money) · Card: TC-P21M2-03 · Affects: public.money_receive_list · Supersedes: none
+
+## DL-5414 · 26 Dec 2026
+
+Question: The database lets an advance be given back after an order is cancelled, but the order page hid every money button then. What does it offer?
+Decision: Refund only, to a person who may record money, and only while the customer has paid more than the order owes. Nothing else can be recorded on a cancelled order.
+Decided by: Builder
+Tier: C (money screen) · Card: TC-P21M2-02 · Affects: PaymentPanel · Supersedes: none
+
+## DL-5415 · 26 Dec 2026
+
+Question: The customer's tracking page printed "Last updated" in the time zone of the phone that opened it. Whose clock is right?
+Decision: The branch's, with its own time zone and clock form when it has them, else the company's. The page is given those two values only while it shows an order that is waiting or on its way.
+Decided by: Builder
+Tier: C (public page) · Card: TC-P21M2-04 · Affects: public.tracking_page, TrackingView · Supersedes: none
+
+## DL-5416 · 26 Dec 2026
+
+Question: A company that had used up its plan's branches read a general refusal. What should it read?
+Decision: That the plan's limit of active branches is reached, with the number, and to contact HomeDesk to add more. The limit itself does not change.
+Decided by: Builder
+Tier: C (access screen) · Card: TC-P21M2-07 · Affects: company settings, branches · Supersedes: none
+
+## DL-5417 · 26 Dec 2026
+
+Question: A customer made by a new order, a booking or the file import had no branch, so the list filtered by branch left them out. Which branch do they get?
+Decision: The branch of the order that made them. The import asks for the branch when the person can see more than one, and checks it on the server. Only new customers get it; the customers already saved are not changed.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-05 · Affects: public.jobs trigger jobs_new_customer_branch, public.import_customers, customer import · Supersedes: none
+
+## DL-5418 · 26 Dec 2026
+
+Question: Where does the maker's name stand on the sign-in pages?
+Decision: One quiet line at the foot of every sign-in page: "Built by LIGHT BLUE IT SOLUTIONS", in full capitals as it is written everywhere.
+Decided by: Builder
+Tier: C (sign-in page, text only) · Card: TC-P21M2-07 · Affects: AuthFrame · Supersedes: none
+
+## DL-5419 · 26 Dec 2026
+
+Question: Phase 1 section 7.3 lets staff complete a Quick Entry later, but the order page had no way to change the need, the day, the time window or the address. And when a mobile number added later belonged to a customer who was already there, the address typed on the order was dropped. How are both put right?
+Decision: The order page has an "Edit request" button for everyone who may already edit the order. Only the parts that were changed are sent, so an order whose day has passed can still be corrected. A new day is today or up to 14 days ahead. A completed order keeps its day. The address is one of the customer's saved ones or a new one, which is saved with the customer. When the number turns out to be a known customer's, the address goes along: the same address already saved with that customer is used, else it is copied to them with its map point. The served pin codes are not asked about again here; New entry does that.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-06 · Affects: public.update_job_request, public.set_job_mobile, app.jobs_address_moved, order page · Supersedes: none
