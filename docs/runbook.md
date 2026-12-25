@@ -8,7 +8,7 @@ Standard 6.1 §19.3 (DL-3651). What to do when something goes wrong. Plain steps
 | ------------------------------------------ | -------------------------------------------------- | --------------- |
 | GitHub organisation `lightblueitsolutions` | Code, pull requests, CI                            | Ibrahim (owner) |
 | Vercel                                     | Hosting, environment variables, rollbacks          | Ibrahim (owner) |
-| Supabase project HomeDesk                  | Database, sign-in, file storage, backups           | Ibrahim (owner) |
+| Supabase project HomeDesk                  | Database, sign-in, file storage                    | Ibrahim (owner) |
 | Sentry                                     | Error and uptime monitoring (docs/sentry-setup.md) | Ibrahim (owner) |
 | Resend, MSG91, domain registrar            | Email, SMS, custom domain                          | Not set up yet  |
 
@@ -26,16 +26,41 @@ Allowed without asking first in a Sev1 (another company's data visible, data los
 
 A rollback of the app does **not** undo database migrations. If the bad change included a migration, the fix is a new migration (never edit an applied one, §19.2), approved as Tier C.
 
-## Restore the database
+## Nightly backup
 
-Never without Ibrahim's written approval (project rules). Restoring replaces data.
+What it does: DL-5230..5234. The copies are in Vercel, Storage, `homedesk-backups` (private, Mumbai): one folder a night under `database/`, and one copy of each stored file under `files/`. They are locked; without the passphrase nobody can open them, the builder and Vercel included.
 
-1. Supabase, project HomeDesk, Database, Backups.
-2. Point-in-time recovery is **not on yet** (paid add-on, needed before the first real company, §19.3). Until then only the daily backups the plan includes are available.
-3. Preferred: restore into a **new** project first, compare row counts and a sample of records with the live one, then decide.
-4. Write in docs/incidents.md what was restored, to which time, how long it took, and what data between the backup and the incident was lost.
+Settings (Vercel, project `homedesk`, Settings, Environment Variables, Production only):
 
-**Restore drill:** before go-live and at least yearly, restore a backup into a separate project, check counts and samples, and record the time taken here. Not done yet (needs a paid project, waiting for Ibrahim).
+| Name                         | What it is                                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `BACKUP_PASSPHRASE`          | Made and kept by the owner in a password manager, at least 20 characters. Never sent to anyone |
+| `BLOB_READ_WRITE_TOKEN`      | Added by Vercel when the store was made                                                        |
+| `POSTGRES_URL_NON_POOLING`   | Added by the Supabase link                                                                     |
+| `BACKUP_PRACTICE_PUBLIC_KEY` | Only during a practice restore; remove it afterwards                                           |
+
+- Did it run? `select started_at, finished_at, ok, table_count, row_count, files_copied, files_waiting, error_code from app.backup_runs order by started_at desc limit 5;`
+- **Changing the passphrase:** keep the old one for 30 days, because older nights still need it. Stored files keep the lock they were copied with; to copy them all again under the new one, empty `app.backup_files`.
+- **Passphrase lost:** the copies made with it can never be opened. Set a new one the same day and empty `app.backup_files`; the next run copies everything again.
+
+## Restore a backup
+
+Never without Ibrahim's written approval (project rules). It never goes over the live database: it goes into a **new, empty** project, is compared there, and only then does the app move to it.
+
+1. Find the night: the newest folder under `database/` that has a `contents.json.hdb`.
+2. Check out the commit that was live that night and apply its migrations to the new project (`supabase db push`).
+3. On a computer with Node 22 and psql: `node scripts/restore-backup.mjs store --check` opens the backup and counts its rows without changing anything. It asks for the passphrase.
+4. `DATABASE_URL=<new project> node scripts/restore-backup.mjs store` loads it and compares every table. It stops by itself if the database is not empty or the structure differs.
+5. `node scripts/restore-backup.mjs store --files` puts the stored files back (needs the new project's `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`).
+6. Secrets in the database's vault, if any, are entered again by hand.
+7. Write in docs/incidents.md what was restored, to which time, how long it took, and what data between the backup and the incident was lost.
+
+Supabase's own daily backups (Supabase, project HomeDesk, Database, Backups) are a second way. Point-in-time recovery is not on (paid add-on, not taken).
+
+**Practice restore:** before go-live and at least yearly. Make a throwaway key pair (`practiceKeys()` in src/core/backup/seal.ts), put the public half in `BACKUP_PRACTICE_PUBLIC_KEY`, redeploy, and after the next night restore with the private half in `BACKUP_PRACTICE_PRIVATE_KEY`. CI also backs up, empties and restores a full database on every change (tests/database-app/backup.test.ts).
+
+| Date | What was restored | Result |
+| ---- | ----------------- | ------ |
 
 ## Rotate a secret
 
@@ -58,6 +83,13 @@ Supabase's service key is used only on the server; never paste it into chat, git
 1. The alert names the job, the part and an error code (DL-5213). The error text stays in the database: `select job, part, about_company, error_code, error_message, times, last_at from app.job_failures order by last_at desc;`
 2. "Late" means no good run inside the job's allowed gap: `select * from app.jobs_late();`. If every job is late, the scheduler itself has stopped: check Supabase, project HomeDesk, Integrations, Cron.
 3. Fix the cause. The next run picks the work up again; nothing needs to be replayed by hand.
+
+## An alert says the nightly backup failed or is late
+
+1. Read the error code with the query under "Nightly backup". It is tried again every hour, so one failure followed by a good run needs nothing.
+2. `backup_not_set_up` or the notice "not set up": a setting in the table above is missing, or the passphrase is shorter than 20 characters.
+3. `files_waiting`: some stored files could not be copied yet. If the number does not fall from hour to hour, look for files that cannot be read.
+4. A certificate error (`SELF_SIGNED_CERT_IN_CHAIN` or similar): Supabase has changed its root certificate; put the new public one in src/core/backup/ca.ts.
 
 ## An alert says the site is down
 
