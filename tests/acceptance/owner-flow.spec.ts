@@ -9,6 +9,7 @@ import {
   sql,
   timerSeconds,
 } from "./helpers";
+import { untilLive } from "../e2e/live";
 
 // Phase 1 acceptance (T12): Ibrahim's whole flow, end to end, in Demo Healthcare.
 // First entry -> pending lead -> department confirms -> first stage -> tenant stages -> dispatch ->
@@ -114,10 +115,11 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
 
   await test.step("R2: the department confirms; the order moves to the first stage", async () => {
     await page.goto(`/jobs?w=${W.pharmacy}`);
-    await page
+    const accept = page
       .locator(".jobs-lead", { hasText: jobNumber })
-      .getByRole("button", { name: "Accept order" })
-      .click();
+      .getByRole("button", { name: "Accept order" });
+    await untilLive(accept);
+    await accept.click();
     await expect(
       page.getByRole("status").filter({ hasText: `${jobNumber} accepted` }),
     ).toBeVisible();
@@ -152,6 +154,7 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
 
   await test.step("R2: the order moves through the company's own stages", async () => {
     await page.goto(`/jobs/${jobId}`);
+    await untilLive(page.getByRole("switch", { name: "Prescription received" }));
     await page.getByRole("switch", { name: "Prescription received" }).click();
     await expect(page.getByRole("switch", { name: "Prescription received" })).toHaveAttribute(
       "aria-checked",
@@ -180,6 +183,7 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
 
   await test.step("the desk types the bill from its billing software", async () => {
     await page.goto(`/jobs/${jobId}`);
+    await untilLive(page.getByRole("button", { name: "Add invoice row" }));
     await page.getByRole("button", { name: "Add invoice row" }).click();
     const d = page.getByRole("dialog");
     await d.getByRole("textbox", { name: "Invoice number" }).fill(`ACC-${mobile}`);
