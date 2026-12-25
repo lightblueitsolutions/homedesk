@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { useState } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ActionButton, SavedSignal, SectionSave, isSavedNote } from "@/core/ui";
 
@@ -108,7 +108,8 @@ describe("save button and green tick", () => {
     expect(screen.getByRole("button").textContent).toBe("Saving…");
     expect(await screen.findByText("Saved")).toBeTruthy();
     expect(screen.queryByText("Saved.")).toBeNull();
-    expect(ticks()).toHaveLength(1);
+    // The tick is drawn just after the word shows.
+    await waitFor(() => expect(ticks()).toHaveLength(1));
   });
 
   it("SavedSignal shows the tick and tells screen readers, with no words on screen", () => {
