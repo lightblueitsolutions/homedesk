@@ -11,3 +11,4 @@ playwright-report
 coverage
 .vercel
 .vitest
+supabase/.temp

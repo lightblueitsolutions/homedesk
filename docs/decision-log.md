@@ -6348,7 +6348,7 @@ Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
 ## DL-4700 · 13 Dec 2026
 
 Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
-Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
+Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (contact details kept in the product only), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
 Decided by: Ibrahim (request and "Real company" choice, 13 Dec 2026); route by Builder
 Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: none
 
@@ -6376,7 +6376,7 @@ Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Super
 ## DL-4703 · 13 Dec 2026
 
 Question: Ibrahim does not want a Super admin sign-in step to add a company ("just add a tenant", 13 Dec 2026 20:58 UTC). How was AL SHIFA MEDICAL SOLUTIONS LLP added?
-Decision: From the backend, at his direct request, doing exactly what the Onboard door (public.platform_onboard_tenant) does, in one transaction: app.create_tenant (INR, Asia/Kolkata, +91, customer word Patient for Healthcare), the onboarding record, a fresh setup-wizard row, the Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com) and a one-time Owner set-up link (24 hours, works once; only its hash stored), plus a platform activity row. The tenant triggers gave the sandbox defaults (Full plan, 1000 branches, paid-until empty, like Demo Healthcare). No branch (DL-4701), no Demo Healthcare data. Organisation ID 5494749536, tenant 13df30f4-aeac-46b3-b549-4844f71494be, Active. Checked: every company table has row level security, the Owner's role belongs to the company. Future companies are added the same way on his request. The DL-4702 Super admin button stays available but is not needed for this. Still open and Ibrahim's: outside security review, go-live gate, plan prices, and changing the shared demo password (TC-P1M1-06).
+Decision: From the backend, at his direct request, doing exactly what the Onboard door (public.platform_onboard_tenant) does, in one transaction: app.create_tenant (INR, Asia/Kolkata, +91, customer word Patient for Healthcare), the onboarding record, a fresh setup-wizard row, the Owner (contact details kept in the product only) and a one-time Owner set-up link (24 hours, works once; only its hash stored), plus a platform activity row. The tenant triggers gave the sandbox defaults (Full plan, 1000 branches, paid-until empty, like Demo Healthcare). No branch (DL-4701), no Demo Healthcare data. Organisation ID 5494749536, tenant 13df30f4-aeac-46b3-b549-4844f71494be, Active. Checked: every company table has row level security, the Owner's role belongs to the company. Future companies are added the same way on his request. The DL-4702 Super admin button stays available but is not needed for this. Still open and Ibrahim's: outside security review, go-live gate, plan prices, and changing the shared demo password (TC-P1M1-06).
 Decided by: Ibrahim (chat, 13 Dec 2026)
 Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: DL-4700 (route)
 
@@ -6540,6 +6540,195 @@ Question: Ibrahim saw "This could not be saved. Check the details and try again.
 Decision: Not reproduced. The database and its logs show no Quick Entry save attempt reached it in that window (the two saves just before were workspace saves and succeeded), so the change was refused before the database or the connection dropped; the server kept no note of which. From now on the settings door writes every refused change to the server log with only its kind (operation, table, status, reason code; no names, numbers or values), and a dropped connection shows "HomeDesk could not be reached. Check the internet connection and try again." instead of blaming the details.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none
+
+## DL-3600 · 12 Dec 2026
+
+Question: How does the every-minute run stop using most of the database's time (standard 6.1 §13.3 B9, C7)?
+Decision: One remembered row (app.every_minute_state) keeps, for each part of the run (delay alerts, pending leads, day-end close), the earliest moment it could next have work and when it last ran in full. A quiet minute reads that row and a handful of index probes, and does nothing else.
+Decided by: Builder (standard 6.1, owner's order to cut scheduled-job load, 12 Dec)
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3601 · 12 Dec 2026
+
+Question: How does the run notice that something it reads has changed?
+Decision: Every table the parts read stamps updated_at on insert and update. The run looks for any row changed since two minutes before its last check (index on jobs.updated_at; the settings tables are small). Two minutes covers a save that started before the check and finished after it. Removed holidays have a small trigger that clears the remembered delay moment.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3602 · 12 Dec 2026
+
+Question: How is "the next possible moment" worked out without missing an alert?
+Decision: Delay alerts: for each open order not yet alerted, its clock start plus its limit; when that wall-clock moment has passed but open hours have not, now plus the open seconds still missing (open time cannot grow faster than the clock). Pending leads: the next daily cancel moment after each lead and each lead's next reminder, using the same queries as the runs. Day-end close: every minute inside the hour after today's close moment, as before; otherwise the next close moment. A test walks four days of minutes and proves none falls due earlier.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3603 · 12 Dec 2026
+
+Question: What if a rule the remembered moment does not see changes (a removed holiday, the go-live moment)?
+Decision: A removed holiday clears the remembered delay moment through a statement trigger. Anything else is covered by a full run at least every 30 minutes; this is a safety net, never the normal path. The go-live moment of delay alerts (app.delay_alerts_live) only ever stops alerts, never brings one earlier.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3604 · 12 Dec 2026
+
+Question: Do the alert, reminder, cancel and close functions change?
+Decision: No. Only app.run_every_minute decides whether to call them; their rules, once-only rows and lock rules (PR 67) are unchanged, and a test run with the clock going backwards (as the tests do) always runs in full.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3605 · 12 Dec 2026
+
+Question: What about the other scheduled jobs (complaint escalation every 5 minutes, money reminders every 15, SMS sweep every 10, demo refresh every 15)?
+Decision: Left as they are. Together they use about a tenth of what the every-minute run used, most of it the cost of a fresh connection, and changing their timing would change when people are told. Measured again in the before-and-after audit.
+Decided by: Builder
+Tier: B · Affects: scheduled jobs · Supersedes: none
+
+## DL-3640 · 12 Dec 2026
+
+Question: What may a signed-out visitor run in the database (standard 6.1 §1.8)?
+Decision: Nothing. HomeDesk's own functions already revoke execute from public and anon (00_catalogue). The hosting platform's public.rls_auto_enable() (hosted only) is now revoked from public, anon and authenticated by a guarded migration. Pages before sign-in call the database from the server with its own key, rate-limited per address (src/proxy.ts).
+Decided by: Builder (standard 6.1)
+Tier: C (TC-P10M1-01) · Affects: database rights · Supersedes: none
+
+## DL-3641 · 12 Dec 2026
+
+Question: How is the list of callable functions kept true?
+Decision: docs/security-review.md lists every public function anon or authenticated may run, with who, how it runs and its guard. scripts/check-function-exposure.mjs compares it with the database in the CI database job and fails on any difference in either direction. A pull request that adds or opens a function must add its row.
+Decided by: Builder
+Tier: C (TC-P10M1-01) · Affects: CI · Supersedes: none
+
+## DL-3642 · 12 Dec 2026
+
+Question: Which signed-in functions have no permission check inside?
+Decision: Two run with the caller's rights (pincode_check, reorder_workspace_stages), so the access rules decide; two act on the caller's own session only (my_session, my_session_end). All others check the session and permission inside, directly or through a shared check (require_customer_action, check_merge, p4_export_owner_tenant). Recorded per function in docs/security-review.md.
+Decided by: Builder
+Tier: B · Affects: none · Supersedes: none
+
+## DL-3643 · 12 Dec 2026
+
+Question: How do database refusals become messages (standard 6.1 §1.9)?
+Decision: The existing convention stays: a function refuses with short codes in HINT (comma-separated) and a developer message. src/core/errors/codes.ts is the one reader: known hint codes, else the error class (the module's own list, or the shared one: 42501 not_allowed, P0002 not_found, 22023 value_invalid, 23503 in_use, 23505 conflict), else "failed" (generic message, logged on the server with code and hint only, never the message text). Eight module readers now call it with their old error classes, so their answers are unchanged. Converting the remaining English-only refusals (many 42501 raises without a hint) to coded hints is follow-up work, module by module.
+Decided by: Builder
+Tier: C (TC-P10M1-02) · Affects: error messages · Supersedes: none
+
+## DL-3662 · 12 Dec 2026
+
+Question: Standard 6.1 §14 asks data scripts to run in one transaction and to keep scripts with personal data out of the repository. What changes?
+Decision: Each seed file under supabase/seed/ is wrapped in begin/commit; nothing inside changes. The seed files keep their made-up names and phone numbers: they are invented for the demo and test companies, not real people. Rule from now on: no real person's data in any seed or script in the repository.
+Decided by: Builder (standard text)
+Tier: C (seed scripts) · Affects: supabase/seed · Supersedes: none
+
+## DL-5204 · 25 Dec 2026
+
+Question: Is there a separate hosted staging database (audit question 3)?
+Decision: No. Ibrahim first accepted the recommended answer (US$10 a month) and then refused it: "no staging database. denied" (chat message cmsg_018iPxArNKZrka8CPzWioQG196Lj2mdJySJ4tAX17fbVA4). Nothing was created or charged. Every change is tested on throwaway databases, locally and in CI. No paid resource is created for testing.
+Decided by: Ibrahim
+Tier: C · Affects: environments, audit ENV-01 · Supersedes: his earlier answer to audit question 3
+
+## DL-5210 · 25 Dec 2026
+
+Question: A scheduled run caught its own errors and ended as "succeeded". Where do failures go (audit MON-02)?
+Decision: app.job_failures counts them: one row per job, part, company, error code and day. The parts still never stop each other. The error message stays in this table, which no signed-in person can read.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
+
+## DL-5211 · 25 Dec 2026
+
+Question: Which runs are covered?
+Decision: All five that caught errors: every-minute (its parts and the three "when next" steps), points expiry, subscription states, demo refresh (a sample order it skips is not a failure and stays in its own note) and the retention clean-up. A test fails when a scheduled run catches its own errors without writing them down. A run that stops with an error is read from the scheduler's own history, so the other eleven need no change.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
+
+## DL-5212 · 25 Dec 2026
+
+Question: When is a job late?
+Decision: When it has had no good run inside its row in app.job_expectations: roughly three missed turns for frequent jobs, 26 hours for daily ones. A new job without a row fails a test.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
+
+## DL-5213 · 25 Dec 2026
+
+Question: How does a failure reach a person?
+Decision: /api/cron/job-health runs every 15 minutes with CRON_SECRET and sends job names and error codes to Sentry, one issue per job, part and code, so a repeating failure alerts once. A failure is marked as sent only when Sentry's own answer said it was accepted (its flush() says yes even when refused). A failure that keeps happening goes out again after 6 hours, a late job once a day. Messages are kept 30 days. It also reports push settings that are half set.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: monitoring · Supersedes: none
+
+## DL-5214 · 25 Dec 2026
+
+Question: What does the outside uptime check look at (audit MON-01)?
+Decision: /api/health: 200 when the database answers, its scheduler runs and failure reports still reach Sentry; 503 otherwise. It names the part and nothing else, and asks the database at most once in 20 seconds per server.
+Decided by: Builder
+Tier: B · Affects: monitoring · Supersedes: none
+
+## DL-5215 · 25 Dec 2026
+
+Question: Why did phone and desktop push never send (audit MON-03)?
+Decision: VAPID_SUBJECT was missing and nothing called the sender on a schedule. The site's own https address now stands in for VAPID_SUBJECT, and vercel.json calls /api/cron/push every minute (the Pro plan allows it). A push still carries no content.
+Decided by: Builder
+Tier: B · Affects: push notifications · Supersedes: the schedule part of DL-133
+
+## DL-5216 · 25 Dec 2026
+
+Question: PR 174's list of callable functions was written on 12 Dec. Is it still true?
+Decision: It was 23 rows out: 19 functions added since, one with more filters and two gone. Each new one was read for its guard and added by hand; none needed a change. The check now also runs in CI.
+Decided by: Builder
+Tier: C (TC-P10M1-01) · Affects: docs/security-review.md · Supersedes: none
+
+## DL-5217 · 25 Dec 2026
+
+Question: The independent review found that the every-minute early exit (DL-3600..3605) missed new orders and leads for up to 30 minutes. Why, and what changed?
+Decision: It looked at updated_at only, and a new row has none until its first change. It now also looks at created_at (new index on jobs), and the demo refresh, which back-dates what it adds, tells the run to look again in full. DL-3640's claim that src/proxy.ts limits requests was wrong and is corrected in docs/security-review.md.
+Decided by: Builder (independent review)
+Tier: C (TC-P10M13-01) · Affects: scheduled jobs · Supersedes: the updated_at-only check of DL-3601
+
+## DL-5218 · 25 Dec 2026
+
+Question: May test links (one preview per pull request) use live keys, or sign people in (question 3)?
+Decision: No. Sign-in is off on test links and the live keys are removed from the Preview environment. Ibrahim first chose this in his answers of 25 Dec, then picked "Keep them connected" on card cmsg_018iPxArNKZrka8CPzWioQG158vWTh2xD6yfefGFbKrdZ1 the same evening, and set it back to off in his finish plan of 26 Dec. The newest answer is followed. A change that needs a sign-in is checked on a throwaway local database.
+Decided by: Ibrahim (message cmsg_018iPxArNKZrka8CPzWioQG19Tcd1mrzezzH4eT7ii2YYb, 26 Dec 2026)
+Tier: C · Affects: environments, runbook · Supersedes: none
+
+## DL-5219 · 25 Dec 2026
+
+Question: Which branch is live (audit CON-02, question 27)?
+Decision: main stays live. There is no staging and no release branch. Every check must pass before anything reaches main. Documents that say "release" are corrected.
+Decided by: Ibrahim (answers of 25 Dec 2026, message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S)
+Tier: C · Affects: environments, runbook · Supersedes: the release branch parts of earlier decisions
+
+## DL-5221 · 26 Dec 2026
+
+Question: What did the second independent review of the monitoring batch change?
+Decision: (1) Job reports go to Sentry through their own client: a repeat, or the same failure in several companies, is sent once each time it is due and then marked for all of them, and only the report's own answer counts. (2) A change counts as "documents only" only when it is aimed at main and does not touch docs/security-review.md, which the database gates read. (3) A sample order the demo refresh skips is no longer reported as a failed job.
+Decided by: Builder (independent review of 26 Dec 2026)
+Tier: C (TC-P20M2-01) · Affects: src/core/monitoring/job-health.ts, .github/workflows/ci.yml, scheduled jobs · Supersedes: parts of DL-5200, DL-5211 and DL-5213
+
+## DL-5200 · 25 Dec 2026
+
+Question: Automatic test minutes are billed once the repository is private. Which runs are kept?
+Decision: Audit question 2 (private and fewer runs, together). A draft pull request runs only build, types, lint and unit tests. The database and browser gates run when it is marked ready, and always on main and release. A change to docs/ or CHANGELOG.md only skips them. A new last check, "All gates", is the one the branch rule asks for: it fails on a draft and whenever a gate that should have run did not, so a skipped gate can never count as a pass. No test was removed or weakened.
+Decided by: Ibrahim (audit thread, 25 Dec 2026, "recommended answer for all of them")
+Tier: C · Card: audit question 2 · Affects: .github/workflows/ci.yml · Supersedes: none
+
+## DL-5201 · 25 Dec 2026
+
+Question: How are people's contact details kept out of the documents?
+Decision: Removed. A new check fails the build when a document holds a real-looking mobile number or email address; it names the line, never the detail.
+Decided by: Ibrahim (audit question 2)
+Tier: B · Card: none · Affects: docs/decision-log.md, scripts/check-contact-details.mjs · Supersedes: none
+
+## DL-5202 · 25 Dec 2026
+
+Question: The "tests really ran" check accepted as few as 19 unit and 18 browser tests. What is the floor now?
+Decision: 1,000 unit and 700 browser tests, about 90% of today's 1,110 and 796. Raise both when many tests are added.
+Decided by: Builder (audit finding 36)
+Tier: B · Card: none · Affects: scripts/check-tests-ran.mjs · Supersedes: none
+
+## DL-5203 · 25 Dec 2026
+
+Question: May the automatic error-fix robot put a small fix live by itself?
+Decision: No, not until a staging copy exists. Automatic merging is off, so every robot fix waits for the owner's Approve. The robot can no longer run the tests it wrote, because its job holds keys; the ordinary checks run them on the pull request, without keys. All outside actions are pinned to an exact version.
+Decided by: Ibrahim (audit question 4 and finding 23, recommended answer)
+Tier: C · Card: audit finding 23 · Affects: .github/sentry-autofix.json, .github/workflows · Supersedes: the automatic merge part of standard 6.1 §23
 
 ## DL-5400 · 26 Dec 2026
 
