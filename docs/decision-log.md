@@ -6848,3 +6848,10 @@ Question: Text-message features cannot work until a provider and its registratio
 Decision: Keep them off and say so. While no provider is set up on the server, Settings, SMS credits shows "Text messages are not set up yet" and hides the text message options (cancel code, mobile change code, rating and tracking texts), and Settings, Booking link explains that the link asks customers to call. The fallbacks already built stay as they are (points approved by a branch manager, booking link "Please call us"). Buy only when a client needs it.
 Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 14)
 Tier: B · Card: none · Affects: settings/sms, settings/booking-link · Supersedes: none
+
+## DL-5350 · 25 Dec 2026
+
+Question: Some lists stop quietly at 1,000 or 2,000 rows, and the Owner's full download stops at 60 seconds (audit PERF-01). What changes?
+Decision: Reads that must see every row now page through the results (src/core/data/fetch-all.ts): the staff list and its branch links, the photo checklist settings, and branch holidays. The data API itself returns at most 1,000 rows per request, so a plain limit above that was a cut too. Past 100,000 rows, or when any page fails, the helper reports an error and returns no rows, never part of a list. The left-menu pending lead badge counts each workspace exactly when its quick read reaches 1,000. The Owner's full download may run 300 seconds (Vercel Pro) and still ends with an end line, so a cut file is recognisable; a background download using the empty export_jobs table is built with the Phase 2 downloads (DL-5304), not during the repairs.
+Decided by: Builder (audit PERF-01; Ibrahim: repairs first, DL-5309)
+Tier: C (exports) · Card: TC-P17M1-04 · Affects: staff list, field extras settings, branch hours, left menu, company download · Supersedes: none
