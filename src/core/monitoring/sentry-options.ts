@@ -190,6 +190,9 @@ export function sentryOptions(dsn: string) {
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 0,
     beforeSend: scrubEvent,
+    // SDK 11 sends speed records piece by piece unless told otherwise, and then passes the line below
+    // by: emails, phone numbers and link codes would leave uncleaned.
+    traceLifecycle: "static" as const,
     beforeSendTransaction: scrubTransaction,
     beforeBreadcrumb(crumb: { category?: string; message?: string }) {
       // Console lines can hold anything a developer printed: drop them.
