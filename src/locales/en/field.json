@@ -63,7 +63,7 @@
     "cancelRequested": "A cancellation is waiting for approval.",
     "externalDriver": "An external driver takes this order. Do not pay the driver any extra charge.",
     "blockers": "Before completing",
-    "trip": "Part of a trip with {count} jobs",
+    "trip": "Part of a trip with {count} {count|job|jobs}",
     "nothingToDo": "Nothing to do on this job right now.",
     "payment": "Bill and payment",
     "working": "Saving…",
@@ -120,7 +120,7 @@
     "liveTitle": "On the way",
     "waitingTitle": "Dispatched",
     "waitingNone": "Your order has been dispatched. The live map shows here when it is on the way to you.",
-    "waitingOthers": "Your order will be delivered as soon as possible. The driver is completing {count} other deliveries or services nearby.",
+    "waitingOthers": "Your order will be delivered as soon as possible. The driver is completing {count} other {count|delivery or service|deliveries or services} nearby.",
     "waitingOne": "Your order will be delivered as soon as possible. The driver is completing 1 other delivery or service nearby.",
     "completed": "This order is complete.",
     "cancelled": "This order was cancelled.",
@@ -180,7 +180,8 @@
     "upload_needed": "Add the order photo or file first.",
     "checklist_needed": "Take the photos on the checklist first.",
     "payment_due": "Collect the payment, or put it on Pay Later, before moving this order past its payment stage.",
-    "field_payment_off": "In this workspace payment is taken at the desk, not by field staff."
+    "field_payment_off": "In this workspace payment is taken at the desk, not by field staff.",
+    "advance_unpaid": "Take the advance before this order leaves. This workspace holds advance orders until the advance is paid."
   },
   "history": {
     "consentTitle": "Location history",

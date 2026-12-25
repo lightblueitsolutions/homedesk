@@ -18,6 +18,7 @@ const base = {
       workspace_id: CLINIC,
       label: "Emergency Visit",
       colour: "red",
+      icon: "phone",
       is_active: true,
       sort_order: 0,
     },
@@ -49,6 +50,7 @@ describe("pickTopQuickButtons (DL-5100)", () => {
         workspaceName: "Clinic",
         label: "Emergency Visit",
         colour: "red",
+        icon: "phone",
         branches: [{ id: MYLAPORE, name: "Mylapore" }],
       },
     ]);
@@ -165,11 +167,19 @@ const button = (over: Partial<TopQuickButton> = {}): TopQuickButton => ({
   workspaceName: "Clinic",
   label: "Emergency Visit",
   colour: "red",
+  icon: "phone",
   branches: [{ id: MYLAPORE, name: "Mylapore" }],
   ...over,
 });
 
 describe("TopQuickEntry", () => {
+  it("shows the icon the Owner chose, on the bar and in the phone's list", () => {
+    const three = [1, 2, 3].map((n) => button({ id: id(100 + n), label: `B${n}`, icon: "truck" }));
+    render(<TopQuickEntry buttons={three} countryCode="+91" submit={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Quick Entry" }));
+    expect(document.querySelectorAll('[data-icon="truck"]')).toHaveLength(6);
+  });
+
   it("shows nothing without buttons", () => {
     const { container } = render(<TopQuickEntry buttons={[]} countryCode="+91" submit={vi.fn()} />);
     expect(container.innerHTML).toBe("");
