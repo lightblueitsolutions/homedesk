@@ -38,8 +38,12 @@ Every area's "which locations can this person see" now leaves out the
 locations where that area is switched off. This covers the lists, the
 saves and the reports, not only the screens.
 It applies to the locations a person works at, and also to someone who
-sees every location. Company-wide things stay as they are: staff,
-settings, customers and the activity log follow the role only.
+sees every location. The money part and the loyalty part of an order
+follow their own switches, unless the order is the person's own.
+Company-wide things stay as they are: staff, settings, customers (with
+their points, memberships and balance) and the activity log follow the
+role only. "Dashboard and reports" is a switch of its own, also for
+the sales they show.
 
 What could go wrong
 - A changed helper hides or shows the wrong locations.
@@ -48,6 +52,8 @@ How we guard against it
   database test suite passes unchanged. New tests prove a switched-off
   area is hidden at that location and still shown at the other, other
   areas are untouched, and the other company never sees the rows.
+- One test opens every table, every read and every save on an order as a
+  person limited to one location. Anything new is included by itself.
 
 Can it be undone?
 Yes: switch areas back on; the code can be rolled back.

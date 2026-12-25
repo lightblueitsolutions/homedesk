@@ -221,8 +221,11 @@ create table public.activity_log_chain_checks (
   checked_links bigint not null default 0 check (checked_links >= 0),
   is_ok         boolean not null,
   first_bad_seq bigint,
-  problem       text check (problem in ('row_changed', 'row_missing', 'link_broken', 'row_not_in_chain')),
+  problem       text check (problem in ('row_changed', 'row_missing', 'link_broken', 'links_removed', 'row_not_in_chain')),
   unchained_rows bigint not null default 0 check (unchained_rows >= 0),
+  -- The newest link at this check. The next check must still find it, unchanged (DL-5242).
+  head_seq      bigint,
+  head_hash     text check (head_hash ~ '^[0-9a-f]{64}$'),
   unique (tenant_id, id)
 );
 create index activity_log_chain_checks_tenant_idx on public.activity_log_chain_checks (tenant_id, created_at desc);
@@ -302,7 +305,8 @@ comment on function app.run_activity_chain_seal(integer, timestamptz, interval) 
   'Adds activity log rows older than 15 minutes to the hash chain (standard 10.2; DL-3503, DL-5242). Cron every 15 minutes.';
 
 -- Checks one company's whole chain in one pass: each row's fingerprint still matches, no linked
--- row is missing, every link follows the one before, and no row more than a day older than the
+-- row is missing, every link follows the one before, the newest link of the last good check is still
+-- there unchanged (so links cannot be cut off the end and made again), and no row more than a day older than the
 -- newest sealed one is outside it (such a row was put in late: DL-5242). Writes one result row and returns it.
 create or replace function app.activity_chain_check_tenant(p_tenant_id uuid) returns public.activity_log_chain_checks
 language plpgsql security definer
@@ -314,6 +318,9 @@ declare
   v_newest  timestamptz;
   v_outside bigint := 0;
   v_row     public.activity_log_chain_checks;
+  v_head    record;
+  v_seen    record;
+  v_cut_at  bigint;
 begin
   with walk as (
     select c.seq, c.row_hash, c.prev_hash, c.chain_hash, l.id as present_id,
@@ -340,6 +347,19 @@ begin
 
   select count(*) into v_links from public.activity_log_chain c where c.tenant_id = p_tenant_id;
   select max(c.log_at) into v_newest from public.activity_log_chain c where c.tenant_id = p_tenant_id;
+  select c.seq, c.chain_hash into v_head
+  from public.activity_log_chain c where c.tenant_id = p_tenant_id order by c.seq desc limit 1;
+  -- The newest link of the last check that passed. A check that failed is never the new measure, so
+  -- a cut stays reported.
+  select k.head_seq, k.head_hash into v_seen
+  from public.activity_log_chain_checks k
+  where k.tenant_id = p_tenant_id and k.is_ok and k.head_seq is not null
+  order by k.created_at desc, k.id desc limit 1;
+  if v_seen.head_seq is not null and not exists (
+       select 1 from public.activity_log_chain c
+       where c.tenant_id = p_tenant_id and c.seq = v_seen.head_seq and c.chain_hash = v_seen.head_hash) then
+    v_cut_at := v_seen.head_seq;
+  end if;
   if v_newest is not null then
     select count(*) into v_outside
     from public.activity_log l
@@ -347,9 +367,12 @@ begin
       and not exists (select 1 from public.activity_log_chain c where c.tenant_id = l.tenant_id and c.log_id = l.id);
   end if;
 
-  insert into public.activity_log_chain_checks (tenant_id, checked_links, is_ok, first_bad_seq, problem, unchained_rows)
-  values (p_tenant_id, v_links, v_bad.seq is null and v_outside = 0, v_bad.seq,
-          coalesce(v_bad.problem, case when v_outside > 0 then 'row_not_in_chain' end), v_outside)
+  insert into public.activity_log_chain_checks (tenant_id, checked_links, is_ok, first_bad_seq, problem, unchained_rows,
+                                                head_seq, head_hash)
+  values (p_tenant_id, v_links, v_bad.seq is null and v_cut_at is null and v_outside = 0, coalesce(v_bad.seq, v_cut_at),
+          coalesce(v_bad.problem, case when v_cut_at is not null then 'links_removed'
+                                       when v_outside > 0 then 'row_not_in_chain' end), v_outside,
+          v_head.seq, v_head.chain_hash)
   returning * into v_row;
   return v_row;
 end;
@@ -368,7 +391,9 @@ declare
   v_bad    integer := 0;
 begin
   perform app.run_activity_chain_seal(50000);
-  for v_tenant in select distinct c.tenant_id from public.activity_log_chain c loop
+  -- Also a company whose links are all gone: an earlier check knows it had some.
+  for v_tenant in select c.tenant_id from public.activity_log_chain c
+                  union select k.tenant_id from public.activity_log_chain_checks k where k.head_seq is not null loop
     v_res := app.activity_chain_check_tenant(v_tenant);
     if not v_res.is_ok then
       v_bad := v_bad + 1;

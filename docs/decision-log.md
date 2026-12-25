@@ -7081,7 +7081,7 @@ Tier: C (inside PR 164's approved change) · Affects: activity log, monitoring �
 ## DL-5240 · 26 Dec 2026
 
 Question: Which checks did DL-3221 miss, and how is the list kept complete?
-Decision: The independent review found checks that still asked only "is this one of the person's locations?": second-level cash, Pay Later repayments, the driver cash limit, messages to a customer, booked times, the recycle bin, changes of a customer's place, points and memberships on an order, compensation, driver pay plans, reports, ratings, announcements, vehicles and external drivers, and three parts of Today. Each now asks for its own area. Someone who sees every location gets no shortcut: an announcement to "everyone" and the full vehicle list are closed to them once that area is switched off for them anywhere. Vehicles are read through Field work by those who look after them and through Jobs by those who send orders out. The change edits each function as it stands, so another update to the same function is never undone. A test lists the only functions and rules that may ask without an area (staff, settings, "my locations", the activity log) and fails when a new one appears.
+Decision: The independent review found checks that still asked only "is this one of the person's locations?": second-level cash, Pay Later repayments, the driver cash limit, messages to a customer, booked times, the recycle bin, changes of a customer's place, points and memberships on an order, compensation, driver pay plans, reports, ratings, announcements, vehicles and external drivers, and three parts of Today. Each now asks for its own area. Someone who sees every location gets no shortcut: an announcement to "everyone" and the full vehicle list are closed to them once that area is switched off for them anywhere. Vehicles are read through Field work by those who look after them and through Jobs by those who send orders out. The change edits each function as it stands, so another update to the same function is never undone. A second independent review found that seeing an order was enough to see and change its money and loyalty parts. Those parts now ask for their own area too, unless the order is the person's own: payments, invoices, tips, payment choice, points, vouchers, visits, referrals, urgent charges, late compensation. Promoter pay and sent announcements leave out locations where Loyalty or Messages is off. One test lists the only functions and rules that may ask without an area (staff, settings, "my locations", the activity log). Another walks every table, every read and every save on an order as a person limited to one location, and with each area off in turn, and fails when anything new shows or changes something it should not.
 Decided by: Builder (independent review, 26 Dec 2026)
 Tier: C (TC-P10M4-02) · Affects: location checks, row rules · Supersedes: DL-3221 in part
 
@@ -7095,7 +7095,7 @@ Tier: C (inside TC-P10M6-01) · Affects: permission catalogue, role grid · Supe
 ## DL-5242 · 26 Dec 2026
 
 Question: What does the activity log seal cover, and what happens to a row that arrives late?
-Decision: Every stored column, including which AI app acted; a test fails when a new column is left out. A save that finishes late is sealed at the next run (each run looks back one day) and is not taken for tampering. A row dated more than a day back is reported and written down once, then sealed with the rest. A changed or missing row keeps failing every night. The server key can read the seal and never write it.
+Decision: Every stored column, including which AI app acted; a test fails when a new column is left out. A save that finishes late is sealed at the next run (each run looks back one day) and is not taken for tampering. A row dated more than a day back is reported and written down once, then sealed with the rest. A changed or missing row keeps failing every night. Each check also remembers the newest link; if the next one does not find that link unchanged, links were cut off the end, and that is reported every night as well. A column added to the log later joins the fingerprint only where it is not empty, so rows sealed before keep theirs. The server key can read the seal and never write it. Known limit: a row dated back by less than a day is sealed like a slow save, without a report.
 Decided by: Builder (independent review, 26 Dec 2026)
 Tier: C (inside TC-P10M10-02) · Affects: activity log, its two jobs · Supersedes: DL-3503 and DL-3505 in part
 
@@ -7105,6 +7105,13 @@ Question: What changes for roles that exist on the live site when the role work 
 Decision: Checked on the live database on 26 Dec 2026: two companies, 14 roles, and only two copied roles (from Receptionist and Field Staff), so no role copied from Branch Manager loses "edit a cashier" (DL-3207). No existing role row is changed: "last saved" is worked out when read. Branch Manager gets one more right, "Mark incentives settled", as approved. An AI app stays outside the parts of Settings that are the Owner's alone, also when the Owner started it.
 Decided by: Builder (independent review, 26 Dec 2026)
 Tier: C (TC-P10M2-03, TC-P10M3-01) · Affects: roles, app.may_setting · Supersedes: none
+
+## DL-5244 · 26 Dec 2026
+
+Question: What does not follow a location limit, on purpose?
+Decision: What belongs to the customer and not to a location: their points, memberships, vouchers used, referrals and Pay Later or prepaid balance. A customer may use them anywhere, so whoever may read customers' loyalty or balances by role sees all of it, and may cancel a waiting referral anywhere it is not switched off for them. Also: staff, settings and the activity log (by role only); the dashboard and reports, which show sales and campaign amounts through "Dashboard and reports" alone, so to hide those numbers at a location switch that off there too; an order number beside a payment, points or pay; what an outside driver is paid, for whoever sends orders out; how a team splits an order, which belongs to dispatch. The walk test holds this list word for word.
+Decided by: Builder (second independent review, 26 Dec 2026)
+Tier: C (TC-P10M4-02) · Affects: location checks · Supersedes: none
 
 ## DL-5400 · 26 Dec 2026
 

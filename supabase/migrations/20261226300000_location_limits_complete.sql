@@ -49,6 +49,48 @@ $$;
 revoke all on function app.is_area_off_at(uuid, text) from public, anon;
 grant execute on function app.is_area_off_at(uuid, text) to authenticated, service_role;
 
+-- Every location where this area is switched off for me (none for the Owner). For lists that are open
+-- to the whole company by a right, and so must leave these locations out.
+create or replace function app.area_off_branch_ids(p_area text) returns uuid[]
+language plpgsql stable security definer
+set search_path = ''
+as $$
+begin
+  return case when coalesce(app.is_owner(), false) then '{}'::uuid[] else app.excluded_branch_ids(p_area) end;
+end;
+$$;
+revoke all on function app.area_off_branch_ids(text) from public, anon;
+grant execute on function app.area_off_branch_ids(text) to authenticated, service_role;
+
+-- May I read this area's part of an order: its money, its points? Where the area is on for me, or
+-- the order is my own (I took it, or I am on it). Seeing the order itself is a separate question.
+create or replace function app.can_see_job_part(p_branch_id uuid, p_job_id uuid, p_area text) returns boolean
+language plpgsql stable security definer
+set search_path = ''
+as $$
+begin
+  return not app.is_area_off_at(p_branch_id, p_area) or coalesce(p_job_id = any (app.my_job_ids()), false);
+end;
+$$;
+revoke all on function app.can_see_job_part(uuid, uuid, text) from public, anon;
+grant execute on function app.can_see_job_part(uuid, uuid, text) to authenticated, service_role;
+comment on function app.can_see_job_part(uuid, uuid, text) is
+  'The area''s part of an order the person may already see (standard 6.4, DL-5240). Ask app.can_see_job first.';
+
+-- The same for a save: stops with "not allowed".
+create or replace function app.require_job_part(p_job public.jobs, p_area text) returns void
+language plpgsql stable
+set search_path = ''
+as $$
+begin
+  if not app.can_see_job_part(p_job.branch_id, p_job.id, p_area) then
+    perform app.jobs_fail('not_allowed', 'This part of the order is switched off for you at this location.', '42501');
+  end if;
+end;
+$$;
+revoke all on function app.require_job_part(public.jobs, text) from public, anon, authenticated;
+grant execute on function app.require_job_part(public.jobs, text) to service_role;
+
 -- Vehicles and external drivers are read by two kinds of people: those who look after the list
 -- (Field area) and those who send orders out (Jobs area). Each through their own area's locations.
 create or replace function app.fleet_branch_ids() returns uuid[]
@@ -94,6 +136,28 @@ select pg_temp.swap('app.money_override_driver_limit(jsonb)', 'app.manages_branc
   '(app.manages_branch(v_job.branch_id) and app.can_see_branch_for(v_job.branch_id, ''money''))');
 select pg_temp.swap('public.money_job_panel(uuid)', 'app.manages_branch(v_job.branch_id)',
   '(app.manages_branch(v_job.branch_id) and app.can_see_branch_for(v_job.branch_id, ''money''))');
+-- The money part of an order: only where Money is on for the person, or on their own order. The
+-- screens leave the payment card out when there is no answer.
+select pg_temp.swap(f, 'if v_job.id is null or not app.can_see_job(v_job.branch_id, v_job.id) then',
+  'if v_job.id is null or not app.can_see_job(v_job.branch_id, v_job.id)
+     or not app.can_see_job_part(v_job.branch_id, v_job.id, ''money'') then')
+from unnest(array['public.money_job_panel(uuid)', 'public.money_job_payment(uuid)']::regprocedure[]) f;
+-- Tips are payments. The driver's own pay on the same card stays with its own rule.
+select pg_temp.swap('public.driver_pay_job(uuid)', '''tips_total'', app.driver_pay_bill_tips(v_job.tenant_id, v_bill)',
+  '''tips_total'', case when app.can_see_job_part(v_job.branch_id, v_job.id, ''money'') then app.driver_pay_bill_tips(v_job.tenant_id, v_bill) else 0 end');
+select pg_temp.swap('public.driver_pay_job(uuid)', 'where p.tenant_id = v_job.tenant_id and p.bill_id = v_bill',
+  'where p.tenant_id = v_job.tenant_id and p.bill_id = v_bill
+                        and app.can_see_job_part(v_job.branch_id, v_job.id, ''money'')');
+-- When an order is paid, and whether it is charged as urgent: whoever takes orders may choose it, but
+-- not on someone else's order where Money is off for them.
+select pg_temp.swap('app.money_may_choose_payment(public.jobs)', 'and app.can_see_branch_for(p_job.branch_id, ''jobs'')',
+  'and app.can_see_branch_for(p_job.branch_id, ''jobs'')
+                      and app.can_see_job_part(p_job.branch_id, p_job.id, ''money'')');
+-- The invoice number of a completed order: an order change that is also a money change.
+select pg_temp.swap('app.money_set_invoice_number(jsonb)', 'elsif not (app.jobs_can_edit(v_job) and (',
+  'elsif not (app.jobs_can_edit(v_job) and app.can_see_job_part(v_job.branch_id, v_job.id, ''money'') and (');
+select pg_temp.swap('public.money_job_panel(uuid)', 'else app.jobs_can_edit(v_job) end)',
+  'else app.jobs_can_edit(v_job) and app.can_see_job_part(v_job.branch_id, v_job.id, ''money'') end)');
 
 -- Jobs.
 select pg_temp.swap('app.msg_can_message(public.jobs)', 'app.can_see_branch(p_job.branch_id)', 'app.can_see_branch_for(p_job.branch_id, ''jobs'')');
@@ -105,6 +169,35 @@ select pg_temp.swap('public.appointments_calendar(uuid, uuid, date, integer)', '
 select pg_temp.swap('app.offers_decide_compensation(jsonb, boolean)', 'app.can_see_branch(v_comp.branch_id)', 'app.can_see_branch_for(v_comp.branch_id, ''loyalty'')');
 select pg_temp.swap('public.points_for_job(uuid)', 'app.can_see_branch(v_job.branch_id)', 'app.can_see_branch_for(v_job.branch_id, ''loyalty'')');
 select pg_temp.swap('public.memberships_for_job(uuid)', 'app.can_see_branch(v_job.branch_id)', 'app.can_see_branch_for(v_job.branch_id, ''loyalty'')');
+-- Every save of points, vouchers, visits, referrals and urgent charges on an order.
+select pg_temp.swap(f, 'v_job := app.money_load_job(nullif(p_args ->> ''job_id'', '''')::uuid);',
+  'v_job := app.money_load_job(nullif(p_args ->> ''job_id'', '''')::uuid);
+  perform app.require_job_part(v_job, ''loyalty'');')
+from unnest(array['app.voucher_apply(jsonb)', 'app.voucher_remove(jsonb)', 'app.points_redeem_job(jsonb)',
+                  'app.points_advance_to_points(jsonb)', 'app.membership_visit(jsonb, text)']::regprocedure[]) f;
+select pg_temp.swap('app.points_give_back_action(jsonb)', 'v_job := app.money_load_job(v_pay.job_id);',
+  'v_job := app.money_load_job(v_pay.job_id);
+  perform app.require_job_part(v_job, ''loyalty'');');
+select pg_temp.swap('app.offers_set_urgent_core(jsonb)', 'v_job := app.money_load_job(v_id::uuid);',
+  'v_job := app.money_load_job(v_id::uuid);
+    perform app.require_job_part(v_job, ''loyalty'');');
+select pg_temp.swap('app.referrals_record(jsonb)', 'select * into v_set from public.loyalty_settings s where s.tenant_id = v_caller.tenant_id;',
+  'perform app.require_job_part(v_job, ''loyalty'');
+  select * into v_set from public.loyalty_settings s where s.tenant_id = v_caller.tenant_id;');
+-- The loyalty part of an order: its referral, its urgent charge and its late compensation.
+select pg_temp.swap(f, 'not app.can_see_job(v_job.branch_id, v_job.id) then',
+  'not app.can_see_job(v_job.branch_id, v_job.id)
+     or not app.can_see_job_part(v_job.branch_id, v_job.id, ''loyalty'') then')
+from unnest(array['public.offers_job_panel(uuid)', 'public.referral_for_job(uuid)']::regprocedure[]) f;
+select pg_temp.swap('app.referrals_cancel(jsonb)', 'if v_row.status <> ''waiting'' then',
+  'if app.is_area_off_at(v_row.branch_id, ''loyalty'') then
+    perform app.jobs_fail(''not_allowed'', ''You cannot cancel referrals of this location.'', ''42501'');
+  end if;
+  if v_row.status <> ''waiting'' then');
+-- Promoter pay is open to the whole company for whoever runs the loyalty settings.
+select pg_temp.swap('public.promoter_pay_list(text, text, boolean)', 'or l.branch_id = any (v_branches) or v_all end',
+  'or l.branch_id = any (v_branches)
+                     or (v_all and not l.branch_id = any ((select app.area_off_branch_ids(''loyalty''))::uuid[])) end');
 
 -- Staff pay.
 select pg_temp.swap('app.driver_pay_can_assign(uuid, uuid, uuid)', 'app.visible_branch_ids()', 'app.visible_branch_ids_for(''earnings'')', 2);
@@ -124,6 +217,16 @@ select pg_temp.swap('app.ann_send(jsonb)', 'app.visible_branch_ids()', 'app.visi
 select pg_temp.swap('public.announcements_audience()', 'v_all := app.has_permission(''access.all_branches'');',
   'v_all := app.sees_every_branch_for(''messages'');');
 select pg_temp.swap('public.announcements_audience()', 'app.visible_branch_ids()', 'app.visible_branch_ids_for(''messages'')');
+-- What was sent: an announcement that went only to locations where Messages is off for the person is
+-- not theirs to follow, unless they sent it.
+select pg_temp.swap('public.announcements_sent()', 'and app.ann_may_follow(a.created_by)',
+  'and app.ann_may_follow(a.created_by)
+        and (a.created_by = app.current_staff_id() or a.branch_ids = ''{}''
+             or not a.branch_ids <@ (select app.area_off_branch_ids(''messages''))::uuid[])');
+select pg_temp.swap('public.announcements_readers(uuid)', 'or not app.ann_may_follow(v_a.created_by) then',
+  'or not app.ann_may_follow(v_a.created_by)
+     or (v_a.created_by is distinct from app.current_staff_id() and v_a.branch_ids <> ''{}''
+         and v_a.branch_ids <@ app.area_off_branch_ids(''messages'')) then');
 
 select pg_temp.swap('public.messaging_job_panel(uuid)', 'v_rating.id is not null and app.can_view_ratings()',
   'v_rating.id is not null and app.can_view_ratings() and not app.is_area_off_at(v_job.branch_id, ''messages'')');
@@ -195,6 +298,22 @@ select pg_temp.swap_rule(r.t, r.t || '_update',
   array['app.visible_branch_ids()', 'app.has_permission(''access.all_branches''::text)'],
   array['app.visible_branch_ids_for(''field'')', 'app.sees_every_branch_for(''field'')'])
 from (values ('vehicles'), ('external_drivers')) as r(t);
+
+-- Promoter pay and sent announcements, as in the two lists above.
+select pg_temp.swap_rule('promoter_pay_lines', 'promoter_pay_lines_select',
+  array['( SELECT app.has_permission(''loyalty.manage_settings''::text) AS has_permission)'],
+  array['(( SELECT app.has_permission(''loyalty.manage_settings''::text)) AND NOT (branch_id = ANY (( SELECT app.area_off_branch_ids(''loyalty''::text))::uuid[])))']);
+select pg_temp.swap_rule('announcements', 'announcements_select',
+  array['( SELECT app.has_permission(''messaging.send_announcements''::text) AS has_permission)'],
+  array['(( SELECT app.has_permission(''messaging.send_announcements''::text)) AND (branch_ids = ''{}''::uuid[] OR NOT (branch_ids <@ ( SELECT app.area_off_branch_ids(''messages''::text)))))']);
+
+-- An order's late compensation and urgent charge are loyalty rows that whoever sees the order reads.
+select pg_temp.swap_rule('compensations', 'compensations_select',
+  array['(branch_id = ANY (( SELECT app.branch_ids_with(''jobs.view_queue''::text) AS branch_ids_with)::uuid[]))'],
+  array['((branch_id = ANY (( SELECT app.branch_ids_with(''jobs.view_queue''::text))::uuid[])) AND NOT (branch_id = ANY (( SELECT app.area_off_branch_ids(''loyalty''::text))::uuid[])))']);
+select pg_temp.swap_rule('urgent_surcharges', 'urgent_surcharges_select',
+  array['(branch_id = ANY (( SELECT app.queue_branch_ids() AS queue_branch_ids)::uuid[]))'],
+  array['((branch_id = ANY (( SELECT app.queue_branch_ids())::uuid[])) AND NOT (branch_id = ANY (( SELECT app.area_off_branch_ids(''loyalty''::text))::uuid[])))']);
 
 select app.p4_mirror_support_reads();
 

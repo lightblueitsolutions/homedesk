@@ -5,6 +5,9 @@ set local lock_timeout = '5s';
 
 -- The fingerprint covers every stored column. ai_app (which AI app acted, standard 6.1 §22) came to
 -- the log after the seal was written; a test now fails when a new column is left out (DL-5242).
+-- A column added LATER must not change the fingerprint of rows that are already sealed. Add it as
+--   || case when l.new_column is null then '[]'::jsonb else jsonb_build_array('new_column', l.new_column) end
+-- after the list, never inside it: rows from before it are empty there and keep their fingerprint.
 -- A JSON list keeps "empty" and "missing" apart and cannot be confused by any character in a value.
 create or replace function app.activity_row_hash(l public.activity_log) returns text
 language sql stable
@@ -33,7 +36,9 @@ declare
   v_bad    integer := 0;
 begin
   perform app.run_activity_chain_seal(50000);
-  for v_tenant in select distinct c.tenant_id from public.activity_log_chain c loop
+  -- Also a company whose links are all gone: an earlier check knows it had some.
+  for v_tenant in select c.tenant_id from public.activity_log_chain c
+                  union select k.tenant_id from public.activity_log_chain_checks k where k.head_seq is not null loop
     v_res := app.activity_chain_check_tenant(v_tenant);
     if not v_res.is_ok then
       v_bad := v_bad + 1;

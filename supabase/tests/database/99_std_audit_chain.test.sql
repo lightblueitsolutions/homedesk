@@ -10,7 +10,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(45);
+select plan(50);
 
 select app.auth_store_password(sp.user_id, 'Right-pass-1') from public.staff_profiles sp where sp.user_id is not null;
 
@@ -149,7 +149,13 @@ select is((select string_agg(a.attname, ', ' order by a.attnum) from pg_attribut
            where a.attrelid = 'public.activity_log'::regclass and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''
              and (select p.prosrc from pg_proc p where p.oid = 'app.activity_row_hash(public.activity_log)'::regprocedure)
                  !~ ('\ml\.' || a.attname || '\M')),
-          null, 'every column of the log is in the fingerprint: add a new column to app.activity_row_hash before sealing with it');
+          null, 'every column of the log is in the fingerprint: add a new column AFTER the list in app.activity_row_hash, only when it is not empty (its comment shows how), so sealed rows keep theirs');
+-- The fingerprint of a sealed row must never change by itself: a fixed row, a fixed answer.
+select is(app.activity_row_hash(jsonb_populate_record(null::public.activity_log, jsonb_build_object(
+            'id', '0a000000-0000-4000-8000-0000000000aa', 'tenant_id', '0a000000-0000-4000-8000-0000000000bb',
+            'created_at', '2026-12-26T00:00:00+00:00', 'actor_kind', 'system', 'action', 'access.test_entry.fixed',
+            'record_type', 'staff_profiles', 'new_values', jsonb_build_object('x', 1)))),
+          'dfb40aae0caa85d0db70957a80f4a31b8bdf6d685d2431d70927e2ccfac539f3', 'the fingerprint of a row that is already sealed stays the same: never change the list itself');
 select isnt((select app.activity_row_hash(jsonb_populate_record(l, '{"ai_app": "Changed"}')) from public.activity_log l where l.tenant_id = :tenant_a limit 1),
             (select app.activity_row_hash(l) from public.activity_log l where l.tenant_id = :tenant_a limit 1),
             'changing which AI app acted changes the fingerprint');
@@ -168,6 +174,8 @@ select is((select count(*) from public.activity_log_chain), 0::bigint, 'people w
 reset role;
 
 -- Tampering behind the guard (as someone with full database access) is found.
+create temp table saved_row as select l.id, l.new_values from public.activity_log l
+where l.id = (select log_id from public.activity_log_chain where tenant_id = :tenant_a and seq = 3);
 alter table public.activity_log disable trigger activity_log_refuse_update;
 update public.activity_log set new_values = '{"x": 2}'
 where id = (select log_id from public.activity_log_chain where tenant_id = :tenant_a and seq = 3);
@@ -182,6 +190,26 @@ select is((select row(f.part, f.error_code)::text from app.job_failures f where 
 select is((select count(*) from public.activity_log where tenant_id = :tenant_a and action = 'access.activity_log.chain_check_failed'
              and new_values ->> 'problem' = 'row_changed'),
           1::bigint, 'and writes it into that company''s activity log');
+
+-- Links cut off the end are noticed, also when they were made again from changed rows (DL-5242).
+alter table public.activity_log disable trigger activity_log_refuse_update;
+update public.activity_log l set new_values = o.new_values from saved_row o where l.id = o.id;
+alter table public.activity_log enable trigger activity_log_refuse_update;
+select ok((app.activity_chain_check_tenant(:tenant_a)).is_ok, 'with the row put back as it was, the check passes');
+create temp table head as select max(seq) as seq from public.activity_log_chain where tenant_id = :tenant_a;
+alter table public.activity_log_chain disable trigger activity_log_chain_refuse_update;
+delete from public.activity_log_chain c using head h where c.tenant_id = :tenant_a and c.seq > h.seq - 2;
+alter table public.activity_log_chain enable trigger activity_log_chain_refuse_update;
+select is((select row(k.is_ok, k.first_bad_seq, k.problem)::text from app.activity_chain_check_tenant(:tenant_a) k),
+          format('(f,%s,links_removed)', (select seq from head)), 'the newest links removed: found');
+alter table public.activity_log disable trigger activity_log_refuse_update;
+update public.activity_log set new_values = '{"x": 3}' where id = (
+  select l.id from public.activity_log l where l.tenant_id = :tenant_a
+    and not exists (select 1 from public.activity_log_chain c where c.log_id = l.id) order by l.created_at limit 1);
+alter table public.activity_log enable trigger activity_log_refuse_update;
+select ok(app.run_activity_chain_seal(100000, now() + interval '3 hours', null) >= 2, 'the links are made again, over a changed row');
+select is((select row(k.is_ok, k.problem)::text from app.activity_chain_check_tenant(:tenant_a) k), '(f,links_removed)',
+          'and the check still tells, every night from then on');
 
 -- Status: my company only, only with the log right.
 select pg_temp.login_as(:a_owner);
