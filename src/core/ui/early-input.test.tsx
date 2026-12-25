@@ -1,14 +1,16 @@
 // React reports state changes made outside act() as warnings unless told this is a test.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { useState, type FormEvent } from "react";
-import { act } from "react";
+import { act, Suspense, useState, type FormEvent } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   EARLY_INPUT_SCRIPT,
   GIVE_UP_MS,
+  isOwned,
   replayEarlyInput,
   startEarlyInputReplay,
   type EarlyInputState,
@@ -144,6 +146,43 @@ describe("text typed before the page is ready", () => {
     expect(sent).toEqual([{ name: "Asha", notes: "", kind: "a", file: "" }]);
   });
 
+  it("a button pressed the moment React is live already sees the typed text", async () => {
+    // The keeper looks every short while, so React can own the boxes a moment before the typed
+    // text is handed over. A press in that moment used to save empty boxes (CI, 25 Dec 2026).
+    const sent: Sent[] = [];
+    const f = serverPage((s) => sent.push(s));
+    stop = startEarlyInputReplay(win);
+    typeEarly(f.name, "Asha");
+    await new Promise((r) => setTimeout(r, 20)); // looked once: React owns nothing yet
+    await act(async () => {
+      root = hydrateRoot(host!, <Form onSend={(s) => sent.push(s)} />);
+    });
+    const button = f.form.querySelector("button")!;
+    await act(async () => {
+      button.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    });
+    await act(async () => button.click());
+    expect(sent.at(-1)?.name).toBe("Asha");
+  });
+
+  it("waits until React has finished with the whole form, not only marked the box", () => {
+    // Half way: React has marked the box, but the part of the page it is in is not finished. Handing
+    // the text over now loses it, and the redraw empties the other boxes (CI, 25 Dec 2026).
+    const f = serverPage(() => {});
+    typeEarly(f.name, "Asha");
+    const state = win.__hdEarlyInput!;
+    const page = { flags: 0, alternate: {}, return: null };
+    const part = { flags: 4096, alternate: null as object | null, return: page };
+    const box = { flags: 0, alternate: null, return: part };
+    Object.assign(f.name, { __reactFiber$half: box });
+    expect(isOwned(f.name)).toBe(false);
+    expect(replayEarlyInput(state)).toBe(true);
+    expect(state.touched).toHaveLength(1);
+    part.flags = 0;
+    expect(isOwned(f.name)).toBe(true);
+    expect(replayEarlyInput(state)).toBe(false);
+  });
+
   it("leaves forms with their own address alone", () => {
     const f = serverPage(() => {});
     f.form.setAttribute("action", "/api/sign-out");
@@ -163,4 +202,263 @@ describe("text typed before the page is ready", () => {
     expect(replayEarlyInput(state, at + GIVE_UP_MS + 1)).toBe(false);
     expect(state.touched).toHaveLength(0);
   });
+});
+
+// A slow device, for real: React works through this form in many small turns, so a test can act
+// while it is half way (DL-5503).
+describe("while React is half way through the form", () => {
+  let slow = false;
+  let log: string[] = [];
+  let listeners: Parameters<typeof document.addEventListener>[] = [];
+
+  /** Keeps the processor busy, like a big form on a slow phone. */
+  const work = (ms: number) => {
+    const until = performance.now() + ms;
+    while (performance.now() < until);
+  };
+  function Slow() {
+    if (slow) work(6);
+    return <i />;
+  }
+  function SlowForm() {
+    const [name, setName] = useState("");
+    const [kind, setKind] = useState("");
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          log.push(`sent ${name}`);
+        }}
+      >
+        <input aria-label="name" value={name} onChange={(e) => setName(e.target.value)} />
+        <select
+          aria-label="kind"
+          value={kind}
+          onChange={(e) => {
+            log.push(`list ${e.target.value}`);
+            setKind(e.target.value);
+          }}
+        >
+          <option value="">{"None"}</option>
+          <option value="b">{"B"}</option>
+        </select>
+        <input
+          aria-label="file"
+          type="file"
+          onChange={(e) => log.push(`file ${e.target.files?.length}`)}
+        />
+        <input
+          aria-label="date"
+          type="date"
+          value="2026-12-01"
+          onChange={(e) => log.push(`date ${e.target.value}`)}
+        />
+        {Array.from({ length: 40 }, (_, i) => (
+          <Slow key={i} />
+        ))}
+        <button
+          type="button"
+          aria-label="act"
+          onPointerDown={() => log.push(`pointerdown ${name}`)}
+          onKeyDown={() => log.push(`keydown ${name}`)}
+          onClick={() => log.push(`click ${name}`)}
+        />
+        <button type="submit">{"Save"}</button>
+      </form>
+    );
+  }
+  const page = (
+    <Suspense fallback={null}>
+      <SlowForm />
+    </Suspense>
+  );
+  const turn = () =>
+    new Promise<void>((done) => {
+      const c = new MessageChannel();
+      c.port1.onmessage = () => {
+        c.port1.close();
+        done();
+      };
+      c.port2.postMessage(0);
+    });
+  const settle = () => new Promise((r) => setTimeout(r, 700));
+  const get = <T extends Element>(label: string) =>
+    host!.querySelector(`[aria-label="${label}"]`) as unknown as T;
+  const button = () => host!.querySelector<HTMLElement>("button[type=submit]")!;
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  /** Opens the page, does `early`, starts React and the keeper, and stops when React is half way. */
+  async function openHalfWay(early: () => void = () => {}) {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
+    slow = false;
+    log = [];
+    listeners = [];
+    host = document.createElement("div");
+    host.innerHTML = renderToString(page);
+    document.body.appendChild(host);
+    delete win.__hdEarlyInput;
+    const add = document.addEventListener.bind(document);
+    document.addEventListener = ((...a: Parameters<typeof add>) => {
+      listeners.push(a);
+      add(...a);
+    }) as typeof add;
+    new Function(EARLY_INPUT_SCRIPT)();
+    document.addEventListener = add;
+    early();
+    slow = true;
+    root = hydrateRoot(host, page);
+    stop = startEarlyInputReplay(win);
+    const box = get<HTMLInputElement>("name");
+    // The date box is the last one before the slow part: once it is marked, so are the others.
+    const last = get<HTMLInputElement>("date");
+    const marked = () => Object.keys(last).some((k) => k.startsWith("__reactFiber$"));
+    for (let i = 0; i < 20_000 && !marked(); i += 1) await turn();
+    expect(marked()).toBe(true);
+    expect(isOwned(box)).toBe(false);
+  }
+
+  afterEach(() => {
+    for (const a of listeners) document.removeEventListener(a[0], a[1], a[2]);
+    root?.unmount();
+    root = null;
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  });
+
+  it("a list changed now is reported once", async () => {
+    await openHalfWay();
+    const list = get<HTMLSelectElement>("kind");
+    list.value = "b";
+    list.dispatchEvent(new Event("input", { bubbles: true }));
+    list.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    expect(log).toEqual(["list b"]);
+    expect(list.value).toBe("b");
+  });
+
+  it("a file picked now is reported once", async () => {
+    await openHalfWay();
+    const file = get<HTMLInputElement>("file");
+    Object.defineProperty(file, "files", { value: [new File(["x"], "a.csv")] });
+    file.dispatchEvent(new Event("input", { bubbles: true }));
+    file.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    expect(log).toEqual(["file 1"]);
+  });
+
+  it("a date filled in now (one event, as dictation and some pickers send), shown only later, is reported once", async () => {
+    await openHalfWay();
+    const date = get<HTMLInputElement>("date");
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    set.call(date, "2026-12-09"); // as a person does: React's own watcher is not told
+    date.dispatchEvent(new Event("input", { bubbles: true }));
+    await settle();
+    expect(log).toEqual(["date 2026-12-09"]);
+  });
+
+  it.each(["pointerdown", "keydown", "click"])(
+    "a button that acts on %s sees all the typed text",
+    async (type) => {
+      await openHalfWay(() => {
+        typeEarly(get("name"), "As");
+        typeEarly(get("name"), "Asha");
+      });
+      get("act").dispatchEvent(new Event(type, { bubbles: true }));
+      await settle();
+      expect(log).toEqual([`${type} Asha`]);
+    },
+  );
+
+  it("a single click, with nothing before it, saves the typed text", async () => {
+    await openHalfWay(() => typeEarly(get("name"), "Asha"));
+    button().click();
+    await settle();
+    expect(log).toEqual(["sent Asha"]);
+    expect(get<HTMLInputElement>("name").value).toBe("Asha");
+  });
+
+  it("a form sent with no press at all saves the typed text", async () => {
+    await openHalfWay(() => typeEarly(get("name"), "Asha"));
+    host!.querySelector("form")!.requestSubmit();
+    await settle();
+    expect(log).toEqual(["sent Asha"]);
+  });
+
+  it("a redraw before the text is handed over does not lose it", async () => {
+    await openHalfWay(() => typeEarly(get("name"), "Asha"));
+    // Making a list choice finishes the form and redraws it, which empties the other boxes.
+    const list = get<HTMLSelectElement>("kind");
+    list.value = "b";
+    list.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(get<HTMLInputElement>("name").value).toBe("");
+    await settle();
+    expect(get<HTMLInputElement>("name").value).toBe("Asha");
+    button().click();
+    expect(log).toEqual(["list b", "sent Asha"]);
+  });
+
+  it("a form sent just after React finished, before the next look, saves the typed text", async () => {
+    await openHalfWay(() => typeEarly(get("name"), "Asha"));
+    get("date").dispatchEvent(new Event("input", { bubbles: true })); // React finishes here
+    expect(isOwned(get("name"))).toBe(true);
+    host!.querySelector("form")!.requestSubmit();
+    await settle();
+    expect(log).toEqual(["sent Asha"]);
+  });
+
+  it("a form sent early and pressed again is sent once", async () => {
+    await openHalfWay(() => {
+      typeEarly(get("name"), "Asha");
+      const send = new Event("submit", { bubbles: true, cancelable: true });
+      host!.querySelector("form")!.dispatchEvent(send);
+    });
+    button().click();
+    await settle();
+    expect(log).toEqual(["sent Asha"]);
+  });
+
+  it("a held form and a slow press on Save send it once", async () => {
+    await openHalfWay(() => {
+      typeEarly(get("name"), "Asha");
+      const send = new Event("submit", { bubbles: true, cancelable: true });
+      host!.querySelector("form")!.dispatchEvent(send);
+    });
+    button().dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await wait(350); // the finger is still down
+    button().dispatchEvent(new Event("pointerup", { bubbles: true }));
+    button().click();
+    await settle();
+    expect(log).toEqual(["sent Asha"]);
+  });
+
+  it("a held form is still sent when the press was on something else", async () => {
+    await openHalfWay(() => {
+      typeEarly(get("name"), "Asha");
+      const send = new Event("submit", { bubbles: true, cancelable: true });
+      host!.querySelector("form")!.dispatchEvent(send);
+    });
+    host!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    host!.dispatchEvent(new Event("pointercancel", { bubbles: true }));
+    await settle();
+    expect(log).toEqual(["sent Asha"]);
+  });
+
+  it("text typed long before the page's code arrived is kept", async () => {
+    await openHalfWay(() => {
+      typeEarly(get("name"), "Asha");
+      win.__hdEarlyInput!.touched[0]!.at -= GIVE_UP_MS + 1000;
+    });
+    await settle();
+    button().click();
+    expect(log).toEqual(["sent Asha"]);
+  });
+});
+
+it("React still marks unfinished parts the way isOwned reads them", () => {
+  // Both copies of React the app can run: its own and the one inside Next. If this fails after an
+  // update, look up getNearestMountedFiber there and correct UNFINISHED (DL-5503).
+  const at = createRequire(import.meta.url).resolve;
+  const own = at("react-dom/package.json").replace("package.json", "cjs/");
+  const inNext = at("next/package.json").replace("package.json", "dist/compiled/react-dom/cjs/");
+  for (const dir of [own, inNext])
+    expect(readFileSync(`${dir}react-dom-client.production.js`, "utf8")).toMatch(/flags & 4098/);
 });
