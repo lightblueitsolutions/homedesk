@@ -72,7 +72,7 @@ export async function loadContext(
       .eq("is_enabled", true),
     db
       .from("quick_entry_buttons")
-      .select("id, workspace_id, label, colour, is_active, sort_order")
+      .select("id, workspace_id, label, colour, icon, is_active, sort_order")
       .eq("is_active", true)
       .order("sort_order"),
     db
@@ -104,6 +104,7 @@ export async function loadContext(
       workspaceId: r.workspace_id as string,
       label: r.label as string,
       colour: r.colour as string,
+      icon: r.icon as string,
       branchIds: bl
         .filter((l) => l.button_id === r.id && mine.has(l.branch_id as string))
         .map((l) => l.branch_id as string),
@@ -181,7 +182,7 @@ export async function loadTopQuickButtons(
   const r = await db
     .from("quick_entry_buttons")
     .select(
-      "id, workspace_id, label, colour, is_active, sort_order, workspaces(id, display_name, is_active, sort_order), quick_entry_button_branches(button_id, branch_id, is_enabled, branches(id, name, is_active, branch_workspaces(branch_id, workspace_id, is_enabled)))",
+      "id, workspace_id, label, colour, icon, is_active, sort_order, workspaces(id, display_name, is_active, sort_order), quick_entry_button_branches(button_id, branch_id, is_enabled, branches(id, name, is_active, branch_workspaces(branch_id, workspace_id, is_enabled)))",
     )
     .eq("is_active", true);
   return pickTopQuickButtons({ myBranchIds: branchIds, ...flattenTopQuick(rows(r)) });
