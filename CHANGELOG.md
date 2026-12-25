@@ -1,5 +1,10 @@
 # Change log
 
+## Order steps (26 Dec 2026)
+
+- An order that is ready to go out has one Dispatch button, which asks for the person. The plain "Move to Dispatched" button, which was always refused without a person, is gone (DL-5401).
+- When a step is refused because a detail is empty, the message names the detail and its box opens, on the order page, on the dispatch panel and on the field person's phone (DL-5402).
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).

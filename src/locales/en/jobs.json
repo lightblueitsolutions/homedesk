@@ -176,6 +176,8 @@
     "cancel": "Cancel job",
     "stagesTitle": "Stage",
     "moveTo": "Move to {stage}",
+    "fillFirst": "Needed first: {names}.",
+    "fillThis": "Needed for the next step.",
     "putOnHold": "Put on hold",
     "moveBack": "Back to {stage}",
     "blockersTitle": "Before this job can be completed:",

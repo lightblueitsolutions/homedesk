@@ -6540,3 +6540,17 @@ Question: Ibrahim saw "This could not be saved. Check the details and try again.
 Decision: Not reproduced. The database and its logs show no Quick Entry save attempt reached it in that window (the two saves just before were workspace saves and succeeded), so the change was refused before the database or the connection dropped; the server kept no note of which. From now on the settings door writes every refused change to the server log with only its kind (operation, table, status, reason code; no names, numbers or values), and a dropped connection shows "HomeDesk could not be reached. Check the internet connection and try again." instead of blaming the details.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none
+
+## DL-5401 · 26 Dec 2026
+
+Question: The order page offered both Dispatch and "Move to Dispatched". The second was always refused when nobody was on the order. Which one stays?
+Decision: Dispatch only. It opens the dispatch panel, which asks for the person and the transport and then moves the order. It stands with the other next steps when dispatch is one of them, stays available afterwards to change the person, and is not shown to anyone who may not dispatch. The company's own name for the stage still shows on the stage list. No database change.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/JobSheetScreen.tsx · Supersedes: none
+
+## DL-5402 · 26 Dec 2026
+
+Question: "Fill the required job details first." did not say which detail. How is it named?
+Decision: The screen works out the empty details with the same rule as the database, names them ("Needed first: …"), marks their boxes and opens the first one. The dispatch panel leads back to that box. The field person's phone now shows the details a stage needs, so they can be filled there; a detail hidden from field staff is answered with "The office must fill a detail of this order first". When a detail is still empty, the last step does not open the payment window first. The database still decides; it was not changed.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components, src/modules/field/components, src/modules/jobs/model.ts · Supersedes: none

@@ -60,13 +60,19 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
     const pendingTop = (await pending.boundingBox())!.y;
     const stageTop = (await page.locator(".jobs-stages").boundingBox())!.y;
     expect(pendingTop).toBeLessThan(stageTop);
-    // Oldest on top: the order on screen is the order they were entered.
-    const shown = await pending.locator(".jobs-lead .jobs-number").allTextContents();
-    const byAge = sql(
-      `select string_agg(job_number, ',' order by created_at) from public.jobs
-       where workspace_id = '${W.pharmacy}' and is_pending_lead and cancelled_at is null`,
-    ).split(",");
-    expect(shown.map((s) => s.trim())).toEqual(byAge);
+    // Oldest on top: the order on screen is the order they were entered. Other acceptance files run
+    // beside this one and enter leads here too, so the screen and the database are read together
+    // until they show the same moment.
+    await expect(async () => {
+      await page.reload();
+      await expect(pending.getByRole("link", { name: jobNumber })).toBeVisible();
+      const shown = await pending.locator(".jobs-lead .jobs-number").allTextContents();
+      const byAge = sql(
+        `select string_agg(job_number, ',' order by created_at) from public.jobs
+         where workspace_id = '${W.pharmacy}' and is_pending_lead and cancelled_at is null`,
+      ).split(",");
+      expect(shown.map((s) => s.trim())).toEqual(byAge);
+    }).toPass({ timeout: 30_000 });
     // Large: the waiting timer is bigger than ordinary text, and it ticks every second.
     const timer = pending
       .locator(".jobs-lead", { hasText: jobNumber })
