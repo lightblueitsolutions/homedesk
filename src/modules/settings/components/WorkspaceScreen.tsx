@@ -316,6 +316,13 @@ function Payment({
           checked={workspace.is_advance_payment_default}
           onChange={(n) => void onSave({ is_advance_payment_default: n })}
         />
+        <Toggle
+          label={t("settings.workspace.advanceHold")}
+          hint={t("settings.workspace.advanceHoldHint")}
+          checked={workspace.is_advance_hold_dispatch}
+          disabled={!isOwner}
+          onChange={(n) => void onSave({ is_advance_hold_dispatch: n })}
+        />
         {!isOwner ? <p className="settings-note">{t("settings.workspace.ownerOnly")}</p> : null}
       </div>
     </Card>

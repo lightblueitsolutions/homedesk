@@ -15,10 +15,10 @@ Never paste the key into chat, git, a document or a screenshot. It goes only int
    - Copy the key once. Resend never shows it again.
 4. Add these in Vercel, under project **homedesk → Settings → Environment Variables**:
 
-   | Name             | Value                                       | Environments                                                |
-   | ---------------- | ------------------------------------------- | ----------------------------------------------------------- |
-   | `RESEND_API_KEY` | the key from step 3 (mark it **Sensitive**) | Production (and Preview only if previews should send email) |
-   | `EMAIL_FROM`     | `HomeDesk <no-reply@mail.<your-domain>>`    | the same environments                                       |
+   | Name             | Value                                       | Environments                               |
+   | ---------------- | ------------------------------------------- | ------------------------------------------ |
+   | `RESEND_API_KEY` | the key from step 3 (mark it **Sensitive**) | Production only (test links send no email) |
+   | `EMAIL_FROM`     | `HomeDesk <no-reply@mail.<your-domain>>`    | the same environments                      |
 
    Do not add these to the old `homedesk1` project.
 

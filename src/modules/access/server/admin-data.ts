@@ -7,6 +7,8 @@ import {
   type StaffRow,
   type StaffStatus,
 } from "../admin-model";
+import { isBuiltPermission } from "@/core/modules/built";
+import { fetchAllRows } from "@/core/data/fetch-all";
 
 // Reads for the company admin screens. All run as the signed-in person: row level security
 // decides which staff, branches and log rows they see (a branch manager: their branches only;
@@ -82,16 +84,30 @@ interface Overview {
 export async function loadStaffList(tenantId: string): Promise<StaffRow[]> {
   const db = await userClient();
   const [staff, links, roles, overview] = await Promise.all([
-    db
-      .from("staff_profiles")
-      .select("id, full_name, username, mobile, role_id, status, employee_id")
-      .eq("tenant_id", tenantId)
-      .order("full_name")
-      .limit(2000),
-    db.from("staff_branches").select("staff_id, branch_id").eq("is_active", true).limit(10000),
+    // Every row, page by page: no quiet cut at 1,000 or 2,000 people (audit PERF-01, DL-5350).
+    fetchAllRows((from, to) =>
+      db
+        .from("staff_profiles")
+        .select("id, full_name, username, mobile, role_id, status, employee_id")
+        .eq("tenant_id", tenantId)
+        .order("full_name")
+        .order("id")
+        .range(from, to),
+    ).then((r) => ({ data: r.rows, error: r.error })),
+    fetchAllRows((from, to) =>
+      db
+        .from("staff_branches")
+        .select("staff_id, branch_id")
+        .eq("is_active", true)
+        .order("staff_id")
+        .order("branch_id")
+        .range(from, to),
+    ).then((r) => ({ data: r.rows, error: r.error })),
     loadRoles(db),
     db.rpc("access_sign_in_overview"),
   ]);
+  // A failed read is an error on the page, never an empty or half list that looks true.
+  if (staff.error || links.error) throw new Error("staff_list_unavailable");
   const roleName = new Map(roles.map((r) => [r.id, r.name]));
   const facts = new Map(((overview.data ?? []) as Overview[]).map((o) => [o.staff_id, o]));
   const branchesOf = new Map<string, string[]>();
@@ -325,7 +341,8 @@ export async function loadPermissionKeys(): Promise<PermissionKey[]> {
     .from("permission_keys")
     .select("key, module, sort_order")
     .order("sort_order");
-  return (data ?? []) as PermissionKey[];
+  // Keys with no feature behind them are never offered on the role screen (audit SCOPE-02, DL-5320).
+  return ((data ?? []) as PermissionKey[]).filter((k) => isBuiltPermission(k.key));
 }
 
 export async function loadRoleGrants(roleId: string): Promise<Record<string, string>> {

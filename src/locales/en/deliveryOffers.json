@@ -42,7 +42,7 @@
     "compTitle": "Late-delivery compensation",
     "late": "Completed {h} h {m} min late.",
     "lateMinutes": "Completed {m} min late.",
-    "compPoints": "{points} points",
+    "compPoints": "{points} {points|point|points}",
     "compVoucher": "Voucher: {name}",
     "status": {
       "suggested": "Waiting for approval",

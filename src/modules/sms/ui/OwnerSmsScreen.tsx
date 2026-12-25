@@ -9,8 +9,8 @@ import "./sms.css";
 
 /**
  * The Owner's SMS credits (section 3.2): balance, the 20% warning, "finished" at zero, the credit
- * ledger and the newest messages (codes always hidden). Read only: credits are added by Light Blue IT
- * Solutions (the super admin). Other staff never see these numbers.
+ * ledger and the newest messages (codes always hidden). Read only: credits are added by LIGHT BLUE
+ * IT SOLUTIONS (the super admin). Other staff never see these numbers.
  */
 export function OwnerSmsScreen({
   credits,

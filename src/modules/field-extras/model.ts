@@ -4,6 +4,7 @@
 
 /** The most pin codes one branch can list (the database refuses more). */
 export const PINCODE_LIMIT = 300;
+import { errorCodesFrom } from "@/core/errors/codes";
 
 /** Pin codes are compared without spaces or dashes, in upper case ("682 001" is "682001"). */
 export function normPin(value: unknown): string | null {
@@ -83,15 +84,11 @@ export type FieldExtrasResult<T = undefined> =
 export function fieldExtrasErrorKeys(
   e: { hint?: string | null; code?: string | null } | null,
 ): FieldExtrasErrorKey[] {
-  if (!e) return ["failed"];
-  const parts = (e.hint ?? "")
-    .split(",")
-    .map((p) => p.trim())
-    .filter((p) => KNOWN.has(p)) as FieldExtrasErrorKey[];
-  if (parts.length) return parts;
-  if (e.code === "42501") return ["not_allowed"];
-  if (e.code === "22023") return ["value_invalid"];
-  return ["failed"];
+  // One shared parser for every module (standard 6.1 §1.9, DL-3643); same answers as before.
+  return errorCodesFrom<FieldExtrasErrorKey>(e, KNOWN, {
+    "42501": "not_allowed",
+    "22023": "value_invalid",
+  });
 }
 
 // ---------------------------------------------------------------------------
