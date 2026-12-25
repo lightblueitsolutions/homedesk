@@ -29,7 +29,7 @@ it("names each job card with the words people see on it", () => {
     ],
     completed_today: [],
   } as unknown as FieldHomeData;
-  render(<FieldHome data={data} timeZone="Asia/Kolkata" />);
+  render(<FieldHome data={data} />);
   const card = screen.getByRole("link", { name: /^Open job PD-000007/ });
   expect(card.getAttribute("href")).toBe("/field/jobs/j1");
   expect(screen.getByRole("link", { name: /PD-000007.*Asha.*12 Lake Road/ })).toBe(card);
