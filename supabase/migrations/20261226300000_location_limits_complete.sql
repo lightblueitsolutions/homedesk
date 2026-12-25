@@ -62,14 +62,49 @@ $$;
 revoke all on function app.area_off_branch_ids(text) from public, anon;
 grant execute on function app.area_off_branch_ids(text) to authenticated, service_role;
 
+-- My own orders, for one area. Where the area is on for me: every order I took or am on. Where it is
+-- switched off: an order I took, or one that somebody else put me on. Someone who sends orders out
+-- can put themselves on any order, and that must not open what was switched off for them. Who chose
+-- the driver is not kept, so where such a person sends orders out, being the driver does not count.
+create or replace function app.my_job_ids_for(p_area text) returns uuid[]
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+  v_mine uuid[] := app.my_job_ids();
+  v_off  uuid[] := app.area_off_branch_ids(p_area);
+  v_me   uuid := app.current_staff_id();
+  v_send uuid[];
+begin
+  if cardinality(v_off) = 0 or cardinality(v_mine) = 0 then
+    return v_mine;
+  end if;
+  v_send := case when app.has_permission('jobs.dispatch') then app.visible_branch_ids_for('jobs') else '{}'::uuid[] end;
+  return coalesce((
+    select array_agg(j.id)
+    from public.jobs j
+    where j.id = any (v_mine)
+      and (not (j.branch_id = any (v_off))
+           or j.first_entry_by = v_me or j.created_by = v_me
+           or (j.driver_staff_id = v_me and not (j.branch_id = any (v_send)))
+           or exists (select 1 from public.job_assignments a
+                      where a.tenant_id = j.tenant_id and a.job_id = j.id and a.staff_id = v_me and a.removed_at is null
+                        and a.created_by is distinct from v_me))), '{}'::uuid[]);
+end;
+$$;
+revoke all on function app.my_job_ids_for(text) from public, anon;
+grant execute on function app.my_job_ids_for(text) to authenticated, service_role;
+comment on function app.my_job_ids_for(text) is
+  'My own orders for one area (standard 6.4, DL-5240): where the area is off for me, only orders I took or that somebody else put me on.';
+
 -- May I read this area's part of an order: its money, its points? Where the area is on for me, or
--- the order is my own (I took it, or I am on it). Seeing the order itself is a separate question.
+-- the order is my own (above). Seeing the order itself is a separate question.
 create or replace function app.can_see_job_part(p_branch_id uuid, p_job_id uuid, p_area text) returns boolean
 language plpgsql stable security definer
 set search_path = ''
 as $$
 begin
-  return not app.is_area_off_at(p_branch_id, p_area) or coalesce(p_job_id = any (app.my_job_ids()), false);
+  return not app.is_area_off_at(p_branch_id, p_area) or coalesce(p_job_id = any (app.my_job_ids_for(p_area)), false);
 end;
 $$;
 revoke all on function app.can_see_job_part(uuid, uuid, text) from public, anon;
@@ -115,6 +150,39 @@ grant execute on function app.fleet_branch_ids() to authenticated, service_role;
 comment on function app.fleet_branch_ids() is
   'Locations whose vehicles and external drivers the signed-in person may read (standard 6.4, DL-5240).';
 
+-- The same question about somebody else: used to choose who is told about something.
+create or replace function app.staff_area_off_at(p_tenant_id uuid, p_staff_id uuid, p_branch_id uuid, p_area text) returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.staff_module_exclusions e
+                 where e.tenant_id = p_tenant_id and e.staff_id = p_staff_id and e.branch_id = p_branch_id
+                   and e.area = p_area and e.is_active)
+     and not exists (select 1 from public.staff_profiles sp
+                     join public.roles r on r.tenant_id = sp.tenant_id and r.id = sp.role_id
+                     where sp.tenant_id = p_tenant_id and sp.id = p_staff_id and r.is_built_in and r.base_key = 'owner');
+$$;
+revoke all on function app.staff_area_off_at(uuid, uuid, uuid, text) from public, anon, authenticated;
+grant execute on function app.staff_area_off_at(uuid, uuid, uuid, text) to service_role;
+comment on function app.staff_area_off_at(uuid, uuid, uuid, text) is
+  'Is this area switched off for this staff member at this location (standard 6.4)? For senders of alerts: never tell someone about an area that is off for them (DL-5240).';
+
+-- The managers of a location, for one area. The older form without an area goes away below, once
+-- every caller has moved: a sender has to say what its alert is about.
+create or replace function app.money_branch_managers(p_tenant_id uuid, p_branch_id uuid, p_area text) returns setof uuid
+language sql stable security definer
+set search_path = ''
+as $$
+  select distinct bm.staff_id
+  from public.branch_managers bm
+  join public.branches b on b.tenant_id = bm.tenant_id and b.id = p_branch_id
+  join public.staff_profiles sp on sp.tenant_id = bm.tenant_id and sp.id = bm.staff_id and sp.status = 'active'
+  where bm.tenant_id = p_tenant_id and bm.is_active and (bm.branch_id = b.id or bm.branch_id = b.parent_branch_id)
+    and not app.staff_area_off_at(p_tenant_id, bm.staff_id, p_branch_id, p_area)
+$$;
+revoke all on function app.money_branch_managers(uuid, uuid, text) from public, anon, authenticated;
+grant execute on function app.money_branch_managers(uuid, uuid, text) to service_role;
+
 -- ----------------------------------------------------------------------------------- functions
 create function pg_temp.swap(p_function regprocedure, p_from text, p_to text, p_times integer default 1)
 returns void language plpgsql as $$
@@ -136,6 +204,12 @@ select pg_temp.swap('app.money_override_driver_limit(jsonb)', 'app.manages_branc
   '(app.manages_branch(v_job.branch_id) and app.can_see_branch_for(v_job.branch_id, ''money''))');
 select pg_temp.swap('public.money_job_panel(uuid)', 'app.manages_branch(v_job.branch_id)',
   '(app.manages_branch(v_job.branch_id) and app.can_see_branch_for(v_job.branch_id, ''money''))');
+-- The person in charge of a location: not while Money is off for them there.
+select pg_temp.swap(f, 'b.in_charge_staff_id = app.current_staff_id()',
+  'b.in_charge_staff_id = app.current_staff_id() and not app.is_area_off_at(b.id, ''money'')')
+from unnest(array['app.money_close_branch_ids()', 'app.money_can_receive(uuid)', 'app.money_can_close(uuid)']::regprocedure[]) f;
+select pg_temp.swap('public.money_desk_statement(date, uuid)', 'b.in_charge_staff_id = v_me', 'b.in_charge_staff_id = v_me and not app.is_area_off_at(b.id, ''money'')');
+select pg_temp.swap('app.money_may_record(public.jobs)', 'app.my_job_ids()', 'app.my_job_ids_for(''money'')');
 -- The money part of an order: only where Money is on for the person, or on their own order. The
 -- screens leave the payment card out when there is no answer.
 select pg_temp.swap(f, 'if v_job.id is null or not app.can_see_job(v_job.branch_id, v_job.id) then',
@@ -169,6 +243,12 @@ select pg_temp.swap('public.appointments_calendar(uuid, uuid, date, integer)', '
 select pg_temp.swap('app.offers_decide_compensation(jsonb, boolean)', 'app.can_see_branch(v_comp.branch_id)', 'app.can_see_branch_for(v_comp.branch_id, ''loyalty'')');
 select pg_temp.swap('public.points_for_job(uuid)', 'app.can_see_branch(v_job.branch_id)', 'app.can_see_branch_for(v_job.branch_id, ''loyalty'')');
 select pg_temp.swap('public.memberships_for_job(uuid)', 'app.can_see_branch(v_job.branch_id)', 'app.can_see_branch_for(v_job.branch_id, ''loyalty'')');
+select pg_temp.swap(f, 'app.my_job_ids()', 'app.my_job_ids_for(''loyalty'')')
+from unnest(array['public.points_for_job(uuid)', 'public.memberships_for_job(uuid)', 'public.vouchers_for_job(uuid)',
+                  'app.points_may_redeem(public.jobs)']::regprocedure[]) f;
+-- The delivery fee beside the vouchers is money.
+select pg_temp.swap('public.vouchers_for_job(uuid)', '''delivery_fee'', coalesce(v_fees.delivery_fee_amount, 0)',
+  '''delivery_fee'', case when app.can_see_job_part(v_job.branch_id, v_job.id, ''money'') then coalesce(v_fees.delivery_fee_amount, 0) end');
 -- Every save of points, vouchers, visits, referrals and urgent charges on an order.
 select pg_temp.swap(f, 'v_job := app.money_load_job(nullif(p_args ->> ''job_id'', '''')::uuid);',
   'v_job := app.money_load_job(nullif(p_args ->> ''job_id'', '''')::uuid);
@@ -194,14 +274,24 @@ select pg_temp.swap('app.referrals_cancel(jsonb)', 'if v_row.status <> ''waiting
     perform app.jobs_fail(''not_allowed'', ''You cannot cancel referrals of this location.'', ''42501'');
   end if;
   if v_row.status <> ''waiting'' then');
--- Promoter pay is open to the whole company for whoever runs the loyalty settings.
+-- Promoter pay is open to the whole company for whoever runs the loyalty settings. What a staff member
+-- earns that way is staff pay too.
 select pg_temp.swap('public.promoter_pay_list(text, text, boolean)', 'or l.branch_id = any (v_branches) or v_all end',
   'or l.branch_id = any (v_branches)
-                     or (v_all and not l.branch_id = any ((select app.area_off_branch_ids(''loyalty''))::uuid[])) end');
+                     or (v_all and not l.branch_id = any ((select app.area_off_branch_ids(''loyalty''))::uuid[])
+                         and (l.staff_id is null or not l.branch_id = any ((select app.area_off_branch_ids(''earnings''))::uuid[]))) end');
 
 -- Staff pay.
 select pg_temp.swap('app.driver_pay_can_assign(uuid, uuid, uuid)', 'app.visible_branch_ids()', 'app.visible_branch_ids_for(''earnings'')', 2);
 select pg_temp.swap('public.driver_pay_profiles()', 'app.visible_branch_ids()', 'app.visible_branch_ids_for(''earnings'')');
+
+-- The person named to approve somebody's incentives: not at a location where Staff pay is off for them.
+select pg_temp.swap(f, 'sp.incentive_approver_staff_id = app.current_staff_id()',
+  'sp.incentive_approver_staff_id = app.current_staff_id() and not app.is_area_off_at(p_line.branch_id, ''earnings'')')
+from unnest(array['app.earnings_may_approve(public.incentive_lines)', 'app.referrals_may_approve(public.promoter_pay_lines)']::regprocedure[]) f;
+select pg_temp.swap(f.name::regprocedure, 'l.staff_id = any (v_approvees)',
+  '(l.staff_id = any (v_approvees) and not l.branch_id = any ((select app.area_off_branch_ids(''earnings''))::uuid[]))', f.times)
+from (values ('public.earnings_lines(text, uuid, text, uuid)', 2), ('public.earnings_job(uuid)', 1)) as f(name, times);
 
 -- Dashboard and reports. A branch manager without the dashboard right sees the dashboard of the
 -- branches they manage: through the Insights area, not the Field area.
@@ -236,6 +326,42 @@ select pg_temp.swap('app.field_manager_branch_ids()', 'where sp.user_id = (selec
   'where sp.user_id = (select auth.uid()) and sp.status = ''active''
        and not (b.id = any ((select app.excluded_branch_ids(''field''))::uuid[])))');
 
+-- Where a field person is right now, for whoever sends orders out.
+select pg_temp.swap('app.field_dispatch_open_job_ids()', 'j.branch_id = any (app.field_dispatch_branch_ids())',
+  'j.branch_id = any (app.field_dispatch_branch_ids())
+    and not j.branch_id = any (app.area_off_branch_ids(''field''))');
+select pg_temp.swap('public.field_dispatch_options(uuid)', 'and p.staff_id is not distinct from app.field_tracked_staff(v_job))',
+  'and p.staff_id is not distinct from app.field_tracked_staff(v_job)
+                   and app.can_see_job_part(v_job.branch_id, v_job.id, ''field''))');
+
+-- Who is told. Someone with an area off at a location hears nothing about it from there.
+select pg_temp.swap('app.branch_staff_with(uuid, uuid, text)', 'where sp.tenant_id = p_tenant_id and sp.status = ''active''',
+  'where sp.tenant_id = p_tenant_id and sp.status = ''active''
+    and not app.staff_area_off_at(p_tenant_id, sp.id, p_branch_id, app.permission_area(p_key))');
+select pg_temp.swap('app.job_queue_watchers(uuid, uuid)', 'where sp.tenant_id = p_tenant_id and sp.status = ''active''',
+  'where sp.tenant_id = p_tenant_id and sp.status = ''active''
+    and not app.staff_area_off_at(p_tenant_id, sp.id, p_branch_id, ''jobs'')');
+select pg_temp.swap(x.f::regprocedure, 'app.money_branch_managers(' || x.args || ')',
+  'app.money_branch_managers(' || x.args || format(', %L)', x.area), x.times)
+from (values ('app.delay_alert_recipients(uuid)', 'j.tenant_id, j.branch_id', 'jobs', 1),
+             ('app.complaints_create(jsonb)', 'v_caller.tenant_id, v_branch', 'jobs', 1),
+             ('public.complaint_options(uuid)', 'app.current_tenant_id(), p_branch_id', 'jobs', 1),
+             ('app.run_complaint_escalation(timestamptz)', 'v_c.tenant_id, v_c.branch_id', 'jobs', 2),
+             ('app.money_insert_payment_at(public.jobs, uuid, text, uuid, numeric, text, app.money_collector_t, uuid, text, uuid)', 'p_job.tenant_id, p_branch_id', 'money', 1),
+             ('app.run_money_reminders(timestamptz)', 'v_row.tenant_id, sb.branch_id', 'money', 1),
+             ('app.run_money_reminders(timestamptz)', 'v_row.tenant_id, v_row.branch_id', 'money', 1)) as x(f, args, area, times);
+drop function app.money_branch_managers(uuid, uuid);
+select pg_temp.swap('app.delay_alert_recipients(uuid)', 'where r.base_key = ''receptionist''',
+  'where r.base_key = ''receptionist'' and not app.staff_area_off_at(j.tenant_id, sp.id, j.branch_id, ''jobs'')');
+select pg_temp.swap('app.p4_submit_rating_inner(text, smallint, smallint, smallint, text)',
+  'where bm.tenant_id = v_link.tenant_id and bm.is_active and (bm.branch_id = b.id or bm.branch_id = b.parent_branch_id)',
+  'where bm.tenant_id = v_link.tenant_id and bm.is_active and (bm.branch_id = b.id or bm.branch_id = b.parent_branch_id)
+        and not app.staff_area_off_at(v_link.tenant_id, bm.staff_id, v_link.branch_id, ''messages'')');
+select pg_temp.swap('app.tg_field_vehicle_clash()', 'and (m.branch_id = b.id or m.branch_id = b.parent_branch_id)) bm',
+  'and (m.branch_id = b.id or m.branch_id = b.parent_branch_id)
+          and not app.staff_area_off_at(new.tenant_id, m.staff_id, new.branch_id, ''jobs'')
+          and not app.staff_area_off_at(new.tenant_id, m.staff_id, new.branch_id, ''field'')) bm');
+
 -- Today: "Out now" lists orders (Field and Jobs), sales are Money, ratings are Messages.
 select pg_temp.swap('public.today_board(uuid)', 'v_mgr := array(select unnest(app.field_manager_branch_ids()) intersect select unnest(v_visible));',
   'v_mgr := array(select unnest(app.field_manager_branch_ids()) intersect select unnest(v_visible)
@@ -250,7 +376,9 @@ select pg_temp.swap('public.today_board(uuid)', 'r.branch_id = any (v_visible) a
 -- ----------------------------------------------------------------------------------- row rules
 -- The rule as its own migration wrote it (without the Support part, which is folded back in below).
 create function pg_temp.swap_rule(p_table text, p_rule text, p_from text[], p_to text[])
-returns void language plpgsql as $$
+returns void language plpgsql
+set search_path = '' -- so that a rule reads here as it did when its Support part was folded in
+as $$
 declare
   v_using text;
   v_check text;
@@ -302,7 +430,8 @@ from (values ('vehicles'), ('external_drivers')) as r(t);
 -- Promoter pay and sent announcements, as in the two lists above.
 select pg_temp.swap_rule('promoter_pay_lines', 'promoter_pay_lines_select',
   array['( SELECT app.has_permission(''loyalty.manage_settings''::text) AS has_permission)'],
-  array['(( SELECT app.has_permission(''loyalty.manage_settings''::text)) AND NOT (branch_id = ANY (( SELECT app.area_off_branch_ids(''loyalty''::text))::uuid[])))']);
+  array['(( SELECT app.has_permission(''loyalty.manage_settings''::text)) AND NOT (branch_id = ANY (( SELECT app.area_off_branch_ids(''loyalty''::text))::uuid[]))
+          AND (staff_id IS NULL OR NOT (branch_id = ANY (( SELECT app.area_off_branch_ids(''earnings''::text))::uuid[]))))']);
 select pg_temp.swap_rule('announcements', 'announcements_select',
   array['( SELECT app.has_permission(''messaging.send_announcements''::text) AS has_permission)'],
   array['(( SELECT app.has_permission(''messaging.send_announcements''::text)) AND (branch_ids = ''{}''::uuid[] OR NOT (branch_ids <@ ( SELECT app.area_off_branch_ids(''messages''::text)))))']);
@@ -314,6 +443,22 @@ select pg_temp.swap_rule('compensations', 'compensations_select',
 select pg_temp.swap_rule('urgent_surcharges', 'urgent_surcharges_select',
   array['(branch_id = ANY (( SELECT app.queue_branch_ids() AS queue_branch_ids)::uuid[]))'],
   array['((branch_id = ANY (( SELECT app.queue_branch_ids())::uuid[])) AND NOT (branch_id = ANY (( SELECT app.area_off_branch_ids(''loyalty''::text))::uuid[])))']);
+
+-- My own orders, for the area each table belongs to.
+select pg_temp.swap_rule(r.t, r.t || '_select', array['app.my_job_ids()'], array[format('app.my_job_ids_for(%L)', r.area)])
+from (values ('payments', 'money'), ('invoice_rows', 'money'), ('delivery_fees', 'money'), ('job_payment_choices', 'money'),
+             ('urgent_surcharges', 'loyalty'), ('tracking_links', 'field')) as r(t, area);
+
+-- A driver's higher cash limit is money, also for whoever sends orders out.
+select pg_temp.swap_rule('cash_limit_overrides', 'cash_limit_overrides_select',
+  array['(branch_id = ANY (( SELECT app.money_dispatch_branch_ids() AS money_dispatch_branch_ids)::uuid[]))'],
+  array['((branch_id = ANY (( SELECT app.money_dispatch_branch_ids())::uuid[])) AND NOT (branch_id = ANY (( SELECT app.area_off_branch_ids(''money''::text))::uuid[])))']);
+
+-- The person named to approve somebody's incentives, as above.
+select pg_temp.swap_rule(r.t, r.t || '_select',
+  array['(staff_id = ANY (( SELECT app.earnings_approvee_ids() AS earnings_approvee_ids)::uuid[]))'],
+  array['((staff_id = ANY (( SELECT app.earnings_approvee_ids())::uuid[])) AND NOT (branch_id = ANY (( SELECT app.area_off_branch_ids(''earnings''::text))::uuid[])))'])
+from (values ('incentive_lines'), ('incentive_disputes')) as r(t);
 
 select app.p4_mirror_support_reads();
 

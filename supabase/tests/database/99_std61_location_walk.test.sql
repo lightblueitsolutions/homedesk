@@ -8,7 +8,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(19);
+select plan(27);
 
 
 \set r_walk '''d1e00000-0000-4000-8000-0000000007b1'''
@@ -57,6 +57,30 @@ insert into public.attachments (tenant_id, job_id, purpose, storage_path, file_n
 select :tenant_a, o.id, 'job_photo', 'walk/' || o.id || '.jpg', 'walk.jpg', 'image/jpeg', 100 from o where not o.is_done;
 insert into public.branch_managers (tenant_id, branch_id, staff_id) values (:tenant_a, :a_branch_parent, :u_two);
 update public.jobs set completed_at = now() where id in (select id from o where is_done);
+-- Doors that do not ask for a right: the person in charge of the clinic, who may close its day and
+-- receive its cash, and the person named to approve somebody's incentives. Only a location under
+-- another one has a person in charge, so the two change places here.
+update public.branches set parent_branch_id = null, in_charge_staff_id = null where id = :a_branch_child;
+update public.branches set parent_branch_id = :a_branch_child where id = :a_branch_parent;
+update public.branches set in_charge_staff_id = :u_two, is_in_charge_day_closer = true, is_in_charge_cash_receiver = true
+where id = :a_branch_parent;
+update public.staff_profiles set incentive_approver_staff_id = :u_two
+where id in (select staff_id from public.incentive_lines where branch_id = :a_branch_parent);
+-- A staff member who earned promoter pay at the clinic.
+with r as (
+  insert into public.referrals (tenant_id, branch_id, new_customer_id, promoter_id, first_job_id, created_by)
+  select :tenant_a, :a_branch_parent, c.id, (select id from public.promoters where tenant_id = :tenant_a limit 1), (select id from o where is_done), :a_owner
+  from public.customers c where c.tenant_id = :tenant_a and c.id not in (select new_customer_id from public.referrals) order by c.id limit 1
+  returning *)
+insert into public.promoter_pay_lines (tenant_id, branch_id, referral_id, job_id, promoter_id, staff_id, amount, status, earned_on, created_by)
+select tenant_id, branch_id, id, first_job_id, promoter_id, :a_field2, 75, 'pending_approval', current_date, :a_owner from r;
+-- A delivery fee, and a field person on the way with the open order.
+insert into public.delivery_fees (tenant_id, branch_id, job_id, bill_id, is_customer_paying, amount, business_date, request_key, created_by)
+select :tenant_a, :a_branch_parent, id, bill, true, 713.17, current_date, gen_random_uuid(), :a_owner from o where not is_done;
+update public.jobs set started_at = now(), driver_staff_id = :a_field2, external_driver_id = null where id in (select id from o where not is_done);
+update public.location_points set is_latest = false where job_id in (select id from o);
+insert into public.location_points (tenant_id, job_id, branch_id, staff_id, latitude, longitude, accuracy_m, recorded_at)
+select :tenant_a, id, :a_branch_parent, :a_field2, 9.913713, 76.313713, 10, now() from o where not is_done;
 update public.ratings set comment = 'WALK-RATING' where branch_id = :a_branch_parent;
 set local session_replication_role = origin;
 
@@ -139,9 +163,33 @@ select is((select string_agg(x.who || ': ' || x.list, '; ' order by x.who) from 
           || 'job_assignments job_custom_values job_stage_history jobs location_changes message_log next_step_answers '
           || 'offline_changes offline_conflicts recurring_plan_calls recurring_plan_changes recurring_plans recycle_bin '
           || 'trips urgent_surcharges; leads: lead_calls leads; loyalty: compensations urgent_surcharges; messages: '
-          || 'ratings; money: cash_handover_attempts cash_handovers day_closes delivery_fees invoice_rows '
+          || 'ratings; money: cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows '
           || 'job_payment_choices payments',
           'each area takes exactly its own tables away');
+
+-- Whose area each table is. A new table with a location or an order is named here too, so nobody can
+-- forget to say what switches it off.
+create temp table homes (area text, tables text);
+insert into homes values
+  ('jobs', 'appointment_slots attachments complaints follow_up_items incentive_job_shares job_assignments job_custom_values job_stage_history jobs location_changes '
+           || 'message_log next_step_answers offline_changes offline_conflicts recurring_plan_calls recurring_plan_changes recurring_plans recycle_bin sms_log trips'),
+  ('leads', 'leads lead_calls'),
+  ('field', 'location_points vehicle_branches external_driver_branches'),
+  ('money', 'cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows job_payment_choices payments wallet_entries'),
+  ('loyalty', 'compensations customer_memberships membership_entries point_entries promoter_pay_lines referrals urgent_surcharges voucher_uses'),
+  ('earnings', 'driver_payouts incentive_disputes incentive_lines recurring_incentive_overrides'),
+  ('messages', 'ratings'),
+  ('insights', 'reconciliation_rows reconciliation_uploads'),
+  ('none: staff, settings and the activity log', 'activity_log appointment_settings branch_holidays branch_hours branch_managers branch_pincodes '
+           || 'branch_workspaces quick_entry_button_branches staff_branches staff_module_exclusions');
+create temp table home_of as select h.area, x.t from homes h, regexp_split_to_table(h.tables, ' ') x(t);
+select is((select string_agg(coalesce(tb.t, '(gone) ' || h.t), ' ' order by coalesce(tb.t, h.t)) from tables tb full join home_of h on h.t = tb.t
+           where tb.t is null or h.t is null), null, 'every table with a location or an order is named under the area that switches it off');
+select is((select string_agg(h.area || ': ' || h.t, ', ' order by h.area, h.t)
+           from home_of h join seen s on s.who = h.area and s.t = h.t where s.n > 0),
+          'earnings: driver_payouts, field: external_driver_branches, field: vehicle_branches, jobs: attachments, jobs: follow_up_items, '
+          || 'loyalty: customer_memberships, loyalty: membership_entries, loyalty: point_entries, loyalty: promoter_pay_lines, '
+          || 'loyalty: referrals, loyalty: voucher_uses, money: wallet_entries', 'what is still read of an area''s own tables while it is off (DL-5244)');
 
 -- ================================================================================ 2. every read
 -- What to look for: the ids of the clinic's rows, by area, and the amounts of the order above.
@@ -153,6 +201,7 @@ insert into area_tables values
   ('money', 'cash_handover_attempts cash_handovers delivery_fees invoice_rows payments'),
   ('loyalty', 'compensations voucher_uses point_entries customer_memberships membership_entries referrals promoter_pay_lines'),
   ('earnings', 'incentive_lines incentive_disputes driver_payouts'),
+  ('field', 'location_points'),
   ('messages', 'ratings'),
   ('insights', 'reconciliation_uploads');
 do $$
@@ -167,10 +216,13 @@ $$;
 -- The demo data uses some ids twice (a role and an order): those say nothing.
 delete from marks where mark in (select id::text from public.roles union select id::text from public.staff_profiles
                                  union select id::text from public.workspaces union select id::text from public.customers);
-insert into marks values ('money', 'amounts', '.17'), ('messages', 'ratings', 'WALK-RATING');
--- The amounts end in .17 and .40, their sum in .57, and all are at least 100: no time of day looks like that.
+insert into marks values ('money', 'amounts', '.17'), ('messages', 'ratings', 'WALK-RATING'),
+                         ('field', 'where somebody is', '.913713'), ('field', 'where somebody is', '.313713');
+insert into marks select 'earnings', 'staff promoter pay', id::text from public.promoter_pay_lines
+where branch_id = :a_branch_parent and staff_id is not null;
+-- The amounts end in .17 and .40, their sums in .57, .34 and .74, and all are at least 100: no time of day looks like that.
 create function pg_temp.shows(p_answer text, p_mark text) returns boolean language sql immutable as $$
-  select case when p_mark = '.17' then p_answer ~ '[0-9]{3,}\.(17|40|57)\M' else position(p_mark in p_answer) > 0 end $$;
+  select case when p_mark = '.17' then p_answer ~ '[0-9]{3,}\.(17|40|57|34|74)\M' else position(p_mark in p_answer) > 0 end $$;
 
 -- What each argument is given: the clinic, its orders, their customers and so on.
 create temp table given (arg text, val text);
@@ -256,15 +308,22 @@ select is((select string_agg(distinct f, ' ' order by f) from answers a join cal
           'access_username_check company_export_files company_export_page company_export_tables driver_pay_preview '
           || 'earnings_preview field_job incentive_calculator merge_customers_preview',
           'reads that only refuse this person, so the walk says nothing about them');
+select is((select string_agg(f, ' ' order by f) from (
+             select c.f from answers a join calls c on c.n = a.n where a.who = 'two' and a.a not like 'refused:%'
+             group by c.f having bool_and(btrim(a.a) in ('', '[]', '{}', 'null', 'false', '0'))) x),
+          'access_role_two_factor access_sessions ai_activity appointment_free_slots appointment_places appointments_calendar '
+          || 'customer_list_extras dashboard_access money_attempt my_ai_menu my_landing_path my_password_recovery offers_free_delivery_for '
+          || 'organisation_ids owner_handover_mine pay_later_settings platform_tenant_list platform_tenant_modules platform_users_list '
+          || 'route_batch_candidates sign_in_rules staff_document_views', 'reads that give this person an empty answer, so the walk says nothing about them either');
 select is((select string_agg(m.src, ' ' order by m.src) from (select distinct area, src from marks) m
            where not exists (select 1 from shown s where s.who = 'two' and s.area = m.area and s.src = m.src)),
-          'appointment_slots incentive_disputes job_assignments job_stage_history membership_entries message_log '
+          'appointment_slots incentive_disputes job_assignments job_stage_history location_points membership_entries message_log '
           || 'reconciliation_uploads recurring_plans recycle_bin',
           'rows that no read shows (their table is walked above); all others do show without a limit');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'one'),
           'customer_memberships_read (customer_memberships), pay_later_customer (jobs), pay_later_customer (payments), '
           || 'points_customer (jobs), points_customer (point_entries), promoter_pay_list (jobs), promoter_pay_list '
-          || '(promoter_pay_lines)',
+          || '(promoter_pay_lines), promoter_pay_list (staff promoter pay)',
           'someone who works elsewhere is shown nothing of the clinic, except what follows a customer (DL-5244)');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'money' and area = 'money'),
           'activity_log_page (cash_handover_attempts), activity_log_page (cash_handovers), activity_log_page '
@@ -283,7 +342,88 @@ select is((select string_agg(who || ': ' || f || ' (' || src || ')', ', ' order 
            where who = area and who in ('leads', 'field', 'messages', 'insights')),
           null, 'Leads, Field, Messages, Insights off: nothing');
 
--- ================================================================================ 3. every save on an order
+-- ================================================================================ 3. an order they put themselves on
+-- Whoever sends orders out can put themselves on any order. That must not open what is off for them;
+-- an order somebody else gave them stays theirs.
+create temp table own_order (who text, area text, a text);
+create function pg_temp.look(p_who text) returns void language plpgsql as $$
+declare v_area text; v_job uuid := (select id from pg_temp.o where not is_done); v text;
+begin
+  for v_area in select unnest(array['money', 'loyalty', 'field']) loop
+    perform pg_temp.limit_to(array[v_area]);
+    perform pg_temp.login_as('d1c00000-0000-4000-8000-0000000007c1');
+    perform set_config('role', 'authenticated', true);
+    v := case v_area
+      when 'money' then concat_ws(' ', public.money_job_panel(v_job) is not null, public.money_job_payment(v_job) is not null,
+        exists (select 1 from public.payments where job_id = v_job), exists (select 1 from public.invoice_rows where job_id = v_job),
+        exists (select 1 from public.delivery_fees where job_id = v_job))
+      when 'loyalty' then concat_ws(' ', public.points_for_job(v_job) is not null, public.vouchers_for_job(v_job) is not null,
+        public.offers_job_panel(v_job) is not null, public.referral_for_job(v_job) is not null)
+      else concat_ws(' ', public.field_dispatch_options(v_job) -> 'location' <> 'null'::jsonb) end;
+    perform set_config('role', 'none', true);
+    insert into own_order values (p_who, v_area, v);
+  end loop;
+  perform pg_temp.limit_to('{}');
+end;
+$$;
+grant select on o to authenticated;
+select pg_temp.look('not on it');
+insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, created_by)
+select :tenant_a, id, :u_two, 'accompanying', :u_two from o where not is_done;
+select pg_temp.look('put themselves on it');
+set local session_replication_role = replica;
+update public.job_assignments set created_by = :a_owner where staff_id = :u_two;
+set local session_replication_role = origin;
+select pg_temp.look('was given it');
+delete from public.job_assignments where staff_id = :u_two;
+update public.jobs set driver_staff_id = :u_two where id in (select id from o where not is_done);
+select pg_temp.look('driver who also sends orders out');
+update public.jobs set driver_staff_id = :a_field2 where id in (select id from o where not is_done);
+select is((select string_agg(who || ', ' || area || ' off: ' || a, '; ' order by who, area) from own_order),
+          'driver who also sends orders out, field off: f; driver who also sends orders out, loyalty off: f f f f; '
+          || 'driver who also sends orders out, money off: f f f f f; not on it, field off: f; not on it, loyalty off: f f f f; '
+          || 'not on it, money off: f f f f f; put themselves on it, field off: f; put themselves on it, loyalty off: f f f f; '
+          || 'put themselves on it, money off: f f f f f; was given it, field off: t; was given it, loyalty off: t t t t; '
+          || 'was given it, money off: t t t t t',
+          'putting yourself on an order opens nothing that is off for you; an order you were given stays yours');
+
+-- ================================================================================ 4. who is told
+select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname in ('app', 'public') and p.prosrc ~ 'public\.(branch_managers|role_permissions|staff_branches)'
+             and (p.prosrc ~ 'app\.notify\(' or p.proretset) and p.prosrc !~ 'staff_area_off_at'),
+          'app.admin_save_staff app.ann_recipients app.auth_lock_staff app.incentive_calc_rules app.run_money_reminders public.set_job_dispatch',
+          'whoever is told because of their role or location is asked about the area first; the others tell people about themselves or their own account');
+create temp table told (off text, who text, n bigint);
+do $$
+declare v_off text;
+begin
+  for v_off in select unnest(array['', 'money', 'jobs', 'loyalty']) loop
+    perform pg_temp.limit_to(case when v_off = '' then '{}'::text[] else array[v_off] end);
+    insert into told
+    select v_off, x.who, count(*) from (
+      select 'managers, money' as who, s from app.money_branch_managers('d1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', 'money') s
+      union all select 'view all cash', s from app.branch_staff_with('d1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', 'money.view_all_cash') s
+      union all select 'compensation', s from app.branch_staff_with('d1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001', 'loyalty.approve_compensation') s
+      union all select 'order queue', s from app.job_queue_watchers('d1000000-0000-4000-8000-000000000000', 'd1b00000-0000-4000-8000-000000000001') s) x
+    where x.s = 'd1c00000-0000-4000-8000-0000000007c1' group by x.who;
+  end loop;
+  perform pg_temp.limit_to('{}');
+end;
+$$;
+select is((select string_agg(off || ': ' || list, '; ' order by off) from (select off, string_agg(who, ', ' order by who) as list from told group by off) x),
+          ': compensation, managers, money, order queue, view all cash; jobs: compensation, managers, money, view all cash; '
+          || 'loyalty: managers, money, order queue, view all cash; money: compensation, order queue',
+          'each alert goes to the people whose area is on');
+select pg_temp.limit_to(array['money']);
+select app.run_money_reminders((current_date + 1)::timestamp at time zone 'Asia/Kolkata' + interval '9 hours');
+select is((select count(*) from public.notifications where recipient_staff_id = :u_two and event_key like 'money.%'), 0::bigint,
+          'the day-end reminder does not reach the clinic''s manager while Money is off for them');
+select pg_temp.limit_to('{}');
+select app.run_money_reminders((current_date + 1)::timestamp at time zone 'Asia/Kolkata' + interval '10 hours');
+select isnt((select count(*) from public.notifications where recipient_staff_id = :u_two and event_key like 'money.%'), 0::bigint,
+            'and it does once Money is on');
+
+-- ================================================================================ 5. every save on an order
 -- Every action that loads an order. Asked for an open order of the clinic: past the location check
 -- without a limit ("yes"), refused with that area off, and refused for someone who works elsewhere.
 create temp table saves (n serial, area text, f text, args text);
@@ -312,7 +452,8 @@ insert into saves (area, f, args) values
   ('loyalty', 'app.voucher_remove', '{}'),
   ('loyalty', 'app.offers_set_urgent_core', '{"is_urgent": true}'),
   ('loyalty', 'app.membership_visit', '{}'),
-  ('jobs', 'app.earnings_set_job_shares', '{"shares": []}');update saves s set args = replace(replace(replace(replace(replace(replace(replace(replace(replace(s.args,
+  ('jobs', 'app.earnings_set_job_shares', '{"shares": []}');
+update saves s set args = replace(replace(replace(replace(replace(replace(replace(replace(replace(s.args,
     '@donerow', (select r.id::text from public.invoice_rows r join o on o.id = r.job_id where o.is_done and r.invoice_number = 'WALK-1')),
     '@row', (select r.id::text from public.invoice_rows r join o on o.id = r.job_id where not o.is_done and r.invoice_number = 'WALK-1')),
     '@pointspay', 'd1f00000-0000-4000-8000-0000000007a2'),

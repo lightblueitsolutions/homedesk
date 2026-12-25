@@ -81,6 +81,11 @@ export function DeliverySlip({ s }: { s: SlipData }) {
               </span>
             ) : null}
           </>
+        ) : s.payment.kind === "hidden" ? (
+          <>
+            <strong>{t("jobs.slip.amountHidden")}</strong>
+            <span>{t("jobs.slip.amountHiddenNote")}</span>
+          </>
         ) : (
           <>
             <strong>{t("jobs.slip.notEntered")}</strong>
