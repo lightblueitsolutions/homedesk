@@ -178,6 +178,8 @@ export interface Sheet {
     person_id: string | null;
     location_kind: LocationKind;
     location_link: string | null;
+    /** Set also when this person may not see the address itself. */
+    address_id?: string | null;
     driver_staff_id: string | null;
     external_driver_id: string | null;
     transport_option_id: string | null;
@@ -289,6 +291,7 @@ export const ERROR_KEYS = [
   "staff_invalid",
   "staff_required",
   "slot_booked",
+  "request_changed",
   "stage_invalid",
   "team_not_allowed",
   "too_old",

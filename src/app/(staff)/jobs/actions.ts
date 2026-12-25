@@ -475,6 +475,22 @@ export async function updateJobRequest(input: unknown, requestKey: string): Prom
     patch.address_id = a.addressId;
   }
   if (!Object.keys(patch).length) return invalid();
+  // What the window showed: the database refuses a part that somebody else changed since.
+  const seen = asRecord(a.seen);
+  if (
+    !seen ||
+    typeof seen.needs !== "string" ||
+    !isDate(seen.on) ||
+    !(seen.window === null || typeof seen.window === "string") ||
+    !(seen.addressId === null || isUuid(seen.addressId))
+  )
+    return invalid();
+  patch.seen = {
+    needs_text: seen.needs,
+    requested_on: seen.on,
+    requested_window: seen.window,
+    address_id: seen.addressId,
+  };
   return call(c, "update_job_request", { p_job_id: a.jobId, p_patch: patch }, requestKey);
 }
 

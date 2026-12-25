@@ -25,6 +25,14 @@ export interface RequestPatch {
   newAddress?: AddressInput;
 }
 
+/** The parts of an order that this window changes, as they stood when it was opened. */
+export interface RequestParts {
+  needs: string;
+  on: string;
+  window: string | null;
+  addressId: string | null;
+}
+
 export interface SavedAddress {
   id: string;
   text: string;
@@ -38,7 +46,8 @@ const NEW = "new";
  * gives the address lists (AddressSetupProvider) and the customer word (CustomersProvider).
  */
 export function EditRequestDialog({
-  request,
+  request: current,
+  isAddressHidden = false,
   addresses,
   today,
   isDone,
@@ -47,7 +56,9 @@ export function EditRequestDialog({
   onClose,
   onSave,
 }: {
-  request: { needs: string; on: string; window: string | null; addressId: string | null };
+  request: RequestParts;
+  /** The order has an address that this person may not see: it cannot be changed here. */
+  isAddressHidden?: boolean;
   /** The saved addresses of the customer, the order's own included. */
   addresses: SavedAddress[];
   /** The company's day: an order may be asked for today or up to 14 days ahead. */
@@ -58,8 +69,11 @@ export function EditRequestDialog({
   hasSlot?: boolean;
   errors: JobsErrorKey[];
   onClose: () => void;
-  onSave: (patch: RequestPatch) => Promise<unknown> | void;
+  /** What was changed, and what the window showed: a newer change by somebody else is not overwritten. */
+  onSave: (patch: RequestPatch, seen: RequestParts) => Promise<unknown> | void;
 }) {
+  // The page behind may be read again while the window is open: it keeps what it was opened with.
+  const [request] = useState(current);
   const setup = useAddressSetup();
   const [needs, setNeeds] = useState(request.needs);
   const [on, setOn] = useState(request.on);
@@ -88,7 +102,7 @@ export function EditRequestDialog({
       setShowProblems(true);
       return;
     }
-    return onSave(patch);
+    return onSave(patch, request);
   };
 
   return (
@@ -148,17 +162,26 @@ export function EditRequestDialog({
             <Input value={window_} maxLength={80} onChange={(e) => setWindow(e.target.value)} />
           </Field>
         )}
-        <Field label={t("jobs.entry.address")}>
-          <Select
-            value={choice}
-            onChange={(e) => setChoice(e.target.value)}
-            options={[
-              ...(request.addressId ? [] : [{ value: "", label: t("jobs.sheet.noAddress") }]),
-              ...addresses.map((a) => ({ value: a.id, label: a.text })),
-              { value: NEW, label: t("jobs.entry.newAddress") },
-            ]}
-          />
-        </Field>
+        {isAddressHidden ? null : (
+          <Field
+            label={t("jobs.entry.address")}
+            hint={
+              request.addressId && choice !== request.addressId
+                ? t("jobs.sheet.addressMoves")
+                : undefined
+            }
+          >
+            <Select
+              value={choice}
+              onChange={(e) => setChoice(e.target.value)}
+              options={[
+                ...(request.addressId ? [] : [{ value: "", label: t("jobs.sheet.noAddress") }]),
+                ...addresses.map((a) => ({ value: a.id, label: a.text })),
+                { value: NEW, label: t("jobs.entry.newAddress") },
+              ]}
+            />
+          </Field>
+        )}
         {choice === NEW ? (
           <AddressFields
             value={address}

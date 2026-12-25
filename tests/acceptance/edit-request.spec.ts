@@ -59,5 +59,20 @@ test("need, time window and address are added to a Quick Entry, then the mobile"
   await expect(main).toContainText("Edit Request Known");
   await expect(main).toContainText("7 Edit Lane");
   for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "order page");
+
+  // Somebody else changes the time while the window is open: it is not overwritten, and shown behind.
+  await edit.click();
+  sql(`update public.jobs set requested_window = 'After 8 PM' where id = '${id}'`);
+  await dialog.getByRole("textbox", { name: "Time window" }).fill("Noon");
+  await dialog
+    .getByRole("combobox", { name: "Address", exact: true })
+    .selectOption({ label: "Add a new address" });
+  await expect(dialog).toContainText("exact point of the old address do not go along");
+  await dialog.getByRole("combobox", { name: "Address", exact: true }).selectOption({ index: 0 });
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toContainText("Somebody changed this order while this window was open");
+  for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "refused edit");
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await expect(main).toContainText("After 8 PM");
   await ctx.close();
 });

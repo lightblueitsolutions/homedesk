@@ -17,6 +17,7 @@ declare
   v_id    uuid;
   -- A point somebody gave. The centre of a pin code area is worked out again by itself.
   v_given boolean;
+  v_code  text;
 begin
   select * into v_a from public.customer_addresses a where a.tenant_id = p_tenant_id and a.id = p_address_id;
   -- The same customer: nothing moves. A deleted address stays readable on the order it was used for.
@@ -33,6 +34,7 @@ begin
   where a.tenant_id = p_tenant_id and a.customer_id = p_customer_id and a.deleted_at is null and a.erased_at is null
     and lower(a.address_text) = lower(v_a.address_text) and a.pin_code is not distinct from v_a.pin_code
     and (v_a.landmark is null or lower(a.landmark) = lower(v_a.landmark))
+    and (v_a.label_text is null or lower(a.label_text) = lower(v_a.label_text))
     and (v_a.map_link is null or a.map_link = v_a.map_link)
     and (not v_given or (a.latitude = v_a.latitude and a.longitude = v_a.longitude)
          or (a.map_link = v_a.map_link and a.latitude is not null
@@ -42,6 +44,27 @@ begin
   limit 1;
   if v_id is not null then
     return v_id;
+  end if;
+  -- The same place with other words on it: the copy starts from the exact point already known for it.
+  if not v_given and v_a.map_link is null then
+    select a.latitude, a.longitude, a.location_source into v_a.latitude, v_a.longitude, v_a.location_source
+    from public.customer_addresses a
+    where a.tenant_id = p_tenant_id and a.customer_id = p_customer_id and a.deleted_at is null and a.erased_at is null
+      and lower(a.address_text) = lower(v_a.address_text) and a.pin_code is not distinct from v_a.pin_code
+      and a.location_source in ('customer_link', 'pin', 'map_link')
+    order by case when a.location_source = 'map_link' then 1 else 0 end, a.created_at, a.id
+    limit 1;
+    v_given := v_a.latitude is not null;
+  end if;
+  -- An old one-line address carries a code that does not fit its country at the end of the line. It is
+  -- given apart again, as its first writer did, or the copy is refused for having no code.
+  if v_a.pin_code is null and v_a.city is null and v_a.address_line1 = v_a.address_text then
+    v_code := substring(v_a.address_text from ', ([0-9A-Z][0-9A-Z -]{1,9})$');
+    if v_code is not null then
+      v_a.address_text := left(v_a.address_text, -(char_length(v_code) + 2));
+      v_a.address_line1 := null;
+      v_a.pin_code := v_code;
+    end if;
   end if;
   begin
     insert into public.customer_addresses
@@ -76,8 +99,8 @@ declare
   v_address uuid := app.jobs_address_moved(p_job.tenant_id, p_job.address_id, p_customer_id);
   v_link    text;
 begin
-  -- An order without a map link takes the one saved with the address it now has.
-  if v_address is distinct from p_job.address_id and p_job.location_link is null then
+  -- An order that says nothing about its location takes the map link saved with the address it now has.
+  if v_address is distinct from p_job.address_id and p_job.location_kind in ('none', 'typed') then
     select case when app.is_map_link(a.map_link) then a.map_link end into v_link
     from public.customer_addresses a where a.tenant_id = p_job.tenant_id and a.id = v_address;
   end if;
@@ -100,6 +123,30 @@ begin
 end;
 $$;
 revoke all on function app.jobs_move_customer(public.jobs, uuid) from public, anon, authenticated;
+
+-- The customer's answer to a location link holds that link and then needs the order. The two functions below
+-- take the open links first as well, and the orders of a trip in one fixed order, so nobody is refused.
+create function app.jobs_lock_with_links(p_job_id uuid, p_trip boolean) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_tenant uuid := app.current_tenant_id();
+  v_trip   uuid;
+begin
+  if p_trip then
+    select j.trip_id into v_trip from public.jobs j where j.tenant_id = v_tenant and j.id = p_job_id;
+  end if;
+  perform 1 from public.location_requests r
+  where r.tenant_id = v_tenant and r.revoked_at is null
+    and r.job_id in (select j.id from public.jobs j where j.tenant_id = v_tenant and (j.id = p_job_id or j.trip_id = v_trip))
+  order by r.id for update;
+  perform 1 from public.jobs j
+  where j.tenant_id = v_tenant and (j.id = p_job_id or j.trip_id = v_trip)
+  order by j.id for update;
+end;
+$$;
+revoke all on function app.jobs_lock_with_links(uuid, boolean) from public, anon, authenticated;
 
 -- How the location came is still fixed after the first entry (DL-321). One case is added: an order that
 -- moves to another address, or lets go of its address, takes that address's own link, or none.
@@ -156,11 +203,21 @@ declare
   v_moved   boolean := false;
   v_first   boolean := false;
   v_link    text;
+  v_new     jsonb := case when jsonb_typeof(p_patch -> 'new_address') = 'object' then p_patch -> 'new_address' end;
+  -- What the window showed when it was opened, for the parts that are sent.
+  v_seen    jsonb := case when jsonb_typeof(p_patch -> 'seen') = 'object' then p_patch -> 'seen' else '{}' end;
 begin
   select * into v_caller from app.jobs_caller();
+  perform app.jobs_lock_with_links(p_job_id, false);
   v_job := app.jobs_load(p_job_id);
   if not app.jobs_can_edit(v_job) then
     perform app.jobs_fail('edit_closed', 'This job can no longer be edited by you.', '42501');
+  end if;
+  if (p_patch ? 'needs_text' and v_seen ? 'needs_text' and v_seen ->> 'needs_text' is distinct from v_job.needs_text)
+     or (p_patch ? 'requested_on' and v_seen ? 'requested_on' and (v_seen ->> 'requested_on')::date is distinct from v_job.requested_on)
+     or (p_patch ? 'requested_window' and v_seen ? 'requested_window' and v_seen ->> 'requested_window' is distinct from v_job.requested_window)
+     or (v_has_address and v_seen ? 'address_id' and (v_seen ->> 'address_id')::uuid is distinct from v_job.address_id) then
+    perform app.jobs_fail('request_changed', 'Somebody changed this order in the meantime.');
   end if;
   if p_patch ? 'needs_text' then
     v_needs := nullif(btrim(p_patch ->> 'needs_text'), '');
@@ -186,8 +243,25 @@ begin
     perform app.jobs_fail('slot_booked', 'This order has a booked time slot. Change the slot instead.');
   end if;
   if v_has_address then
-    v_address := app.jobs_address_for_entry(v_job.tenant_id, v_job.customer_id, nullif(p_patch ->> 'address_id', '')::uuid,
-                                            case when jsonb_typeof(p_patch -> 'new_address') = 'object' then p_patch -> 'new_address' end);
+    -- The order's own address typed again, for a landmark or a name: the same place. It is put right where it
+    -- is saved, so its point, its map link and an open location link stay.
+    if v_new is not null and nullif(p_patch ->> 'address_id', '') is null then
+      update public.customer_addresses a set
+        landmark = coalesce(nullif(btrim(v_new ->> 'landmark'), ''), a.landmark),
+        label = case when nullif(btrim(v_new ->> 'label_text'), '') is null then a.label else coalesce(nullif(v_new ->> 'label', ''), a.label) end,
+        label_text = coalesce(nullif(btrim(v_new ->> 'label_text'), ''), a.label_text)
+      where a.tenant_id = v_job.tenant_id and a.id = v_job.address_id and a.customer_id = v_job.customer_id
+        and a.deleted_at is null and a.erased_at is null
+        and lower(a.address_text) = lower(case when nullif(btrim(v_new ->> 'address_line1'), '') is null then btrim(v_new ->> 'address_text')
+              else app.address_compose(v_new ->> 'address_line1', v_new ->> 'address_line2', v_new ->> 'address_line3', v_new ->> 'city',
+                                       app.address_state_label(upper(btrim(v_new ->> 'country_code')), nullif(btrim(v_new ->> 'state_code'), ''))) end)
+        and a.pin_code is not distinct from app.address_postal_normal(nullif(btrim(v_new ->> 'pin_code'), ''), a.country_code)
+        and (nullif(btrim(v_new ->> 'map_link'), '') is null or btrim(v_new ->> 'map_link') = a.map_link)
+      returning a.id into v_address;
+    end if;
+    if v_address is null then
+      v_address := app.jobs_address_for_entry(v_job.tenant_id, v_job.customer_id, nullif(p_patch ->> 'address_id', '')::uuid, v_new);
+    end if;
     if v_address is null
        and (v_job.is_at_customer_home
             or exists (select 1 from public.workspaces w where w.tenant_id = v_job.tenant_id and w.id = v_job.workspace_id
@@ -197,12 +271,12 @@ begin
     v_moved := v_address is distinct from v_job.address_id;
     select case when app.is_map_link(a.map_link) then a.map_link end into v_link
     from public.customer_addresses a where a.tenant_id = v_job.tenant_id and a.id = v_address;
-    -- The first address of an order that came with a map link: the link was given for this place, so the
-    -- order keeps it, unless a new address is typed with its own link. The address gets it when it has
-    -- neither a link nor a point somebody gave.
-    v_first := v_job.address_id is null and v_address is not null and v_job.location_link is not null
+    -- The first address of an order that came with a map link, or with word that the customer sends the
+    -- location: that was said of this place, so the order keeps it, unless a new address is typed with its
+    -- own link. The address gets the link when it has neither a link nor a point somebody gave.
+    v_first := v_job.address_id is null and v_address is not null and v_job.location_kind in ('map_link', 'whatsapp', 'location_link')
                and (v_link is null or nullif(p_patch ->> 'address_id', '') is not null);
-    if v_first then
+    if v_first and v_job.location_link is not null then
       update public.customer_addresses a set map_link = v_job.location_link
       where a.tenant_id = v_job.tenant_id and a.id = v_address and a.map_link is null
         and (a.location_source is null or a.location_source = 'pincode_centre');
@@ -241,6 +315,7 @@ declare
   v_other    public.jobs;
 begin
   select * into v_caller from app.jobs_caller();
+  perform app.jobs_lock_with_links(p_job_id, true);
   v_job := app.jobs_load(p_job_id);
   if not v_job.is_number_pending then
     perform app.jobs_fail('not_number_pending', 'This job already has a mobile number.');
@@ -260,6 +335,8 @@ begin
     if app.customer_status(v_job.tenant_id, v_target) <> 'active' then
       perform app.jobs_fail('customer_removed', 'This number belongs to a removed customer.');
     end if;
+    -- Two orders that get the same number at once give their addresses one after the other.
+    perform 1 from public.customers c where c.tenant_id = v_job.tenant_id and c.id = v_target for no key update;
     -- The address typed on the order goes along to the customer it turns out to be (DL-5419).
     perform app.jobs_move_customer(v_job, v_target);
   else

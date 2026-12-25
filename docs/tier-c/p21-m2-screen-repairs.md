@@ -100,14 +100,20 @@ What changes
    to the map link of the old one, and a location link already sent to
    the customer for the old address stops working. An order that had
    no address yet keeps the map link the customer gave.
+4. Typing the same address again with a landmark corrects it where it
+   is saved, with its map point. For any other address the window says
+   that the old map link and exact point do not go along.
+5. When somebody else changed the same part after the window was
+   opened, the save is refused and says so. Nothing is overwritten.
 
 What could go wrong
 - The address is changed while the driver is on the way. The driver's
   page shows the new address; the office should also call.
 - A number typed wrongly gives the address to another customer. The
   same is true today for the order itself.
-- If the address was deleted before the number is added, the order has
-  no address afterwards. The order page says so, and staff add it.
+- If the address was deleted before the number is added, or is a very
+  old one without any postal code, the order has no address
+  afterwards. The order page says so, and staff add it.
 
 Recommendation: Approve.
 ```

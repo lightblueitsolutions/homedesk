@@ -423,9 +423,20 @@ describe("Edit request (DL-5419)", () => {
       fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
     });
     expect(r.save).toHaveBeenCalledWith(
-      { jobId: id(1), needsText: "Two boxes" },
+      {
+        jobId: id(1),
+        needsText: "Two boxes",
+        seen: expect.objectContaining({ addressId: null, window: null }),
+      },
       expect.any(String),
     );
+    // The order has an address this person may not see: the window does not say that it has none.
+    const hidden = sheet();
+    view.rerender(
+      page({ ...hidden, address: null, job: { ...hidden.job, address_id: id(5) } }, { request: r }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit request" }));
+    expect(screen.queryByRole("combobox", { name: "Address" })).toBeNull();
     view.rerender(page(sheet({ can_edit: false }), { request: r }));
     expect(screen.queryByRole("button", { name: "Edit request" })).toBeNull();
   });

@@ -36,7 +36,12 @@ import {
 import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomField";
 import { OrderTimers, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
-import { EditRequestDialog, type RequestPatch, type SavedAddress } from "./EditRequest";
+import {
+  EditRequestDialog,
+  type RequestParts,
+  type RequestPatch,
+  type SavedAddress,
+} from "./EditRequest";
 import { savePhotoDetail, uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
 import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
 import {
@@ -169,7 +174,7 @@ export function JobSheetScreen({
     today: string;
     hasSlot?: boolean;
     addresses: SavedAddress[];
-    save: WithKey<(input: { jobId: string } & RequestPatch) => Promise<Done>>;
+    save: WithKey<(input: { jobId: string; seen: RequestParts } & RequestPatch) => Promise<Done>>;
   };
 }) {
   const formats = useFormats();
@@ -220,6 +225,8 @@ export function JobSheetScreen({
       // In a dialog the refusal stays beside its button; on the page it floats over it, so the
       // stages never jump down (section 25.2).
       if (dialog) setErrors(r.errors);
+      // Somebody else was first: behind the window the page already shows what they changed.
+      if (r.errors.includes("request_changed")) void refreshAndWait();
       else if (missing.length && r.errors.includes("fields_missing")) askFor(missing);
       else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
       return false;
@@ -742,13 +749,16 @@ export function JobSheetScreen({
               window: job.requested_window,
               addressId: sheet.address?.id ?? null,
             }}
+            isAddressHidden={Boolean(job.address_id) && !sheet.address}
             addresses={request.addresses}
             today={request.today}
             isDone={Boolean(job.completed_at)}
             hasSlot={request.hasSlot}
             errors={errors}
             onClose={() => setDialog(null)}
-            onSave={(patch) => run(() => keyed(request.save)({ jobId: job.id, ...patch }))}
+            onSave={(patch, seen) =>
+              run(() => keyed(request.save)({ jobId: job.id, seen, ...patch }))
+            }
           />
         ) : null}
         {dialog === "decideCancel" ? (

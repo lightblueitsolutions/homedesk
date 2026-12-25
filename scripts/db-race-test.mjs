@@ -1164,6 +1164,43 @@ try {
     `select count(*) from public.request_keys where request_key = '${k26}';`,
   );
   check(k26rows === "1", "one key record", k26rows);
+
+  // Race 27 (DL-5419): two walk-ins to one place turn out to be the same known customer, who has no
+  // address yet, at the same moment. Both orders keep the address, saved once.
+  const known27 = await one(
+    `insert into public.customers (tenant_id, name, mobile) values ('${tenantA}', 'Race Known', '+919811100927') returning id;`,
+  );
+  const walkIn = async (number) => {
+    const id = await one(
+      `insert into public.customers (tenant_id, name) values ('${tenantA}', 'Race Walk-in ${number}') returning id;`,
+    );
+    const job = await one(
+      `insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, is_number_pending, order_source,
+         needs_text, requested_on, stage_id, created_by, first_entry_by)
+       select '${tenantA}', 'd1b00000-0000-4000-8000-000000000001', s.workspace_id, 'PD-${number}', '${id}', true, 'phone', 'Race',
+         app.tenant_today('${tenantA}'), s.id, 'd1c00000-0000-4000-8000-000000000003', 'd1c00000-0000-4000-8000-000000000003'
+       from public.workspace_stages s
+       where s.workspace_id = 'd1a00000-0000-4000-8000-000000000001' and s.tag = 'new' order by s.sort_order limit 1
+       returning id;`,
+    );
+    await main.send(
+      `insert into public.customer_addresses (tenant_id, customer_id, address_text, pin_code) values ('${tenantA}', '${id}', '27 Race Road', '682020');
+       update public.jobs set address_id = (select a.id from public.customer_addresses a where a.customer_id = '${id}') where id = '${job}';`,
+    );
+    return job;
+  };
+  const w1 = await walkIn(950271);
+  const w2 = await walkIn(950272);
+  const number27 = (job) =>
+    jobsDoor(manager, "set_job_mobile", { job_id: job, mobile: "9811100927" });
+  const r27 = await hold(number27(w1), number27(w2));
+  check(r27.blocked, "race 27: the same number on a second order waits for the first");
+  check(!r27.bErr, "and is saved, not refused", r27.bErr?.message ?? "");
+  const n27 = await one(
+    `select count(distinct a.id) || ' ' || count(*) from public.jobs j join public.customer_addresses a on a.id = j.address_id
+     where j.id in ('${w1}', '${w2}') and a.customer_id = '${known27}';`,
+  );
+  check(n27 === "1 2", "both orders have the one saved address", n27);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

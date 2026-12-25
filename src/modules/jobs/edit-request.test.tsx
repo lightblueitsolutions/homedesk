@@ -102,7 +102,54 @@ describe("edit the request of an order", () => {
       target: { value: "a2" },
     });
     await save();
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ addressId: "a2" }));
+    // The person is told what a move leaves behind.
+    expect(screen.getByText(/exact point of the old address do not go along/)).toBeTruthy();
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        { addressId: "a2" },
+        { needs: "Box", on: "2026-11-23", window: null, addressId: "a1" },
+      ),
+    );
+  });
+
+  it("keeps what it was opened with when the page behind is read again", async () => {
+    const onSave = vi.fn(async () => {});
+    const at = (addressId: string) => (
+      <AddressSetupProvider
+        catalogue={catalogue as never}
+        defaults={{ countryCode: "IN", stateCode: "" }}
+      >
+        <CustomersProvider viewer={sampleViewer}>
+          <EditRequestDialog
+            request={{ needs: "Box", on: "2026-11-23", window: null, addressId }}
+            addresses={[
+              { id: "a1", text: "1 First Street" },
+              { id: "a2", text: "2 Second Street" },
+            ]}
+            today="2026-11-23"
+            isDone={false}
+            errors={[]}
+            onClose={() => {}}
+            onSave={onSave}
+          />
+        </CustomersProvider>
+      </AddressSetupProvider>
+    );
+    const { rerender } = render(at("a1"));
+    type(/^What is needed/, "Two boxes");
+    rerender(at("a2"));
+    await save();
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        { needsText: "Two boxes" },
+        expect.objectContaining({ addressId: "a1" }),
+      ),
+    );
+  });
+
+  it("does not offer the address when the order has one this person may not see", () => {
+    show({ isAddressHidden: true });
+    expect(screen.queryByRole("combobox", { name: "Address" })).toBeNull();
   });
 
   it("leaves the day alone once the order is completed", () => {

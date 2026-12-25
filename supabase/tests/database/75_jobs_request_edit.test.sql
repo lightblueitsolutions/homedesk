@@ -312,5 +312,84 @@ select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id',
 select is((select address_id from public.location_requests where job_id = (select id from t where k = 'nineteen')),
   (select id from t where k = 'nineteen before'), 'a used link keeps the address it was answered for');
 
+-- "Comes on WhatsApp" says how the driver finds the place: an address does not take it away.
+insert into t values ('whats', pg_temp.bare('Quick Whats')), ('whats known', pg_temp.bare('Quick Whats known'));
+create function pg_temp.kind(p_k text, p_kind text) returns void language plpgsql as $$ begin
+  update public.jobs set is_pending_lead = true, stage_id = null where id = (select id from t where k = p_k);
+  update public.jobs set location_kind = p_kind where id = (select id from t where k = p_k);
+  update public.jobs j set is_pending_lead = false, stage_id = (select s.id from public.workspace_stages s where s.workspace_id = j.workspace_id and s.tag = 'new' order by s.sort_order limit 1)
+  where id = (select id from t where k = p_k);
+end $$;
+select pg_temp.kind('whats', 'whatsapp'), pg_temp.kind('whats known', 'whatsapp');
+select is(pg_temp.location('whats'), 'whatsapp -', 'an order whose location comes on WhatsApp');
+select is(pg_temp.new_address('whats', '1 Whats Road'), 'ok', 'gets its first address');
+select is(pg_temp.location('whats'), 'whatsapp -', 'and still says so');
+select is(pg_temp.new_address('whats', '2 Whats Road'), 'ok', 'a real move');
+select is(pg_temp.location('whats'), 'typed -', 'does not');
+select is(pg_temp.new_address('whats known', '10 Same Lane'), 'ok', 'the address of a known customer, saved there with a link');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'whats known'), 'mobile', '9811100002'));
+select is(pg_temp.location('whats known'), 'whatsapp -', 'the number does not put the older link in its place');
+
+-- The window was open while somebody else changed the order: nothing is overwritten unseen.
+insert into t values ('stale', pg_temp.bare('Quick Stale', 'https://www.google.com/maps?q=9.970000,76.270000'));
+create function pg_temp.seen(p_k text, p_patch jsonb, p_seen jsonb) returns text language sql as $$
+  select pg_temp.door('d1c00000-0000-4000-8000-000000000003', 'update_job_request', jsonb_build_object('job_id', (select id from t where k = p_k),
+    'patch', p_patch || jsonb_build_object('seen', p_seen))) $$;
+select is(pg_temp.seen('stale', '{"new_address": {"address_text": "1 A Road", "pin_code": "682001"}}',
+  '{"needs_text": "Quick entry", "requested_window": null, "address_id": null}'), 'ok', 'the first one adds the address');
+select is(pg_temp.seen('stale', '{"new_address": {"address_text": "2 B Road", "pin_code": "682001"}}',
+  '{"needs_text": "Quick entry", "requested_window": null, "address_id": null}'), 'error request_changed', 'the second one, who saw no address, is told');
+select is((select a.address_text || ' ' || j.location_link from public.jobs j join public.customer_addresses a on a.id = j.address_id
+           where j.id = (select id from t where k = 'stale')), '1 A Road https://www.google.com/maps?q=9.970000,76.270000', 'and nothing is lost');
+select is((select count(*) from public.customer_addresses a join public.jobs j on j.customer_id = a.customer_id where j.id = (select id from t where k = 'stale')),
+  1::bigint, 'nor left behind');
+select is(pg_temp.seen('stale', '{"requested_window": "4 to 6 PM"}',
+  '{"needs_text": "Quick entry", "requested_window": null, "address_id": null}'), 'ok', 'a part nobody else touched is saved');
+select is(pg_temp.seen('stale', '{"requested_window": "8 PM"}', '{"requested_window": null}'), 'error request_changed', 'not over a newer time window');
+select is(pg_temp.seen('stale', '{"needs_text": "Three"}', '{"needs_text": "Something else"}'), 'error request_changed', 'nor over newer words');
+select is(pg_temp.seen('stale', jsonb_build_object('requested_on', app.tenant_today(:tenant_a) + 2), jsonb_build_object('requested_on', app.tenant_today(:tenant_a) - 1)),
+  'error request_changed', 'nor over a newer day');
+
+-- The same address typed again with a landmark is the same place: its point and link stay.
+insert into t values ('same place', pg_temp.bare('Quick Same place'));
+select is(pg_temp.new_address('same place', '6 Ret Road', '{"map_link": "https://www.google.com/maps?q=9.950000,76.250000"}'), 'ok', 'an address with a link');
+do $$ begin
+  perform set_config('app.locate_point', 'on', true);
+  update public.customer_addresses set latitude = 9.91, longitude = 76.21, location_source = 'customer_link'
+  where id = (select address_id from public.jobs where id = (select id from t where k = 'same place'));
+  perform set_config('app.locate_point', '', true);
+end $$;
+select pg_temp.sent('same place');
+select is(pg_temp.new_address('same place', ' 6 ret road ', '{"landmark": "Blue gate"}'), 'ok', 'typed again with a landmark');
+select is((select a.landmark || ' ' || a.location_source || ' ' || a.latitude || ' ' || j.location_kind from public.jobs j join public.customer_addresses a on a.id = j.address_id
+           where j.id = (select id from t where k = 'same place')), 'Blue gate customer_link 9.910000 map_link', 'the point and the link stay');
+select is((select count(*) from public.customer_addresses a join public.jobs j on j.customer_id = a.customer_id where j.id = (select id from t where k = 'same place')),
+  1::bigint, 'the address is not saved twice');
+select ok((select revoked_at is null from public.location_requests where job_id = (select id from t where k = 'same place')), 'and an open location link stays open');
+select is(pg_temp.new_address('same place', '6 Ret Road', '{"map_link": "https://www.google.com/maps?q=9.990000,76.290000"}'), 'ok', 'with another map link');
+select is(pg_temp.location('same place'), 'map_link https://www.google.com/maps?q=9.990000,76.290000', 'the order takes the new link');
+
+-- An old one-line address whose code does not fit goes along too.
+insert into t values ('one line', pg_temp.bare('Quick One line'));
+select is(pg_temp.door(:a_reception, 'update_job_request', jsonb_build_object('job_id', (select id from t where k = 'one line'), 'patch',
+  '{"new_address": {"address_text": "5 Old Road", "pin_code": "1234"}}'::jsonb)), 'ok', 'a one-line address whose code does not fit the country');
+select pg_temp.sent('one line');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'one line'), 'mobile', '9811100002'));
+select is((select a.address_text from public.jobs j join public.customer_addresses a on a.id = j.address_id and a.customer_id = j.customer_id
+           where j.id = (select id from t where k = 'one line')), '5 Old Road, 1234', 'goes along with the number');
+select ok((select r.revoked_at is null and r.address_id = j.address_id from public.location_requests r join public.jobs j on j.id = r.job_id
+           where j.id = (select id from t where k = 'one line')), 'with its open location link');
+
+-- A known customer's address with more words on the order: a copy, with the exact point already known for the place.
+insert into t values ('more words', pg_temp.bare('Quick More words')), ('other name', pg_temp.bare('Quick Other name'));
+select is(pg_temp.new_address('more words', '10 Same Lane', '{"landmark": "Blue gate"}'), 'ok', 'a landmark the saved address does not have');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'more words'), 'mobile', '9811100002'));
+select is((select a.landmark || ' ' || a.latitude || ' ' || a.location_source from public.jobs j join public.customer_addresses a on a.id = j.address_id
+           where j.id = (select id from t where k = 'more words')), 'Blue gate 9.990000 map_link', 'is kept, with the saved exact point');
+select is(pg_temp.new_address('other name', '10 Same Lane', '{"label": "other", "label_text": "Mother flat"}'), 'ok', 'a name the saved address does not have');
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'other name'), 'mobile', '9811100002'));
+select is((select a.label_text from public.jobs j join public.customer_addresses a on a.id = j.address_id
+           where j.id = (select id from t where k = 'other name')), 'Mother flat', 'is kept as well');
+
 select * from finish();
 rollback;
