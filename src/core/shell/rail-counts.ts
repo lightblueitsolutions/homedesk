@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MenuWorkspace, RailCounts } from "./AppShell";
 
+const PENDING_READ_LIMIT = 1000;
+
 /**
  * The small numbers on the left menu: pending leads waiting on the workspace home (red), my open
  * leads, and open complaints. Read as the signed-in person, so row rules decide what they count.
@@ -63,7 +65,7 @@ export async function loadMenuWorkspaces(
       .eq("is_pending_lead", true)
       .is("completed_at", null)
       .is("cancelled_at", null)
-      .limit(1000),
+      .limit(PENDING_READ_LIMIT),
   ]);
   const mine = new Set(branchIds);
   const open = new Set(
@@ -72,9 +74,33 @@ export async function loadMenuWorkspaces(
       .map((l) => l.workspace_id as string),
   );
   const waiting = new Map<string, number>();
-  for (const j of rowsOf(pending)) {
+  const pendingRows = rowsOf(pending);
+  for (const j of pendingRows) {
     const id = j.workspace_id as string;
     waiting.set(id, (waiting.get(id) ?? 0) + 1);
+  }
+  // The list read stops at 1,000; only then count each workspace exactly, so the badge never
+  // stops quietly at a limit (audit PERF-01, DL-5350). Daily auto-cancel keeps this rare.
+  if (pendingRows.length >= PENDING_READ_LIMIT) {
+    const ids = rowsOf(w)
+      .map((r) => r.id as string)
+      .filter((id) => open.has(id));
+    const counts = await Promise.allSettled(
+      ids.map((id) =>
+        db
+          .from("jobs")
+          .select("id", { count: "exact", head: true })
+          .eq("workspace_id", id)
+          .eq("is_pending_lead", true)
+          .is("completed_at", null)
+          .is("cancelled_at", null),
+      ),
+    );
+    ids.forEach((id, i) => {
+      const c = counts[i];
+      const n = c?.status === "fulfilled" ? c.value.count : null;
+      if (typeof n === "number") waiting.set(id, n);
+    });
   }
   return rowsOf(w)
     .filter((r) => open.has(r.id as string))

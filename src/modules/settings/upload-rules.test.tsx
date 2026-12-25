@@ -7,7 +7,7 @@ import { UploadRulesScreen } from "./components/UploadRulesScreen";
 const kind = ["check", "box"].join("");
 
 describe("order uploads settings (DL-400)", () => {
-  it("orders and recurring orders are switched separately, with toggles only", async () => {
+  it("orders are switched with toggles only; the recurring-order rule stays hidden until built (DL-5320)", async () => {
     const repo = createMemorySettingsRepository(sampleSettingsStore());
     const { container } = render(
       <SettingsProvider repository={repo}>
@@ -17,9 +17,8 @@ describe("order uploads settings (DL-400)", () => {
     const orders = within(await screen.findByTestId("upload-rule-one_off")).getByRole("switch", {
       name: "Ask for a photo or file",
     });
-    const recurring = within(screen.getByTestId("upload-rule-recurring")).getByRole("switch", {
-      name: "Ask for a photo or file",
-    });
+    // Recurring orders are not built (audit SCOPE-02), so their rule is not offered.
+    expect(screen.queryByTestId("upload-rule-recurring")).toBeNull();
     expect(orders.getAttribute("aria-checked")).toBe("false");
     expect(container.querySelectorAll(`input[type=${kind}], [role=${kind}]`).length).toBe(0);
 
@@ -27,10 +26,7 @@ describe("order uploads settings (DL-400)", () => {
     const needed = await within(screen.getByTestId("upload-rule-one_off")).findByRole("switch", {
       name: "Needed",
     });
-    expect(recurring.getAttribute("aria-checked")).toBe("false");
-    expect(
-      within(screen.getByTestId("upload-rule-recurring")).queryByRole("switch", { name: "Needed" }),
-    ).toBeNull();
+    expect(needed.getAttribute("aria-checked")).toBe("false");
 
     fireEvent.click(needed);
     const before = (await screen.findByLabelText("Needed before")) as HTMLSelectElement;

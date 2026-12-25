@@ -12,6 +12,10 @@
 
 - Settings, Vouchers and coupons lists the company's workspaces, so a new voucher saves; Settings, Loyalty points lists them too (DL-5400).
 
+## Feature ledger (26 Dec 2026)
+
+- New list of every promise made for HomeDesk, from the phase documents and from requests in chat, with its true state, proof and the milestone where it gets finished: docs/feature-ledger.md (DL-5500).
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).
@@ -289,7 +293,7 @@ Added
 - Urgent orders: a switch at first entry and on the order page; the surcharge is added to the bill as its own line; taking it off needs a reason; urgent orders show a red badge at the top of their board column (DL-1421 to DL-1425, DL-1435).
 - Customer page, Free delivery: give it for chosen workspaces with or without an end date, remove it with a reason; while active, no delivery fee can be charged on covered orders; a notification seven days before it ends (DL-1426, DL-1427, DL-1433, DL-1434).
 - Late deliveries: a compensation is suggested when an order is completed later than promised; approvers approve or decline it on the order page, or it is given at once; points are added to the customer's balance (DL-1428 to DL-1431). When a surcharge comes off a bill paid with points, the points go back to the customer at once (DL-1438).
-- A free-delivery voucher coming off a bill that free delivery covers keeps the delivery fee off; removing it or cancelling one job of the trip works (DL-1440).
+- A free-delivery voucher coming off a bill that free delivery covers keeps the delivery fee off; removing it or cancelling one job of the trip works (DL-1440b).
 - Waiting for Tier C approval: TC-P3M7-01 to TC-P3M7-06.
 
 ## Earnings speed test fix (test only)
