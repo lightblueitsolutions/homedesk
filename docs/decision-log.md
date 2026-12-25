@@ -6780,7 +6780,7 @@ Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
 ## DL-5211 · 25 Dec 2026
 
 Question: Which runs are covered?
-Decision: All five that caught errors: every-minute (its parts and the three "when next" steps), points expiry, subscription states, demo refresh (including single orders it skipped) and the retention clean-up. A test fails when a scheduled run catches its own errors without writing them down. A run that stops with an error is read from the scheduler's own history, so the other eleven need no change.
+Decision: All five that caught errors: every-minute (its parts and the three "when next" steps), points expiry, subscription states, demo refresh (a sample order it skips is not a failure and stays in its own note) and the retention clean-up. A test fails when a scheduled run catches its own errors without writing them down. A run that stops with an error is read from the scheduler's own history, so the other eleven need no change.
 Decided by: Builder
 Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
 
@@ -6828,10 +6828,10 @@ Tier: C (TC-P10M13-01) · Affects: scheduled jobs · Supersedes: the updated_at-
 
 ## DL-5218 · 25 Dec 2026
 
-Question: May test previews keep using the live database (audit ENV-01, question 3)?
-Decision: Yes, for now. Ibrahim's message at 17:52 UTC chose to switch off sign-in on test links; at 17:54 UTC he pressed "Keep them connected" on card cmsg_018iPxArNKZrka8CPzWioQG158vWTh2xD6yfefGFbKrdZ1. The later, specific answer is followed. Accepted risk: unfinished work has full access to live data. It must be closed before the first real company goes live.
-Decided by: Ibrahim
-Tier: C · Affects: environments, pre-pilot checklist · Supersedes: none
+Question: May test links (one preview per pull request) use live keys, or sign people in (question 3)?
+Decision: No. Sign-in is off on test links and the live keys are removed from the Preview environment. Ibrahim first chose this in his answers of 25 Dec, then picked "Keep them connected" on card cmsg_018iPxArNKZrka8CPzWioQG158vWTh2xD6yfefGFbKrdZ1 the same evening, and set it back to off in his finish plan of 26 Dec. The newest answer is followed. A change that needs a sign-in is checked on a throwaway local database.
+Decided by: Ibrahim (message cmsg_018iPxArNKZrka8CPzWioQG19Tcd1mrzezzH4eT7ii2YYb, 26 Dec 2026)
+Tier: C · Affects: environments, runbook · Supersedes: none
 
 ## DL-5219 · 25 Dec 2026
 
@@ -6840,17 +6840,66 @@ Decision: main stays live. There is no staging and no release branch. Every chec
 Decided by: Ibrahim (answers of 25 Dec 2026, message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S)
 Tier: C · Affects: environments, runbook · Supersedes: the release branch parts of earlier decisions
 
+## DL-5221 · 26 Dec 2026
+
+Question: What did the second independent review of the monitoring batch change?
+Decision: (1) Job reports go to Sentry through their own client: a repeat, or the same failure in several companies, is sent once each time it is due and then marked for all of them, and only the report's own answer counts. (2) A change counts as "documents only" only when it is aimed at main and does not touch docs/security-review.md, which the database gates read. (3) A sample order the demo refresh skips is no longer reported as a failed job.
+Decided by: Builder (independent review of 26 Dec 2026)
+Tier: C (TC-P20M2-01) · Affects: src/core/monitoring/job-health.ts, .github/workflows/ci.yml, scheduled jobs · Supersedes: parts of DL-5200, DL-5211 and DL-5213
+
+## DL-5230 · 26 Dec 2026
+
+Question: How is HomeDesk backed up every night?
+Decision: The app itself copies the whole database, and every stored photo and paper, to a private store at another company than the one that holds the database (Vercel, Mumbai). It runs from 02:00 India time and is kept 30 days. If a night fails it is tried again every hour until it is good; a night whose database is already saved only takes the files still missing. The saved database is read back, opened and its rows counted before it counts. A failure is reported at once, except a run the hosting service stops, which is marked by the next one; no good night in 26 hours is reported by the job check, also when no backup ever ran, and so is a missing setting ("backup-setup", live site only). A run that was stopped half-way is ended by the next one after 15 minutes, so it cannot block the backup or hold up the database.
+Decided by: Ibrahim (finish plan M1; place chosen by card cmsg_018iPxArNKZrka8CPzWioQG1JgGYr93EbJZKAjuRXXY4JM)
+Tier: C · Card: TC-P20M3-01 · Affects: src/core/backup, /api/cron/backup, app.backup_runs, app.backup_files, app.jobs_late
+
+## DL-5231 · 26 Dec 2026
+
+Question: What is in a backup?
+Decision: Every row of every table of the app and of the sign-in service, read as one moment in time, as a plain data file that the standard database tool can load without HomeDesk. The structure (tables, functions, rules) is not in it: it comes from supabase/migrations in git, and the backup lists which of them it needs. Left out: the platform's own working tables, the scheduler's history, and the database's secret vault.
+Decided by: Builder
+Tier: C (TC-P20M3-01) · Affects: src/core/backup/dump.ts
+
+## DL-5232 · 26 Dec 2026
+
+Question: Are photos copied every night?
+Decision: No, each file is copied once. When a file is removed from HomeDesk (by its company's keep-for setting or by a person) its copy stays 30 more days and is then removed, so a backup of any night in the last 30 days can be put back in full, and nothing is kept longer than that. A copy counts only while it is really in the store; a missing one is made again. A night with a file that could not be copied is not a good night.
+Decided by: Ibrahim (finish plan section 3: "Backup copies expire after 30 days")
+Tier: C (TC-P20M3-01) · Affects: app.backup_files, src/core/backup/run.ts
+
+## DL-5233 · 26 Dec 2026
+
+Question: Who can open a backup?
+Decision: Only someone with the backup passphrase, which the owner makes, keeps in a password manager and types into the hosting settings. Files are locked on the server before they are sent (AES-256-GCM, a new key for each file; a changed, shortened or swapped file does not open). After a change of passphrase every stored file is copied again with the new one. For a practice restore a throwaway public key can be added in the settings, so nobody has to hand over the passphrase. The database connection must show the database company's own certificate.
+Decided by: Builder
+Tier: C (TC-P20M3-01) · Affects: src/core/backup/seal.ts, src/core/backup/ca.ts
+
+## DL-5234 · 26 Dec 2026
+
+Question: How is a backup put back?
+Decision: With scripts/restore-backup.mjs, into an empty database only: it refuses one that holds a company or an account, or whose structure is from another day, and it never puts files into the project they came from or over a file that is there. It switches the new project's scheduled jobs off first. All or nothing: a file that is damaged or cut short leaves the database empty. It counts every table afterwards and compares. Putting a backup back always needs the owner's written go-ahead (docs/runbook.md).
+Decided by: Builder (project rules)
+Tier: C (TC-P20M3-01) · Affects: scripts/restore-backup.mjs, docs/runbook.md
+
+## DL-5235 · 26 Dec 2026
+
+Question: How do we know that every scheduled address is let through the sign-in gate?
+Decision: A test sends every address in vercel.json through the gate. A new one that is not on the open list fails the build instead of silently never running.
+Decided by: Builder (independent review of 26 Dec 2026)
+Tier: B · Affects: src/proxy.ts, tests/unit/cron-paths.test.ts
+
 ## DL-5200 · 25 Dec 2026
 
-Question: Making the repository private starts billing every automatic test minute. Which runs are kept?
+Question: Automatic test minutes are billed once the repository is private. Which runs are kept?
 Decision: Audit question 2 (private and fewer runs, together). A draft pull request runs only build, types, lint and unit tests. The database and browser gates run when it is marked ready, and always on main and release. A change to docs/ or CHANGELOG.md only skips them. A new last check, "All gates", is the one the branch rule asks for: it fails on a draft and whenever a gate that should have run did not, so a skipped gate can never count as a pass. No test was removed or weakened.
 Decided by: Ibrahim (audit thread, 25 Dec 2026, "recommended answer for all of them")
 Tier: C · Card: audit question 2 · Affects: .github/workflows/ci.yml · Supersedes: none
 
 ## DL-5201 · 25 Dec 2026
 
-Question: The decision log held a client Owner's name, mobile number and email address. What is done?
-Decision: Removed from DL-4700 and DL-4703. A new check fails the build when a document holds a real-looking mobile number or email address; it names the line, never the detail. The old text stays in the history of a repository that is made private in the same step; rewriting history would break the open branches and is not done.
+Question: How are people's contact details kept out of the documents?
+Decision: Removed. A new check fails the build when a document holds a real-looking mobile number or email address; it names the line, never the detail.
 Decided by: Ibrahim (audit question 2)
 Tier: B · Card: none · Affects: docs/decision-log.md, scripts/check-contact-details.mjs · Supersedes: none
 

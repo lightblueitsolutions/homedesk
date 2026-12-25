@@ -6,7 +6,7 @@ Standard 6.1 §19.1 (DL-3650). Every place HomeDesk runs, what it is for, and wh
 | -------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Local                | A builder's own machine or container: code, tests, trying a change                   | Local Supabase (`supabase start`, Postgres 17) or the embedded Postgres recipe; empty until the seed files run | `next dev` or `next start` on the same machine                                                       | The builder only                                                   |
 | CI                   | Every pull request: build, types, lint, unit tests, database tests, browser tests    | A fresh local Supabase started inside the GitHub Actions job, thrown away after the run                        | None (the app runs inside the job)                                                                   | Automatic                                                          |
-| Preview              | One link per pull request, to look at a change before it lands                       | **The live database** (see the gap below)                                                                      | Vercel project `homedesk`, preview deployments                                                       | People with Vercel access (deployment protection is on)            |
+| Preview              | One link per pull request, to look at a change before it lands                       | None: test links hold no live keys, so nobody can sign in (DL-5218)                                            | Vercel project `homedesk`, preview deployments                                                       | People with Vercel access (deployment protection is on)            |
 | Production (sandbox) | The live product. During the build it holds only the Demo Healthcare sandbox company | Supabase project **HomeDesk**, Mumbai (`ap-south-1`)                                                           | Vercel project `homedesk`, region Mumbai (`bom1`), production branch `main`; https://www.homedesk.in | Demo sign-ins only; no real company until the Phase 4 go-live gate |
 
 There is no staging environment and no second database, by the owner's decision (DL-5204, DL-5219): `main` is live. So every check runs on throwaway databases, locally and in CI, and must pass before anything reaches `main`.
@@ -19,11 +19,7 @@ There is no staging environment and no second database, by the owner's decision 
 
 ## Rules
 
-- Previews use the live database (accepted risk, DL-5218). Use them only to look at a change with the Demo company, and never let one send a message to a real person.
+- Test links (previews) have sign-in off and no live keys (DL-5218). Never add a Supabase, email, phone alert or scheduler key to the Preview environment in Vercel. Changes that need a sign-in are checked on a throwaway local database.
 - A pull request marked draft runs the quick checks only. Mark it ready to run the database and browser checks; the job "All gates" is green only when all of them ran and passed (DL-5200).
 - One Vercel project per repository. `homedesk1` on Vercel is the old version 1, linked to a different repository (`homedesk-v1`); never change or delete it, and never link it to this repository.
-- Secrets: Supabase keys, `CRON_SECRET`, and (when added) `RESEND_API_KEY`, `SENTRY_DSN`, VAPID keys live in Vercel Environment Variables. `.env.example` lists the names without values.
-
-## Known gaps
-
-- **Previews reach live data.** The owner chose to keep them connected (DL-5218). They must be cut off before the first real company goes live: remove the Supabase, email, push and scheduler keys from the Preview environment in Vercel.
+- Secrets: Supabase keys, `CRON_SECRET`, and (when added) `RESEND_API_KEY`, `SENTRY_DSN`, VAPID keys and the backup settings (docs/runbook.md) live in Vercel Environment Variables. `.env.example` lists the names without values.

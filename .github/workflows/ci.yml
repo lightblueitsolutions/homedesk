@@ -1,9 +1,9 @@
 name: CI
 
-# What runs when (DL-5200). The repository is private, so every minute is billed:
+# What runs when (DL-5200). A private repository is billed for every minute, so:
 # - a draft pull request: only "Build, types, lint, tests";
 # - a pull request marked ready, main and release: every gate;
-# - a change to docs/ or CHANGELOG.md only: no database or browser gates.
+# - a change to docs/ or CHANGELOG.md only, aimed at main: no database or browser gates.
 # "All gates" is the one check the branch rule asks for. It fails on a draft and whenever a gate that
 # should have run was skipped, so trimming runs can never let an untested change in.
 on:
@@ -37,11 +37,15 @@ jobs:
         run: |
           set -euo pipefail
           docs_only=false
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+          # Only judged against main: a documents change stacked on unmerged code would otherwise stay
+          # green after it is pointed at main (DL-5221).
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$BASE_REF" = "main" ]; then
             # --no-renames: code moved into docs/ still counts as a code change.
             files=$(git diff --name-only --no-renames "origin/${BASE_REF}...HEAD")
             other=$(grep -vE '^(docs/|CHANGELOG\.md$)' <<< "$files" || true)
-            if [ -n "$files" ] && [ -z "$other" ]; then docs_only=true; fi
+            # The database gates read this document.
+            read_by_tests=$(grep -xF 'docs/security-review.md' <<< "$files" || true)
+            if [ -n "$files" ] && [ -z "$other$read_by_tests" ]; then docs_only=true; fi
           fi
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -171,6 +175,11 @@ jobs:
       # Last on purpose: this step commits rows (two connections must see them).
       - name: G8 Two-connection race checks (earnings settle or reject versus a recalculation)
         run: node scripts/db-race-test.mjs
+      # After everything else: it empties the throwaway database and puts the backup back (DL-5234).
+      - name: G8 A nightly backup restores in full
+        run: |
+          npm ci --ignore-scripts
+          npm run test:db:app
 
   all-gates:
     name: All gates
