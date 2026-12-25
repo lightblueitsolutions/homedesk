@@ -476,8 +476,12 @@ select ok(exists (select 1 from public.activity_log a join public.incentive_line
                   where l.job_id = (select ap from j) and l.staff_id = :a_field1 and a.ip_address = '198.51.100.77'),
   'the activity log keeps the visitor address the server verified');
 
-select is(pg_temp.etry(:a_manager, 'settle_lines', jsonb_build_object('line_ids', pg_temp.line_ids((select ap from j), :a_field1, 'approved'))),
-  'not_allowed', 'a branch manager cannot mark incentives settled (Phase 1 section 4.6)');
+-- DL-3206 (Ibrahim's choice, 11 Dec): Branch Managers may mark incentives settled. Their permission
+-- check now passes; only the line's state stops this one. The refusal moves to the receptionist.
+select is(pg_temp.etry(:a_manager, 'settle_lines', jsonb_build_object('line_ids', pg_temp.line_ids((select ap from j), :a_field2, 'rejected'))),
+  'line_status_changed', 'a branch manager may mark incentives settled (DL-3206); a rejected line is still refused');
+select is(pg_temp.etry(:a_reception, 'settle_lines', jsonb_build_object('line_ids', pg_temp.line_ids((select ap from j), :a_field1, 'approved'))),
+  'not_allowed', 'a receptionist cannot mark incentives settled (Phase 1 section 4.6)');
 select is(pg_temp.etry(:a_field1, 'settle_lines', jsonb_build_object('line_ids', pg_temp.line_ids((select ap from j), :a_field1, 'approved'))),
   'not_allowed', 'field staff cannot mark their own line settled');
 select is(pg_temp.etry(:a_cashier, 'settle_lines', jsonb_build_object('line_ids', pg_temp.line_ids((select ap from j), :a_field2, 'rejected'))),
