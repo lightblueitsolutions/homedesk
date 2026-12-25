@@ -45,8 +45,7 @@ export function FieldHome({ data, timeZone }: { data: FieldHomeData; timeZone: s
                   <Link href={`/field/jobs/${c.id}`} className="field-card">
                     <span className="field-card__top">
                       <span className="field-card__number">
-                        <span className="hd-sr-only">{t("field.home.open")}</span>{" "}
-                        {c.job_number}
+                        <span className="hd-sr-only">{t("field.home.open")}</span> {c.job_number}
                       </span>
                       {c.stage_tag === "in_progress" ? (
                         <Badge tone="brand">{t("field.home.now")}</Badge>
@@ -88,8 +87,7 @@ export function FieldHome({ data, timeZone }: { data: FieldHomeData; timeZone: s
                   <Link href={`/field/jobs/${c.id}`} className="field-card">
                     <span className="field-card__top">
                       <span className="field-card__number">
-                        <span className="hd-sr-only">{t("field.home.open")}</span>{" "}
-                        {c.job_number}
+                        <span className="hd-sr-only">{t("field.home.open")}</span> {c.job_number}
                       </span>
                     </span>
                     <span className="field-card__name">{c.customer_name}</span>
