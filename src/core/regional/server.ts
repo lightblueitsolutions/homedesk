@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { userClient } from "@/core/auth/supabase";
+import { bindFormats, FALLBACK_REGIONAL, type Formats } from "./bound";
 import {
   countryName,
   isDateFormat,
@@ -37,6 +38,11 @@ export const getRegionalSettings = cache(
     return resolveRegional(row, own);
   },
 );
+
+/** The same formats as useFormats(), for server pages, messages and downloads. */
+export async function getFormats(tenantId: string, branchId?: string | null): Promise<Formats> {
+  return bindFormats((await getRegionalSettings(tenantId, branchId)) ?? FALLBACK_REGIONAL);
+}
 
 /** The company's support contact (standard §2.3), or null when the Owner has not given one yet. */
 export interface SupportContact {

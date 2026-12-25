@@ -1,18 +1,16 @@
 import Link from "next/link";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime, formatShortDate } from "@/core/dates";
 import type { ReadList } from "../model";
 import "./announcements.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /** Who has read one announcement (and who has not yet), for its sender. */
-export function ReadersScreen({ list, timeZone }: { list: ReadList; timeZone: string }) {
+export function ReadersScreen({ list }: { list: ReadList }) {
+  const formats = useFormats();
   const done = list.readers.filter((r) => r.readAt !== null);
   const waiting = list.readers.filter((r) => r.readAt === null);
-  const when = (iso: string) => {
-    const d = new Date(iso);
-    return `${formatShortDate(d, timeZone)} ${formatClockTime(d, timeZone)}`;
-  };
+  const when = (iso: string) => formats.dateTime(iso);
   return (
     <div className="app-stack">
       <PageHeader title={list.title} breadcrumbs={[t("announcements.title")]} />
