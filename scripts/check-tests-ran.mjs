@@ -29,6 +29,15 @@ if (mode === "unit") {
   }
   const { numTotalTests: total, numPassedTests: passed, numFailedTests: failed } = result;
   console.log(`Unit tests: ${passed} passed, ${failed} failed, ${total} found.`);
+  // Name what failed, so a failure on the server can be looked into without guessing.
+  for (const file of result.testResults ?? []) {
+    if (file.status === "failed" && file.message)
+      console.error(`FAILED ${file.name}\n${file.message}`);
+    for (const test of file.assertionResults ?? [])
+      if (test.status === "failed")
+        console.error(`FAILED ${file.name}: ${test.fullName}\n${test.failureMessages.join("\n")}`);
+  }
+  if (r.status !== 0 && !failed) console.error(r.stderr);
   if (r.status !== 0 || failed > 0) process.exit(1);
   if (!total || total < MIN_UNIT) {
     console.error(

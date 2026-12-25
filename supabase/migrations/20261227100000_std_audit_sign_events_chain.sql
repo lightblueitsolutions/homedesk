@@ -434,4 +434,4 @@ grant execute on function public.activity_chain_status() to authenticated;
 -- The platform Support role reads what a super admin reads (Phase 4 step 2).
 select app.p4_mirror_support_reads();
 
--- The two jobs start in 20261226100000, once the fingerprint covers every column of the log.
+-- The two jobs start in 20261227100600, once the fingerprint covers every column of the log.

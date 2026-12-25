@@ -1,6 +1,6 @@
 # Tier C review cards: limit a person's role per location (SaaS standard 6.1 section 6.4)
 
-Thread B of the standard 6.1 build. Decisions DL-3220 to DL-3224. Migration 20261213200200_std61_location_module_exclusions.sql. Tests: 99_std61_location_exclusions (30), whole database suite without speed files, LocationLimits and catalogue unit tests.
+Thread B of the standard 6.1 build. Decisions DL-3220 to DL-3224. Migration 20261227100400_std61_location_module_exclusions.sql. Tests: 99_std61_location_exclusions (30), whole database suite without speed files, LocationLimits and catalogue unit tests.
 
 ```
 TC-P10M4-01  ·  Switch an area of a person's role off at one location

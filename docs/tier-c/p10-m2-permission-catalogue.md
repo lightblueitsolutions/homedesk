@@ -1,6 +1,6 @@
 # Tier C review cards: permission catalogue and no privilege escalation (SaaS standard 6.1 sections 6.1 and 6.5)
 
-Thread B of the standard 6.1 build. Decisions DL-3200 to DL-3207. Migration 20261213200000_std61_permission_catalogue.sql. Tests: 99_std61_permission_catalogue (30), 20_permissions (453), 88_earnings, 99_campaign_reports, 90_admin_screens, catalogue unit tests.
+Thread B of the standard 6.1 build. Decisions DL-3200 to DL-3207. Migration 20261227100200_std61_permission_catalogue.sql. Tests: 99_std61_permission_catalogue (30), 20_permissions (453), 88_earnings, 99_campaign_reports, 90_admin_screens, catalogue unit tests.
 
 ```
 TC-P10M2-01  ·  The permission list now comes from the code

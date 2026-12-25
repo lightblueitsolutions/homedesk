@@ -1,6 +1,6 @@
 # Tier C review cards: one permission per Settings screen (SaaS standard 6.1 sections 8.5 and 8.6)
 
-Thread B of the standard 6.1 build. Decisions DL-3240 to DL-3243. Migration 20261213200300_std61_settings_screen_keys.sql. Tests: 99_std61_settings_keys (24), 20_permissions (845), whole database suite without speed files, maySetting, catalogue and grid unit tests.
+Thread B of the standard 6.1 build. Decisions DL-3240 to DL-3243. Migration 20261227100500_std61_settings_screen_keys.sql. Tests: 99_std61_settings_keys (24), 20_permissions (845), whole database suite without speed files, maySetting, catalogue and grid unit tests.
 
 ```
 TC-P10M6-01  ·  Settings screens get their own View, Create/Edit and Delete

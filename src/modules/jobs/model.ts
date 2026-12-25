@@ -109,6 +109,7 @@ export interface QuickButton {
   workspaceId: string;
   label: string;
   colour: string;
+  icon: string;
   branchIds: string[];
 }
 
@@ -179,6 +180,7 @@ export interface Sheet {
     location_link: string | null;
     driver_staff_id: string | null;
     external_driver_id: string | null;
+    transport_option_id: string | null;
   };
   person: Person | null;
   people: Person[];
@@ -303,6 +305,8 @@ export const ERROR_KEYS = [
   // Workspace payment stage and desk-only payment (DL-1901, DL-1903).
   "payment_due",
   "field_payment_off",
+  // Hold dispatch until the advance is paid (DL-5340).
+  "advance_unpaid",
   "upload_off",
   "upload_limit",
   "upload_last_needed",
@@ -477,6 +481,30 @@ export function stageMoves(
     current.tag !== "on_hold" ? (visible.find((s) => s.tag === "on_hold") ?? null) : null;
   return { forward, back, onHold };
 }
+
+/**
+ * The company's own details that are still empty and must be filled before a stage: the same rule
+ * as the database (app.job_missing_fields), so a refusal can name them. Hidden stages ask nothing.
+ */
+export function missingFields(
+  sheet: Pick<Sheet, "stages" | "fields">,
+  targetStageId: string,
+): SheetField[] {
+  const target = sheet.stages.find((s) => s.id === targetStageId);
+  if (!target) return [];
+  return sheet.fields.filter((f) => {
+    const before = sheet.stages.find((s) => s.id === f.required_before_stage_id);
+    return (
+      before !== undefined &&
+      !before.is_hidden &&
+      before.sort_order <= target.sort_order &&
+      (f.value === null || f.value === undefined || String(f.value).trim() === "")
+    );
+  });
+}
+
+/** The page address of a detail's box, for a link straight to it. */
+export const fieldBoxId = (fieldId: string) => `job-field-${fieldId}`;
 
 /** True when a pending lead has been waiting longer than this many minutes (shown as urgent). */
 export const PENDING_URGENT_MINUTES = 10;

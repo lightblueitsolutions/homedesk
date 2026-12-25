@@ -10,11 +10,11 @@
     "reason": "Reason",
     "on": "On",
     "off": "Off",
-    "visits": "{n} visits",
-    "visitsLeft": "{n} visits left",
+    "visits": "{n} {n|visit|visits}",
+    "visitsLeft": "{n} {n|visit|visits} left",
     "balanceOf": "{amount} balance",
-    "forDays": "for {days} days",
-    "priceDays": "{price}, valid {days} days"
+    "forDays": "for {days} {days|day|days}",
+    "priceDays": "{price}, valid {days} {days|day|days}"
   },
   "kinds": {
     "visit_bundle": "Visits",

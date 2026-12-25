@@ -1,6 +1,6 @@
 # Tier C review card: read rules worked out once per query, one read rule per table (standard 6.1 §13.2, §13.3 A3-A5, B6, C9)
 
-Decisions: DL-3610 to DL-3616. Migration: 20261212600100_std13_rls_once_per_query.sql. Tests: 99_rls_once_per_query (12 tests: every rewritten rule compared with its old text row by row, for every seeded person in both companies, Super admin, Support and signed out, in normal and AI-assistant sessions, with grants changed many ways), 99_p4_platform (Support reads), and the full separation and permission suites.
+Decisions: DL-3610 to DL-3616. Migration: 20261227100100_std13_rls_once_per_query.sql. Tests: 99_rls_once_per_query (12 tests: every rewritten rule compared with its old text row by row, for every seeded person in both companies, Super admin, Support and signed out, in normal and AI-assistant sessions, with grants changed many ways), 99_p4_platform (Support reads), and the full separation and permission suites.
 
 ```
 TC-P10M13-02  ·  Faster access rules, same access

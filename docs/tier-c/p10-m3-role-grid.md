@@ -1,6 +1,6 @@
 # Tier C review cards: Role Master grid (SaaS standard 6.1 section 6.3)
 
-Thread B of the standard 6.1 build. Decisions DL-3210 to DL-3214. Migration 20261213200100_std61_role_grid.sql. Tests: 99_std61_role_grid (17), 90_admin_screens, role-grid and RoleGrid unit tests (30), width check at 1440/1024/768/390/320 px.
+Thread B of the standard 6.1 build. Decisions DL-3210 to DL-3214. Migration 20261227100300_std61_role_grid.sql. Tests: 99_std61_role_grid (17), 90_admin_screens, role-grid and RoleGrid unit tests (30), width check at 1440/1024/768/390/320 px.
 
 ```
 TC-P10M3-01  ·  New role screen with the permission grid

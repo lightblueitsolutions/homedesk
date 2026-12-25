@@ -4,7 +4,7 @@ Cards for standard 6.1 section 10 (thread E). "P10" marks standard 6.1 work, not
 the section. This pull request also carries PR 155 (cards TC-P9M13-01..06, already approved by
 Ibrahim's card cmsg_018iPxArNKZrka8CPzWioQG1HvegKWFVJUWKSMhZhnBYVG), merged with today's main.
 Decisions: DL-3500 to DL-3506.
-Migration: 20261212500000_std_audit_sign_events_chain.sql.
+Migration: 20261227100000_std_audit_sign_events_chain.sql.
 Tests: 34 database tests in 99_std_audit_chain; append-only, row level security and two-company
 separation checks for the two new tables in 00_catalogue and 10_separation.
 

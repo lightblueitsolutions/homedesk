@@ -1,7 +1,7 @@
 -- Standard 6.4 (limits per person and location), completed. Tier C (permissions, tenant separation).
 -- Card TC-P10M4-02, decisions DL-3221 (corrected) and DL-5240.
 --
--- 20261213200200 moved the shared location lists. The checks below still asked only "is this one of
+-- 20261227100400 moved the shared location lists. The checks below still asked only "is this one of
 -- the person's locations?", so an area switched off for someone at a location stayed open through
 -- them. Each now asks for its own area. With nothing switched off every answer is the same as before.
 --

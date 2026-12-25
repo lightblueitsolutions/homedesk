@@ -19,6 +19,7 @@ export interface SlipData {
   address: { text: string; landmark: string | null; pinCode: string | null } | null;
   needs: string;
   locationKind: LocationKind;
+  /** Opens the best known point: the address's exact point, else the link given at first entry. */
   locationLink: string | null;
   payment: SlipPayment;
   paidModes: string[];
@@ -34,26 +35,26 @@ export interface SlipData {
  * The paper slip that goes with a delivery (Ibrahim, 23 Nov). Big, black on white, 80 mm wide so
  * it suits a receipt printer and still prints cleanly on A4. It carries everything an external
  * driver without the app needs: who, the number, the address, whether to collect money and how
- * much, and how the location came. QR codes: directions (when a Google Maps link was given at
- * first entry) or a call to the customer, and the job in the HomeDesk app for staff drivers.
+ * much, and how the location came. QR codes: directions (whenever the point is known) or a call to the customer, and the job in the HomeDesk app for staff drivers.
  */
 export function DeliverySlip({ s }: { s: SlipData }) {
   const external = s.driver?.kind === "external";
-  const locKey =
-    s.locationKind === "map_link"
-      ? external || !s.driver
-        ? "loc_map_link_paper"
-        : "loc_map_link_app"
+  // However the location first came, once a point is known the slip sends the driver to it (DL-5407).
+  const locKey = s.locationLink
+    ? `loc_${s.locationKind === "map_link" ? "map_link" : "point"}_${external || !s.driver ? "paper" : "app"}`
+    : s.locationKind === "map_link"
+      ? s.contactShared
+        ? "loc_none"
+        : "loc_none_office"
       : s.contactShared
         ? `loc_${s.locationKind}`
         : `loc_${s.locationKind}_office`;
   const mobile = s.contactShared ? s.mobile : null;
-  const leftQr =
-    s.locationKind === "map_link" && s.locationLink
-      ? { value: s.locationLink, label: t("jobs.slip.qrDirections") }
-      : mobile
-        ? { value: telHref(mobile, s.countryCode), label: t("jobs.slip.qrCall") }
-        : null;
+  const leftQr = s.locationLink
+    ? { value: s.locationLink, label: t("jobs.slip.qrDirections") }
+    : mobile
+      ? { value: telHref(mobile, s.countryCode), label: t("jobs.slip.qrCall") }
+      : null;
   const rightQr = !external && s.appUrl ? { value: s.appUrl, label: t("jobs.slip.qrApp") } : null;
   const money = (n: number) => formatMoney(n, s.currency);
   return (
@@ -138,8 +139,13 @@ export function DeliverySlip({ s }: { s: SlipData }) {
         <div>
           <dt>{t("jobs.slip.locationTitle")}</dt>
           <dd>
-            <strong>{t(`jobs.locationKind.${s.locationKind}`)}</strong>
-            {". "}
+            {/* How it came is only news while the point is not known. */}
+            {s.locationLink && s.locationKind !== "map_link" ? null : (
+              <>
+                <strong>{t(`jobs.locationKind.${s.locationKind}`)}</strong>
+                {". "}
+              </>
+            )}
             {t(`jobs.slip.${locKey}`)}
           </dd>
         </div>
