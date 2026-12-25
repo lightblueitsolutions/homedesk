@@ -312,6 +312,7 @@ declare
   v_out    jsonb;
   v_user   uuid;
   v_hint   text;
+  v_unique text;
 begin
   v_s := app.console_enter(p_token_hash, p_ip, p_device);
   if v_s.id is null then return '{"outcome": "signed_out"}'; end if;
@@ -366,6 +367,10 @@ begin
     end if;
     return '{"outcome": "invalid"}';
   exception
+    when unique_violation then
+      get stacked diagnostics v_unique = constraint_name;
+      if v_unique = 'staff_profiles_email_key' then return '{"outcome": "email_in_use"}'; end if;
+      raise;
     -- A refusal by one of the checked functions, as a word the page can explain. Nothing was saved.
     when raise_exception or insufficient_privilege or invalid_parameter_value or check_violation or invalid_text_representation
          or numeric_value_out_of_range or datetime_field_overflow or invalid_datetime_format or not_null_violation then

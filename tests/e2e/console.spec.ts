@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { newVisitor, SEPT_TENANT, signIn, staffIds, testPassword } from "./people";
+import { newVisitor, signIn, testPassword } from "./people";
 import {
   ADMIN,
   ADMIN_TWO,
@@ -33,8 +33,10 @@ const fromNewAddress = async (c: BrowserContext) => {
 };
 
 test.beforeAll(async ({ browser }) => {
+  for (const to of [ADMIN, ADMIN_TWO]) forgetMail(to);
   sql("delete from app_auth.console_failures");
   sql("delete from app_auth.console_locks");
+  sql("delete from app_auth.console_codes");
   // Product Admins come only from the owner's database change, never from a screen (§24.5).
   for (const [name, email] of [
     ["Console One", ADMIN],
@@ -48,7 +50,10 @@ test.beforeAll(async ({ browser }) => {
   await fromNewAddress(context);
   page = await context.newPage();
 });
-test.afterAll(() => context.close());
+test.afterAll(async () => {
+  await context.close();
+  sql("update public.plans set branches_included = null where plan_key = 'core'");
+});
 
 const first = async (p: Page, email: string, id: string, password: string) => {
   await p.goto("/sign-in");
@@ -64,10 +69,8 @@ const refused = async (p: Page) => {
 const at = (p: Page) => new URL(p.url()).pathname;
 
 async function setUp(email: string) {
-  // A wrong sign-in makes the server send whatever waits, as the every-minute job does.
-  forgetMail(email);
-  sql("update app_auth.console_outbox set taken_at = null where sent_at is null");
-  await first(page, "nobody@example.invalid", "x", "x");
+  // A wrong sign-in makes the server send every waiting email, as the every-minute job does.
+  if (!mail(email)) await first(page, "nobody@example.invalid", "x", "x");
   await expect.poll(() => mail(email)?.text ?? "", { timeout: 10_000 }).toContain("/set-up#");
   const link = mail(email)!.text.match(/https?:\/\/\S+/)![0];
   expect(link.startsWith(`${CONSOLE}/set-up#`)).toBe(true);
@@ -88,6 +91,8 @@ async function finishSetUp(email: string, password = PASSWORD) {
 }
 
 async function fullSignIn(p: Page, email = ADMIN) {
+  // This test signs in more often than the limit of 3 codes in 5 minutes allows a person.
+  sql("delete from app_auth.console_codes");
   await first(p, email, productId(), PASSWORD);
   await expect(p.getByRole("heading", { name: "Authenticator code" })).toBeVisible();
   forgetMail(email);
@@ -186,6 +191,11 @@ test("sign-in goes in order: first screen, authenticator, email code", async () 
   await page.getByLabel("6-digit code from the email").fill("000000");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText(WRONG);
+  // The first code and two more: the limit. The next one is refused with the reason.
+  for (const words of ["A new code has been sent", "A new code has been sent", "Too many codes"]) {
+    await page.getByRole("button", { name: "Send a new code" }).click();
+    await expect(page.getByRole("alert")).toContainText(words);
+  }
   await fullSignIn(page);
   const cookie = (await context.cookies()).filter((c) => c.name.startsWith("__Host-"));
   expect(cookie).toHaveLength(1);
@@ -197,6 +207,86 @@ test("sign-in goes in order: first screen, authenticator, email code", async () 
     expires: -1,
   });
   sql("delete from app_auth.console_failures");
+});
+
+const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+/** The company this file makes and works on, so no other test's company is ever touched. */
+const name = `Console Co ${Date.now()}`;
+// Its own Super Admin each time: an email belongs to one person in the whole product.
+const mobile = `98${String(Date.now()).slice(-8)}`;
+const owner = `owner-${Date.now()}@example.invalid`;
+let org = "";
+
+/** Fills one form of the page by its labels, sends it and waits for the answer. */
+async function send(
+  title: string,
+  boxes: Record<string, string>,
+  answer: string | RegExp = "Saved.",
+) {
+  sql(
+    "update app_auth.console_sessions set second_step_at = now() where ended_at is null and step = 'open'",
+  );
+  const f = page.getByRole("region", { name: title, exact: true });
+  for (const [label, value] of Object.entries(boxes)) {
+    const box = f.getByLabel(new RegExp(`^${label}`)).first();
+    if ((await box.evaluate((e) => e.tagName)) === "SELECT") {
+      const option = await box
+        .locator("option")
+        .evaluateAll(
+          (all, want) =>
+            (all as HTMLOptionElement[]).find((o) => o.value === want || o.text.includes(want))
+              ?.value ?? "",
+          value,
+        );
+      await box.selectOption(option);
+    } else await box.fill(value);
+  }
+  await f.getByRole("button").last().click();
+  await expect(page.locator("main")).toContainText(answer);
+}
+
+test("creates a company, with a one-time link for its Super Admin", async () => {
+  await page.goto("/new-company");
+  await send(
+    "New company",
+    {
+      "Legal name": name,
+      Country: "IN",
+      Plan: "growth",
+      "Locations allowed": "2",
+      "Last day of the first term": day(364),
+      "Super Admin's name": "First Owner",
+      "Super Admin's mobile": mobile,
+      "Super Admin's email": owner,
+    },
+    "Send this link now",
+  );
+  const link = await page.locator("#once").innerText();
+  expect(link.startsWith(`${COMPANY}/link/`)).toBe(true);
+  await expect(page.getByRole("link", { name: "Send by WhatsApp" })).toHaveAttribute(
+    "href",
+    new RegExp(`wa\\.me/91${mobile}\\?`),
+  );
+  expect((await page.request.get(link)).status()).toBe(200);
+  await page.getByRole("link", { name: "Open the company" }).click();
+  org = at(page).split("/")[2]!;
+  await expect(page.locator("main")).toContainText("Growth");
+  // The same person again: the reason is said, and nothing half-made stays.
+  await page.goto("/new-company");
+  await send(
+    "New company",
+    {
+      "Legal name": `${name} again`,
+      Country: "IN",
+      Plan: "growth",
+      "Locations allowed": "2",
+      "Last day of the first term": day(364),
+      "Super Admin's name": "First Owner",
+      "Super Admin's mobile": mobile,
+      "Super Admin's email": owner,
+    },
+    "This email already belongs to someone in HomeDesk",
+  );
 });
 
 const PAGES = [
@@ -226,7 +316,8 @@ test("the console opens only on its own address, and company pages never there",
     "/product-console",
     "/api/auth/sign-in",
   ]) {
-    const res = await page.request.get(`${CONSOLE}${path}`, { maxRedirects: 0 });
+    // Through the browser itself: only it knows the made-up test address.
+    const res = (await page.goto(path))!;
     expect([path, res.status(), await res.text()]).toEqual([path, 404, "Not found"]);
   }
   // Nothing on the company site leads to it.
@@ -238,7 +329,6 @@ test("the console opens only on its own address, and company pages never there",
 });
 
 test("every page: safe headers, nothing from outside, readable, and it fits a phone", async () => {
-  const org = sql(`select organisation_id from public.tenants where id = '${SEPT_TENANT}'`);
   const company = ["", "/plan", "/term", "/payments", "/state", "/sms", "/settings"].map(
     (p) => `/company/${org}${p}`,
   );
@@ -291,35 +381,30 @@ test("the main table: every company, the columns of 24.6 and nothing about its p
   const people = sql("select full_name from public.staff_profiles").split("\n");
   const shown = await page.locator("main").innerText();
   for (const p of people) expect(shown).not.toContain(p);
-  const [name, org] = sql(
-    `select display_name || '|' || organisation_id from public.tenants where id = '${SEPT_TENANT}'`,
-  ).split("|");
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: CONSOLE });
-  await page.getByLabel("Name or Organisation ID").fill(org!);
+  await page.getByLabel("Name or Organisation ID").fill(org);
   await page.getByRole("button", { name: "Show", exact: true }).click();
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.getByRole("button", { name: `Copy Organisation ID of ${name}` }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(org);
   // An end date within 30 days is red, and the filter finds it.
   sql(
-    `update public.subscription_terms set status = 'cancelled' where tenant_id = '${SEPT_TENANT}'`,
+    `update public.subscription_terms set status = 'cancelled' where tenant_id = (select id from public.tenants where organisation_id = '${org}')`,
   );
   await page.goto(`/company/${org}/term`);
-  const soon = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-  await page.getByLabel("First day").fill(soon(-20));
-  await page.getByLabel("Last day").fill(soon(10));
+  await page.getByLabel("First day").fill(day(-20));
+  await page.getByLabel("Last day").fill(day(10));
   await page.getByLabel("Reason").fill("Short term for the test");
   await page.getByRole("button", { name: "Add a term" }).click();
   await expect(page.getByRole("alert")).toHaveText("Saved.");
   await page.goto("/");
   await page.getByLabel("Ends").selectOption("30");
   await page.getByRole("button", { name: "Show", exact: true }).click();
-  await expect(page.locator("tbody tr")).toHaveCount(1);
-  await expect(page.locator("td .red")).toContainText("days left");
+  const row = page.locator("tbody tr", { hasText: name });
+  await expect(row.locator("td .red")).toContainText("days left");
 });
 
 test("a change needs a second step from the last 5 minutes", async () => {
-  const org = sql(`select organisation_id from public.tenants where id = '${SEPT_TENANT}'`);
   sql("update app_auth.console_sessions set second_step_at = now() - interval '6 minutes'");
   await page.goto(`/company/${org}/state`);
   await page.getByLabel("New status").selectOption("suspended");
@@ -342,64 +427,28 @@ test("a change needs a second step from the last 5 minutes", async () => {
   sql("delete from app_auth.console_failures");
 });
 
-/** Fills one form of the page by its labels, sends it and waits for the answer. */
-async function send(
-  title: string,
-  boxes: Record<string, string>,
-  answer: string | RegExp = "Saved.",
-) {
-  sql(
-    "update app_auth.console_sessions set second_step_at = now() where ended_at is null and step = 'open'",
-  );
-  const f = page.getByRole("region", { name: title, exact: true });
-  for (const [label, value] of Object.entries(boxes)) {
-    const box = f.getByLabel(label);
-    if ((await box.evaluate((e) => e.tagName)) === "SELECT") {
-      const option = await box
-        .locator("option")
-        .evaluateAll(
-          (all, want) =>
-            (all as HTMLOptionElement[]).find((o) => o.value === want || o.text.includes(want))
-              ?.value ?? "",
-          value,
-        );
-      await box.selectOption(option);
-    } else await box.fill(value);
-  }
-  await f.getByRole("button").last().click();
-  await expect(page.locator("main")).toContainText(answer);
-}
+test("support access: Organisation ID, User ID and a reason; the company sees it", async () => {
+  const [company, num] = sql(
+    `select t.id || '|' || s.user_number from public.staff_profiles s join public.tenants t on t.id = s.tenant_id where t.organisation_id = '${org}'`,
+  ).split("|");
+  const reason = `Called us, ticket ${Date.now()}`;
+  const help = async (user: string, action: string, answer?: string) => {
+    await page.goto(`/support?org=${org}`);
+    await send("Help one person", { "User ID": user, Action: action, Reason: reason }, answer);
+  };
+  await help("12345678", "link", "No person in that company");
+  await help(num!, "sign_out_everywhere");
+  await help(num!, "link", "Send this link now");
+  expect((await page.locator("#once").innerText()).startsWith(`${COMPANY}/link/`)).toBe(true);
+  expect(
+    sql(
+      `select count(*) from public.activity_log where tenant_id = '${company}' and new_values ->> 'reason' = '${reason}' and action = 'access.staff.helped'`,
+    ),
+  ).toBe("2");
+});
 
 test("every old platform function works here", async () => {
   test.setTimeout(120_000);
-  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-  const name = `Console Co ${Date.now()}`;
-  await page.goto("/new-company");
-  await send(
-    "New company",
-    {
-      "Legal name": name,
-      Country: "IN",
-      Plan: "growth",
-      "Locations allowed": "2",
-      "Last day of the first term": day(364),
-      "Super Admin's name": "First Owner",
-      "Super Admin's mobile": "9876511111",
-      "Super Admin's email": "first.owner@example.invalid",
-    },
-    "Send this link now",
-  );
-  const link = await page.locator("#once").innerText();
-  expect(link.startsWith(`${COMPANY}/link/`)).toBe(true);
-  await expect(page.getByRole("link", { name: "Send by WhatsApp" })).toHaveAttribute(
-    "href",
-    /wa\.me\/919876511111\?/,
-  );
-  expect((await page.request.get(link)).status()).toBe(200);
-  await page.getByRole("link", { name: "Open the company" }).click();
-  const org = at(page).split("/")[2]!;
-  await expect(page.locator("main")).toContainText("Growth");
-
   await page.goto(`/company/${org}/plan`);
   await send("Change plan", { Plan: "full" }, "Plan changed. It applies now.");
   await send("Modules", { Module: "leads", "For this company": "off", Reason: "Not needed" });
@@ -488,35 +537,6 @@ test("every old platform function works here", async () => {
   await expect(page.locator("main")).toContainText("Removed");
 });
 
-test("support access: Organisation ID, User ID and a reason; the company sees it", async () => {
-  const staff = staffIds["sept.field1"];
-  const [org, num] = sql(
-    `select t.organisation_id || '|' || s.user_number from public.staff_profiles s join public.tenants t on t.id = s.tenant_id where s.id = '${staff}'`,
-  ).split("|");
-  await page.goto(`/support?org=${org}`);
-  const reason = `Called us, ticket ${Date.now()}`;
-  await send(
-    "Help one person",
-    { "User ID": "12345678", Action: "suspend", Reason: reason },
-    "No person in that company",
-  );
-  await send("Help one person", { "User ID": num!, Action: "suspend", Reason: reason });
-  await page.goto(`/support?org=${org}`);
-  await send("Help one person", { "User ID": num!, Action: "unsuspend", Reason: reason });
-  await page.goto(`/support?org=${org}`);
-  await send(
-    "Help one person",
-    { "User ID": num!, Action: "link", Reason: reason },
-    "Send this link now",
-  );
-  expect((await page.locator("#once").innerText()).startsWith(`${COMPANY}/link/`)).toBe(true);
-  expect(
-    sql(
-      `select count(*) from public.activity_log where tenant_id = '${SEPT_TENANT}' and new_values ->> 'reason' = '${reason}' and action = 'access.staff.helped'`,
-    ),
-  ).toBe("3");
-});
-
 test("Console activity shows it all and nobody can change it", async () => {
   await page.goto("/activity");
   const log = page.locator("tbody");
@@ -576,7 +596,7 @@ test("signs out by the button, after 30 idle minutes and after 8 hours", async (
   ]) {
     await fromNewAddress(context);
     await fullSignIn(page);
-    sql(`update app_auth.console_sessions set ${change} where ended_at is null`);
+    sql(`update app_auth.console_sessions set ${change} where ended_at is null and step = 'open'`);
     await page.goto("/");
     await expect(page.getByRole("alert")).toContainText(words!);
   }

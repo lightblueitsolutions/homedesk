@@ -139,8 +139,11 @@ const appCode: Run = async (request) => {
   const out = args ? await auth(visitor, "second_step", { ...args, new_hash: hash(token) }) : null;
   emailsAfter(request);
   if (out?.outcome !== "ok") return afterWrong(visitor, "app");
-  const sent = out.sent === true && (await sendSignInCode(String(out.email), String(out.code)));
-  return go(`/sign-in/code${sent ? "" : "?sent=no"}`, setCookie(SESSION_COOKIE, token));
+  // Not made at all: 3 codes in 5 minutes is the most (§5.4).
+  const made = out.sent === true;
+  const sent = made && (await sendSignInCode(String(out.email), String(out.code)));
+  const note = sent ? "" : made ? "?sent=no" : "?sent=wait";
+  return go(`/sign-in/code${note}`, setCookie(SESSION_COOKIE, token));
 };
 
 const emailCode: Run = async (request) => {

@@ -3,7 +3,7 @@
 -- entry. Cards TC-P24M12-05, -09, -10.
 begin;
 \ir _fixtures.psql
-select plan(109);
+select plan(111);
 
 create function pg_temp.h(p text) returns text language sql as $$ select encode(extensions.digest(p, 'sha256'), 'hex') $$;
 create function pg_temp.r(p_what text, p_args jsonb default '{}', p_token text default 'tok') returns jsonb language sql as $$
@@ -125,6 +125,10 @@ create temp table onb as select public.console_action(pg_temp.h('tok'), '10.0.0.
   'owner_name', 'New Owner', 'owner_mobile', '9876500099', 'owner_email', 'new.owner@test.invalid')) as r;
 select ok((select r ->> 'outcome' = 'ok' and length(r ->> 'token') > 30 and r ->> 'organisation_id' ~ '^[0-9]{10}$' from onb), 'a company is created, with its Owner''s one-time link');
 select ok(not (select r ?| array['owner_mobile', 'owner_email', 'owner_name'] from onb), 'and nothing personal comes back');
+select is(pg_temp.d('onboard', jsonb_build_object('request_key', gen_random_uuid(), 'legal_name', 'Console Twice Ltd', 'currency_code', 'INR', 'time_zone', 'Asia/Kolkata', 'phone_country_code', '+91',
+  'plan_key', 'growth', 'billing_cycle', 'yearly', 'allowed_branches', 2, 'paid_until', current_date + 365, 'owner_name', 'Same Person', 'owner_mobile', '9876500098',
+  'owner_email', 'New.Owner@test.invalid')), 'email_in_use', 'an email that belongs to someone already is refused, with the reason');
+select is((select count(*)::int from public.tenants where legal_name = 'Console Twice Ltd'), 0, 'and no half-made company stays');
 select ok((select x ->> 'subscriber_since' is not null and x ->> 'plan' = 'Growth' from pg_temp.rows() x where x ->> 'name' = 'Console Made Ltd'), 'it is on the main table with its first term');
 
 -- ===========================================================================

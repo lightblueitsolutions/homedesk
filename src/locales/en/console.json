@@ -518,6 +518,7 @@
     "ownerName": "Give the Super Admin's name.",
     "ownerMobile": "Give the Super Admin's mobile number.",
     "ownerEmail": "Give a valid email address for the Super Admin.",
+    "emailInUse": "This email already belongs to someone in HomeDesk. Use another one.",
     "self": "You cannot do this to your own account."
   },
   "email": {

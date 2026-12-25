@@ -16,7 +16,7 @@ nav a,.pages a,.row a{display:inline-block;padding:10px 14px 10px 0;min-height:2
 .box{overflow-x:auto;max-width:100%}
 table{border-collapse:collapse}th,td{border:1px solid #767676;padding:8px;text-align:left;vertical-align:top}
 .list td{white-space:nowrap}.list td.long{white-space:normal;min-width:16em}
-label{display:block;margin:12px 0 0;font-weight:bold}.hint{display:block;font-weight:normal}
+label{display:block;margin:12px 0 0;font-weight:bold}.hint{display:block;max-width:70ch}
 input,select,textarea,button{font:inherit;box-sizing:border-box;min-height:44px;max-width:100%}
 input,select,textarea{display:block;width:26em;padding:8px;border:1px solid #595959;background:#fff;color:#000}
 button{padding:8px 16px;margin:12px 8px 0 0}td button{margin:0 0 0 8px}
@@ -35,6 +35,7 @@ if(b.dataset.save!==undefined){var a=document.createElement("a");a.href=URL.crea
 document.addEventListener("submit",function(e){var f=e.target;if(f.dataset.sent){e.preventDefault();return}f.dataset.sent="1"});
 addEventListener("pageshow",function(){document.querySelectorAll("form").forEach(function(f){delete f.dataset.sent})});
 document.querySelectorAll("time").forEach(function(x){x.textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short"}).format(new Date(x.dateTime))});
+addEventListener("hashchange",function(){location.reload()});
 var h=document.getElementById("from-link");if(h&&location.hash.length>1){h.value=location.hash.slice(1);history.replaceState(null,"",location.pathname)}`;
 
 export interface Page {
@@ -208,9 +209,8 @@ ${value}</textarea>`
           ${t("console.show")}
         </button>`
       : null;
-  return html`<label for="${id}"
-      >${f.label}${f.optional ? ` ${t("console.optional")}` : ""}${hint}</label
-    >${box}${eye}`;
+  return html`<label for="${id}">${f.label}${f.optional ? ` ${t("console.optional")}` : ""}</label
+    >${hint}${box}${eye}`;
 }
 
 /** The field for a fresh second step. Shown only when the last one is over 5 minutes old. */
