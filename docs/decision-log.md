@@ -7105,3 +7105,10 @@ Question: What changes for roles that exist on the live site when the role work 
 Decision: Checked on the live database on 26 Dec 2026: two companies, 14 roles, and only two copied roles (from Receptionist and Field Staff), so no role copied from Branch Manager loses "edit a cashier" (DL-3207). No existing role row is changed: "last saved" is worked out when read. Branch Manager gets one more right, "Mark incentives settled", as approved. An AI app stays outside the parts of Settings that are the Owner's alone, also when the Owner started it.
 Decided by: Builder (independent review, 26 Dec 2026)
 Tier: C (TC-P10M2-03, TC-P10M3-01) · Affects: roles, app.may_setting · Supersedes: none
+
+## DL-5400 · 26 Dec 2026
+
+Question: No new voucher could be saved from Settings, and the loyalty settings showed no workspaces to switch. Why did no test catch it?
+Decision: Both screens asked the database for a workspace column that does not exist, so the list came back empty. They now read the name the company gave the workspace, in the company's own order. The unit tests hand the screen its lists, so they could not see it. Two new gates: one makes a voucher in the browser and uses it on an order (its maximum, its use limit and its workspace limit are checked), and one compares the columns the code reads, filters and sorts by with the real database, for every query written out in one place (column lists kept in a constant are not covered). A list that cannot be read is now noted in the server log. No database change.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(staff)/settings/loyalty/page.tsx, tests/e2e/database-columns.spec.ts, tests/acceptance/vouchers.spec.ts · Supersedes: none
