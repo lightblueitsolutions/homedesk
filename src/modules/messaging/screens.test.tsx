@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MessagesPanel } from "./components/MessagesPanel";
 import { NotificationBell } from "./components/NotificationBell";
+import { keepDismissedAlerts } from "./dismissed";
 import { RatingForm } from "./components/RatingForm";
 import { RatingSettingsScreen } from "./components/RatingSettingsScreen";
 import type { MessagesPanelData } from "./server/data";
@@ -285,6 +286,7 @@ describe("Bell", () => {
   let calls: { url: string; init?: RequestInit }[];
 
   beforeEach(() => {
+    window.localStorage.clear();
     calls = [];
     push.mockReset();
     pathname = "/";
@@ -303,6 +305,51 @@ describe("Bell", () => {
     expect(await screen.findByRole("button", { name: "Notifications, 1 unread" })).toBeTruthy();
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Pending lead waiting: PD-000123");
+  });
+
+  it("stays away on the next page after Dismiss; the count stays, and the next reminder shows", async () => {
+    const waiting = [items[0]!, { ...items[0]!, id: id(3) }];
+    let list: unknown[] = waiting;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ items: list, unread: 2 }), { status: 200 })),
+    );
+    const first = render(<NotificationBell />);
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    first.unmount();
+
+    // Another page: the same two leads are still waiting.
+    const second = render(<NotificationBell />);
+    expect(await screen.findByRole("button", { name: "Notifications, 2 unread" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    second.unmount();
+
+    // The next reminder is a new notification.
+    list = [
+      {
+        ...items[0]!,
+        id: id(4),
+        event_key: "jobs.pending_lead_reminder",
+        params: { job_number: "PD-000123", workspace: "Pharmacy delivery", minutes: 10 },
+      },
+      ...waiting,
+    ];
+    render(<NotificationBell />);
+    expect((await screen.findByRole("alert")).textContent).toContain("PD-000123");
+  });
+
+  it("goes from the other tabs of the device too, and another person's Dismiss brings nothing back", async () => {
+    render(<NotificationBell />);
+    await screen.findByRole("alert");
+    // The other tab's Dismiss, then someone else's on the same device.
+    keepDismissedAlerts([id(1)]);
+    keepDismissedAlerts([id(77)]);
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
   it("no second alert on the workspace home, which has its own", async () => {

@@ -6897,3 +6897,17 @@ Question: A company can make an own detail that holds a photo, but no screen cou
 Decision: The detail has a file box, on the order page and on the phone (which offers the camera or the gallery). The photo joins the order's own photos, under the same rules (5 photos on an order, 5 MB, photo types only), and is then saved as the detail. Choosing another replaces the detail; the first stays with the order's photos. Refused photos say why and leave the detail as it was; a photo whose detail is refused is taken off again, so a try never uses up one of the five places. The database already had the rules; nothing there changed.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/jobs/components/CustomField.tsx, src/modules/jobs/direct-upload.ts · Supersedes: none
+
+## DL-5404 · 26 Dec 2026
+
+Question: Saving a new entry without a mobile number showed no error on that box, and the location message left out the location link. What should the form do?
+Decision: The form checks everything it can before it sends anything, and each required box shows its own error: mobile (empty and unfinished are different messages), name, workspace, address, location, what is needed, requested date and call-back date. The first problem comes into view with the cursor in it, because Save is at the foot of a long form. The location message is built from the choices on offer, so the location link is named only when the company has it. The browser's own check is off on this form, because it stops at the first box and hides the rest. The mobile box follows the shared phone rule of DL-2643 (a real number of its country), which for numbers outside India is stricter than the database's own shape check. The database's rules are unchanged.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/FirstEntryForm.tsx, src/modules/customers/components/MobileLookup.tsx · Supersedes: none
+
+## DL-5405 · 26 Dec 2026
+
+Question: The waiting-order alert came back on every page after Dismiss. How long should it stay away?
+Decision: Until the next reminder, which is a new notice at the time the company set. Dismiss covers every waiting-order notice unread at that moment, so an older order's notice does not take its place, and it is kept on the device (notice ids only). A company that switched reminders off for a workspace gets no second alert for that order; its red count stays. A new waiting order still alerts at once. The red count and the sound do not change, and the notice stays unread until it is opened (Ibrahim's requirement 5).
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/messaging/components/NotificationBell.tsx · Supersedes: none
