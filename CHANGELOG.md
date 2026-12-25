@@ -1,5 +1,11 @@
 # Change log
 
+## Counts and names read right (25 Dec 2026)
+
+- "1 person", "1 lead", "1 order": every counted word agrees with its number, on every screen and in every notification (DL-5406).
+- LIGHT BLUE IT SOLUTIONS is written the same way everywhere, and the Plans page says that prices are not set yet.
+- On the field staff's cards each timer's label stands above its value instead of running into it.
+
 ## New entry form and the waiting-order alert (26 Dec 2026)
 
 - New entry: every required box shows its own error when you save, the mobile number included, and the first one comes into view. The location message names every choice on offer (DL-5404).

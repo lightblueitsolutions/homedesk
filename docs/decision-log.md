@@ -6541,6 +6541,13 @@ Decision: Not reproduced. The database and its logs show no Quick Entry save att
 Decided by: Builder
 Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none
 
+## DL-5406 · 25 Dec 2026
+
+Question: Screens read "1 people", "1 leads" and "file(s)", wrote the maker's name in two ways, named a person on the Plans page, and field cards ran a label into its value. What is the one way?
+Decision: A text that counts something carries both forms in the language file, `{count} {count|person|people}`, and the shared text function picks: the first for exactly one, the second for every other number. A test reads every language file and fails on a counted word without its form for one, on "(s)", on the maker's name in anything but LIGHT BLUE IT SOLUTIONS, and on "set by" followed by a name. Limits ("up to {max} rows") are never one and are left as they are. The Plans page says that prices are not set yet. On field cards the timer's label stands above its value.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/i18n/index.ts, src/locales/en, src/modules/field/components/field.css · Supersedes: none
+
 ## DL-5404 · 26 Dec 2026
 
 Question: Saving a new entry without a mobile number showed no error on that box, and the location message left out the location link. What should the form do?

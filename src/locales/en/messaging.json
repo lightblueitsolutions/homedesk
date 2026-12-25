@@ -110,11 +110,11 @@
       "cancel_requested": "Cancellation waiting for approval: {job_number}",
       "job_cancelled": "Job cancelled: {job_number}",
       "callback_due": "Call-back due today: {job_number}",
-      "delay_not_dispatched": "Not sent out yet after {minutes} open minutes: {job_number} ({workspace}).",
-      "delay_not_completed": "Not finished yet after {minutes} open minutes: {job_number} ({workspace}).",
+      "delay_not_dispatched": "Not sent out yet after {minutes} open {minutes|minute|minutes}: {job_number} ({workspace}).",
+      "delay_not_completed": "Not finished yet after {minutes} open {minutes|minute|minutes}: {job_number} ({workspace}).",
       "complaint_assigned": "Complaint {complaint_number} was given to you.",
-      "complaint_escalated_bm": "Complaint {complaint_number} is still open after {hours} hours. Please look into it.",
-      "complaint_escalated_ow": "Complaint {complaint_number} is still open after {hours} hours and needs the owner."
+      "complaint_escalated_bm": "Complaint {complaint_number} is still open after {hours} {hours|hour|hours}. Please look into it.",
+      "complaint_escalated_ow": "Complaint {complaint_number} is still open after {hours} {hours|hour|hours} and needs the owner."
     },
     "field": {
       "vehicle_clash_overridden": "A vehicle already out was sent again: {job_number}"
@@ -129,7 +129,7 @@
     "messaging": {
       "announcement": "New announcement: {title}",
       "low_rating": "A customer gave a low rating on {job_number}. Open the job to see it.",
-      "sms_credits_low": "SMS credits are running low ({balance} left). Ask Light Blue IT Solutions for a top-up."
+      "sms_credits_low": "SMS credits are running low ({balance} left). Ask LIGHT BLUE IT SOLUTIONS for a top-up."
     },
     "customers": {
       "free_delivery_ending": "Free delivery for {customer} ends on {ends_on}."
