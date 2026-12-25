@@ -56,7 +56,9 @@ test("the Owner makes a voucher and it comes off an order", async ({ browser, ba
     await card.getByRole("combobox").selectOption({ label: NAME });
     await card.getByRole("textbox", { name: /Bill before discount/ }).fill("1000");
     await card.getByRole("button", { name: "Apply voucher" }).click();
-    await expect(card.getByText("₹50.00")).toBeVisible();
+    // The sentence that only a saved voucher shows. "₹50.00" alone is already on the card before the
+    // save: the picked voucher's own description says "at most ₹50.00".
+    await expect(card.getByText(/^Give ₹50\.00 off/)).toBeVisible();
     expect(
       sql(
         `select u.discount_amount from public.voucher_uses u join public.vouchers v on v.id = u.voucher_id
