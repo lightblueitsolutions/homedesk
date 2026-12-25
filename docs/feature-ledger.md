@@ -11,7 +11,7 @@ Milestones: M1 protect, M2 repairs, M3 bills and day close, M4 clear-up, M4B ord
 
 Update the line in the same change that builds the feature.
 
-1146 promises counted: 683 built and proven, 106 built, not proven, 170 half built, 163 missing, 24 dropped by the owner. 48 unfinished lines about protection and access are tracked privately and are not listed here.
+1147 promises counted: 684 built and proven, 106 built, not proven, 170 half built, 163 missing, 24 dropped by the owner. 48 unfinished lines about protection and access are tracked privately and are not listed here.
 
 ## Phase 1
 
@@ -1135,3 +1135,4 @@ Update the line in the same change that builds the feature.
 | C2-142 | Money code is at least 90% covered by tests, measured each time                                                                   | chat 25 Dec 2026 | Missing              |                                                                                                                                                                                      | M13       |
 | C2-144 | The product shows the credit "Built by LIGHT BLUE IT SOLUTIONS"                                                                   | chat 25 Dec 2026 | Missing              |                                                                                                                                                                                      | M2        |
 | C2-146 | The menu, home and order page keep their design until the new prototype is frozen                                                 | chat 25 Dec 2026 | Built, not proven    | no design change on main since 20 Dec                                                                                                                                                | M11       |
+| C2-147 | Features that are not built yet are hidden everywhere, and text-message options say they are not set up                           | chat 25 Dec 2026 | Built and proven     | src/core/modules/built.test.ts; tests/e2e/order-uploads.spec.ts                                                                                                                      | -         |

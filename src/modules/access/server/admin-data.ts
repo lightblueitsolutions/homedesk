@@ -7,6 +7,7 @@ import {
   type StaffRow,
   type StaffStatus,
 } from "../admin-model";
+import { isBuiltPermission } from "@/core/modules/built";
 
 // Reads for the company admin screens. All run as the signed-in person: row level security
 // decides which staff, branches and log rows they see (a branch manager: their branches only;
@@ -319,7 +320,8 @@ export async function loadPermissionKeys(): Promise<PermissionKey[]> {
     .from("permission_keys")
     .select("key, module, sort_order")
     .order("sort_order");
-  return (data ?? []) as PermissionKey[];
+  // Keys with no feature behind them are never offered on the role screen (audit SCOPE-02, DL-5320).
+  return ((data ?? []) as PermissionKey[]).filter((k) => isBuiltPermission(k.key));
 }
 
 export async function loadRoleGrants(roleId: string): Promise<Record<string, string>> {

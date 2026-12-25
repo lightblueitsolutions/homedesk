@@ -5,6 +5,7 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import "@/modules/settings/components/subscription.css";
+import { isBuiltModule } from "@/core/modules/built";
 
 export const metadata: Metadata = {
   title: `${t("settings.screens6.names.settings-subscription")} · ${t("shell.product.name")}`,
@@ -45,7 +46,7 @@ export default async function SubscriptionPage() {
     modules?: Record<string, boolean>;
   };
   const status = p.status ?? "active";
-  const modules = MODULE_ORDER.filter((k) => p.modules && k in p.modules);
+  const modules = MODULE_ORDER.filter((k) => isBuiltModule(k) && p.modules && k in p.modules);
   const paidUntil = p.paid_until
     ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric" }).format(
         new Date(`${p.paid_until}T00:00:00`),

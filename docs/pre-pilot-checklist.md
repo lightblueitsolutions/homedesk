@@ -10,7 +10,7 @@ Safety items are tracked in the project's private audit report, not here, becaus
 | ---------------------------------------------------------------------------- | -------------------- | ---------------- |
 | Security, backup, alert and account items                                    | private audit report | Open             |
 | Parked pull requests cleared                                                 | REL-03               | Open             |
-| Unbuilt features hidden                                                      | SCOPE-02             | Open             |
+| Unbuilt features hidden                                                      | SCOPE-02             | Closed (DL-5320) |
 | One approval rule                                                            | CON-01               | Closed (DL-5302) |
 | Idle sign-out capped at 7 days                                               | CON-03               | Open             |
 | Privacy notice and terms: builder drafts, a lawyer checks, builder publishes | SEC-04               | Open             |

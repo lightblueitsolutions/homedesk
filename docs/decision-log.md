@@ -6834,3 +6834,17 @@ Question: Checking every promise found order and customer page parts that work i
 Decision: A new milestone, M4B "Order and customer pages", after the roles changes and beside the reports. Plain working pages now; the final look follows the frozen prototype. Nothing in the owner's plan is dropped or moved later.
 Decided by: Builder (the finish brief allows added milestones, not dropped ones)
 Tier: B · Card: none · Affects: order page, New order, customer page, top search, dispatch · Supersedes: none
+
+## DL-5320 · 25 Dec 2026
+
+Question: Plans, the subscription page, roles and a settings rule show features that do not exist (audit SCOPE-02). How are they hidden?
+Decision: One list in code, src/core/modules/built.ts, names what is not built: the module recurring_orders, the permission keys jobs.manage_recurring, insights.view_money_reports and insights.reconciliation_upload, and the recurring-order upload rule. The company's subscription page, the platform plan list and plan editor, the company module lists in the console, the role screen and Settings, Order uploads leave them out. Nothing in the database changes: plans keep their module flags and roles keep their grants, which nothing reads; a role saved from the role screen keeps any hidden grant it already had, so nothing is lost when the feature is built. When a feature is built, its key leaves the list in the same change. A unit test checks the list.
+Decided by: Builder (audit SCOPE-02; Ibrahim chose "hide now", DL-5304)
+Tier: B, in screens the check counts as Tier C · Card: TC-P17M1-02 · Affects: settings, platform console, roles screen · Supersedes: none
+
+## DL-5325 · 25 Dec 2026
+
+Question: Text-message features cannot work until a provider and its registration are bought (audit FEAT-03). What do screens show meanwhile?
+Decision: Keep them off and say so. While no provider is set up on the server, Settings, SMS credits shows "Text messages are not set up yet" and hides the text message options (cancel code, mobile change code, rating and tracking texts), and Settings, Booking link explains that the link asks customers to call. The fallbacks already built stay as they are (points approved by a branch manager, booking link "Please call us"). Buy only when a client needs it.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 14)
+Tier: B · Card: none · Affects: settings/sms, settings/booking-link · Supersedes: none
