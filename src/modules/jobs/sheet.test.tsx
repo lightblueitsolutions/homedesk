@@ -407,3 +407,26 @@ describe("dates on the order page", () => {
     expect(screen.getByText("25.11.2026")).toBeTruthy();
   });
 });
+
+describe("Edit request (DL-5419)", () => {
+  const request = () => ({
+    today: "2026-11-23",
+    addresses: [],
+    save: vi.fn(async () => ({ ok: true as const, data: undefined })),
+  });
+  it("saves the change with the order, and is not offered when the order can no longer be edited", async () => {
+    const r = request();
+    const view = show(sheet(), { request: r });
+    fireEvent.click(screen.getByRole("button", { name: "Edit request" }));
+    fireEvent.change(screen.getByLabelText(/^What is needed/), { target: { value: "Two boxes" } });
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+    });
+    expect(r.save).toHaveBeenCalledWith(
+      { jobId: id(1), needsText: "Two boxes" },
+      expect.any(String),
+    );
+    view.rerender(page(sheet({ can_edit: false }), { request: r }));
+    expect(screen.queryByRole("button", { name: "Edit request" })).toBeNull();
+  });
+});

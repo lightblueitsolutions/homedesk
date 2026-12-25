@@ -181,22 +181,8 @@ export async function createEntry(
         is_number_pending: a.isNumberPending === true,
         customer_name: optStr(a.customerName, 120) ?? null,
         address_id: a.addressId ?? null,
-        new_address: addr
-          ? {
-              label: str(addr.label, 20),
-              label_text: optStr(addr.label_text, 40) ?? null,
-              address_line1: str(addr.address_line1, 500),
-              address_line2: optStr(addr.address_line2, 120) ?? null,
-              address_line3: optStr(addr.address_line3, 120) ?? null,
-              city: str(addr.city, 80),
-              state_code: optStr(addr.state_code, 80) ?? null,
-              country_code: str(addr.country_code, 2),
-              // The new address keeps the link given for this entry (DL-321).
-              map_link: link ?? null,
-              landmark: optStr(addr.landmark, 120) ?? null,
-              pin_code: str(addr.pin_code, 10),
-            }
-          : null,
+        // The new address keeps the link given for this entry (DL-321).
+        new_address: addr ? addressColumns(addr, link ?? null) : null,
         is_at_customer_home: a.isAtCustomerHome !== false,
         order_source: a.orderSource,
         requested_on: a.requestedOn ?? null,
@@ -218,6 +204,21 @@ export async function createEntry(
     requestKey,
   );
 }
+
+/** A new address as the database takes it. */
+const addressColumns = (addr: Record<string, unknown>, mapLink: string | null) => ({
+  label: str(addr.label, 20),
+  label_text: optStr(addr.label_text, 40) ?? null,
+  address_line1: str(addr.address_line1, 500),
+  address_line2: optStr(addr.address_line2, 120) ?? null,
+  address_line3: optStr(addr.address_line3, 120) ?? null,
+  city: str(addr.city, 80),
+  state_code: optStr(addr.state_code, 80) ?? null,
+  country_code: str(addr.country_code, 2),
+  map_link: mapLink,
+  landmark: optStr(addr.landmark, 120) ?? null,
+  pin_code: str(addr.pin_code, 10),
+});
 
 /**
  * A Google Maps link as typed, with a short maps.app.goo.gl link turned into the full link that
@@ -440,6 +441,41 @@ export async function setJobMobile(input: unknown, requestKey: string): Promise<
     requestKey,
   );
   return r.ok ? { ok: true, data: undefined } : r;
+}
+
+/** Fills in or corrects what an order asks for (DL-5419): only the parts that were sent change. */
+export async function updateJobRequest(input: unknown, requestKey: string): Promise<JobsResult> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  const a = asRecord(input);
+  if (!a || !isUuid(a.jobId)) return invalid();
+  const patch: Record<string, unknown> = {};
+  if (a.needsText !== undefined) {
+    const needs = str(a.needsText, 2000);
+    if (needs === null) return invalid();
+    patch.needs_text = needs;
+  }
+  if (a.requestedOn !== undefined) {
+    if (!isDate(a.requestedOn)) return { ok: false, errors: ["date_invalid"] };
+    patch.requested_on = a.requestedOn;
+  }
+  if (a.window !== undefined) {
+    const window = optStr(a.window, 80);
+    if (window === undefined) return invalid();
+    patch.requested_window = window;
+  }
+  if (a.newAddress !== undefined) {
+    const addr = asRecord(a.newAddress);
+    if (!addr) return invalid();
+    const link = await mapLinkFrom(addr.map_link);
+    if (link === undefined) return { ok: false, errors: ["location_link_invalid"] };
+    patch.new_address = addressColumns(addr, link);
+  } else if (a.addressId !== undefined) {
+    if (!isUuid(a.addressId)) return invalid();
+    patch.address_id = a.addressId;
+  }
+  if (!Object.keys(patch).length) return invalid();
+  return call(c, "update_job_request", { p_job_id: a.jobId, p_patch: patch }, requestKey);
 }
 
 export async function setCustomValue(input: unknown, requestKey: string): Promise<JobsResult> {

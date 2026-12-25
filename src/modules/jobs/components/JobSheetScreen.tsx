@@ -36,6 +36,7 @@ import {
 import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomField";
 import { OrderTimers, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
+import { EditRequestDialog, type RequestPatch, type SavedAddress } from "./EditRequest";
 import { savePhotoDetail, uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
 import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
 import {
@@ -140,6 +141,7 @@ export function JobSheetScreen({
   collect,
   codeCancel,
   countryCode = "",
+  request,
 }: {
   sheet: Sheet;
   serverTime: string;
@@ -162,12 +164,20 @@ export function JobSheetScreen({
    * code can be sent now. A manager who approves cancellations keeps the plain cancel.
    */
   codeCancel?: WithKey<CodeCancelActions | null>;
+  /** "Edit request" (DL-5419): the company's day and the customer's saved addresses. */
+  request?: {
+    today: string;
+    addresses: SavedAddress[];
+    save: WithKey<(input: { jobId: string } & RequestPatch) => Promise<Done>>;
+  };
 }) {
   const formats = useFormats();
   const { job } = sheet;
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState<null | "cancel" | "hold" | "reject" | "decideCancel">(null);
+  const [dialog, setDialog] = useState<
+    null | "cancel" | "hold" | "reject" | "decideCancel" | "request"
+  >(null);
   const [collecting, setCollecting] = useState(false);
   // The empty details that stopped the last step: named in the message and marked on their boxes.
   const { needed, need } = useNeededFields();
@@ -563,6 +573,21 @@ export function JobSheetScreen({
                   : t("jobs.sheet.noTeam")}
               </dd>
             </dl>
+            {sheet.can_edit && request ? (
+              <div className="jobs-actions">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setErrors([]);
+                    setDialog("request");
+                  }}
+                >
+                  {t("jobs.sheet.editRequest")}
+                </Button>
+              </div>
+            ) : null}
             {sheet.trip_jobs.length ? (
               <p>
                 {t("jobs.sheet.sameTrip")}{" "}
@@ -706,6 +731,22 @@ export function JobSheetScreen({
                 keyed(actions.decideVerification)({ jobId: job.id, approve: false, note, outcome }),
               )
             }
+          />
+        ) : null}
+        {dialog === "request" && request ? (
+          <EditRequestDialog
+            request={{
+              needs: job.needs_text,
+              on: job.requested_on,
+              window: job.requested_window,
+              addressId: sheet.address?.id ?? null,
+            }}
+            addresses={request.addresses}
+            today={request.today}
+            isDone={Boolean(job.completed_at)}
+            errors={errors}
+            onClose={() => setDialog(null)}
+            onSave={(patch) => run(() => keyed(request.save)({ jobId: job.id, ...patch }))}
           />
         ) : null}
         {dialog === "decideCancel" ? (

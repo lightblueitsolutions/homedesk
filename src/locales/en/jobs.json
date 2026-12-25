@@ -194,6 +194,7 @@
     "openMap": "Open map",
     "noAddress": "No address on this job.",
     "requestTitle": "Request",
+    "editRequest": "Edit request",
     "team": "Assigned",
     "noTeam": "Nobody yet",
     "sameTrip": "Same trip:",

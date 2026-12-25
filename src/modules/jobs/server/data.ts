@@ -139,6 +139,28 @@ export async function loadSheet(db: SupabaseClient, jobId: string): Promise<Shee
   return data as Sheet;
 }
 
+/** The saved addresses an order can be moved to: its customer's own, with the order's always there. */
+export async function loadSavedAddresses(
+  db: SupabaseClient,
+  sheet: Pick<Sheet, "job" | "address">,
+): Promise<Array<{ id: string; text: string }>> {
+  const r = await db
+    .from("customer_addresses")
+    .select("id, address_text, pin_code")
+    .eq("customer_id", sheet.job.customer_id)
+    .is("deleted_at", null)
+    .is("erased_at", null)
+    .order("is_default", { ascending: false })
+    .order("created_at")
+    .limit(50);
+  const text = (a: Row) => [a.address_text, a.pin_code].filter(Boolean).join(" · ");
+  const list = rows(r).map((a) => ({ id: a.id as string, text: text(a) }));
+  const own = sheet.address;
+  return own && !list.some((a) => a.id === own.id)
+    ? [{ id: own.id, text: text({ ...own }) }, ...list]
+    : list;
+}
+
 export interface BinItem {
   id: string;
   recordTable: string;
