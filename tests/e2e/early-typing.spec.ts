@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { isLive } from "./live";
 import { storageStateFor, testPassword } from "./people";
 
 // What a person types, picks or sends in the first moment after a page opens, before the
@@ -21,10 +22,6 @@ async function openBeforeCode(page: Page, url: string): Promise<() => Promise<vo
     await page.waitForLoadState("load");
   };
 }
-
-/** True once React has taken over the element (the page's code is running). */
-const isLive = (el: Locator) =>
-  el.evaluate((node) => Object.keys(node).some((k) => k.startsWith("__reactFiber$")));
 
 test.describe("typing before the page is ready", () => {
   test("sign-in: username and password typed and sent with Enter are kept, never put in the address", async ({
