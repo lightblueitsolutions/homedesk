@@ -25,6 +25,9 @@ import {
   type PaymentPanelActions,
 } from "@/modules/money/components/PaymentPanel";
 import { formatMoney, type DriverLimitInfo } from "@/modules/money/model";
+import { fillFirst } from "@/modules/jobs/components/CustomField";
+import { fieldBoxId, type SheetField } from "@/modules/jobs/model";
+import "@/modules/jobs/components/jobs.css";
 import "./field.css";
 
 /**
@@ -39,6 +42,7 @@ export function DispatchPanel({
   countMap,
   driverLimit,
   trackingSms,
+  missing = [],
 }: {
   options: DispatchOptions;
   timeZone: string;
@@ -53,6 +57,8 @@ export function DispatchPanel({
   trackingSms?:
     | ((input: { jobId: string; requestKey: string }) => Promise<SmsOptionResult<{ sent: true }>>)
     | null;
+  /** The order's own details that must be filled before it goes out, so a refusal can name them. */
+  missing?: SheetField[];
 }) {
   const router = useRouter();
   const [, refreshAndWait] = useRefreshAndWait();
@@ -168,7 +174,19 @@ export function DispatchPanel({
       {o.job.trip_id ? <p className="field-hint">{t("field.dispatch.trip")}</p> : null}
       {error ? (
         <p className="field-note field-note--error" role="alert">
-          {t(`field.errors.${error}`)}
+          {error === "fields_missing" && missing[0] ? (
+            <>
+              {fillFirst(missing)}{" "}
+              <Link
+                className="jobs-link-button jobs-link-button--quiet"
+                href={`/jobs/${o.job.id}#${fieldBoxId(missing[0].id)}`}
+              >
+                {t("field.dispatch.fillNow")}
+              </Link>
+            </>
+          ) : (
+            t(`field.errors.${error}`)
+          )}
           {error === "driver_cash_limit" && driverLimit ? (
             <>
               {" "}

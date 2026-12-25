@@ -1,9 +1,9 @@
 "use client";
-import type { WithKey } from "@/core/idempotency/keyed";
+import { keyed, type WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
 import { CollectDialog } from "@/modules/money/components/CollectDialog";
-import type { SheetCollect } from "@/modules/jobs/components/JobSheetScreen";
+import type { JobSheetActions, SheetCollect } from "@/modules/jobs/components/JobSheetScreen";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
@@ -15,9 +15,12 @@ import {
   Dialog,
   Field,
   ReservedImage,
+  toast,
   useRefreshAndWait,
 } from "@/core/ui";
-import { LiveTimer, ServerClock } from "@/modules/jobs/components/LiveTimer";
+import { CustomField, fillFirst, useNeededFields } from "@/modules/jobs/components/CustomField";
+import { missingFields, type Sheet } from "@/modules/jobs/model";
+import { OrderTimers, ServerClock } from "@/modules/jobs/components/LiveTimer";
 import {
   formatDay,
   mainAction,
@@ -56,6 +59,7 @@ export function FieldJobView({
   uploads,
   checklist,
   collect,
+  details,
 }: {
   job: FieldJobData;
   serverTime: string;
@@ -73,6 +77,11 @@ export function FieldJobView({
    * enters the bill if it is missing and takes the money in one or more modes, in one save.
    */
   collect?: SheetCollect | null;
+  /** The company's own details on this order that a stage needs, to fill on the phone. */
+  details?: {
+    sheet: Pick<Sheet, "stages" | "fields" | "can_edit">;
+    setValue: JobSheetActions["setValue"];
+  } | null;
 }) {
   const router = useRouter();
   const [, refreshAndWait] = useRefreshAndWait();
@@ -129,6 +138,34 @@ export function FieldJobView({
     return r.data;
   };
 
+  // The empty details a stage still needs, and the ones that just stopped a step (marked on their
+  // boxes). A detail the company hides from field staff is not listed: the office fills it.
+  const { needed, need } = useNeededFields();
+  const missingFor = (tag: string) => {
+    const stage = details?.sheet.stages.find((s) => s.tag === tag);
+    return details && stage ? missingFields(details.sheet, stage.id) : [];
+  };
+  const askFor = (missing: Sheet["fields"]) => {
+    toast.error(missing.length ? fillFirst(missing) : t("field.job.officeDetail"));
+    need(missing);
+  };
+  const refused = (key: FieldErrorKey, tag: string) =>
+    key === "fields_missing" ? askFor(missingFor(tag)) : setError(key);
+  const saveDetail = async (
+    fieldId: string,
+    value: string | number | boolean | null,
+    reason: string | null,
+  ) => {
+    setBusy(true);
+    const r = await keyed(details!.setValue)({ jobId: job.id, fieldId, value, reason }).catch(
+      () => ({ ok: false as const, errors: ["failed" as const] }),
+    );
+    if (r.ok) await refreshAndWait();
+    else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
+    setBusy(false);
+    return r.ok;
+  };
+
   const start = async () => {
     setBusy(true);
     setError(null);
@@ -143,7 +180,7 @@ export function FieldJobView({
     setBusy(false);
     // A busy van opens the reason dialog instead of a plain error.
     if (r.error === "vehicle_clash") setClashOpen(true);
-    else setError(r.error);
+    else refused(r.error, "in_progress");
   };
   const startAnyway = async () => {
     if (await run("start", { clashReason: clashReason.trim() })) {
@@ -211,6 +248,16 @@ export function FieldJobView({
     ? job.completion_blockers.filter((b) => b !== "invoice_missing" && b !== "balance_due")
     : job.completion_blockers;
   const main = mainAction(job);
+  const missingAtEnd = missingFor("completed");
+  const toFill = details?.sheet.fields ?? [];
+  // Complete never opens a window that is bound to be refused: the empty detail comes first.
+  const finish = () => {
+    if (!blockers.includes("fields_missing"))
+      return moneyDue ? setCollecting(true) : setConfirming(true);
+    askFor(missingAtEnd);
+    // The office may have filled it since this page opened: the next tap then goes through.
+    void refreshAndWait();
+  };
   const call = telUrl(countryCode, job.customer?.mobile ?? null);
   const wa = whatsappUrl(whatsAppDigits(job.customer?.mobile ?? null, countryCode), null);
   const maps = jobMapsUrl(job.address, job.location_link);
@@ -236,8 +283,11 @@ export function FieldJobView({
           {job.requested_window ? ` · ${job.requested_window}` : ""}
         </p>
         <div className="field-card__timers">
-          <LiveTimer since={job.entered_at} label={t("field.home.sinceEntry")} />
-          <LiveTimer since={job.stage_changed_at} label={t("field.home.sinceStage")} />
+          <OrderTimers
+            enteredAt={job.entered_at}
+            stageChangedAt={job.stage_changed_at}
+            endedAt={job.completed_at ?? job.cancelled_at}
+          />
         </div>
 
         {job.completed_at ? (
@@ -441,6 +491,29 @@ export function FieldJobView({
           />
         ) : null}
 
+        {job.is_open && toFill.length ? (
+          <section className="field-section" aria-labelledby="fj-details">
+            <h2 id="fj-details" className="field-section__title">
+              {t("field.job.details")}
+            </h2>
+            <div className="jobs-fields">
+              {toFill.map((f) => (
+                <CustomField
+                  key={f.id}
+                  field={f}
+                  stageName={
+                    details!.sheet.stages.find((s) => s.id === f.required_before_stage_id)?.name ??
+                    ""
+                  }
+                  disabled={busy || !details!.sheet.can_edit}
+                  attention={needed.includes(f.id)}
+                  onSave={(value, reason) => saveDetail(f.id, value, reason)}
+                />
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         {job.is_open && main === "complete" && blockers.length ? (
           <section className="field-section" aria-labelledby="fj-blockers">
             <h2 id="fj-blockers" className="field-section__title">
@@ -448,7 +521,13 @@ export function FieldJobView({
             </h2>
             <ul className="field-plain-list">
               {blockers.map((b) => (
-                <li key={b}>{t(`field.errors.${b}`)}</li>
+                <li key={b}>
+                  {b !== "fields_missing"
+                    ? t(`field.errors.${b}`)
+                    : missingAtEnd.length
+                      ? fillFirst(missingAtEnd)
+                      : t("field.job.officeDetail")}
+                </li>
               ))}
             </ul>
           </section>
@@ -463,13 +542,7 @@ export function FieldJobView({
               className="field-main"
               disabled={busy}
               aria-busy={busy}
-              onClick={
-                main === "start"
-                  ? start
-                  : moneyDue
-                    ? () => setCollecting(true)
-                    : () => setConfirming(true)
-              }
+              onClick={main === "start" ? start : finish}
             >
               {busy
                 ? t("field.job.working")

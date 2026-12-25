@@ -8,6 +8,8 @@ import { loadMoneySettings } from "@/modules/money/server/data";
 import { loadSmsSwitches } from "@/modules/sms-options/server/data";
 import { saveSmsSwitches } from "@/modules/sms-options/server/actions";
 import { SmsOptionsPanel } from "@/modules/sms-options/ui/SmsOptionsPanel";
+import { isSmsConfigured } from "@/modules/sms/server/gateway";
+import { SmsNotSetUpNotice } from "@/modules/sms/ui/SmsNotSetUpNotice";
 
 export const metadata: Metadata = {
   title: `${t("sms.owner.title")} · ${t("shell.product.name")}`,
@@ -25,10 +27,13 @@ export default async function SmsCreditsPage() {
         loadSmsSwitches(db, me.tenantId),
       ])
     : [null, [], null];
+  // Without a provider the options would switch on things that cannot send (audit FEAT-03).
+  const ready = isSmsConfigured();
   return (
     <div className="app-stack">
+      {ready ? null : <SmsNotSetUpNotice where="sms" />}
       <OwnerSmsScreen credits={credits} messages={messages} timeZone={settings.timeZone} />
-      {switches ? <SmsOptionsPanel initial={switches} save={saveSmsSwitches} /> : null}
+      {switches && ready ? <SmsOptionsPanel initial={switches} save={saveSmsSwitches} /> : null}
     </div>
   );
 }

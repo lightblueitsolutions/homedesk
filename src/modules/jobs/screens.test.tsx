@@ -121,7 +121,7 @@ describe("workspace home", () => {
     expect(card.textContent).toContain("15m 00s");
   });
 
-  it("enlarges the first stage and shows the Delivered column last, with both timers", () => {
+  it("enlarges the first stage and shows the Delivered column last, with the time each order took", () => {
     const withDelivered: Board = {
       ...board,
       me_staff_id: id(1),
@@ -134,8 +134,11 @@ describe("workspace home", () => {
     expect(first.getAttribute("data-kind")).toBe("first");
     const delivered = screen.getByRole("heading", { name: /^Delivered/ }).closest("section")!;
     expect(delivered.getAttribute("data-kind")).toBe("delivered");
-    expect(delivered.textContent).toContain("Since entry");
-    expect(delivered.textContent).toContain("In this stage");
+    // Entered 10:00, delivered 10:30, looked at from 10:45: the order took 30 minutes, and no
+    // timer goes on running after it is delivered (DL-5403).
+    expect(delivered.textContent).toContain("Total time30m 00s");
+    expect(delivered.textContent).not.toContain("Since entry");
+    expect(delivered.textContent).not.toContain("In this stage");
     const order = [...document.querySelectorAll(".jobs-stage")].map((n) =>
       n.getAttribute("data-kind"),
     );

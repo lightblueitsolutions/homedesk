@@ -46,11 +46,11 @@ jobs:
       - name: Claude key present?
         if: env.HAS_CLAUDE != 'true'
         run: echo "CLAUDE_CODE_OAUTH_TOKEN is not set in GitHub secrets; no fix started (docs/sentry-setup.md)."
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: env.HAS_CLAUDE == 'true'
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: env.HAS_CLAUDE == 'true'
         with:
           node-version: 22
@@ -59,7 +59,7 @@ jobs:
         run: npm ci
       - name: Fix with Claude
         if: env.HAS_CLAUDE == 'true'
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The fix is started by the Sentry check through the workflow token, so the
@@ -68,7 +68,7 @@ jobs:
           allowed_bots: github-actions
           claude_args: >-
             --max-turns 60
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(gh issue view ${{ steps.issue.outputs.number }}),Bash(gh issue comment ${{ steps.issue.outputs.number }}:*),Bash(git status),Bash(git diff:*),Bash(git add:*),Bash(git commit -m:*),Bash(git checkout -b sentry-autofix/issue-${{ steps.issue.outputs.number }}),Bash(git push -u origin sentry-autofix/issue-${{ steps.issue.outputs.number }}),Bash(npm run typecheck),Bash(npm run lint -- --max-warnings 0),Bash(npm run format:check),Bash(npm test),Bash(npx vitest run:*),Bash(gh pr create --base main:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(gh issue view ${{ steps.issue.outputs.number }}),Bash(gh issue comment ${{ steps.issue.outputs.number }}:*),Bash(git status),Bash(git diff:*),Bash(git add:*),Bash(git commit -m:*),Bash(git checkout -b sentry-autofix/issue-${{ steps.issue.outputs.number }}),Bash(git push -u origin sentry-autofix/issue-${{ steps.issue.outputs.number }}),Bash(npm run typecheck),Bash(npm run lint -- --max-warnings 0),Bash(npm run format:check),Bash(gh pr create --base main:*)"
             --disallowedTools "Edit(package.json),Write(package.json),Edit(package-lock.json),Write(package-lock.json),Edit(.github/**),Write(.github/**),Edit(scripts/**),Write(scripts/**),Edit(*.config.*),Write(*.config.*),Edit(CLAUDE.md),Write(CLAUDE.md),Edit(.claude/**),Write(.claude/**),Edit(.npmrc),Write(.npmrc),WebFetch,WebSearch"
           prompt: |
             You are fixing one production error in HomeDesk, reported by Sentry, under standard 6.1 §23.
@@ -83,7 +83,9 @@ jobs:
             2. Find the real cause in the code. Do not guess. If the stack trace does not match real code, stop and
                comment on the issue that it could not be matched.
             3. Make the smallest correct fix, and add or extend a *.test.ts file that fails without the fix and passes with it.
-            4. Run and make green: `npm run typecheck`, `npm run lint -- --max-warnings 0`, `npm run format:check`, `npm test`.
+            4. Run and make green: `npm run typecheck`, `npm run lint -- --max-warnings 0`, `npm run format:check`.
+               You cannot run the tests here: this job holds keys, so code you just wrote never runs in it. The CI
+               workflow runs every test on your pull request, with no keys. Write the test with care.
                Never skip, disable or weaken a test or a check to get green.
             5. Read .github/sentry-autofix.json. If the fix needs any protected area (sign-in, two-factor, permissions,
                row level security, money or pay, data deletion, database migrations, configuration), or more than

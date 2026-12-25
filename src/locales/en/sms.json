@@ -62,7 +62,7 @@
     "dltId": "DLT template id",
     "dltIdHint": "Digits only, as shown on the DLT portal.",
     "body": "Registered text",
-    "bodyHint": "Takes {segments} SMS part(s) without its values.",
+    "bodyHint": "Takes {segments} SMS {segments|part|parts} without its values.",
     "add": "Add text",
     "added": "Text added and switched on.",
     "listTitle": "Registered texts",
@@ -75,14 +75,14 @@
     "title": "SMS credits",
     "subtitle": "SMS is used for customer codes (points, booking link) and, if switched on, rating and tracking links. Each SMS part uses 1 credit.",
     "ownerOnly": "Only the Owner sees the company's SMS credits.",
-    "low": "Credits are running low (20% or less of the last top-up). Ask Light Blue IT Solutions for a top-up.",
-    "finished": "SMS credits finished. No SMS is sent; staff are asked to use WhatsApp instead. Ask Light Blue IT Solutions for a top-up.",
-    "howToTopUp": "Credits are added by Light Blue IT Solutions."
+    "low": "Credits are running low (20% or less of the last top-up). Ask LIGHT BLUE IT SOLUTIONS for a top-up.",
+    "finished": "SMS credits finished. No SMS is sent; staff are asked to use WhatsApp instead. Ask LIGHT BLUE IT SOLUTIONS for a top-up.",
+    "howToTopUp": "Credits are added by LIGHT BLUE IT SOLUTIONS."
   },
   "messages": {
     "title": "Latest SMS",
     "empty": "No SMS sent yet.",
-    "credits": "{count} credit(s)",
+    "credits": "{count} {count|credit|credits}",
     "status": {
       "queued": "Sending",
       "sent": "Sent",
@@ -111,5 +111,10 @@
     "body_one_value": "A code text has exactly one {#var#}: the code.",
     "body_link_value": "A link text has exactly one {#url#} (the link) and at most one {#var#} (the {loc} trade name).",
     "template_not_found": "This text is not on the list."
+  },
+  "notSetUp": {
+    "title": "Text messages are not set up yet",
+    "text": "HomeDesk has no text message provider yet, so codes by text, using points by code and the text message options stay off. Staff use the fallbacks instead, for example a {loc} manager approves points. This page is ready for when text messages are bought.",
+    "booking": "Text messages are not set up yet, so the booking link cannot check a customer's mobile number. Until they are, the link asks customers to call the {loc}."
   }
 }

@@ -5,6 +5,8 @@ import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { loadBookingSettings } from "@/modules/booking/server/data";
 import { BookingSettings } from "@/modules/booking/components/BookingSettings";
+import { isSmsConfigured } from "@/modules/sms/server/gateway";
+import { SmsNotSetUpNotice } from "@/modules/sms/ui/SmsNotSetUpNotice";
 
 export const metadata: Metadata = {
   title: `${t("booking.settings.title")} · ${t("shell.product.name")}`,
@@ -20,6 +22,7 @@ export default async function BookingLinkSettingsPage() {
   return (
     <div className="app-stack">
       <PageHeader title={t("booking.settings.title")} breadcrumbs={[t("settings.nav.group")]} />
+      {isSmsConfigured() ? null : <SmsNotSetUpNotice where="booking" />}
       <Card subtitle={t("booking.settings.intro")}>
         {data ? <BookingSettings initial={data} /> : <p>{t("booking.errors.not_allowed")}</p>}
       </Card>
