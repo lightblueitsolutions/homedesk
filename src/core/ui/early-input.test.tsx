@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   EARLY_INPUT_SCRIPT,
   GIVE_UP_MS,
+  isOwned,
   replayEarlyInput,
   startEarlyInputReplay,
   type EarlyInputState,
@@ -161,6 +162,24 @@ describe("text typed before the page is ready", () => {
     });
     await act(async () => button.click());
     expect(sent.at(-1)?.name).toBe("Asha");
+  });
+
+  it("waits until React has finished with the whole form, not only marked the box", () => {
+    // Half way: React has marked the box, but the part of the page it is in is not finished. Handing
+    // the text over now loses it, and the redraw empties the other boxes (CI, 25 Dec 2026).
+    const f = serverPage(() => {});
+    typeEarly(f.name, "Asha");
+    const state = win.__hdEarlyInput!;
+    const page = { flags: 0, alternate: {}, return: null };
+    const part = { flags: 4096, alternate: null as object | null, return: page };
+    const box = { flags: 0, alternate: null, return: part };
+    Object.assign(f.name, { __reactFiber$half: box });
+    expect(isOwned(f.name)).toBe(false);
+    expect(replayEarlyInput(state)).toBe(true);
+    expect(state.touched).toHaveLength(1);
+    part.flags = 0;
+    expect(isOwned(f.name)).toBe(true);
+    expect(replayEarlyInput(state)).toBe(false);
   });
 
   it("leaves forms with their own address alone", () => {

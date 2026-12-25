@@ -22,6 +22,16 @@
 /** React's own mark on a DOM node it has taken over. */
 const OWNED_PREFIX = "__reactFiber$";
 
+/**
+ * React marks the boxes one by one while it takes over a part of the page, and finishes the whole
+ * part at once later. Until then an event it is told about is lost, and a redraw empties the boxes
+ * it has not reached. These are its own marks for "not finished yet" (Placement and Hydrating, the
+ * same two its getNearestMountedFiber checks; DL-5503).
+ */
+const UNFINISHED = 4098;
+
+type Fiber = { flags: number; alternate: Fiber | null; return: Fiber | null };
+
 /** State shared between the inline script and the replayer (window.__hdEarlyInput). */
 export type EarlyInputState = {
   touched: { el: Element; at: number }[];
@@ -36,7 +46,8 @@ export type EarlyInputState = {
 export const EARLY_INPUT_SCRIPT = `(function(){
 var w=window;if(w.__hdEarlyInput)return;
 var s=w.__hdEarlyInput={touched:[],forms:[],kick:null};
-function owned(n){var k=Object.keys(n);for(var i=0;i<k.length;i++)if(k[i].indexOf("${OWNED_PREFIX}")===0)return true;return false;}
+function owned(n){var k=Object.keys(n),f=null,i;for(i=0;i<k.length;i++)if(k[i].indexOf("${OWNED_PREFIX}")===0)f=n[k[i]];
+if(!f)return false;for(;f&&!f.alternate;f=f.return)if(f.flags&${UNFINISHED})return false;return true;}
 function field(t){return !!t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT");}
 function seen(list,key,v){for(var i=0;i<list.length;i++)if(list[i][key]===v)return true;return false;}
 function note(e){var t=e.target;if(!field(t)||owned(t))return;if(!seen(s.touched,"el",t))s.touched.push({el:t,at:Date.now()});if(s.kick)s.kick();}
@@ -47,9 +58,15 @@ var a=f.getAttribute("action");if(a&&a.trim().toLowerCase().indexOf("javascript:
 e.preventDefault();if(!seen(s.forms,"form",f))s.forms.push({form:f,by:e.submitter||null,at:Date.now()});if(s.kick)s.kick();},true);
 })();`;
 
-/** True once React has taken over this DOM node. */
+/** True once React has finished taking over the part of the page this DOM node is in. */
 export function isOwned(node: Element): boolean {
-  return Object.keys(node).some((k) => k.startsWith(OWNED_PREFIX));
+  const key = Object.keys(node).find((k) => k.startsWith(OWNED_PREFIX));
+  let fiber = key ? (node as unknown as Record<string, Fiber | null>)[key] : null;
+  if (!fiber) return false;
+  for (; fiber && !fiber.alternate; fiber = fiber.return) {
+    if (fiber.flags & UNFINISHED) return false;
+  }
+  return true;
 }
 
 /** How long to wait for React to take over a noted box before letting it go. */
