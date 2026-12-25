@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { routeModule } from "@/core/nav/modules";
+import { closedConsole, isConsoleHost } from "@/core/auth/console-address";
 import { forget, mayUseMemory, memoryKey, recall, remember } from "@/core/auth/session-cache";
 import { isSuspendedCompanySession, suspendedMayOpen } from "@/core/auth/suspended-gate";
 import {
@@ -20,11 +21,15 @@ const PUBLIC = [
   /^\/link\/[A-Za-z0-9_-]+$/,
   /^\/platform\/sign-in$/,
   /^\/api\/version$/,
+  // The outside uptime check (DL-5214): says only whether the service is well.
+  /^\/api\/health$/,
   /^\/api\/auth\/sign-in$/,
   /^\/api\/auth\/code-only\/(start|verify)$/,
   /^\/api\/auth\/link$/,
   // The scheduled file-removal job: no one is signed in; the route checks CRON_SECRET itself.
   /^\/api\/cron\/file-removals$/,
+  // Failed and late scheduled jobs (DL-5213): the route checks CRON_SECRET itself.
+  /^\/api\/cron\/job-health$/,
   // The customer's tracking page and its refresh (field module): a random code, no sign-in.
   /^\/t\/[A-Za-z0-9_-]{22,64}$/,
   /^\/api\/track\/[A-Za-z0-9_-]{22,64}$/,
@@ -88,6 +93,8 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const path = request.nextUrl.pathname;
+  // Before anything else: the console's address never serves a company page (DL-5502).
+  if (isConsoleHost(request.headers.get("host"))) return closedConsole(path);
   const isPublic = PUBLIC.some((r) => r.test(path));
   if (!url || !key) {
     // Not configured (for example a build check): only the public pages make sense.
@@ -248,6 +255,8 @@ function json(status: number) {
 
 export const config = {
   matcher: [
+    // The console's address (src/core/auth/console-address.ts): every path, fixed files included.
+    { source: "/:path*", has: [{ type: "host", value: "product\\.admin\\.console\\..*" }] },
     "/((?!_next/static|_next/image|brand/|fonts/|favicon|manifest|.*\\.(?:svg|png|jpg|woff2)$).*)",
   ],
 };

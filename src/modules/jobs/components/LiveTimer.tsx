@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { t } from "@/core/i18n";
 import { formatElapsed } from "../model";
 
 /**
@@ -28,18 +29,22 @@ export function useServerNow(): number {
   return useContext(NowCtx);
 }
 
-/** Time since a moment, ticking every second: "12m 05s". */
+/** Time since a moment, ticking every second: "12m 05s". With `until` it stands still at that moment. */
 export function LiveTimer({
   since,
+  until,
   label,
   className,
 }: {
   since: string;
+  until?: string | null;
   label: string;
   className?: string;
 }) {
   const now = useServerNow();
-  const value = formatElapsed(now - new Date(since).getTime());
+  const value = formatElapsed(
+    (until ? new Date(until).getTime() : now) - new Date(since).getTime(),
+  );
   return (
     <span className={className ?? "jobs-timer"} title={label}>
       <span className="jobs-timer__label">{label}</span>
@@ -47,5 +52,43 @@ export function LiveTimer({
         {value}
       </span>
     </span>
+  );
+}
+
+/**
+ * The two timers of an order: since it was entered and since its last stage change. Once the order
+ * is completed or cancelled nothing goes on running: one figure says how long it took (DL-5403).
+ */
+export function OrderTimers({
+  enteredAt,
+  stageChangedAt,
+  endedAt,
+  stageLabel,
+  className,
+}: {
+  enteredAt: string;
+  stageChangedAt: string;
+  endedAt: string | null;
+  stageLabel?: string;
+  className?: string;
+}) {
+  if (endedAt)
+    return (
+      <LiveTimer
+        since={enteredAt}
+        until={endedAt}
+        label={t("jobs.card.totalTime")}
+        className={className}
+      />
+    );
+  return (
+    <>
+      <LiveTimer since={enteredAt} label={t("jobs.card.sinceEntry")} className={className} />
+      <LiveTimer
+        since={stageChangedAt}
+        label={stageLabel ?? t("jobs.card.inStage")}
+        className={className}
+      />
+    </>
   );
 }
