@@ -52,10 +52,18 @@ test("Settings > Workspaces says which workspace is on nowhere", async ({ browse
   try {
     const page = await context.newPage();
     await page.goto("/settings/workspaces");
-    const row = page.getByRole("row", { name: new RegExp(name) });
-    await expect(row).toContainText("Not switched on at any");
-    await expect(page.getByText("Not switched on at any")).toHaveCount(1);
+    await expect(page.getByText("Not switched on at any")).toContainText(name);
     await noSideways(page);
+    // Nor inside the table: the last switch of a row is in view at every width.
+    const table = page.locator(".settings-table .hd-table-wrap");
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await table.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(0);
+      const last = page.getByRole("switch", { name: `${name}: Active` });
+      const box = (await last.boundingBox())!;
+      const card = (await table.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
+    }
   } finally {
     sql(`update public.workspaces set is_active = false where display_name = '${name}'`);
     await context.close();

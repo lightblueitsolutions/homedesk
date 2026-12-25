@@ -108,7 +108,7 @@ describe("delivery slip", () => {
   it("sends the driver to the exact point once it is known, however the location first came", () => {
     render(<DeliverySlip s={{ ...base, locationKind: "location_link" }} />);
     const slip = screen.getByRole("article");
-    expect(slip.textContent).toContain("Exact point saved: scan the code for directions.");
+    expect(slip.textContent).toContain("LocationExact point saved: scan the code for directions.");
     expect(screen.getByRole("img", { name: "Scan for directions" })).toBeTruthy();
   });
 

@@ -6558,6 +6558,6 @@ Tier: B · Card: none · Affects: src/modules/jobs/components/DeliverySlip.tsx, 
 ## DL-5408 · 26 Dec 2026
 
 Question: A new workspace starts switched on at no branch, so nobody can use it, and the screen did not say so. Should it switch itself on?
-Decision: No: which branches offer a workspace stays the Owner's choice. Settings > Workspaces says under the name that the workspace is not switched on anywhere yet, with the way to the branch pages. Only a person who sees every branch is told, because for anyone else it could be on at a branch they cannot see. The Quick Entry buttons also show the icon chosen in Settings, in the top bar and on the workspace home.
+Decision: No: which branches offer a workspace stays the Owner's choice. Settings > Workspaces names the workspaces that are not switched on anywhere yet, with the way to the branch pages. Where its table does not fit beside the Settings menu, each workspace is a card, so its last switch is never cut off. Only a person who sees every branch is told, because for anyone else it could be on at a branch they cannot see. The Quick Entry buttons also show the icon chosen in Settings, in the top bar and on the workspace home.
 Decided by: Builder
 Tier: B · Card: none · Affects: Settings > Workspaces, Quick Entry buttons · Supersedes: none

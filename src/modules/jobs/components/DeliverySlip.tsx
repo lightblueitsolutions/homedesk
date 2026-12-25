@@ -134,8 +134,13 @@ export function DeliverySlip({ s }: { s: SlipData }) {
         <div>
           <dt>{t("jobs.slip.locationTitle")}</dt>
           <dd>
-            <strong>{t(`jobs.locationKind.${s.locationKind}`)}</strong>
-            {". "}
+            {/* How it came is only news while the point is not known. */}
+            {s.locationLink && s.locationKind !== "map_link" ? null : (
+              <>
+                <strong>{t(`jobs.locationKind.${s.locationKind}`)}</strong>
+                {". "}
+              </>
+            )}
             {t(`jobs.slip.${locKey}`)}
           </dd>
         </div>

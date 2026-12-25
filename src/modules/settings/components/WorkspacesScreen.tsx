@@ -135,6 +135,10 @@ export function WorkspacesScreen({ offeredIds = null }: { offeredIds?: string[] 
     }
   };
 
+  const nowhere = offeredIds
+    ? rows.filter((w) => w.is_active && !offeredIds.includes(w.id)).map((w) => w.display_name)
+    : [];
+
   const columns: Column<Workspace>[] = [
     {
       key: "display_name",
@@ -155,14 +159,6 @@ export function WorkspacesScreen({ offeredIds = null }: { offeredIds?: string[] 
             icon={<Icon name="settings" />}
             onClick={() => openEdit(w)}
           />
-          {offeredIds && w.is_active && !offeredIds.includes(w.id) ? (
-            <p className="settings-warn">
-              {t("settings.workspaces.nowhere")}{" "}
-              <Link className="settings-open" href="/branches">
-                {t("settings.workspaces.chooseBranches")}
-              </Link>
-            </p>
-          ) : null}
         </div>
       ),
     },
@@ -279,6 +275,14 @@ export function WorkspacesScreen({ offeredIds = null }: { offeredIds?: string[] 
       <p className="settings-note">{t("settings.workspaces.pendingHint")}</p>
       <p className="settings-note">{t("settings.workspaces.reminderHint")}</p>
       <p className="settings-note">{t("settings.workspaces.advanceHint")}</p>
+      {nowhere.length ? (
+        <p className="settings-warn">
+          {t("settings.workspaces.nowhere", { names: nowhere.join(", ") })}{" "}
+          <Link className="settings-open" href="/branches">
+            {t("settings.workspaces.chooseBranches")}
+          </Link>
+        </p>
+      ) : null}
       {rows.length >= MAX_WORKSPACES ? (
         <p className="settings-note">{t("settings.workspaces.limit")}</p>
       ) : null}
@@ -288,7 +292,7 @@ export function WorkspacesScreen({ offeredIds = null }: { offeredIds?: string[] 
         </p>
       ) : null}
       <Card flush>
-        <div className="settings-table">
+        <div className="settings-table settings-table--wide">
           <DataTable
             columns={columns}
             rows={rows}

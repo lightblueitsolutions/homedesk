@@ -54,12 +54,12 @@ describe("settings screens", () => {
         <WorkspacesScreen offeredIds={on} />
       </SettingsProvider>,
     );
-    const row = (await screen.findByText("Home visits")).closest("tr")!;
-    expect(row.textContent).toContain("Not switched on at any branch yet");
-    expect(within(row).getByRole("link", { name: "Choose branches" }).getAttribute("href")).toBe(
+    const note = await screen.findByText(/Not switched on at any branch yet/);
+    expect(note.textContent).toContain("Home visits");
+    expect(note.textContent).not.toContain("Deliveries");
+    expect(within(note).getByRole("link", { name: "Choose branches" }).getAttribute("href")).toBe(
       "/branches",
     );
-    expect(screen.getAllByText(/Not switched on at any/)).toHaveLength(1);
   });
 
   it("workspaces: says nothing when it is not known where they are on", async () => {
