@@ -12,6 +12,10 @@
 
 - Settings, Vouchers and coupons lists the company's workspaces, so a new voucher saves; Settings, Loyalty points lists them too (DL-5400).
 
+## Feature ledger (26 Dec 2026)
+
+- New list of every promise made for HomeDesk, from the phase documents and from requests in chat, with its true state, proof and the milestone where it gets finished: docs/feature-ledger.md (DL-5500).
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).

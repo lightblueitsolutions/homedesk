@@ -6820,3 +6820,17 @@ Question: About twenty small decisions were still marked "to confirm" (docs/deci
 Decision: Yes. Every entry in the "Keep as built" list of docs/decisions-to-confirm.md is confirmed as the product behaves today: DL-086, DL-088, DL-098, DL-112, DL-135, DL-136, DL-150, DL-153, DL-183, DL-402, DL-704, DL-960, DL-988, DL-998, DL-1035, DL-1494, DL-1701, DL-1730, DL-1741, DL-1842, DL-1845, DL-2761, DL-3131; DL-1545 is closed as superseded by the audit list. Prices (DL-1503, DL-1507) wait for his numbers; the map provider (DL-1208, DL-1544) waits for the prices the builder brings (audit DEP-01).
 Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S, answer 34 A)
 Tier: B · Card: none · Affects: docs/decisions-to-confirm.md
+
+## DL-5500 · 26 Dec 2026
+
+Question: What is the one list that says what is built, half built or missing?
+Decision: docs/feature-ledger.md. One line per promise, with where it was asked, its true state in the code, its proof and its milestone (M1 to M14 of the owner's finish plan). A feature counts as built only when it works from start to end and an automatic test proves it. Every change that builds or repairs a feature updates its line. Where progress.md or the assumptions checklist disagree with the ledger, the ledger is right until they are corrected.
+Decided by: Ibrahim (finish brief, chat, 26 Dec 2026)
+Tier: B · Card: none · Affects: docs · Supersedes: none
+
+## DL-5501 · 26 Dec 2026
+
+Question: Checking every promise found order and customer page parts that work in the database but that no page offers, and no milestone named them. Where do they go?
+Decision: A new milestone, M4B "Order and customer pages", after the roles changes and beside the reports. Plain working pages now; the final look follows the frozen prototype. Nothing in the owner's plan is dropped or moved later.
+Decided by: Builder (the finish brief allows added milestones, not dropped ones)
+Tier: B · Card: none · Affects: order page, New order, customer page, top search, dispatch · Supersedes: none
