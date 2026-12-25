@@ -8,6 +8,7 @@ export interface TopQuickButton {
   workspaceName: string;
   label: string;
   colour: string;
+  icon: string;
   branches: Array<{ id: string; name: string }>;
 }
 
@@ -67,6 +68,7 @@ export function pickTopQuickButtons(input: {
       workspaceName: ws.name,
       label: String(b.label),
       colour: String(b.colour ?? "blue"),
+      icon: String(b.icon ?? "zap"),
       branches,
       order: ws.order,
       sort: Number(b.sort_order) || 0,
@@ -80,6 +82,7 @@ export function pickTopQuickButtons(input: {
       workspaceName: x.workspaceName,
       label: x.label,
       colour: x.colour,
+      icon: x.icon,
       branches: x.branches,
     }));
 }

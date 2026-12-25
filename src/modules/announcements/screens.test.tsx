@@ -204,6 +204,7 @@ describe("what the sender follows", () => {
             { name: "Asha", readAt: "2026-11-23T06:00:00Z", isAcknowledged: false },
             { name: "Ben", readAt: null, isAcknowledged: false },
           ],
+          others: 0,
         }}
       />,
     );
@@ -211,5 +212,16 @@ describe("what the sender follows", () => {
     expect(screen.getByText("Read (1)")).toBeTruthy();
     expect(screen.getByText("Ben")).toBeTruthy();
     expect(screen.getByText("Asha")).toBeTruthy();
+  });
+  it("counts people of other branches without naming them, and never says everyone has read it", () => {
+    render(
+      <ReadersScreen
+        timeZone="Asia/Kolkata"
+        list={{ id: id(1), title: "New rota", mustAcknowledge: false, readers: [], others: 7 }}
+      />,
+    );
+    expect(screen.getByText(/It also went to 7 people/)).toBeTruthy();
+    expect(screen.getByText("Everyone named here has read it.")).toBeTruthy();
+    expect(screen.queryByText("Everyone it was sent to has read it.")).toBeNull();
   });
 });

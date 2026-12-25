@@ -152,6 +152,7 @@ const workspaceRuleDefaults = {
   completion_rule: "company",
   is_field_payment_allowed: true,
   pending_auto_cancel_at: null,
+  is_advance_hold_dispatch: false,
 };
 
 /** Like the database: workspace names (any case) and prefixes are unique within the company. */

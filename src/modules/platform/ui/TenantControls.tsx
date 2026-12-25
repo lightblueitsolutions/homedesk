@@ -7,6 +7,7 @@ import { t } from "@/core/i18n";
 import { errorKey, postJson } from "@/modules/access/ui/post";
 import type { ModuleState, TenantStatus } from "../model";
 import "./platform-console.css";
+import { isBuiltModule } from "@/core/modules/built";
 
 // The Super admin's controls on one tenant (Phase 4 sections 3.2, 6 to 9). Each form posts to the
 // subscription door; the database checks the Super admin again, applies every rule and logs the
@@ -182,9 +183,11 @@ function ModulesForm(p: TenantControlsProps) {
     <Box id="ctl-mod" title={t("platform.controls.modulesTitle")}>
       <p className="pc-muted">{t("platform.controls.modulesHint")}</p>
       <ul className="pc-list">
-        {p.modules.map((m) => (
-          <ModuleRow key={m.moduleKey} tenantId={p.tenantId} m={m} />
-        ))}
+        {p.modules
+          .filter((m) => isBuiltModule(m.moduleKey))
+          .map((m) => (
+            <ModuleRow key={m.moduleKey} tenantId={p.tenantId} m={m} />
+          ))}
       </ul>
       <Toggle
         label={t("platform.tenant.appointments")}

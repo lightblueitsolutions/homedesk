@@ -7,7 +7,7 @@ import { userClient } from "@/core/auth/supabase";
 import { loadLoyaltySettings } from "@/modules/loyalty/server/data";
 import { saveLoyaltySettings } from "@/modules/loyalty/server/actions";
 import { LoyaltySettingsForm } from "@/modules/loyalty/ui/LoyaltySettingsForm";
-import { loadVipAmount } from "@/modules/vouchers/server/data";
+import { loadVipAmount, loadWorkspaceNames } from "@/modules/vouchers/server/data";
 import { saveVipSettings } from "@/modules/vouchers/server/actions";
 import { VipAmountForm } from "@/modules/vouchers/ui/Vip";
 
@@ -21,7 +21,7 @@ export default async function LoyaltySettingsPage() {
   const db = await userClient();
   const [settings, workspaces, vipAmount] = await Promise.all([
     loadLoyaltySettings(db, me.tenantId),
-    db.from("workspaces").select("id, name").eq("tenant_id", me.tenantId).order("name"),
+    loadWorkspaceNames(db, me.tenantId),
     loadVipAmount(db, me.tenantId),
   ]);
   return (
@@ -34,7 +34,7 @@ export default async function LoyaltySettingsPage() {
         <>
           <LoyaltySettingsForm
             initial={settings}
-            workspaces={(workspaces.data ?? []) as { id: string; name: string }[]}
+            workspaces={workspaces}
             save={saveLoyaltySettings}
           />
           <VipAmountForm initial={vipAmount} save={saveVipSettings} />
