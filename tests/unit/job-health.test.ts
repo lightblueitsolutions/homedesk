@@ -2,6 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Sentry from "@sentry/nextjs";
+import { sentryOptions } from "@/core/monitoring/sentry-options";
 
 vi.mock("server-only", () => ({}));
 const rpc = vi.fn();
@@ -10,6 +11,7 @@ vi.mock("@/core/auth/supabase", () => ({ serverKeyClient: () => ({ rpc }) }));
 // A stand-in for Sentry's own server, so the real SDK decides what "accepted" means.
 let sentry: Server;
 let answer = 200;
+let refuse = "";
 let received: string[] = [];
 beforeAll(async () => {
   sentry = createServer((req, res) => {
@@ -17,7 +19,7 @@ beforeAll(async () => {
     req.on("data", (c) => (body += c));
     req.on("end", () => {
       received.push(...[...body.matchAll(/"message":"([^"]+)"/g)].map((m) => m[1] ?? ""));
-      res.writeHead(answer).end("{}");
+      res.writeHead(refuse && body.includes(refuse) ? 500 : answer).end("{}");
     });
   });
   await new Promise<void>((ok) => sentry.listen(0, "127.0.0.1", ok));
@@ -50,12 +52,14 @@ const marked = () => rpc.mock.calls.find((c) => c[0] === "job_health_reported")?
 
 beforeEach(() => {
   answer = 200;
+  refuse = "";
   received = [];
   const dsn = `http://key@127.0.0.1:${(sentry.address() as AddressInfo).port}/1`;
   // A fresh client each time: a refusal makes the SDK hold back later reports, and init() keeps
   // the client it already has.
   Sentry.getCurrentScope().setClient(undefined);
-  Sentry.init({ dsn, defaultIntegrations: false });
+  // The app's own settings, add-ons included: one of them drops a report equal to the one before.
+  Sentry.init({ ...sentryOptions(dsn), dsn });
   vi.stubEnv("SENTRY_DSN", dsn);
   vi.stubEnv("CRON_SECRET", "s3cret");
   vi.stubEnv("PUSH_PROVIDER", "");
@@ -94,6 +98,35 @@ describe("scheduled job check (audit MON-02, DL-5213)", () => {
     answer = s;
     report([failure], ["late:homedesk-auto-vip"]);
     expect((await (await call()).json()).sent).toBe(false);
+    expect(marked()).toEqual({ p_failures: [], p_notices: [], p_all: false });
+  });
+
+  it("sends one report when several companies fail the same way, and marks them all", async () => {
+    const companies = [1, 2, 3].map((n) => ({ ...failure, id: `${failure.id.slice(0, -1)}${n}` }));
+    report(companies, []);
+    expect(await (await call()).json()).toEqual({ failures: 3, notices: 0, sent: true });
+    expect(received).toHaveLength(1);
+    expect(marked()?.p_failures).toHaveLength(3);
+  });
+
+  it("sends the same report again each time it is due", async () => {
+    for (let run = 1; run <= 3; run++) {
+      rpc.mockReset();
+      report([failure], []);
+      expect((await (await call()).json()).sent).toBe(true);
+      expect(received).toHaveLength(run);
+      expect(marked()?.p_failures).toHaveLength(1);
+    }
+  });
+
+  it("is not fooled by another error that Sentry accepts while a report is refused", async () => {
+    refuse = "Scheduled job failed";
+    report([failure], []);
+    const run = call();
+    Sentry.captureMessage("Something else went wrong");
+    expect((await (await run).json()).sent).toBe(false);
+    await Sentry.flush(2000);
+    expect(received).toContain("Something else went wrong");
     expect(marked()).toEqual({ p_failures: [], p_notices: [], p_all: false });
   });
 

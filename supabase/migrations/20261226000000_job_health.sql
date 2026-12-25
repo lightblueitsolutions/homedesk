@@ -406,7 +406,6 @@ AS $function$
 declare
   v_t     record;
   v_count integer := 0;
-  v_part  text;
 begin
   for v_t in
     select b.tenant_id, ts.time_zone from public.demo_sandboxes b
@@ -419,11 +418,6 @@ begin
     begin
       perform app.demo_refresh(v_t.tenant_id, p_now);
       v_count := v_count + 1;
-      -- The refresh skips single orders it cannot build and keeps the last reason (DL-5211).
-      select b.last_error into v_part from public.demo_sandboxes b where b.tenant_id = v_t.tenant_id;
-      if v_part is not null then
-        perform app.note_job_failure('homedesk-demo-refresh', 'order', v_t.tenant_id, null, v_part);
-      end if;
     exception when others then
       -- One company's failure never stops another's; the next run tries again.
       raise warning 'Demo refresh failed for %: %', v_t.tenant_id, sqlerrm;

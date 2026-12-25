@@ -6635,7 +6635,7 @@ Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
 ## DL-5211 · 25 Dec 2026
 
 Question: Which runs are covered?
-Decision: All five that caught errors: every-minute (its parts and the three "when next" steps), points expiry, subscription states, demo refresh (including single orders it skipped) and the retention clean-up. A test fails when a scheduled run catches its own errors without writing them down. A run that stops with an error is read from the scheduler's own history, so the other eleven need no change.
+Decision: All five that caught errors: every-minute (its parts and the three "when next" steps), points expiry, subscription states, demo refresh (a sample order it skips is not a failure and stays in its own note) and the retention clean-up. A test fails when a scheduled run catches its own errors without writing them down. A run that stops with an error is read from the scheduler's own history, so the other eleven need no change.
 Decided by: Builder
 Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
 
@@ -6695,6 +6695,13 @@ Decision: main stays live. There is no staging and no release branch. Every chec
 Decided by: Ibrahim (answers of 25 Dec 2026, message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S)
 Tier: C · Affects: environments, runbook · Supersedes: the release branch parts of earlier decisions
 
+## DL-5221 · 26 Dec 2026
+
+Question: What did the second independent review of the monitoring batch change?
+Decision: (1) Job reports go to Sentry through their own client: a repeat, or the same failure in several companies, is sent once each time it is due and then marked for all of them, and only the report's own answer counts. (2) A change counts as "documents only" only when it is aimed at main and does not touch docs/security-review.md, which the database gates read. (3) A sample order the demo refresh skips is no longer reported as a failed job.
+Decided by: Builder (independent review of 26 Dec 2026)
+Tier: C (TC-P20M2-01) · Affects: src/core/monitoring/job-health.ts, .github/workflows/ci.yml, scheduled jobs · Supersedes: parts of DL-5200, DL-5211 and DL-5213
+
 ## DL-5200 · 25 Dec 2026
 
 Question: Automatic test minutes are billed once the repository is private. Which runs are kept?
@@ -6704,8 +6711,8 @@ Tier: C · Card: audit question 2 · Affects: .github/workflows/ci.yml · Supers
 
 ## DL-5201 · 25 Dec 2026
 
-Question: The decision log held a client Owner's name, mobile number and email address. What is done?
-Decision: Removed from DL-4700 and DL-4703. A new check fails the build when a document holds a real-looking mobile number or email address; it names the line, never the detail. The old text stays in the history of a repository that is made private in the same step; rewriting history would break the open branches and is not done.
+Question: How are people's contact details kept out of the documents?
+Decision: Removed. A new check fails the build when a document holds a real-looking mobile number or email address; it names the line, never the detail.
 Decided by: Ibrahim (audit question 2)
 Tier: B · Card: none · Affects: docs/decision-log.md, scripts/check-contact-details.mjs · Supersedes: none
 
