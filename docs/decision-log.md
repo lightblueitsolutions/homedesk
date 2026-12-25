@@ -1670,77 +1670,77 @@ Decision: No. The lead keeps its history as Converted, but scorecards ("Leads co
 Decided by: Builder, after the independent review of PR 44 (S2); for step 9 and the dashboard to apply
 Tier: B · Affects: scorecards, dashboard, reports · Supersedes: none
 
-## DL-700 · 23 Nov 2026
+## DL-700b · 23 Nov 2026 (second copy, same text)
 
 Question: How do the company's Pay Later switch and the "Pay Later" payment mode stay in step?
 Decision: The Owner's switch (Pay Later settings, tenant_settings.is_pay_later_on) is the only control. Step 5's migration unlocks the built-in Pay Later mode for every company (it stays off) and new companies get it unlocked. Turning the switch on or off turns the mode on or off in the same save; the payment modes screen shows the mode's toggle fixed, with "Switched on and off with Pay Later", and the database refuses a direct change of that mode's on/off (hint pay_later_switch). Switching off stops new Pay Later charges only: what is owed stays owed and can still be settled, written off, corrected or reversed.
 Decided by: Builder (Phase 2 section 7.1; plan note "step 5 unlocks the mode")
 Tier: C · Affects: money, payment modes, settings · Supersedes: Phase 1 assumption 17 for Pay Later (Loyalty Points stays locked)
 
-## DL-701 · 23 Nov 2026
+## DL-701b · 23 Nov 2026 (second copy, same text)
 
 Question: When is a customer charged on Pay Later, and who may go above the limit?
 Decision: Only a final payment can be taken in the Pay Later mode (not an advance, refund or tip), only on a job with a customer, only while the switch is on. The charge goes on the customer's wallet in the same save as the payment line. The limit is the customer's own limit, else the company default (default 0: only customers given a limit can use it, Phase 2 assumption 7). Above the limit the database refuses unless the person has "Set Pay Later limits" and can see the job's branch and gives a reason; the reason is kept on the wallet entry and the entry is marked above limit. The wallet row is locked first, so two charges for one customer at once run one after the other (race check).
 Decided by: Builder (Phase 2 section 7.2)
 Tier: C · Affects: money · Supersedes: none
 
-## DL-702 · 23 Nov 2026
+## DL-702b · 23 Nov 2026 (second copy, same text)
 
 Question: How is money owed on Pay Later paid back, and whose cash is it?
 Decision: "Record settlement" on the customer's Pay Later card: branch that received it (branches the person sees, with Record payments in full), mode (any active mode except Pay Later), amount (not more than owed), reference, and who has the money (me at the desk, or an active staff member of that branch). The settlement is a payment line of kind "Pay Later settlement" on the customer's oldest unpaid Pay Later job (first in, first out over the customer and anyone merged into them), so a cash settlement enters that person's cash in hand and goes through handover and the day close like any cash. It reduces the wallet in the same save.
 Decided by: Builder (Phase 2 section 7.3)
 Tier: C · Affects: money, cash handover · Supersedes: none
 
-## DL-703 · 23 Nov 2026
+## DL-703b · 23 Nov 2026 (second copy, same text)
 
 Question: Does a settlement count towards the bill of the job it is anchored to?
 Decision: No. Settlements and their corrections pay the wallet, not a bill: bill totals (paid, balance due, refunds) leave them out, and the job's payment panel does not list them; they show on the customer's Pay Later card. The Pay Later final itself does count as paid on its bill, as it did in Phase 1 for any mode.
 Decided by: Builder (plan note: "step 5 must make the money reads ignore settlement lines in bill totals")
 Tier: C · Affects: money reads · Supersedes: none
 
-## DL-704 · 23 Nov 2026
+## DL-704b · 23 Nov 2026 (second copy, same text)
 
 Question: What happens to Pay Later when the job is cancelled?
 Decision: When a job with a Pay Later final is cancelled, the database writes a "less" correction of that payment (reason "Job cancelled: Pay Later reversed") and a cancel reversal on the wallet, for the smallest of: what is left of that payment, what the bill now shows paid above its total, and what the customer still owes. So a customer who already settled is never pushed below zero; what they paid in real money for a cancelled job is refunded in another mode by the usual refund step. It works with the switch off too.
 Decided by: Builder (Phase 2 section 7.4)
 Tier: C · Affects: money, jobs · Supersedes: none
 
-## DL-705 · 23 Nov 2026
+## DL-705b · 23 Nov 2026 (second copy, same text)
 
 Question: How do corrections of Pay Later and settlement lines work?
 Decision: Like every money line: never edited, a correction line with a reason. A "less" correction of a Pay Later final reduces the wallet in the same save (refused when the customer has already paid it off: pay_later_already_paid); it is allowed even when Pay Later is switched off (the only switched-off mode where a "less" correction is allowed, DL-710). A "more" correction can never be taken in the Pay Later mode (more on Pay Later is a new final payment). A "less" correction of a settlement puts the amount back on the wallet; a "more" one takes it off (not below zero). The database checks at the end of every save that each Pay Later and settlement line has its matching wallet entry (pay_later_entry_missing), whoever writes it.
 Decided by: Builder (Phase 2 section 7; Phase 1 money rules)
 Tier: C · Affects: money · Supersedes: none
 
-## DL-706 · 23 Nov 2026
+## DL-706b · 23 Nov 2026 (second copy, same text)
 
 Question: Who may write off Pay Later money?
 Decision: Only the Owner (DL-212: checked as "is the Owner", not a permission key), with a reason, up to what is owed. It is a wallet entry, never a payment line, so it changes no bill and no cash. A write-off cannot be undone; a mistake is fixed by charging again.
 Decided by: Builder (DL-212)
 Tier: C · Affects: money · Supersedes: none
 
-## DL-707 · 23 Nov 2026
+## DL-707b · 23 Nov 2026 (second copy, same text)
 
 Question: What happens to a Pay Later balance when two customers are merged?
 Decision: The balance moves to the kept customer as two wallet entries in the merge's own save ("moved out" on the merged customer, "moved in" on the kept one), so both wallets still equal their entries and nothing is edited. The kept customer keeps their own limit; if they have none and the merged customer had one, the kept customer takes it. The history of both shows on the kept customer's card, and the oldest unpaid job is found over both.
 Decided by: Builder (Build Brief 3.6, plan note on merge)
 Tier: C · Affects: customers, money · Supersedes: none
 
-## DL-708 · 23 Nov 2026
+## DL-708b · 23 Nov 2026 (second copy, same text)
 
 Question: What does the Pay-later list show, and how are reminders sent?
 Decision: Money, Pay Later lists customers who owe, oldest unpaid first (a switch shows everyone with a Pay Later account), with mobile, balance, limit (own or company default), oldest unpaid and last reminder, plus the total owed; it is open to whoever may see Pay Later balances (customers in full, all cash, or Pay Later limits) and the database decides. "Send reminder on WhatsApp" fills the workspace's "Pay Later reminder" message template (new template event; {amount due} is the formatted balance) or, when there is none, a plain sentence; the person sees it first and opens WhatsApp themselves (nothing is sent by HomeDesk). Opening it notes the time and the person on the wallet.
 Decided by: Builder (Phase 2 section 7.3)
 Tier: B · Affects: money, messaging templates · Supersedes: none
 
-## DL-709 · 23 Nov 2026
+## DL-709b · 23 Nov 2026 (second copy, same text)
 
 Question: How are Pay Later changes kept safe when two people act at once?
 Decision: Every Pay Later change locks the customer's wallet row before it reads the balance (charge, settlement, write-off, corrections, cancel reversal, merge transfer). Two-connection checks prove it: two finals over the limit (the second waits, then is refused), a settlement and a write-off of the same balance (the second waits, then is refused), and a settlement while the job is cancelled (the cancel waits and then reverses nothing already paid). No wallet ever goes below zero.
 Decided by: Builder
 Tier: C · Affects: money · Supersedes: none
 
-## DL-710 · 23 Nov 2026
+## DL-710b · 23 Nov 2026 (second copy, same text)
 
 Question: What happens to Pay Later when a job's customer changes (independent review of PR 46, B1, S1, S2)?
 Decision: (1) Pay Later needs a known customer: a walk-in whose mobile number is still pending cannot pay on Pay Later (pay_later_number_pending), refused by the server and by the database whoever writes the line, because adding the number later can move the job to the customer who owns it. (2) While a Pay Later final of a job (or of its trip's bill) still has an amount left, the job's customer cannot change by any route (pay_later_job_customer); a "less" correction first takes it off. Customer merge is the one exception and moves the balance with transfer entries (DL-707). (3) The minus-correction exemption for a switched-off mode (DL-705) is for the Pay Later mode only; every other mode keeps the Phase 1 rule (review P7-S1). (4) The Pay-later list works out every customer's oldest unpaid date in one pass, with a timed test at 5,000 owing customers.
@@ -2666,35 +2666,35 @@ Decision: Settings has a Photo checklist page; the Work menu gets Route batches 
 Decided by: Builder
 Tier: B · Affects: menu · Supersedes: none
 
-## DL-973 · 23 Nov 2026
+## DL-973b · 23 Nov 2026 (second copy, same text)
 
 Question: How is a one-time code checked so that a failed action cannot undo a wrong try (review B1 and S3 of PR 57)?
 Decision: Two calls. The server checks the typed code in its own call (public.sms_otp_verify), which saves the try for good and marks a right code as checked. Only then does the step's action use it (app.sms_otp_consume), once, and only for the same customer or job the code was sent for. Checking and using in one transaction is refused. A code sent for one customer is refused for another without spending a try.
 Decided by: Builder (independent review of PR 57)
 Tier: C · Affects: SMS codes, steps 3, 9 and 14 · Supersedes: none
 
-## DL-974 · 23 Nov 2026
+## DL-974b · 23 Nov 2026 (second copy, same text)
 
 Question: Which country code does an SMS number get (review S2 of PR 57)?
 Decision: The company's own phone country code, never a fixed 91. The gateway (MSG91 with Light Blue's registered sender) serves India only, so a company with another country code cannot send SMS at all, and "can SMS be sent" says no. A number is accepted as 10 digits starting 6 to 9, with or without the country code or a leading 0.
 Decided by: Builder (independent review of PR 57; project rule: never hard-code a company's details)
 Tier: C · Affects: SMS · Supersedes: DL-926
 
-## DL-975 · 23 Nov 2026
+## DL-975b · 23 Nov 2026 (second copy, same text)
 
 Question: What happens to a message whose gateway answer never arrives (review S4 of PR 57)?
 Decision: Every 10 minutes, a message still waiting after 15 minutes is marked failed ("no answer") and its credits come back. The server also tries recording the gateway's answer a second time before giving up.
 Decided by: Builder
 Tier: C · Affects: SMS credits · Supersedes: none
 
-## DL-976 · 23 Nov 2026
+## DL-976b · 23 Nov 2026 (second copy, same text)
 
 Question: When may a screen offer an SMS, and what may it receive (review S6 and S7 of PR 57)?
 Decision: A screen offers SMS only when the database says yes AND the gateway keys are set on the server; until then every feature uses its fallback. After a step's action queues an SMS, the server sends it and passes on a copy of the answer without the number, the text and the registered text id, so a code never reaches a browser.
 Decided by: Builder
 Tier: C · Affects: SMS, steps 3, 9 and 14 · Supersedes: none
 
-## DL-977 · 23 Nov 2026
+## DL-977b · 23 Nov 2026 (second copy, same text)
 
 Question: Who reads promoters and free delivery rights (review N3 of PR 57)?
 Decision: Promoters (outside people's names and mobiles): only staff who may read loyalty. Free delivery rights: staff who see every customer, and those who manage free delivery; field staff limited to their own customers no longer read them for the whole company.
@@ -3898,7 +3898,7 @@ Decision: Only as a correction, as for the delivery fee: the person needs "Make 
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M7-02, TC-P3M7-05) · Affects: money · Supersedes: none
 
-## DL-1440 · 28 Nov 2026
+## DL-1440b · 28 Nov 2026 (second entry with this number)
 
 Question: A free-delivery voucher (vouchers step, PR 82) is on a bill and the customer also has free delivery. When the voucher comes off (removed by staff, or released because its job is cancelled), does the delivery fee come back (re-review 2, B2 of PR 73)?
 Decision: No. While free delivery covers a live order of the bill, the fee stays off, as Phase 3 section 8.1 asks. Migration 20261201200400 redefines `app.voucher_fee_back`, keeping every line of PR 82's version, and adds the check (`app.offers_bill_free_delivery`, after the same per-customer free delivery locks the fee trigger takes) before the fee row is put back. Before this, the free delivery trigger refused the fee-back row, so removing the voucher failed, and cancelling one job of a trip that carried the voucher failed too. The voucher use is still released either way. Any later redefinition of `app.voucher_fee_back` must keep this check. Tested in 99_offers_vouchers.test.sql (14 tests), which fails without the change.
@@ -4486,7 +4486,7 @@ Decision: The workspace home (board), the left menu and the shell around it. No 
 Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
 Tier: B · Affects: scope · Supersedes: none
 
-## DL-1830 · 3 Dec 2026
+## DL-1830b · 3 Dec 2026 (second copy, same text)
 
 Question: Dashboard speed test 4, Today board speed test 4 and Today board tests 15, 29 to 33, 59 and 60 failed when the checks ran in the first few minutes after midnight India time, because its "completed today" jobs were completed up to 400 seconds before now and so landed on the previous day. How is it fixed without weakening it?
 Decision: Test fixture only. In all three files (93_dashboard_speed, 89_today_speed and 88_today) the "completed today" and "cancelled today" times are now never earlier than the start of today in India time (the fixture company's time zone). The assertions, row counts and speed limits are unchanged; no product code, migration or security rule changes. Same kind of fix as DL-1810.
@@ -6736,3 +6736,101 @@ Question: No new voucher could be saved from Settings, and the loyalty settings 
 Decision: Both screens asked the database for a workspace column that does not exist, so the list came back empty. They now read the name the company gave the workspace, in the company's own order. The unit tests hand the screen its lists, so they could not see it. Two new gates: one makes a voucher in the browser and uses it on an order (its maximum, its use limit and its workspace limit are checked), and one compares the columns the code reads, filters and sorts by with the real database, for every query written out in one place (column lists kept in a constant are not covered). A list that cannot be read is now noted in the server log. No database change.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(staff)/settings/loyalty/page.tsx, tests/e2e/database-columns.spec.ts, tests/acceptance/vouchers.spec.ts · Supersedes: none
+
+## DL-5301 · 25 Dec 2026
+
+Question: 18 decision numbers were used twice (audit CON-08). What happens to them?
+Decision: Nothing is removed or renumbered. The second entry gets the suffix "b": DL-700b to DL-710b, DL-973b to DL-977b and DL-1830b are exact copies left by merges; DL-1440b (free-delivery voucher) differs from DL-1440 (booking link). Comments in migration 20261201200400, 99_offers_vouchers.test.sql and docs/tier-c/p3-m7-delivery-offers.md that say DL-1440 mean DL-1440b. A unit test (tests/unit/docs-status.test.ts) fails the build when a number, with its suffix, appears twice as a heading.
+Decided by: Builder (audit CON-08)
+Tier: A · Card: none · Affects: docs/decision-log.md, unit tests · Supersedes: none
+
+## DL-5302 · 25 Dec 2026
+
+Question: Two approval rules conflict (audit CON-01): the project instructions say Tier C waits for Ibrahim and phases run in strict order; the standing order of 23 Nov says never wait. Which rule holds?
+Decision: One rule from now on. Ibrahim reviews, on a decision card, only changes that touch money, sign-in and access permissions, privacy (personal data, location, photos, exports) or live data (production database rows, a real company, releases). These come as one card per milestone (his finish brief, cmsg_018iPxArNKZrka8CPzWioQG19Tcd1mrzezzH4eT7ii2YYb). Everything else flows without him once its gates pass and, for database work, an independent review says ready. This replaces the blanket "merge everything" approval of 23 Nov for new work; approvals already recorded under it stay as recorded and the other repair thread marks them as blanket (audit GOV-01). The limits that never changed still stand: no spending, no real company going live, no hard deletes, no backup restores, no secrets in git or chat, without his explicit word.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026: "recommended answer for all of them", plain audit report page 1 decision 9)
+Tier: C · Card: none · Affects: how every change is approved · Supersedes: the 23 Nov standing order for new work; project instructions sections 5 and 6 where they differ
+
+## DL-5303 · 25 Dec 2026
+
+Question: Status documents describe old states (audit SCOPE-01, CON-08). What is corrected?
+Decision: docs/progress.md now has one table per phase, step by step, saying built, partly built or not built, with where the code is; it no longer says every phase is built. docs/pre-pilot-checklist.md and docs/assumptions-checklist.md are re-checked against the code and today's services, and every status document carries a "Last verified" date. A unit test (tests/unit/docs-status.test.ts) fails when a step marked built names no code path that exists.
+Decided by: Builder (audit SCOPE-01, CON-08)
+Tier: A · Card: none · Affects: docs · Supersedes: the 12 Dec progress page
+
+## DL-5304 · 25 Dec 2026
+
+Question: Seven Phase 2 steps were never built (audit SCOPE-01). Build, postpone or drop?
+Decision: Hide everything unbuilt now (plans, subscription page, roles, settings rules: DL-5320 onward). After the repairs, build all of the missing Phase 2 parts, nothing dropped, in the order of his finish brief: reports with PDF and Excel downloads (step 11), reconciliation, the month-end statement and the morning briefing (12), recurring orders (4), incentive disputes and overrides (7), the next-step panel, win-back list, scorecards and leaderboards (8 and 9), the full download at any time (12), and the Phase 2 acceptance run (13). Until each is built, documents call it "planned", never "dropped".
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S, 25 Dec 2026, answer 1 B; it replaces his earlier answer that dropped leaderboards)
+Tier: B · Card: none · Affects: Phase 2 scope
+
+## DL-5305 · 25 Dec 2026
+
+Question: The Phase 3 document says cancelling a completed job reverses its points; the product never lets a Completed job be cancelled (DL-932). Which holds (audit CON-04)?
+Decision: Keep the block (DL-932): it protects money and points records. The Phase 3 document's line about reversing points on cancelling a completed job is superseded; corrections to a completed job go through the existing correction paths. DL-932 is no longer waiting for confirmation.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 29)
+Tier: C · Card: none · Affects: loyalty points, jobs · Supersedes: Phase 3 document, points reversal on cancelling a completed job
+
+## DL-5306 · 25 Dec 2026
+
+Question: The Build Brief section 3.6 "must not change" list says username-only sign-in and a lock until someone unblocks; section 3.2 puts a clock on every staff screen. The product signs in by username, email or mobile (DL-2863), unlocks after 15 minutes (DL-3100) and shows the clock on desktop only (DL-006). Which holds (audit CON-06)?
+Decision: Keep the product. The Build Brief is amended accordingly: sign-in by username, email or mobile; a locked account unlocks itself after 15 minutes or earlier when unblocked; the live clock shows on desktop widths only.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 31)
+Tier: C · Card: none · Affects: sign-in, Build Brief · Supersedes: Build Brief 3.6 (username only, lock until unblocked) and 3.2 (clock on every screen)
+
+## DL-5307 · 25 Dec 2026
+
+Question: India values (+91, Asia/Kolkata, INR) are fallbacks in several places (audit BIZ-02). Change now?
+Decision: No. They stay as fallbacks until a client outside India is likely; then a dedicated change removes them. New code must read the company's regional settings and must not add new India fallbacks.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 42)
+Tier: B · Card: none · Affects: regional settings · Supersedes: none
+
+## DL-5308 · 25 Dec 2026
+
+Question: Some files are very large and core database functions are redefined many times (audit CODE-01). Refactor now?
+Decision: Not as a project. A builder who next changes PaymentPanel.tsx, JobSheetScreen.tsx or FirstEntryForm.tsx splits it in the same change. A builder who redefines a core function (app.session_user_id, auth_start_session, my_access, my_session, workspace_board, push_events, jobs_create_entry, admin_save_company_settings) copies the latest definition, never an older one, and keeps every clause other decisions require.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 40)
+Tier: A · Card: none · Affects: code layout · Supersedes: none
+
+## DL-5309 · 25 Dec 2026
+
+Question: Small gaps in finished features (audit FEAT-04): booking-link photo, Super admin view-only, points-expiring message, lead export, unused settings columns. Build now?
+Decision: Not during the repairs. They are listed in docs/backlog.md and built after the repair list is done, together with the Phase 2 work in DL-5304. The unused settings columns stay hidden from screens until their features exist.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 15; "fix the repair and start build after that only")
+Tier: A · Card: none · Affects: backlog · Supersedes: none
+
+## DL-5310 · 25 Dec 2026
+
+Question: About 30 decision log entries still say "to confirm" or "waiting for Ibrahim" (audit CON-09). How are they closed?
+Decision: Listed on one sheet, docs/decisions-to-confirm.md, each with what the product does today and the builder's recommendation. Ibrahim answers the sheet once; each entry then gets a closing line. DL-519 was already decided by Ibrahim on 13 Dec (its own "Decided by" line says so) and DL-932 is closed by DL-5305. Until the sheet is answered the product keeps behaving as built.
+Decided by: Builder (audit CON-09)
+Tier: A · Card: none · Affects: docs · Supersedes: none
+
+## DL-5311 · 25 Dec 2026
+
+Question: Documents say production is the `release` branch and `main` is staging, but `main` deploys to the live site (audit REL-02, answers 4 and 27). Which is true from now on?
+Decision: `main` is the live site (production). There is no staging copy and no separate test database. Every change passes all checks (unit, database, browser, language, checkbox, Tier C) before it lands on `main`. Test links are for looking at pages only, without sign-in (his newest answer; set up in the platform repair work). The demo company stays on the one database. Documents that still say `release` or staging are corrected (README here; docs/environments.md and the runbook in the platform repair work).
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S, answers 3 B, 4, 8 and 27 B; test links from his finish brief, cmsg_018iPxArNKZrka8CPzWioQG19Tcd1mrzezzH4eT7ii2YYb, 25 Dec 2026)
+Tier: B · Card: none · Affects: README.md, docs/progress.md, docs/pre-pilot-checklist.md
+
+## DL-5312 · 25 Dec 2026
+
+Question: About twenty small decisions were still marked "to confirm" (docs/decisions-to-confirm.md, audit CON-09). Keep them as they work today?
+Decision: Yes. Every entry in the "Keep as built" list of docs/decisions-to-confirm.md is confirmed as the product behaves today: DL-086, DL-088, DL-098, DL-112, DL-135, DL-136, DL-150, DL-153, DL-183, DL-402, DL-704, DL-960, DL-988, DL-998, DL-1035, DL-1494, DL-1701, DL-1730, DL-1741, DL-1842, DL-1845, DL-2761, DL-3131; DL-1545 is closed as superseded by the audit list. Prices (DL-1503, DL-1507) wait for his numbers; the map provider (DL-1208, DL-1544) waits for the prices the builder brings (audit DEP-01).
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S, answer 34 A)
+Tier: B · Card: none · Affects: docs/decisions-to-confirm.md
+
+## DL-5500 · 26 Dec 2026
+
+Question: What is the one list that says what is built, half built or missing?
+Decision: docs/feature-ledger.md. One line per promise, with where it was asked, its true state in the code, its proof and its milestone (M1 to M14 of the owner's finish plan). A feature counts as built only when it works from start to end and an automatic test proves it. Every change that builds or repairs a feature updates its line. Where progress.md or the assumptions checklist disagree with the ledger, the ledger is right until they are corrected.
+Decided by: Ibrahim (finish brief, chat, 26 Dec 2026)
+Tier: B · Card: none · Affects: docs · Supersedes: none
+
+## DL-5501 · 26 Dec 2026
+
+Question: Checking every promise found order and customer page parts that work in the database but that no page offers, and no milestone named them. Where do they go?
+Decision: A new milestone, M4B "Order and customer pages", after the roles changes and beside the reports. Plain working pages now; the final look follows the frozen prototype. Nothing in the owner's plan is dropped or moved later.
+Decided by: Builder (the finish brief allows added milestones, not dropped ones)
+Tier: B · Card: none · Affects: order page, New order, customer page, top search, dispatch · Supersedes: none
