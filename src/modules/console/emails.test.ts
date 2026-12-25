@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Console emails wait in the database and the every-minute job sends them, through the one shared
+// email part. Only the database and that part are replaced here.
+const send = vi.hoisted(() => vi.fn());
+const outbox = vi.hoisted(() => vi.fn());
+const pushes = vi.hoisted(() => vi.fn());
+vi.mock("server-only", () => ({}));
+vi.mock("@/core/auth/email", () => ({ sendEmail: send }));
+vi.mock("./server/door", () => ({
+  outbox,
+  newToken: () => "made-up-token",
+  hash: (v: string) => `hash of ${v}`,
+}));
+vi.mock("@/modules/messaging/server/push", () => ({ deliverDuePushes: pushes }));
+
+import { GET } from "@/app/api/cron/push/route";
+import { sendWaitingEmails } from "./server/emails";
+
+const SITE = "https://www.example.test";
+const waiting = (...rows: object[]) =>
+  outbox.mockImplementation(async (what: string) => (what === "take" ? rows : { outcome: "ok" }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  send.mockResolvedValue({ sent: true });
+  pushes.mockResolvedValue(3);
+  vi.stubEnv("CRON_SECRET", "a-made-up-secret-for-this-test");
+});
+
+describe("waiting console emails", () => {
+  it("a set-up email carries a fresh link; the database gets only its hash", async () => {
+    waiting({ id: "1", kind: "setup", details: null, to: ["one@example.test"] });
+    expect(await sendWaitingEmails(SITE)).toBe(1);
+    const text = send.mock.calls[0]![0].text as string;
+    expect(text).toContain("https://product.admin.console.example.test/set-up#made-up-token");
+    expect(outbox.mock.calls).toEqual([
+      ["take"],
+      ["link", "1", "hash of made-up-token"],
+      ["sent", "1"],
+    ]);
+  });
+
+  it("a lock email goes to every Product Admin, and one that fails stays waiting", async () => {
+    waiting({
+      id: "2",
+      kind: "lock",
+      details: { ip: "198.18.0.1", at: "2026-12-26T01:02:03Z" },
+      to: ["one@example.test", "two@example.test"],
+    });
+    send.mockResolvedValueOnce({ sent: true }).mockResolvedValueOnce({ sent: false });
+    expect(await sendWaitingEmails(SITE)).toBe(0);
+    expect(send.mock.calls.map((c) => c[0].to)).toEqual(["one@example.test", "two@example.test"]);
+    expect(send.mock.calls[0]![0].text).toContain("2026-12-26 01:02 UTC");
+    expect(outbox).toHaveBeenLastCalledWith("failed", "2");
+  });
+});
+
+describe("the every-minute job", () => {
+  const run = (secret: string) =>
+    GET(new Request(`${SITE}/api/cron/push`, { headers: { authorization: `Bearer ${secret}` } }));
+
+  it("sends the emails and the phone alerts", async () => {
+    waiting({ id: "3", kind: "backup_code", details: null, to: ["one@example.test"] });
+    const res = await run("a-made-up-secret-for-this-test");
+    expect(await res.json()).toEqual({ sent: 3, emails: 1 });
+  });
+
+  it("an email fault never holds up the phone alerts", async () => {
+    outbox.mockRejectedValue(new Error("database away"));
+    const res = await run("a-made-up-secret-for-this-test");
+    expect(await res.json()).toEqual({ sent: 3, emails: 0 });
+  });
+
+  it("nobody without the job's secret starts it", async () => {
+    expect((await run("wrong")).status).toBe(403);
+    expect(outbox).not.toHaveBeenCalled();
+    expect(pushes).not.toHaveBeenCalled();
+  });
+});
