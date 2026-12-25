@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { BranchFormats } from "@/core/regional/BranchFormats";
 import { loadSettings } from "@/modules/jobs/server/data";
 import { isUuid, parseDay } from "@/modules/today/model";
 import { loadDailySheet } from "@/modules/today/server/data";
@@ -36,6 +37,8 @@ export default async function DailySheetPage({
   const sheet = await loadDailySheet(db, branchId, parseDay(d));
   if (!sheet) return <p className="app-empty">{t("today.sheet.failed")}</p>;
   return (
-    <DailySheetScreen sheet={sheet} branches={branches} customerLabel={settings.labelSingular} />
+    <BranchFormats tenantId={me.tenantId} branchId={branchId}>
+      <DailySheetScreen sheet={sheet} branches={branches} customerLabel={settings.labelSingular} />
+    </BranchFormats>
   );
 }

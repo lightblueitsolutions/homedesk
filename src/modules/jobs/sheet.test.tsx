@@ -388,7 +388,12 @@ describe("dates on the order page", () => {
   it("follow the company's own zone, clock and date style (DL-5410)", () => {
     const s = sheet({
       history: [{ event: "job_created", at: "2026-11-23T20:05:00Z" }] as never,
-      job: { ...sheet().job, requested_on: "2026-11-24" },
+      job: {
+        ...sheet().job,
+        requested_on: "2026-11-24",
+        is_deferred: true,
+        call_back_on: "2026-11-25",
+      },
     });
     const settings = {
       ...FALLBACK_REGIONAL,
@@ -399,5 +404,6 @@ describe("dates on the order page", () => {
     render(<RegionalProvider settings={settings}>{page(s)}</RegionalProvider>);
     expect(screen.getByText("23.11.2026, 21:05")).toBeTruthy();
     expect(screen.getByText(/^24\.11\.2026/)).toBeTruthy();
+    expect(screen.getByText("25.11.2026")).toBeTruthy();
   });
 });

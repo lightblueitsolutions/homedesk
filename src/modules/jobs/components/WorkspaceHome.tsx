@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Badge, Icon, PageHeader, Select } from "@/core/ui";
 import { ActionButton, Toggle, toast, useSoftNavigate } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Segmented } from "@/modules/customers/components/Segmented";
 import {
   boardView,
@@ -340,6 +341,7 @@ function JobCard({
   delayed?: boolean;
   delivered?: boolean;
 }) {
+  const formats = useFormats();
   const hasFooter = !!job.assigned_name || job.cancel_requested || job.is_deferred || !!job.trip_id;
   return (
     <li
@@ -395,7 +397,7 @@ function JobCard({
           ) : null}
           {job.is_deferred ? (
             <Badge tone="warn" glyph={<Icon name="clock" size={12} />}>
-              {t("jobs.card.deferred", { date: job.call_back_on ?? "" })}
+              {t("jobs.card.deferred", { date: formats.day(job.call_back_on) })}
             </Badge>
           ) : null}
           {job.trip_id ? (
