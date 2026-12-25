@@ -165,22 +165,31 @@ comment on function app.order_auto_close_next_due(timestamptz) is
 revoke execute on function app.order_auto_close_next_due(timestamptz) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ anything the parts read changed?
+create index if not exists jobs_created_at_idx on public.jobs (created_at);
 create or replace function app.every_minute_changed(p_since timestamptz) returns boolean
 language plpgsql
 stable
 set search_path = ''
 as $$
 begin
-  -- Every one of these tables stamps updated_at on insert (column default) and on update (row
-  -- defaults trigger). Deleted holidays are caught by app.tg_every_minute_wake.
+  -- A new row carries created_at only (updated_at stays empty until its first change), so both are
+  -- asked. Deleted holidays are caught by app.tg_every_minute_wake.
   return exists (select 1 from public.jobs x where x.updated_at > p_since)
+      or exists (select 1 from public.jobs x where x.created_at > p_since)
       or exists (select 1 from public.workspaces x where x.updated_at > p_since)
+      or exists (select 1 from public.workspaces x where x.created_at > p_since)
       or exists (select 1 from public.workspace_stages x where x.updated_at > p_since)
+      or exists (select 1 from public.workspace_stages x where x.created_at > p_since)
       or exists (select 1 from public.tenant_settings x where x.updated_at > p_since)
+      or exists (select 1 from public.tenant_settings x where x.created_at > p_since)
       or exists (select 1 from public.delay_alert_settings x where x.updated_at > p_since)
+      or exists (select 1 from public.delay_alert_settings x where x.created_at > p_since)
       or exists (select 1 from public.branches x where x.updated_at > p_since)
+      or exists (select 1 from public.branches x where x.created_at > p_since)
       or exists (select 1 from public.branch_hours x where x.updated_at > p_since)
-      or exists (select 1 from public.branch_holidays x where x.updated_at > p_since);
+      or exists (select 1 from public.branch_hours x where x.created_at > p_since)
+      or exists (select 1 from public.branch_holidays x where x.updated_at > p_since)
+      or exists (select 1 from public.branch_holidays x where x.created_at > p_since);
 end;
 $$;
 revoke execute on function app.every_minute_changed(timestamptz) from public, anon, authenticated;

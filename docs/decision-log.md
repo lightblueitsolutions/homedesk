@@ -6635,7 +6635,7 @@ Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
 ## DL-5211 · 25 Dec 2026
 
 Question: Which runs are covered?
-Decision: All four that caught errors: every-minute (four parts), points expiry, subscription states, demo refresh (including single orders it skipped). A run that stops with an error is read from the scheduler's own history, so the other twelve need no change.
+Decision: All five that caught errors: every-minute (its parts and the three "when next" steps), points expiry, subscription states, demo refresh (including single orders it skipped) and the retention clean-up. A test fails when a scheduled run catches its own errors without writing them down. A run that stops with an error is read from the scheduler's own history, so the other eleven need no change.
 Decided by: Builder
 Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
 
@@ -6649,14 +6649,14 @@ Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
 ## DL-5213 · 25 Dec 2026
 
 Question: How does a failure reach a person?
-Decision: /api/cron/job-health runs every 15 minutes with CRON_SECRET and sends job names and error codes to Sentry, one issue per job, part and code, so a repeating failure alerts once. A failure is marked as sent only after Sentry took it. It also reports push settings that are half set.
+Decision: /api/cron/job-health runs every 15 minutes with CRON_SECRET and sends job names and error codes to Sentry, one issue per job, part and code, so a repeating failure alerts once. A failure is marked as sent only when Sentry's own answer said it was accepted (its flush() says yes even when refused). A failure that keeps happening goes out again after 6 hours, a late job once a day. Messages are kept 30 days. It also reports push settings that are half set.
 Decided by: Builder
 Tier: C (TC-P20M2-01) · Affects: monitoring · Supersedes: none
 
 ## DL-5214 · 25 Dec 2026
 
 Question: What does the outside uptime check look at (audit MON-01)?
-Decision: /api/health: 200 when the database answers, its scheduler runs and the failure report still runs; 503 otherwise. It names the part and nothing else, and asks the database at most once in 20 seconds per server.
+Decision: /api/health: 200 when the database answers, its scheduler runs and failure reports still reach Sentry; 503 otherwise. It names the part and nothing else, and asks the database at most once in 20 seconds per server.
 Decided by: Builder
 Tier: B · Affects: monitoring · Supersedes: none
 
@@ -6673,3 +6673,24 @@ Question: PR 174's list of callable functions was written on 12 Dec. Is it still
 Decision: It was 23 rows out: 19 functions added since, one with more filters and two gone. Each new one was read for its guard and added by hand; none needed a change. The check now also runs in CI.
 Decided by: Builder
 Tier: C (TC-P10M1-01) · Affects: docs/security-review.md · Supersedes: none
+
+## DL-5217 · 25 Dec 2026
+
+Question: The independent review found that the every-minute early exit (DL-3600..3605) missed new orders and leads for up to 30 minutes. Why, and what changed?
+Decision: It looked at updated_at only, and a new row has none until its first change. It now also looks at created_at (new index on jobs), and the demo refresh, which back-dates what it adds, tells the run to look again in full. DL-3640's claim that src/proxy.ts limits requests was wrong and is corrected in docs/security-review.md.
+Decided by: Builder (independent review)
+Tier: C (TC-P10M13-01) · Affects: scheduled jobs · Supersedes: the updated_at-only check of DL-3601
+
+## DL-5218 · 25 Dec 2026
+
+Question: May test previews keep using the live database (audit ENV-01, question 3)?
+Decision: Yes, for now. Ibrahim's message at 17:52 UTC chose to switch off sign-in on test links; at 17:54 UTC he pressed "Keep them connected" on card cmsg_018iPxArNKZrka8CPzWioQG158vWTh2xD6yfefGFbKrdZ1. The later, specific answer is followed. Accepted risk: unfinished work has full access to live data. It must be closed before the first real company goes live.
+Decided by: Ibrahim
+Tier: C · Affects: environments, pre-pilot checklist · Supersedes: none
+
+## DL-5219 · 25 Dec 2026
+
+Question: Which branch is live (audit CON-02, question 27)?
+Decision: main stays live. There is no staging and no release branch. Every check must pass before anything reaches main. Documents that say "release" are corrected.
+Decided by: Ibrahim (answers of 25 Dec 2026, message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S)
+Tier: C · Affects: environments, runbook · Supersedes: the release branch parts of earlier decisions

@@ -18,12 +18,13 @@ create table app.job_failures (
   failed_on      date not null default current_date,
   times          integer not null default 1 check (times > 0),
   reported_times integer not null default 0,
+  reported_at    timestamptz,
   first_at       timestamptz not null default clock_timestamp(),
   last_at        timestamptz not null default clock_timestamp(),
   unique nulls not distinct (job, part, about_company, error_code, failed_on)
 );
 comment on table app.job_failures is
-  'One row per scheduled job, part, company, error code and day, with a count (DL-5210). Server only.';
+  'One row per scheduled job, part, company, error code and day, with a count, kept 30 days (DL-5210). Server only.';
 create index job_failures_unreported on app.job_failures (last_at) where reported_times < times;
 alter table app.job_failures enable row level security;
 revoke all on app.job_failures from public, anon, authenticated;
@@ -68,16 +69,23 @@ insert into app.job_expectations (job, max_gap) values
   ('homedesk-staff-document-expiry', '26 hours'),
   ('homedesk-username-release', '26 hours');
 
--- Where the reader of the scheduler's history got to, and when the report last ran.
+-- When watching began, and when a report last went out in full.
 create table app.job_health_state (
-  id         boolean primary key default true check (id),
-  last_runid bigint not null default 0,
+  id           boolean primary key default true check (id),
+  first_runid  bigint not null default 0,
   watched_from timestamptz not null default now(),
-  checked_at timestamptz
+  sent_at      timestamptz
 );
+-- Stopped runs already counted, by the scheduler's run number.
+create table app.job_runs_counted (runid bigint primary key);
+-- Standing problems already reported ("late:<job>", "push-setup"), so each goes out when it starts
+-- and then once a day, not every 15 minutes.
+create table app.job_notices (notice text primary key, reported_at timestamptz not null default now());
 alter table app.job_health_state enable row level security;
-revoke all on app.job_health_state from public, anon, authenticated;
-insert into app.job_health_state (last_runid) select coalesce(max(d.runid), 0) from cron.job_run_details d;
+alter table app.job_runs_counted enable row level security;
+alter table app.job_notices enable row level security;
+revoke all on app.job_health_state, app.job_runs_counted, app.job_notices from public, anon, authenticated;
+insert into app.job_health_state (first_runid) select coalesce(max(d.runid), 0) from cron.job_run_details d;
 
 -- Jobs with no good run inside their allowed gap, or not scheduled at all. A gap counts from the
 -- moment watching began, so a job is never called late before it had its chance.
@@ -105,67 +113,80 @@ $$;
 revoke execute on function app.jobs_late(timestamptz) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------- what the app reads (DL-5213)
--- Server key only. Failures not reported yet, and jobs that are late. Job names and error codes
--- only: the message never leaves the database.
-create function public.job_health_report() returns jsonb
+-- Server key only. Failures due to be reported, and standing problems due to be reported: late jobs
+-- plus p_notices, the ones the app itself sees. Job names and error codes only: the message never
+-- leaves the database. A failure that keeps happening goes out again after 6 hours.
+create function public.job_health_report(p_notices text[] default '{}') returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_last bigint;
-  v_max  bigint;
+  v_from bigint;
+  v_now  text[];
   r      record;
 begin
-  select s.last_runid into v_last from app.job_health_state s where s.id for update;
-  -- Runs that stopped with an error: the scheduler's own history knows them. A run still going is
-  -- read next time, so the marker stops before the oldest one that started in the last hour.
-  select coalesce(min(d.runid) filter (where d.status not in ('succeeded', 'failed')
-                                         and coalesce(d.start_time, now()) > now() - interval '1 hour') - 1,
-                  max(d.runid), v_last)
-    into v_max from cron.job_run_details d where d.runid > v_last;
+  -- One report at a time.
+  select greatest(s.first_runid, (select coalesce(max(d.runid), 0) - 20000 from cron.job_run_details d))
+    into v_from from app.job_health_state s where s.id for update;
+  -- Runs that stopped with an error are known to the scheduler's own history only. Each is counted
+  -- once by its number, whenever it ends, so a long or stuck run never hides a later one.
   for r in
-    select j.jobname, d.return_message from cron.job_run_details d join cron.job j on j.jobid = d.jobid
-    where d.runid > v_last and d.runid <= v_max and d.status = 'failed' and j.jobname like 'homedesk-%'
+    select d.runid, j.jobname, d.return_message
+    from cron.job_run_details d join cron.job j on j.jobid = d.jobid
+    where d.runid > v_from and d.status = 'failed' and j.jobname like 'homedesk-%'
+      and not exists (select 1 from app.job_runs_counted c where c.runid = d.runid)
     order by d.runid
   loop
+    insert into app.job_runs_counted (runid) values (r.runid);
     perform app.note_job_failure(r.jobname, 'whole_run', null, 'stopped', r.return_message);
   end loop;
-  update app.job_health_state set last_runid = greatest(v_last, v_max), checked_at = now() where id;
+  delete from app.job_runs_counted c where c.runid <= v_from;
+  -- A message can quote a record, so nothing here outlives 30 days.
+  delete from app.job_failures f where f.last_at < now() - interval '30 days';
 
+  select coalesce(array_agg('late:' || l.job), '{}') || coalesce(p_notices, '{}') into v_now from app.jobs_late() l;
+  delete from app.job_notices n where n.notice <> all (v_now);
   return jsonb_build_object(
     'failures', coalesce((
       select jsonb_agg(jsonb_build_object('id', f.id, 'job', f.job, 'part', f.part, 'code', f.error_code, 'times', f.times)
                        order by f.last_at)
-      from (select * from app.job_failures x where x.reported_times < x.times order by x.last_at limit 100) f), '[]'::jsonb),
-    'late', coalesce((select jsonb_agg(jsonb_build_object('job', l.job, 'last_good_at', l.last_good_at)) from app.jobs_late() l), '[]'::jsonb));
+      from (select * from app.job_failures x
+            where x.reported_times < x.times and coalesce(x.reported_at, '-infinity') < now() - interval '6 hours'
+            order by x.last_at limit 100) f), '[]'::jsonb),
+    'notices', coalesce((
+      select jsonb_agg(u.notice order by u.notice) from unnest(v_now) as u(notice)
+      where not exists (select 1 from app.job_notices n
+                        where n.notice = u.notice and n.reported_at > now() - interval '1 day')), '[]'::jsonb));
 end;
 $$;
-revoke execute on function public.job_health_report() from public, anon, authenticated;
-grant execute on function public.job_health_report() to service_role;
+revoke execute on function public.job_health_report(text[]) from public, anon, authenticated;
+grant execute on function public.job_health_report(text[]) to service_role;
 
--- Called after Sentry took the reports: [{"id": ..., "times": ...}]. A failure counted again in
--- between stays unreported and goes out next time.
-create function public.job_failures_reported(p_rows jsonb) returns integer
+-- Called with what Sentry accepted: failures as [{"id": ..., "times": ...}] and notices. A failure
+-- counted again in between stays unreported. p_all: nothing was refused, so the report is healthy.
+create function public.job_health_reported(p_failures jsonb, p_notices text[], p_all boolean) returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  n integer;
 begin
-  update app.job_failures f set reported_times = least(f.times, greatest(f.reported_times, x.times))
-  from jsonb_to_recordset(p_rows) as x(id uuid, times integer)
+  update app.job_failures f
+  set reported_times = least(f.times, greatest(f.reported_times, x.times)), reported_at = now()
+  from jsonb_to_recordset(coalesce(p_failures, '[]'::jsonb)) as x(id uuid, times integer)
   where f.id = x.id;
-  get diagnostics n = row_count;
-  return n;
+  insert into app.job_notices (notice) select distinct unnest(p_notices)
+  on conflict (notice) do update set reported_at = now();
+  if p_all then
+    update app.job_health_state set sent_at = now() where id;
+  end if;
 end;
 $$;
-revoke execute on function public.job_failures_reported(jsonb) from public, anon, authenticated;
-grant execute on function public.job_failures_reported(jsonb) to service_role;
+revoke execute on function public.job_health_reported(jsonb, text[], boolean) from public, anon, authenticated;
+grant execute on function public.job_health_reported(jsonb, text[], boolean) to service_role;
 
--- The uptime check's one question: does the database answer, does the scheduler run, and does the
--- report itself still run? No names, no numbers.
+-- The uptime check's one question: does the database answer, does the scheduler run, and do the
+-- reports still reach Sentry? No names, no numbers.
 create function public.service_health() returns jsonb
 language sql
 stable
@@ -174,7 +195,7 @@ set search_path = ''
 as $$
   select jsonb_build_object(
     'scheduler', not exists (select 1 from app.jobs_late() l where l.job = 'homedesk-every-minute'),
-    'reports', coalesce(s.checked_at, s.watched_from) > now() - interval '2 hours')
+    'reports', coalesce(s.sent_at, s.watched_from) > now() - interval '2 hours')
   from app.job_health_state s where s.id
 $$;
 revoke execute on function public.service_health() from public, anon, authenticated;
@@ -217,7 +238,14 @@ begin
         perform app.note_job_failure('homedesk-every-minute', 'reminders', null, sqlstate, sqlerrm);
       end;
     end if;
-    v_st.pending_next := app.pending_lead_next_due(p_now);
+    begin
+      v_st.pending_next := app.pending_lead_next_due(p_now);
+    exception when others then
+      -- Not known: this part runs again next minute.
+      v_st.pending_next := p_now;
+      raise warning 'pending_next failed: % (%)', sqlerrm, sqlstate;
+      perform app.note_job_failure('homedesk-every-minute', 'pending_next', null, sqlstate, sqlerrm);
+    end;
     v_st.pending_full_at := p_now;
   end if;
 
@@ -232,7 +260,14 @@ begin
         perform app.note_job_failure('homedesk-every-minute', 'delay_alerts', null, sqlstate, sqlerrm);
       end;
     end if;
-    v_st.delay_next := app.delay_alert_next_due(p_now);
+    begin
+      v_st.delay_next := app.delay_alert_next_due(p_now);
+    exception when others then
+      -- Not known: this part runs again next minute.
+      v_st.delay_next := p_now;
+      raise warning 'delay_next failed: % (%)', sqlerrm, sqlstate;
+      perform app.note_job_failure('homedesk-every-minute', 'delay_next', null, sqlstate, sqlerrm);
+    end;
     v_st.delay_full_at := p_now;
   end if;
 
@@ -247,7 +282,14 @@ begin
         perform app.note_job_failure('homedesk-every-minute', 'auto_close', null, sqlstate, sqlerrm);
       end;
     end if;
-    v_st.close_next := app.order_auto_close_next_due(p_now);
+    begin
+      v_st.close_next := app.order_auto_close_next_due(p_now);
+    exception when others then
+      -- Not known: this part runs again next minute.
+      v_st.close_next := p_now;
+      raise warning 'close_next failed: % (%)', sqlerrm, sqlstate;
+      perform app.note_job_failure('homedesk-every-minute', 'close_next', null, sqlstate, sqlerrm);
+    end;
     v_st.close_full_at := p_now;
   end if;
 
@@ -389,10 +431,62 @@ begin
       update public.demo_sandboxes set last_run_at = p_now, last_error = left(sqlerrm, 300) where tenant_id = v_t.tenant_id;
     end;
   end loop;
+  -- The refresh back-dates what it adds, so the every-minute run is told to look again in full.
+  if v_count > 0 then
+    update app.every_minute_state set pending_full_at = null, delay_full_at = null where id;
+  end if;
   return v_count;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION app.run_retention_cleanup(p_now timestamp with time zone DEFAULT now())
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET lock_timeout TO '2s'
+AS $function$
+declare
+  v_tenant   uuid;
+  v_limits   record;
+  v_photos   integer;
+  v_points   integer;
+  v_total_ph integer := 0;
+  v_total_lp integer := 0;
+  v_failed   integer := 0;
+begin
+  -- Only one run at a time (a second start, by hand or a late schedule, does nothing).
+  if not pg_try_advisory_xact_lock(hashtextextended('homedesk-retention-cleanup', 0)) then
+    return jsonb_build_object('skipped', true);
+  end if;
+  for v_tenant in select t.id from public.tenants t order by t.created_at, t.id
+  loop
+    begin
+      select * into v_limits from app.retention_limits(v_tenant);
+      v_photos := app.retention_erase_photos(v_tenant, p_now - make_interval(months => v_limits.photo_months));
+      v_points := app.retention_delete_locations(v_tenant, p_now - make_interval(days => v_limits.location_days));
+      perform app.log_activity(v_tenant, 'platform.retention.run', 'retention_settings', null, null, null,
+        jsonb_build_object('photos_erased', v_photos, 'location_rows_deleted', v_points,
+                           'photo_months', v_limits.photo_months, 'location_days', v_limits.location_days));
+      update public.retention_settings r set last_run_at = p_now where r.tenant_id = v_tenant;
+      v_total_ph := v_total_ph + v_photos;
+      v_total_lp := v_total_lp + v_points;
+    exception when others then
+      -- This company's step is undone; the failure is recorded for it and the run goes on.
+      v_failed := v_failed + 1;
+      perform app.note_job_failure('homedesk-retention-cleanup', 'company', v_tenant, sqlstate, sqlerrm);
+      perform app.log_activity(v_tenant, 'platform.retention.failed', 'retention_settings', null, null, null,
+        jsonb_build_object('error_code', sqlstate));
+    end;
+  end loop;
+  -- Tracking-page records of unknown codes are kept one day (Phase 1, unchanged).
+  delete from field_private.tracking_misses m where m.missed_at < p_now - interval '1 day';
+  return jsonb_build_object('photos_erased', v_total_ph, 'location_rows_deleted', v_total_lp,
+                            'companies_failed', v_failed);
 end;
 $function$;
 revoke execute on function app.run_every_minute(timestamptz) from public, anon, authenticated;
 revoke execute on function app.run_points_expiry() from public, anon, authenticated;
 revoke execute on function app.run_subscription_states() from public, anon, authenticated;
 revoke execute on function app.run_demo_refresh(timestamptz) from public, anon, authenticated;
+revoke execute on function app.run_retention_cleanup(timestamptz) from public, anon, authenticated;

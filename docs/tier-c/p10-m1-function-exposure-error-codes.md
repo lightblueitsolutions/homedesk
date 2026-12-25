@@ -10,7 +10,7 @@ Area: docs/security-review.md (new), scripts/check-function-exposure.mjs
       project's own rls_auto_enable() function
 
 What changes
-A written list of the 134 database functions a signed-in browser can
+A written list of the 151 database functions a signed-in browser can
 call, who may call each and what guards it, and an empty list of what a
 signed-out visitor may call. CI compares the database with the list on
 every pull request and fails on any difference. The hosting platform's

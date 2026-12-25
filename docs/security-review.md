@@ -11,7 +11,7 @@ How the list is kept:
 
 ## Before sign-in (anon allow-list)
 
-None. No function can be run by a signed-out visitor. Pages that work before sign-in (sign-in, codes, customer links, booking links) call the database from the server only, each rate-limited per address in `src/proxy.ts` and silent about whether an account exists (§5.3).
+None. No function can be run by a signed-out visitor. Pages that work before sign-in (sign-in, codes, customer links, booking links) call the database from the server only, sign-in, codes, booking, rating and location saves are limited per address in their own routes (`throttle.ts` files), the read-only tracking, wallet and rating pages rely on their long random code, and all are silent about whether an account exists (§5.3).
 
 | Function | Who | Rate limit | Reveals nothing about accounts |
 | -------- | --- | ---------- | ------------------------------ |

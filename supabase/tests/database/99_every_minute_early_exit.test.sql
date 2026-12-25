@@ -8,7 +8,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(16);
+select plan(19);
 
 -- Mixed hours: company A's main branch 09:00-13:00, its child branch the defaults, company B
 -- open only one minute a day (open-time limits stretch over days).
@@ -96,6 +96,19 @@ select ok(app.run_every_minute(now() + interval '10 days 35 minutes') ? 'delay_a
 select pg_temp.quiet();
 update app.every_minute_state set delay_next = 'infinity';
 select ok(app.run_every_minute(now() + interval '1 day') ? 'delay_alerts', 'the clock going backwards makes a full run');
+
+-- ------------------------------------------------------------ a new row wakes it too (3)
+-- A new row has created_at only; updated_at stays empty until its first change (audit review B1).
+select is(app.every_minute_changed(now() + interval '30 minutes'), false, 'nothing is newer than half an hour from now');
+insert into public.branch_holidays (tenant_id, branch_id, holiday_on, name, created_at)
+values (:tenant_a, :a_branch_parent, app.tenant_today(:tenant_a) + 301, 'Seen', now() + interval '1 hour');
+select ok(app.every_minute_changed(now() + interval '30 minutes')
+          and (select updated_at is null from public.branch_holidays where name = 'Seen'), 'a new row nobody has changed yet is seen');
+delete from public.branch_holidays where name = 'Seen';
+select is((select string_agg(t, ',') from unnest(array['jobs', 'workspaces', 'workspace_stages', 'tenant_settings',
+             'delay_alert_settings', 'branches', 'branch_hours', 'branch_holidays']) t
+           where (select p.prosrc from pg_proc p where p.oid = 'app.every_minute_changed(timestamptz)'::regprocedure)
+                 not like '%public.' || t || ' x where x.created_at > p_since%'), null, 'in every table the parts read');
 
 -- ------------------------------------------------------------ locked down (2)
 select ok(not has_table_privilege('authenticated', 'app.every_minute_state', 'select')

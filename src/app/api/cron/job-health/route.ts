@@ -1,12 +1,7 @@
 import { isScheduler } from "@/core/auth/cron";
 import { reply } from "@/core/auth/route";
 import { serverKeyClient } from "@/core/auth/supabase";
-import {
-  problemReports,
-  readJobHealth,
-  sendProblemReports,
-  type ProblemReport,
-} from "@/core/monitoring/job-health";
+import { readJobHealth, sendJobHealth } from "@/core/monitoring/job-health";
 import { pushSetupProblem } from "@/modules/messaging/server/push";
 
 // Every 15 minutes (vercel.json): sends failed and late scheduled jobs, and half-finished push
@@ -17,27 +12,27 @@ export const maxDuration = 30;
 export async function GET(request: Request) {
   if (!isScheduler(request)) return reply({ error: "forbidden" }, 403);
   const db = serverKeyClient();
-  const { data, error } = await db.rpc("job_health_report");
+  const { data, error } = await db.rpc("job_health_report", {
+    p_notices: pushSetupProblem() ? ["push-setup"] : [],
+  });
+  if (error) {
+    await sendJobHealth({ failures: [], notices: [`unreadable:${error.code || "no code"}`] });
+    return reply({ error: "unreadable" }, 500);
+  }
   const health = readJobHealth(data);
-  const reports: ProblemReport[] = problemReports(health);
-  if (error)
-    reports.push({
-      message: `Scheduled job check could not read the database (${error.code || "no code"})`,
-      fingerprint: ["job-check-failed"],
-    });
-  if (pushSetupProblem())
-    reports.push({
-      message: "Push notifications are half set up: one key is missing or not valid",
-      fingerprint: ["push-setup"],
-    });
-  const sent = await sendProblemReports(reports);
-  // Only what Sentry took is marked; the rest goes out on the next run.
-  if (sent && health.failures.length)
-    await db.rpc("job_failures_reported", {
-      p_rows: health.failures.map(({ id, times }) => ({ id, times })),
-    });
+  const accepted = await sendJobHealth(health);
+  // Only what Sentry accepted is marked; the rest goes out on the next run.
+  const marked = await db.rpc("job_health_reported", {
+    p_failures: accepted.failures.map(({ id, times }) => ({ id, times })),
+    p_notices: accepted.notices,
+    p_all: accepted.all,
+  });
   return reply(
-    { failures: health.failures.length, late: health.late.length, sent },
-    error ? 500 : 200,
+    {
+      failures: health.failures.length,
+      notices: health.notices.length,
+      sent: accepted.all,
+    },
+    marked.error ? 500 : 200,
   );
 }
