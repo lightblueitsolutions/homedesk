@@ -9,6 +9,15 @@ test.use({ actionTimeout: 15_000 });
 const DEMO = "d1000000-0000-4000-8000-000000000000";
 const NAME = `Acceptance 10 percent ${Date.now()}`;
 
+// Whatever happens in between, the demo company is left as it was.
+test.afterAll(() => {
+  sql(`update public.vouchers set is_active = false where name = '${NAME}'`);
+  sql(
+    `update public.loyalty_settings set no_earn_workspace_ids = array_remove(no_earn_workspace_ids, '${W.lab}'::uuid)
+     where tenant_id = '${DEMO}'`,
+  );
+});
+
 test("the Owner makes a voucher and it comes off an order", async ({ browser, baseURL }) => {
   test.setTimeout(120_000);
   const ctx = await contextAs(browser, baseURL!, "demo.owner", {
@@ -76,7 +85,6 @@ test("the Owner makes a voucher and it comes off an order", async ({ browser, ba
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("option", { name: NAME })).toHaveCount(0);
   });
-  sql(`update public.vouchers set is_active = false where name = '${NAME}'`);
   await ctx.close();
 });
 

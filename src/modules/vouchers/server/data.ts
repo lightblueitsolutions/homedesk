@@ -24,14 +24,20 @@ export async function loadVouchersForJob(
   return r.error ? null : ((r.data as VouchersForJob | null) ?? null);
 }
 
+/** A refused read leaves an empty list on the screen, so the server log keeps the reason code. */
+const rowsOr = <T>(r: { data: unknown; error: { code?: string } | null }, what: string): T[] => {
+  if (r.error) console.error(`voucher lists: ${what} could not be read`, r.error.code);
+  return (r.data ?? []) as T[];
+};
+
 /** The company's workspaces by the name it shows, in its own order. */
 export async function loadWorkspaceNames(db: SupabaseClient, tenantId: string): Promise<Named[]> {
-  const { data } = await db
+  const r = await db
     .from("workspaces")
     .select("id, display_name")
     .eq("tenant_id", tenantId)
     .order("sort_order");
-  return ((data ?? []) as { id: string; display_name: string }[]).map((w) => ({
+  return rowsOr<{ id: string; display_name: string }>(r, "workspaces").map((w) => ({
     id: w.id,
     name: w.display_name,
   }));
@@ -53,8 +59,8 @@ export async function loadVoucherFormLists(
   ]);
   return {
     workspaces,
-    branches: (b.data ?? []) as Named[],
-    roles: (r.data ?? []) as (Named & { base_key: string | null })[],
+    branches: rowsOr<Named>(b, "branches"),
+    roles: rowsOr<Named & { base_key: string | null }>(r, "roles"),
   };
 }
 
