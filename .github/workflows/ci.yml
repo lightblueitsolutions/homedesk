@@ -1,6 +1,6 @@
 name: CI
 
-# What runs when (DL-5200). The repository is private, so every minute is billed:
+# What runs when (DL-5200). A private repository is billed for every minute, so:
 # - a draft pull request: only "Build, types, lint, tests";
 # - a pull request marked ready, main and release: every gate;
 # - a change to docs/ or CHANGELOG.md only: no database or browser gates.

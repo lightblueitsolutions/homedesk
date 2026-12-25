@@ -6683,10 +6683,10 @@ Tier: C (TC-P10M13-01) · Affects: scheduled jobs · Supersedes: the updated_at-
 
 ## DL-5218 · 25 Dec 2026
 
-Question: May test previews keep using the live database (audit ENV-01, question 3)?
-Decision: Yes, for now. Ibrahim's message at 17:52 UTC chose to switch off sign-in on test links; at 17:54 UTC he pressed "Keep them connected" on card cmsg_018iPxArNKZrka8CPzWioQG158vWTh2xD6yfefGFbKrdZ1. The later, specific answer is followed. Accepted risk: unfinished work has full access to live data. It must be closed before the first real company goes live.
-Decided by: Ibrahim
-Tier: C · Affects: environments, pre-pilot checklist · Supersedes: none
+Question: May test links (one preview per pull request) use live keys, or sign people in (question 3)?
+Decision: No. Sign-in is off on test links and the live keys are removed from the Preview environment. Ibrahim first chose this in his answers of 25 Dec, then picked "Keep them connected" on card cmsg_018iPxArNKZrka8CPzWioQG158vWTh2xD6yfefGFbKrdZ1 the same evening, and set it back to off in his finish plan of 26 Dec. The newest answer is followed. A change that needs a sign-in is checked on a throwaway local database.
+Decided by: Ibrahim (message cmsg_018iPxArNKZrka8CPzWioQG19Tcd1mrzezzH4eT7ii2YYb, 26 Dec 2026)
+Tier: C · Affects: environments, runbook · Supersedes: none
 
 ## DL-5219 · 25 Dec 2026
 
@@ -6697,7 +6697,7 @@ Tier: C · Affects: environments, runbook · Supersedes: the release branch part
 
 ## DL-5200 · 25 Dec 2026
 
-Question: Making the repository private starts billing every automatic test minute. Which runs are kept?
+Question: Automatic test minutes are billed once the repository is private. Which runs are kept?
 Decision: Audit question 2 (private and fewer runs, together). A draft pull request runs only build, types, lint and unit tests. The database and browser gates run when it is marked ready, and always on main and release. A change to docs/ or CHANGELOG.md only skips them. A new last check, "All gates", is the one the branch rule asks for: it fails on a draft and whenever a gate that should have run did not, so a skipped gate can never count as a pass. No test was removed or weakened.
 Decided by: Ibrahim (audit thread, 25 Dec 2026, "recommended answer for all of them")
 Tier: C · Card: audit question 2 · Affects: .github/workflows/ci.yml · Supersedes: none
