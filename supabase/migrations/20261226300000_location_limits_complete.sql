@@ -25,6 +25,18 @@ grant execute on function app.is_area_limited(text) to authenticated, service_ro
 comment on function app.is_area_limited(text) is
   'Is this area switched off for the signed-in person at one of their locations (standard 6.4)? Such a person never gets the "every location" shortcut for the area (DL-5240).';
 
+-- Do I see every location, for this area too?
+create or replace function app.sees_every_branch_for(p_area text) returns boolean
+language plpgsql stable security definer
+set search_path = ''
+as $$
+begin
+  return coalesce(app.has_permission('access.all_branches'), false) and not app.is_area_limited(p_area);
+end;
+$$;
+revoke all on function app.sees_every_branch_for(text) from public, anon;
+grant execute on function app.sees_every_branch_for(text) to authenticated, service_role;
+
 -- Is this area switched off for me at this one location? (Never for the Owner.)
 create or replace function app.is_area_off_at(p_branch_id uuid, p_area text) returns boolean
 language plpgsql stable security definer
@@ -107,10 +119,10 @@ select pg_temp.swap('app.dashboard_branch_ids()', 'app.field_manager_branch_ids(
 -- Messages. Someone with "See all branches" who has Messages switched off somewhere picks the
 -- branches: "everyone" would reach the location they were kept out of.
 select pg_temp.swap('app.ann_send(jsonb)', 'if not app.has_permission(''access.all_branches'')',
-  'if (not app.has_permission(''access.all_branches'') or app.is_area_limited(''messages''))');
+  'if not app.sees_every_branch_for(''messages'')');
 select pg_temp.swap('app.ann_send(jsonb)', 'app.visible_branch_ids()', 'app.visible_branch_ids_for(''messages'')');
 select pg_temp.swap('public.announcements_audience()', 'v_all := app.has_permission(''access.all_branches'');',
-  'v_all := app.has_permission(''access.all_branches'') and not app.is_area_limited(''messages'');');
+  'v_all := app.sees_every_branch_for(''messages'');');
 select pg_temp.swap('public.announcements_audience()', 'app.visible_branch_ids()', 'app.visible_branch_ids_for(''messages'')');
 
 select pg_temp.swap('public.messaging_job_panel(uuid)', 'v_rating.id is not null and app.can_view_ratings()',
@@ -177,11 +189,11 @@ from (values ('vehicle_branches', 'vehicle_branches_select'),
 -- The "every location" shortcut of the two lists themselves.
 select pg_temp.swap_rule(r.t, r.t || '_select',
   array['app.visible_branch_ids()', 'app.has_permission(''access.all_branches''::text)'],
-  array['app.fleet_branch_ids()', '(app.has_permission(''access.all_branches'') and not app.is_area_limited(''field''))'])
+  array['app.fleet_branch_ids()', 'app.sees_every_branch_for(''field'')'])
 from (values ('vehicles'), ('external_drivers')) as r(t);
 select pg_temp.swap_rule(r.t, r.t || '_update',
   array['app.visible_branch_ids()', 'app.has_permission(''access.all_branches''::text)'],
-  array['app.visible_branch_ids_for(''field'')', '(app.has_permission(''access.all_branches'') and not app.is_area_limited(''field''))'])
+  array['app.visible_branch_ids_for(''field'')', 'app.sees_every_branch_for(''field'')'])
 from (values ('vehicles'), ('external_drivers')) as r(t);
 
 select app.p4_mirror_support_reads();

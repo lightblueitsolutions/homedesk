@@ -16,6 +16,7 @@ import {
   ROWS,
   SWITCH_CARDS,
   moduleOf,
+  settingActions,
 } from "./catalogue";
 import { permissionLabel } from "@/modules/access/permission-label";
 
@@ -124,16 +125,20 @@ describe("Settings screen keys (standard 6.1 §8.5/§8.6)", () => {
         ).toBe(true);
   });
 
-  it("wired screens get settings.<screen>.<action> for exactly their actions, labelled", () => {
+  it("wired screens get settings.<screen>.<action> for what the database asks, labelled", () => {
     for (const prefix of SETTINGS_WIRED) {
       const screen = SETTINGS_SCREENS.find((s) => s.prefix === prefix);
       expect(screen, prefix).toBeTruthy();
       const keys = SETTINGS_PERMISSIONS.filter(
         (p) => p.place.kind === "setting" && p.place.screen === prefix,
       ).map((p) => p.key);
-      expect(keys).toEqual(screen!.actions.map((a) => `settings.${prefix}.${a}`));
+      expect(keys).toEqual(settingActions(screen!).map((a) => `settings.${prefix}.${a}`));
       for (const k of keys) expect(permissionLabel(k), k).not.toBe(k);
     }
+    // Delete only where something is deleted and the database asks for the key (DL-5241).
+    expect(SETTINGS_PERMISSIONS.map((p) => p.key).filter((k) => k.endsWith(".delete"))).toEqual([
+      "settings.payment_modes.delete",
+    ]);
     expect(SETTINGS_PERMISSIONS.every((p) => SETTINGS_WIRED.includes(p.key.split(".")[1]!))).toBe(
       true,
     );
