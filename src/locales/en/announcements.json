@@ -34,9 +34,9 @@
   },
   "audience": {
     "everyone": "Everyone",
-    "branches": "{branches} {locs}",
+    "branches": "{branches} {branches|{loc}|{locs}}",
     "roles": "{roles} {roles|role|roles}",
-    "both": "{branches} {locs}, {roles} {roles|role|roles}"
+    "both": "{branches} {branches|{loc}|{locs}}, {roles} {roles|role|roles}"
   },
   "counts": {
     "recipients": "{count} {count|person|people}",

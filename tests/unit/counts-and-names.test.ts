@@ -54,7 +54,19 @@ describe("counts", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("counts the company's own word for a place too", () => {
+    const words = { Loc: "Store", loc: "store", locs: "stores" };
+    expect(t("announcements.audience.both", { ...words, branches: 1, roles: 2 })).toBe(
+      "1 store, 2 roles",
+    );
+    const outsideForms = (v: string) => v.replace(/\{\w+\|(?:[^{}]|\{\w+\})*\}/g, "");
+    expect(
+      texts.filter(([, v]) => /\{(?:count|n|branches)\} \{locs?\}/.test(outsideForms(v))),
+    ).toEqual([]);
+  });
+
   it("no text writes (s) instead", () => {
+    const outsideForms = (v: string) => v.replace(/\{\w+\|(?:[^{}]|\{\w+\})*\}/g, "");
     expect(texts.filter(([, v]) => /\w\(s\)/.test(v)).map(([k]) => k)).toEqual([]);
   });
 });
@@ -69,6 +81,7 @@ describe("names in screen texts", () => {
 
   it("the Plans page says prices are not set yet, and names no person", () => {
     expect(t("platform.plans.intro")).toContain("Prices are not set yet");
+    const outsideForms = (v: string) => v.replace(/\{\w+\|(?:[^{}]|\{\w+\})*\}/g, "");
     expect(texts.filter(([, v]) => /\bset by [A-Z]/.test(v)).map(([k]) => k)).toEqual([]);
   });
 });

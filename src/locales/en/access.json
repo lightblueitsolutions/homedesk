@@ -656,9 +656,9 @@
       "formatLocked": "Changing it gives every {loc} a new ID.",
       "change": "Change format",
       "confirmTitle": "Give every {loc} a new ID?",
-      "confirmBody": "All {count} {locs} get a new ID in the {format} format, oldest first. Printed documents that show the old IDs keep them. You can then edit each ID on its {loc} page.",
+      "confirmBody": "{count|Your {loc} gets|All {count} {locs} get} a new ID in the {format} format, oldest first. Printed documents that show the old IDs keep them. You can then edit each ID on its {loc} page.",
       "confirm": "Change and renumber",
-      "changed": "Done. {count} {locs} have new IDs.",
+      "changed": "Done. {count} {count|{loc} has a new ID|{locs} have new IDs}.",
       "format": {
         "numeric": "Numbers, 2 to 6 digits (001)",
         "alphabetic": "Letters, 2 to 8 (MLP)",

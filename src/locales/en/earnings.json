@@ -58,7 +58,7 @@
     "from": "From {date}",
     "fromTo": "{from} to {to}",
     "allBranches": "All {locs}",
-    "someBranches": "{count} {locs}",
+    "someBranches": "{count} {count|{loc}|{locs}}",
     "summaryFlat": "{amount} per job",
     "summaryPercent": "{percent}% of recorded sales",
     "summaryTiered": "Tiered by {measure}",
