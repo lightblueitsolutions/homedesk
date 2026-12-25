@@ -52,11 +52,11 @@ const details = (fields: Sheet["fields"]) => ({
   setValue: vi.fn(async () => ({ ok: true as const, data: undefined })),
 });
 
-const show = (d: ReturnType<typeof details>) => {
+const show = (d: ReturnType<typeof details>, over: Partial<FieldJobData> = {}) => {
   render(<Toaster />);
   render(
     <FieldJobView
-      job={job}
+      job={{ ...job, ...over }}
       serverTime="2026-11-22T11:00:00Z"
       timeZone="Asia/Kolkata"
       countryCode="+91"
@@ -98,5 +98,13 @@ describe("an empty detail stops the last step on the phone", () => {
       fireEvent.click(screen.getByRole("button", { name: "Complete" }));
     });
     expect(screen.getByRole("alert").textContent).toContain("The office must fill a detail");
+  });
+});
+
+describe("the timer on the phone stops when the order ends", () => {
+  it.each(["completed_at", "cancelled_at"] as const)("shows the time taken (%s)", (key) => {
+    show(details([]), { [key]: "2026-11-22T10:42:00Z", is_open: false });
+    expect(screen.getByText("Total time").parentElement!.textContent).toContain("42m 00s");
+    expect(screen.queryByText("In this stage")).toBeNull();
   });
 });

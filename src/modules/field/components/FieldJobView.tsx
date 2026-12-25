@@ -20,7 +20,7 @@ import {
 } from "@/core/ui";
 import { CustomField, fillFirst, useNeededFields } from "@/modules/jobs/components/CustomField";
 import { missingFields, type Sheet } from "@/modules/jobs/model";
-import { LiveTimer, ServerClock } from "@/modules/jobs/components/LiveTimer";
+import { OrderTimers, ServerClock } from "@/modules/jobs/components/LiveTimer";
 import {
   formatDay,
   mainAction,
@@ -282,8 +282,11 @@ export function FieldJobView({
           {job.requested_window ? ` · ${job.requested_window}` : ""}
         </p>
         <div className="field-card__timers">
-          <LiveTimer since={job.entered_at} label={t("field.home.sinceEntry")} />
-          <LiveTimer since={job.stage_changed_at} label={t("field.home.sinceStage")} />
+          <OrderTimers
+            enteredAt={job.entered_at}
+            stageChangedAt={job.stage_changed_at}
+            endedAt={job.completed_at ?? job.cancelled_at}
+          />
         </div>
 
         {job.completed_at ? (

@@ -34,7 +34,7 @@ import {
   type SheetStage,
 } from "../model";
 import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomField";
-import { LiveTimer, ServerClock } from "./LiveTimer";
+import { OrderTimers, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
 import { uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
 import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
@@ -285,18 +285,13 @@ export function JobSheetScreen({
         ) : null}
 
         <div className="jobs-timers-row">
-          <LiveTimer
-            since={job.created_at}
-            label={t("jobs.card.sinceEntry")}
+          <OrderTimers
+            enteredAt={job.created_at}
+            stageChangedAt={job.stage_changed_at}
+            endedAt={job.completed_at ?? job.cancelled_at}
+            stageLabel={job.is_pending_lead ? t("jobs.card.waiting") : undefined}
             className="jobs-timer jobs-timer--big"
           />
-          {ended ? null : (
-            <LiveTimer
-              since={job.stage_changed_at}
-              label={job.is_pending_lead ? t("jobs.card.waiting") : t("jobs.card.inStage")}
-              className="jobs-timer jobs-timer--big"
-            />
-          )}
         </div>
 
         {can.dispatch && open && !job.is_pending_lead && !dispatchIsNext ? (

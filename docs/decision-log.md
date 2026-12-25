@@ -6554,3 +6554,10 @@ Question: "Fill the required job details first." did not say which detail. How i
 Decision: The screen works out the empty details with the same rule as the database, names them ("Needed first: …"), marks their boxes and opens the first one. The dispatch panel leads back to that box. The field person's phone now shows the details a stage needs, so they can be filled there; a detail hidden from field staff is answered with "The office must fill a detail of this order first". When a detail is still empty, the last step does not open the payment window first. The database still decides; it was not changed.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/jobs/components, src/modules/field/components, src/modules/jobs/model.ts · Supersedes: none
+
+## DL-5403 · 26 Dec 2026
+
+Question: "Since entry" and "In this stage" went on counting after an order was completed or cancelled. What should an ended order show?
+Decision: One figure, "Total time": from the first entry to the moment it was completed or cancelled. It no longer moves. Open orders keep both live timers (Ibrahim's requirement 4). The Delivered column uses the time the order entered its last stage, which is written in the same save as its completion. An existing test expected both running timers on a delivered order; it now expects the time the order took.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/LiveTimer.tsx, src/modules/jobs/components, src/modules/field/components · Supersedes: DL-1950 in part

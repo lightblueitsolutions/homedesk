@@ -42,6 +42,7 @@
     "waiting": "Waiting",
     "sinceEntry": "Since entry",
     "inStage": "In this stage",
+    "totalTime": "Total time",
     "cancelRequested": "Cancel requested",
     "deferred": "Call back {date}",
     "trip": "Same trip",

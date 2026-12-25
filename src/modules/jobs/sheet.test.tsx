@@ -134,6 +134,29 @@ describe("one Dispatch action (it always needs a person)", () => {
   });
 });
 
+describe("the timer stops when the order ends", () => {
+  // The page is opened a day later (serverTime above); the order took 42 minutes.
+  const end = "2026-11-22T10:42:00Z";
+
+  it("shows how long a completed order took", () => {
+    show(sheet({}, { stage_id: id(14), completed_at: end, stage_changed_at: end }));
+    expect(screen.getByText("Total time").parentElement!.textContent).toContain("42m 00s");
+    expect(screen.queryByText("Since entry")).toBeNull();
+    expect(screen.queryByText("In this stage")).toBeNull();
+  });
+
+  it("does the same for a cancelled order", () => {
+    show(sheet({}, { cancelled_at: end, stage_changed_at: end }));
+    expect(screen.getByText("Total time").parentElement!.textContent).toContain("42m 00s");
+  });
+
+  it("keeps both timers running while the order is open", () => {
+    show(sheet());
+    expect(screen.getByText("Since entry").parentElement!.textContent).toContain("1d 00h 00m");
+    expect(screen.getByText("In this stage").parentElement!.textContent).toContain("23h 30m 00s");
+  });
+});
+
 describe("a missing detail is named and its box opens", () => {
   const s = sheet({
     fields: [
