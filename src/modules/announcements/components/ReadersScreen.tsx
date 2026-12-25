@@ -19,6 +19,9 @@ export function ReadersScreen({ list, timeZone }: { list: ReadList; timeZone: st
       <p className="ann-muted">
         <Link href="/announcements">{t("announcements.back")}</Link>
       </p>
+      {list.others > 0 ? (
+        <p className="ann-muted">{t("announcements.readers.others", { count: list.others })}</p>
+      ) : null}
       <section className="ann-panel" aria-labelledby="ann-waiting-title">
         <h2 id="ann-waiting-title" className="ann-panel__title">
           {t(
@@ -31,7 +34,13 @@ export function ReadersScreen({ list, timeZone }: { list: ReadList; timeZone: st
           )}
         </h2>
         {waiting.length === 0 ? (
-          <p className="ann-muted">{t("announcements.readers.nobodyWaiting")}</p>
+          <p className="ann-muted">
+            {t(
+              list.others > 0
+                ? "announcements.readers.nobodyWaitingHere"
+                : "announcements.readers.nobodyWaiting",
+            )}
+          </p>
         ) : (
           <ul className="ann-readers">
             {waiting.map((r, i) => (

@@ -30,7 +30,7 @@
     "noExpiry": "No expiry date",
     "added": "Added",
     "opened": "Opened",
-    "openedTimes": "{count} times",
+    "openedTimes": "{count} {count|time|times}",
     "notFinished": "Upload not finished",
     "empty": "No documents yet.",
     "emptyAll": "No staff documents yet.",

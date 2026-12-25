@@ -98,9 +98,9 @@
     "member": "Member",
     "today": "Today",
     "yesterday": "Yesterday",
-    "daysAgo": "{n} days ago",
-    "ordersCount": "{n} orders",
-    "pointsCount": "{n} points",
+    "daysAgo": "{n} {n|day|days} ago",
+    "ordersCount": "{n} {n|order|orders}",
+    "pointsCount": "{n} {n|point|points}",
     "lastOrderOn": "Last order {when}",
     "countOne": "1 {labelLower}",
     "ordersCountOne": "1 order",
@@ -261,7 +261,7 @@
     "file": "CSV file",
     "emptyFile": "The file has no rows under the header.",
     "tooMany": "A file can have at most {max} rows. Split it and import each part.",
-    "mapTitle": "Match the columns of {file} ({rows} rows)",
+    "mapTitle": "Match the columns of {file} ({rows} {rows|row|rows})",
     "notInFile": "Not in the file",
     "column": "Column {n}",
     "needMobileAndName": "Choose the columns for mobile and name.",
@@ -324,8 +324,8 @@
     "none": "Nothing found."
   },
   "removals": {
-    "waiting": "Personal details removed. {n} stored file(s) are still being deleted. They are tried again every night.",
-    "failed": "Personal details removed. {n} stored file(s) could not be deleted after several tries. Try again, or tell support.",
+    "waiting": "Personal details removed. {n} stored {n|file is|files are} still being deleted. This is tried again every night.",
+    "failed": "Personal details removed. {n} stored {n|file|files} could not be deleted after several tries. Try again, or tell support.",
     "lastError": "Last try: {error}",
     "retry": "Try again now",
     "trying": "Trying…"

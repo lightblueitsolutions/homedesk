@@ -9,6 +9,7 @@ import { saveError, useRows } from "./useRows";
 import { useSettingsRepository } from "./SettingsProvider";
 import { WorkspacePicker } from "./WorkspacePicker";
 import "./settings.css";
+import { isBuiltOrderKind } from "@/core/modules/built";
 
 const MAX_FILE_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 /** 1 MB up to the platform ceiling (the private file store's own limit, DL-409). */
@@ -37,6 +38,7 @@ export function UploadRulesScreen() {
   const [problem, setProblem] = useState<string | null>(null);
   const error = workspaces.error ?? rules.error ?? stages.error;
   const ordered = (["one_off", "recurring"] as const)
+    .filter(isBuiltOrderKind)
     .map((k) => rules.rows.find((r) => r.order_kind === k))
     .filter((r): r is UploadRule => Boolean(r));
 

@@ -101,11 +101,11 @@
   "bar": {
     "offline": "You are offline.",
     "offlineOff": "You are offline. Your company does not use offline mode, so wait for a connection.",
-    "waiting": "{count} changes waiting to send.",
-    "waitingOff": "{count} changes waiting: offline mode is switched off. Ask your manager.",
-    "attention": "{count} sent changes need your attention.",
+    "waiting": "{count} {count|change|changes} waiting to send.",
+    "waitingOff": "{count} {count|change|changes} waiting: offline mode is switched off. Ask your manager.",
+    "attention": "{count} sent {count|change needs|changes need} your attention.",
     "open": "Open offline mode",
-    "others": "{count} changes by another person are waiting on this phone. Ask them to sign in here, or tell your desk."
+    "others": "{count} {count|change|changes} by another person {count|is|are} waiting on this phone. Ask them to sign in here, or tell your desk."
   },
   "settings": {
     "nav": "Offline mode",

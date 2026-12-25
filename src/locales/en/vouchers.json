@@ -49,7 +49,7 @@
     "empty": "No vouchers yet.",
     "on": "On",
     "edit": "Change",
-    "given": "Given {amount} in {uses} uses",
+    "given": "Given {amount} in {uses} {uses|use|uses}",
     "budgetLeft": "{amount} of the budget left",
     "coupons": "{used} of {made} coupon codes used",
     "ended": "Ended",
@@ -107,7 +107,7 @@
   "coupons": {
     "count": "How many codes",
     "make": "Make codes",
-    "made": "{n} codes made.",
+    "made": "{n} {n|code|codes} made.",
     "download": "Download codes"
   },
   "job": {

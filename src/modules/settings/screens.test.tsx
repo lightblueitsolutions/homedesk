@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { SettingsProvider } from "./components/SettingsProvider";
 import { createMemorySettingsRepository, sampleSettingsStore } from "./data/memory";
@@ -6,6 +6,9 @@ import { StagesScreen } from "./components/StagesScreen";
 import { WorkspacesScreen } from "./components/WorkspacesScreen";
 import { WorkspaceScreen, clockText, hhmm } from "./components/WorkspaceScreen";
 import { QuickEntryScreen, TransportScreen, VehiclesScreen } from "./components/screens";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
 
 const wrap = (ui: React.ReactNode) =>
   render(
@@ -41,6 +44,34 @@ describe("settings screens", () => {
           .getAttribute("aria-checked"),
       ).toBe("false"),
     );
+  });
+
+  it("workspaces: one that is on at no branch says so, with the way to fix it", async () => {
+    const store = sampleSettingsStore();
+    const on = store.workspaces!.filter((w) => w.display_name !== "Home visits").map((w) => w.id);
+    render(
+      <SettingsProvider repository={createMemorySettingsRepository(store)}>
+        <WorkspacesScreen offeredIds={on} maySwitchOn />
+      </SettingsProvider>,
+    );
+    const note = await screen.findByText(/Not switched on at any branch yet/);
+    expect(note.textContent).toContain("Home visits");
+    expect(note.textContent).not.toContain("Deliveries");
+    expect(within(note).getByRole("link", { name: "Choose branches" }).getAttribute("href")).toBe(
+      "/branches",
+    );
+  });
+
+  it("workspaces: only the Owner gets the way to switch one on", async () => {
+    wrap(<WorkspacesScreen offeredIds={[]} />);
+    const note = await screen.findByText(/Not switched on at any branch yet/);
+    expect(within(note).queryByRole("link")).toBeNull();
+  });
+
+  it("workspaces: says nothing when it is not known where they are on", async () => {
+    wrap(<WorkspacesScreen />);
+    await screen.findByText("Home visits");
+    expect(screen.queryByText(/Not switched on at any/)).toBeNull();
   });
 
   it("workspaces: lead reminders are a toggle with an interval, only where pending leads are on", async () => {
