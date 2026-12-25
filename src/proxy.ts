@@ -15,6 +15,8 @@ import {
 
 const PUBLIC = [
   /^\/sign-in$/,
+  // The privacy notice and the terms: plain text for everyone (DL-5385).
+  /^\/(privacy|terms)$/,
   /^\/sign-in\/email-code$/,
   /^\/link\/[A-Za-z0-9_-]+$/,
   /^\/platform\/sign-in$/,

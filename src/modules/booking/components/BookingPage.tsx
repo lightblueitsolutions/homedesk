@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { t } from "@/core/i18n";
+import { LegalLinks } from "@/modules/legal/LegalLinks";
 import { formatPhone, isValidPhone } from "@/core/phone";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import type {
@@ -285,6 +286,7 @@ export function BookingPage({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/homedesk-mark.svg" alt="" width={16} height={16} />
         <span>{t("booking.public.poweredBy")}</span>
+        <LegalLinks forCustomer />
       </footer>
     </div>
   );

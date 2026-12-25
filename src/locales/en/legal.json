@@ -1,0 +1,110 @@
+{
+  "privacyLink": "Privacy",
+  "termsLink": "Terms",
+  "linksLabel": "Privacy and terms",
+  "draftTitle": "Draft, being checked by a lawyer",
+  "draftBody": "This text is not final and is not yet an agreement. It says how HomeDesk works today. The final version will replace it on this page.",
+  "version": "Draft of {date}",
+  "maker": "Built by LIGHT BLUE IT SOLUTIONS",
+  "privacy": {
+    "title": "Privacy notice",
+    "intro": "For customers of the companies that use HomeDesk, and for the people who work for them.",
+    "sections": {
+      "who": {
+        "title": "Who we are",
+        "p1": "HomeDesk is software made and run by LIGHT BLUE IT SOLUTIONS. The company that serves you uses HomeDesk to manage its home services and deliveries. That company decides what your information is used for. We keep it and process it for the company.",
+        "p2": "For a question about your information, ask the company that serves you first. A named contact at LIGHT BLUE IT SOLUTIONS will be added here in the final version."
+      },
+      "customers": {
+        "title": "What is kept about customers",
+        "li1": "Your name, mobile number and addresses, and the map point you share through a location link.",
+        "li2": "Your orders and visits, with their notes, complaints and ratings.",
+        "li3": "Photos taken for a visit or delivery, such as proof of delivery, and files you or the company add to an order.",
+        "li4": "The money recorded on your orders: how much, how it was paid and who received it. No card or bank details are kept, and HomeDesk never moves money.",
+        "li5": "Points, vouchers, memberships and prepaid balance, when the company uses them."
+      },
+      "staff": {
+        "title": "What is kept about staff",
+        "li1": "Name, mobile number, email, role, {locs}, sign-ins and what was changed in HomeDesk.",
+        "li2": "Live location while on an order, so the customer and the managers can follow the visit.",
+        "li3": "Documents the company uploads, cash handed over, and earnings."
+      },
+      "technical": {
+        "title": "Technical records",
+        "p1": "For each sign-in we keep the time, the device and its internet address. Error reports are sent with personal details left out."
+      },
+      "why": {
+        "title": "Why it is used",
+        "p1": "To take and deliver orders, show customers where their visit is, record payments and cash, work out staff earnings, send messages about an order, keep the company's records, prevent misuse and meet legal duties. We do not sell personal information or use it for advertising."
+      },
+      "howLong": {
+        "title": "How long it is kept",
+        "li1": "Visit and delivery photos of finished orders are removed after the time the company chooses.",
+        "li2": "Location history of staff is removed after 30 days at most.",
+        "li3": "Records of money, points and activity are not changed or deleted while the company uses HomeDesk.",
+        "li4": "A company that leaves can download its data first. How soon the data is then removed is one of the points the lawyer is checking."
+      },
+      "others": {
+        "title": "Who else handles it",
+        "p1": "Only the service providers needed to run HomeDesk:",
+        "li1": "database and file storage in Mumbai, India;",
+        "li2": "website hosting;",
+        "li3": "email sending, for sign-in codes and alerts;",
+        "li4": "error reports, with personal details left out;",
+        "li5": "map pictures, for showing a location;",
+        "li6": "text messages, only when a company uses them.",
+        "p2": "A company can also switch on a link to an AI assistant. It is off at the start, and it can only do what the company allows."
+      },
+      "rights": {
+        "title": "Your rights",
+        "p1": "You may ask the company to show, correct or delete your information, to take back a permission you gave, and you may complain. The company answers you and we help it. The exact rights and time limits under Indian law are being checked by the lawyer."
+      },
+      "security": {
+        "title": "How it is protected",
+        "p1": "Each company's data is kept apart from every other company's. Every action checks what the person is allowed to do. Sign-ins can ask for a second step."
+      }
+    }
+  },
+  "terms": {
+    "title": "Terms of use",
+    "intro": "Between LIGHT BLUE IT SOLUTIONS and a company that uses HomeDesk.",
+    "sections": {
+      "service": {
+        "title": "What HomeDesk does",
+        "p1": "HomeDesk helps a company run its home services and deliveries beside its own billing software. It does not do billing, invoicing, stock, payment collection, attendance or expense claims."
+      },
+      "accounts": {
+        "title": "Accounts",
+        "p1": "The company chooses who gets access and what each person may do, and is responsible for those choices. A sign-in is for one person and is not shared."
+      },
+      "data": {
+        "title": "The company's data",
+        "p1": "The company owns its data. We use it only to provide HomeDesk, as the privacy notice says. The company can download its data."
+      },
+      "duties": {
+        "title": "What the company takes care of",
+        "p1": "The company has the right to hold the information it enters about its customers and staff, tells them how it is used, including staff whose location is shown during an order, and does not misuse HomeDesk."
+      },
+      "plans": {
+        "title": "Plans and payment",
+        "p1": "The plan, the price and the number of {locs} are agreed in writing with each company."
+      },
+      "availability": {
+        "title": "Availability",
+        "p1": "We work to keep HomeDesk running and tell companies about planned work that would stop it. No level of service is promised in this draft."
+      },
+      "incidents": {
+        "title": "If something goes wrong with data",
+        "p1": "We tell the company without undue delay when personal information in its data was exposed or lost."
+      },
+      "ending": {
+        "title": "Ending",
+        "p1": "Either side can end the use of HomeDesk as agreed in writing. The company can download its data before it leaves."
+      },
+      "open": {
+        "title": "Still with the lawyer",
+        "p1": "Limits of liability, late payment, time limits, and the law and courts that apply are not written yet. They will be added in the final version."
+      }
+    }
+  }
+}
