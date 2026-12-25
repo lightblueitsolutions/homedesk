@@ -236,9 +236,9 @@ describe("a detail that holds a photo", () => {
         : [],
     });
   const file = new File(["x"], "m.jpg", { type: "image/jpeg" });
-  const choose = () =>
+  const choose = (chosen = file) =>
     act(async () => {
-      fireEvent.change(screen.getByLabelText("Meter"), { target: { files: [file] } });
+      fireEvent.change(screen.getByLabelText("Meter"), { target: { files: [chosen] } });
     });
 
   it("sends the photo to the order, then saves it as the detail", async () => {
@@ -273,6 +273,42 @@ describe("a detail that holds a photo", () => {
     await choose();
     expect(setValue).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toContain("up to 5 photos");
+  });
+
+  it("takes the photo off again when the detail is refused, but not when the answer got lost", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.test");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "k");
+    const prepareUpload = vi.fn(async () => ({
+      ok: true as const,
+      data: { attachmentId: id(77), path: "p", token: "t" },
+    }));
+    const abandonUpload = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    const setValue = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, errors: ["failed"] })
+      .mockResolvedValueOnce({ ok: false, errors: ["edit_closed"] });
+    show(photo(null), { actions: { ...actionsOf(), prepareUpload, abandonUpload, setValue } });
+    await choose();
+    expect(abandonUpload).not.toHaveBeenCalled();
+    await choose();
+    expect(setValue).toHaveBeenCalledTimes(2);
+    expect(abandonUpload).toHaveBeenCalledWith(id(77), expect.any(String));
+    vi.unstubAllEnvs();
+  });
+
+  it("says the size and type limits before anything is sent", async () => {
+    const prepareUpload = vi.fn();
+    show(photo(null), { actions: { ...actionsOf(), prepareUpload } });
+    expect(screen.getByLabelText("Meter").closest(".jobs-field")!.textContent).toContain(
+      "up to 5 MB",
+    );
+    const big = new File(["x"], "big.jpg", { type: "image/jpeg" });
+    Object.defineProperty(big, "size", { value: 5 * 1024 * 1024 + 1 });
+    await choose(big);
+    expect(screen.getByRole("alert").textContent).toContain("larger than allowed");
+    await choose(new File(["x"], "m.pdf", { type: "application/pdf" }));
+    expect(screen.getByText(/Choose a photo/)).toBeTruthy();
+    expect(prepareUpload).not.toHaveBeenCalled();
   });
 
   it("opens the saved photo", async () => {

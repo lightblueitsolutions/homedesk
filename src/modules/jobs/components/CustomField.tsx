@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { t } from "@/core/i18n";
 import { Button, Field, Input, Select, Toggle } from "@/core/ui";
+import { ORDER_PHOTO_MB, ORDER_PHOTO_TYPES } from "../direct-upload";
 import { fieldBoxId, type SheetField } from "../model";
 
 /** Brings a detail's box into view and puts the cursor in it. */
@@ -78,13 +79,19 @@ export function CustomField({
   const error = attention && empty ? t("jobs.sheet.fillThis") : undefined;
 
   if (field.type === "photo") {
+    const allowed = t("jobs.sheet.photoHint", { mb: ORDER_PHOTO_MB });
     return (
       <div className="jobs-field">
-        <Field label={field.label} hint={hint} error={error} id={id}>
+        <Field
+          label={field.label}
+          hint={hint ? `${hint} ${allowed}` : allowed}
+          error={error}
+          id={id}
+        >
           <input
             id={id}
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic"
+            accept={ORDER_PHOTO_TYPES.join(",")}
             className="cust-file"
             disabled={disabled}
             onChange={(e) => {
