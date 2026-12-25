@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(56);
+select plan(57);
 
 -- ---------------------------------------------------------------- tenant settings
 select pg_temp.login_as(:a_owner);
@@ -195,9 +195,12 @@ select lives_ok($$ update public.staff_profiles set has_location_history_consent
   'staff member gives their own location-history consent');
 select throws_ok($$ update public.staff_profiles set full_name = 'Me Renamed' where id = 'd1c00000-0000-4000-8000-000000000006' $$,
   '42501', null, 'staff member cannot edit the rest of their own profile');
--- 7 seeded staff plus the receptionist added above; none of tenant B.
-select is((select count(*) from public.staff_directory()), 8::bigint,
-  'staff directory lists the names of their tenant staff only');
+-- The 7 seeded staff share a branch with field 1. The receptionist added above is on no branch, so
+-- since DL-5370 (audit SEC-07) field 1 does not see that name; none of tenant B either.
+select is((select count(*) from public.staff_directory()), 7::bigint,
+  'staff directory lists the names of their own branches only');
+select ok(not exists (select 1 from public.staff_directory() d join public.staff_profiles p on p.id = d.id
+                      where p.tenant_id = 'e2000000-0000-4000-8000-000000000000'), 'and nobody of tenant B');
 reset role;
 
 select throws_ok($$ insert into public.staff_profiles (tenant_id, full_name, username, mobile, role_id)
