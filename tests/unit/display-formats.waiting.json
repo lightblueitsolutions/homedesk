@@ -39,7 +39,6 @@
   "src/modules/earnings/components/RulesScreen.tsx": 1,
   "src/modules/earnings/components/shared.tsx": 1,
   "src/modules/earnings/model.ts": 1,
-  "src/modules/field/components/TrackingView.tsx": 1,
   "src/modules/field/model.ts": 1,
   "src/modules/incentive-calculator/model.ts": 1,
   "src/modules/insights/components/DashboardScreen.tsx": 2,

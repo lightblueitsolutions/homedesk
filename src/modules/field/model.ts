@@ -137,6 +137,9 @@ export interface TrackingData {
     is_stale?: boolean;
   } | null;
   others?: number;
+  /** The branch's own time zone and clock, else the company's (DL-5415). */
+  time_zone?: string;
+  time_format?: string;
   driver?: {
     name: string;
     phone: string | null;
