@@ -6779,6 +6779,20 @@ Decision: Both screens asked the database for a workspace column that does not e
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(staff)/settings/loyalty/page.tsx, tests/e2e/database-columns.spec.ts, tests/acceptance/vouchers.spec.ts · Supersedes: none
 
+## DL-5407 · 26 Dec 2026
+
+Question: The delivery slip printed a raw code for orders whose location came by a location link, gave no directions code although the point was known, and kept the first map link after the office corrected the point. Where does the slip send the driver?
+Decision: To the best point known when it is printed: the address's exact point (which carries any later correction), else the link given at first entry. Then it carries the directions code and says that the exact point is saved, however the location first came. The centre of a pin code area is not a point: such an order keeps the code to call the customer. Every way a location can come has its own words, with and without contact sharing.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/DeliverySlip.tsx, slip page, src/modules/locate/model.ts · Supersedes: none
+
+## DL-5408 · 26 Dec 2026
+
+Question: A new workspace starts switched on at no branch, so nobody can use it, and the screen did not say so. Should it switch itself on?
+Decision: No: which branches offer a workspace stays the Owner's choice. Settings > Workspaces names the workspaces that are not switched on anywhere yet, with the way to the branch pages. Where its table does not fit beside the Settings menu, each workspace is a card, so its last switch is never cut off. Only a person who sees every branch is told, because for anyone else it could be on at a branch they cannot see. The Quick Entry buttons also show the icon chosen in Settings, in the top bar and on the workspace home.
+Decided by: Builder
+Tier: B · Card: none · Affects: Settings > Workspaces, Quick Entry buttons · Supersedes: none
+
 ## DL-5301 · 25 Dec 2026
 
 Question: 18 decision numbers were used twice (audit CON-08). What happens to them?

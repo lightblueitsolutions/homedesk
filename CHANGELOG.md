@@ -1,5 +1,11 @@
 # Change log
 
+## Delivery slip, workspaces and Quick Entry icons (26 Dec 2026)
+
+- The delivery slip sends the driver to the address's exact point, corrections included, and prints words for a location link instead of a code (DL-5407).
+- Settings > Workspaces says when a workspace is not switched on anywhere yet (DL-5408).
+- Quick Entry buttons show the icon chosen for them in Settings.
+
 ## Counts and names read right (25 Dec 2026)
 
 - "1 person", "1 lead", "1 order": every counted word agrees with its number, on every screen and in every notification (DL-5406).

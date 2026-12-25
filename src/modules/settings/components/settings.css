@@ -43,6 +43,11 @@
   font-size: 14px;
   margin: 0;
 }
+.settings-warn {
+  color: var(--warn-ink, #8a5a00);
+  font-size: 14px;
+  margin: 0;
+}
 .settings-note {
   color: var(--text-muted, #5b6472);
   font-size: 14px;
@@ -55,6 +60,53 @@
 .settings-table table {
   width: 100%;
   table-layout: auto;
+}
+/* A table with many switches: where it does not fit beside the Settings menu each row is a card,
+   as every table is on a phone (brand.css), so the last switch is never cut off. */
+.settings-table--wide {
+  container-type: inline-size;
+  overflow-wrap: break-word;
+}
+@container (max-width: 1000px) {
+  .settings-table--wide .hd-table,
+  .settings-table--wide .hd-table tbody,
+  .settings-table--wide .hd-table tr {
+    display: block;
+    width: 100%;
+  }
+  .settings-table--wide .hd-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .settings-table--wide .hd-table tbody tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .settings-table--wide .hd-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    height: auto;
+    min-height: 40px;
+    padding: var(--space-1) var(--space-4);
+    border-bottom: 0;
+    text-align: right !important;
+  }
+  .settings-table--wide .hd-table td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    max-width: 45%;
+    text-align: left;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--ink-muted);
+  }
 }
 .settings-actions {
   display: flex;
