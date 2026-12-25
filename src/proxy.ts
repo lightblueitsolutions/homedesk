@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { routeModule } from "@/core/nav/modules";
-import { closedConsole, isConsoleHost } from "@/core/auth/console-address";
+import {
+  CONSOLE_PATH,
+  consoleNotFound,
+  isConsoleHost,
+  isConsolePath,
+} from "@/core/auth/console-address";
 import { forget, mayUseMemory, memoryKey, recall, remember } from "@/core/auth/session-cache";
 import {
   CONNECT_COOKIE,
@@ -90,8 +95,14 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const path = request.nextUrl.pathname;
-  // Before anything else: the console's address never serves a company page (DL-5502).
-  if (isConsoleHost(request.headers.get("host"))) return closedConsole(path);
+  // Before anything else (standard 8.1 §24.1): every path on the console's address goes to the
+  // console alone, and the console's own pages do not exist on any other address.
+  if (isConsoleHost(request.headers.get("host"))) {
+    const inside = request.nextUrl.clone();
+    inside.pathname = path === "/" ? CONSOLE_PATH : `${CONSOLE_PATH}${path}`;
+    return NextResponse.rewrite(inside);
+  }
+  if (isConsolePath(path)) return consoleNotFound();
   const isPublic = PUBLIC.some((r) => r.test(path));
   if (!url || !key) {
     // Not configured (for example a build check): only the public pages make sense.

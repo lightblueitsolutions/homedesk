@@ -29,7 +29,9 @@ const config: NextConfig = {
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: reportEnvironment(process.env),
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // The Product Admin Console sends its own, stricter set (src/core/auth/console-address.ts).
+    const notConsole = [{ type: "host" as const, value: "product\\.admin\\.console\\..*" }];
+    return [{ source: "/:path*", missing: notConsole, headers: securityHeaders }];
   },
 };
 

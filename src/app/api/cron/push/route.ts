@@ -1,5 +1,7 @@
 import { isScheduler } from "@/core/auth/cron";
+import { siteOrigin } from "@/core/auth/request";
 import { reply } from "@/core/auth/route";
+import { sendWaitingEmails } from "@/modules/console/server/emails";
 import { deliverDuePushes } from "@/modules/messaging/server/push";
 
 // Scheduled push run for every company (DL-133). The bell's own check sends pushes while anyone
@@ -8,5 +10,7 @@ import { deliverDuePushes } from "@/modules/messaging/server/push";
 // with CRON_SECRET may run it.
 export async function GET(request: Request) {
   if (!isScheduler(request)) return reply({ error: "forbidden" }, 403);
-  return reply({ sent: await deliverDuePushes(null) });
+  // The admin console's waiting emails go first: one that fails never holds up the pushes.
+  const emails = await sendWaitingEmails(siteOrigin(request)).catch(() => 0);
+  return reply({ sent: await deliverDuePushes(null), emails });
 }
