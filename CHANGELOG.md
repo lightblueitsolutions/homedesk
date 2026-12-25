@@ -1,5 +1,9 @@
 # Change log
 
+## The admin console's address is reserved (26 Dec 2026)
+
+- The address set aside for HomeDesk's own admin console shows only "Not found" until the console is ready. No company page or sign-in opens there (DL-5502).
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).

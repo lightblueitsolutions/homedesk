@@ -6540,3 +6540,10 @@ Question: Ibrahim saw "This could not be saved. Check the details and try again.
 Decision: Not reproduced. The database and its logs show no Quick Entry save attempt reached it in that window (the two saves just before were workspace saves and succeeded), so the change was refused before the database or the connection dropped; the server kept no note of which. From now on the settings door writes every refused change to the server log with only its kind (operation, table, status, reason code; no names, numbers or values), and a dropped connection shows "HomeDesk could not be reached. Check the internet connection and try again." instead of blaming the details.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none
+
+## DL-5502 · 26 Dec 2026
+
+Question: The Product Admin Console's address (product.admin.console.<domain>) is being connected before the console is built. What does it show until then?
+Decision: A plain "Not found" for every page and route, with nothing about HomeDesk in the answer, and a robots.txt that asks search engines to stay out. The check runs first in the gatekeeper, before any sign-in cookie is read, so no company page or sign-in is ever served there (standard 8.1 section 24.1). The company addresses are unchanged. The console milestone replaces the "Not found" with the console itself.
+Decided by: Builder (Ibrahim's console request, 26 Dec 2026)
+Tier: B · Card: none · Affects: src/proxy.ts, src/core/auth/console-address.ts · Supersedes: none
