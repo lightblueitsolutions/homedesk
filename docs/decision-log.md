@@ -6541,6 +6541,48 @@ Decision: Not reproduced. The database and its logs show no Quick Entry save att
 Decided by: Builder
 Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none
 
+## DL-5406 · 25 Dec 2026
+
+Question: Screens read "1 people", "1 leads" and "file(s)", wrote the maker's name in two ways, named a person on the Plans page, and field cards ran a label into its value. What is the one way?
+Decision: A text that counts something carries both forms in the language file, `{count} {count|person|people}`, and the shared text function picks: the first for exactly one, the second for every other number. A test reads every language file and fails on a counted word without its form for one, on "(s)", on the maker's name in anything but LIGHT BLUE IT SOLUTIONS, and on "set by" followed by a name. Limits ("up to {max} rows") are never one and are left as they are. The Plans page says that prices are not set yet. On field cards the timer's label stands above its value.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/i18n/index.ts, src/locales/en, src/modules/field/components/field.css · Supersedes: none
+
+## DL-5404 · 26 Dec 2026
+
+Question: Saving a new entry without a mobile number showed no error on that box, and the location message left out the location link. What should the form do?
+Decision: The form checks everything it can before it sends anything, and each required box shows its own error: mobile (empty and unfinished are different messages), name, workspace, address, location, what is needed, requested date and call-back date. The first problem comes into view with the cursor in it, because Save is at the foot of a long form. The location message is built from the choices on offer, so the location link is named only when the company has it. The browser's own check is off on this form, because it stops at the first box and hides the rest. The mobile box follows the shared phone rule of DL-2643 (a real number of its country), which for numbers outside India is stricter than the database's own shape check. The database's rules are unchanged.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/FirstEntryForm.tsx, src/modules/customers/components/MobileLookup.tsx · Supersedes: none
+
+## DL-5405 · 26 Dec 2026
+
+Question: The waiting-order alert came back on every page after Dismiss. How long should it stay away?
+Decision: Until the next reminder, which is a new notice at the time the company set. Dismiss covers every waiting-order notice unread at that moment, so an older order's notice does not take its place, and it is kept on the device (notice ids only). A company that switched reminders off for a workspace gets no second alert for that order; its red count stays. A new waiting order still alerts at once. The red count and the sound do not change, and the notice stays unread until it is opened (Ibrahim's requirement 5).
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/messaging/components/NotificationBell.tsx · Supersedes: none
+
+## DL-5401 · 26 Dec 2026
+
+Question: The order page offered both Dispatch and "Move to Dispatched". The second was refused whenever nobody was on the order. Which one stays?
+Decision: Dispatch only. With nobody on the order it opens the dispatch panel, which asks for the person and the transport. When both are already chosen (a saved crew, the other orders of a trip) it sends the order out in one tap, and "Change staff" opens the panel. A company with a second stage of the dispatched kind keeps the plain move to that later stage. Dispatch is not shown to anyone who may not dispatch. No database change.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/JobSheetScreen.tsx · Supersedes: none
+
+## DL-5402 · 26 Dec 2026
+
+Question: "Fill the required job details first." did not say which detail. How is it named?
+Decision: The screen works out the empty details with the same rule as the database, names them ("Needed first: …"), marks their boxes and opens the first one. The dispatch panel leads back to that box. The field person's phone now shows the details a stage needs, so they can be filled there; a detail hidden from field staff is answered with "The office must fill a detail of this order first". When a detail is still empty, the last step does not open the payment window first. The database still decides; it was not changed.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components, src/modules/field/components, src/modules/jobs/model.ts · Supersedes: none
+
+## DL-5403 · 26 Dec 2026
+
+Question: "Since entry" and "In this stage" went on counting after an order was completed or cancelled. What should an ended order show?
+Decision: One figure, "Total time": from the first entry to the moment it was completed or cancelled. It no longer moves. Open orders keep both live timers (Ibrahim's requirement 4). The Delivered column uses the time the order entered its last stage, which is written in the same save as its completion. An existing test expected both running timers on a delivered order; it now expects the time the order took.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/LiveTimer.tsx, src/modules/jobs/components, src/modules/field/components · Supersedes: DL-1950 in part
+
 ## DL-3600 · 12 Dec 2026
 
 Question: How does the every-minute run stop using most of the database's time (standard 6.1 §13.3 B9, C7)?
@@ -6758,6 +6800,27 @@ Decision: Both screens asked the database for a workspace column that does not e
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(staff)/settings/loyalty/page.tsx, tests/e2e/database-columns.spec.ts, tests/acceptance/vouchers.spec.ts · Supersedes: none
 
+## DL-5409 · 26 Dec 2026
+
+Question: A company can make an own detail that holds a photo, but no screen could fill it, so an order that needed one was stuck. How is it filled?
+Decision: The detail has a file box, on the order page and on the phone (which offers the camera or the gallery). The photo joins the order's own photos, under the same rules (5 photos on an order, 5 MB, photo types only), and is then saved as the detail. Choosing another replaces the detail; the first stays with the order's photos. Refused photos say why and leave the detail as it was; a photo whose detail is refused is taken off again, so a try never uses up one of the five places. The database already had the rules; nothing there changed.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/CustomField.tsx, src/modules/jobs/direct-upload.ts · Supersedes: none
+
+## DL-5407 · 26 Dec 2026
+
+Question: The delivery slip printed a raw code for orders whose location came by a location link, gave no directions code although the point was known, and kept the first map link after the office corrected the point. Where does the slip send the driver?
+Decision: To the best point known when it is printed: the address's exact point (which carries any later correction), else the link given at first entry. Then it carries the directions code and says that the exact point is saved, however the location first came. The centre of a pin code area is not a point: such an order keeps the code to call the customer. Every way a location can come has its own words, with and without contact sharing.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/DeliverySlip.tsx, slip page, src/modules/locate/model.ts · Supersedes: none
+
+## DL-5408 · 26 Dec 2026
+
+Question: A new workspace starts switched on at no branch, so nobody can use it, and the screen did not say so. Should it switch itself on?
+Decision: No: which branches offer a workspace stays the Owner's choice. Settings > Workspaces names the workspaces that are not switched on anywhere yet, with the way to the branch pages. Where its table does not fit beside the Settings menu, each workspace is a card, so its last switch is never cut off. Only a person who sees every branch is told, because for anyone else it could be on at a branch they cannot see. The Quick Entry buttons also show the icon chosen in Settings, in the top bar and on the workspace home.
+Decided by: Builder
+Tier: B · Card: none · Affects: Settings > Workspaces, Quick Entry buttons · Supersedes: none
+
 ## DL-5301 · 25 Dec 2026
 
 Question: 18 decision numbers were used twice (audit CON-08). What happens to them?
@@ -6921,8 +6984,17 @@ Tier: B · Card: none · Affects: src/core/i18n/index.ts, src/locales/en, src/mo
 
 ## DL-5407 · 26 Dec 2026
 
-Question: The delivery slip printed a raw code for orders whose location came by a location link, gave no directions code although the point was known, and kept the first map link after the office corrected the point. Where does the slip send the driver?
-Decision: To the best point known when it is printed: the address's exact point (which carries any later correction), else the link given at first entry. Then it carries the directions code and says that the exact point is saved, however the location first came. The centre of a pin code area is not a point: such an order keeps the code to call the customer. Every way a location can come has its own words, with and without contact sharing.
+## DL-5502 · 26 Dec 2026
+
+Question: The Product Admin Console's address (product.admin.console.<domain>) is being connected before the console is built. What does it show until then?
+Decision: A plain "Not found" for every page and route, with nothing about HomeDesk in the answer, and a robots.txt that asks search engines to stay out. The check runs first in the gatekeeper, before any sign-in cookie is read, so no company page or sign-in is ever served there (standard 8.1 section 24.1). The company addresses are unchanged. The console milestone replaces the "Not found" with the console itself.
+Decided by: Builder (Ibrahim's console request, 26 Dec 2026)
+Tier: C (sign-in address) · Card: TC-P23M0-01 · Affects: src/proxy.ts, src/core/auth/console-address.ts · Supersedes: none
+
+## DL-5503 · 26 Dec 2026
+
+Question: The browser check "new lead: ... typed early are saved" failed now and then. Is the test or the product at fault?
+Decision: The product. What a person types before a page's code is running is handed over to the form by a keeper (DL-3000). React takes over a form bit by bit and finishes it in one step at the end; the keeper handed the text over as soon as one box was marked, half way. React then lost the text and emptied the other boxes. Measured on a slowed-down processor, the old code lost at least one box in 18 of 28 page loads and the new code in none of 28. The keeper now waits until React has finished with that part of the page, using the same two marks React checks itself. It keeps its own copy of what was typed, because any redraw in between empties the box. At the start of any press, key or send, before a button acts, it makes React finish that part there and then and hands the text over. A change React has already reported itself is not reported again. A held form waits while a finger or mouse button is down (5 seconds at most), so pressing Save sends it once, and the 30 second wait for React counts from when the page's code starts, not from when the person typed. A unit test fails if a later React stops using those two marks. If the page's code never arrives, or takes more than 30 seconds after starting, the text stays in the box but is not handed over. The Quick Entry test on /settings is a different case: Settings sends the person on to its first screen with a page load, so that test now waits for that screen.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/jobs/components/DeliverySlip.tsx, slip page, src/modules/locate/model.ts · Supersedes: none
 
@@ -6939,3 +7011,5 @@ Question: Orders, the board, New entry, leads, Today and the field pages printed
 Decision: These screens print through the shared company formats (DL-5380). A length of time shows its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". A time of day without a date follows the company's clock. A page about one order prints in the formats of the order's own branch where that branch has its own. Seconds stay only on the running clocks and on "updated at" of Today. Working out a calendar day in a time zone has one home, src/core/regional/days.ts. The live timers keep their own form, because they tick.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none
+
+Tier: B; the unit test counter in scripts/ now names failed tests, which the check counts as Tier C · Card: TC-P23M0-02 · Affects: src/core/ui/early-input.ts, scripts/check-tests-ran.mjs, tests/e2e/top-quick-entry.spec.ts · Supersedes: none
