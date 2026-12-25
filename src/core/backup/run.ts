@@ -142,6 +142,16 @@ async function takeLock(log: Client, staleMinutes: number): Promise<void> {
   await end(READER, 0);
 }
 
+const contentsPlace = (folder: string) => `${folder}/contents.json.hdb`;
+
+async function readContents(box: Box, folder: string): Promise<Contents> {
+  const place = contentsPlace(folder);
+  const text = await pipeline(await box.store.open(place), openStream(box.keys, place), (s) =>
+    buffer(s),
+  );
+  return JSON.parse(text.toString()) as Contents;
+}
+
 /** The database, saved, then read back and opened: a copy that cannot be opened is not a backup. */
 async function saveDatabase(p: Parts, box: Box, folder: string) {
   const db = databaseClient(p.databaseUrl, p.plainConnection);
@@ -170,15 +180,14 @@ async function saveDatabase(p: Parts, box: Box, folder: string) {
     const saved = await countRows(await box.store.open(dataPlace), box.keys, dataPlace);
     if (differences(saved, contents.tables).length > 0) throw new Error("backup_does_not_match");
     // Saved last: a folder with a contents file holds a backup that was opened and counted.
-    const listPlace = `${folder}/contents.json.hdb`;
+    const listPlace = contentsPlace(folder);
     const listBytes = await saveBytes(
       box,
       listPlace,
       Buffer.from(JSON.stringify(contents)),
       KEEP_DAYS,
     );
-    const list = (await box.store.open(listPlace)).pipe(openStream(box.keys, listPlace));
-    if (!isDeepStrictEqual(JSON.parse((await buffer(list)).toString()), contents))
+    if (!isDeepStrictEqual(await readContents(box, folder), contents))
       throw new Error("backup_does_not_match");
     return { contents, bytes: dataBytes + listBytes };
   } finally {
@@ -193,6 +202,10 @@ export async function runBackup(p: Parts): Promise<BackupResult | null> {
   try {
     await log.connect();
     await takeLock(log, p.staleMinutes ?? STALE_MINUTES);
+    // A run the hosting service stopped could not write its own end.
+    await log.query(
+      "update app.backup_runs set finished_at = clock_timestamp(), error_code = 'stopped_half_way' where finished_at is null",
+    );
     const before = p.tonight
       ? (
           await log.query<{ ok: boolean; place: string }>(
@@ -202,8 +215,7 @@ export async function runBackup(p: Parts): Promise<BackupResult | null> {
         ).rows[0]
       : undefined;
     if (before?.ok) return null;
-    const folder =
-      before?.place ?? `database/${new Date().toISOString().slice(0, 19).replaceAll(":", "-")}Z`;
+    let folder = `database/${new Date().toISOString().slice(0, 19).replaceAll(":", "-")}Z`;
     run = (
       await log.query<{ id: string }>(
         "insert into app.backup_runs (place) values ($1) returning id",
@@ -225,9 +237,12 @@ export async function runBackup(p: Parts): Promise<BackupResult | null> {
       filesCopied: 0,
       filesWaiting: 0,
     };
-    let list: StoredFile[];
-    if (before) list = await listFiles(log);
-    else {
+    let list = before ? await filesOfTonight(box, log, before.place) : null;
+    if (before && list) {
+      folder = result.place = before.place;
+      await log.query("update app.backup_runs set place = $2 where id = $1", [run, folder]);
+    }
+    if (!list) {
       const { contents, bytes } = await saveDatabase(p, box, folder);
       list = contents.files;
       result.tables = Object.keys(contents.tables).length;
@@ -268,8 +283,40 @@ export async function runBackup(p: Parts): Promise<BackupResult | null> {
     }
     throw e;
   } finally {
+    // Said out loud: a connection pool may keep the connection, and with it the lock.
+    await log
+      .query(
+        "select pg_advisory_unlock($1, $2) from pg_locks where pid = pg_backend_pid() and locktype = 'advisory' and classid = $1 and objid = $2",
+        RUNNER,
+      )
+      .catch(() => undefined);
     await log.end().catch(() => undefined);
   }
+}
+
+/** Those of the places that have a copy: really in the store, locked with today's passphrase. */
+async function withCopy(box: Box, log: Client, places: string[]): Promise<Set<string>> {
+  if (places.length === 0) return new Set();
+  const known = await log.query<{ place: string }>(
+    "select place from app.backup_files where place = any ($1) and lock_id = $2",
+    [places, box.sealer.lockId],
+  );
+  const stored = new Set(await box.store.list("files/"));
+  return new Set(known.rows.map((r) => r.place).filter((x) => stored.has(x)));
+}
+
+/**
+ * The files to copy for a night whose database is already saved. null when that night can no longer
+ * be completed, because a file it lists was removed or changed before it was copied: then the
+ * database is saved again, so that a good night never lists a file without a copy.
+ */
+async function filesOfTonight(box: Box, log: Client, folder: string): Promise<StoredFile[] | null> {
+  const listed = (await readContents(box, folder)).files.map(fileCopyPlace);
+  const now = await listFiles(log);
+  const there = new Set(now.map(fileCopyPlace));
+  const removed = listed.filter((x) => !there.has(x));
+  const copied = await withCopy(box, log, removed);
+  return removed.every((x) => copied.has(x)) ? now : null;
 }
 
 async function copyFiles(p: Parts, box: Box, log: Client, files: StoredFile[]) {
@@ -281,13 +328,7 @@ async function copyFiles(p: Parts, box: Box, log: Client, files: StoredFile[]) {
      where (gone_since is null) <> (place = any ($1))`,
     [places],
   );
-  // A copy counts only when it is really in the store, locked with today's passphrase.
-  const known = await log.query<{ place: string }>(
-    "select place from app.backup_files where place = any ($1) and lock_id = $2",
-    [places, box.sealer.lockId],
-  );
-  const stored = new Set(places.length > 0 ? await box.store.list("files/") : []);
-  const have = new Set(known.rows.map((r) => r.place).filter((x) => stored.has(x)));
+  const have = await withCopy(box, log, places);
   const missing = places.filter((x) => !have.has(x));
   const done = new Set<string>();
   let next = 0;
@@ -301,18 +342,27 @@ async function copyFiles(p: Parts, box: Box, log: Client, files: StoredFile[]) {
         [place, box.sealer.lockId],
       ),
     ));
+  const copy = async (place: string) => {
+    const f = wanted.get(place)!;
+    const got = await p.files.storage.from(f.bucket).download(f.name);
+    if (got.error || !got.data) throw new Error("not_readable");
+    const data = Buffer.from(await got.data.arrayBuffer());
+    if (f.size > 0 && data.length !== f.size) throw new Error("other_size");
+    await saveBytes(box, place, data);
+    await record(place);
+    done.add(place);
+  };
+  // One bad file must not keep the others from being copied; many in a row mean the store is down.
+  let failedInARow = 0;
   const worker = async () => {
-    while (next < missing.length && Date.now() < p.until) {
-      const place = missing[next++]!;
-      const f = wanted.get(place)!;
-      const got = await p.files.storage.from(f.bucket).download(f.name);
-      // Removed since the list was made, or not readable now: it stays on the list for next time.
-      if (got.error || !got.data) continue;
-      const data = Buffer.from(await got.data.arrayBuffer());
-      if (f.size > 0 && data.length !== f.size) continue;
-      await saveBytes(box, place, data);
-      await record(place);
-      done.add(place);
+    while (next < missing.length && Date.now() < p.until && failedInARow < 20) {
+      try {
+        await copy(missing[next++]!);
+        failedInARow = 0;
+      } catch {
+        // It stays on the list of waiting files, which is reported.
+        failedInARow += 1;
+      }
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);

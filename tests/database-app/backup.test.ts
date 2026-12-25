@@ -289,6 +289,71 @@ describe("the nightly backup", () => {
     expect([await late(0), await late(25), await late(27)]).toEqual([0, 0, 1]);
   });
 
+  it("ends cleanly when the connection to the store drops while reading back", async () => {
+    for (const part of ["data.sql.gz.hdb", "contents.json.hdb"]) {
+      const dropped: BackupStore = {
+        ...store,
+        open: async (from) =>
+          from.endsWith(part)
+            ? new Readable({
+                read() {
+                  setTimeout(() => this.destroy(new Error("socket_lost")), 50);
+                },
+              })
+            : store.open(from),
+      };
+      await expect(back({ store: dropped })).rejects.toThrow("socket_lost");
+      const run = await db.query(
+        "select ok, error_code from app.backup_runs order by started_at desc limit 1",
+      );
+      expect(run.rows[0]).toEqual({ ok: false, error_code: "socket_lost" });
+    }
+    const left = await db.query(
+      "select 1 from pg_locks where locktype = 'advisory' and classid = 5230",
+    );
+    expect(left.rows).toEqual([]);
+  });
+
+  it("copies the other files when one always fails, and says which one", async () => {
+    await db.query("delete from app.backup_files where place like 'files/attachments/%'");
+    let bad = "";
+    const oneBad: BackupStore = {
+      ...store,
+      save: async (to, data) => {
+        if (to.startsWith("files/") && (!bad || bad === to)) {
+          bad = to;
+          throw new Error("no");
+        }
+        await store.save(to, data);
+      },
+    };
+    const all = (await db.query("select 1 from storage.objects where bucket_id = 'attachments'"))
+      .rows.length;
+    expect(await back({ store: oneBad })).toMatchObject({ filesCopied: all - 1, filesWaiting: 1 });
+    expect(
+      (await db.query("select first_waiting from app.backup_runs order by started_at desc limit 1"))
+        .rows[0].first_waiting,
+    ).toBe(bad);
+    await back();
+  });
+
+  it("saves the night again when a file it lists is gone before it was copied", async () => {
+    await db.query("delete from app.backup_runs");
+    await db.query("set session_replication_role = replica");
+    await db.query("update storage.objects set updated_at = now() where name = 'backup-test/4'");
+    const since = new Date(Date.now() - 1000);
+    unreadable = "backup-test/4";
+    const half = await back({ tonight: since });
+    expect(half).toMatchObject({ ok: false, filesWaiting: 1 });
+    unreadable = "";
+    await db.query("delete from storage.objects where name = 'backup-test/4'");
+    await db.query("reset session_replication_role");
+    await new Promise((ok) => setTimeout(ok, 1100));
+    const again = await back({ tonight: since });
+    expect(again).toMatchObject({ ok: true, filesWaiting: 0, tables: half.tables });
+    expect(again.place).not.toBe(half.place);
+  });
+
   it("survives a store that refuses a small file after taking all of it", async () => {
     const refused: BackupStore = {
       ...store,

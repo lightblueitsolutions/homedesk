@@ -15,7 +15,8 @@
 // it asks for that too. Without a screen: BACKUP_PASSPHRASE and BACKUP_OLD_PASSPHRASE. For a
 // practice restore set BACKUP_PRACTICE_PRIVATE_KEY instead. None is ever written anywhere.
 import { spawn } from "node:child_process";
-import { createReadStream, existsSync, readdirSync } from "node:fs";
+import { createReadStream, existsSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { Readable, Writable } from "node:stream";
@@ -23,6 +24,7 @@ import { pipeline } from "node:stream/promises";
 import { parseArgs } from "node:util";
 import { createGunzip } from "node:zlib";
 import pg from "pg";
+import { DATABASE_ROOTS } from "../src/core/backup/ca.ts";
 import { countRows } from "../src/core/backup/count.ts";
 import { Keyring, openStream } from "../src/core/backup/seal.ts";
 
@@ -102,7 +104,11 @@ async function withKeys(work) {
       return await work();
     } catch (e) {
       if (e.message !== "wrong_passphrase_or_key" || !process.stdin.isTTY) throw e;
-      keys.passphrases.push(await ask("That does not open this part. Another passphrase: "));
+      const another = await ask(
+        "That does not open this part. Another passphrase, or Enter to skip: ",
+      );
+      if (!another) throw e;
+      keys.passphrases.push(another);
     }
 }
 const read = (place) =>
@@ -169,7 +175,13 @@ if (opt.check) process.exit(0);
 
 const url = process.env.DATABASE_URL;
 if (!url) stop("DATABASE_URL is not set");
-const db = new pg.Client({ connectionString: url });
+const at = new URL(url);
+const here = ["127.0.0.1", "localhost", "[::1]"].includes(at.hostname);
+for (const k of [...at.searchParams.keys()]) if (k.startsWith("ssl")) at.searchParams.delete(k);
+const db = new pg.Client({
+  connectionString: at.toString(),
+  ssl: here ? false : { ca: DATABASE_ROOTS },
+});
 await db.connect();
 const used = await db.query(
   "select (select count(*) from public.tenants)::int as companies, (select count(*) from auth.users)::int as accounts",
@@ -197,7 +209,8 @@ if ((await db.query("select to_regclass('cron.job') is not null as there")).rows
 
 console.log("Loading...");
 // The address goes by environment, because arguments can be seen by everyone on the computer.
-const at = new URL(url);
+const roots = join(mkdtempSync(join(tmpdir(), "homedesk-roots-")), "roots.pem");
+writeFileSync(roots, DATABASE_ROOTS.join("\n"));
 const psql = spawn("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-o", "/dev/null"], {
   stdio: ["pipe", "inherit", "inherit"],
   env: {
@@ -208,7 +221,8 @@ const psql = spawn("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-o", "/dev/nul
     PGUSER: decodeURIComponent(at.username),
     PGPASSWORD: decodeURIComponent(at.password),
     PGDATABASE: decodeURIComponent(at.pathname.slice(1)) || "postgres",
-    PGSSLMODE: at.searchParams.get("sslmode") ?? "prefer",
+    PGSSLMODE: here ? "disable" : "verify-full",
+    PGSSLROOTCERT: roots,
     PGCLIENTENCODING: "UTF8",
   },
 });

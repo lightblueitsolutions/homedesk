@@ -20,7 +20,6 @@ create table app.backup_runs (
   first_waiting text not null default '' check (char_length(first_waiting) <= 300)
 );
 comment on table app.backup_runs is 'One row for each nightly backup run (DL-5230). The backup outlives it by at most 30 days.';
-create index backup_runs_good_idx on app.backup_runs (finished_at desc) where ok;
 
 -- Each stored file is copied once. When the file is gone from HomeDesk its copy stays 30 more days.
 create table app.backup_files (
@@ -65,7 +64,11 @@ as $$
   -- Also when it never ran at all.
   select 'homedesk-nightly-backup', b.last_good
   from app.job_health_state s
-  cross join (select max(r.finished_at) filter (where r.ok) as last_good from app.backup_runs r) b
+  cross join (
+    -- When the newest complete backup was taken, not when its last file was copied.
+    select max(d.started_at) as last_good from app.backup_runs d
+    where d.database_saved and exists (select 1 from app.backup_runs r where r.ok and r.place = d.place)
+  ) b
   where greatest(b.last_good, s.backup_expected_from) < p_now - interval '26 hours'
   order by 1
 $$;
