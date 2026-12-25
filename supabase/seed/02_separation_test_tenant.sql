@@ -1,6 +1,8 @@
 -- Seed: the second tenant, used only for tenant separation tests (Build Brief section 5 step 5).
 -- Preview and test databases only; never released to production with real tenants.
 -- Safe to run more than once.
+-- Standard 6.1 §14 (DL-3662): the whole file runs in one transaction; an error leaves nothing half-loaded.
+begin;
 
 select app.create_tenant(
   'e2000000-0000-4000-8000-000000000000',
@@ -42,3 +44,5 @@ on conflict do nothing;
 insert into public.branch_managers (tenant_id, branch_id, staff_id) values
   ('e2000000-0000-4000-8000-000000000000', 'e2b00000-0000-4000-8000-000000000001', 'e2c00000-0000-4000-8000-000000000003')
 on conflict do nothing;
+
+commit;

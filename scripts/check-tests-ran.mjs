@@ -7,8 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const mode = process.argv[2];
-const MIN_UNIT = 19;
-const MIN_BROWSER = 18;
+// Raise these as tests are added: about 90% of the count on main (DL-5202).
+const MIN_UNIT = 1000;
+const MIN_BROWSER = 700;
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });

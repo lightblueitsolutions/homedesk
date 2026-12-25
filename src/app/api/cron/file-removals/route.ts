@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { isScheduler } from "@/core/auth/cron";
 import { reply } from "@/core/auth/route";
 import { serverKeyClient } from "@/core/auth/supabase";
 import { processFileRemovals, type SupabaseLike } from "@/modules/customers/data/supabase";
@@ -16,15 +16,7 @@ const FILE_BUDGET_MS = 20_000;
 const MAX_ROUNDS = 25;
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  const sent = request.headers.get("authorization") ?? "";
-  const want = `Bearer ${secret ?? ""}`;
-  if (
-    !secret ||
-    sent.length !== want.length ||
-    !timingSafeEqual(Buffer.from(sent), Buffer.from(want))
-  )
-    return reply({ error: "forbidden" }, 403);
+  if (!isScheduler(request)) return reply({ error: "forbidden" }, 403);
   // One batch is 200 files. The nightly retention clean-up can queue many more, so batches run one
   // after another until the queue is empty, only failures are left, or the time budget is used
   // (review S1 of step 16). Customer removals (DL-053) are always taken first.
