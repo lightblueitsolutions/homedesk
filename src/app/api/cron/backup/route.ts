@@ -18,12 +18,15 @@ export async function GET(request: Request) {
   if (!setup) return reply({ error: "backup_not_set_up" }, 503);
   const done = await runBackup({
     databaseUrl: setup.databaseUrl,
+    project: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").host,
     files: serverKeyClient(),
     store: blobStore(setup.token),
     openers: setup.openers,
     until: Date.now() + FILES_UNTIL_MS,
-    notIfSince: lastNight(new Date()),
+    tonight: lastNight(new Date()),
   });
   if (!done) return reply({ done: true });
-  return reply({ ...done }, done.ok ? 200 : 500);
+  // Thrown, so it is reported at once like any other failure; the next hour takes what is left.
+  if (!done.ok) throw new Error(`Nightly backup: ${done.filesWaiting} stored files not copied yet`);
+  return reply({ ...done });
 }

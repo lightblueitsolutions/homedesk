@@ -36,6 +36,8 @@ export interface StoredFile {
   version: string;
 }
 export interface Contents {
+  /** The project it was taken from, so that a restore can refuse to go back over it. */
+  project: string;
   /** When the picture of the database was taken (database clock). */
   taken_at: string;
   migrations: string[];
@@ -58,10 +60,29 @@ async function copyTable(db: Client, table: string, columns: string[], out: Writ
   return rows.rowCount;
 }
 
-/** Writes the data to `out` (which the caller ends) and says what it holds. */
-export async function dumpDatabase(db: Client, out: Writable): Promise<Contents> {
+/** The files kept now: photos, papers. A file that changed has a new version. */
+export async function listFiles(db: Client): Promise<StoredFile[]> {
+  const files = await db.query<StoredFile>(
+    `select o.id::text as id, o.bucket_id as bucket, o.name, coalesce((o.metadata->>'size')::bigint, 0)::float8 as size,
+            o.metadata->>'mimetype' as type,
+            md5(coalesce(o.version, '') || '|' || coalesce(o.metadata->>'eTag', '') || '|' || coalesce(o.updated_at::text, '')) as version
+     from storage.objects o where o.name not like '%/.emptyFolderPlaceholder' order by o.bucket_id, o.name`,
+  );
+  return files.rows;
+}
+
+/**
+ * Writes the data to `out` (which the caller ends) and says what it holds. The lock lets the next
+ * run find and end this read if the server doing it was stopped half-way (READER in run.ts).
+ */
+export async function dumpDatabase(
+  db: Client,
+  out: Writable,
+  about: { project: string; lock: [number, number] },
+): Promise<Contents> {
   await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   try {
+    await db.query("select pg_advisory_xact_lock_shared($1, $2)", about.lock);
     // Exact numbers and times, whatever the connection's own settings are.
     await db.query(
       "SET LOCAL statement_timeout = 0; SET LOCAL idle_in_transaction_session_timeout = 0; SET LOCAL extra_float_digits = 3; SET LOCAL DateStyle = 'ISO, YMD'; SET LOCAL IntervalStyle = 'postgres'; SET LOCAL TimeZone = 'UTC'; SET LOCAL row_security = off",
@@ -89,11 +110,12 @@ export async function dumpDatabase(db: Client, out: Writable): Promise<Contents>
         "-- in the contents file. docs/runbook.md says how.",
         "\\set ON_ERROR_STOP on",
         "BEGIN;",
+        "SET LOCAL client_encoding = 'UTF8';",
         "SET LOCAL statement_timeout = 0;",
         "SET LOCAL session_replication_role = replica;",
         "SET LOCAL DateStyle = 'ISO, YMD';",
         "SET LOCAL TimeZone = 'UTC';",
-        `TRUNCATE ${tables.rows.map((t) => t.quoted).join(", ")};`,
+        `TRUNCATE ${tables.rows.map((t) => t.quoted).join(", ")} CASCADE;`,
         "",
         "",
       ].join("\n"),
@@ -109,21 +131,17 @@ export async function dumpDatabase(db: Client, out: Writable): Promise<Contents>
     );
     await write(out, sequences.rows.map((s) => s.line).join("\n") + "\nCOMMIT;\n");
 
-    const files = await db.query<StoredFile>(
-      `select o.id::text as id, o.bucket_id as bucket, o.name, coalesce((o.metadata->>'size')::bigint, 0)::float8 as size,
-              o.metadata->>'mimetype' as type,
-              md5(coalesce(o.version, '') || '|' || coalesce(o.metadata->>'eTag', '') || '|' || coalesce(o.updated_at::text, '')) as version
-       from storage.objects o where o.name not like '%/.emptyFolderPlaceholder' order by o.bucket_id, o.name`,
-    );
+    const files = await listFiles(db);
     const migrations = await db.query<{ version: string }>(
       "select version from supabase_migrations.schema_migrations order by version",
     );
     await db.query("COMMIT");
     return {
+      project: about.project,
       taken_at: taken.rows[0]!.now,
       migrations: migrations.rows.map((m) => m.version),
       tables: counts,
-      files: files.rows,
+      files,
     };
   } catch (e) {
     await db.query("ROLLBACK").catch(() => undefined);

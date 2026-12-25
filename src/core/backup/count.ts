@@ -4,16 +4,20 @@ import { Writable, type Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
 // The ending is written out so that plain Node can read this file too (scripts/restore-backup.mjs).
-import { openStream, type OpenedBy } from "./seal.ts";
+import { openStream, type Keyring } from "./seal.ts";
 
-export async function countRows(file: Readable, by: OpenedBy): Promise<Record<string, number>> {
+export async function countRows(
+  file: Readable,
+  keys: Keyring,
+  place: string,
+): Promise<Record<string, number>> {
   const counted: Record<string, number> = {};
   let table: string | null = null;
   let rest = "";
   let last = "";
   await pipeline(
     file,
-    openStream(by),
+    openStream(keys, place),
     createGunzip(),
     new Writable({
       write(chunk: Buffer, _enc, done) {

@@ -3,7 +3,8 @@
 //
 // A file is: the mark "HDBACKUP1\n", one line of JSON (the header), then frames of up to 1 MB, each
 // with its length, its locked bytes and its seal. Each frame's number and whether it is the last one
-// are part of the seal, so a file that was changed, reordered or cut short cannot be opened.
+// are part of the seal, so a file that was changed, reordered or cut short cannot be opened. The
+// file's own place is in the header, so one valid file cannot stand in for another.
 //
 // The file's own random key is locked once for each way of opening it: the owner's passphrase, and
 // any public keys (used for a practice restore, so nobody needs the passphrase for that).
@@ -33,19 +34,27 @@ type Way =
   ({ kind: "passphrase"; salt: string } & Locked) | ({ kind: "x25519"; from: string } & Locked);
 interface Header {
   v: 1;
+  place: string;
   nonce: string;
   ways: Way[];
 }
 export interface Openers {
-  passphrase?: string;
+  passphrase: string;
   /** X25519 public keys, base64 of the SPKI DER form. */
   publicKeys?: string[];
 }
 
+/** The same words typed on another keyboard, or pasted with a space or line break at the end. */
+export const tidyPassphrase = (p: string) => p.normalize("NFKC").trim();
+
 const fromPassphrase = (passphrase: string, salt: Buffer) =>
   new Promise<Buffer>((ok, fail) =>
-    scrypt(passphrase, salt, 32, { ...SCRYPT, maxmem: 256 * 1024 * 1024 }, (e, k) =>
-      e ? fail(e) : ok(k),
+    scrypt(
+      tidyPassphrase(passphrase),
+      salt,
+      32,
+      { ...SCRYPT, maxmem: 256 * 1024 * 1024 },
+      (e, k) => (e ? fail(e) : ok(k)),
     ),
   );
 
@@ -90,41 +99,49 @@ function frameNonce(fixed: Buffer, n: number, last: boolean): Buffer {
   return b;
 }
 
-export interface OpenedBy {
-  passphrase?: string;
-  /** X25519 private key, base64 of the PKCS8 DER form. */
-  privateKey?: string;
+export interface Sealer {
+  /** Says which passphrase locks these files, without helping anyone to guess it. */
+  lockId: string;
+  /** Everything written to the returned stream comes out locked, for that place only. */
+  seal(place: string): Transform;
 }
 
-/** Everything written to the returned stream comes out locked. */
-export async function sealStream(openers: Openers): Promise<Transform> {
-  const { passphrase, publicKeys = [] } = openers;
-  if (passphrase !== undefined && passphrase.length < MIN_PASSPHRASE)
-    throw new Error("backup_passphrase_too_short");
-  if (!passphrase && publicKeys.length === 0) throw new Error("backup_no_way_to_open");
-  const key = randomBytes(32);
-  const ways: Way[] = [];
-  if (passphrase) {
-    const salt = randomBytes(16);
-    ways.push({
-      kind: "passphrase",
-      salt: salt.toString("base64"),
-      ...lock(await fromPassphrase(passphrase, salt), key),
-    });
-  }
-  for (const p of publicKeys) {
-    const theirs = createPublicKey({ key: Buffer.from(p, "base64"), format: "der", type: "spki" });
-    if (theirs.asymmetricKeyType !== "x25519") throw new Error("backup_public_key_invalid");
-    const mine = generateKeyPairSync("x25519");
-    ways.push({
-      kind: "x25519",
-      from: mine.publicKey.export({ format: "der", type: "spki" }).toString("base64"),
-      ...lock(fromPair(mine.privateKey, theirs), key),
-    });
-  }
+/** The slow step from passphrase to key is done once here; every file still gets its own key. */
+export async function makeSealer(openers: Openers): Promise<Sealer> {
+  const passphrase = tidyPassphrase(openers.passphrase);
+  if (passphrase.length < MIN_PASSPHRASE) throw new Error("backup_passphrase_too_short");
+  const salt = randomBytes(16);
+  const wrap = await fromPassphrase(passphrase, salt);
+  const theirs = (openers.publicKeys ?? []).map((p) => {
+    const k = createPublicKey({ key: Buffer.from(p, "base64"), format: "der", type: "spki" });
+    if (k.asymmetricKeyType !== "x25519") throw new Error("backup_public_key_invalid");
+    return k;
+  });
+  const id = await fromPassphrase(passphrase, Buffer.from("homedesk-backup-lock-id"));
+  return {
+    lockId: createHash("sha256").update(id).digest("hex").slice(0, 16),
+    seal(place) {
+      const key = randomBytes(32);
+      const ways: Way[] = [
+        { kind: "passphrase", salt: salt.toString("base64"), ...lock(wrap, key) },
+        ...theirs.map((k): Way => {
+          const mine = generateKeyPairSync("x25519");
+          return {
+            kind: "x25519",
+            from: mine.publicKey.export({ format: "der", type: "spki" }).toString("base64"),
+            ...lock(fromPair(mine.privateKey, k), key),
+          };
+        }),
+      ];
+      return lockStream(place, key, ways);
+    },
+  };
+}
+
+function lockStream(place: string, key: Buffer, ways: Way[]): Transform {
   const fixed = randomBytes(7);
   const header = Buffer.from(
-    JSON.stringify({ v: 1, nonce: fixed.toString("base64"), ways } satisfies Header) + "\n",
+    JSON.stringify({ v: 1, place, nonce: fixed.toString("base64"), ways } satisfies Header) + "\n",
   );
   const bound = createHash("sha256").update(MARK).update(header).digest();
   let n = 0;
@@ -164,8 +181,45 @@ export async function sealStream(openers: Openers): Promise<Transform> {
   return out;
 }
 
+/** What someone has to open files with: more than one after the passphrase was changed. */
+export class Keyring {
+  readonly passphrases: string[];
+  readonly privateKeys: string[];
+  readonly #known = new Map<string, Promise<Buffer>>();
+  /** privateKeys: X25519, base64 of the PKCS8 DER form. */
+  constructor(by: { passphrases?: string[]; privateKeys?: string[] }) {
+    this.passphrases = by.passphrases ?? [];
+    this.privateKeys = by.privateKeys ?? [];
+  }
+  #wrap(passphrase: string, salt: string): Promise<Buffer> {
+    const id = `${salt} ${passphrase}`;
+    let k = this.#known.get(id);
+    if (!k) this.#known.set(id, (k = fromPassphrase(passphrase, Buffer.from(salt, "base64"))));
+    return k;
+  }
+  async open(ways: Way[]): Promise<Buffer | null> {
+    for (const w of ways)
+      for (const by of w.kind === "passphrase" ? this.passphrases : this.privateKeys) {
+        const wrap =
+          w.kind === "passphrase"
+            ? await this.#wrap(by, w.salt)
+            : fromPair(
+                createPrivateKey({ key: Buffer.from(by, "base64"), format: "der", type: "pkcs8" }),
+                createPublicKey({
+                  key: Buffer.from(w.from, "base64"),
+                  format: "der",
+                  type: "spki",
+                }),
+              );
+        const key = unlock(wrap, w);
+        if (key) return key;
+      }
+    return null;
+  }
+}
+
 /** The reverse. Fails, rather than handing back part of a file, when anything does not match. */
-export function openStream(by: OpenedBy): Transform {
+export function openStream(keys: Keyring, place: string): Transform {
   let held = Buffer.alloc(0);
   let ready: { key: Buffer; fixed: Buffer; bound: Buffer } | null = null;
   let n = 0;
@@ -181,24 +235,8 @@ export function openStream(by: OpenedBy): Transform {
     }
     const header = JSON.parse(held.subarray(MARK.length, end).toString()) as Header;
     if (header.v !== 1) throw new Error("backup_from_a_newer_version");
-    let key: Buffer | null = null;
-    for (const w of header.ways) {
-      if (key) break;
-      if (w.kind === "passphrase" && by.passphrase)
-        key = unlock(await fromPassphrase(by.passphrase, Buffer.from(w.salt, "base64")), w);
-      if (w.kind === "x25519" && by.privateKey)
-        key = unlock(
-          fromPair(
-            createPrivateKey({
-              key: Buffer.from(by.privateKey, "base64"),
-              format: "der",
-              type: "pkcs8",
-            }),
-            createPublicKey({ key: Buffer.from(w.from, "base64"), format: "der", type: "spki" }),
-          ),
-          w,
-        );
-    }
+    if (header.place !== place) throw new Error("backup_file_in_the_wrong_place");
+    const key = await keys.open(header.ways);
     if (!key) throw new Error("wrong_passphrase_or_key");
     ready = {
       key,

@@ -6705,7 +6705,7 @@ Tier: C (TC-P20M2-01) · Affects: src/core/monitoring/job-health.ts, .github/wor
 ## DL-5230 · 26 Dec 2026
 
 Question: How is HomeDesk backed up every night?
-Decision: The app itself copies the whole database, and every stored photo and paper, to a private store at another company than the one that holds the database (Vercel, Mumbai). It runs from 02:00 India time and is kept 30 days. If a night fails it is tried again every hour until it is good. Each copy is read back and its rows counted before the night counts as good. A failure is reported at once; no good night in 26 hours is reported by the job check, and so is a missing setting (reported as "backup-setup", live site only).
+Decision: The app itself copies the whole database, and every stored photo and paper, to a private store at another company than the one that holds the database (Vercel, Mumbai). It runs from 02:00 India time and is kept 30 days. If a night fails it is tried again every hour until it is good; a night whose database is already saved only takes the files still missing. The saved database is read back, opened and its rows counted before it counts. A failure is reported at once; no good night in 26 hours is reported by the job check, also when no backup ever ran, and so is a missing setting ("backup-setup", live site only). A run that was stopped half-way is ended by the next one after 15 minutes, so it cannot block the backup or hold up the database.
 Decided by: Ibrahim (finish plan M1; place chosen by card cmsg_018iPxArNKZrka8CPzWioQG1JgGYr93EbJZKAjuRXXY4JM)
 Tier: C · Card: TC-P20M3-01 · Affects: src/core/backup, /api/cron/backup, app.backup_runs, app.backup_files, app.jobs_late
 
@@ -6719,23 +6719,30 @@ Tier: C (TC-P20M3-01) · Affects: src/core/backup/dump.ts
 ## DL-5232 · 26 Dec 2026
 
 Question: Are photos copied every night?
-Decision: No, each file is copied once. When a file is removed from HomeDesk (by its company's keep-for setting or by a person) its copy stays 30 more days and is then removed, so a backup of any night in the last 30 days can be put back in full, and nothing is kept longer than that. A night with a file that could not be copied is not a good night.
+Decision: No, each file is copied once. When a file is removed from HomeDesk (by its company's keep-for setting or by a person) its copy stays 30 more days and is then removed, so a backup of any night in the last 30 days can be put back in full, and nothing is kept longer than that. A copy counts only while it is really in the store; a missing one is made again. A night with a file that could not be copied is not a good night.
 Decided by: Ibrahim (finish plan section 3: "Backup copies expire after 30 days")
 Tier: C (TC-P20M3-01) · Affects: app.backup_files, src/core/backup/run.ts
 
 ## DL-5233 · 26 Dec 2026
 
 Question: Who can open a backup?
-Decision: Only someone with the backup passphrase, which the owner makes, keeps in a password manager and types into the hosting settings. Files are locked on the server before they are sent (AES-256-GCM, a new key for each file, changed or shortened files do not open). For a practice restore a throwaway public key can be added in the settings, so nobody has to hand over the passphrase. The database connection must show the database company's own certificate.
+Decision: Only someone with the backup passphrase, which the owner makes, keeps in a password manager and types into the hosting settings. Files are locked on the server before they are sent (AES-256-GCM, a new key for each file; a changed, shortened or swapped file does not open). After a change of passphrase every stored file is copied again with the new one. For a practice restore a throwaway public key can be added in the settings, so nobody has to hand over the passphrase. The database connection must show the database company's own certificate.
 Decided by: Builder
 Tier: C (TC-P20M3-01) · Affects: src/core/backup/seal.ts, src/core/backup/ca.ts
 
 ## DL-5234 · 26 Dec 2026
 
 Question: How is a backup put back?
-Decision: With scripts/restore-backup.mjs, into an empty database only: it refuses one that holds a company or an account, or whose structure is from another day. All or nothing: a file that is damaged or cut short leaves the database empty. It counts every table afterwards and compares. Putting a backup back always needs the owner's written go-ahead (docs/runbook.md).
+Decision: With scripts/restore-backup.mjs, into an empty database only: it refuses one that holds a company or an account, or whose structure is from another day, and it never puts files into the project they came from or over a file that is there. It switches the new project's scheduled jobs off first. All or nothing: a file that is damaged or cut short leaves the database empty. It counts every table afterwards and compares. Putting a backup back always needs the owner's written go-ahead (docs/runbook.md).
 Decided by: Builder (project rules)
 Tier: C (TC-P20M3-01) · Affects: scripts/restore-backup.mjs, docs/runbook.md
+
+## DL-5235 · 26 Dec 2026
+
+Question: How do we know that every scheduled address is let through the sign-in gate?
+Decision: A test sends every address in vercel.json through the gate. A new one that is not on the open list fails the build instead of silently never running.
+Decided by: Builder (independent review of 26 Dec 2026)
+Tier: B · Affects: src/proxy.ts, tests/unit/cron-paths.test.ts
 
 ## DL-5200 · 25 Dec 2026
 

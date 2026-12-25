@@ -39,25 +39,27 @@ Settings (Vercel, project `homedesk`, Settings, Environment Variables, Productio
 | `POSTGRES_URL_NON_POOLING`   | Added by the Supabase link                                                                     |
 | `BACKUP_PRACTICE_PUBLIC_KEY` | Only during a practice restore; remove it afterwards                                           |
 
-- Did it run? `select started_at, finished_at, ok, table_count, row_count, files_copied, files_waiting, error_code from app.backup_runs order by started_at desc limit 5;`
-- **Changing the passphrase:** keep the old one for 30 days, because older nights still need it. Stored files keep the lock they were copied with; to copy them all again under the new one, empty `app.backup_files`.
-- **Passphrase lost:** the copies made with it can never be opened. Set a new one the same day and empty `app.backup_files`; the next run copies everything again.
+- Did it run? `select started_at, finished_at, ok, database_saved, table_count, row_count, files_copied, files_waiting, first_waiting, error_code from app.backup_runs order by started_at desc limit 5;`
+- **Changing the passphrase:** keep the old one for 30 days, because older nights still need it (the restore asks for both). The next runs copy every stored file again under the new one by themselves.
+- **Passphrase lost:** the copies made with it can never be opened. Set a new one the same day and redeploy; the next runs copy everything again.
+- **After setting or changing it:** once the next night is good, open it with the passphrase from the password manager (step 3 below). That is the only proof that the saved passphrase and the one in the settings are the same.
 
 ## Restore a backup
 
 Never without Ibrahim's written approval (project rules). It never goes over the live database: it goes into a **new, empty** project, is compared there, and only then does the app move to it.
 
 1. Find the night: the newest folder under `database/` that has a `contents.json.hdb`.
-2. Check out the commit that was live that night and apply its migrations to the new project (`supabase db push`).
-3. On a computer with Node 22 and psql: `node scripts/restore-backup.mjs store --check` opens the backup and counts its rows without changing anything. It asks for the passphrase.
-4. `DATABASE_URL=<new project> node scripts/restore-backup.mjs store` loads it and compares every table. It stops by itself if the database is not empty or the structure differs.
+2. Check out the commit that was live that night and apply its migrations to the new project (`supabase db push`). Set its sign-in settings as in docs/supabase-auth-settings.md, sign-ups off above all: they are not in a backup.
+3. On a computer with Node 22.18 or newer and psql: `node scripts/restore-backup.mjs store --check` opens the backup and counts its rows without changing anything. It asks for the passphrase.
+4. `DATABASE_URL=<new project> node scripts/restore-backup.mjs store` loads it and compares every table. It stops by itself if the database is not empty or the structure differs. It also switches the new project's scheduled jobs off.
 5. `node scripts/restore-backup.mjs store --files` puts the stored files back (needs the new project's `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`).
 6. Secrets in the database's vault, if any, are entered again by hand.
-7. Write in docs/incidents.md what was restored, to which time, how long it took, and what data between the backup and the incident was lost.
+7. Only when the new project becomes the live one: `select cron.alter_job(jobid, active := true) from cron.job;`. Leave them off in a practice project.
+8. Write in docs/incidents.md what was restored, to which time, how long it took, and what data between the backup and the incident was lost.
 
 Supabase's own daily backups (Supabase, project HomeDesk, Database, Backups) are a second way. Point-in-time recovery is not on (paid add-on, not taken).
 
-**Practice restore:** before go-live and at least yearly. Make a throwaway key pair (`practiceKeys()` in src/core/backup/seal.ts), put the public half in `BACKUP_PRACTICE_PUBLIC_KEY`, redeploy, and after the next night restore with the private half in `BACKUP_PRACTICE_PRIVATE_KEY`. CI also backs up, empties and restores a full database on every change (tests/database-app/backup.test.ts).
+**Practice restore:** before go-live and at least yearly. Make a throwaway key pair (`practiceKeys()` in src/core/backup/seal.ts), put the public half in `BACKUP_PRACTICE_PUBLIC_KEY`, redeploy, and after the next night restore with the private half in `BACKUP_PRACTICE_PRIVATE_KEY`. It opens the database of that night and the files copied since; files copied earlier open only with the passphrase. CI also backs up, empties and restores a full database on every change (tests/database-app/backup.test.ts).
 
 | Date | What was restored | Result |
 | ---- | ----------------- | ------ |
@@ -88,7 +90,7 @@ Supabase's service key is used only on the server; never paste it into chat, git
 
 1. Read the error code with the query under "Nightly backup". It is tried again every hour, so one failure followed by a good run needs nothing.
 2. `backup_not_set_up` or the notice "not set up": a setting in the table above is missing, or the passphrase is shorter than 20 characters.
-3. `files_waiting`: some stored files could not be copied yet. If the number does not fall from hour to hour, look for files that cannot be read.
+3. `files_waiting`: the database is safe, but some stored files could not be copied yet. If the number does not fall from hour to hour, look at `first_waiting` (bucket and file number) in `storage.objects`: a file that is listed there but cannot be read stops every night from being good.
 4. A certificate error (`SELF_SIGNED_CERT_IN_CHAIN` or similar): Supabase has changed its root certificate; put the new public one in src/core/backup/ca.ts.
 
 ## An alert says the site is down

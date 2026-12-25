@@ -12,14 +12,14 @@ import {
 } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { databaseClient, lastNight, runBackup } from "@/core/backup/run";
-import { openStream, practiceKeys } from "@/core/backup/seal";
+import { Keyring, openStream, practiceKeys } from "@/core/backup/seal";
 import type { BackupStore } from "@/core/backup/store";
 import { throwawayDatabase } from "./guard";
 
@@ -30,6 +30,7 @@ const place = mkdtempSync(join(tmpdir(), "hd-backup-"));
 const keys = practiceKeys();
 const openers = { passphrase: "a long practice passphrase 1234", publicKeys: [keys.publicKey] };
 const db = new pg.Client({ connectionString: url });
+const meta = new pg.Pool({ connectionString: url, max: 1 });
 const removed: string[] = [];
 
 const store: BackupStore = {
@@ -38,11 +39,27 @@ const store: BackupStore = {
     await pipeline(data, createWriteStream(join(place, to)));
   },
   open: async (from) => createReadStream(join(place, from)),
+  list: async (folder) =>
+    existsSync(join(place, folder))
+      ? readdirSync(join(place, folder), { recursive: true, withFileTypes: true })
+          .filter((e) => e.isFile())
+          .map((e) => relative(place, join(e.parentPath, e.name)))
+      : [],
   async remove(places) {
     removed.push(...places);
   },
 };
 const photo = Buffer.from("not really a photo \u0000\u0001 but bytes");
+/** A file the database already listed: any bytes of the size it says. */
+const other = async (name: string) =>
+  Buffer.alloc(
+    (
+      await meta.query(
+        "select (metadata->>'size')::int as n from storage.objects where name = $1",
+        [name],
+      )
+    ).rows[0].n,
+  );
 const downloads: string[] = [];
 let unreadable = "";
 const files = {
@@ -52,7 +69,10 @@ const files = {
         downloads.push(`${bucket}/${name}`);
         return name === unreadable
           ? { data: null, error: new Error("gone") }
-          : { data: new Blob([photo]), error: null };
+          : {
+              data: new Blob([name.startsWith("backup-test/") ? photo : await other(name)]),
+              error: null,
+            };
       },
     }),
   },
@@ -61,6 +81,7 @@ const back = async (over: Partial<Parameters<typeof runBackup>[0]> = {}) =>
   (await runBackup({
     databaseUrl: url,
     plainConnection: true,
+    project: "live.example.com",
     files,
     store,
     openers,
@@ -85,7 +106,7 @@ async function open(name: string) {
   const parts: Buffer[] = [];
   await pipeline(
     createReadStream(join(place, name)),
-    openStream({ passphrase: openers.passphrase }),
+    openStream(new Keyring({ passphrases: [openers.passphrase] }), name),
     async (s: AsyncIterable<Buffer>) => {
       for await (const c of s) parts.push(c);
     },
@@ -125,14 +146,17 @@ beforeAll(async () => {
     ["line one\nline two\t\\. \\N\n\\.\nമലയാളം 'quoted' \"double\""],
   );
   await db.query(
-    `insert into storage.objects (bucket_id, name, metadata) select 'attachments', 'backup-test/' || n, '{"size": 20, "mimetype": "image/jpeg", "eTag": "a"}' from generate_series(1, 6) n`,
+    `insert into storage.objects (bucket_id, name, metadata) select 'attachments', 'backup-test/' || n, jsonb_build_object('size', $1::int, 'mimetype', 'image/jpeg', 'eTag', 'a') from generate_series(1, 6) n`,
+    [photo.length],
   );
   await db.query("reset session_replication_role");
 });
 afterAll(async () => {
+  await db.query("select cron.alter_job(jobid, active := true) from cron.job").catch(() => null);
   await db.query("set session_replication_role = replica").catch(() => null);
   await db.query("delete from storage.objects where name like 'backup-test/%'").catch(() => null);
   await db.end();
+  await meta.end();
   rmSync(place, { recursive: true, force: true });
 });
 
@@ -188,7 +212,13 @@ describe("the nightly backup", () => {
     expect(r.text).toContain("tables match");
     expect(r.text).toContain("in the database");
     expect(r.code).toBe(0);
-    expect(await fingerprints()).toEqual(before);
+    const after = await fingerprints();
+    // Set for the new project: its scheduler counts its own runs.
+    delete after["app.job_health_state"];
+    const { "app.job_health_state": _, ...rest } = before;
+    expect(after).toEqual(rest);
+    // The scheduled jobs stay off until someone switches them on.
+    expect((await db.query("select 1 from cron.job where active")).rows).toEqual([]);
   });
 
   it("copies a stored file only once, and keeps the copy 30 days after the original is gone", async () => {
@@ -228,6 +258,7 @@ describe("the nightly backup", () => {
 
   it("says so when it fails, and is late after 26 hours without a good night", async () => {
     await db.query("delete from app.backup_runs");
+    await db.query("update app.job_health_state set backup_expected_from = now()");
     const late = async (hours: number) =>
       (
         await db.query(
@@ -235,7 +266,8 @@ describe("the nightly backup", () => {
           [hours],
         )
       ).rows.length;
-    expect(await late(1000)).toBe(0);
+    // Also when it never ran at all.
+    expect([await late(25), await late(27)]).toEqual([0, 1]);
     const full: BackupStore = {
       ...store,
       save: async (_to, data) => {
@@ -248,8 +280,72 @@ describe("the nightly backup", () => {
     expect(run).toMatchObject({ ok: false, error_code: "store_full" });
     expect(run.finished_at).not.toBeNull();
     expect([await late(25), await late(27)]).toEqual([0, 1]);
+    await db.query(
+      "update app.job_health_state set backup_expected_from = now() - interval '9 days'",
+    );
+    expect(await late(0)).toBe(1);
     await back();
-    expect([await late(25), await late(27)]).toEqual([0, 1]);
+    expect([await late(0), await late(25), await late(27)]).toEqual([0, 0, 1]);
+  });
+
+  it("survives a store that refuses a small file after taking all of it", async () => {
+    const refused: BackupStore = {
+      ...store,
+      save: async (to, data) => {
+        if (!to.endsWith("contents.json.hdb")) return store.save(to, data);
+        await new Promise((ok) => setTimeout(ok, 300));
+        throw new Error("store_said_no");
+      },
+    };
+    const crashed: unknown[] = [];
+    const note = (e: unknown) => crashed.push(e);
+    process.on("uncaughtException", note);
+    await expect(back({ store: refused })).rejects.toThrow("store_said_no");
+    await new Promise((ok) => setTimeout(ok, 100));
+    process.off("uncaughtException", note);
+    expect(crashed).toEqual([]);
+  });
+
+  it("ends a run that was stopped half-way, and only that", async () => {
+    const stopped = new pg.Client({ connectionString: url });
+    stopped.on("error", () => undefined);
+    await stopped.connect();
+    await stopped.query("select pg_advisory_lock(5230, 1), pg_advisory_lock_shared(5230, 2)");
+    await expect(back()).rejects.toThrow("backup_already_running");
+    expect(await back({ staleMinutes: 0 })).toMatchObject({ ok: true });
+    await expect(stopped.query("select 1")).rejects.toThrow();
+  });
+
+  it("copies files again when their copy is not in the store or has an old lock", async () => {
+    const known = await db.query(
+      "select place from app.backup_files where gone_since is null order by place",
+    );
+    expect(known.rows.length).toBeGreaterThan(2);
+    rmSync(join(place, known.rows[0].place));
+    expect(await back()).toMatchObject({ ok: true, filesCopied: 1 });
+    // A new passphrase: every file is copied again, and older nights ask for the old one too.
+    const changed = { passphrase: "a second practice passphrase" };
+    expect(await back({ openers: changed })).toMatchObject({ filesCopied: known.rows.length });
+    const old = { BACKUP_PRACTICE_PRIVATE_KEY: "", BACKUP_PASSPHRASE: changed.passphrase };
+    expect(restore(["--at", night, "--check"], old).text).toContain("wrong_passphrase_or_key");
+    expect(
+      restore(["--at", night, "--check"], { ...old, BACKUP_OLD_PASSPHRASE: openers.passphrase })
+        .code,
+    ).toBe(0);
+    // Pasted with a line break at the end, it is still the same passphrase.
+    expect(
+      restore(["--check"], { ...old, BACKUP_PASSPHRASE: `${changed.passphrase}\n` }).code,
+    ).toBe(0);
+    await back();
+  });
+
+  it("never puts files over the project they came from", () => {
+    const r = restore(["--files"], {
+      NEXT_PUBLIC_SUPABASE_URL: "https://live.example.com",
+      SUPABASE_SECRET_KEY: "x",
+    });
+    expect(r.code).toBe(1);
+    expect(r.text).toContain("Files only go into a new project");
   });
 
   it("is done once a night, and tried again until it is good", async () => {
@@ -257,11 +353,21 @@ describe("the nightly backup", () => {
     const since = new Date(Date.now() - 60_000);
     unreadable = "backup-test/3";
     await db.query("delete from app.backup_files where place like 'files/attachments/%'");
-    expect(await back({ notIfSince: since })).toMatchObject({ ok: false });
+    const half = await back({ tonight: since });
+    expect(half).toMatchObject({ ok: false, filesWaiting: 1 });
+    expect(
+      (await db.query("select first_waiting from app.backup_runs")).rows[0].first_waiting,
+    ).toMatch(/^files\/attachments\/[0-9a-f-]{36}\.[0-9a-f]{32}\.hdb$/);
     unreadable = "";
-    expect(await back({ notIfSince: since })).toMatchObject({ ok: true });
-    expect(await back({ notIfSince: since })).toBeNull();
-    expect(await back({ notIfSince: new Date(Date.now() + 1000) })).toMatchObject({ ok: true });
+    // The database of that night is not saved a second time.
+    expect(await back({ tonight: since })).toMatchObject({
+      ok: true,
+      place: half.place,
+      tables: 0,
+      filesCopied: 1,
+    });
+    expect(await back({ tonight: since })).toBeNull();
+    expect(await back({ tonight: new Date(Date.now() + 1000) })).toMatchObject({ ok: true });
     expect(lastNight(new Date("2027-01-02T20:30:00Z")).toISOString()).toBe(
       "2027-01-02T20:30:00.000Z",
     );
@@ -284,9 +390,10 @@ describe("the nightly backup", () => {
   });
 
   it("does not run twice at once", async () => {
-    await db.query("select pg_advisory_lock(hashtextextended('homedesk-nightly-backup', 0))");
-    await expect(back()).rejects.toThrow("backup_already_running");
-    await db.query("select pg_advisory_unlock(hashtextextended('homedesk-nightly-backup', 0))");
+    const both = await Promise.allSettled([back(), back()]);
+    const refused = both.filter((b) => b.status === "rejected");
+    expect(refused).toHaveLength(1);
+    expect(String(refused[0]!.reason)).toContain("backup_already_running");
   });
 
   it("cannot be read by a signed-in person", async () => {
