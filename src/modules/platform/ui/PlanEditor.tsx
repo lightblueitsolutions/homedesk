@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ActionButton, Button, Field, Input, Toggle } from "@/core/ui";
+import { ActionButton, Button, Field, Input, SavedSignal, Toggle, isSavedNote } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { errorKey, postJson } from "@/modules/access/ui/post";
 import { MODULE_KEYS, REQUIRED_MODULE_KEYS, priceInput, type PlanRow } from "../model";
@@ -134,7 +134,9 @@ export function PlanEditor({ plan }: { plan: PlanRow }) {
           ),
         )}
       </div>
-      {msg ? (
+      {/* "Saved." is the green tick (SavedSignal); refusals and other news stay in words. */}
+      <SavedSignal show={isSavedNote(msg)} message={msg?.text} />
+      {msg && !isSavedNote(msg) ? (
         <p
           className={`platform-form__wide ${msg.ok ? "pc-ok" : "pc-error"}`}
           role={msg.ok ? "status" : "alert"}
@@ -190,7 +192,9 @@ export function DefaultSmsPrice() {
           onChange={(e) => setPrice(e.target.value)}
         />
       </Field>
-      {msg ? (
+      {/* "Saved." is the green tick (SavedSignal); refusals and other news stay in words. */}
+      <SavedSignal show={isSavedNote(msg)} message={msg?.text} />
+      {msg && !isSavedNote(msg) ? (
         <p
           className={`platform-form__wide ${msg.ok ? "pc-ok" : "pc-error"}`}
           role={msg.ok ? "status" : "alert"}

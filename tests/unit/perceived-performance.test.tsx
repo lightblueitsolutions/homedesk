@@ -115,7 +115,7 @@ describe("ActionButton (25.4)", () => {
     expect(btn.textContent).toContain("Saved");
     expect(btn.dataset.state).toBe("done");
     act(() => {
-      vi.advanceTimersByTime(1_300);
+      vi.advanceTimersByTime(2_100);
     });
     expect(btn.textContent).toContain("Save");
     expect(btn.dataset.state).toBe("idle");

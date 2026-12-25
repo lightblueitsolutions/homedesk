@@ -3,7 +3,18 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { t } from "@/core/i18n";
-import { ActionButton, Card, Field, Input, PageHeader, Select, Tabs, Toggle } from "@/core/ui";
+import {
+  ActionButton,
+  Card,
+  Field,
+  Input,
+  PageHeader,
+  SavedSignal,
+  Select,
+  Tabs,
+  Toggle,
+  isSavedNote,
+} from "@/core/ui";
 import type { CompletionRule, Stage, Workspace } from "../types";
 import { sortStages } from "../validation";
 import { REMINDER_MINUTES } from "./WorkspacesScreen";
@@ -113,7 +124,11 @@ export function WorkspaceScreen({
           {problem}
         </p>
       ) : null}
-      {notice ? (
+      <SavedSignal
+        show={isSavedNote(notice ? { ok: true, text: notice } : null)}
+        message={notice ?? undefined}
+      />
+      {notice && !isSavedNote({ ok: true, text: notice }) ? (
         <p role="status" className="settings-note">
           {notice}
         </p>
