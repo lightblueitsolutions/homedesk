@@ -1,5 +1,10 @@
 # Change log
 
+## New entry form and the waiting-order alert (26 Dec 2026)
+
+- New entry: every required box shows its own error when you save, the mobile number included, and the first one comes into view. The location message names every choice on offer (DL-5404).
+- The waiting-order alert stays away on every page after Dismiss, until the next reminder. The red count and the sound are unchanged (DL-5405).
+
 ## Order steps (26 Dec 2026)
 
 - An order that is ready to go out has one Dispatch button. It asks for the person when nobody is on the order, and sends it out in one tap when the crew is already chosen. The plain "Move to Dispatched" button, refused without a person, is gone (DL-5401).
