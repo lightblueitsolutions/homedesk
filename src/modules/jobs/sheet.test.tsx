@@ -1,3 +1,5 @@
+import { FALLBACK_REGIONAL } from "@/core/regional/bound";
+import { RegionalProvider } from "@/core/regional/RegionalProvider";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { Toaster, toast } from "@/core/ui/toast";
@@ -104,7 +106,6 @@ const page = (s: Sheet, over: Partial<React.ComponentProps<typeof JobSheetScreen
   <JobSheetScreen
     sheet={s}
     serverTime="2026-11-23T10:00:00Z"
-    timeZone="Asia/Kolkata"
     created={0}
     can={{ move: true, cancel: true, approveCancel: false, verify: false, dispatch: true }}
     actions={actionsOf()}
@@ -382,3 +383,21 @@ function actionsOf() {
     fileLink: vi.fn(),
   };
 }
+
+describe("dates on the order page", () => {
+  it("follow the company's own zone, clock and date style (DL-5410)", () => {
+    const s = sheet({
+      history: [{ event: "job_created", at: "2026-11-23T20:05:00Z" }] as never,
+      job: { ...sheet().job, requested_on: "2026-11-24" },
+    });
+    const settings = {
+      ...FALLBACK_REGIONAL,
+      timeZone: "Europe/Berlin",
+      dateFormat: "DD.MM.YYYY",
+      timeFormat: "24h",
+    } as const;
+    render(<RegionalProvider settings={settings}>{page(s)}</RegionalProvider>);
+    expect(screen.getByText("23.11.2026, 21:05")).toBeTruthy();
+    expect(screen.getByText(/^24\.11\.2026/)).toBeTruthy();
+  });
+});

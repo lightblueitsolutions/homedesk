@@ -66,7 +66,6 @@ function home(actions = {}, extra: Partial<React.ComponentProps<typeof Workspace
       workspaceId={id(70)}
       branchId={null}
       initialBoard={board}
-      timeZone="Asia/Kolkata"
       canCreate
       canConfirm
       canCancel

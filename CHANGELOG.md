@@ -1,5 +1,9 @@
 # Change log
 
+## One way to print dates, times and lengths of time (26 Dec 2026)
+
+- Orders, the board, New entry, leads, Today and the field pages print dates and times in the company's own format, and an order's pages in its branch's own. Long waits read "13 d 23 h" instead of "335 h 21 min" (DL-5410).
+
 ## Failures are noticed, and phone alerts can go out (25 Dec 2026)
 
 - A scheduled job that fails, stops or goes quiet is now written down and reported, instead of ending as "succeeded" (DL-5210 to DL-5213).

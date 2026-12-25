@@ -35,7 +35,6 @@ export default async function MyLeadsPage() {
     <LeadsListScreen
       initial={list}
       filters={filters}
-      timeZone={viewer.timeZone}
       canAdd={viewer.works || viewer.manages}
       canImport={viewer.manages}
       branches={ctx.branches}

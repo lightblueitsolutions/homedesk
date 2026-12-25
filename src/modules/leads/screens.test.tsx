@@ -65,7 +65,6 @@ describe("My leads and All leads", () => {
           total: 2,
         }}
         filters={filters("mine")}
-        timeZone="Asia/Kolkata"
         canAdd
         canImport={false}
         branches={[]}
@@ -90,7 +89,6 @@ describe("My leads and All leads", () => {
       <LeadsListScreen
         initial={{ rows: [lead(1)], total: 1 }}
         filters={filters("mine")}
-        timeZone="Asia/Kolkata"
         canAdd
         canImport={false}
         branches={[]}
@@ -115,7 +113,6 @@ describe("My leads and All leads", () => {
       <LeadsListScreen
         initial={{ rows: [lead(1), lead(2, { status: "converted" })], total: 2 }}
         filters={filters("all")}
-        timeZone="Asia/Kolkata"
         canAdd
         canImport
         branches={[]}
@@ -286,7 +283,6 @@ describe("Follow-up list", () => {
             },
           ],
         }}
-        timeZone="Asia/Kolkata"
         countryCode="+91"
         refresh={vi.fn()}
       />,

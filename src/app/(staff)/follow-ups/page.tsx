@@ -22,7 +22,6 @@ export default async function FollowUpsPage() {
   return (
     <FollowUpScreen
       initial={list}
-      timeZone={viewer.timeZone}
       countryCode={viewer.countryCode}
       refresh={refreshFollowUps}
     />

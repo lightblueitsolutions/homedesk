@@ -60,7 +60,6 @@ const show = (d: ReturnType<typeof details>, over: Partial<FieldJobData> = {}) =
     <FieldJobView
       job={{ ...job, ...over }}
       serverTime="2026-11-22T11:00:00Z"
-      timeZone="Asia/Kolkata"
       countryCode="+91"
       fileUrls={{}}
       prepareProof={vi.fn()}

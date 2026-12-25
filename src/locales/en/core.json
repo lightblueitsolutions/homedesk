@@ -7,6 +7,11 @@
     "selectAll": "Select all",
     "selectRow": "Select row"
   },
+  "time": {
+    "days": "{n} d",
+    "hours": "{n} h",
+    "minutes": "{n} min"
+  },
   "table": {
     "empty": "Nothing here yet."
   },

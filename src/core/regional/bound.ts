@@ -2,6 +2,7 @@
 // reads goes through here, so it follows Settings, Company profile (audit FEAT-01). Framework-free.
 // Client screens get it from useFormats() (./RegionalProvider.tsx), server code from
 // getFormats() (./server.ts), and both print exactly the same text.
+import { t } from "@/core/i18n";
 import {
   formatDate,
   formatDateTime,
@@ -25,7 +26,7 @@ export const FALLBACK_REGIONAL: RegionalSettings = {
 /** Signs people know; any other currency shows its code. Fixed, so server and browser always agree. */
 const SIGNS: Record<string, string> = { INR: "₹", USD: "$", EUR: "€", GBP: "£", JPY: "¥" };
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = [
   "January",
   "February",
@@ -46,7 +47,7 @@ type Amount = number | string | null | undefined;
 
 export interface Formats {
   settings: RegionalSettings;
-  /** A moment's date in the company's time zone. Empty when there is none. */
+  /** A moment's date in the company's time zone (a calendar day stays that day). Empty for none. */
   date(at: Moment): string;
   /** A moment's time in the company's time zone and clock. */
   time(at: Moment, opts?: { seconds?: boolean }): string;
@@ -55,8 +56,14 @@ export interface Formats {
   day(day: string | null | undefined): string;
   /** A calendar day with its weekday: "Tue 24/11/2026". */
   weekday(day: string): string;
+  /** The name of a calendar day's weekday: "Tuesday". */
+  weekdayName(day: string): string;
+  /** A time of day with no date ("03:00" or "03:00:00") on the company's clock: "3:00 AM". */
+  clock(time: string): string;
   /** A calendar month ("2026-11") as "November 2026", or "Nov 2026" when short. */
   month(month: string, opts?: { short?: boolean }): string;
+  /** A length of time, in its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". */
+  duration(minutes: number): string;
   /** A whole number, e.g. a count of rows. */
   count(n: Amount): string;
   number(n: Amount, decimals?: number): string;
@@ -89,6 +96,7 @@ export function bindFormats(rs: RegionalSettings): Formats {
   return {
     settings: rs,
     date: (at) => {
+      if (typeof at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(at)) return day(at);
       const d = toDate(at);
       return d ? formatDate(d, rs) : "";
     },
@@ -103,12 +111,31 @@ export function bindFormats(rs: RegionalSettings): Formats {
     day,
     weekday: (text) => {
       const d = toDate(`${text}T00:00:00Z`);
-      return d ? `${WEEKDAYS[d.getUTCDay()]} ${day(text)}` : text;
+      return d ? `${WEEKDAYS[d.getUTCDay()]!.slice(0, 3)} ${day(text)}` : text;
+    },
+    weekdayName: (text) => {
+      const d = toDate(`${text}T00:00:00Z`);
+      return d ? WEEKDAYS[d.getUTCDay()]! : text;
+    },
+    clock: (text) => {
+      const [, h, m] = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(text) ?? [];
+      const d = h ? toDate(`2000-01-01T${h}:${m}:00Z`) : null;
+      return d ? formatTime(d, { ...rs, timeZone: "UTC" }) : text;
     },
     month: (month, opts) => {
       const [, y, m] = /^(\d{4})-(\d{2})$/.exec(month) ?? [];
       const name = MONTHS[Number(m) - 1];
       return name ? `${opts?.short ? name.slice(0, 3) : name} ${y}` : month;
+    },
+    duration: (minutes) => {
+      const all = Math.max(0, Math.floor(minutes));
+      const [d, h, m] = [Math.floor(all / 1440), Math.floor(all / 60) % 24, all % 60];
+      const parts = [
+        d ? t("core.time.days", { n: number(d, 0) }) : "",
+        h ? t("core.time.hours", { n: h }) : "",
+        !d && (m || !h) ? t("core.time.minutes", { n: m }) : "",
+      ];
+      return parts.filter(Boolean).join(" ");
     },
     count: (n) => number(n, 0),
     number,

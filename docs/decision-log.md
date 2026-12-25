@@ -6932,3 +6932,10 @@ Question: A new workspace starts switched on at no branch, so nobody can use it,
 Decision: No: which branches offer a workspace stays the Owner's choice. Settings > Workspaces names the workspaces that are not switched on anywhere yet, with the way to the branch pages. Where its table does not fit beside the Settings menu, each workspace is a card, so its last switch is never cut off. Only a person who sees every branch is told, because for anyone else it could be on at a branch they cannot see. The Quick Entry buttons also show the icon chosen in Settings, in the top bar and on the workspace home.
 Decided by: Builder
 Tier: B · Card: none · Affects: Settings > Workspaces, Quick Entry buttons · Supersedes: none
+
+## DL-5410 · 26 Dec 2026
+
+Question: Orders, the board, New entry, leads, Today and the field pages printed dates and times by hand, each in its own way, and a length of time could read "335 h 21 min". What is the one way?
+Decision: These screens print through the shared company formats (DL-5380). A length of time shows its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". A time of day without a date follows the company's clock. A page about one order prints in the formats of the order's own branch where that branch has its own. Seconds stay only on the running clocks and on "updated at" of Today. Working out a calendar day in a time zone has one home, src/core/regional/days.ts. The live timers keep their own form, because they tick.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none

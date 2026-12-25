@@ -74,7 +74,6 @@ export function WorkspaceHome({
   workspaceId,
   branchId,
   initialBoard,
-  timeZone,
   canCreate,
   canConfirm,
   canCancel = false,
@@ -89,7 +88,6 @@ export function WorkspaceHome({
   workspaceId: string;
   branchId: string | null;
   initialBoard: Board;
-  timeZone: string;
   canCreate: boolean;
   canConfirm: boolean;
   canCancel?: boolean;
@@ -203,7 +201,6 @@ export function WorkspaceHome({
                 job={j}
                 rank={i + 1}
                 workspaceName={workspace.name}
-                timeZone={timeZone}
                 countryCode={countryCode}
                 canConfirm={canConfirm}
                 canCancel={canCancel}

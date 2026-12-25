@@ -26,6 +26,7 @@ describe("bindFormats", () => {
   it("never moves a calendar day, whatever the time zone", () => {
     const honolulu = bindFormats({ ...germany, timeZone: "Pacific/Honolulu" });
     expect(honolulu.day("2026-11-24")).toBe("24.11.2026");
+    expect(honolulu.date("2026-11-24")).toBe("24.11.2026");
     expect(bindFormats({ ...germany, timeZone: "Pacific/Auckland" }).day("2026-11-24")).toBe(
       "24.11.2026",
     );
@@ -33,6 +34,13 @@ describe("bindFormats", () => {
   it("prints a day with its weekday", () => {
     expect(berlin.weekday("2026-11-24")).toBe("Tue 24.11.2026");
     expect(berlin.weekday("soon")).toBe("soon");
+    expect(india.weekdayName("2026-11-24")).toBe("Tuesday");
+  });
+  it("prints a time of day on the company's clock", () => {
+    expect(india.clock("03:00:00")).toBe("3:00 AM");
+    expect(india.clock("00:05")).toBe("12:05 AM");
+    expect(berlin.clock("15:30")).toBe("15:30");
+    expect(india.clock("soon")).toBe("soon");
   });
   it("prints amounts with the sign, or the code when there is no known sign", () => {
     expect(india.money(125000)).toBe("₹1,25,000.00");
@@ -42,6 +50,16 @@ describe("bindFormats", () => {
     expect(india.money(5, "AED")).toBe("AED 5.00");
     expect(india.money(1500, "INR", { trim: true })).toBe("₹1,500");
     expect(india.money(1500.5, "INR", { trim: true })).toBe("₹1,500.50");
+  });
+  it("prints a length of time in its two largest parts", () => {
+    expect(india.duration(0)).toBe("0 min");
+    expect(india.duration(45.9)).toBe("45 min");
+    expect(india.duration(60)).toBe("1 h");
+    expect(india.duration(185)).toBe("3 h 5 min");
+    expect(india.duration(24 * 60)).toBe("1 d");
+    expect(india.duration(335 * 60 + 21)).toBe("13 d 23 h");
+    expect(india.duration(1200 * 24 * 60)).toBe("1,200 d");
+    expect(india.duration(-20)).toBe("0 min");
   });
   it("prints counts and points", () => {
     expect(india.count(1234567)).toBe("12,34,567");

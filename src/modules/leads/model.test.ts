@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deflateRawSync } from "node:zlib";
-import {
-  errorKeysFrom,
-  formatDay,
-  isoToZoned,
-  isUnanswered,
-  outcomeNeeds,
-  tomorrowLocal,
-  zonedToIso,
-} from "./model";
+import { errorKeysFrom, isUnanswered, outcomeNeeds, tomorrowLocal } from "./model";
+import { isoToZoned, zonedToIso } from "@/core/regional/days";
 import {
   buildLeadErrorCsv,
   chunkLeadRows,
@@ -56,10 +49,6 @@ describe("lead model", () => {
     expect(errorKeysFrom({ hint: "something_else", code: "42501" })).toEqual(["not_allowed"]);
     expect(errorKeysFrom({ hint: null, code: "P0001" })).toEqual(["failed"]);
     expect(errorKeysFrom(null)).toEqual(["failed"]);
-  });
-
-  it("writes a day without moving it across time zones", () => {
-    expect(formatDay("2026-11-24", "America/Los_Angeles")).toBe("24 Nov 2026");
   });
 });
 

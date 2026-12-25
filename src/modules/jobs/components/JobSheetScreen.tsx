@@ -20,7 +20,7 @@ import {
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { isValidPhone } from "@/core/phone";
-import { formatClockTime, formatShortDate } from "@/core/dates";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import {
   fieldBoxId,
@@ -130,7 +130,6 @@ export interface SheetPermissions {
 export function JobSheetScreen({
   sheet,
   serverTime,
-  timeZone,
   created,
   can,
   actions,
@@ -144,7 +143,6 @@ export function JobSheetScreen({
 }: {
   sheet: Sheet;
   serverTime: string;
-  timeZone: string;
   /** The company's phone country code, for the number box (standard 12.4). */
   countryCode?: string;
   created: number;
@@ -165,6 +163,7 @@ export function JobSheetScreen({
    */
   codeCancel?: WithKey<CodeCancelActions | null>;
 }) {
+  const formats = useFormats();
   const { job } = sheet;
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
@@ -546,7 +545,7 @@ export function JobSheetScreen({
             <dl className="jobs-dl">
               <dt>{t("jobs.entry.requestedOn")}</dt>
               <dd>
-                {formatShortDate(new Date(`${job.requested_on}T12:00:00Z`), timeZone)}
+                {formats.day(job.requested_on)}
                 {job.requested_window ? ` · ${job.requested_window}` : ""}
               </dd>
               <dt>{t("jobs.entry.source")}</dt>
@@ -637,9 +636,7 @@ export function JobSheetScreen({
           <ol className="jobs-history">
             {sheet.history.map((h, i) => (
               <li key={i}>
-                <span className="jobs-history__when" suppressHydrationWarning>
-                  {`${formatShortDate(new Date(h.at), timeZone)} ${formatClockTime(new Date(h.at), timeZone)}`}
-                </span>
+                <span className="jobs-history__when">{formats.dateTime(h.at)}</span>
                 <span>
                   {t(`jobs.event.${h.event}`, {
                     from: stageName(h.from_stage_id),

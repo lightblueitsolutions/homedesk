@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { BranchFormats } from "@/core/regional/BranchFormats";
 import { isUuid } from "@/modules/field/model";
 import { FieldJobView } from "@/modules/field/components/FieldJobView";
 import { loadFieldJob, loadFieldSettings, signFiles } from "@/modules/field/server/data";
@@ -73,60 +74,59 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
     job.files.map((f) => f.storage_path),
   );
   return (
-    <FieldJobView
-      job={job}
-      serverTime={new Date().toISOString()}
-      timeZone={settings.timeZone}
-      countryCode={settings.countryCode}
-      fileUrls={fileUrls}
-      prepareProof={prepareJobFile}
-      abandonProof={abandonJobFile}
-      collect={collect}
-      details={
-        sheet
-          ? {
-              // Only what the boxes need: the rest of the sheet stays on the server.
-              sheet: {
-                stages: sheet.stages,
-                fields: sheet.fields.filter((f) => f.required_before_stage_id),
-                can_edit: sheet.can_edit,
-              },
-              setValue: setCustomValue,
-              prepareUpload: prepareJobFile,
-            }
-          : null
-      }
-      checklist={
-        <PhotoChecklistPanel
-          jobId={id}
-          variant="phone"
-          data={checklist}
-          actions={{
-            prepare: prepareChecklistPhoto,
-            abandon: abandonChecklistPhoto,
-            remove: removeChecklistPhoto,
-          }}
-        />
-      }
-      uploads={
-        <>
-          {/* The customer's point with coordinates and Open in Maps (DL-1205). */}
-          {place?.hasAddress ? (
-            <JobLocationPanel data={place} timeZone={settings.timeZone} variant="phone" />
-          ) : null}
-          <OrderUploadsPanel
+    <BranchFormats tenantId={me.tenantId} branchId={sheet?.job.branch_id ?? null}>
+      <FieldJobView
+        job={job}
+        serverTime={new Date().toISOString()}
+        countryCode={settings.countryCode}
+        fileUrls={fileUrls}
+        prepareProof={prepareJobFile}
+        abandonProof={abandonJobFile}
+        collect={collect}
+        details={
+          sheet
+            ? {
+                // Only what the boxes need: the rest of the sheet stays on the server.
+                sheet: {
+                  stages: sheet.stages,
+                  fields: sheet.fields.filter((f) => f.required_before_stage_id),
+                  can_edit: sheet.can_edit,
+                },
+                setValue: setCustomValue,
+                prepareUpload: prepareJobFile,
+              }
+            : null
+        }
+        checklist={
+          <PhotoChecklistPanel
             jobId={id}
             variant="phone"
-            data={(uploads.data as OrderUploads | null) ?? null}
+            data={checklist}
             actions={{
-              prepare: prepareOrderUpload,
-              abandon: abandonOrderUpload,
-              remove: removeOrderFile,
-              fileLink,
+              prepare: prepareChecklistPhoto,
+              abandon: abandonChecklistPhoto,
+              remove: removeChecklistPhoto,
             }}
           />
-        </>
-      }
-    />
+        }
+        uploads={
+          <>
+            {/* The customer's point with coordinates and Open in Maps (DL-1205). */}
+            {place?.hasAddress ? <JobLocationPanel data={place} variant="phone" /> : null}
+            <OrderUploadsPanel
+              jobId={id}
+              variant="phone"
+              data={(uploads.data as OrderUploads | null) ?? null}
+              actions={{
+                prepare: prepareOrderUpload,
+                abandon: abandonOrderUpload,
+                remove: removeOrderFile,
+                fileLink,
+              }}
+            />
+          </>
+        }
+      />
+    </BranchFormats>
   );
 }
