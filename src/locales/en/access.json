@@ -816,7 +816,7 @@
     "descriptionHint": "Optional. What this role is for.",
     "viewOnly": "You are viewing this role. Nothing here can be changed.",
     "footer": "Role actions",
-    "summary": "{on} of {total} permissions on",
+    "summary": "Permissions on: {on} of {total}",
     "proceed": "Proceed",
     "saveRole": "Save role",
     "back": "Back",
