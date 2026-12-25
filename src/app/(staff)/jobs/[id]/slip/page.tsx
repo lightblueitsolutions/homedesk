@@ -9,6 +9,8 @@ import { isUuid, slipPayment } from "@/modules/jobs/model";
 import { loadSettings, loadSheet } from "@/modules/jobs/server/data";
 import { DeliverySlip, type SlipData } from "@/modules/jobs/components/DeliverySlip";
 import { PrintButton } from "@/modules/jobs/components/PrintButton";
+import { slipMapLink } from "@/modules/locate/model";
+import { loadJobLocation } from "@/modules/locate/server/data";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import type { JobPanel } from "@/modules/money/model";
 import "@/modules/jobs/components/jobs.css";
@@ -54,13 +56,14 @@ export default async function DeliverySlipPage({ params }: { params: Promise<{ i
 
   // The company's contact sharing switch decides whether the customer's number goes on paper
   // (review B2): when it is off, the slip gives the branch phone instead, as field_job does.
-  const [sharingRow, branchRow] = await Promise.all([
+  const [sharingRow, branchRow, location] = await Promise.all([
     db
       .from("tenant_settings")
       .select("is_contact_sharing_on")
       .eq("tenant_id", me.tenantId)
       .maybeSingle(),
     db.from("branches").select("phone").eq("id", sheet.job.branch_id).maybeSingle(),
+    loadJobLocation(db, id),
   ]);
   // Fail closed: when the setting cannot be read, the number stays off the slip.
   const contactShared =
@@ -108,7 +111,7 @@ export default async function DeliverySlipPage({ params }: { params: Promise<{ i
       : null,
     needs: job.needs_text,
     locationKind: job.location_kind,
-    locationLink: job.location_link,
+    locationLink: slipMapLink(location, job.location_link),
     payment: slipPayment(bill?.totals ?? null),
     paidModes,
     currency: money.currency,

@@ -18,6 +18,12 @@
 - When a step is refused because a detail is empty, the message names the detail and its box opens, on the order page, on the dispatch panel and on the field person's phone (DL-5402).
 - The timers stop when an order is completed or cancelled. The order page, the Delivered column and the phone show one figure, the total time the order took (DL-5403).
 
+## Delivery slip, workspaces and Quick Entry icons (26 Dec 2026)
+
+- The delivery slip sends the driver to the address's exact point, corrections included, and prints words for a location link instead of a code (DL-5407).
+- Settings > Workspaces says when a workspace is not switched on anywhere yet (DL-5408).
+- Quick Entry buttons show the icon chosen for them in Settings.
+
 ## Vouchers can be made again (26 Dec 2026)
 
 - Settings, Vouchers and coupons lists the company's workspaces, so a new voucher saves; Settings, Loyalty points lists them too (DL-5400).

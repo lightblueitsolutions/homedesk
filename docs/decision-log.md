@@ -6918,3 +6918,17 @@ Question: Screens read "1 people", "1 leads" and "file(s)", wrote the maker's na
 Decision: A text that counts something carries both forms in the language file, `{count} {count|person|people}`, and the shared text function picks: the first for exactly one, the second for every other number. A test reads every language file and fails on a counted word without its form for one, on "(s)", on the maker's name in anything but LIGHT BLUE IT SOLUTIONS, and on "set by" followed by a name. Limits ("up to {max} rows") are never one and are left as they are. The Plans page says that prices are not set yet. On field cards the timer's label stands above its value.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/i18n/index.ts, src/locales/en, src/modules/field/components/field.css · Supersedes: none
+
+## DL-5407 · 26 Dec 2026
+
+Question: The delivery slip printed a raw code for orders whose location came by a location link, gave no directions code although the point was known, and kept the first map link after the office corrected the point. Where does the slip send the driver?
+Decision: To the best point known when it is printed: the address's exact point (which carries any later correction), else the link given at first entry. Then it carries the directions code and says that the exact point is saved, however the location first came. The centre of a pin code area is not a point: such an order keeps the code to call the customer. Every way a location can come has its own words, with and without contact sharing.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/DeliverySlip.tsx, slip page, src/modules/locate/model.ts · Supersedes: none
+
+## DL-5408 · 26 Dec 2026
+
+Question: A new workspace starts switched on at no branch, so nobody can use it, and the screen did not say so. Should it switch itself on?
+Decision: No: which branches offer a workspace stays the Owner's choice. Settings > Workspaces names the workspaces that are not switched on anywhere yet, with the way to the branch pages. Where its table does not fit beside the Settings menu, each workspace is a card, so its last switch is never cut off. Only a person who sees every branch is told, because for anyone else it could be on at a branch they cannot see. The Quick Entry buttons also show the icon chosen in Settings, in the top bar and on the workspace home.
+Decided by: Builder
+Tier: B · Card: none · Affects: Settings > Workspaces, Quick Entry buttons · Supersedes: none
