@@ -5,7 +5,7 @@ import { getAccess } from "@/core/auth/access";
 import { visitorIp } from "@/core/auth/request";
 import { isUuid } from "@/core/auth/route";
 import { currentSessionId } from "@/core/auth/sign-in";
-import { PERMISSION_KEYS } from "@/core/permissions/catalogue";
+import { EXCLUDABLE_AREAS, PERMISSION_KEYS } from "@/core/permissions/catalogue";
 import {
   adminErrorKeys,
   BRANCH_CODE_FORMATS,
@@ -123,10 +123,13 @@ export async function copyRole(
 }
 
 export interface RoleInput {
-  roleId: string;
+  /** Null creates a role (New Role, or a duplicate saved on Proceed). */
+  roleId: string | null;
   name: string;
+  description: string;
   isDriver: boolean;
   isActive: boolean;
+  copiedFromRoleId: string | null;
   permissions: Record<string, string>;
 }
 
@@ -137,7 +140,18 @@ export async function saveRole(
   const a = rec(input);
   const perms = rec(a?.permissions);
   const name = text(a?.name, 60);
-  if (!a || !isUuid(a.roleId) || !perms || !name || Object.keys(perms).length > 200) {
+  const description = typeof a?.description === "string" ? a.description.trim() : "";
+  const roleId = a?.roleId ?? null;
+  const from = a?.copiedFromRoleId ?? null;
+  if (
+    !a ||
+    (roleId !== null && !isUuid(roleId)) ||
+    (from !== null && !isUuid(from)) ||
+    !perms ||
+    !name ||
+    description.length > 300 ||
+    Object.keys(perms).length > 300
+  ) {
     return invalid();
   }
   for (const [k, v] of Object.entries(perms)) {
@@ -148,10 +162,12 @@ export async function saveRole(
   return call(
     "save_role",
     {
-      role_id: a.roleId,
+      role_id: roleId,
       name,
+      description: description || null,
       is_driver: a.isDriver === true,
       is_active: a.isActive !== false,
+      copied_from_role_id: roleId === null ? from : null,
       permissions: perms,
     },
     requestKey,
@@ -413,4 +429,38 @@ export async function saveBranchFormat(
     { branch_id: a.branchId, uses_own_format: a.usesOwnFormat, ...fields },
     requestKey,
   );
+}
+
+export interface ExclusionsInput {
+  staffId: string;
+  /** The areas switched OFF, per location. Everything not listed is switched back on. */
+  exclusions: Array<{ branchId: string; area: string }>;
+}
+
+/**
+ * Standard 6.4: switch areas of a person's role off at some of their locations. Only removes
+ * access. The database checks who may change whom, the person's own locations and the caller's.
+ */
+export async function saveModuleExclusions(
+  input: unknown,
+  requestKey: string,
+): Promise<AdminResult<{ staff_id: string }>> {
+  const a = rec(input);
+  if (!a || !isUuid(a.staffId) || !Array.isArray(a.exclusions) || a.exclusions.length > 500) {
+    return invalid();
+  }
+  const list: Array<{ branch_id: string; area: string }> = [];
+  for (const raw of a.exclusions) {
+    const e = rec(raw);
+    if (
+      !e ||
+      !isUuid(e.branchId) ||
+      typeof e.area !== "string" ||
+      !(EXCLUDABLE_AREAS as readonly string[]).includes(e.area)
+    ) {
+      return invalid();
+    }
+    list.push({ branch_id: e.branchId, area: e.area });
+  }
+  return call("save_module_exclusions", { staff_id: a.staffId, exclusions: list }, requestKey);
 }

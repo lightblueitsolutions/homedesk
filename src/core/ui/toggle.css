@@ -109,6 +109,17 @@
 .hd-toggle[data-state="on"] .hd-toggle__thumb {
   transform: translateX(18px);
 }
+/* "Some" (standard 6.3 partly on): light green track, thumb half-way, word "Some". */
+.hd-toggle[data-state="mixed"] .hd-toggle__track {
+  background: var(--brand-soft, #cdebdc);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.hd-toggle[data-state="mixed"] .hd-toggle__thumb {
+  transform: translateX(9px);
+}
+.hd-toggle[data-state="mixed"] .hd-toggle__state {
+  color: var(--brand-strong);
+}
 .hd-toggle:disabled {
   cursor: not-allowed;
 }

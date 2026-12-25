@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Button, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { can, requireStaff } from "@/core/auth/access";
+import { can } from "@/core/auth/access";
+import { requireSetting } from "@/modules/settings/server/frame";
 import {
   EXPORT_MAX_ROWS,
   LOG_MODULES,
@@ -55,7 +56,7 @@ export default async function ActivityPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const me = await requireStaff("access.view_activity_log");
+  const me = await requireSetting("access.view_activity_log", "/activity");
   const q = parseActivityFilters(await searchParams);
   const [rows, names, basics, branches] = await Promise.all([
     loadActivityPage(q, PAGE),

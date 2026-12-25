@@ -23,6 +23,7 @@ export const ADMIN_ERRORS = [
   "branches_required",
   "approver_invalid",
   "staff_invalid",
+  "exclusion_invalid",
   "last_owner",
   "email_not_ready",
   "role_built_in",
@@ -79,6 +80,9 @@ export const ADMIN_ERRORS = [
   "employee_id_invalid",
   "employee_id_taken",
   "owner_by_handover",
+  // Standard 6.3: the Owner role is never duplicated; role description length.
+  "role_owner_copy",
+  "description_invalid",
   // Standard 6.1 §5.5 (signed-in devices).
   "session_gone",
   // Standard 6.1 §5.7 (two-factor).

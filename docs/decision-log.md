@@ -6002,6 +6002,102 @@ Question: Custom roles copied from Branch Manager before today do not get "Mark 
 Decision: No: that would give a money right to roles the Owner set by hand. People in such a role cannot give the Cashier role until the Owner adds the right to their role. Only the Demo Healthcare sandbox exists today.
 Decided by: Builder · Tier: C · Affects: custom roles · Supersedes: none
 
+## DL-3210 · 12 Dec 2026
+
+Question: How does the Role Master screen follow standard 6.3 with toggles only?
+Decision: One screen (RoleEditor + the shared RoleGrid) creates, edits, duplicates and views roles. Two steps with a step indicator: 1. Details (name, description, driver, in use; two-factor is added there by the sign-in thread), 2. Access. Proceed and Cancel sit in a footer pinned to the bottom with a live "N of M permissions on" summary; Cancel with changes asks "Discard changes?" in the app, and saving a role with nothing on asks first. Every tick box of the standard is a switch; a partly-on group, row, column, card or the reports master shows the three-way "Some" (Ibrahim's answer 4), and screen readers hear "Some" in the switch's name.
+Decided by: Builder (standard 6.3, answer 4) · Tier: C · Affects: roles screens · Supersedes: the single-page role editor
+
+## DL-3211 · 12 Dec 2026
+
+Question: How are the grid's columns, rows and sub-permissions laid out?
+Decision: Seven group cards (Daily work, Customers, Money, Loyalty and offers, Staff pay, People messages and settings, Dashboard and uploads). Columns: Full access, View, Create, Edit, Delete, Approve, Export, Manage, then at most two of the group's own (Dispatch; Receive handover and Close the day; Redeem points and Sell memberships; Mark settled; Compare), then Others with "More permissions". Cells that do not apply stay visible and disabled. Column names repeat at the top of each card. On narrow screens each row becomes a block of labelled switches, so nothing scrolls sideways (checked at 1440, 1024, 768, 390 and 320 px wide). Keys with a reach (own jobs, verification only) show a small picker under the switch. Other switches: "Reach" (all locations, own formats) and "Records and connections" (activity log, AI connector).
+Decided by: Builder · Tier: C · Affects: roles screens · Supersedes: none
+
+## DL-3212 · 12 Dec 2026
+
+Question: Duplicate and the Owner role.
+Decision: Every role except the Owner role (and copies of it made before) has Duplicate, which opens New Role pre-filled with all its access and "<name> (copy)"; nothing is saved until Proceed on step 2. The database refuses a duplicate of the Owner role on both the new path and the old Copy door. Existing copies of the Owner role keep working and are still given only by handover.
+Decided by: Builder (standard 6.3) · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3213 · 12 Dec 2026
+
+Question: How does the grid know an item is "New" for a role?
+Decision: roles.access_saved_at records each save (existing roles start from their last change); the catalogue gives each key the day it was added. A key added after the role's last save shows a "New" badge until the role is saved. Built-in roles and view mode show no badges (they cannot be saved).
+Decided by: Builder · Tier: C · Affects: roles · Supersedes: none
+
+## DL-3214 · 12 Dec 2026
+
+Question: How do the report switches read for a role holding "View reports" without "Download data" (the built-in Branch Manager)?
+Decision: "Full access to all reports" shows "Some"; every report it covers reads View on, locked with "Given by Full access to all reports"; Download stays off and can be given per report. Money reports keep their own key and are not covered, so they read from that key alone. This fixes the 11 Dec review's B1 and N2.
+Decided by: Builder · Tier: C · Affects: roles screens · Supersedes: none
+
+## DL-3220 · 12 Dec 2026
+
+Question: How does standard 6.4 ("a person's role can be limited per location") fit HomeDesk's roles?
+Decision: A new list of exclusions (person, location, area). Each switch removes one area of the person's role at one location; it never adds. Areas: Jobs, Leads, Field work, Money, Loyalty, Staff pay, Messages, Dashboard and reports. Customers, staff and settings are company-wide in HomeDesk and cannot be limited per location. The Owner is never limited. Rows are switched off, never deleted.
+Decided by: Builder (standard 6.4) · Tier: C · Affects: staff_module_exclusions, staff form · Supersedes: none
+
+## DL-3221 · 12 Dec 2026
+
+Question: Where is an exclusion enforced so no screen or door can miss it?
+Decision: In the database location helpers every area already uses (the queue, money, close-day, dispatch, field, earnings and dashboard location lists, branch_ids_with and report_scope_for) and in the about 50 functions that checked a single location directly. Each now asks "which locations for this area" instead of "which locations". With no exclusion the answer is the same as before, so nothing changes for anyone until a switch is turned off (whole database suite run). A guard test fails if a later change drops this from a helper or from the admin door.
+Decided by: Builder · Tier: C · Affects: app location helpers, row rules · Supersedes: none
+
+## DL-3222 · 12 Dec 2026
+
+Question: Which key belongs to which area?
+Decision: From the code catalogue: each key's grid row carries its area; report keys belong to Dashboard and reports. The generator writes app.permission_area next to app.permission_scopes, so the database and the screen always agree.
+Decided by: Builder · Tier: C · Affects: catalogue, generator · Supersedes: none
+
+## DL-3223 · 12 Dec 2026
+
+Question: Who may set exclusions, and who can read them?
+Decision: The Owner, or someone with Manage staff who can see the person and could give their role, only at locations they manage, never for themselves. Only at the person's own locations. A person reads their own exclusions; staff managers read those at their locations; nobody writes the table directly (only the staff save does). Every change is in the activity log.
+Decided by: Builder · Tier: C · Affects: admin_save_module_exclusions, row rules · Supersedes: none
+
+## DL-3224 · 12 Dec 2026
+
+Question: How does the staff form show it?
+Decision: Under the locations, a panel "What they can do at each location": for each chosen location, the chosen role's areas as switches, all on by default, with "Turn all on/off" when there are more than three. Saved right after the person. If a new person is saved but the limits fail, the person's page opens with a note to set them again. Hidden for the Owner role.
+Decided by: Builder · Tier: B · Affects: StaffForm, LocationLimits · Supersedes: none
+
+## DL-3230 · 12 Dec 2026
+
+Question: Where does someone land who opens a Settings screen they may not use (standard 6.1 §8.4)?
+Decision: On the first Settings screen they may view, in menu order; with none, on the home page; never back on the same screen. Every Settings screen that checked a permission on the page (and the Owner-only Role Master, Dashboard and Retention screens) now does this through one helper, requireSetting / leaveSetting. Only the landing changes: who may open, read and save each screen is unchanged, and the database still checks every read and save.
+Decided by: Builder (standard 8.4) · Tier: C · Affects: Settings pages · Supersedes: none
+
+## DL-3231 · 12 Dec 2026
+
+Question: Per-screen Settings keys (§8.5) and Settings rows in the role grid (§8.6): build now?
+Decision: Not in this pull request. Today about 25 Settings screens share one key (Company settings) and several more share module keys; the database checks those keys in about 35 functions and 23 table rules, and many rule screens save to company settings that only the Owner may change. Giving per-screen keys that the database does not honour would show screens a person cannot use. It is built as its own step: per-screen keys that the database accepts alongside today's keys (nobody loses access), one rewrite per screen's saves, then the grid rows. Logged as the remaining §8.5/§8.6 gap.
+Decided by: Builder · Tier: C · Affects: roles, Settings · Supersedes: none
+
+## DL-3240 · 12 Dec 2026
+
+Question: How do Settings screens get their own permissions (standard 6.1 §8.5) without anyone losing or gaining access?
+Decision: Keys settings.<screen>.<view|manage|delete> (module "settings"), named by the screen list in src/core/nav/settings-screens.ts. They are added to what already gives a screen, never instead of it: the database's app.may_setting (and maySetting in code) allows the Owner, the screen's own key (Create/Edit or Delete also give View), or the screen's older key (Company settings, Loyalty settings, Vouchers, Vehicles, Incentive rules). No role is changed, so nobody's access moves until someone gives a new key.
+Decided by: Builder (standard 8.5) · Tier: C · Affects: permission catalogue, app.may_setting · Supersedes: DL-3231 for the screens below
+
+## DL-3241 · 12 Dec 2026
+
+Question: Which screens have their own keys now?
+Decision: The 22 screens whose database checks were a key: Template Master, Payment modes, Staff document types, Workspaces, Custom fields, Stages, External drivers, Photo checklist, Vehicles, Customer flags, Memberships, Vouchers, Booking link, Complaints, Delay alerts, Order uploads, Quick entry, Transport, Delivery offers, Incentive rules, Loyalty, Referrals. Each one's saves, reads and table rules now ask app.may_setting for that screen. The other screens keep their current keys and show in the grid as "Given by ..." or "Owner only" until their saves move too (catalogue SETTINGS_WIRED; a unit test stops a screen being listed without its key).
+Decided by: Builder · Tier: C · Affects: about 32 database functions, 27 table rules · Supersedes: none
+
+## DL-3242 · 12 Dec 2026
+
+Question: Parts of a screen that were the Owner's alone (booking link company part, the redo visit rules on Complaints)?
+Decision: The screen's own Create/Edit key gives the booking link's company part (the screen is one unit, §8.5); Company settings holders still do not get it. The redo visit rules stay Owner-only (money effect, DL-1101).
+Decided by: Builder · Tier: C · Affects: booking_save_company, booking_settings · Supersedes: none
+
+## DL-3243 · 12 Dec 2026
+
+Question: How does the Role Master grid show Settings (§8.6)?
+Decision: A Settings section after Reports: one card per Settings group, one row per screen in menu order, columns View, Create / Edit, Delete (not-applicable cells shown off and disabled), Full access per row and a Select all per card. Create/Edit or Delete turn View on; View off clears the row. A screen given by an older key shows on and locked ("Given by Company settings"); a screen that is the Owner's alone says "Owner only". The Owner role itself is view-only as before.
+Decided by: Builder (standard 8.6) · Tier: B · Affects: RoleGrid · Supersedes: none
+
 ## DL-3100 · 12 Dec 2026
 
 Question: Standard 6.1 §1.4 says a sign-in lock from wrong tries is a 15-minute soft lock. HomeDesk kept the account locked until a manager unlocked it. Which applies?

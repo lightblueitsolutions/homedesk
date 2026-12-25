@@ -1,3 +1,5 @@
+import { SETTINGS_SCREENS, screenKey, type ScreenAction } from "../nav/settings-screens.ts";
+
 // The permission catalogue (standard 6.1). This file is the only source: the database's
 // permission_keys table is generated from it (scripts/generate-permission-catalogue.ts writes
 // supabase/catalogue/permission_keys.sql), and a unit test fails when that file is out of date.
@@ -35,6 +37,7 @@ export const DB_MODULES = [
   "leads",
   "insights",
   "reports",
+  "settings",
   "ai_assistant",
 ] as const;
 export type DbModule = (typeof DB_MODULES)[number];
@@ -52,7 +55,9 @@ export type Placement =
   /** One cell of a report row. */
   | { kind: "report"; report: string; verb: ReportVerb }
   /** A key covering every report, today's and later ones (the "Full access to all reports" switch). */
-  | { kind: "reportsMaster"; verb: "view" | "export" };
+  | { kind: "reportsMaster"; verb: "view" | "export" }
+  /** One cell of a Settings screen row (standard 6.1 §8.5/§8.6): settings.<screen>.<action>. */
+  | { kind: "setting"; screen: string; action: ScreenAction };
 
 export interface PermissionDef {
   key: string;
@@ -396,15 +401,143 @@ export const PERMISSIONS: readonly PermissionDef[] = [
   },
 ];
 
+/**
+ * Standard 6.1 §8.5: what already opens and changes each Settings screen today. A per-screen key
+ * (settings.<screen>.<view|manage|delete>) is added to it, never instead of it, so nobody loses
+ * access: the database's app.may_setting accepts the Owner, the screen's own key, or this key.
+ * null: the screen is the Owner's alone today.
+ */
+export const SETTINGS_LEGACY: Readonly<Record<string, string | null>> = {
+  organisation: null,
+  subscription: null,
+  locations: "access.manage_staff",
+  users: "access.manage_staff",
+  roles: null,
+  terminology: null,
+  templates: "access.manage_settings",
+  payment_modes: "access.manage_settings",
+  staff_document_types: "access.manage_settings",
+  workspaces: "access.manage_settings",
+  custom_fields: "access.manage_settings",
+  stages: "access.manage_settings",
+  external_drivers: "field.manage_vehicles",
+  photo_checklist: "access.manage_settings",
+  vehicles: "field.manage_vehicles",
+  customer_flags: "access.manage_settings",
+  memberships: "loyalty.manage_settings",
+  vouchers: "loyalty.manage_vouchers",
+  ai_assistant: "ai_assistant.view",
+  dashboard_access: null,
+  retention: null,
+  sign_in_rules: null,
+  notifications: null,
+  booking_rules: "access.manage_settings",
+  complaint_rules: "access.manage_settings",
+  delay_alerts: "access.manage_settings",
+  order_rules: null,
+  lead_sound: "access.manage_settings",
+  order_uploads: "access.manage_settings",
+  quick_entry: "access.manage_settings",
+  location_tracking: null,
+  offline_mode: null,
+  transport: "access.manage_settings",
+  delivery_offers: "loyalty.manage_settings",
+  incentive_rules: "earnings.manage_rules",
+  incentive_calculator: null,
+  pay_later: null,
+  location_link: null,
+  loyalty: "loyalty.manage_settings",
+  messages: null,
+  referrals: "loyalty.manage_settings",
+  sms: null,
+  audit: "access.view_activity_log",
+};
+
+/**
+ * Settings screens whose database checks already honour their own keys (DL-3240). Only these
+ * screens have settings.<screen>.* keys a role can be given; the other rows of the grid show what
+ * gives them today (their key above, or "Owner only") until their saves are moved over too.
+ */
+export const SETTINGS_WIRED: readonly string[] = [
+  "templates",
+  "payment_modes",
+  "staff_document_types",
+  "workspaces",
+  "custom_fields",
+  "stages",
+  "external_drivers",
+  "photo_checklist",
+  "vehicles",
+  "customer_flags",
+  "memberships",
+  "vouchers",
+  "booking_rules",
+  "complaint_rules",
+  "delay_alerts",
+  "order_uploads",
+  "quick_entry",
+  "transport",
+  "delivery_offers",
+  "incentive_rules",
+  "loyalty",
+  "referrals",
+];
+
+const S1 = "2026-12-12";
+/** The per-screen keys, in Settings menu order (wired screens only). */
+export const SETTINGS_PERMISSIONS: readonly PermissionDef[] = SETTINGS_SCREENS.filter((sc) =>
+  SETTINGS_WIRED.includes(sc.prefix),
+).flatMap((sc) =>
+  sc.actions.map((action) => ({
+    key: screenKey(sc, action),
+    place: { kind: "setting" as const, screen: sc.prefix, action },
+    addedOn: S1,
+  })),
+);
+
 /** The database module of a key (its first part). */
 export function moduleOf(key: string): string {
   return key.split(".")[0] ?? "";
 }
 
-/** Every key, in catalogue order. */
-export const PERMISSION_KEYS: readonly string[] = PERMISSIONS.map((p) => p.key);
+/** Every key, in catalogue order: the module keys, then the Settings screens' keys. */
+export const ALL_PERMISSIONS: readonly PermissionDef[] = [...PERMISSIONS, ...SETTINGS_PERMISSIONS];
+export const PERMISSION_KEYS: readonly string[] = ALL_PERMISSIONS.map((p) => p.key);
 
 /** The scopes a key may be given at (same answer as app.permission_scopes in the database). */
 export function scopesOf(key: string): readonly Scope[] {
-  return PERMISSIONS.find((p) => p.key === key)?.scopes ?? ["full"];
+  return ALL_PERMISSIONS.find((p) => p.key === key)?.scopes ?? ["full"];
+}
+
+/**
+ * Areas a company can switch off for one person at one location (standard 6.4): the parts of
+ * HomeDesk whose records belong to a location. Customers, staff and settings are company-wide, so
+ * they follow the role only.
+ */
+export const EXCLUDABLE_AREAS = [
+  "jobs",
+  "leads",
+  "field",
+  "money",
+  "loyalty",
+  "earnings",
+  "messages",
+  "insights",
+] as const;
+export type ExcludableArea = (typeof EXCLUDABLE_AREAS)[number];
+
+/**
+ * The area a key belongs to for standard 6.4 (its grid row's area; reports belong to insights), or
+ * null for company-wide keys (customers, staff, settings, switches), which no location can remove.
+ */
+export function areaOf(key: string): ExcludableArea | null {
+  const def = PERMISSIONS.find((p) => p.key === key);
+  if (!def) return null;
+  const pl = def.place;
+  let area: string | null = null;
+  if ("row" in pl) area = ROWS.find((r) => r.id === pl.row)?.area ?? null;
+  else if (pl.kind === "report" || pl.kind === "reportsMaster") area = "insights";
+  return (EXCLUDABLE_AREAS as readonly string[]).includes(area ?? "")
+    ? (area as ExcludableArea)
+    : null;
 }

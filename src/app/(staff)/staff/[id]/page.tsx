@@ -1,19 +1,22 @@
 import Link from "next/link";
+import { requireSetting } from "@/modules/settings/server/frame";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Badge, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { can, requireStaff } from "@/core/auth/access";
+import { can } from "@/core/auth/access";
 import { isUuid } from "@/core/auth/route";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import {
   loadBranches,
+  loadRoleAreas,
   loadRoles,
   loadStaffDetail,
+  loadStaffExclusions,
   loadStaffNames,
   loadTenantBasics,
 } from "@/modules/access/server/admin-data";
-import { saveStaff } from "@/modules/access/server/admin-actions";
+import { saveModuleExclusions, saveStaff } from "@/modules/access/server/admin-actions";
 import { StaffForm } from "@/modules/access/ui/admin/StaffForm";
 import { StaffTabs } from "@/modules/access/ui/admin/ActivityList";
 import { isOwnerLikeRole, statusKey, statusTone } from "@/modules/access/admin-model";
@@ -42,18 +45,20 @@ export default async function StaffDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ added?: string }>;
+  searchParams: Promise<{ added?: string; limits?: string }>;
 }) {
-  const me = await requireStaff("access.manage_staff");
+  const me = await requireSetting("access.manage_staff", "/staff");
   const { id } = await params;
-  const { added } = await searchParams;
+  const { added, limits } = await searchParams;
   if (!isUuid(id)) notFound();
-  const [staff, roles, branches, names, basics] = await Promise.all([
+  const [staff, roles, branches, names, basics, roleAreas, exclusions] = await Promise.all([
     loadStaffDetail(id),
     loadRoles(),
     loadBranches(),
     loadStaffNames(),
     loadTenantBasics(me.tenantId),
+    loadRoleAreas(),
+    loadStaffExclusions(id),
   ]);
   if (!staff) notFound();
 
@@ -123,6 +128,11 @@ export default async function StaffDetailPage({
       {added ? (
         <p className="adm-note" role="status">
           {t("access.admin.staff.addedNote")}
+        </p>
+      ) : null}
+      {limits === "failed" ? (
+        <p className="adm-note adm-note--warn" role="alert">
+          {t("access.admin.staff.locationLimits.notSaved")}
         </p>
       ) : null}
       <section className="adm-panel">
@@ -243,8 +253,10 @@ export default async function StaffDetailPage({
       ) : null}
       {manageable && (!isSelf || me.isOwner) ? (
         <StaffForm
-          initial={staff}
+          initial={{ ...staff, exclusions }}
           roles={roles}
+          roleAreas={roleAreas}
+          saveExclusions={saveModuleExclusions}
           branches={branches
             .filter((b) => b.isActive || staff.branchIds.includes(b.id))
             .map((b) => ({ id: b.id, name: b.name }))}
