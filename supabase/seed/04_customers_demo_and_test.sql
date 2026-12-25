@@ -4,6 +4,8 @@
 -- the two-tenant tests have something to probe in every customer table.
 -- Names and numbers are made up. The full India pin code list is loaded by
 -- scripts/load-pincode-centres.mjs, not by this seed; a few Kochi pin codes are here for the demo.
+-- Standard 6.1 §14 (DL-3662): the whole file runs in one transaction; an error leaves nothing half-loaded.
+begin;
 
 insert into public.pincode_centres (pin_code, latitude, longitude, district, state) values
   ('682001', 9.966700, 76.242700, 'Ernakulam', 'Kerala'),
@@ -77,3 +79,5 @@ insert into public.customer_flags (id, tenant_id, customer_id, flag_type_id) val
   ('e2d30000-0000-4000-8000-000000000001', 'e2000000-0000-4000-8000-000000000000', 'e2d00000-0000-4000-8000-000000000001',
    'e2f10000-0000-4000-8000-000000000001')
 on conflict do nothing;
+
+commit;
