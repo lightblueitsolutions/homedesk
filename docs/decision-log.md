@@ -6348,7 +6348,7 @@ Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
 ## DL-4700 · 13 Dec 2026
 
 Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
-Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
+Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (contact details kept in the product only), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
 Decided by: Ibrahim (request and "Real company" choice, 13 Dec 2026); route by Builder
 Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: none
 
@@ -6376,7 +6376,7 @@ Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Super
 ## DL-4703 · 13 Dec 2026
 
 Question: Ibrahim does not want a Super admin sign-in step to add a company ("just add a tenant", 13 Dec 2026 20:58 UTC). How was AL SHIFA MEDICAL SOLUTIONS LLP added?
-Decision: From the backend, at his direct request, doing exactly what the Onboard door (public.platform_onboard_tenant) does, in one transaction: app.create_tenant (INR, Asia/Kolkata, +91, customer word Patient for Healthcare), the onboarding record, a fresh setup-wizard row, the Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com) and a one-time Owner set-up link (24 hours, works once; only its hash stored), plus a platform activity row. The tenant triggers gave the sandbox defaults (Full plan, 1000 branches, paid-until empty, like Demo Healthcare). No branch (DL-4701), no Demo Healthcare data. Organisation ID 5494749536, tenant 13df30f4-aeac-46b3-b549-4844f71494be, Active. Checked: every company table has row level security, the Owner's role belongs to the company. Future companies are added the same way on his request. The DL-4702 Super admin button stays available but is not needed for this. Still open and Ibrahim's: outside security review, go-live gate, plan prices, and changing the shared demo password (TC-P1M1-06).
+Decision: From the backend, at his direct request, doing exactly what the Onboard door (public.platform_onboard_tenant) does, in one transaction: app.create_tenant (INR, Asia/Kolkata, +91, customer word Patient for Healthcare), the onboarding record, a fresh setup-wizard row, the Owner (contact details kept in the product only) and a one-time Owner set-up link (24 hours, works once; only its hash stored), plus a platform activity row. The tenant triggers gave the sandbox defaults (Full plan, 1000 branches, paid-until empty, like Demo Healthcare). No branch (DL-4701), no Demo Healthcare data. Organisation ID 5494749536, tenant 13df30f4-aeac-46b3-b549-4844f71494be, Active. Checked: every company table has row level security, the Owner's role belongs to the company. Future companies are added the same way on his request. The DL-4702 Super admin button stays available but is not needed for this. Still open and Ibrahim's: outside security review, go-live gate, plan prices, and changing the shared demo password (TC-P1M1-06).
 Decided by: Ibrahim (chat, 13 Dec 2026)
 Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: DL-4700 (route)
 
@@ -6540,3 +6540,31 @@ Question: Ibrahim saw "This could not be saved. Check the details and try again.
 Decision: Not reproduced. The database and its logs show no Quick Entry save attempt reached it in that window (the two saves just before were workspace saves and succeeded), so the change was refused before the database or the connection dropped; the server kept no note of which. From now on the settings door writes every refused change to the server log with only its kind (operation, table, status, reason code; no names, numbers or values), and a dropped connection shows "HomeDesk could not be reached. Check the internet connection and try again." instead of blaming the details.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none
+
+## DL-5200 · 25 Dec 2026
+
+Question: Making the repository private starts billing every automatic test minute. Which runs are kept?
+Decision: Audit question 2 (private and fewer runs, together). A draft pull request runs only build, types, lint and unit tests. The database and browser gates run when it is marked ready, and always on main and release. A change to docs/ or CHANGELOG.md only skips them. A new last check, "All gates", is the one the branch rule asks for: it fails on a draft and whenever a gate that should have run did not, so a skipped gate can never count as a pass. No test was removed or weakened.
+Decided by: Ibrahim (audit thread, 25 Dec 2026, "recommended answer for all of them")
+Tier: C · Card: audit question 2 · Affects: .github/workflows/ci.yml · Supersedes: none
+
+## DL-5201 · 25 Dec 2026
+
+Question: The decision log held a client Owner's name, mobile number and email address. What is done?
+Decision: Removed from DL-4700 and DL-4703. A new check fails the build when a document holds a real-looking mobile number or email address; it names the line, never the detail. The old text stays in the history of a repository that is made private in the same step; rewriting history would break the open branches and is not done.
+Decided by: Ibrahim (audit question 2)
+Tier: B · Card: none · Affects: docs/decision-log.md, scripts/check-contact-details.mjs · Supersedes: none
+
+## DL-5202 · 25 Dec 2026
+
+Question: The "tests really ran" check accepted as few as 19 unit and 18 browser tests. What is the floor now?
+Decision: 1,000 unit and 700 browser tests, about 90% of today's 1,110 and 796. Raise both when many tests are added.
+Decided by: Builder (audit finding 36)
+Tier: B · Card: none · Affects: scripts/check-tests-ran.mjs · Supersedes: none
+
+## DL-5203 · 25 Dec 2026
+
+Question: May the automatic error-fix robot put a small fix live by itself?
+Decision: No, not until a staging copy exists. Automatic merging is off, so every robot fix waits for the owner's Approve. The robot can no longer run the tests it wrote, because its job holds keys; the ordinary checks run them on the pull request, without keys. All outside actions are pinned to an exact version.
+Decided by: Ibrahim (audit question 4 and finding 23, recommended answer)
+Tier: C · Card: audit finding 23 · Affects: .github/sentry-autofix.json, .github/workflows · Supersedes: the automatic merge part of standard 6.1 §23
