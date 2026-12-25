@@ -75,7 +75,7 @@
     "acknowledged": "Acknowledged ({count})",
     "nobodyWaiting": "Everyone it was sent to has read it.",
     "nobodyWaitingHere": "Everyone named here has read it.",
-    "others": "It also went to {count} people outside your {locs}. They are not named here.",
+    "others": "It also went to {count} {count|person|people} outside your {locs}. {count|This person is|They are} not named here.",
     "nobodyYet": "Nobody yet."
   },
   "errors": {
