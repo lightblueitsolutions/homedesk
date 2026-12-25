@@ -31,6 +31,12 @@
 - New entry: every required box shows its own error when you save, the mobile number included, and the first one comes into view. The location message names every choice on offer (DL-5404).
 - The waiting-order alert stays away on every page after Dismiss, until the next reminder. The red count and the sound are unchanged (DL-5405).
 
+## Counts and names read right (25 Dec 2026)
+
+- "1 person", "1 lead", "1 order": every counted word agrees with its number, on every screen and in every notification (DL-5406).
+- LIGHT BLUE IT SOLUTIONS is written the same way everywhere, and the Plans page says that prices are not set yet.
+- On the field staff's cards each timer's label stands above its value instead of running into it.
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).

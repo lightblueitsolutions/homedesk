@@ -201,6 +201,10 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
     await expect(item).toBeVisible();
     await expect(item).toContainText("Since entry");
     await expect(item).toContainText("In this stage");
+    // Each timer's label stands above its value, never run into it (DL-5406).
+    const label = await item.getByText("Since entry").boundingBox();
+    const value = await item.locator(".jobs-timer__value").first().boundingBox();
+    expect(value!.y).toBeGreaterThanOrEqual(label!.y + label!.height);
     await expect(fp.getByRole("link", { name: "Open route in maps" })).toHaveAttribute(
       "href",
       /google\.com\/maps\/dir/,
