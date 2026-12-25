@@ -7,6 +7,7 @@ import { MODULE_KEYS } from "@/modules/platform/model";
 import { loadPlans } from "@/modules/platform/server/data";
 import { DefaultSmsPrice, PlanEditor } from "@/modules/platform/ui/PlanEditor";
 import "@/modules/platform/ui/platform-console.css";
+import { isBuiltModule } from "@/core/modules/built";
 
 export const metadata: Metadata = {
   title: `${t("platform.plans.title")} · ${t("shell.product.name")}`,
@@ -56,7 +57,7 @@ export default async function PlansPage() {
               </dl>
               <h3 className="platform-h2">{t("platform.plans.modules")}</h3>
               <ul className="pc-list">
-                {MODULE_KEYS.map((k) => (
+                {MODULE_KEYS.filter(isBuiltModule).map((k) => (
                   <li key={k} className="pc-list__item">
                     <span>{t(`platform.modules.${k}`)}</span>
                     <span className={p.modules[k] ? "pc-ok" : "pc-muted"}>

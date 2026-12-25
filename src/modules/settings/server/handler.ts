@@ -62,6 +62,7 @@ export const writableColumns: Record<Exclude<SettingsTable, "branches">, readonl
     "payment_collect_stage_id",
     "completion_rule",
     "is_field_payment_allowed",
+    "is_advance_hold_dispatch",
     "pending_auto_cancel_at",
   ],
   workspace_stages: ["workspace_id", "name", "tag", "colour", "sort_order", "is_hidden"],
