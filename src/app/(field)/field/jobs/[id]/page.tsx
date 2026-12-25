@@ -92,6 +92,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
                 can_edit: sheet.can_edit,
               },
               setValue: setCustomValue,
+              prepareUpload: prepareJobFile,
             }
           : null
       }

@@ -38,7 +38,9 @@ export async function uploadDirect<E extends string>(
   abandon: WithKey<(attachmentId: string) => Promise<unknown>>,
   meta: FileMeta,
   file: File,
-): Promise<{ ok: true; data: undefined } | { ok: false; errors: (E | "failed")[] }> {
+): Promise<
+  { ok: true; data: undefined; attachmentId: string } | { ok: false; errors: (E | "failed")[] }
+> {
   // One key for this file's record (a repeat of the tap records it once), another for the undo.
   const ticket = await keyed(prepare)(meta);
   if (!ticket.ok) return ticket;
@@ -62,7 +64,7 @@ export async function uploadDirect<E extends string>(
     await keyed(abandon)(ticket.data.attachmentId).catch(() => undefined);
     return { ok: false, errors: ["failed"] };
   }
-  return { ok: true, data: undefined };
+  return { ok: true, data: undefined, attachmentId: ticket.data.attachmentId };
 }
 
 /** Same as uploadDirect, reading the job, purpose and file from a form. */
@@ -82,4 +84,32 @@ export function uploadForm<E extends string>(
     metaOf(jobId, file, typeof purpose === "string" ? purpose : undefined),
     file,
   );
+}
+
+/** A company's own photo detail (DL-5409): the photo joins the order's photos, then fills the detail. */
+export async function savePhotoDetail<E extends string>(
+  actions: {
+    prepareUpload: WithKey<(meta: FileMeta) => Promise<TicketResult<E>>>;
+    abandonUpload: WithKey<(attachmentId: string) => Promise<unknown>>;
+    setValue: WithKey<
+      (input: {
+        jobId: string;
+        fieldId: string;
+        value: string;
+        reason: null;
+      }) => Promise<{ ok: true; data: unknown } | { ok: false; errors: E[] }>
+    >;
+  },
+  jobId: string,
+  fieldId: string,
+  file: File,
+): Promise<{ ok: true; data: unknown } | { ok: false; errors: (E | "failed")[] }> {
+  const sent = await uploadDirect(
+    actions.prepareUpload,
+    actions.abandonUpload,
+    metaOf(jobId, file, "job_photo"),
+    file,
+  );
+  if (!sent.ok) return sent;
+  return keyed(actions.setValue)({ jobId, fieldId, value: sent.attachmentId, reason: null });
 }

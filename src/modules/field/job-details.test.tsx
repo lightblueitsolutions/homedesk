@@ -50,6 +50,7 @@ const details = (fields: Sheet["fields"]) => ({
     fields,
     can_edit: true,
   },
+  prepareUpload: vi.fn(),
   setValue: vi.fn(async () => ({ ok: true as const, data: undefined })),
 });
 

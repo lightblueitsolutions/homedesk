@@ -36,6 +36,7 @@ import {
 import { postField } from "./client";
 import {
   metaOf,
+  savePhotoDetail,
   uploadDirect,
   type FileMeta,
   type TicketResult,
@@ -81,6 +82,7 @@ export function FieldJobView({
   details?: {
     sheet: Pick<Sheet, "stages" | "fields" | "can_edit">;
     setValue: JobSheetActions["setValue"];
+    prepareUpload: JobSheetActions["prepareUpload"];
   } | null;
 }) {
   const router = useRouter();
@@ -151,15 +153,9 @@ export function FieldJobView({
   };
   const refused = (key: FieldErrorKey, tag: string) =>
     key === "fields_missing" ? askFor(missingFor(tag)) : setError(key);
-  const saveDetail = async (
-    fieldId: string,
-    value: string | number | boolean | null,
-    reason: string | null,
-  ) => {
+  const saveDetail = async (save: () => ReturnType<JobSheetActions["setValue"]>) => {
     setBusy(true);
-    const r = await keyed(details!.setValue)({ jobId: job.id, fieldId, value, reason }).catch(
-      () => ({ ok: false as const, errors: ["failed" as const] }),
-    );
+    const r = await save().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
     if (r.ok) await refreshAndWait();
     else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
     setBusy(false);
@@ -507,7 +503,25 @@ export function FieldJobView({
                   }
                   disabled={busy || !details!.sheet.can_edit}
                   attention={needed.includes(f.id)}
-                  onSave={(value, reason) => saveDetail(f.id, value, reason)}
+                  onSave={(value, reason) =>
+                    saveDetail(() =>
+                      keyed(details!.setValue)({ jobId: job.id, fieldId: f.id, value, reason }),
+                    )
+                  }
+                  onPhoto={(file) =>
+                    saveDetail(() =>
+                      savePhotoDetail(
+                        {
+                          prepareUpload: details!.prepareUpload,
+                          abandonUpload: abandonProof,
+                          setValue: details!.setValue,
+                        },
+                        job.id,
+                        f.id,
+                        file,
+                      ),
+                    )
+                  }
                 />
               ))}
             </div>

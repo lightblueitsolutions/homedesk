@@ -41,6 +41,8 @@ export function CustomField({
   disabled,
   attention = false,
   onSave,
+  onPhoto,
+  onView,
 }: {
   field: SheetField;
   stageName: string;
@@ -48,6 +50,10 @@ export function CustomField({
   /** This is the detail that stopped the last step: the box says so. */
   attention?: boolean;
   onSave: (value: string | number | boolean | null, reason: string | null) => Promise<boolean>;
+  /** Sends a chosen photo and saves it as this detail. */
+  onPhoto: (file: File) => Promise<boolean>;
+  /** Opens the saved photo; left out where the order's photos are listed on the same screen. */
+  onView?: () => void;
 }) {
   const initial = field.value === null || field.value === undefined ? "" : String(field.value);
   const [value, setValue] = useState(initial);
@@ -73,13 +79,31 @@ export function CustomField({
 
   if (field.type === "photo") {
     return (
-      <Field label={field.label} hint={hint} error={error} id={id}>
-        <Input
-          id={id}
-          value={initial ? t("jobs.sheet.photoAdded") : t("jobs.sheet.photoMissing")}
-          readOnly
-        />
-      </Field>
+      <div className="jobs-field">
+        <Field label={field.label} hint={hint} error={error} id={id}>
+          <input
+            id={id}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic"
+            className="cust-file"
+            disabled={disabled}
+            onChange={(e) => {
+              const input = e.target;
+              const file = input.files?.[0];
+              // Emptied after each try, so the same photo can be chosen again after a refusal.
+              if (file) void onPhoto(file).finally(() => (input.value = ""));
+            }}
+          />
+        </Field>
+        <p className="jobs-field__photo">
+          <span>{t(empty ? "jobs.sheet.photoMissing" : "jobs.sheet.photoAdded")}</span>
+          {!empty && onView ? (
+            <Button size="sm" variant="ghost" onClick={onView}>
+              {t("jobs.sheet.view")}
+            </Button>
+          ) : null}
+        </p>
+      </div>
     );
   }
   if (field.type === "toggle") {

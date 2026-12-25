@@ -1,5 +1,9 @@
 # Change log
 
+## Photo details (26 Dec 2026)
+
+- A company's own detail that holds a photo can be filled, on the order page and on the phone (DL-5409).
+
 ## Order steps (26 Dec 2026)
 
 - An order that is ready to go out has one Dispatch button. It asks for the person when nobody is on the order, and sends it out in one tap when the crew is already chosen. The plain "Move to Dispatched" button, refused without a person, is gone (DL-5401).
