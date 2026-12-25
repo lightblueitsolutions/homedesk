@@ -214,9 +214,10 @@ describe("the nightly backup", () => {
     expect(r.code).toBe(0);
     const after = await fingerprints();
     // Set for the new project: its scheduler counts its own runs.
-    delete after["app.job_health_state"];
-    const { "app.job_health_state": _, ...rest } = before;
-    expect(after).toEqual(rest);
+    expect({ ...after, "app.job_health_state": "" }).toEqual({
+      ...before,
+      "app.job_health_state": "",
+    });
     // The scheduled jobs stay off until someone switches them on.
     expect((await db.query("select 1 from cron.job where active")).rows).toEqual([]);
   });

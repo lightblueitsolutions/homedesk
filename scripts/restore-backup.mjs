@@ -95,11 +95,11 @@ if (given.privateKeys.length + given.passphrases.length === 0)
   given.passphrases.push(await ask("Backup passphrase: "));
 const keys = new Keyring(given);
 
-/** Runs `use`; when a part needs another passphrase and someone is there, asks for it. */
-async function withKeys(use) {
+/** Runs `work`; when a part needs another passphrase and someone is there, asks for it. */
+async function withKeys(work) {
   for (;;)
     try {
-      return await use();
+      return await work();
     } catch (e) {
       if (e.message !== "wrong_passphrase_or_key" || !process.stdin.isTTY) throw e;
       keys.passphrases.push(await ask("That does not open this part. Another passphrase: "));
