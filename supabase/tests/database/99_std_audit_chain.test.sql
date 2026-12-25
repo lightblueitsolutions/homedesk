@@ -10,7 +10,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(34);
+select plan(35);
 
 select app.auth_store_password(sp.user_id, 'Right-pass-1') from public.staff_profiles sp where sp.user_id is not null;
 
@@ -143,6 +143,8 @@ alter table public.activity_log enable trigger activity_log_refuse_update;
 select is((select row(k.is_ok, k.first_bad_seq, k.problem)::text from app.activity_chain_check_tenant(:tenant_a) k),
           '(f,3,row_changed)', 'a changed row is found, with the first bad link');
 select is(app.run_activity_chain_check(), 1, 'the daily run reports one company with a broken chain');
+select is((select row(f.part, f.error_code)::text from app.job_failures f where f.job = 'homedesk-activity-chain-check' and f.about_company = :tenant_a),
+  '(tampered,row_changed)', 'and it is written down for the owner''s alert (DL-5220)');
 select is((select count(*) from public.activity_log where tenant_id = :tenant_a and action = 'access.activity_log.chain_check_failed'),
           1::bigint, 'and writes it into that company''s activity log');
 

@@ -7021,3 +7021,10 @@ Question: Does my_access (§13.3 A1, B5, C2) still need work?
 Decision: No. PR 141 (DL-2833) already reads it in one grouped query; locally it takes 3 to 5 ms for a receptionist. The hosted average of 76 ms in pg_stat_statements is the total since 22 Nov, mostly before PR 141; the before-and-after audit reads fresh figures.
 Decided by: Builder
 Tier: B · Affects: none · Supersedes: none
+
+## DL-5220 · 25 Dec 2026
+
+Question: Who hears about it when the daily check finds a changed or missing activity log row?
+Decision: The owner, through the same report as a failed job (job name, "tampered" and the kind of problem; never the company or the row). The failed check also stays in the company's own activity log, as before. Both activity log jobs are watched for lateness.
+Decided by: Builder
+Tier: C (inside PR 164's approved change) · Affects: activity log, monitoring · Supersedes: none
