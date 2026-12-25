@@ -6771,3 +6771,10 @@ Question: May the automatic error-fix robot put a small fix live by itself?
 Decision: No, not until a staging copy exists. Automatic merging is off, so every robot fix waits for the owner's Approve. The robot can no longer run the tests it wrote, because its job holds keys; the ordinary checks run them on the pull request, without keys. All outside actions are pinned to an exact version.
 Decided by: Ibrahim (audit question 4 and finding 23, recommended answer)
 Tier: C · Card: audit finding 23 · Affects: .github/sentry-autofix.json, .github/workflows · Supersedes: the automatic merge part of standard 6.1 §23
+
+## DL-5400 · 26 Dec 2026
+
+Question: No new voucher could be saved from Settings, and the loyalty settings showed no workspaces to switch. Why did no test catch it?
+Decision: Both screens asked the database for a workspace column that does not exist, so the list came back empty. They now read the name the company gave the workspace, in the company's own order. The unit tests hand the screen its lists, so they could not see it. Two new gates: one makes a voucher in the browser and uses it on an order (its maximum, its use limit and its workspace limit are checked), and one compares the columns the code reads, filters and sorts by with the real database, for every query written out in one place (column lists kept in a constant are not covered). A list that cannot be read is now noted in the server log. No database change.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(staff)/settings/loyalty/page.tsx, tests/e2e/database-columns.spec.ts, tests/acceptance/vouchers.spec.ts · Supersedes: none
