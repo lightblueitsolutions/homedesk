@@ -36,6 +36,9 @@ const NOT_A_NUMBER = /\{(?:a?loc|locs|lochead|label)\}/gi;
 const VERBS =
   /\} (?:is|has|was|uses|wants|does|offers|holds|expires|works|serves|adds|closes|chooses|lists|stays|appears|ends|needs|settings|comparisons|formats|vs|its|this|as|address)\b/;
 
+/** The text without its `{number|one|many}` forms. */
+const outsideForms = (v: string) => v.replace(/\{\w+\|(?:[^{}]|\{\w+\})*\}/g, "");
+
 describe("counts", () => {
   it("reads right for one and for many", () => {
     expect(t("access.admin.roles.peopleCount", { count: 1 })).toBe("1 person");
@@ -59,14 +62,12 @@ describe("counts", () => {
     expect(t("announcements.audience.both", { ...words, branches: 1, roles: 2 })).toBe(
       "1 store, 2 roles",
     );
-    const outsideForms = (v: string) => v.replace(/\{\w+\|(?:[^{}]|\{\w+\})*\}/g, "");
     expect(
       texts.filter(([, v]) => /\{(?:count|n|branches)\} \{locs?\}/.test(outsideForms(v))),
     ).toEqual([]);
   });
 
   it("no text writes (s) instead", () => {
-    const outsideForms = (v: string) => v.replace(/\{\w+\|(?:[^{}]|\{\w+\})*\}/g, "");
     expect(texts.filter(([, v]) => /\w\(s\)/.test(v)).map(([k]) => k)).toEqual([]);
   });
 });
@@ -81,7 +82,6 @@ describe("names in screen texts", () => {
 
   it("the Plans page says prices are not set yet, and names no person", () => {
     expect(t("platform.plans.intro")).toContain("Prices are not set yet");
-    const outsideForms = (v: string) => v.replace(/\{\w+\|(?:[^{}]|\{\w+\})*\}/g, "");
     expect(texts.filter(([, v]) => /\bset by [A-Z]/.test(v)).map(([k]) => k)).toEqual([]);
   });
 });
