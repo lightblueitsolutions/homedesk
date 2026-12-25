@@ -43,6 +43,12 @@
   font-size: 14px;
   margin: 0;
 }
+.settings-warn {
+  flex-basis: 100%;
+  color: var(--warn-ink, #8a5a00);
+  font-size: 14px;
+  margin: 0;
+}
 .settings-note {
   color: var(--text-muted, #5b6472);
   font-size: 14px;

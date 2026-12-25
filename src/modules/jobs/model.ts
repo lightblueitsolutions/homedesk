@@ -108,6 +108,7 @@ export interface QuickButton {
   workspaceId: string;
   label: string;
   colour: string;
+  icon: string;
   branchIds: string[];
 }
 

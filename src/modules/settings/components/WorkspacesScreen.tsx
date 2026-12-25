@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { t } from "@/core/i18n";
 import {
@@ -39,7 +40,9 @@ export const REMINDER_MINUTES = REPEAT_MINUTES;
  * Workspaces (5.1) with the per-workspace switches: Pending leads and Verification. Each row can be
  * edited: the name always (DL-430); type and job number prefix only until the workspace has a job.
  */
-export function WorkspacesScreen() {
+/** `offeredIds`: the workspaces switched on in at least one branch; null when that is not known. */
+export function WorkspacesScreen({ offeredIds = null }: { offeredIds?: string[] | null }) {
+  const router = useRouter();
   const repo = useSettingsRepository();
   const { rows, loading, error, reload } = useRows<Workspace>("workspaces");
   const [open, setOpen] = useState(false);
@@ -119,6 +122,7 @@ export function WorkspacesScreen() {
           display_name: name,
           sort_order: rows.length + 1,
         });
+        router.refresh();
       }
       setOpen(false);
       setEditing(null);
@@ -151,6 +155,14 @@ export function WorkspacesScreen() {
             icon={<Icon name="settings" />}
             onClick={() => openEdit(w)}
           />
+          {offeredIds && w.is_active && !offeredIds.includes(w.id) ? (
+            <p className="settings-warn">
+              {t("settings.workspaces.nowhere")}{" "}
+              <Link className="settings-open" href="/branches">
+                {t("settings.workspaces.chooseBranches")}
+              </Link>
+            </p>
+          ) : null}
         </div>
       ),
     },

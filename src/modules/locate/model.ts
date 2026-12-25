@@ -113,6 +113,18 @@ export function addressPoint(lat: unknown, lng: unknown): Point | null {
   return cleanPoint(a, b);
 }
 
+/**
+ * Where the delivery slip sends the driver (DL-5407): the address's exact point, which carries any
+ * later correction, else the link given at first entry. The centre of a pin code area is no point.
+ */
+export function slipMapLink(
+  location: Pick<JobLocation, "point" | "source"> | null,
+  entryLink: string | null,
+): string | null {
+  if (location?.point && location.source !== "pincode_centre") return pointMapsUrl(location.point);
+  return entryLink;
+}
+
 /** A link made by the staff screen: what the server hands back once. */
 export interface NewLink {
   requestId: string;

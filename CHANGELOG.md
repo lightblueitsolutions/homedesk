@@ -1,5 +1,11 @@
 # Change log
 
+## Delivery slip, workspaces and Quick Entry icons (26 Dec 2026)
+
+- The delivery slip sends the driver to the address's exact point, corrections included, and prints words for a location link instead of a code (DL-5407).
+- Settings > Workspaces says when a workspace is not switched on anywhere yet (DL-5408).
+- Quick Entry buttons show the icon chosen for them in Settings.
+
 ## Vouchers can be made again (26 Dec 2026)
 
 - Settings, Vouchers and coupons lists the company's workspaces, so a new voucher saves; Settings, Loyalty points lists them too (DL-5400).

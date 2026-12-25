@@ -23,6 +23,7 @@ import {
 } from "../model";
 import { LiveTimer, ServerClock, useServerNow } from "./LiveTimer";
 import { PendingLeadCard, type PendingLeadActions } from "./PendingLeadCard";
+import { QuickIcon } from "./QuickIcon";
 import { QuickEntryDialog } from "./QuickEntryDialog";
 import { useSoftRefresh } from "@/core/shell/soft-refresh";
 
@@ -280,7 +281,7 @@ export function WorkspaceHome({
                 data-colour={b.colour}
                 onClick={() => setQuick(b)}
               >
-                <Icon name="bolt" size={16} />
+                <QuickIcon name={b.icon} />
                 <span>{b.label}</span>
               </button>
             ))}

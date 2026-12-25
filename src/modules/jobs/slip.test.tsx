@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DeliverySlip, type SlipData } from "./components/DeliverySlip";
 import { FirstEntryForm, type EntryPayload } from "./components/FirstEntryForm";
-import { formatDialNumber, slipPayment, telHref } from "./model";
+import { slipMapLink } from "@/modules/locate/model";
+import { LOCATION_KINDS, formatDialNumber, slipPayment, telHref } from "./model";
 import { qrPath } from "./lib/qr";
 
 vi.mock("next/navigation", () => ({
@@ -102,6 +103,42 @@ describe("delivery slip", () => {
     expect(slip.textContent).toContain("Will send on WhatsApp");
     expect(slip.textContent).toContain("Call before leaving");
     expect(screen.getByRole("img", { name: "Scan to call" })).toBeTruthy();
+  });
+
+  it("sends the driver to the exact point once it is known, however the location first came", () => {
+    render(<DeliverySlip s={{ ...base, locationKind: "location_link" }} />);
+    const slip = screen.getByRole("article");
+    expect(slip.textContent).toContain("Exact point saved: scan the code for directions.");
+    expect(screen.getByRole("img", { name: "Scan for directions" })).toBeTruthy();
+  });
+
+  it("explains a location link that the customer has not used yet", () => {
+    render(<DeliverySlip s={{ ...base, locationKind: "location_link", locationLink: null }} />);
+    const slip = screen.getByRole("article");
+    expect(slip.textContent).toContain("was sent a link to share the location");
+    expect(slip.textContent).not.toContain("jobs.slip");
+    expect(screen.getByRole("img", { name: "Scan to call" })).toBeTruthy();
+  });
+
+  it("has words for every way a location can come, with and without contact sharing", () => {
+    for (const locationKind of LOCATION_KINDS)
+      for (const locationLink of [base.locationLink, null])
+        for (const contactShared of [true, false])
+          for (const driver of [base.driver, { kind: "app" as const, name: "F" }, null]) {
+            const s = { ...base, locationKind, locationLink, contactShared, driver };
+            const { container, unmount } = render(<DeliverySlip s={s} />);
+            expect(container.textContent).not.toMatch(/jobs\.|loc_/);
+            unmount();
+          }
+  });
+
+  it("follows a corrected point, not the first link; the centre of a pin code area is no point", () => {
+    const point = { latitude: 9.9, longitude: 76.3 };
+    const first = "https://maps.app.goo.gl/first";
+    expect(slipMapLink({ point, source: "pin" }, first)).toContain("9.900000,76.300000");
+    expect(slipMapLink({ point, source: "pincode_centre" }, first)).toBe(first);
+    expect(slipMapLink({ point: null, source: null }, null)).toBeNull();
+    expect(slipMapLink(null, first)).toBe(first);
   });
 
   it("leaves the customer's number off when the company switched contact sharing off", () => {

@@ -5,6 +5,7 @@ import { t } from "@/core/i18n";
 import { announceSoftRefresh } from "@/core/shell/soft-refresh";
 import type { TopQuickButton } from "../top-quick";
 import { QuickEntryDialog, type QuickEntrySubmit } from "./QuickEntryDialog";
+import { QuickIcon } from "./QuickIcon";
 import "./top-quick.css";
 
 /**
@@ -63,7 +64,7 @@ export function TopQuickEntry({
             title={name(b)}
             onClick={() => pick(b)}
           >
-            <Icon name="bolt" size={16} />
+            <QuickIcon name={b.icon} />
             <span className="app-topquick__label">{b.label}</span>
           </button>
         ))}
@@ -92,7 +93,7 @@ export function TopQuickEntry({
               data-colour={b.colour}
               onClick={() => pick(b)}
             >
-              <Icon name="bolt" size={16} />
+              <QuickIcon name={b.icon} />
               <span className="app-topquick__item-label">{b.label}</span>
               <span className="app-topquick__item-ws">{b.workspaceName}</span>
             </button>
