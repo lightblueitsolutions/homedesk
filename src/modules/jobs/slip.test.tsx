@@ -178,4 +178,139 @@ describe("first entry", () => {
     expect(submit).not.toHaveBeenCalled();
     expect(screen.getAllByText(/Paste a Google Maps link/).length).toBeGreaterThan(0);
   });
+
+  const open = (over: Partial<React.ComponentProps<typeof FirstEntryForm>> = {}) => {
+    const submit = vi.fn(async (input: EntryPayload) => {
+      void input;
+      return { ok: true as const, data: { jobs: [{ id: "j", job_number: "PD-000001" }] } };
+    });
+    render(
+      <FirstEntryForm
+        branches={[{ id: "b", name: "Main" }]}
+        workspaces={[
+          {
+            id: "w",
+            name: "Pharmacy",
+            type: "product_delivery",
+            isPendingLeadsOn: true,
+            branchIds: ["b"],
+          },
+          { id: "x", name: "Lab", type: "service", isPendingLeadsOn: true, branchIds: ["b"] },
+        ]}
+        initialWorkspaceId={null}
+        today="2026-11-23"
+        lastDay="2026-12-07"
+        viewer={viewer}
+        submit={submit}
+        listPeople={async () => []}
+        {...over}
+      />,
+    );
+    return submit;
+  };
+  const save = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    });
+  /** The error written under the box with this label. */
+  const errorOf = (label: string | RegExp) =>
+    screen.getByLabelText(label).closest(".hd-field")?.querySelector(".hd-field__error")
+      ?.textContent ?? "";
+
+  it("shows an error on every empty required box, the mobile number first and in view", async () => {
+    const submit = open({ initialWorkspaceId: null });
+    await save();
+    expect(errorOf("Mobile")).toContain("Type the customer's mobile number.");
+    expect(errorOf(/^Name/)).toContain("Type the customer's name.");
+    expect(errorOf(/^What is needed/)).toContain("Write what is needed.");
+    expect(screen.getByText("Switch on at least one workspace.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Mobile"));
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("tells an unfinished number from an empty one, and clears once it is right", async () => {
+    open();
+    fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "98470" } });
+    await save();
+    expect(errorOf("Mobile")).toContain("Type a complete mobile number.");
+    fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "9847012345" } });
+    expect(errorOf("Mobile")).toBe("");
+  });
+
+  const type = (label: string | RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const lab = {
+    id: "x",
+    name: "Lab",
+    type: "service" as const,
+    isPendingLeadsOn: true,
+    branchIds: ["b"],
+  };
+  /** A service at the branch: no address and no location, so only the who and the what are left. */
+  const atBranch = (over: Partial<React.ComponentProps<typeof FirstEntryForm>> = {}) => {
+    const submit = open({ workspaces: [lab], initialWorkspaceId: "x", ...over });
+    fireEvent.click(screen.getByRole("switch", { name: "At the customer's home" }));
+    type(/^Name/, "Asha");
+    fireEvent.change(document.querySelector("textarea")!, { target: { value: "Blood test" } });
+    return submit;
+  };
+
+  it("saves a complete entry for the last day that can be booked", async () => {
+    const submit = atBranch();
+    type("Mobile", "9847012345");
+    type(/^Requested/, "2026-12-07");
+    await save();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit.mock.calls[0]![0]).toMatchObject({
+      mobile: "+919847012345",
+      requestedOn: "2026-12-07",
+      locationKind: "none",
+    });
+  });
+
+  it("saves for today, with the older plain number a lead brings", async () => {
+    const submit = atBranch({ initialMobile: "9847012345" });
+    await save();
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends nothing without the number, and saves when the customer has none to give", async () => {
+    const submit = atBranch();
+    await save();
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("switch", { name: "Mobile number pending" }));
+    await save();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit.mock.calls[0]![0]).toMatchObject({ mobile: null, isNumberPending: true });
+  });
+
+  it("names every location choice on offer, the location link too when the company has it", async () => {
+    open({ initialWorkspaceId: "w", locate: { on: true, countryCode: "+91" } });
+    await save();
+    expect(
+      screen.getByText(
+        "Choose how the location came: Google Maps link, Location link (customer shares from their phone), Will send on WhatsApp or Typed address only.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("does not name the location link when the company has it off", async () => {
+    open({ initialWorkspaceId: "w" });
+    await save();
+    expect(
+      screen.getByText(
+        "Choose how the location came: Google Maps link, Will send on WhatsApp or Typed address only.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("asks for the call-back date and a requested date in range", async () => {
+    open({ initialWorkspaceId: "w" });
+    fireEvent.change(screen.getByLabelText(/^Requested/), { target: { value: "2026-11-01" } });
+    fireEvent.click(screen.getByRole("switch", { name: /not ready/ }));
+    fireEvent.change(screen.getByLabelText(/^Call back on/), { target: { value: "" } });
+    await save();
+    expect(errorOf(/^Requested/)).toContain("today or within 14 days");
+    expect(errorOf(/^Call back on/)).toContain("call-back date");
+  });
 });

@@ -111,5 +111,10 @@
     "body_one_value": "A code text has exactly one {#var#}: the code.",
     "body_link_value": "A link text has exactly one {#url#} (the link) and at most one {#var#} (the {loc} trade name).",
     "template_not_found": "This text is not on the list."
+  },
+  "notSetUp": {
+    "title": "Text messages are not set up yet",
+    "text": "HomeDesk has no text message provider yet, so codes by text, using points by code and the text message options stay off. Staff use the fallbacks instead, for example a {loc} manager approves points. This page is ready for when text messages are bought.",
+    "booking": "Text messages are not set up yet, so the booking link cannot check a customer's mobile number. Until they are, the link asks customers to call the {loc}."
   }
 }

@@ -4,6 +4,7 @@ import { formatMoney } from "@/modules/money/model";
 import type { ModuleState } from "../model";
 import type { PaymentRow, SmsPrice, StatusChange, Subscription, TenantData } from "../server/data";
 import "./platform-console.css";
+import { isBuiltModule } from "@/core/modules/built";
 
 // Read-only blocks of the tenant detail page (Phase 4 section 3.2). They show; they never change
 // anything. Changes come through the Super admin's own doors (plans and overrides in step 6, states
@@ -70,25 +71,27 @@ export function ModulesCard({ modules }: { modules: ModuleState[] }) {
         {t("platform.tenant.modulesTitle")}
       </h2>
       <ul className="pc-list" aria-labelledby="mod-h">
-        {modules.map((m) => (
-          <li key={m.moduleKey} className="pc-list__item">
-            <span>
-              <strong>{t(`platform.modules.${m.moduleKey}`)}</strong>
-              <div className="pc-muted">
-                {t("platform.tenant.fromPlan", {
-                  state: m.fromPlan ? t("core.toggle.on") : t("core.toggle.off"),
-                })}
-                {m.overrideState !== "from_plan"
-                  ? ` · ${t(`platform.tenant.override.${m.overrideState}`)}`
-                  : ""}
-                {m.isRequired ? ` · ${t("platform.tenant.required")}` : ""}
-              </div>
-            </span>
-            <span className={m.isOn ? "pc-ok" : "pc-muted"}>
-              {m.isOn ? t("core.toggle.on") : t("core.toggle.off")}
-            </span>
-          </li>
-        ))}
+        {modules
+          .filter((m) => isBuiltModule(m.moduleKey))
+          .map((m) => (
+            <li key={m.moduleKey} className="pc-list__item">
+              <span>
+                <strong>{t(`platform.modules.${m.moduleKey}`)}</strong>
+                <div className="pc-muted">
+                  {t("platform.tenant.fromPlan", {
+                    state: m.fromPlan ? t("core.toggle.on") : t("core.toggle.off"),
+                  })}
+                  {m.overrideState !== "from_plan"
+                    ? ` · ${t(`platform.tenant.override.${m.overrideState}`)}`
+                    : ""}
+                  {m.isRequired ? ` · ${t("platform.tenant.required")}` : ""}
+                </div>
+              </span>
+              <span className={m.isOn ? "pc-ok" : "pc-muted"}>
+                {m.isOn ? t("core.toggle.on") : t("core.toggle.off")}
+              </span>
+            </li>
+          ))}
       </ul>
     </section>
   );
