@@ -6541,6 +6541,27 @@ Decision: Not reproduced. The database and its logs show no Quick Entry save att
 Decided by: Builder
 Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none
 
+## DL-5401 · 26 Dec 2026
+
+Question: The order page offered both Dispatch and "Move to Dispatched". The second was refused whenever nobody was on the order. Which one stays?
+Decision: Dispatch only. With nobody on the order it opens the dispatch panel, which asks for the person and the transport. When both are already chosen (a saved crew, the other orders of a trip) it sends the order out in one tap, and "Change staff" opens the panel. A company with a second stage of the dispatched kind keeps the plain move to that later stage. Dispatch is not shown to anyone who may not dispatch. No database change.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/JobSheetScreen.tsx · Supersedes: none
+
+## DL-5402 · 26 Dec 2026
+
+Question: "Fill the required job details first." did not say which detail. How is it named?
+Decision: The screen works out the empty details with the same rule as the database, names them ("Needed first: …"), marks their boxes and opens the first one. The dispatch panel leads back to that box. The field person's phone now shows the details a stage needs, so they can be filled there; a detail hidden from field staff is answered with "The office must fill a detail of this order first". When a detail is still empty, the last step does not open the payment window first. The database still decides; it was not changed.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components, src/modules/field/components, src/modules/jobs/model.ts · Supersedes: none
+
+## DL-5403 · 26 Dec 2026
+
+Question: "Since entry" and "In this stage" went on counting after an order was completed or cancelled. What should an ended order show?
+Decision: One figure, "Total time": from the first entry to the moment it was completed or cancelled. It no longer moves. Open orders keep both live timers (Ibrahim's requirement 4). The Delivered column uses the time the order entered its last stage, which is written in the same save as its completion. An existing test expected both running timers on a delivered order; it now expects the time the order took.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/LiveTimer.tsx, src/modules/jobs/components, src/modules/field/components · Supersedes: DL-1950 in part
+
 ## DL-3600 · 12 Dec 2026
 
 Question: How does the every-minute run stop using most of the database's time (standard 6.1 §13.3 B9, C7)?

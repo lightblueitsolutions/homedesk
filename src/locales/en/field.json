@@ -22,6 +22,8 @@
     "cashOpen": "Open cash in hand"
   },
   "job": {
+    "details": "Order details",
+    "officeDetail": "The office must fill a detail of this order first. Ask them.",
     "title": "Job {number}",
     "back": "My jobs",
     "customer": "Customer",
@@ -98,6 +100,7 @@
     "saved": "Dispatch saved.",
     "driverAllowed": "Driver allowed above the cash limit. Save again to dispatch.",
     "notOpen": "This job cannot be dispatched now.",
+    "fillNow": "Fill it now",
     "trip": "This job is part of a trip: every open job of the trip gets the same dispatch.",
     "linkTitle": "Customer tracking link",
     "linkReady": "Ready to send. A new link replaces any earlier one.",
