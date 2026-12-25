@@ -6610,3 +6610,10 @@ Question: How do database refusals become messages (standard 6.1 §1.9)?
 Decision: The existing convention stays: a function refuses with short codes in HINT (comma-separated) and a developer message. src/core/errors/codes.ts is the one reader: known hint codes, else the error class (the module's own list, or the shared one: 42501 not_allowed, P0002 not_found, 22023 value_invalid, 23503 in_use, 23505 conflict), else "failed" (generic message, logged on the server with code and hint only, never the message text). Eight module readers now call it with their old error classes, so their answers are unchanged. Converting the remaining English-only refusals (many 42501 raises without a hint) to coded hints is follow-up work, module by module.
 Decided by: Builder
 Tier: C (TC-P10M1-02) · Affects: error messages · Supersedes: none
+
+## DL-3662 · 12 Dec 2026
+
+Question: Standard 6.1 §14 asks data scripts to run in one transaction and to keep scripts with personal data out of the repository. What changes?
+Decision: Each seed file under supabase/seed/ is wrapped in begin/commit; nothing inside changes. The seed files keep their made-up names and phone numbers: they are invented for the demo and test companies, not real people. Rule from now on: no real person's data in any seed or script in the repository.
+Decided by: Builder (standard text)
+Tier: C (seed scripts) · Affects: supabase/seed · Supersedes: none
