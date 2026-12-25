@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { t } from "@/core/i18n";
 import {
@@ -39,7 +40,18 @@ export const REMINDER_MINUTES = REPEAT_MINUTES;
  * Workspaces (5.1) with the per-workspace switches: Pending leads and Verification. Each row can be
  * edited: the name always (DL-430); type and job number prefix only until the workspace has a job.
  */
-export function WorkspacesScreen() {
+/**
+ * `offeredIds`: the workspaces switched on in at least one branch; null when that is not known.
+ * `maySwitchOn`: only the Owner can switch a workspace on at a branch, so only they get the way there.
+ */
+export function WorkspacesScreen({
+  offeredIds = null,
+  maySwitchOn = false,
+}: {
+  offeredIds?: string[] | null;
+  maySwitchOn?: boolean;
+}) {
+  const router = useRouter();
   const repo = useSettingsRepository();
   const { rows, loading, error, reload } = useRows<Workspace>("workspaces");
   const [open, setOpen] = useState(false);
@@ -119,6 +131,7 @@ export function WorkspacesScreen() {
           display_name: name,
           sort_order: rows.length + 1,
         });
+        router.refresh();
       }
       setOpen(false);
       setEditing(null);
@@ -130,6 +143,10 @@ export function WorkspacesScreen() {
       setFormProblem(saveError(e));
     }
   };
+
+  const nowhere = offeredIds
+    ? rows.filter((w) => w.is_active && !offeredIds.includes(w.id)).map((w) => w.display_name)
+    : [];
 
   const columns: Column<Workspace>[] = [
     {
@@ -267,6 +284,16 @@ export function WorkspacesScreen() {
       <p className="settings-note">{t("settings.workspaces.pendingHint")}</p>
       <p className="settings-note">{t("settings.workspaces.reminderHint")}</p>
       <p className="settings-note">{t("settings.workspaces.advanceHint")}</p>
+      {nowhere.length ? (
+        <p className="settings-warn">
+          {t("settings.workspaces.nowhere", { names: nowhere.join(", ") })}{" "}
+          {maySwitchOn ? (
+            <Link className="settings-open" href="/branches">
+              {t("settings.workspaces.chooseBranches")}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
       {rows.length >= MAX_WORKSPACES ? (
         <p className="settings-note">{t("settings.workspaces.limit")}</p>
       ) : null}
@@ -276,7 +303,7 @@ export function WorkspacesScreen() {
         </p>
       ) : null}
       <Card flush>
-        <div className="settings-table">
+        <div className="settings-table settings-table--wide">
           <DataTable
             columns={columns}
             rows={rows}
