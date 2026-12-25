@@ -1,7 +1,8 @@
 # Tier C review cards: screen repairs (P21-M2)
 
-Decisions DL-5411 to DL-5419. No existing record is changed or removed by any of them. Each database
-change can be undone by a new migration that puts the old function back.
+Decisions DL-5411 to DL-5420. No existing record is changed or removed, except that card 09 fills one
+date on the customers of the demo company. Each database change can be undone by a new migration that
+puts the old function back.
 
 ```
 TC-P21M2-01  ·  Day-end close names every order still out
@@ -47,8 +48,8 @@ branch's orders, now appears on Receive cash.
 What could go wrong
 A driver who has taken money at two branches shows at both, with all
 the cash they still hold. The branch that receives it gets it in its
-own cash. Branch drivers already work this way. Who may open the list and receive cash is the same
-as before.
+own cash. Branch drivers already work this way. Who may open the list
+and receive cash is the same as before.
 
 Recommendation: Approve.
 ```
