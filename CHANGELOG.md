@@ -7,6 +7,9 @@
 - Phone and desktop alerts are sent every minute, also when nobody has HomeDesk open (DL-5215).
 - The every-minute job skips minutes when nothing can be due (DL-3600 to DL-3605).
 - The list of database functions the app can call is checked on every change (DL-3641, DL-5216).
+## Vouchers can be made again (26 Dec 2026)
+
+- Settings, Vouchers and coupons lists the company's workspaces, so a new voucher saves; Settings, Loyalty points lists them too (DL-5400).
 
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
