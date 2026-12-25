@@ -47,6 +47,23 @@ describe("web push", () => {
     expect(pushPublicKey()).toBeNull();
   });
 
+  it("uses the site's own address when no contact address is set, and notices a missing key", async () => {
+    const k = keys();
+    vi.stubEnv("VAPID_PUBLIC_KEY", k.pub);
+    vi.stubEnv("VAPID_PRIVATE_KEY", k.priv);
+    vi.stubEnv("VAPID_SUBJECT", "");
+    vi.stubEnv("PUSH_PROVIDER", "");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://app.example.com");
+    const { pushPublicKey, pushSetupProblem } = await import("./server/push");
+    expect(pushPublicKey()).toBe(k.pub);
+    expect(pushSetupProblem()).toBe(false);
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    expect(pushSetupProblem()).toBe(true);
+    vi.stubEnv("VAPID_PUBLIC_KEY", "");
+    vi.stubEnv("VAPID_PRIVATE_KEY", "");
+    expect(pushSetupProblem()).toBe(false);
+  });
+
   it("signs a token the push service can check with the public key, for the endpoint's own site", async () => {
     const k = keys();
     vi.stubEnv("VAPID_PUBLIC_KEY", k.pub);

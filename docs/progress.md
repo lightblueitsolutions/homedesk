@@ -1,18 +1,90 @@
 # Progress
 
-Standard 6.1 §20 (DL-3652). What works today, how to try it, and what the owner must provide next. Updated 12 Dec 2026.
+Standard 6.1 §20 (DL-3652). What works today, step by step, how to try it, and what the owner must provide next.
 
-## What works
+The full list of every promise, with its state and proof, is docs/feature-ledger.md. Where this page and the ledger differ, the ledger is right.
 
-All of Phases 1 to 4 are built and on `main`, running on the hosted sandbox with the Demo Healthcare company:
+Last verified: 25 Dec 2026, against `main` and the 25 Dec 2026 audit (DL-5303). The page of 12 Dec said every phase was built; that was wrong for Phase 2.
 
-- **Orders and leads:** first entry, pending leads with live timers and daily auto-cancel, workspaces with their own stages and rules, the Today board, delay alerts, order uploads, complaints and redo trips, announcements.
-- **Field staff (phone):** today's and upcoming jobs, route, location, checklist photos, cash collection and handover.
-- **Customers:** patient/customer directory, structured addresses, customer location link with map preview, booking link and appointments, tracking and rating pages.
-- **Money (recorded, never moved):** payments and cash, Pay Later, delivery payment modes, driver pay, incentives and the incentive calculator, memberships and prepaid wallet, loyalty points, vouchers, referrals.
-- **Company admin:** Settings, roles and permissions, branches (own word, ID, email, head, formats), branch hours and holidays, staff documents, SMS options, retention clean-up, company download.
-- **Platform (HomeDesk's own staff):** company onboarding, setup wizard, plans and module switches, company states, Support access.
-- **Standard v4.1/6.1 work so far:** one-time key on every save, company profile and regional settings, phones stored with country code, link codes, sign-in rules, audit trail, notifications, speed work (loading screens, one-query permissions, lighter checks, scheduled-job load cut).
+Status words: **Built** (code and tests on `main`), **Partly built** (some of the step), **Not built** (tables at most, no feature). The "Code" column names a folder or file that a unit test checks exists (src/core/docs/progress.test.ts).
+
+## Summary
+
+| Phase                          | Built     | Partly | Not built                        | Acceptance and sign-off                                                               |
+| ------------------------------ | --------- | ------ | -------------------------------- | ------------------------------------------------------------------------------------- |
+| 1 Pilot slice                  | all steps | none   | none                             | Acceptance run once (docs/acceptance/phase-1.md, "not ready"), to re-run; no sign-off |
+| 2 Growth and control           | 6 of 13   | 1      | 6                                | Not run; no sign-off                                                                  |
+| 3 Loyalty, offers and the rest | 16 of 17  | none   | acceptance                       | Not run; no sign-off                                                                  |
+| 4 Multi-tenant business        | 9 of 11   | none   | 2 (outside review, go-live gate) | docs/acceptance/phase-4.md; no sign-off                                               |
+
+## Phase 1: pilot slice
+
+| Step       | What                                                                                                                                                                     | Status       | Code                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | -------------------------- |
+| 1-12       | Core schema, sign-in and access, settings, customers, jobs and first entry, field and tracking, money and cash handover, earnings, messaging, Today board, company admin | Built        | src/modules/jobs           |
+| Acceptance | Phase 1 acceptance run (findings A9 to A11 open)                                                                                                                         | Partly built | docs/acceptance/phase-1.md |
+
+## Phase 2: growth and control
+
+Decision DL-5304 (Ibrahim, 25 Dec 2026): unbuilt features are hidden; after the repairs, every missing step is built, leaderboards included.
+
+| Step | What                                                                              | Status                                                                                                                                                                                              | Code                                                        |
+| ---- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1    | Schema, permission keys, settings columns                                         | Built                                                                                                                                                                                               | supabase/migrations/20261124000100_p2_schema_tables.sql     |
+| 2    | Branch hours and holidays                                                         | Built                                                                                                                                                                                               | src/modules/branch-hours                                    |
+| 3    | Leads and Follow-up list                                                          | Built                                                                                                                                                                                               | src/modules/leads                                           |
+| 4    | Recurring orders                                                                  | Not built (planned; hidden)                                                                                                                                                                         |                                                             |
+| 5    | Pay Later                                                                         | Built                                                                                                                                                                                               | supabase/migrations/20261124900200_p2_pay_later_actions.sql |
+| 6    | Payment profiles, driver payouts, tips                                            | Built                                                                                                                                                                                               | src/modules/driver-pay                                      |
+| 7    | Incentive disputes and override, recurring incentive, leaver override             | Not built (planned)                                                                                                                                                                                 |                                                             |
+| 8    | Next-step panel                                                                   | Not built (planned)                                                                                                                                                                                 |                                                             |
+| 9    | Win-back list, scorecards and leaderboards                                        | Not built (planned)                                                                                                                                                                                 |                                                             |
+| 10   | Delay alerts                                                                      | Built                                                                                                                                                                                               | src/modules/delay-alerts                                    |
+| 11   | Insights dashboard                                                                | Partly built: dashboard only; report catalogue, custom report, PDF and Excel not built (next)                                                                                                       | src/modules/insights                                        |
+| 12   | Reconciliation, month-end statement, morning briefing, Owner download at any time | Not built (downloads next with step 11; the rest planned after). Today the Owner can download the whole company as one data file from the Activity log page; a zip with readable files is not built |                                                             |
+| 13   | Acceptance and sign-off                                                           | Not built                                                                                                                                                                                           |                                                             |
+
+## Phase 3: loyalty, offers and the rest
+
+| Step | What                                                                   | Status                                       | Code                                                    |
+| ---- | ---------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------- |
+| 1    | Schema and permission keys                                             | Built                                        | supabase/migrations/20261128000100_p3_schema_tables.sql |
+| 2    | SMS gateway and credits (sends nothing until MSG91 and DLT are bought) | Built                                        | src/modules/sms                                         |
+| 3    | Loyalty points                                                         | Built                                        | src/modules/loyalty                                     |
+| 4    | Vouchers, coupons, flash sales, VIP                                    | Built                                        | src/modules/vouchers                                    |
+| 5    | Memberships and prepaid balance                                        | Built                                        | src/modules/memberships                                 |
+| 6    | Referrals and promoter pay                                             | Built                                        | src/modules/referrals                                   |
+| 7    | Free delivery, urgent surcharge, late compensation                     | Built                                        | src/modules/delivery-offers                             |
+| 8    | Campaign results and reports 17, 18, 28                                | Built                                        | src/modules/campaign-reports                            |
+| 9    | Booking link and Appointments                                          | Built (customer check by text waits for SMS) | src/modules/booking                                     |
+| 10   | Complaints and redo visits                                             | Built                                        | src/modules/complaints                                  |
+| 11   | Pin code areas, route batches, photo checklist, technician card        | Built                                        | src/modules/field-extras                                |
+| 12   | Staff documents                                                        | Built                                        | src/modules/staff-documents                             |
+| 13   | Announcements                                                          | Built                                        | src/modules/announcements                               |
+| 14   | SMS options                                                            | Built (waits for SMS)                        | src/modules/sms-options                                 |
+| 15   | Offline mode                                                           | Built                                        | src/modules/offline                                     |
+| 16   | Retention clean-up                                                     | Built                                        | src/modules/retention                                   |
+| 17   | Acceptance and sign-off                                                | Not built                                    |                                                         |
+
+## Phase 4: multi-tenant business
+
+| Step | What                                   | Status                                                  | Code                                                         |
+| ---- | -------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
+| 1    | Schema                                 | Built                                                   | supabase/migrations/20261202500000_p4_schema.sql             |
+| 2    | Super admin console and Support role   | Built (no Super admin account exists yet, audit OPS-01) | src/modules/platform                                         |
+| 3    | Module switches                        | Built                                                   | supabase/migrations/20261202800000_p4_modules_and_states.sql |
+| 4    | Onboarding                             | Built                                                   | supabase/migrations/20261202800100_p4_onboarding_setup.sql   |
+| 5    | Setup wizard                           | Built                                                   | src/modules/setup                                            |
+| 6    | Plans, overrides, branch limits        | Built (no prices set, DL-1503)                          | src/modules/platform                                         |
+| 7    | Company states                         | Built (never triggered: no paid-until dates)            | supabase/migrations/20261202800000_p4_modules_and_states.sql |
+| 8    | SMS price                              | Built (no price set, DL-1507)                           | src/modules/platform                                         |
+| 9    | Map usage                              | Built                                                   | src/modules/platform                                         |
+| 10   | Regression and outside security review | Not built                                               |                                                              |
+| 11   | Go-live gate                           | Not built                                               |                                                              |
+
+## Standards work
+
+Standard 4.1 steps 2, 12b, 15, 16 and 18 are not done, step 17 is partly done. Standard 6.1 was last measured on 12 Dec 2026 (726 points: 300 done, 243 partly, 166 missing, 17 not applicable); a re-run is due after the parked pull requests are cleared (audit SCOPE-03). Repairs from the 25 Dec 2026 audit are in progress; what waits for Ibrahim is listed in docs/decisions-to-confirm.md.
 
 ## Standard 8.1 section 25: how the app feels (in progress, 16 Dec 2026)
 
@@ -35,26 +107,21 @@ once, and updates only what changed. Approved by Ibrahim on card cmsg_018iPxArNK
 
 ## How to try it
 
-1. Open https://homedesk-gray.vercel.app/sign-in (Vercel may ask you to sign in to Vercel first, because deployment protection is on).
+1. Open https://www.homedesk.in/sign-in.
 2. Sign in as `DEMO` (Owner of Demo Healthcare). The password is held by Ibrahim; it is never written in the repository.
-3. Every pull request also gets its own preview link in the pull request's checks.
+3. The test link on a pull request shows the pages only: sign-in is switched off there (DL-5311).
 
 ## What the owner must provide next
 
-| Item                                                                    | Why                                                                                     | Needed by                      |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------ |
-| Make the GitHub repository private                                      | Standard §1.2; the code is public today                                                 | Now (Ibrahim said yes, 12 Dec) |
-| Sentry DSN in Vercel (`SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`)           | Error monitoring stays off until it is added (docs/sentry-setup.md)                     | Before pilot                   |
-| Resend account, sending domain, SPF/DKIM/DMARC                          | Email codes and notices (docs/email-setup.md); email two-factor stays hidden until then | Before pilot                   |
-| Supabase Auth: sign-ups off, leaked-password protection, rate limits    | §2.5 hardening (docs/supabase-auth-settings.md)                                         | Before pilot                   |
-| Branch protection on `main` and Dependabot                              | §18.2 required checks                                                                   | Before pilot                   |
-| Vercel Pro                                                              | Hobby plan is for personal use; longer download time limit; Speed Insights              | Before the first real company  |
-| Point-in-time recovery and a restore drill                              | §19.3 (docs/runbook.md)                                                                 | Before the first real company  |
-| Separate preview database                                               | Previews share the sandbox today (docs/environments.md)                                 | Before the first real company  |
-| VAPID keys                                                              | Push notifications                                                                      | When push is wanted            |
-| MSG91 and DLT registration                                              | SMS (docs/sms-setup.md)                                                                 | When SMS is wanted             |
-| Custom domain                                                           | Removes the Vercel sign-in prompt on the live link                                      | Before pilot                   |
-| Outside security review and legal review of consent and privacy wording | Phase 4 go-live gate, §21                                                               | Before the first real company  |
-| Remove demo data from production, change the DEMO password              | §14, §21                                                                                | Before the first real company  |
+Already in place (checked 25 Dec 2026): Sentry, Resend email, custom domain, Vercel Pro, Supabase Pro.
+
+| Item                                                      | Why                                                               | Needed by                      |
+| --------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------ |
+| Make the GitHub repository private (with fewer test runs) | Planned at the end of the finish plan (audit SEC-01, COST-01)     | Before the first real company  |
+| Outside security test and lawyer for privacy wording      | Phase 4 go-live gate (audit SEC-03, SEC-04)                       | Before real customer data      |
+| Plan prices and SMS price                                 | Nothing can expire or be charged (DL-1503, DL-1507, audit BIZ-01) | Before the first paying client |
+| Map provider choice (builder brings prices first)         | Free tiles may be cut off (audit DEP-01)                          | Before the second client       |
+| Point-in-time recovery                                    | Backups (audit DATA-01)                                           | At the first paying client     |
+| MSG91 and DLT registration                                | SMS features (docs/sms-setup.md)                                  | When a client needs SMS        |
 
 The full go-live list is docs/pre-pilot-checklist.md.

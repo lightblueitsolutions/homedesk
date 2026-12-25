@@ -183,6 +183,8 @@ export const FIELD_ERROR_KEYS = [
   // Workspace payment stage and desk-only payment (DL-1901, DL-1903).
   "payment_due",
   "field_payment_off",
+  // Hold dispatch until the advance is paid (DL-5340).
+  "advance_unpaid",
   "vehicle_clash",
   "verification_required",
 ] as const;

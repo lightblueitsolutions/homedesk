@@ -63,7 +63,7 @@
     "ownerLine": "The Owner always sees the dashboard for every {loc}, with comparison.",
     "managerLine": "Branch managers see the dashboard of the {locs} they manage. They see them side by side only when you switch on \"Managers who may see {loc} comparisons\" on the {loc} screen.",
     "builtInFixed": "Built-in role: fixed",
-    "staffCount": "{count} people",
+    "staffCount": "{count} {count|person|people}",
     "viewOnly": "View only",
     "customRoles": "Custom roles",
     "builtInRoles": "Built-in roles",
