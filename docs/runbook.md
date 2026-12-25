@@ -47,6 +47,17 @@ Never without Ibrahim's written approval (project rules). Restoring replaces dat
 
 Supabase's service key is used only on the server; never paste it into chat, git or the browser.
 
+## Product Admins of the console
+
+The Product Admin Console (standard 8.1 section 24) has its own accounts. No page adds one (DL-5600).
+
+1. Add, remove or reset one only by a reviewed database change that runs `app.console_add_product_admin(name, email)`, `app.console_remove_product_admin(email)` or `app.console_reset_product_admin(email)`. The email address never goes into this repository: the owner gives it privately and the change is run with his go-ahead.
+2. The person gets one email with a set-up link: one use, 24 hours. It sets the password and the authenticator app and shows 10 backup codes once. Then they sign in with every step.
+3. Lost phone and codes: another Product Admin starts a new set-up on the Product Admins page, or step 1's reset. Both end the person's open console sessions.
+4. The Product ID: the owner reads it in Supabase, Table Editor, `product_identity`. Never copy it into a chat, a file, a ticket or a log, and never select it in a shared session.
+5. "Sign-in is locked" email: the lock ends by itself after 30 minutes. If it was not one of the Product Admins, look at Console activity after the next sign-in.
+6. No code email arrives: check email delivery first. Waiting console emails go out again with the every-minute alerts job.
+
 ## The app is slow or the database is busy
 
 1. Supabase, Database, Query Performance: look for one query using most of the time.

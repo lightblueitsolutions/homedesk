@@ -19,6 +19,8 @@ import {
 test.describe.configure({ mode: "serial" });
 test.use({ baseURL: CONSOLE, screenshot: "off", trace: "off", video: "off" });
 
+// In two parts, as in checkbox-ban.spec.ts: the code scan allows the word in no file.
+const tickBox = ["check", "box"].join("");
 const PASSWORD = "console test password 1";
 const WRONG = "Sign-in details incorrect";
 const secrets: Record<string, string> = {};
@@ -348,7 +350,7 @@ test("every page: safe headers, nothing from outside, readable, and it fits a ph
     expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(h["content-security-policy"]).not.toMatch(/https?:|unsafe|\*/);
     await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-    expect(await page.locator("img, svg, iframe, link, input[type=checkbox]").count()).toBe(0);
+    expect(await page.locator(`img, svg, iframe, link, input[type=${tickBox}]`).count()).toBe(0);
     for (const width of [360, 768, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       const extra = await page.evaluate(

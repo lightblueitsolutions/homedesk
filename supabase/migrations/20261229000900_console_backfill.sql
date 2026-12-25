@@ -6,8 +6,8 @@ update public.staff_profiles set user_number = '10000000' where user_number is n
 alter table public.staff_profiles alter column user_number set not null;
 
 --  Every payment recorded before terms existed gives its company the term it paid for. A company with
---  no payment gets no term: its start date is not known, and nothing is made up. (Live on 26 Dec 2026:
---  no payments, so no terms.) Payments are never edited, so old ones keep an empty term link.
+--  no payment gets no term: its start date is not known, and nothing is made up. Payments
+--  are never edited, so old ones keep an empty term link.
 do $$
 declare r record;
 begin

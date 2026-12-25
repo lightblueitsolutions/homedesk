@@ -1,5 +1,12 @@
 # Change log
 
+## The Product Admin Console (26 Dec 2026)
+
+- HomeDesk's own admin console on its own address, with its own three-step sign-in, one table of companies with their terms and payments, every platform action behind a fresh second step, and an activity log nobody can change (DL-5600 to DL-5605).
+- Every person gets an 8-digit User ID; Organisation IDs and User IDs are never used again (DL-5601).
+- Every staff map counts towards a company's map use (DL-5605).
+- The old platform pages stay until the owner's first console sign-in (DL-5606).
+
 ## Failures are noticed, and phone alerts can go out (25 Dec 2026)
 
 - A scheduled job that fails, stops or goes quiet is now written down and reported, instead of ending as "succeeded" (DL-5210 to DL-5213).

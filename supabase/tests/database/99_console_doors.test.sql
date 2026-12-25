@@ -3,7 +3,7 @@
 -- entry. Cards TC-P24M12-05, -09, -10.
 begin;
 \ir _fixtures.psql
-select plan(111);
+select plan(118);
 
 create function pg_temp.h(p text) returns text language sql as $$ select encode(extensions.digest(p, 'sha256'), 'hex') $$;
 create function pg_temp.r(p_what text, p_args jsonb default '{}', p_token text default 'tok') returns jsonb language sql as $$
@@ -163,5 +163,26 @@ select ok(jsonb_array_length(pg_temp.r('sms_texts') -> 'texts') >= 1, 'the SMS t
 select ok(pg_temp.r('company', jsonb_build_object('org', :'org_a')) -> 'company' ->> 'legal_name' = 'Test Legal A', 'the company page');
 select is(pg_temp.r('company', '{"org": "1000000001"}') ->> 'company', null, 'an unknown company');
 select is((select string_agg(distinct m[1], ',') from regexp_matches((pg_temp.r('company', jsonb_build_object('org', :'org_a')) #- '{company,modules}')::text, '(.{0,30}(?:mobile|email|customer|job_number|full_name).{0,30})', 'gi') m), null, 'the company page holds no person, customer or order');
+-- ===========================================================================
+-- 7. The company page's numbers: map use by month, extra branches, low credits
+-- ===========================================================================
+create function pg_temp.co() returns jsonb language sql as $$ select pg_temp.r('company', jsonb_build_object('org', (select organisation_id from public.tenants where legal_name = 'Test Legal A'))) -> 'company' $$;
+delete from public.map_usage where tenant_id = :tenant_a;
+insert into public.map_usage (tenant_id, used_on, kind, loads) values
+  (:tenant_a, date_trunc('month', current_date)::date, 'job_map', 4), (:tenant_a, date_trunc('month', current_date)::date, 'tracking_page', 3),
+  (:tenant_a, (date_trunc('month', current_date) - interval '1 month')::date, 'job_map', 9);
+select is((select jsonb_object_agg(x ->> 'month', (x ->> 'loads')::int) from jsonb_array_elements(pg_temp.co() -> 'map_months') x),
+          jsonb_build_object(to_char(current_date, 'YYYY-MM'), 7, to_char(date_trunc('month', current_date) - interval '1 day', 'YYYY-MM'), 9),
+          'map use of this month and of earlier months, every kind of map together');
+update public.tenant_subscriptions set plan_id = (select id from public.plans where plan_key = 'core'), billing_cycle = 'yearly', allowed_branches = 5 where tenant_id = :tenant_a;
+update public.plans set branches_included = 2, extra_branch_yearly_price = null where plan_key = 'core';
+select is(pg_temp.co() ->> 'extra_branch_due', null, 'no price, no amount: nothing is made up');
+update public.plans set extra_branch_yearly_price = 100.50 where plan_key = 'core';
+select is((pg_temp.co() ->> 'extra_branches') || ' x ' || (pg_temp.co() ->> 'extra_branch_due')::numeric::text, '3 x 301.50', 'extra branches at the plan''s own price');
+select is(pg_temp.d('top_up', '{"credits": 1000, "note": "Low test", "request_key": "aa000000-0000-4000-8000-0000000000f1"}', :'org_a'), 'ok', 'a top-up');
+select is(pg_temp.co() -> 'sms' ->> 'is_low', 'false', 'plenty left is not marked low');
+select is(pg_temp.d('correct', jsonb_build_object('credits', (pg_temp.co() -> 'sms' ->> 'balance')::int - 200, 'direction', 'minus', 'note', 'Down to a fifth', 'request_key', 'aa000000-0000-4000-8000-0000000000f2',
+  'entry_id', (select id from public.sms_credit_entries where request_key = 'aa000000-0000-4000-8000-0000000000f1')), :'org_a'), 'ok', 'down to a fifth');
+select is(pg_temp.co() -> 'sms' ->> 'is_low', 'true', 'a fifth or less of the last top-up is marked low');
 select * from finish();
 rollback;
