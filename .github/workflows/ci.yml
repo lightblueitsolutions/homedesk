@@ -1,7 +1,14 @@
 name: CI
 
+# What runs when (DL-5200). The repository is private, so every minute is billed:
+# - a draft pull request: only "Build, types, lint, tests";
+# - a pull request marked ready, main and release: every gate;
+# - a change to docs/ or CHANGELOG.md only: no database or browser gates.
+# "All gates" is the one check the branch rule asks for. It fails on a draft and whenever a gate that
+# should have run was skipped, so trimming runs can never let an untested change in.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main, release]
 
@@ -17,9 +24,27 @@ jobs:
     name: Build, types, lint, tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Is this a documents-only change?
+        id: scope
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          docs_only=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            # --no-renames: code moved into docs/ still counts as a code change.
+            files=$(git diff --name-only --no-renames "origin/${BASE_REF}...HEAD")
+            other=$(grep -vE '^(docs/|CHANGELOG\.md$)' <<< "$files" || true)
+            if [ -n "$files" ] && [ -z "$other" ]; then docs_only=true; fi
+          fi
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -44,12 +69,15 @@ jobs:
       - name: G13 Secret scan and dependency audit
         run: |
           node scripts/check-secrets.mjs
+          node scripts/check-contact-details.mjs
           npm audit --audit-level=high
       - name: G1 Production build
         run: npm run build
 
   browser:
     name: Browser gates and route-level G6 G7 (signed in for real)
+    needs: checks
+    if: github.event_name == 'push' || (github.event.pull_request.draft == false && needs.checks.outputs.docs_only != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -57,12 +85,12 @@ jobs:
       EMAIL_PROVIDER: test-outbox
       CI: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 2.122.1
       - run: npm ci
@@ -102,16 +130,18 @@ jobs:
 
   database:
     name: Database gates (G5 G6 G7 G8)
+    needs: checks
+    if: github.event_name == 'push' || (github.event.pull_request.draft == false && needs.checks.outputs.docs_only != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 2.122.1
       # A throwaway local Supabase (Postgres 17, same extensions and roles as the hosted project).
@@ -141,3 +171,26 @@ jobs:
       # Last on purpose: this step commits rows (two connections must see them).
       - name: G8 Two-connection race checks (earnings settle or reject versus a recalculation)
         run: node scripts/db-race-test.mjs
+
+  all-gates:
+    name: All gates
+    needs: [checks, browser, database]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every gate this change needs has passed
+        env:
+          DRAFT: ${{ github.event.pull_request.draft || false }}
+          DOCS_ONLY: ${{ needs.checks.outputs.docs_only }}
+          CHECKS: ${{ needs.checks.result }}
+          BROWSER: ${{ needs.browser.result }}
+          DATABASE: ${{ needs.database.result }}
+        run: |
+          echo "draft=$DRAFT docs_only=$DOCS_ONLY checks=$CHECKS browser=$BROWSER database=$DATABASE"
+          [ "$CHECKS" = "success" ] || { echo "Build, types, lint, tests did not pass."; exit 1; }
+          if [ "$DRAFT" = "true" ]; then
+            echo "Still a draft: mark it ready for review to run the database and browser gates."; exit 1
+          fi
+          if [ "$DOCS_ONLY" = "true" ]; then echo "Documents only: no database or browser gates needed."; exit 0; fi
+          [ "$BROWSER" = "success" ] && [ "$DATABASE" = "success" ] || { echo "A gate failed or did not run."; exit 1; }
