@@ -5,6 +5,7 @@ import { FirstEntryForm, type EntryPayload } from "./components/FirstEntryForm";
 import { formatDialNumber, slipPayment, telHref } from "./model";
 import { qrPath } from "./lib/qr";
 
+vi.mock("@/core/maps/count-load", () => ({ countMapLoad: () => Promise.resolve() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
 }));

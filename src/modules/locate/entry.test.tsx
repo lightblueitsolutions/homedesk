@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FirstEntryForm, type EntryPayload } from "@/modules/jobs/components/FirstEntryForm";
 import { JobLocationPanel } from "./components/JobLocationPanel";
 
+vi.mock("@/core/maps/count-load", () => ({ countMapLoad: () => Promise.resolve() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
 }));
