@@ -312,6 +312,55 @@ describe("a detail that holds a photo", () => {
     expect(prepareUpload).not.toHaveBeenCalled();
   });
 
+  it("can use a photo that is already on the order, also when no more fit", async () => {
+    const files = [1, 2, 3, 4, 5].map((n) => ({
+      id: id(70 + n),
+      purpose: "job_photo",
+      file_name: `m${n}.jpg`,
+      storage_path: `t/m${n}.jpg`,
+    }));
+    const setValue = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    const prepareUpload = vi.fn();
+    show(
+      {
+        ...photo(null),
+        files: [...files, { ...files[0], id: id(80), purpose: "verification_photo" }] as never,
+      },
+      { actions: { ...actionsOf(), prepareUpload, setValue } },
+    );
+    // The order is full: the detail's own box is the list, so "Needed first" opens something usable.
+    const list = screen.getByLabelText("Meter") as HTMLSelectElement;
+    expect(list.tagName).toBe("SELECT");
+    expect([...list.options].map((o) => o.text)).toEqual([
+      "Choose a photo",
+      "Photo 1, m1.jpg",
+      "Photo 2, m2.jpg",
+      "Photo 3, m3.jpg",
+      "Photo 4, m4.jpg",
+      "Photo 5, m5.jpg",
+    ]);
+    expect(list.closest(".jobs-field")!.textContent).toContain("has all 5 of its photos");
+    await act(async () => {
+      fireEvent.change(list, { target: { value: id(73) } });
+    });
+    expect(setValue).toHaveBeenCalledWith(
+      { jobId: id(1), fieldId: id(20), value: id(73), reason: null },
+      expect.any(String),
+    );
+    expect(prepareUpload).not.toHaveBeenCalled();
+  });
+
+  it("offers the photos beside the file box while there is room, and no list without photos", () => {
+    show(photo(id(77)));
+    expect((screen.getByLabelText("Meter") as HTMLInputElement).type).toBe("file");
+    expect((screen.getByLabelText("Or use a photo of this order") as HTMLSelectElement).value).toBe(
+      id(77),
+    );
+    act(() => document.body.replaceChildren());
+    show(photo(null));
+    expect(screen.queryByLabelText("Or use a photo of this order")).toBeNull();
+  });
+
   it("opens the saved photo", async () => {
     const fileLink = vi.fn(async () => null);
     show(photo(id(77)), { actions: { ...actionsOf(), fileLink } });

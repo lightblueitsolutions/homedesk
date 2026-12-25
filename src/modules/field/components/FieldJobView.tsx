@@ -507,6 +507,7 @@ export function FieldJobView({
                       keyed(details!.setValue)({ jobId: job.id, fieldId: f.id, value, reason }),
                     )
                   }
+                  photos={photos}
                   onPhoto={(file) =>
                     saveDetail(() =>
                       savePhotoDetail(

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { t } from "@/core/i18n";
 import { Button, Field, Input, Select, Toggle } from "@/core/ui";
-import { ORDER_PHOTO_MB, ORDER_PHOTO_TYPES } from "../direct-upload";
+import { ORDER_PHOTO_MAX, ORDER_PHOTO_MB, ORDER_PHOTO_TYPES } from "../direct-upload";
 import { fieldBoxId, type SheetField } from "../model";
 
 /** Brings a detail's box into view and puts the cursor in it. */
@@ -43,6 +43,7 @@ export function CustomField({
   attention = false,
   onSave,
   onPhoto,
+  photos = [],
   onView,
 }: {
   field: SheetField;
@@ -53,6 +54,8 @@ export function CustomField({
   onSave: (value: string | number | boolean | null, reason: string | null) => Promise<boolean>;
   /** Sends a chosen photo and saves it as this detail. */
   onPhoto: (file: File) => Promise<boolean>;
+  /** The photos already on the order: one of them can be this detail. */
+  photos?: { id: string; name?: string | null }[];
   /** Opens the saved photo; left out where the order's photos are listed on the same screen. */
   onView?: () => void;
 }) {
@@ -79,29 +82,59 @@ export function CustomField({
   const error = attention && empty ? t("jobs.sheet.fillThis") : undefined;
 
   if (field.type === "photo") {
-    const allowed = t("jobs.sheet.photoHint", { mb: ORDER_PHOTO_MB });
+    // An order holds a set number of photos and none is taken off again: once it is full, the
+    // detail is filled from them, so a needed photo can never leave an order stuck.
+    const full = photos.length >= ORDER_PHOTO_MAX;
+    const allowed = full
+      ? t("jobs.sheet.photosFull", { n: ORDER_PHOTO_MAX })
+      : t("jobs.sheet.photoHint", { mb: ORDER_PHOTO_MB });
+    const boxHint = hint ? `${hint} · ${allowed}` : allowed;
+    const chosen = photos.some((p) => p.id === field.value) ? String(field.value) : "";
+    const list = (boxId: string) => (
+      <Select
+        id={boxId}
+        value={chosen}
+        disabled={disabled}
+        onChange={(e) => {
+          if (e.target.value) void onSave(e.target.value, null);
+        }}
+        options={[
+          ...(chosen ? [] : [{ value: "", label: t("jobs.sheet.photoChoose") }]),
+          ...photos.map((p, i) => ({
+            value: p.id,
+            label: p.name
+              ? t("jobs.sheet.photoNamed", { n: i + 1, name: p.name })
+              : t("jobs.sheet.photoNumber", { n: i + 1 }),
+          })),
+        ]}
+      />
+    );
     return (
       <div className="jobs-field">
-        <Field
-          label={field.label}
-          hint={hint ? `${hint} · ${allowed}` : allowed}
-          error={error}
-          id={id}
-        >
-          <input
-            id={id}
-            type="file"
-            accept={ORDER_PHOTO_TYPES.join(",")}
-            className="cust-file"
-            disabled={disabled}
-            onChange={(e) => {
-              const input = e.target;
-              const file = input.files?.[0];
-              // Emptied after each try, so the same photo can be chosen again after a refusal.
-              if (file) void onPhoto(file).finally(() => (input.value = ""));
-            }}
-          />
+        <Field label={field.label} hint={boxHint} error={error} id={id}>
+          {full ? (
+            list(id)
+          ) : (
+            <input
+              id={id}
+              type="file"
+              accept={ORDER_PHOTO_TYPES.join(",")}
+              className="cust-file"
+              disabled={disabled}
+              onChange={(e) => {
+                const input = e.target;
+                const file = input.files?.[0];
+                // Emptied after each try, so the same photo can be chosen again after a refusal.
+                if (file) void onPhoto(file).finally(() => (input.value = ""));
+              }}
+            />
+          )}
         </Field>
+        {!full && photos.length ? (
+          <Field label={t("jobs.sheet.photoExisting")} id={`${id}-list`}>
+            {list(`${id}-list`)}
+          </Field>
+        ) : null}
         <p className="jobs-field__photo">
           <span>{t(empty ? "jobs.sheet.photoMissing" : "jobs.sheet.photoAdded")}</span>
           {!empty && onView ? (

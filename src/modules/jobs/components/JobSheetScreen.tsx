@@ -223,6 +223,9 @@ export function JobSheetScreen({
     void actions.fileLink(path).then((url) => {
       if (url) window.open(url, "_blank", "noopener,noreferrer");
     });
+  const orderPhotos = sheet.files
+    .filter((file) => file.purpose === "job_photo")
+    .map((file) => ({ id: file.id, name: file.file_name }));
   const photoOf = (f: SheetField) =>
     f.type === "photo" ? sheet.files.find((file) => file.id === f.value) : undefined;
 
@@ -595,6 +598,7 @@ export function JobSheetScreen({
                     )
                   }
                   onPhoto={(file) => run(() => savePhotoDetail(actions, job.id, f.id, file))}
+                  photos={orderPhotos}
                   onView={photoOf(f) ? () => openFile(photoOf(f)!.storage_path) : undefined}
                 />
               ))}
