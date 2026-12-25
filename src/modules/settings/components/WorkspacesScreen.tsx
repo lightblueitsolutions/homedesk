@@ -40,8 +40,17 @@ export const REMINDER_MINUTES = REPEAT_MINUTES;
  * Workspaces (5.1) with the per-workspace switches: Pending leads and Verification. Each row can be
  * edited: the name always (DL-430); type and job number prefix only until the workspace has a job.
  */
-/** `offeredIds`: the workspaces switched on in at least one branch; null when that is not known. */
-export function WorkspacesScreen({ offeredIds = null }: { offeredIds?: string[] | null }) {
+/**
+ * `offeredIds`: the workspaces switched on in at least one branch; null when that is not known.
+ * `maySwitchOn`: only the Owner can switch a workspace on at a branch, so only they get the way there.
+ */
+export function WorkspacesScreen({
+  offeredIds = null,
+  maySwitchOn = false,
+}: {
+  offeredIds?: string[] | null;
+  maySwitchOn?: boolean;
+}) {
   const router = useRouter();
   const repo = useSettingsRepository();
   const { rows, loading, error, reload } = useRows<Workspace>("workspaces");
@@ -278,9 +287,11 @@ export function WorkspacesScreen({ offeredIds = null }: { offeredIds?: string[] 
       {nowhere.length ? (
         <p className="settings-warn">
           {t("settings.workspaces.nowhere", { names: nowhere.join(", ") })}{" "}
-          <Link className="settings-open" href="/branches">
-            {t("settings.workspaces.chooseBranches")}
-          </Link>
+          {maySwitchOn ? (
+            <Link className="settings-open" href="/branches">
+              {t("settings.workspaces.chooseBranches")}
+            </Link>
+          ) : null}
         </p>
       ) : null}
       {rows.length >= MAX_WORKSPACES ? (

@@ -51,7 +51,7 @@ describe("settings screens", () => {
     const on = store.workspaces!.filter((w) => w.display_name !== "Home visits").map((w) => w.id);
     render(
       <SettingsProvider repository={createMemorySettingsRepository(store)}>
-        <WorkspacesScreen offeredIds={on} />
+        <WorkspacesScreen offeredIds={on} maySwitchOn />
       </SettingsProvider>,
     );
     const note = await screen.findByText(/Not switched on at any branch yet/);
@@ -60,6 +60,12 @@ describe("settings screens", () => {
     expect(within(note).getByRole("link", { name: "Choose branches" }).getAttribute("href")).toBe(
       "/branches",
     );
+  });
+
+  it("workspaces: only the Owner gets the way to switch one on", async () => {
+    wrap(<WorkspacesScreen offeredIds={[]} />);
+    const note = await screen.findByText(/Not switched on at any branch yet/);
+    expect(within(note).queryByRole("link")).toBeNull();
   });
 
   it("workspaces: says nothing when it is not known where they are on", async () => {

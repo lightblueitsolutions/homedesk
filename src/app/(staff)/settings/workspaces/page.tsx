@@ -17,6 +17,7 @@ export default async function Page() {
     : null;
   return (
     <WorkspacesScreen
+      maySwitchOn={me.isOwner}
       offeredIds={
         on && !on.error ? [...new Set((on.data ?? []).map((r) => String(r.workspace_id)))] : null
       }

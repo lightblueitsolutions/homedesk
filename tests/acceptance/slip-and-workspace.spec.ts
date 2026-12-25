@@ -30,10 +30,17 @@ test("the delivery slip sends the driver to the address's corrected point", asyn
     sql(`update public.customer_addresses set map_link = ${value} where id = '${address}'`);
   const context = await contextAs(browser, baseURL!, "demo.owner");
   try {
-    setLink("'https://maps.google.com/?q=9.912345,76.254321'");
+    setLink("'https://maps.google.com/?q=9.812345,76.154321'");
     const page = await context.newPage();
     await page.goto(`/jobs/${job}/slip`);
-    await expect(page.getByRole("img", { name: "Scan for directions" })).toBeVisible();
+    const code = page.getByRole("img", { name: "Scan for directions" });
+    await expect(code).toBeVisible();
+    const before = await code.innerHTML();
+    // The point is corrected: the printed code leads to the new place.
+    setLink("'https://maps.google.com/?q=9.912345,76.254321'");
+    await page.reload();
+    await expect(code).toBeVisible();
+    expect(await code.innerHTML()).not.toBe(before);
     await expect(page.getByRole("article")).not.toContainText("jobs.slip");
     await noSideways(page);
   } finally {
