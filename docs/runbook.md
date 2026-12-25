@@ -4,13 +4,13 @@ Standard 6.1 §19.3 (DL-3651). What to do when something goes wrong. Plain steps
 
 ## Who holds each account
 
-| Account                                    | Used for                                                       | Held by         |
-| ------------------------------------------ | -------------------------------------------------------------- | --------------- |
-| GitHub organisation `lightblueitsolutions` | Code, pull requests, CI                                        | Ibrahim (owner) |
-| Vercel                                     | Hosting, environment variables, rollbacks                      | Ibrahim (owner) |
-| Supabase project HomeDesk                  | Database, sign-in, file storage, backups                       | Ibrahim (owner) |
-| Sentry                                     | Error monitoring (once the DSN is added, docs/sentry-setup.md) | Ibrahim (owner) |
-| Resend, MSG91, domain registrar            | Email, SMS, custom domain                                      | Not set up yet  |
+| Account                                    | Used for                                           | Held by         |
+| ------------------------------------------ | -------------------------------------------------- | --------------- |
+| GitHub organisation `lightblueitsolutions` | Code, pull requests, CI                            | Ibrahim (owner) |
+| Vercel                                     | Hosting, environment variables, rollbacks          | Ibrahim (owner) |
+| Supabase project HomeDesk                  | Database, sign-in, file storage, backups           | Ibrahim (owner) |
+| Sentry                                     | Error and uptime monitoring (docs/sentry-setup.md) | Ibrahim (owner) |
+| Resend, MSG91, domain registrar            | Email, SMS, custom domain                          | Not set up yet  |
 
 The builder (Claude) works through these with the owner's connected access and never holds passwords or keys.
 
@@ -21,7 +21,7 @@ Allowed without asking first in a Sev1 (another company's data visible, data los
 1. Vercel, project `homedesk`, Deployments.
 2. Find the last deployment marked Ready that was good (the one before the bad merge).
 3. Open its menu and choose **Instant Rollback** (or **Promote to Production**).
-4. Check https://homedesk-gray.vercel.app/sign-in loads and a demo sign-in works.
+4. Check https://www.homedesk.in/sign-in loads and a demo sign-in works.
 5. Revert the bad pull request on GitHub so the next merge does not bring it back.
 
 A rollback of the app does **not** undo database migrations. If the bad change included a migration, the fix is a new migration (never edit an applied one, §19.2), approved as Tier C.
@@ -52,3 +52,15 @@ Supabase's service key is used only on the server; never paste it into chat, git
 1. Supabase, Database, Query Performance: look for one query using most of the time.
 2. Scheduled jobs: `select jobname, schedule, active from cron.job;` and the last runs in `cron.job_run_details`. The every-minute job normally finishes in a few milliseconds when nothing is due (DL-3600).
 3. Vercel, Observability: slow routes. Compare with the speed gate numbers in CI (tests/acceptance/speed-trips.spec.ts).
+
+## An alert says a scheduled job failed or is late
+
+1. The alert names the job, the part and an error code (DL-5213). The error text stays in the database: `select job, part, about_company, error_code, error_message, times, last_at from app.job_failures order by last_at desc;`
+2. "Late" means no good run inside the job's allowed gap: `select * from app.jobs_late();`. If every job is late, the scheduler itself has stopped: check Supabase, project HomeDesk, Integrations, Cron.
+3. Fix the cause. The next run picks the work up again; nothing needs to be replayed by hand.
+
+## An alert says the site is down
+
+1. Open https://www.homedesk.in/api/health. It says which part is not well: `database`, `scheduler` (the every-minute job has not run for 10 minutes) or `reports` (failure alerts have not reached Sentry for 2 hours).
+2. No answer at all: check Vercel's status and the latest deployment, and roll back if it is the cause.
+3. `database` false: check Supabase's status and the project's health page.
