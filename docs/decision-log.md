@@ -1670,77 +1670,77 @@ Decision: No. The lead keeps its history as Converted, but scorecards ("Leads co
 Decided by: Builder, after the independent review of PR 44 (S2); for step 9 and the dashboard to apply
 Tier: B · Affects: scorecards, dashboard, reports · Supersedes: none
 
-## DL-700 · 23 Nov 2026
+## DL-700b · 23 Nov 2026 (second copy, same text)
 
 Question: How do the company's Pay Later switch and the "Pay Later" payment mode stay in step?
 Decision: The Owner's switch (Pay Later settings, tenant_settings.is_pay_later_on) is the only control. Step 5's migration unlocks the built-in Pay Later mode for every company (it stays off) and new companies get it unlocked. Turning the switch on or off turns the mode on or off in the same save; the payment modes screen shows the mode's toggle fixed, with "Switched on and off with Pay Later", and the database refuses a direct change of that mode's on/off (hint pay_later_switch). Switching off stops new Pay Later charges only: what is owed stays owed and can still be settled, written off, corrected or reversed.
 Decided by: Builder (Phase 2 section 7.1; plan note "step 5 unlocks the mode")
 Tier: C · Affects: money, payment modes, settings · Supersedes: Phase 1 assumption 17 for Pay Later (Loyalty Points stays locked)
 
-## DL-701 · 23 Nov 2026
+## DL-701b · 23 Nov 2026 (second copy, same text)
 
 Question: When is a customer charged on Pay Later, and who may go above the limit?
 Decision: Only a final payment can be taken in the Pay Later mode (not an advance, refund or tip), only on a job with a customer, only while the switch is on. The charge goes on the customer's wallet in the same save as the payment line. The limit is the customer's own limit, else the company default (default 0: only customers given a limit can use it, Phase 2 assumption 7). Above the limit the database refuses unless the person has "Set Pay Later limits" and can see the job's branch and gives a reason; the reason is kept on the wallet entry and the entry is marked above limit. The wallet row is locked first, so two charges for one customer at once run one after the other (race check).
 Decided by: Builder (Phase 2 section 7.2)
 Tier: C · Affects: money · Supersedes: none
 
-## DL-702 · 23 Nov 2026
+## DL-702b · 23 Nov 2026 (second copy, same text)
 
 Question: How is money owed on Pay Later paid back, and whose cash is it?
 Decision: "Record settlement" on the customer's Pay Later card: branch that received it (branches the person sees, with Record payments in full), mode (any active mode except Pay Later), amount (not more than owed), reference, and who has the money (me at the desk, or an active staff member of that branch). The settlement is a payment line of kind "Pay Later settlement" on the customer's oldest unpaid Pay Later job (first in, first out over the customer and anyone merged into them), so a cash settlement enters that person's cash in hand and goes through handover and the day close like any cash. It reduces the wallet in the same save.
 Decided by: Builder (Phase 2 section 7.3)
 Tier: C · Affects: money, cash handover · Supersedes: none
 
-## DL-703 · 23 Nov 2026
+## DL-703b · 23 Nov 2026 (second copy, same text)
 
 Question: Does a settlement count towards the bill of the job it is anchored to?
 Decision: No. Settlements and their corrections pay the wallet, not a bill: bill totals (paid, balance due, refunds) leave them out, and the job's payment panel does not list them; they show on the customer's Pay Later card. The Pay Later final itself does count as paid on its bill, as it did in Phase 1 for any mode.
 Decided by: Builder (plan note: "step 5 must make the money reads ignore settlement lines in bill totals")
 Tier: C · Affects: money reads · Supersedes: none
 
-## DL-704 · 23 Nov 2026
+## DL-704b · 23 Nov 2026 (second copy, same text)
 
 Question: What happens to Pay Later when the job is cancelled?
 Decision: When a job with a Pay Later final is cancelled, the database writes a "less" correction of that payment (reason "Job cancelled: Pay Later reversed") and a cancel reversal on the wallet, for the smallest of: what is left of that payment, what the bill now shows paid above its total, and what the customer still owes. So a customer who already settled is never pushed below zero; what they paid in real money for a cancelled job is refunded in another mode by the usual refund step. It works with the switch off too.
 Decided by: Builder (Phase 2 section 7.4)
 Tier: C · Affects: money, jobs · Supersedes: none
 
-## DL-705 · 23 Nov 2026
+## DL-705b · 23 Nov 2026 (second copy, same text)
 
 Question: How do corrections of Pay Later and settlement lines work?
 Decision: Like every money line: never edited, a correction line with a reason. A "less" correction of a Pay Later final reduces the wallet in the same save (refused when the customer has already paid it off: pay_later_already_paid); it is allowed even when Pay Later is switched off (the only switched-off mode where a "less" correction is allowed, DL-710). A "more" correction can never be taken in the Pay Later mode (more on Pay Later is a new final payment). A "less" correction of a settlement puts the amount back on the wallet; a "more" one takes it off (not below zero). The database checks at the end of every save that each Pay Later and settlement line has its matching wallet entry (pay_later_entry_missing), whoever writes it.
 Decided by: Builder (Phase 2 section 7; Phase 1 money rules)
 Tier: C · Affects: money · Supersedes: none
 
-## DL-706 · 23 Nov 2026
+## DL-706b · 23 Nov 2026 (second copy, same text)
 
 Question: Who may write off Pay Later money?
 Decision: Only the Owner (DL-212: checked as "is the Owner", not a permission key), with a reason, up to what is owed. It is a wallet entry, never a payment line, so it changes no bill and no cash. A write-off cannot be undone; a mistake is fixed by charging again.
 Decided by: Builder (DL-212)
 Tier: C · Affects: money · Supersedes: none
 
-## DL-707 · 23 Nov 2026
+## DL-707b · 23 Nov 2026 (second copy, same text)
 
 Question: What happens to a Pay Later balance when two customers are merged?
 Decision: The balance moves to the kept customer as two wallet entries in the merge's own save ("moved out" on the merged customer, "moved in" on the kept one), so both wallets still equal their entries and nothing is edited. The kept customer keeps their own limit; if they have none and the merged customer had one, the kept customer takes it. The history of both shows on the kept customer's card, and the oldest unpaid job is found over both.
 Decided by: Builder (Build Brief 3.6, plan note on merge)
 Tier: C · Affects: customers, money · Supersedes: none
 
-## DL-708 · 23 Nov 2026
+## DL-708b · 23 Nov 2026 (second copy, same text)
 
 Question: What does the Pay-later list show, and how are reminders sent?
 Decision: Money, Pay Later lists customers who owe, oldest unpaid first (a switch shows everyone with a Pay Later account), with mobile, balance, limit (own or company default), oldest unpaid and last reminder, plus the total owed; it is open to whoever may see Pay Later balances (customers in full, all cash, or Pay Later limits) and the database decides. "Send reminder on WhatsApp" fills the workspace's "Pay Later reminder" message template (new template event; {amount due} is the formatted balance) or, when there is none, a plain sentence; the person sees it first and opens WhatsApp themselves (nothing is sent by HomeDesk). Opening it notes the time and the person on the wallet.
 Decided by: Builder (Phase 2 section 7.3)
 Tier: B · Affects: money, messaging templates · Supersedes: none
 
-## DL-709 · 23 Nov 2026
+## DL-709b · 23 Nov 2026 (second copy, same text)
 
 Question: How are Pay Later changes kept safe when two people act at once?
 Decision: Every Pay Later change locks the customer's wallet row before it reads the balance (charge, settlement, write-off, corrections, cancel reversal, merge transfer). Two-connection checks prove it: two finals over the limit (the second waits, then is refused), a settlement and a write-off of the same balance (the second waits, then is refused), and a settlement while the job is cancelled (the cancel waits and then reverses nothing already paid). No wallet ever goes below zero.
 Decided by: Builder
 Tier: C · Affects: money · Supersedes: none
 
-## DL-710 · 23 Nov 2026
+## DL-710b · 23 Nov 2026 (second copy, same text)
 
 Question: What happens to Pay Later when a job's customer changes (independent review of PR 46, B1, S1, S2)?
 Decision: (1) Pay Later needs a known customer: a walk-in whose mobile number is still pending cannot pay on Pay Later (pay_later_number_pending), refused by the server and by the database whoever writes the line, because adding the number later can move the job to the customer who owns it. (2) While a Pay Later final of a job (or of its trip's bill) still has an amount left, the job's customer cannot change by any route (pay_later_job_customer); a "less" correction first takes it off. Customer merge is the one exception and moves the balance with transfer entries (DL-707). (3) The minus-correction exemption for a switched-off mode (DL-705) is for the Pay Later mode only; every other mode keeps the Phase 1 rule (review P7-S1). (4) The Pay-later list works out every customer's oldest unpaid date in one pass, with a timed test at 5,000 owing customers.
@@ -2666,35 +2666,35 @@ Decision: Settings has a Photo checklist page; the Work menu gets Route batches 
 Decided by: Builder
 Tier: B · Affects: menu · Supersedes: none
 
-## DL-973 · 23 Nov 2026
+## DL-973b · 23 Nov 2026 (second copy, same text)
 
 Question: How is a one-time code checked so that a failed action cannot undo a wrong try (review B1 and S3 of PR 57)?
 Decision: Two calls. The server checks the typed code in its own call (public.sms_otp_verify), which saves the try for good and marks a right code as checked. Only then does the step's action use it (app.sms_otp_consume), once, and only for the same customer or job the code was sent for. Checking and using in one transaction is refused. A code sent for one customer is refused for another without spending a try.
 Decided by: Builder (independent review of PR 57)
 Tier: C · Affects: SMS codes, steps 3, 9 and 14 · Supersedes: none
 
-## DL-974 · 23 Nov 2026
+## DL-974b · 23 Nov 2026 (second copy, same text)
 
 Question: Which country code does an SMS number get (review S2 of PR 57)?
 Decision: The company's own phone country code, never a fixed 91. The gateway (MSG91 with Light Blue's registered sender) serves India only, so a company with another country code cannot send SMS at all, and "can SMS be sent" says no. A number is accepted as 10 digits starting 6 to 9, with or without the country code or a leading 0.
 Decided by: Builder (independent review of PR 57; project rule: never hard-code a company's details)
 Tier: C · Affects: SMS · Supersedes: DL-926
 
-## DL-975 · 23 Nov 2026
+## DL-975b · 23 Nov 2026 (second copy, same text)
 
 Question: What happens to a message whose gateway answer never arrives (review S4 of PR 57)?
 Decision: Every 10 minutes, a message still waiting after 15 minutes is marked failed ("no answer") and its credits come back. The server also tries recording the gateway's answer a second time before giving up.
 Decided by: Builder
 Tier: C · Affects: SMS credits · Supersedes: none
 
-## DL-976 · 23 Nov 2026
+## DL-976b · 23 Nov 2026 (second copy, same text)
 
 Question: When may a screen offer an SMS, and what may it receive (review S6 and S7 of PR 57)?
 Decision: A screen offers SMS only when the database says yes AND the gateway keys are set on the server; until then every feature uses its fallback. After a step's action queues an SMS, the server sends it and passes on a copy of the answer without the number, the text and the registered text id, so a code never reaches a browser.
 Decided by: Builder
 Tier: C · Affects: SMS, steps 3, 9 and 14 · Supersedes: none
 
-## DL-977 · 23 Nov 2026
+## DL-977b · 23 Nov 2026 (second copy, same text)
 
 Question: Who reads promoters and free delivery rights (review N3 of PR 57)?
 Decision: Promoters (outside people's names and mobiles): only staff who may read loyalty. Free delivery rights: staff who see every customer, and those who manage free delivery; field staff limited to their own customers no longer read them for the whole company.
@@ -3898,7 +3898,7 @@ Decision: Only as a correction, as for the delivery fee: the person needs "Make 
 Decided by: Builder (after the independent review)
 Tier: C (TC-P3M7-02, TC-P3M7-05) · Affects: money · Supersedes: none
 
-## DL-1440 · 28 Nov 2026
+## DL-1440b · 28 Nov 2026 (second entry with this number)
 
 Question: A free-delivery voucher (vouchers step, PR 82) is on a bill and the customer also has free delivery. When the voucher comes off (removed by staff, or released because its job is cancelled), does the delivery fee come back (re-review 2, B2 of PR 73)?
 Decision: No. While free delivery covers a live order of the bill, the fee stays off, as Phase 3 section 8.1 asks. Migration 20261201200400 redefines `app.voucher_fee_back`, keeping every line of PR 82's version, and adds the check (`app.offers_bill_free_delivery`, after the same per-customer free delivery locks the fee trigger takes) before the fee row is put back. Before this, the free delivery trigger refused the fee-back row, so removing the voucher failed, and cancelling one job of a trip that carried the voucher failed too. The voucher use is still released either way. Any later redefinition of `app.voucher_fee_back` must keep this check. Tested in 99_offers_vouchers.test.sql (14 tests), which fails without the change.
@@ -4486,7 +4486,7 @@ Decision: The workspace home (board), the left menu and the shell around it. No 
 Decided by: Builder (Ibrahim approved the prototype and asked for the first-stage column, the Delivered switch and both timers on every card)
 Tier: B · Affects: scope · Supersedes: none
 
-## DL-1830 · 3 Dec 2026
+## DL-1830b · 3 Dec 2026 (second copy, same text)
 
 Question: Dashboard speed test 4, Today board speed test 4 and Today board tests 15, 29 to 33, 59 and 60 failed when the checks ran in the first few minutes after midnight India time, because its "completed today" jobs were completed up to 400 seconds before now and so landed on the previous day. How is it fixed without weakening it?
 Decision: Test fixture only. In all three files (93_dashboard_speed, 89_today_speed and 88_today) the "completed today" and "cancelled today" times are now never earlier than the start of today in India time (the fixture company's time zone). The assertions, row counts and speed limits are unchanged; no product code, migration or security rule changes. Same kind of fix as DL-1810.
@@ -6348,7 +6348,7 @@ Tier: C · Card: TC-P11M27-01 · Affects: app_auth.ai_rate · Supersedes: none
 ## DL-4700 · 13 Dec 2026
 
 Question: How is the first real company, AL SHIFA MEDICAL SOLUTIONS LLP (Healthcare), added?
-Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
+Decision: Only through the supported route: the Super admin's hidden Onboard page (/platform/onboard, door public.platform_onboard_tenant), which creates the company, its built-in roles, its settings and its Owner (contact details kept in the product only), and gives a one-time set-up link (24 hours, works once) where the Owner chooses their own password. No hand-written SQL on company tables, no server key used to skip rules, no Demo Healthcare data copied. Region India, INR, Asia/Kolkata. Plan: the form's default (Core); plan prices stay Not set (Ibrahim's).
 Decided by: Ibrahim (request and "Real company" choice, 13 Dec 2026); route by Builder
 Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: none
 
@@ -6376,7 +6376,7 @@ Tier: B · Card: none · Affects: tests/acceptance/branch-hours.spec.ts · Super
 ## DL-4703 · 13 Dec 2026
 
 Question: Ibrahim does not want a Super admin sign-in step to add a company ("just add a tenant", 13 Dec 2026 20:58 UTC). How was AL SHIFA MEDICAL SOLUTIONS LLP added?
-Decision: From the backend, at his direct request, doing exactly what the Onboard door (public.platform_onboard_tenant) does, in one transaction: app.create_tenant (INR, Asia/Kolkata, +91, customer word Patient for Healthcare), the onboarding record, a fresh setup-wizard row, the Owner (Al Shifa Health Head, +918848345480, head@alshifahealth.com) and a one-time Owner set-up link (24 hours, works once; only its hash stored), plus a platform activity row. The tenant triggers gave the sandbox defaults (Full plan, 1000 branches, paid-until empty, like Demo Healthcare). No branch (DL-4701), no Demo Healthcare data. Organisation ID 5494749536, tenant 13df30f4-aeac-46b3-b549-4844f71494be, Active. Checked: every company table has row level security, the Owner's role belongs to the company. Future companies are added the same way on his request. The DL-4702 Super admin button stays available but is not needed for this. Still open and Ibrahim's: outside security review, go-live gate, plan prices, and changing the shared demo password (TC-P1M1-06).
+Decision: From the backend, at his direct request, doing exactly what the Onboard door (public.platform_onboard_tenant) does, in one transaction: app.create_tenant (INR, Asia/Kolkata, +91, customer word Patient for Healthcare), the onboarding record, a fresh setup-wizard row, the Owner (contact details kept in the product only) and a one-time Owner set-up link (24 hours, works once; only its hash stored), plus a platform activity row. The tenant triggers gave the sandbox defaults (Full plan, 1000 branches, paid-until empty, like Demo Healthcare). No branch (DL-4701), no Demo Healthcare data. Organisation ID 5494749536, tenant 13df30f4-aeac-46b3-b549-4844f71494be, Active. Checked: every company table has row level security, the Owner's role belongs to the company. Future companies are added the same way on his request. The DL-4702 Super admin button stays available but is not needed for this. Still open and Ibrahim's: outside security review, go-live gate, plan prices, and changing the shared demo password (TC-P1M1-06).
 Decided by: Ibrahim (chat, 13 Dec 2026)
 Tier: C · Affects: tenants, staff_profiles, one_time_links · Supersedes: DL-4700 (route)
 
@@ -6554,3 +6554,367 @@ Question: The waiting-order alert came back on every page after Dismiss. How lon
 Decision: Until the next reminder, which is a new notice at the time the company set. Dismiss covers every waiting-order notice unread at that moment, so an older order's notice does not take its place, and it is kept on the device (notice ids only). A company that switched reminders off for a workspace gets no second alert for that order; its red count stays. A new waiting order still alerts at once. The red count and the sound do not change, and the notice stays unread until it is opened (Ibrahim's requirement 5).
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/messaging/components/NotificationBell.tsx · Supersedes: none
+
+## DL-5401 · 26 Dec 2026
+
+Question: The order page offered both Dispatch and "Move to Dispatched". The second was refused whenever nobody was on the order. Which one stays?
+Decision: Dispatch only. With nobody on the order it opens the dispatch panel, which asks for the person and the transport. When both are already chosen (a saved crew, the other orders of a trip) it sends the order out in one tap, and "Change staff" opens the panel. A company with a second stage of the dispatched kind keeps the plain move to that later stage. Dispatch is not shown to anyone who may not dispatch. No database change.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/JobSheetScreen.tsx · Supersedes: none
+
+## DL-5402 · 26 Dec 2026
+
+Question: "Fill the required job details first." did not say which detail. How is it named?
+Decision: The screen works out the empty details with the same rule as the database, names them ("Needed first: …"), marks their boxes and opens the first one. The dispatch panel leads back to that box. The field person's phone now shows the details a stage needs, so they can be filled there; a detail hidden from field staff is answered with "The office must fill a detail of this order first". When a detail is still empty, the last step does not open the payment window first. The database still decides; it was not changed.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components, src/modules/field/components, src/modules/jobs/model.ts · Supersedes: none
+
+## DL-5403 · 26 Dec 2026
+
+Question: "Since entry" and "In this stage" went on counting after an order was completed or cancelled. What should an ended order show?
+Decision: One figure, "Total time": from the first entry to the moment it was completed or cancelled. It no longer moves. Open orders keep both live timers (Ibrahim's requirement 4). The Delivered column uses the time the order entered its last stage, which is written in the same save as its completion. An existing test expected both running timers on a delivered order; it now expects the time the order took.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/LiveTimer.tsx, src/modules/jobs/components, src/modules/field/components · Supersedes: DL-1950 in part
+
+## DL-3600 · 12 Dec 2026
+
+Question: How does the every-minute run stop using most of the database's time (standard 6.1 §13.3 B9, C7)?
+Decision: One remembered row (app.every_minute_state) keeps, for each part of the run (delay alerts, pending leads, day-end close), the earliest moment it could next have work and when it last ran in full. A quiet minute reads that row and a handful of index probes, and does nothing else.
+Decided by: Builder (standard 6.1, owner's order to cut scheduled-job load, 12 Dec)
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3601 · 12 Dec 2026
+
+Question: How does the run notice that something it reads has changed?
+Decision: Every table the parts read stamps updated_at on insert and update. The run looks for any row changed since two minutes before its last check (index on jobs.updated_at; the settings tables are small). Two minutes covers a save that started before the check and finished after it. Removed holidays have a small trigger that clears the remembered delay moment.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3602 · 12 Dec 2026
+
+Question: How is "the next possible moment" worked out without missing an alert?
+Decision: Delay alerts: for each open order not yet alerted, its clock start plus its limit; when that wall-clock moment has passed but open hours have not, now plus the open seconds still missing (open time cannot grow faster than the clock). Pending leads: the next daily cancel moment after each lead and each lead's next reminder, using the same queries as the runs. Day-end close: every minute inside the hour after today's close moment, as before; otherwise the next close moment. A test walks four days of minutes and proves none falls due earlier.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3603 · 12 Dec 2026
+
+Question: What if a rule the remembered moment does not see changes (a removed holiday, the go-live moment)?
+Decision: A removed holiday clears the remembered delay moment through a statement trigger. Anything else is covered by a full run at least every 30 minutes; this is a safety net, never the normal path. The go-live moment of delay alerts (app.delay_alerts_live) only ever stops alerts, never brings one earlier.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3604 · 12 Dec 2026
+
+Question: Do the alert, reminder, cancel and close functions change?
+Decision: No. Only app.run_every_minute decides whether to call them; their rules, once-only rows and lock rules (PR 67) are unchanged, and a test run with the clock going backwards (as the tests do) always runs in full.
+Decided by: Builder
+Tier: C (TC-P10M13-01) · Affects: every-minute run · Supersedes: none
+
+## DL-3605 · 12 Dec 2026
+
+Question: What about the other scheduled jobs (complaint escalation every 5 minutes, money reminders every 15, SMS sweep every 10, demo refresh every 15)?
+Decision: Left as they are. Together they use about a tenth of what the every-minute run used, most of it the cost of a fresh connection, and changing their timing would change when people are told. Measured again in the before-and-after audit.
+Decided by: Builder
+Tier: B · Affects: scheduled jobs · Supersedes: none
+
+## DL-3640 · 12 Dec 2026
+
+Question: What may a signed-out visitor run in the database (standard 6.1 §1.8)?
+Decision: Nothing. HomeDesk's own functions already revoke execute from public and anon (00_catalogue). The hosting platform's public.rls_auto_enable() (hosted only) is now revoked from public, anon and authenticated by a guarded migration. Pages before sign-in call the database from the server with its own key, rate-limited per address (src/proxy.ts).
+Decided by: Builder (standard 6.1)
+Tier: C (TC-P10M1-01) · Affects: database rights · Supersedes: none
+
+## DL-3641 · 12 Dec 2026
+
+Question: How is the list of callable functions kept true?
+Decision: docs/security-review.md lists every public function anon or authenticated may run, with who, how it runs and its guard. scripts/check-function-exposure.mjs compares it with the database in the CI database job and fails on any difference in either direction. A pull request that adds or opens a function must add its row.
+Decided by: Builder
+Tier: C (TC-P10M1-01) · Affects: CI · Supersedes: none
+
+## DL-3642 · 12 Dec 2026
+
+Question: Which signed-in functions have no permission check inside?
+Decision: Two run with the caller's rights (pincode_check, reorder_workspace_stages), so the access rules decide; two act on the caller's own session only (my_session, my_session_end). All others check the session and permission inside, directly or through a shared check (require_customer_action, check_merge, p4_export_owner_tenant). Recorded per function in docs/security-review.md.
+Decided by: Builder
+Tier: B · Affects: none · Supersedes: none
+
+## DL-3643 · 12 Dec 2026
+
+Question: How do database refusals become messages (standard 6.1 §1.9)?
+Decision: The existing convention stays: a function refuses with short codes in HINT (comma-separated) and a developer message. src/core/errors/codes.ts is the one reader: known hint codes, else the error class (the module's own list, or the shared one: 42501 not_allowed, P0002 not_found, 22023 value_invalid, 23503 in_use, 23505 conflict), else "failed" (generic message, logged on the server with code and hint only, never the message text). Eight module readers now call it with their old error classes, so their answers are unchanged. Converting the remaining English-only refusals (many 42501 raises without a hint) to coded hints is follow-up work, module by module.
+Decided by: Builder
+Tier: C (TC-P10M1-02) · Affects: error messages · Supersedes: none
+
+## DL-3662 · 12 Dec 2026
+
+Question: Standard 6.1 §14 asks data scripts to run in one transaction and to keep scripts with personal data out of the repository. What changes?
+Decision: Each seed file under supabase/seed/ is wrapped in begin/commit; nothing inside changes. The seed files keep their made-up names and phone numbers: they are invented for the demo and test companies, not real people. Rule from now on: no real person's data in any seed or script in the repository.
+Decided by: Builder (standard text)
+Tier: C (seed scripts) · Affects: supabase/seed · Supersedes: none
+
+## DL-5204 · 25 Dec 2026
+
+Question: Is there a separate hosted staging database (audit question 3)?
+Decision: No. Ibrahim first accepted the recommended answer (US$10 a month) and then refused it: "no staging database. denied" (chat message cmsg_018iPxArNKZrka8CPzWioQG196Lj2mdJySJ4tAX17fbVA4). Nothing was created or charged. Every change is tested on throwaway databases, locally and in CI. No paid resource is created for testing.
+Decided by: Ibrahim
+Tier: C · Affects: environments, audit ENV-01 · Supersedes: his earlier answer to audit question 3
+
+## DL-5210 · 25 Dec 2026
+
+Question: A scheduled run caught its own errors and ended as "succeeded". Where do failures go (audit MON-02)?
+Decision: app.job_failures counts them: one row per job, part, company, error code and day. The parts still never stop each other. The error message stays in this table, which no signed-in person can read.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
+
+## DL-5211 · 25 Dec 2026
+
+Question: Which runs are covered?
+Decision: All five that caught errors: every-minute (its parts and the three "when next" steps), points expiry, subscription states, demo refresh (a sample order it skips is not a failure and stays in its own note) and the retention clean-up. A test fails when a scheduled run catches its own errors without writing them down. A run that stops with an error is read from the scheduler's own history, so the other eleven need no change.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
+
+## DL-5212 · 25 Dec 2026
+
+Question: When is a job late?
+Decision: When it has had no good run inside its row in app.job_expectations: roughly three missed turns for frequent jobs, 26 hours for daily ones. A new job without a row fails a test.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
+
+## DL-5213 · 25 Dec 2026
+
+Question: How does a failure reach a person?
+Decision: /api/cron/job-health runs every 15 minutes with CRON_SECRET and sends job names and error codes to Sentry, one issue per job, part and code, so a repeating failure alerts once. A failure is marked as sent only when Sentry's own answer said it was accepted (its flush() says yes even when refused). A failure that keeps happening goes out again after 6 hours, a late job once a day. Messages are kept 30 days. It also reports push settings that are half set.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: monitoring · Supersedes: none
+
+## DL-5214 · 25 Dec 2026
+
+Question: What does the outside uptime check look at (audit MON-01)?
+Decision: /api/health: 200 when the database answers, its scheduler runs and failure reports still reach Sentry; 503 otherwise. It names the part and nothing else, and asks the database at most once in 20 seconds per server.
+Decided by: Builder
+Tier: B · Affects: monitoring · Supersedes: none
+
+## DL-5215 · 25 Dec 2026
+
+Question: Why did phone and desktop push never send (audit MON-03)?
+Decision: VAPID_SUBJECT was missing and nothing called the sender on a schedule. The site's own https address now stands in for VAPID_SUBJECT, and vercel.json calls /api/cron/push every minute (the Pro plan allows it). A push still carries no content.
+Decided by: Builder
+Tier: B · Affects: push notifications · Supersedes: the schedule part of DL-133
+
+## DL-5216 · 25 Dec 2026
+
+Question: PR 174's list of callable functions was written on 12 Dec. Is it still true?
+Decision: It was 23 rows out: 19 functions added since, one with more filters and two gone. Each new one was read for its guard and added by hand; none needed a change. The check now also runs in CI.
+Decided by: Builder
+Tier: C (TC-P10M1-01) · Affects: docs/security-review.md · Supersedes: none
+
+## DL-5217 · 25 Dec 2026
+
+Question: The independent review found that the every-minute early exit (DL-3600..3605) missed new orders and leads for up to 30 minutes. Why, and what changed?
+Decision: It looked at updated_at only, and a new row has none until its first change. It now also looks at created_at (new index on jobs), and the demo refresh, which back-dates what it adds, tells the run to look again in full. DL-3640's claim that src/proxy.ts limits requests was wrong and is corrected in docs/security-review.md.
+Decided by: Builder (independent review)
+Tier: C (TC-P10M13-01) · Affects: scheduled jobs · Supersedes: the updated_at-only check of DL-3601
+
+## DL-5218 · 25 Dec 2026
+
+Question: May test links (one preview per pull request) use live keys, or sign people in (question 3)?
+Decision: No. Sign-in is off on test links and the live keys are removed from the Preview environment. Ibrahim first chose this in his answers of 25 Dec, then picked "Keep them connected" on card cmsg_018iPxArNKZrka8CPzWioQG158vWTh2xD6yfefGFbKrdZ1 the same evening, and set it back to off in his finish plan of 26 Dec. The newest answer is followed. A change that needs a sign-in is checked on a throwaway local database.
+Decided by: Ibrahim (message cmsg_018iPxArNKZrka8CPzWioQG19Tcd1mrzezzH4eT7ii2YYb, 26 Dec 2026)
+Tier: C · Affects: environments, runbook · Supersedes: none
+
+## DL-5219 · 25 Dec 2026
+
+Question: Which branch is live (audit CON-02, question 27)?
+Decision: main stays live. There is no staging and no release branch. Every check must pass before anything reaches main. Documents that say "release" are corrected.
+Decided by: Ibrahim (answers of 25 Dec 2026, message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S)
+Tier: C · Affects: environments, runbook · Supersedes: the release branch parts of earlier decisions
+
+## DL-5221 · 26 Dec 2026
+
+Question: What did the second independent review of the monitoring batch change?
+Decision: (1) Job reports go to Sentry through their own client: a repeat, or the same failure in several companies, is sent once each time it is due and then marked for all of them, and only the report's own answer counts. (2) A change counts as "documents only" only when it is aimed at main and does not touch docs/security-review.md, which the database gates read. (3) A sample order the demo refresh skips is no longer reported as a failed job.
+Decided by: Builder (independent review of 26 Dec 2026)
+Tier: C (TC-P20M2-01) · Affects: src/core/monitoring/job-health.ts, .github/workflows/ci.yml, scheduled jobs · Supersedes: parts of DL-5200, DL-5211 and DL-5213
+
+## DL-5200 · 25 Dec 2026
+
+Question: Automatic test minutes are billed once the repository is private. Which runs are kept?
+Decision: Audit question 2 (private and fewer runs, together). A draft pull request runs only build, types, lint and unit tests. The database and browser gates run when it is marked ready, and always on main and release. A change to docs/ or CHANGELOG.md only skips them. A new last check, "All gates", is the one the branch rule asks for: it fails on a draft and whenever a gate that should have run did not, so a skipped gate can never count as a pass. No test was removed or weakened.
+Decided by: Ibrahim (audit thread, 25 Dec 2026, "recommended answer for all of them")
+Tier: C · Card: audit question 2 · Affects: .github/workflows/ci.yml · Supersedes: none
+
+## DL-5201 · 25 Dec 2026
+
+Question: How are people's contact details kept out of the documents?
+Decision: Removed. A new check fails the build when a document holds a real-looking mobile number or email address; it names the line, never the detail.
+Decided by: Ibrahim (audit question 2)
+Tier: B · Card: none · Affects: docs/decision-log.md, scripts/check-contact-details.mjs · Supersedes: none
+
+## DL-5202 · 25 Dec 2026
+
+Question: The "tests really ran" check accepted as few as 19 unit and 18 browser tests. What is the floor now?
+Decision: 1,000 unit and 700 browser tests, about 90% of today's 1,110 and 796. Raise both when many tests are added.
+Decided by: Builder (audit finding 36)
+Tier: B · Card: none · Affects: scripts/check-tests-ran.mjs · Supersedes: none
+
+## DL-5203 · 25 Dec 2026
+
+Question: May the automatic error-fix robot put a small fix live by itself?
+Decision: No, not until a staging copy exists. Automatic merging is off, so every robot fix waits for the owner's Approve. The robot can no longer run the tests it wrote, because its job holds keys; the ordinary checks run them on the pull request, without keys. All outside actions are pinned to an exact version.
+Decided by: Ibrahim (audit question 4 and finding 23, recommended answer)
+Tier: C · Card: audit finding 23 · Affects: .github/sentry-autofix.json, .github/workflows · Supersedes: the automatic merge part of standard 6.1 §23
+
+## DL-5400 · 26 Dec 2026
+
+Question: No new voucher could be saved from Settings, and the loyalty settings showed no workspaces to switch. Why did no test catch it?
+Decision: Both screens asked the database for a workspace column that does not exist, so the list came back empty. They now read the name the company gave the workspace, in the company's own order. The unit tests hand the screen its lists, so they could not see it. Two new gates: one makes a voucher in the browser and uses it on an order (its maximum, its use limit and its workspace limit are checked), and one compares the columns the code reads, filters and sorts by with the real database, for every query written out in one place (column lists kept in a constant are not covered). A list that cannot be read is now noted in the server log. No database change.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(staff)/settings/loyalty/page.tsx, tests/e2e/database-columns.spec.ts, tests/acceptance/vouchers.spec.ts · Supersedes: none
+
+## DL-5301 · 25 Dec 2026
+
+Question: 18 decision numbers were used twice (audit CON-08). What happens to them?
+Decision: Nothing is removed or renumbered. The second entry gets the suffix "b": DL-700b to DL-710b, DL-973b to DL-977b and DL-1830b are exact copies left by merges; DL-1440b (free-delivery voucher) differs from DL-1440 (booking link). Comments in migration 20261201200400, 99_offers_vouchers.test.sql and docs/tier-c/p3-m7-delivery-offers.md that say DL-1440 mean DL-1440b. A unit test (tests/unit/docs-status.test.ts) fails the build when a number, with its suffix, appears twice as a heading.
+Decided by: Builder (audit CON-08)
+Tier: A · Card: none · Affects: docs/decision-log.md, unit tests · Supersedes: none
+
+## DL-5302 · 25 Dec 2026
+
+Question: Two approval rules conflict (audit CON-01): the project instructions say Tier C waits for Ibrahim and phases run in strict order; the standing order of 23 Nov says never wait. Which rule holds?
+Decision: One rule from now on. Ibrahim reviews, on a decision card, only changes that touch money, sign-in and access permissions, privacy (personal data, location, photos, exports) or live data (production database rows, a real company, releases). These come as one card per milestone (his finish brief, cmsg_018iPxArNKZrka8CPzWioQG19Tcd1mrzezzH4eT7ii2YYb). Everything else flows without him once its gates pass and, for database work, an independent review says ready. This replaces the blanket "merge everything" approval of 23 Nov for new work; approvals already recorded under it stay as recorded and the other repair thread marks them as blanket (audit GOV-01). The limits that never changed still stand: no spending, no real company going live, no hard deletes, no backup restores, no secrets in git or chat, without his explicit word.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026: "recommended answer for all of them", plain audit report page 1 decision 9)
+Tier: C · Card: none · Affects: how every change is approved · Supersedes: the 23 Nov standing order for new work; project instructions sections 5 and 6 where they differ
+
+## DL-5303 · 25 Dec 2026
+
+Question: Status documents describe old states (audit SCOPE-01, CON-08). What is corrected?
+Decision: docs/progress.md now has one table per phase, step by step, saying built, partly built or not built, with where the code is; it no longer says every phase is built. docs/pre-pilot-checklist.md and docs/assumptions-checklist.md are re-checked against the code and today's services, and every status document carries a "Last verified" date. A unit test (tests/unit/docs-status.test.ts) fails when a step marked built names no code path that exists.
+Decided by: Builder (audit SCOPE-01, CON-08)
+Tier: A · Card: none · Affects: docs · Supersedes: the 12 Dec progress page
+
+## DL-5304 · 25 Dec 2026
+
+Question: Seven Phase 2 steps were never built (audit SCOPE-01). Build, postpone or drop?
+Decision: Hide everything unbuilt now (plans, subscription page, roles, settings rules: DL-5320 onward). After the repairs, build all of the missing Phase 2 parts, nothing dropped, in the order of his finish brief: reports with PDF and Excel downloads (step 11), reconciliation, the month-end statement and the morning briefing (12), recurring orders (4), incentive disputes and overrides (7), the next-step panel, win-back list, scorecards and leaderboards (8 and 9), the full download at any time (12), and the Phase 2 acceptance run (13). Until each is built, documents call it "planned", never "dropped".
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S, 25 Dec 2026, answer 1 B; it replaces his earlier answer that dropped leaderboards)
+Tier: B · Card: none · Affects: Phase 2 scope
+
+## DL-5305 · 25 Dec 2026
+
+Question: The Phase 3 document says cancelling a completed job reverses its points; the product never lets a Completed job be cancelled (DL-932). Which holds (audit CON-04)?
+Decision: Keep the block (DL-932): it protects money and points records. The Phase 3 document's line about reversing points on cancelling a completed job is superseded; corrections to a completed job go through the existing correction paths. DL-932 is no longer waiting for confirmation.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 29)
+Tier: C · Card: none · Affects: loyalty points, jobs · Supersedes: Phase 3 document, points reversal on cancelling a completed job
+
+## DL-5306 · 25 Dec 2026
+
+Question: The Build Brief section 3.6 "must not change" list says username-only sign-in and a lock until someone unblocks; section 3.2 puts a clock on every staff screen. The product signs in by username, email or mobile (DL-2863), unlocks after 15 minutes (DL-3100) and shows the clock on desktop only (DL-006). Which holds (audit CON-06)?
+Decision: Keep the product. The Build Brief is amended accordingly: sign-in by username, email or mobile; a locked account unlocks itself after 15 minutes or earlier when unblocked; the live clock shows on desktop widths only.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 31)
+Tier: C · Card: none · Affects: sign-in, Build Brief · Supersedes: Build Brief 3.6 (username only, lock until unblocked) and 3.2 (clock on every screen)
+
+## DL-5307 · 25 Dec 2026
+
+Question: India values (+91, Asia/Kolkata, INR) are fallbacks in several places (audit BIZ-02). Change now?
+Decision: No. They stay as fallbacks until a client outside India is likely; then a dedicated change removes them. New code must read the company's regional settings and must not add new India fallbacks.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 42)
+Tier: B · Card: none · Affects: regional settings · Supersedes: none
+
+## DL-5308 · 25 Dec 2026
+
+Question: Some files are very large and core database functions are redefined many times (audit CODE-01). Refactor now?
+Decision: Not as a project. A builder who next changes PaymentPanel.tsx, JobSheetScreen.tsx or FirstEntryForm.tsx splits it in the same change. A builder who redefines a core function (app.session_user_id, auth_start_session, my_access, my_session, workspace_board, push_events, jobs_create_entry, admin_save_company_settings) copies the latest definition, never an older one, and keeps every clause other decisions require.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 40)
+Tier: A · Card: none · Affects: code layout · Supersedes: none
+
+## DL-5309 · 25 Dec 2026
+
+Question: Small gaps in finished features (audit FEAT-04): booking-link photo, Super admin view-only, points-expiring message, lead export, unused settings columns. Build now?
+Decision: Not during the repairs. They are listed in docs/backlog.md and built after the repair list is done, together with the Phase 2 work in DL-5304. The unused settings columns stay hidden from screens until their features exist.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 15; "fix the repair and start build after that only")
+Tier: A · Card: none · Affects: backlog · Supersedes: none
+
+## DL-5310 · 25 Dec 2026
+
+Question: About 30 decision log entries still say "to confirm" or "waiting for Ibrahim" (audit CON-09). How are they closed?
+Decision: Listed on one sheet, docs/decisions-to-confirm.md, each with what the product does today and the builder's recommendation. Ibrahim answers the sheet once; each entry then gets a closing line. DL-519 was already decided by Ibrahim on 13 Dec (its own "Decided by" line says so) and DL-932 is closed by DL-5305. Until the sheet is answered the product keeps behaving as built.
+Decided by: Builder (audit CON-09)
+Tier: A · Card: none · Affects: docs · Supersedes: none
+
+## DL-5311 · 25 Dec 2026
+
+Question: Documents say production is the `release` branch and `main` is staging, but `main` deploys to the live site (audit REL-02, answers 4 and 27). Which is true from now on?
+Decision: `main` is the live site (production). There is no staging copy and no separate test database. Every change passes all checks (unit, database, browser, language, checkbox, Tier C) before it lands on `main`. Test links are for looking at pages only, without sign-in (his newest answer; set up in the platform repair work). The demo company stays on the one database. Documents that still say `release` or staging are corrected (README here; docs/environments.md and the runbook in the platform repair work).
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S, answers 3 B, 4, 8 and 27 B; test links from his finish brief, cmsg_018iPxArNKZrka8CPzWioQG19Tcd1mrzezzH4eT7ii2YYb, 25 Dec 2026)
+Tier: B · Card: none · Affects: README.md, docs/progress.md, docs/pre-pilot-checklist.md
+
+## DL-5312 · 25 Dec 2026
+
+Question: About twenty small decisions were still marked "to confirm" (docs/decisions-to-confirm.md, audit CON-09). Keep them as they work today?
+Decision: Yes. Every entry in the "Keep as built" list of docs/decisions-to-confirm.md is confirmed as the product behaves today: DL-086, DL-088, DL-098, DL-112, DL-135, DL-136, DL-150, DL-153, DL-183, DL-402, DL-704, DL-960, DL-988, DL-998, DL-1035, DL-1494, DL-1701, DL-1730, DL-1741, DL-1842, DL-1845, DL-2761, DL-3131; DL-1545 is closed as superseded by the audit list. Prices (DL-1503, DL-1507) wait for his numbers; the map provider (DL-1208, DL-1544) waits for the prices the builder brings (audit DEP-01).
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S, answer 34 A)
+Tier: B · Card: none · Affects: docs/decisions-to-confirm.md
+
+## DL-5500 · 26 Dec 2026
+
+Question: What is the one list that says what is built, half built or missing?
+Decision: docs/feature-ledger.md. One line per promise, with where it was asked, its true state in the code, its proof and its milestone (M1 to M14 of the owner's finish plan). A feature counts as built only when it works from start to end and an automatic test proves it. Every change that builds or repairs a feature updates its line. Where progress.md or the assumptions checklist disagree with the ledger, the ledger is right until they are corrected.
+Decided by: Ibrahim (finish brief, chat, 26 Dec 2026)
+Tier: B · Card: none · Affects: docs · Supersedes: none
+
+## DL-5501 · 26 Dec 2026
+
+Question: Checking every promise found order and customer page parts that work in the database but that no page offers, and no milestone named them. Where do they go?
+Decision: A new milestone, M4B "Order and customer pages", after the roles changes and beside the reports. Plain working pages now; the final look follows the frozen prototype. Nothing in the owner's plan is dropped or moved later.
+Decided by: Builder (the finish brief allows added milestones, not dropped ones)
+Tier: B · Card: none · Affects: order page, New order, customer page, top search, dispatch · Supersedes: none
+
+## DL-5320 · 25 Dec 2026
+
+Question: Plans, the subscription page, roles and a settings rule show features that do not exist (audit SCOPE-02). How are they hidden?
+Decision: One list in code, src/core/modules/built.ts, names what is not built: the module recurring_orders, the permission keys jobs.manage_recurring, insights.view_money_reports and insights.reconciliation_upload, and the recurring-order upload rule. The company's subscription page, the platform plan list and plan editor, the company module lists in the console, the role screen and Settings, Order uploads leave them out. Nothing in the database changes: plans keep their module flags and roles keep their grants, which nothing reads; a role saved from the role screen keeps any hidden grant it already had, so nothing is lost when the feature is built. When a feature is built, its key leaves the list in the same change. A unit test checks the list.
+Decided by: Builder (audit SCOPE-02; Ibrahim chose "hide now", DL-5304)
+Tier: B, in screens the check counts as Tier C · Card: TC-P17M1-02 · Affects: settings, platform console, roles screen · Supersedes: none
+
+## DL-5325 · 25 Dec 2026
+
+Question: Text-message features cannot work until a provider and its registration are bought (audit FEAT-03). What do screens show meanwhile?
+Decision: Keep them off and say so. While no provider is set up on the server, Settings, SMS credits shows "Text messages are not set up yet" and hides the text message options (cancel code, mobile change code, rating and tracking texts), and Settings, Booking link explains that the link asks customers to call. The fallbacks already built stay as they are (points approved by a branch manager, booking link "Please call us"). Buy only when a client needs it.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 14)
+Tier: B · Card: none · Affects: settings/sms, settings/booking-link · Supersedes: none
+
+## DL-5350 · 25 Dec 2026
+
+Question: Some lists stop quietly at 1,000 or 2,000 rows, and the Owner's full download stops at 60 seconds (audit PERF-01). What changes?
+Decision: Reads that must see every row now page through the results (src/core/data/fetch-all.ts): the staff list and its branch links, the photo checklist settings, and branch holidays. The data API itself returns at most 1,000 rows per request, so a plain limit above that was a cut too. Past 100,000 rows, or when any page fails, the helper reports an error and returns no rows, never part of a list. The left-menu pending lead badge counts each workspace exactly when its quick read reaches 1,000. The Owner's full download may run 300 seconds (Vercel Pro) and still ends with an end line, so a cut file is recognisable; a background download using the empty export_jobs table is built with the Phase 2 downloads (DL-5304), not during the repairs.
+Decided by: Builder (audit PERF-01; Ibrahim: repairs first, DL-5309)
+Tier: C (exports) · Card: TC-P17M1-04 · Affects: staff list, field extras settings, branch hours, left menu, company download · Supersedes: none
+
+## DL-5370 · 25 Dec 2026
+
+Question: Which colleagues' names may a staff member see (audit SEC-07)?
+Decision: Names from the branches they can see. public.staff_directory (migration 20261227000100) gives a person whose role has "All branches" the whole company; everyone else gets themselves, people they added, people who work or worked in a branch they can see, the managers of those branches or of the branch above (now or before), and company-wide people such as the Owner, because those act on the branch's orders. A Branch Manager is limited in the same way. Names on the job sheet, board, leads, uploads and complaints come through the same function and follow the same rule; the money, message and voucher panels of an order name only the people who acted on that order. public.announcements_readers names only those people too and counts the rest. Someone who had a company-wide role without a branch and lost it is no longer named to branch staff. Three lists stay company-wide because their job needs it: driver pay (for whoever manages driver pay), promoters (loyalty settings, the Owner by default) and the AI assistant's connections and activity (for whoever may see or manage it, the Owner by default). Tested in 99_audit_staff_directory.test.sql.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG14aTfUjTXA2QG5kS1MN2F4S, 25 Dec 2026, answer 25 A)
+Tier: C (privacy) · Card: TC-P17M1-06 · Affects: staff names on every staff screen · Supersedes: Phase 1 section 4.2 (full name seen by all staff of the company)
+
+## DL-5340 · 25 Dec 2026
+
+Question: An order marked "Advance" can leave before the advance is paid (DL-859, audit CON-05). Should it be held?
+Decision: Each workspace gets a switch, "Hold dispatch until the advance is paid", off by default, so nothing changes for anyone until the Owner turns it on (Settings, Workspaces, the workspace's payment rules). With it on, an advance order cannot move to a Dispatched or In progress stage until money is recorded on its bill (an advance, or a final payment); an order put On hold while it was out is not held when it resumes (the stage history decides), but one brought back to Ready or New is checked again when it next leaves; the daily demo loader is not held; the refusal reads "Take the advance before this order leaves". Completing is never held (the collect window takes the payment in the same save, DL-858), nor are moves to Ready, On hold, New or Cancelled, nor orders paid on delivery. An advance order with nothing to pay ("No invoice") is held too: staff change it to pay on delivery and it leaves. Anyone who may change how an order is paid can release it that way; each choice is kept with who made it. Only the Owner or the Super admin changes the switch (as DL-1905). Built as separate database triggers (migration 20261227000200); of the earlier functions only app.run_demo_refresh is redefined, to mark its own transaction. Tested in 99_audit_advance_hold.test.sql. DL-859 is closed by this entry.
+Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 30)
+Tier: C (money) · Card: TC-P17M1-03 · Affects: workspaces, jobs stage moves, Settings, Workspaces · Supersedes: DL-859 (when the switch is on)
+
+## DL-5502 · 26 Dec 2026
+
+Question: The Product Admin Console's address (product.admin.console.<domain>) is being connected before the console is built. What does it show until then?
+Decision: A plain "Not found" for every page and route, with nothing about HomeDesk in the answer, and a robots.txt that asks search engines to stay out. The check runs first in the gatekeeper, before any sign-in cookie is read, so no company page or sign-in is ever served there (standard 8.1 section 24.1). The company addresses are unchanged. The console milestone replaces the "Not found" with the console itself.
+Decided by: Builder (Ibrahim's console request, 26 Dec 2026)
+Tier: B · Card: none · Affects: src/proxy.ts, src/core/auth/console-address.ts · Supersedes: none
+
+## DL-5503 · 26 Dec 2026
+
+Question: The browser check "new lead: ... typed early are saved" failed now and then. Is the test or the product at fault?
+Decision: The product. What a person types before a page's code is running is handed over to the form by a keeper (DL-3000). React takes over a form bit by bit and finishes it in one step at the end; the keeper handed the text over as soon as one box was marked, half way. React then lost the text and emptied the other boxes. Measured on a slowed-down processor, the old code lost at least one box in 18 of 28 page loads and the new code in none of 28. The keeper now waits until React has finished with that part of the page, using the same two marks React checks itself. It keeps its own copy of what was typed, because any redraw in between empties the box. At the start of any press, key or send, before a button acts, it makes React finish that part there and then and hands the text over. A change React has already reported itself is not reported again. A held form waits while a finger or mouse button is down (5 seconds at most), so pressing Save sends it once, and the 30 second wait for React counts from when the page's code starts, not from when the person typed. A unit test fails if a later React stops using those two marks. If the page's code never arrives, or takes more than 30 seconds after starting, the text stays in the box but is not handed over. The Quick Entry test on /settings is a different case: Settings sends the person on to its first screen with a page load, so that test now waits for that screen.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/ui/early-input.ts, tests/e2e/top-quick-entry.spec.ts · Supersedes: none

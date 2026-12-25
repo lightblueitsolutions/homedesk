@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { isLive } from "./live";
 import { storageStateFor, testPassword } from "./people";
 
 // What a person types, picks or sends in the first moment after a page opens, before the
@@ -21,10 +22,6 @@ async function openBeforeCode(page: Page, url: string): Promise<() => Promise<vo
     await page.waitForLoadState("load");
   };
 }
-
-/** True once React has taken over the element (the page's code is running). */
-const isLive = (el: Locator) =>
-  el.evaluate((node) => Object.keys(node).some((k) => k.startsWith("__reactFiber$")));
 
 test.describe("typing before the page is ready", () => {
   test("sign-in: username and password typed and sent with Enter are kept, never put in the address", async ({
@@ -68,6 +65,33 @@ test.describe("typing before the page is ready", () => {
       await page.getByRole("button", { name: "Add lead" }).click();
       await page.waitForURL(/\/leads\/[0-9a-f-]{36}$/);
       await expect(page.getByText("Early Typist").first()).toBeVisible();
+    });
+
+    test("new lead: a slow device keeps every box typed early", async ({ page }) => {
+      // On a slow device React takes over the form bit by bit. Handing the text over half way lost
+      // boxes in many loads, not all (DL-5503), so this tries three times.
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 5 });
+      for (let load = 1; load <= 3; load += 1) {
+        const go = await openBeforeCode(page, "/leads/new");
+        const box = (name: string) => page.getByRole("textbox", { name, exact: true });
+        await box("Mobile").fill("9812345678");
+        await box("Name").fill("Slow Device");
+        await box("Notes").fill("Ring twice");
+        const interestedIn = page.getByLabel("Interested in");
+        await interestedIn.selectOption({ index: 1 });
+        await go();
+        await expect.poll(() => isLive(box("Mobile")), { timeout: 20_000 }).toBe(true);
+        // Typing one more letter makes the form redraw: a box the screen never heard of empties.
+        await page.waitForTimeout(500);
+        await box("Area").fill(`Area ${load}`);
+        await expect(box("Area")).toHaveValue(`Area ${load}`);
+        await expect(box("Mobile")).toHaveValue("9812345678");
+        await expect(box("Name")).toHaveValue("Slow Device");
+        await expect(box("Notes")).toHaveValue("Ring twice");
+        await expect(interestedIn).not.toHaveValue("");
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
     });
 
     test("lead import: a file picked before the page is ready is read", async ({ page }) => {

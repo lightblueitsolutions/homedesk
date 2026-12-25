@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { untilLive } from "./live";
 import { storageStateFor } from "./people";
 
 // Staff documents (Phase 3 section 13, DL-1470 to DL-1489), signed in for real on local Supabase
@@ -47,8 +48,10 @@ test.describe.serial("staff documents", () => {
     await page.goto(`/staff-documents?staff=${FIELD1}`);
     const row = page.locator(".sdoc-row").filter({ hasText: "KL07 E2E 0001" }).first();
     await expect(row).toBeVisible();
+    const open = row.getByRole("button", { name: "Open", exact: true });
+    await untilLive(open);
     const popup = page.waitForEvent("popup");
-    await row.getByRole("button", { name: "Open", exact: true }).click();
+    await open.click();
     const opened = await popup;
     await opened.waitForURL(/token=/);
     expect(opened.url()).toContain("/storage/v1/object/sign/staff-documents/");

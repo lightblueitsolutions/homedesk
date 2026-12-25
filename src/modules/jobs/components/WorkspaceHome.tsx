@@ -21,7 +21,7 @@ import {
   type QuickButton,
   type WorkspaceOption,
 } from "../model";
-import { LiveTimer, ServerClock, useServerNow } from "./LiveTimer";
+import { OrderTimers, ServerClock, useServerNow } from "./LiveTimer";
 import { PendingLeadCard, type PendingLeadActions } from "./PendingLeadCard";
 import { QuickEntryDialog } from "./QuickEntryDialog";
 import { useSoftRefresh } from "@/core/shell/soft-refresh";
@@ -333,7 +333,15 @@ function initials(name: string): string {
  * line, the customer's name, what is needed, both live timers as two tiles, and a footer with who
  * it is assigned to and its other tags.
  */
-function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean }) {
+function JobCard({
+  job,
+  delayed = false,
+  delivered = false,
+}: {
+  job: BoardJob;
+  delayed?: boolean;
+  delivered?: boolean;
+}) {
   const hasFooter = !!job.assigned_name || job.cancel_requested || job.is_deferred || !!job.trip_id;
   return (
     <li
@@ -365,8 +373,12 @@ function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean })
       </p>
       <p className="jobs-card__needs">{job.needs_text}</p>
       <div className="jobs-card__timers">
-        <LiveTimer since={job.entered_at} label={t("jobs.card.sinceEntry")} />
-        <LiveTimer since={job.stage_changed_at} label={t("jobs.card.inStage")} />
+        {/* A delivered order entered its last stage when it was completed. */}
+        <OrderTimers
+          enteredAt={job.entered_at}
+          stageChangedAt={job.stage_changed_at}
+          endedAt={delivered ? job.stage_changed_at : null}
+        />
       </div>
       {hasFooter ? (
         <div className="jobs-card__tags">
@@ -403,7 +415,7 @@ function JobCard({ job, delayed = false }: { job: BoardJob; delayed?: boolean })
  * The workspace board (Ibrahim, 1 Dec 2026): one column per stage in the workspace's own order, the
  * first stage larger because it holds the first entries, and a Delivered column at the end that the
  * Owner can switch off. One single-choice filter row above it, then the pending-lead strip; every
- * card shows both live timers.
+ * open card shows both live timers, and a delivered one the time it took.
  */
 function BoardArea({
   board,
@@ -482,7 +494,12 @@ function BoardArea({
             ) : (
               <ul className="jobs-stage__list">
                 {c.jobs.map((j) => (
-                  <JobCard key={j.id} job={j} delayed={isDelayed(j, now)} />
+                  <JobCard
+                    key={j.id}
+                    job={j}
+                    delayed={isDelayed(j, now)}
+                    delivered={c.kind === "delivered"}
+                  />
                 ))}
               </ul>
             )}

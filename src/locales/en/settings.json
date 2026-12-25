@@ -346,6 +346,8 @@
     "collectAtHiddenNote": "Hidden stages and On hold stages cannot be chosen.",
     "advance": "Paid in advance by default",
     "advanceHint": "On: new orders are paid in advance. Off: paid on delivery. Each order can still be changed.",
+    "advanceHold": "Hold dispatch until the advance is paid",
+    "advanceHoldHint": "On: an advance order cannot be sent out or started until money is recorded on it. Off (the default): it can leave before the advance is paid. Completing an order is never held.",
     "fieldPayment": "Field staff may take payment",
     "fieldPaymentHint": "Off: payment in this workspace is taken at the desk only. Field staff and external drivers cannot take payments here (loyalty points and refunds are still allowed).",
     "pendingLeads": "Pending leads",

@@ -12,6 +12,10 @@ test.describe("top bar Quick Entry: people who may make first entries", () => {
     test(`shows on ${path} and opens the entry`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(path);
+      // Settings has no page of its own: it sends the person on to their first Settings screen a moment
+      // after the frame shows, with a full page load. Wait for that screen, or the load lands in the
+      // middle of the test and takes the open entry with it (seen in CI, 25 Dec 2026).
+      if (path === "/settings") await page.waitForURL(/\/settings\/[a-z-]+$/);
       const button = page.locator(".app-topbar").getByRole("button", { name: NAME });
       await expect(button).toBeVisible();
       await expect(button).toContainText("Repeat order");

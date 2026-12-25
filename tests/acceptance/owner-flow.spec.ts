@@ -60,13 +60,19 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
     const pendingTop = (await pending.boundingBox())!.y;
     const stageTop = (await page.locator(".jobs-stages").boundingBox())!.y;
     expect(pendingTop).toBeLessThan(stageTop);
-    // Oldest on top: the order on screen is the order they were entered.
-    const shown = await pending.locator(".jobs-lead .jobs-number").allTextContents();
-    const byAge = sql(
-      `select string_agg(job_number, ',' order by created_at) from public.jobs
-       where workspace_id = '${W.pharmacy}' and is_pending_lead and cancelled_at is null`,
-    ).split(",");
-    expect(shown.map((s) => s.trim())).toEqual(byAge);
+    // Oldest on top: the order on screen is the order they were entered. Other acceptance files run
+    // beside this one and enter leads here too, so the screen and the database are read together
+    // until they show the same moment.
+    await expect(async () => {
+      await page.reload();
+      await expect(pending.getByRole("link", { name: jobNumber })).toBeVisible();
+      const shown = await pending.locator(".jobs-lead .jobs-number").allTextContents();
+      const byAge = sql(
+        `select string_agg(job_number, ',' order by created_at) from public.jobs
+         where workspace_id = '${W.pharmacy}' and is_pending_lead and cancelled_at is null`,
+      ).split(",");
+      expect(shown.map((s) => s.trim())).toEqual(byAge);
+    }).toPass({ timeout: 30_000 });
     // Large: the waiting timer is bigger than ordinary text, and it ticks every second.
     const timer = pending
       .locator(".jobs-lead", { hasText: jobNumber })
@@ -247,15 +253,22 @@ test("the owner's flow, from first entry to delivered, by reception, desk and fi
   await test.step("R3: a delivered order shows in the board's Delivered column, and is hidden when the Owner switches that column off", async () => {
     await page.goto(`/jobs?w=${W.pharmacy}`);
     await expect(page.getByRole("heading", { name: "Pharmacy delivery", level: 1 })).toBeVisible();
-    // The Delivered column is on by default: today's delivered order sits in it, with both timers.
+    // The Delivered column is on by default: today's delivered order sits in it. Its timer has
+    // stopped at the time the order took (DL-5403).
     const delivered = page.locator('.jobs-stage[data-kind="delivered"]');
     await expect(delivered.getByRole("link", { name: jobNumber })).toHaveCount(1);
-    await expect(delivered.locator(".jobs-card", { hasText: jobNumber })).toContainText(
-      "Since entry",
+    const card = delivered.locator(".jobs-card", { hasText: jobNumber });
+    await expect(card).toContainText("Total time");
+    const took = Number(
+      sql(
+        `select floor(extract(epoch from completed_at - created_at)) from public.jobs where id = '${jobId}'`,
+      ),
     );
-    await expect(delivered.locator(".jobs-card", { hasText: jobNumber })).toContainText(
-      "In this stage",
-    );
+    const total = card.locator(".jobs-timer__value");
+    await expect(total).toHaveCount(1);
+    expect(timerSeconds(await total.textContent())).toBe(took);
+    await page.waitForTimeout(2500);
+    expect(timerSeconds(await total.textContent())).toBe(took);
     // It never sits in an open stage column.
     await expect(
       page

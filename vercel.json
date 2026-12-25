@@ -1,5 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["bom1"],
-  "crons": [{ "path": "/api/cron/file-removals", "schedule": "30 21 * * *" }]
+  "crons": [
+    {
+      "path": "/api/cron/file-removals",
+      "schedule": "30 21 * * *"
+    },
+    {
+      "path": "/api/cron/push",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/job-health",
+      "schedule": "*/15 * * * *"
+    }
+  ]
 }
