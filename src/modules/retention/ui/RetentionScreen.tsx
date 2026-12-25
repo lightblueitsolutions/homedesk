@@ -19,10 +19,10 @@ import {
   type RetentionSettings,
 } from "../model";
 import "./retention.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Action = (patch: RetentionPatch) => Promise<RetentionResult>;
 
-const fmt = (n: number) => n.toLocaleString("en-IN");
 
 /**
  * Retention clean-up (Phase 3 section 16): the Owner sets how long job and proof photos and staff
@@ -40,6 +40,7 @@ export function RetentionScreen({
   preview: Action;
   save: WithKey<Action>;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [months, setMonths] = useState(String(initial.photoMonths));
   const [days, setDays] = useState(String(initial.locationHistoryDays));
@@ -154,7 +155,7 @@ export function RetentionScreen({
         ) : null}
         {counts ? (
           <p className="rt-note" role="status">
-            {t("retention.preview", { photos: fmt(counts.photos), rows: fmt(counts.locationRows) })}
+            {t("retention.preview", { photos: formats.count(counts.photos), rows: formats.count(counts.locationRows) })}
           </p>
         ) : null}
         {saved ? (
@@ -185,8 +186,8 @@ export function RetentionScreen({
         description={
           confirm
             ? t("retention.confirmBody", {
-                photos: fmt(confirm.photos),
-                rows: fmt(confirm.locationRows),
+                photos: formats.count(confirm.photos),
+                rows: formats.count(confirm.locationRows),
               })
             : undefined
         }

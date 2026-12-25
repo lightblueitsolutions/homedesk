@@ -10,7 +10,6 @@ import { filterQuery, filtersFrom } from "@/modules/ai-assistant/lib/view";
 import {
   aiActivity,
   aiAssistantSettings,
-  companyTimeZone,
 } from "@/modules/ai-assistant/server/data";
 import "@/modules/access/ui/admin/admin.css";
 import "@/modules/ai-assistant/components/ai-assistant.css";
@@ -32,10 +31,9 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
   const filters = filtersFrom(await searchParams);
   const manage = can(me, "ai_assistant.manage");
   const db = await userClient();
-  const [settings, activity, timeZone, { data: people }, { data: roles }] = await Promise.all([
+  const [settings, activity, { data: people }, { data: roles }] = await Promise.all([
     aiAssistantSettings(),
     aiActivity(true, filters),
-    companyTimeZone(),
     db.from("staff_profiles").select("id, full_name").order("full_name").limit(1000),
     db.from("roles").select("id, name").eq("is_active", true).order("name"),
   ]);
@@ -87,7 +85,7 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
         }
         flush
       >
-        <ConnectionsTable rows={rows} timeZone={timeZone} manage={manage} />
+        <ConnectionsTable rows={rows} manage={manage} />
       </Card>
 
       <section id="ai-activity" className="aia-anchor">
@@ -98,7 +96,6 @@ export default async function AiAssistantSettingsPage({ searchParams }: { search
         >
           <AiActivityTable
             rows={acts}
-            timeZone={timeZone}
             filters={filters}
             apps={apps}
             people={((people ?? []) as { id: string; full_name: string }[]).map((p) => ({

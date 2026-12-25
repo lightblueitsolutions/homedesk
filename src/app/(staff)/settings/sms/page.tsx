@@ -4,7 +4,6 @@ import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { loadCredits, loadMessages } from "@/modules/sms/server/data";
 import { OwnerSmsScreen } from "@/modules/sms/ui/OwnerSmsScreen";
-import { loadMoneySettings } from "@/modules/money/server/data";
 import { loadSmsSwitches } from "@/modules/sms-options/server/data";
 import { saveSmsSwitches } from "@/modules/sms-options/server/actions";
 import { SmsOptionsPanel } from "@/modules/sms-options/ui/SmsOptionsPanel";
@@ -19,7 +18,6 @@ export const metadata: Metadata = {
 export default async function SmsCreditsPage() {
   const me = await requireStaff();
   const db = await userClient();
-  const settings = await loadMoneySettings(db, me.tenantId);
   const [credits, messages, switches] = me.isOwner
     ? await Promise.all([
         loadCredits(db, me.tenantId),
@@ -32,7 +30,7 @@ export default async function SmsCreditsPage() {
   return (
     <div className="app-stack">
       {ready ? null : <SmsNotSetUpNotice where="sms" />}
-      <OwnerSmsScreen credits={credits} messages={messages} timeZone={settings.timeZone} />
+      <OwnerSmsScreen credits={credits} messages={messages} />
       {switches && ready ? <SmsOptionsPanel initial={switches} save={saveSmsSwitches} /> : null}
     </div>
   );

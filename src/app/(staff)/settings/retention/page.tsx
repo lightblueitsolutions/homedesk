@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
-import { formatDateTime } from "@/modules/customers/components/format";
-import { loadMoneySettings } from "@/modules/money/server/data";
+import { getFormats } from "@/core/regional/server";
 import { loadRetentionSettings } from "@/modules/retention/server/data";
 import { previewRetention, saveRetention } from "@/modules/retention/server/actions";
 import { RetentionScreen } from "@/modules/retention/ui/RetentionScreen";
@@ -18,15 +17,15 @@ export default async function RetentionPage() {
   const me = await requireStaff();
   if (!me.isOwner) notFound();
   const db = await userClient();
-  const [settings, company] = await Promise.all([
+  const [settings, formats] = await Promise.all([
     loadRetentionSettings(db, me.tenantId),
-    loadMoneySettings(db, me.tenantId),
+    getFormats(me.tenantId),
   ]);
   if (!settings) notFound();
   return (
     <RetentionScreen
       initial={settings}
-      lastRunText={settings.lastRunAt ? formatDateTime(settings.lastRunAt, company.timeZone) : null}
+      lastRunText={settings.lastRunAt ? formats.dateTime(settings.lastRunAt) : null}
       preview={previewRetention}
       save={saveRetention}
     />

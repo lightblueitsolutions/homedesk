@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   codeAnswerKey,
-  formatPoints,
   parseMinimum,
   parseMonths,
   parsePercent,
@@ -27,11 +26,6 @@ describe("loyalty model", () => {
     expect(parseMinimum("0.00")).toBe("0");
     expect(parseMinimum("50")).toBe("50");
     expect(parseMinimum("-5")).toBeNull();
-  });
-  it("shows whole points without decimals", () => {
-    expect(formatPoints(10)).toBe("10");
-    expect(formatPoints("12.5")).toBe("12.50");
-    expect(formatPoints(-15)).toBe("-15");
   });
   it("turns refusals and code answers into language keys", () => {
     expect(pointsErrorKeys({ hint: "points_need_manager", code: "42501" })).toEqual([

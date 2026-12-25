@@ -50,6 +50,7 @@ const details = (fields: Sheet["fields"]) => ({
     fields,
     can_edit: true,
   },
+  prepareUpload: vi.fn(),
   setValue: vi.fn(async () => ({ ok: true as const, data: undefined })),
 });
 
@@ -59,7 +60,6 @@ const show = (d: ReturnType<typeof details>, over: Partial<FieldJobData> = {}) =
     <FieldJobView
       job={{ ...job, ...over }}
       serverTime="2026-11-22T11:00:00Z"
-      timeZone="Asia/Kolkata"
       countryCode="+91"
       fileUrls={{}}
       prepareProof={vi.fn()}

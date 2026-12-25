@@ -34,10 +34,10 @@ export default async function AnnouncementsPage() {
         <h2 id="ann-mine-title" className="ann-panel__title">
           {t("announcements.mine.title")}
         </h2>
-        <AnnouncementList items={mine} timeZone={settings.timeZone} />
+        <AnnouncementList items={mine} />
       </section>
       {audience ? <ComposeForm audience={audience} timeZone={settings.timeZone} /> : null}
-      {audience ? <SentList items={sent} timeZone={settings.timeZone} /> : null}
+      {audience ? <SentList items={sent} /> : null}
     </div>
   );
 }

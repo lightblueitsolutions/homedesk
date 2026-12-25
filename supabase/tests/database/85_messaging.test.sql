@@ -95,7 +95,8 @@ select is((select v ->> 'text' from r1),
          (select job_number from public.jobs where id = (select id from t where name = 'iv')),
          (select trade_name from public.branches where id = :a_branch_parent),
          (select phone from public.branches where id = :a_branch_parent),
-         to_char(now() at time zone 'Asia/Kolkata', 'DD Mon YYYY'),
+         -- The demo company writes dates as 24/11/2026 (audit FEAT-01).
+         to_char(now() at time zone 'Asia/Kolkata', 'DD/MM/YYYY'),
          (select full_name from public.staff_profiles where id = :a_reception)),
   'every placeholder is filled from the job');
 select is((select v -> 'empty' from r1), '["amount due"]'::jsonb, 'empty placeholders are listed so the screen can warn');

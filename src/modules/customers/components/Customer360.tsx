@@ -22,7 +22,7 @@ import { ReasonDialog } from "./ReasonDialog";
 import { AnonymiseDialog, ChangeMobileDialog, MergeDialog } from "./ActionDialogs";
 import { AddressFields, addressProblems, cleanAddress, emptyAddress } from "./AddressFields";
 import { useAddressSetup } from "@/core/address/AddressForm";
-import { errorText, formatDate, formatDateTime } from "./format";
+import { errorText } from "./format";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { formatPhone } from "../lib/phone";
 import {
@@ -39,6 +39,7 @@ import {
   type Note,
   type Source,
 } from "../types";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type TabId = "profile" | "addresses" | "notes" | "photos" | "history";
 type Pending =
@@ -50,6 +51,7 @@ type Pending =
 
 /** Customer 360 (Phase 1 section 6.1): profile, addresses, flags, notes, photos and history. */
 export function Customer360({ id }: { id: string }) {
+  const formats = useFormats();
   const { repo, viewer } = useCustomers();
   const t = useLabelled();
   const router = useRouter();
@@ -250,9 +252,9 @@ export function Customer360({ id }: { id: string }) {
         <Card title={t("customers.detail.historyTitle")}>
           <dl className="cust-dl">
             <dt>{t("customers.fields.createdOn")}</dt>
-            <dd>{formatDateTime(c.created_at)}</dd>
+            <dd>{formats.dateTime(c.created_at)}</dd>
             <dt>{t("customers.fields.lastJob")}</dt>
-            <dd>{formatDate(c.last_job_at) || t("customers.list.never")}</dd>
+            <dd>{formats.date(c.last_job_at) || t("customers.list.never")}</dd>
           </dl>
           <p className="cust-muted">{t("customers.detail.historyLater")}</p>
         </Card>
@@ -682,6 +684,7 @@ function NotesCard({
   onEdit: (id: string, body: string) => Promise<void>;
   onDelete: (id: string) => void;
 }) {
+  const formats = useFormats();
   const t = useLabelled();
   const [body, setBody] = useState("");
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
@@ -722,7 +725,7 @@ function NotesCard({
           return (
             <li key={n.id} className="cust-list__item">
               <div className="cust-list__main">
-                <div className="cust-muted">{formatDateTime(n.created_at)}</div>
+                <div className="cust-muted">{formats.dateTime(n.created_at)}</div>
                 {editing?.id === n.id ? (
                   <textarea
                     className="cust-textarea"
@@ -799,6 +802,7 @@ function PhotosCard({
   onOpen: (a: Attachment) => Promise<string | null>;
   onDelete: (id: string) => void;
 }) {
+  const formats = useFormats();
   const t = useLabelled();
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -845,7 +849,7 @@ function PhotosCard({
             <li key={p.id} className="cust-list__item">
               <div className="cust-list__main">
                 <strong>{p.file_name}</strong>
-                <span className="cust-muted">{formatDateTime(p.created_at)}</span>
+                <span className="cust-muted">{formats.dateTime(p.created_at)}</span>
               </div>
               <div className="cust-actions">
                 <ActionButton

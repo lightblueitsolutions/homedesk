@@ -1,6 +1,5 @@
 import { t } from "@/core/i18n";
-import { formatClockTime } from "@/core/dates";
-import { formatMoney } from "@/modules/money/model";
+import type { Formats } from "@/core/regional/bound";
 import { formatDialNumber, telHref, type LocationKind, type SlipPayment } from "../model";
 import { QrCode } from "./QrCode";
 
@@ -28,7 +27,6 @@ export interface SlipData {
   /** The field app's page for this job, for a HomeDesk driver to scan. */
   appUrl: string | null;
   printedAt: Date;
-  timeZone: string;
 }
 
 /**
@@ -37,7 +35,7 @@ export interface SlipData {
  * driver without the app needs: who, the number, the address, whether to collect money and how
  * much, and how the location came. QR codes: directions (whenever the point is known) or a call to the customer, and the job in the HomeDesk app for staff drivers.
  */
-export function DeliverySlip({ s }: { s: SlipData }) {
+export function DeliverySlip({ s, formats }: { s: SlipData; formats: Formats }) {
   const external = s.driver?.kind === "external";
   // However the location first came, once a point is known the slip sends the driver to it (DL-5407).
   const locKey = s.locationLink
@@ -56,7 +54,7 @@ export function DeliverySlip({ s }: { s: SlipData }) {
       ? { value: telHref(mobile, s.countryCode), label: t("jobs.slip.qrCall") }
       : null;
   const rightQr = !external && s.appUrl ? { value: s.appUrl, label: t("jobs.slip.qrApp") } : null;
-  const money = (n: number) => formatMoney(n, s.currency);
+  const money = (n: number) => formats.money(n, s.currency);
   return (
     <article className="jobs-slip" aria-label={t("jobs.slip.title")}>
       <header className="jobs-slip__head">
@@ -178,7 +176,7 @@ export function DeliverySlip({ s }: { s: SlipData }) {
       <footer className="jobs-slip__foot">
         <span>{t("jobs.slip.madeWith")}</span>
         <span suppressHydrationWarning>
-          {t("jobs.slip.printedAt", { time: formatClockTime(s.printedAt, s.timeZone) })}
+          {t("jobs.slip.printedAt", { time: formats.dateTime(s.printedAt) })}
         </span>
       </footer>
     </article>
