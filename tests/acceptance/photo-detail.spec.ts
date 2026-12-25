@@ -1,0 +1,106 @@
+import { expect, test } from "@playwright/test";
+import {
+  W,
+  contextAs,
+  expectNoSidewaysScroll,
+  firstEntry,
+  freshMobile,
+  phone,
+  sql,
+} from "./helpers";
+
+// A company's own detail that holds a photo can be filled at the desk and on the phone (DL-5409).
+test.use({ actionTimeout: 15_000 });
+
+const LABEL = `Meter photo ${Date.now() % 100000}`;
+const png = {
+  name: "meter.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "base64",
+  ),
+};
+
+// A workspace of its own: a required detail would stop the orders of the tests that run beside it.
+let workspace = "";
+test.beforeAll(() => {
+  const letter = () => String.fromCharCode(65 + Math.floor(Math.random() * 26));
+  const prefix = `Q${letter()}${letter()}${letter()}`;
+  workspace = sql(
+    `insert into public.workspaces (tenant_id, display_name, workspace_type, job_number_prefix, sort_order)
+     select tenant_id, 'Workspace of ${LABEL}', 'product_delivery', '${prefix}', 80 from public.workspaces where id = '${W.pharmacy}'
+     returning id`,
+  );
+  sql(
+    `insert into public.branch_workspaces (tenant_id, branch_id, workspace_id, is_enabled)
+     select tenant_id, branch_id, '${workspace}', true from public.branch_workspaces
+     where workspace_id = '${W.pharmacy}' and is_enabled
+     on conflict (branch_id, workspace_id) do update set is_enabled = true`,
+  );
+  sql(
+    `insert into public.workspace_custom_fields (tenant_id, workspace_id, label, field_type, required_before_stage_id)
+     select tenant_id, workspace_id, '${LABEL}', 'photo', id from public.workspace_stages
+     where workspace_id = '${workspace}' and tag = 'completed'`,
+  );
+});
+test.afterAll(() => {
+  sql(`update public.workspaces set is_active = false where id = '${workspace}'`);
+});
+
+test("a photo detail is filled at the desk, then replaced on the phone", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const ctx = await contextAs(browser, baseURL!, "demo.owner", {
+    viewport: { width: 1280, height: 900 },
+  });
+  const page = await ctx.newPage();
+  const { id } = await firstEntry(page, workspace, {
+    mobile: freshMobile(),
+    name: "Photo Detail",
+    needs: "One box",
+  });
+  const saved = () =>
+    sql(
+      `select a.mime_type || ' ' || v.value_attachment_id from public.job_custom_values v
+       join public.workspace_custom_fields f on f.id = v.field_id
+       join public.attachments a on a.id = v.value_attachment_id and a.job_id = v.job_id
+       where v.job_id = '${id}' and f.label = '${LABEL}'`,
+    );
+
+  const box = page.locator(".jobs-field", { hasText: LABEL });
+
+  await test.step("at the desk", async () => {
+    await expect(box).toContainText("No photo yet");
+    await page.getByLabel(LABEL, { exact: true }).setInputFiles(png);
+    await expect(box).toContainText("Photo added");
+    expect(saved()).toContain("image/png");
+    for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "order page");
+  });
+  const first = saved();
+
+  await test.step("on the phone of the person it went out with", async () => {
+    await page.getByRole("link", { name: "Dispatch", exact: true }).click();
+    await page
+      .getByRole("combobox", { name: "Assigned staff" })
+      .selectOption({ label: "Demo Field One" });
+    await page.getByRole("button", { name: "Dispatch", exact: true }).click();
+    await expect
+      .poll(() =>
+        sql(
+          `select s.tag from public.jobs j join public.workspace_stages s on s.id = j.stage_id where j.id = '${id}'`,
+        ),
+      )
+      .toBe("dispatched");
+    const field = await contextAs(browser, baseURL!, "demo.field1", phone);
+    const fp = await field.newPage();
+    await fp.goto(`/field/jobs/${id}`);
+    await fp.getByLabel(LABEL, { exact: true }).setInputFiles(png);
+    await expect.poll(saved).not.toBe(first);
+    for (const width of [320, 360, 390]) await expectNoSidewaysScroll(fp, width, "field job");
+    await field.close();
+  });
+  await ctx.close();
+});

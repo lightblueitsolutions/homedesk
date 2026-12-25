@@ -6730,6 +6730,27 @@ Decision: No, not until a staging copy exists. Automatic merging is off, so ever
 Decided by: Ibrahim (audit question 4 and finding 23, recommended answer)
 Tier: C · Card: audit finding 23 · Affects: .github/sentry-autofix.json, .github/workflows · Supersedes: the automatic merge part of standard 6.1 §23
 
+## DL-5401 · 26 Dec 2026
+
+Question: The order page offered both Dispatch and "Move to Dispatched". The second was refused whenever nobody was on the order. Which one stays?
+Decision: Dispatch only. With nobody on the order it opens the dispatch panel, which asks for the person and the transport. When both are already chosen (a saved crew, the other orders of a trip) it sends the order out in one tap, and "Change staff" opens the panel. A company with a second stage of the dispatched kind keeps the plain move to that later stage. Dispatch is not shown to anyone who may not dispatch. No database change.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/JobSheetScreen.tsx · Supersedes: none
+
+## DL-5402 · 26 Dec 2026
+
+Question: "Fill the required job details first." did not say which detail. How is it named?
+Decision: The screen works out the empty details with the same rule as the database, names them ("Needed first: …"), marks their boxes and opens the first one. The dispatch panel leads back to that box. The field person's phone now shows the details a stage needs, so they can be filled there; a detail hidden from field staff is answered with "The office must fill a detail of this order first". When a detail is still empty, the last step does not open the payment window first. The database still decides; it was not changed.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components, src/modules/field/components, src/modules/jobs/model.ts · Supersedes: none
+
+## DL-5403 · 26 Dec 2026
+
+Question: "Since entry" and "In this stage" went on counting after an order was completed or cancelled. What should an ended order show?
+Decision: One figure, "Total time": from the first entry to the moment it was completed or cancelled. It no longer moves. Open orders keep both live timers (Ibrahim's requirement 4). The Delivered column uses the time the order entered its last stage, which is written in the same save as its completion. An existing test expected both running timers on a delivered order; it now expects the time the order took.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/LiveTimer.tsx, src/modules/jobs/components, src/modules/field/components · Supersedes: DL-1950 in part
+
 ## DL-5400 · 26 Dec 2026
 
 Question: No new voucher could be saved from Settings, and the loyalty settings showed no workspaces to switch. Why did no test catch it?
@@ -6869,3 +6890,10 @@ Question: An order marked "Advance" can leave before the advance is paid (DL-859
 Decision: Each workspace gets a switch, "Hold dispatch until the advance is paid", off by default, so nothing changes for anyone until the Owner turns it on (Settings, Workspaces, the workspace's payment rules). With it on, an advance order cannot move to a Dispatched or In progress stage until money is recorded on its bill (an advance, or a final payment); an order put On hold while it was out is not held when it resumes (the stage history decides), but one brought back to Ready or New is checked again when it next leaves; the daily demo loader is not held; the refusal reads "Take the advance before this order leaves". Completing is never held (the collect window takes the payment in the same save, DL-858), nor are moves to Ready, On hold, New or Cancelled, nor orders paid on delivery. An advance order with nothing to pay ("No invoice") is held too: staff change it to pay on delivery and it leaves. Anyone who may change how an order is paid can release it that way; each choice is kept with who made it. Only the Owner or the Super admin changes the switch (as DL-1905). Built as separate database triggers (migration 20261227000200); of the earlier functions only app.run_demo_refresh is redefined, to mark its own transaction. Tested in 99_audit_advance_hold.test.sql. DL-859 is closed by this entry.
 Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 30)
 Tier: C (money) · Card: TC-P17M1-03 · Affects: workspaces, jobs stage moves, Settings, Workspaces · Supersedes: DL-859 (when the switch is on)
+
+## DL-5409 · 26 Dec 2026
+
+Question: A company can make an own detail that holds a photo, but no screen could fill it, so an order that needed one was stuck. How is it filled?
+Decision: The detail has a file box, on the order page and on the phone (which offers the camera or the gallery). The photo joins the order's own photos, under the same rules (5 photos on an order, 5 MB, photo types only), and is then saved as the detail. Choosing another replaces the detail; the first stays with the order's photos. Refused photos say why and leave the detail as it was; a photo whose detail is refused is taken off again, so a try never uses up one of the five places. The database already had the rules; nothing there changed.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/CustomField.tsx, src/modules/jobs/direct-upload.ts · Supersedes: none

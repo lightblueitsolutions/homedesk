@@ -8,6 +8,16 @@
 - The every-minute job skips minutes when nothing can be due (DL-3600 to DL-3605).
 - The list of database functions the app can call is checked on every change (DL-3641, DL-5216).
 
+## Photo details (26 Dec 2026)
+
+- A company's own detail that holds a photo can be filled, on the order page and on the phone (DL-5409).
+
+## Order steps (26 Dec 2026)
+
+- An order that is ready to go out has one Dispatch button. It asks for the person when nobody is on the order, and sends it out in one tap when the crew is already chosen. The plain "Move to Dispatched" button, refused without a person, is gone (DL-5401).
+- When a step is refused because a detail is empty, the message names the detail and its box opens, on the order page, on the dispatch panel and on the field person's phone (DL-5402).
+- The timers stop when an order is completed or cancelled. The order page, the Delivered column and the phone show one figure, the total time the order took (DL-5403).
+
 ## Vouchers can be made again (26 Dec 2026)
 
 - Settings, Vouchers and coupons lists the company's workspaces, so a new voucher saves; Settings, Loyalty points lists them too (DL-5400).

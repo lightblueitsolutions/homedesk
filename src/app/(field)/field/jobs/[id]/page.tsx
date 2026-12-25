@@ -6,12 +6,18 @@ import { userClient } from "@/core/auth/supabase";
 import { isUuid } from "@/modules/field/model";
 import { FieldJobView } from "@/modules/field/components/FieldJobView";
 import { loadFieldJob, loadFieldSettings, signFiles } from "@/modules/field/server/data";
-import { abandonJobFile, fileLink, prepareJobFile } from "@/app/(staff)/jobs/actions";
+import {
+  abandonJobFile,
+  fileLink,
+  prepareJobFile,
+  setCustomValue,
+} from "@/app/(staff)/jobs/actions";
 import {
   abandonOrderUpload,
   prepareOrderUpload,
   removeOrderFile,
 } from "@/app/(staff)/jobs/order-uploads";
+import { loadSheet } from "@/modules/jobs/server/data";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
 import { loadJobChecklist } from "@/modules/field-extras/server/data";
 import {
@@ -40,16 +46,19 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [job, settings, uploads, money, panel, timing, checklist, place] = await Promise.all([
-    loadFieldJob(db, id),
-    loadFieldSettings(db, me.tenantId),
-    db.rpc("order_uploads", { p_job_id: id }),
-    loadMoneySettings(db, me.tenantId),
-    db.rpc("money_job_panel", { p_job_id: id }),
-    db.rpc("money_job_payment", { p_job_id: id }),
-    loadJobChecklist(db, me.tenantId, id),
-    loadJobLocation(db, id),
-  ]);
+  const [job, settings, uploads, money, panel, timing, checklist, place, sheet] = await Promise.all(
+    [
+      loadFieldJob(db, id),
+      loadFieldSettings(db, me.tenantId),
+      db.rpc("order_uploads", { p_job_id: id }),
+      loadMoneySettings(db, me.tenantId),
+      db.rpc("money_job_panel", { p_job_id: id }),
+      db.rpc("money_job_payment", { p_job_id: id }),
+      loadJobChecklist(db, me.tenantId, id),
+      loadJobLocation(db, id),
+      loadSheet(db, id),
+    ],
+  );
   if (!job) notFound();
   // Pay on delivery (DL-856): the person completing takes the money in the same save.
   const bill = (panel.data as JobPanel | null) ?? null;
@@ -73,6 +82,20 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       prepareProof={prepareJobFile}
       abandonProof={abandonJobFile}
       collect={collect}
+      details={
+        sheet
+          ? {
+              // Only what the boxes need: the rest of the sheet stays on the server.
+              sheet: {
+                stages: sheet.stages,
+                fields: sheet.fields.filter((f) => f.required_before_stage_id),
+                can_edit: sheet.can_edit,
+              },
+              setValue: setCustomValue,
+              prepareUpload: prepareJobFile,
+            }
+          : null
+      }
       checklist={
         <PhotoChecklistPanel
           jobId={id}
