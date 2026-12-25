@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { W, contextAs, expectNoSidewaysScroll, firstEntry, freshMobile } from "./helpers";
+import { untilLive } from "../e2e/live";
 
 // The New entry form's own errors, and the waiting-order alert after Dismiss (DL-5404, DL-5405).
 test.use({ actionTimeout: 15_000 });
@@ -10,7 +11,7 @@ test("every required box of a new entry shows its own error", async ({ browser, 
   });
   const page = await ctx.newPage();
   await page.goto(`/jobs/new?w=${W.pharmacy}`);
-  await page.waitForLoadState("networkidle");
+  await untilLive(page.getByRole("button", { name: "Save entry" }));
   await page.getByRole("button", { name: "Save entry" }).click();
   for (const text of [
     "Type the customer's mobile number.",
@@ -54,6 +55,7 @@ test("the waiting-order alert stays away after Dismiss, and the count stays", as
   await expect(alert).toBeVisible();
   const waiting = await count.textContent();
   for (const width of [360, 768, 1280]) await expectNoSidewaysScroll(page, width, "alert");
+  await untilLive(alert.getByRole("button", { name: "Dismiss" }));
   await alert.getByRole("button", { name: "Dismiss" }).click();
   await expect(alert).toHaveCount(0);
   await page.goto("/customers");
