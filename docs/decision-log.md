@@ -6543,8 +6543,8 @@ Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/set
 
 ## DL-5401 · 26 Dec 2026
 
-Question: The order page offered both Dispatch and "Move to Dispatched". The second was always refused when nobody was on the order. Which one stays?
-Decision: Dispatch only. It opens the dispatch panel, which asks for the person and the transport and then moves the order. It stands with the other next steps when dispatch is one of them, stays available afterwards to change the person, and is not shown to anyone who may not dispatch. The company's own name for the stage still shows on the stage list. No database change.
+Question: The order page offered both Dispatch and "Move to Dispatched". The second was refused whenever nobody was on the order. Which one stays?
+Decision: Dispatch only. With nobody on the order it opens the dispatch panel, which asks for the person and the transport. When both are already chosen (a saved crew, the other orders of a trip) it sends the order out in one tap, and "Change staff" opens the panel. A company with a second stage of the dispatched kind keeps the plain move to that later stage. Dispatch is not shown to anyone who may not dispatch. No database change.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/jobs/components/JobSheetScreen.tsx · Supersedes: none
 

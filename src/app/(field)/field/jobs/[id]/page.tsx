@@ -86,7 +86,11 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         sheet
           ? {
               // Only what the boxes need: the rest of the sheet stays on the server.
-              sheet: { stages: sheet.stages, fields: sheet.fields, can_edit: sheet.can_edit },
+              sheet: {
+                stages: sheet.stages,
+                fields: sheet.fields.filter((f) => f.required_before_stage_id),
+                can_edit: sheet.can_edit,
+              },
               setValue: setCustomValue,
             }
           : null

@@ -220,15 +220,31 @@ export function JobSheetScreen({
     return true;
   };
 
-  // Dispatch needs a person, so it is one button that opens the dispatch panel, never a plain move
-  // that is always refused. It stands with the other next steps when it is one of them.
-  const dispatchIsNext = moves.forward.some((s) => s.tag === "dispatched");
-  const forward = moves.forward.filter((s) => s.tag !== "dispatched" || can.dispatch);
+  // Dispatch needs a person and a transport. Until both are chosen the step opens the dispatch
+  // panel, never a move that is always refused; once they are chosen (a saved crew, the other
+  // orders of a trip) it is one tap, and "Change staff" opens the panel.
+  const crewReady =
+    Boolean(job.transport_option_id) &&
+    (Boolean(job.external_driver_id) || sheet.team.some((m) => m.role === "assigned"));
+  const isOut = sheet.stages.some(
+    (s) => s.tag === "dispatched" && current && s.sort_order <= current.sort_order,
+  );
+  // A company may have several stages of this kind: the first sends the order out, the later ones
+  // are plain moves, open once there is a crew.
+  const sendOut = isOut ? undefined : moves.forward.find((s) => s.tag === "dispatched");
+  const forward = moves.forward.filter(
+    (s) => s.tag !== "dispatched" || (can.dispatch && (s === sendOut || crewReady)),
+  );
+  const panelLinkAbove = !sendOut || crewReady;
   const moveTo = (s: SheetStage) => {
     const missing = missingFields(sheet, s.id);
     // Money is not asked for before an order that cannot be completed yet.
-    if (s.tag === "completed" && moneyDue)
-      return missing.length ? askFor(missing) : setCollecting(true);
+    if (s.tag === "completed" && moneyDue) {
+      if (!missing.length) return setCollecting(true);
+      askFor(missing);
+      // Someone else may have filled it since this page opened: the next tap then goes through.
+      return void refreshAndWait();
+    }
     return run(() => keyed(actions.move)({ jobId: job.id, stageId: s.id, reason: null }), missing);
   };
   const completedStage = sheet.stages.find((s) => s.tag === "completed");
@@ -294,10 +310,10 @@ export function JobSheetScreen({
           />
         </div>
 
-        {can.dispatch && open && !job.is_pending_lead && !dispatchIsNext ? (
+        {can.dispatch && open && !job.is_pending_lead && panelLinkAbove ? (
           <div className="jobs-actions">
             <Link className="jobs-link-button" href={`/jobs/${job.id}/dispatch`}>
-              {t("field.dispatch.open")}
+              {crewReady ? t("jobs.sheet.changeStaff") : t("field.dispatch.open")}
             </Link>
           </div>
         ) : null}
@@ -379,11 +395,11 @@ export function JobSheetScreen({
             {open ? (
               <div className="jobs-actions">
                 {forward.map((s) =>
-                  s.tag === "dispatched" ? (
+                  s === sendOut && !crewReady ? (
                     <Link
                       key={s.id}
                       className={
-                        s === forward[0]
+                        s === moves.forward[0]
                           ? "jobs-link-button"
                           : "jobs-link-button jobs-link-button--quiet"
                       }
@@ -394,14 +410,16 @@ export function JobSheetScreen({
                   ) : (
                     <ActionButton
                       key={s.id}
-                      variant={s === forward[0] ? "primary" : "secondary"}
+                      variant={s === moves.forward[0] ? "primary" : "secondary"}
                       disabled={busy}
                       onAction={() => moveTo(s)}
                       doneLabel={false}
                     >
                       {s.tag === "completed" && moneyDue
                         ? t("money.collect.button")
-                        : t("jobs.sheet.moveTo", { stage: s.name })}
+                        : s === sendOut
+                          ? t("field.dispatch.open")
+                          : t("jobs.sheet.moveTo", { stage: s.name })}
                     </ActionButton>
                   ),
                 )}

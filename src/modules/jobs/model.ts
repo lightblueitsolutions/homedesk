@@ -178,6 +178,7 @@ export interface Sheet {
     location_link: string | null;
     driver_staff_id: string | null;
     external_driver_id: string | null;
+    transport_option_id: string | null;
   };
   person: Person | null;
   people: Person[];

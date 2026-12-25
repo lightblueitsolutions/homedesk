@@ -5,7 +5,8 @@ import type { Sheet } from "@/modules/jobs/model";
 import { FieldJobView } from "./components/FieldJobView";
 import type { FieldJobData } from "./model";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const job = {
@@ -106,5 +107,16 @@ describe("the timer on the phone stops when the order ends", () => {
     show(details([]), { [key]: "2026-11-22T10:42:00Z", is_open: false });
     expect(screen.getByText("Total time").parentElement!.textContent).toContain("42m 00s");
     expect(screen.queryByText("In this stage")).toBeNull();
+  });
+});
+
+describe("a detail the office fills while the phone is open", () => {
+  it("reads the order again after refusing, so the next tap goes through", async () => {
+    refresh.mockClear();
+    show(details([]));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Complete" }));
+    });
+    expect(refresh).toHaveBeenCalled();
   });
 });

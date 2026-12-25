@@ -249,14 +249,15 @@ export function FieldJobView({
     : job.completion_blockers;
   const main = mainAction(job);
   const missingAtEnd = missingFor("completed");
-  const toFill = details?.sheet.fields.filter((f) => f.required_before_stage_id) ?? [];
+  const toFill = details?.sheet.fields ?? [];
   // Complete never opens a window that is bound to be refused: the empty detail comes first.
-  const finish = () =>
-    blockers.includes("fields_missing")
-      ? askFor(missingAtEnd)
-      : moneyDue
-        ? setCollecting(true)
-        : setConfirming(true);
+  const finish = () => {
+    if (!blockers.includes("fields_missing"))
+      return moneyDue ? setCollecting(true) : setConfirming(true);
+    askFor(missingAtEnd);
+    // The office may have filled it since this page opened: the next tap then goes through.
+    void refreshAndWait();
+  };
   const call = telUrl(countryCode, job.customer?.mobile ?? null);
   const wa = whatsappUrl(whatsAppDigits(job.customer?.mobile ?? null, countryCode), null);
   const maps = jobMapsUrl(job.address, job.location_link);
@@ -498,7 +499,7 @@ export function FieldJobView({
             <div className="jobs-fields">
               {toFill.map((f) => (
                 <CustomField
-                  key={`${f.id}:${f.value ?? ""}`}
+                  key={f.id}
                   field={f}
                   stageName={
                     details!.sheet.stages.find((s) => s.id === f.required_before_stage_id)?.name ??

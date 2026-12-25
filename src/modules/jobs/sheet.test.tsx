@@ -56,6 +56,7 @@ const sheet = (over: Partial<Sheet> = {}, job: Partial<Sheet["job"]> = {}): Shee
       location_link: null,
       driver_staff_id: null,
       external_driver_id: null,
+      transport_option_id: null,
       ...job,
     },
     person: null,
@@ -120,9 +121,36 @@ describe("one Dispatch action (it always needs a person)", () => {
     expect(screen.getByRole("button", { name: "Move to Packing" })).toBeTruthy();
   });
 
-  it("stays one button after dispatch, to change the person", () => {
-    show(sheet({}, { stage_id: id(12) }));
+  const crew = [{ staff_id: id(60), role: "assigned", is_lead_worker: false, name: "Anu" }];
+
+  it("is one tap when the person and the transport are already chosen, as on a trip", async () => {
+    const move = vi.fn(async () => ({ ok: true as const, data: undefined }));
+    show(sheet({ team: crew }, { transport_option_id: id(61) }), {
+      actions: { ...actionsOf(), move },
+    });
+    expect(screen.queryByRole("link", { name: "Dispatch" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Change staff" }).getAttribute("href")).toBe(
+      `/jobs/${id(1)}/dispatch`,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Dispatch" }));
+    });
+    expect(move).toHaveBeenCalledWith(
+      { jobId: id(1), stageId: id(12), reason: null },
+      expect.any(String),
+    );
+  });
+
+  it("keeps the plain move to a later stage of the same kind", () => {
+    const stages = [...sheet().stages, stage(13, "At door", "dispatched")];
+    const { unmount } = show(sheet({ stages }));
     expect(screen.getAllByRole("link", { name: "Dispatch" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Move to At door" })).toBeNull();
+    unmount();
+    show(sheet({ stages, team: crew }, { stage_id: id(12), transport_option_id: id(61) }));
+    expect(screen.getByRole("button", { name: "Move to At door" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Dispatch" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Change staff" })).toHaveLength(1);
   });
 
   it("is not offered to someone who may not dispatch", () => {
