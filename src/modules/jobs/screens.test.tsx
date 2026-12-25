@@ -100,6 +100,22 @@ function home(actions = {}, extra: Partial<React.ComponentProps<typeof Workspace
   );
 }
 
+describe("the call-back day on a board card", () => {
+  it("prints in the company's date style, never as stored (DL-5410)", () => {
+    home(
+      {},
+      {
+        initialBoard: {
+          ...board,
+          jobs: [job(4, { is_deferred: true, call_back_on: "2026-11-25" })],
+        },
+      },
+    );
+    expect(screen.queryByText(/2026-11-25/)).toBeNull();
+    expect(screen.getByText(/25 Nov 2026/)).toBeTruthy();
+  });
+});
+
 describe("workspace home", () => {
   it("shows pending leads first, oldest on top, with a live waiting timer", () => {
     home();

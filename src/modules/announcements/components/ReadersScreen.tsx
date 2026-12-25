@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";

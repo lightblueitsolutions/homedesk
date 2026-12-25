@@ -553,7 +553,7 @@ export function JobSheetScreen({
               {job.is_deferred ? (
                 <>
                   <dt>{t("jobs.entry.callBackOn")}</dt>
-                  <dd>{job.call_back_on ?? ""}</dd>
+                  <dd>{formats.day(job.call_back_on)}</dd>
                 </>
               ) : null}
               <dt>{t("jobs.sheet.team")}</dt>
