@@ -7,10 +7,7 @@ import { AiActivityTable } from "@/modules/ai-assistant/components/AiActivityTab
 import { AiSwitch, DisconnectButton } from "@/modules/ai-assistant/components/AiForms";
 import { ConnectionsTable } from "@/modules/ai-assistant/components/ConnectionsTable";
 import { filterQuery, filtersFrom } from "@/modules/ai-assistant/lib/view";
-import {
-  aiActivity,
-  aiAssistantSettings,
-} from "@/modules/ai-assistant/server/data";
+import { aiActivity, aiAssistantSettings } from "@/modules/ai-assistant/server/data";
 import "@/modules/access/ui/admin/admin.css";
 import "@/modules/ai-assistant/components/ai-assistant.css";
 

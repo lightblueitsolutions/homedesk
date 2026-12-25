@@ -22,9 +22,7 @@ export function EntryList({
           <li key={e.id} className="sms-row">
             <div className="sms-row__main">
               <span className="sms-row__title">{t(`sms.ledger.kinds.${e.kind}`)}</span>
-              <span className="sms-muted">
-                {formats.dateTime(e.createdAt)}
-              </span>
+              <span className="sms-muted">{formats.dateTime(e.createdAt)}</span>
               {e.note ? <span className="sms-muted">{e.note}</span> : null}
             </div>
             <span

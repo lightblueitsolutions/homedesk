@@ -23,7 +23,6 @@ import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Action = (patch: RetentionPatch) => Promise<RetentionResult>;
 
-
 /**
  * Retention clean-up (Phase 3 section 16): the Owner sets how long job and proof photos and staff
  * location history are kept. Shortening a limit first shows what the next nightly run would remove and
@@ -155,7 +154,10 @@ export function RetentionScreen({
         ) : null}
         {counts ? (
           <p className="rt-note" role="status">
-            {t("retention.preview", { photos: formats.count(counts.photos), rows: formats.count(counts.locationRows) })}
+            {t("retention.preview", {
+              photos: formats.count(counts.photos),
+              rows: formats.count(counts.locationRows),
+            })}
           </p>
         ) : null}
         {saved ? (

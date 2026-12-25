@@ -11,13 +11,7 @@ import { useFormats } from "@/core/regional/RegionalProvider";
  * Rule Settings, AI Assistant, Connections (§22.4): every live connection in the company, with
  * View activity (that person's AI Activity) and, for those who may manage, Disconnect.
  */
-export function ConnectionsTable({
-  rows,
-  manage,
-}: {
-  rows: AiConnectionRow[];
-  manage: boolean;
-}) {
+export function ConnectionsTable({ rows, manage }: { rows: AiConnectionRow[]; manage: boolean }) {
   const formats = useFormats();
   const columns: Column<AiConnectionRow>[] = [
     {

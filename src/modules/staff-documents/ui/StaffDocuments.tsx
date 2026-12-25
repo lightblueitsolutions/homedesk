@@ -274,9 +274,11 @@ function DocumentRow({
         ) : null}
         <div>
           <dt>{t("staffDocuments.fields.expiresOn")}</dt>
-          <dd>{doc.expires_on
+          <dd>
+            {doc.expires_on
               ? formats.day(doc.expires_on.slice(0, 10))
-              : t("staffDocuments.list.noExpiry")}</dd>
+              : t("staffDocuments.list.noExpiry")}
+          </dd>
         </div>
         <div>
           <dt>{t("staffDocuments.list.added")}</dt>
