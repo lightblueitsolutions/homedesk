@@ -6540,3 +6540,17 @@ Question: Ibrahim saw "This could not be saved. Check the details and try again.
 Decision: Not reproduced. The database and its logs show no Quick Entry save attempt reached it in that window (the two saves just before were workspace saves and succeeded), so the change was refused before the database or the connection dropped; the server kept no note of which. From now on the settings door writes every refused change to the server log with only its kind (operation, table, status, reason code; no names, numbers or values), and a dropped connection shows "HomeDesk could not be reached. Check the internet connection and try again." instead of blaming the details.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none
+
+## DL-5500 · 26 Dec 2026
+
+Question: What is the one list that says what is built, half built or missing?
+Decision: docs/feature-ledger.md. One line per promise, with where it was asked, its true state in the code, its proof and its milestone (M1 to M14 of the owner's finish plan). A feature counts as built only when it works from start to end and an automatic test proves it. Every change that builds or repairs a feature updates its line. Where progress.md or the assumptions checklist disagree with the ledger, the ledger is right until they are corrected.
+Decided by: Ibrahim (finish brief, chat, 26 Dec 2026)
+Tier: B · Card: none · Affects: docs · Supersedes: none
+
+## DL-5501 · 26 Dec 2026
+
+Question: Checking every promise found order and customer page parts that work in the database but that no page offers, and no milestone named them. Where do they go?
+Decision: A new milestone, M4B "Order and customer pages", after the roles changes and beside the reports. Plain working pages now; the final look follows the frozen prototype. Nothing in the owner's plan is dropped or moved later.
+Decided by: Builder (the finish brief allows added milestones, not dropped ones)
+Tier: B · Card: none · Affects: order page, New order, customer page, top search, dispatch · Supersedes: none
