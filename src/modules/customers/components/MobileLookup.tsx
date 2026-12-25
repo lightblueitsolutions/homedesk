@@ -20,12 +20,15 @@ export function MobileLookup({
   onFound,
   autoFocus,
   required = true,
+  error,
 }: {
   value: string;
   onChange: (v: string) => void;
   onFound: (card: CustomerCard | null) => void;
   autoFocus?: boolean;
   required?: boolean;
+  /** What is wrong with the number, shown under the box in place of the hint. */
+  error?: string;
 }) {
   const { repo, viewer } = useCustomers();
   const t = useLabelled();
@@ -60,12 +63,14 @@ export function MobileLookup({
     <Field
       label={t("customers.fields.mobile")}
       required={required}
+      error={error}
       hint={checking ? t("customers.lookup.checking") : t("customers.lookup.hint")}
     >
       <PhoneInput
         autoFocus={autoFocus}
         value={value}
         defaultCode={viewer.countryCode}
+        invalid={Boolean(error)}
         onChange={change}
         aria-label={t("customers.fields.mobile")}
       />

@@ -6540,3 +6540,17 @@ Question: Ibrahim saw "This could not be saved. Check the details and try again.
 Decision: Not reproduced. The database and its logs show no Quick Entry save attempt reached it in that window (the two saves just before were workspace saves and succeeded), so the change was refused before the database or the connection dropped; the server kept no note of which. From now on the settings door writes every refused change to the server log with only its kind (operation, table, status, reason code; no names, numbers or values), and a dropped connection shows "HomeDesk could not be reached. Check the internet connection and try again." instead of blaming the details.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none
+
+## DL-5404 · 26 Dec 2026
+
+Question: Saving a new entry without a mobile number showed no error on that box, and the location message left out the location link. What should the form do?
+Decision: The form checks everything it can before it sends anything, and each required box shows its own error: mobile (empty and unfinished are different messages), name, workspace, address, location, what is needed, requested date and call-back date. The first problem comes into view with the cursor in it, because Save is at the foot of a long form. The location message is built from the choices on offer, so the location link is named only when the company has it. The browser's own check is off on this form, because it stops at the first box and hides the rest. The database's rules are unchanged.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/FirstEntryForm.tsx, src/modules/customers/components/MobileLookup.tsx · Supersedes: none
+
+## DL-5405 · 26 Dec 2026
+
+Question: The waiting-order alert came back on every page after Dismiss. How long should it stay away?
+Decision: Until the next reminder, which is a new notice at the time the company set. Dismiss covers every waiting-order notice unread at that moment, so an older order's notice does not take its place, and it is kept on the device (notice ids only). A new waiting order still alerts at once. The red count and the sound do not change, and the notice stays unread until it is opened (Ibrahim's requirement 5).
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/messaging/components/NotificationBell.tsx · Supersedes: none

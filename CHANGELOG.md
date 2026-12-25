@@ -1,5 +1,10 @@
 # Change log
 
+## New entry form and the waiting-order alert (26 Dec 2026)
+
+- New entry: every required box shows its own error when you save, the mobile number included, and the first one comes into view. The location message names every choice on offer (DL-5404).
+- The waiting-order alert stays away on every page after Dismiss, until the next reminder. The red count and the sound are unchanged (DL-5405).
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).

@@ -13,6 +13,7 @@ import {
   soundSupported,
   unlockOnFirstGesture,
 } from "../sound/player";
+import { dismissedAlerts, keepDismissedAlerts } from "../dismissed";
 import "./messaging.css";
 import { useSoftRefresh } from "@/core/shell/soft-refresh";
 
@@ -43,6 +44,9 @@ export function NotificationBell() {
   const [items, setItems] = useState<BellItem[]>([]);
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
+  // Alerts dismissed on this device stay away on every page. The next reminder is a new
+  // notification, so it shows again at its own time; the red count and the sound are untouched.
+  const dismissed = useRef<Set<string>>(new Set());
   // Where the panel starts on phones (just under the bell), measured when it opens (review S6).
   const [panelTop, setPanelTop] = useState<number | null>(null);
   const [alert, setAlert] = useState<BellItem | null>(null);
@@ -61,10 +65,17 @@ export function NotificationBell() {
       setUnread(body.unread);
       setNow(Date.now());
       // Any unread pending lead not alerted yet (on the first load: every unread one) shows the alert.
+      const away = new Set([...dismissed.current, ...dismissedAlerts()]);
       const fresh = body.items.find(
-        (i) => !i.read_at && ALERT_EVENTS.has(i.event_key) && !seen.current?.has(i.id),
+        (i) =>
+          !i.read_at &&
+          ALERT_EVENTS.has(i.event_key) &&
+          !seen.current?.has(i.id) &&
+          !away.has(i.id),
       );
       if (fresh) setAlert(fresh);
+      // Dismissed in another tab of this device: it goes here too.
+      else setAlert((shown) => (shown && away.has(shown.id) ? null : shown));
       const ring = soundToPlay(body.items, seen.current);
       if (ring && deviceSoundPref() === "on") playSound(ring.key, ring.volume);
       seen.current = new Set(body.items.map((i) => i.id));
@@ -139,6 +150,15 @@ export function NotificationBell() {
     }
     const link = safeLinkPath(item.link_path);
     if (link) router.push(link);
+  };
+
+  // Dismiss answers every alert waiting now, not only the one on screen: another lead's older
+  // notice must not take its place on the next page.
+  const dismiss = () => {
+    const ids = items.filter((i) => !i.read_at && ALERT_EVENTS.has(i.event_key)).map((i) => i.id);
+    dismissed.current = new Set(ids);
+    keepDismissedAlerts(ids);
+    setAlert(null);
   };
 
   const label =
@@ -251,7 +271,7 @@ export function NotificationBell() {
           <Button variant="primary" onClick={() => void openItem(alert)}>
             {t("messaging.bell.alertOpen")}
           </Button>
-          <Button variant="ghost" onClick={() => setAlert(null)}>
+          <Button variant="ghost" onClick={dismiss}>
             {t("messaging.bell.alertDismiss")}
           </Button>
         </div>

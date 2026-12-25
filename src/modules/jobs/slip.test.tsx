@@ -178,4 +178,99 @@ describe("first entry", () => {
     expect(submit).not.toHaveBeenCalled();
     expect(screen.getAllByText(/Paste a Google Maps link/).length).toBeGreaterThan(0);
   });
+
+  const open = (over: Partial<React.ComponentProps<typeof FirstEntryForm>> = {}) => {
+    const submit = vi.fn(async (input: EntryPayload) => {
+      void input;
+      return { ok: true as const, data: { jobs: [{ id: "j", job_number: "PD-000001" }] } };
+    });
+    render(
+      <FirstEntryForm
+        branches={[{ id: "b", name: "Main" }]}
+        workspaces={[
+          {
+            id: "w",
+            name: "Pharmacy",
+            type: "product_delivery",
+            isPendingLeadsOn: true,
+            branchIds: ["b"],
+          },
+          { id: "x", name: "Lab", type: "service", isPendingLeadsOn: true, branchIds: ["b"] },
+        ]}
+        initialWorkspaceId={null}
+        today="2026-11-23"
+        lastDay="2026-12-07"
+        viewer={viewer}
+        submit={submit}
+        listPeople={async () => []}
+        {...over}
+      />,
+    );
+    return submit;
+  };
+  const save = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    });
+  /** The error written under the box with this label. */
+  const errorOf = (label: string | RegExp) =>
+    screen.getByLabelText(label).closest(".hd-field")?.querySelector(".hd-field__error")
+      ?.textContent ?? "";
+
+  it("shows an error on every empty required box, the mobile number first and in view", async () => {
+    const submit = open({ initialWorkspaceId: null });
+    await save();
+    expect(errorOf("Mobile")).toContain("Type the customer's mobile number.");
+    expect(errorOf(/^Name/)).toContain("Type the customer's name.");
+    expect(errorOf(/^What is needed/)).toContain("Write what is needed.");
+    expect(screen.getByText("Switch on at least one workspace.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Mobile"));
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("tells an unfinished number from an empty one, and clears once it is right", async () => {
+    open();
+    fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "98470" } });
+    await save();
+    expect(errorOf("Mobile")).toContain("Type a complete mobile number.");
+    fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "9847012345" } });
+    expect(errorOf("Mobile")).toBe("");
+  });
+
+  it("asks for no number when the customer did not give one", async () => {
+    open();
+    fireEvent.click(screen.getByRole("switch", { name: /number/i }));
+    await save();
+    expect(screen.queryByText("Type the customer's mobile number.")).toBeNull();
+  });
+
+  it("names every location choice on offer, the location link too when the company has it", async () => {
+    open({ initialWorkspaceId: "w", locate: { on: true, countryCode: "+91" } });
+    await save();
+    expect(
+      screen.getByText(
+        "Choose how the location came: Google Maps link, Location link (customer shares from their phone), Will send on WhatsApp or Typed address only.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("does not name the location link when the company has it off", async () => {
+    open({ initialWorkspaceId: "w" });
+    await save();
+    expect(
+      screen.getByText(
+        "Choose how the location came: Google Maps link, Will send on WhatsApp or Typed address only.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("asks for the call-back date and a requested date in range", async () => {
+    open({ initialWorkspaceId: "w" });
+    fireEvent.change(screen.getByLabelText(/^Requested/), { target: { value: "2026-11-01" } });
+    fireEvent.click(screen.getByRole("switch", { name: /not ready/ }));
+    fireEvent.change(screen.getByLabelText(/^Call back on/), { target: { value: "" } });
+    await save();
+    expect(errorOf(/^Requested/)).toContain("today or within 14 days");
+    expect(errorOf(/^Call back on/)).toContain("call-back date");
+  });
 });
