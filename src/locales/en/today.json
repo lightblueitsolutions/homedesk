@@ -60,13 +60,13 @@
     "sinceEntry": "Since entry",
     "inStage": "In stage",
     "numberPending": "Number pending",
-    "more": "Showing the first {count} jobs.",
+    "more": "Showing the first {count} {count|job|jobs}.",
     "summary": "{jobs} out · {people} staff"
   },
   "sales": {
     "title": "Recorded sales today",
     "subtitle": "Invoice rows of jobs completed today",
-    "jobs": "{count} completed jobs",
+    "jobs": "{count} completed {count|job|jobs}",
     "none": "No job completed today yet."
   },
   "cash": {
@@ -99,7 +99,7 @@
     "none": "No jobs for this {loc} on this day.",
     "heading": "{branch} · {day}",
     "generated": "Printed from HomeDesk on {time}",
-    "count": "{count} jobs",
+    "count": "{count} {count|job|jobs}",
     "colNumber": "Job number",
     "colAddress": "Address",
     "colWorkspace": "Workspace",
@@ -118,7 +118,7 @@
     "subtitle": "Customer ratings received today",
     "average": "Average",
     "outOf": "out of 5",
-    "count": "{count} ratings",
+    "count": "{count} {count|rating|ratings}",
     "low": "{count} with 1 or 2 stars",
     "none": "No rating received today yet.",
     "open": "All ratings"
@@ -143,7 +143,7 @@
     "ordersTrend": "Orders on each of the last eight days",
     "ordersUnit": "orders",
     "onTime": "On time",
-    "onTimeNote": "{count} of {open} open orders inside their time limit",
+    "onTimeNote": "{count} of {open} open {open|order|orders} inside the time limit",
     "onTimeNone": "No open orders right now",
     "cashWithStaff": "Cash with staff",
     "cashOverdue": "{amount} overdue for handover",

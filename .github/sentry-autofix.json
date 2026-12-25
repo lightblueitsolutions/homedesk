@@ -1,7 +1,7 @@
 {
   "comment": "Standard 6.1 \u00a723 settings, in one place. The check times live in .github/workflows/sentry-poll.yml (cron, in UTC) and must match schedule_ist.",
   "schedule_ist": ["00:00", "08:00", "16:00"],
-  "auto_merge_enabled": true,
+  "auto_merge_enabled": false,
   "sentry": {
     "region": "https://de.sentry.io",
     "org": "light-blue-it-solutions",
@@ -55,6 +55,7 @@
     "Build, types, lint, tests",
     "Browser gates and route-level G6 G7 (signed in for real)",
     "Database gates (G5 G6 G7 G8)",
+    "All gates",
     "Tier C marker"
   ],
   "limits": {
@@ -62,6 +63,7 @@
     "max_auto_merges_per_day": 3
   },
   "approved_merge": {
+    "enabled": true,
     "comment": "A held fix that the owner approves on GitHub (Approve review on the latest commit) merges by itself once every check is green. These paths are never merged automatically, approved or not. The Tier C marker is not required, because the owner's approval of that exact commit is the approval it asks for.",
     "blocked_paths": ["^\\.github/", "^supabase/", "(^|/)migrations?/"],
     "ignore_checks": ["Tier C marker"],
