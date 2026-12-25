@@ -3,9 +3,6 @@ import { en } from "@/locales/en/index.generated";
 import { LegalLinks } from "./LegalLinks";
 import "./legal.css";
 
-/** The day the draft was last changed. Move it when the text changes. */
-export const DRAFT_DAY = "25 December 2026";
-
 /** The privacy notice or the terms, written in the language file section by section. */
 export function LegalPage({ page }: { page: "privacy" | "terms" }) {
   const sections = en.legal[page].sections as Record<string, Record<string, string>>;
@@ -17,7 +14,7 @@ export function LegalPage({ page }: { page: "privacy" | "terms" }) {
       <div className="legal__draft" role="note">
         <strong>{t("legal.draftTitle")}</strong>
         <p>{t("legal.draftBody")}</p>
-        <p>{t("legal.version", { date: DRAFT_DAY })}</p>
+        <p>{t("legal.version", { date: t("legal.draftDay") })}</p>
       </div>
       {Object.entries(sections).map(([key, text]) => {
         const at = `legal.${page}.sections.${key}`;

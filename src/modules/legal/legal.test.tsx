@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { t } from "@/core/i18n";
 import { LegalLinks } from "./LegalLinks";
 import { LegalPage } from "./LegalPage";
 
@@ -19,10 +20,20 @@ describe("privacy notice and terms", () => {
       );
     });
   }
+  it("says what the clean-up removes and what it leaves, as the clean-up screen does", () => {
+    const { container } = render(<LegalPage page="privacy" />);
+    const kept = container.querySelector('[aria-labelledby="legal-howLong"]')!.textContent!;
+    expect(t("retention.kept")).toMatch(
+      /staff documents, customer photos, verification photos and order uploads/,
+    );
+    expect(kept).toMatch(
+      /customer's record, identity check photos, files added to an order and staff documents are not removed/,
+    );
+  });
   it("customers are led to the privacy notice only, beside the page they are filling in", () => {
     render(<LegalLinks forCustomer />);
     expect(screen.queryByRole("link", { name: "Terms" })).toBeNull();
-    const link = screen.getByRole("link", { name: "Privacy" });
+    const link = screen.getByRole("link", { name: "Privacy (opens in a new tab)" });
     expect(link.getAttribute("href")).toBe("/privacy");
     expect(link.getAttribute("target")).toBe("_blank");
   });

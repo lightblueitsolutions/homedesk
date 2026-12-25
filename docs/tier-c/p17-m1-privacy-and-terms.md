@@ -4,8 +4,8 @@ From the full audit of 25 Dec 2026. Decision DL-5385. No record is changed.
 
 ```
 TC-P17M1-08  ·  A draft privacy notice and draft terms, open to everyone
-Area: two new open pages, links on the sign-in, location and booking
-pages (DL-5385)
+Area: two new open pages, links on the sign-in, location, booking and
+rating pages (DL-5385)
 
 What changes
 Anyone can open /privacy and /terms. Both say at the top that they
