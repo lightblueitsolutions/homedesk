@@ -13,7 +13,7 @@
   "readBadge": "Read",
   "ended": "Ended",
   "range": "{from} to {until}",
-  "moreWaiting": "{count} more announcements are waiting.",
+  "moreWaiting": "{count} more {count|announcement is|announcements are} waiting.",
   "openList": "Open all announcements",
   "empty": "No announcements for you right now.",
   "mine": {
@@ -35,11 +35,11 @@
   "audience": {
     "everyone": "Everyone",
     "branches": "{branches} {locs}",
-    "roles": "{roles} roles",
-    "both": "{branches} {locs}, {roles} roles"
+    "roles": "{roles} {roles|role|roles}",
+    "both": "{branches} {locs}, {roles} {roles|role|roles}"
   },
   "counts": {
-    "recipients": "{count} people",
+    "recipients": "{count} {count|person|people}",
     "read": "{count} read",
     "acknowledged": "{count} pressed \"I have read this\""
   },
