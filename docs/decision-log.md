@@ -6464,6 +6464,13 @@ Decision: When the phone's session is idle, the pass is also refused if, after t
 Decided by: Builder
 Tier: C · Card: TC-P12M1-02 · Affects: Database, Android app, GitHub Actions · Supersedes: none
 
+## DL-4213 · 25 Dec 2026
+
+Question: The new job-health check (DL-5212) needs every scheduled HomeDesk job to have an allowed gap. What gap for the driver trail clean-up?
+Decision: 26 hours, like the other daily clean-ups. Added in its own migration after the job-health one (20261226100000).
+Decided by: Builder
+Tier: B · Card: none · Affects: app.job_expectations · Supersedes: none
+
 ## DL-4703 · 13 Dec 2026
 
 Question: Ibrahim does not want a Super admin sign-in step to add a company ("just add a tenant", 13 Dec 2026 20:58 UTC). How was AL SHIFA MEDICAL SOLUTIONS LLP added?
