@@ -6561,3 +6561,10 @@ Question: "Since entry" and "In this stage" went on counting after an order was 
 Decision: One figure, "Total time": from the first entry to the moment it was completed or cancelled. It no longer moves. Open orders keep both live timers (Ibrahim's requirement 4). The Delivered column uses the time the order entered its last stage, which is written in the same save as its completion. An existing test expected both running timers on a delivered order; it now expects the time the order took.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/jobs/components/LiveTimer.tsx, src/modules/jobs/components, src/modules/field/components · Supersedes: DL-1950 in part
+
+## DL-5400 · 26 Dec 2026
+
+Question: No new voucher could be saved from Settings, and the loyalty settings showed no workspaces to switch. Why did no test catch it?
+Decision: Both screens asked the database for a workspace column that does not exist, so the list came back empty. They now read the name the company gave the workspace, in the company's own order. The unit tests hand the screen its lists, so they could not see it. Two new gates: one makes a voucher in the browser and uses it on an order (its maximum, its use limit and its workspace limit are checked), and one compares the columns the code reads, filters and sorts by with the real database, for every query written out in one place (column lists kept in a constant are not covered). A list that cannot be read is now noted in the server log. No database change.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(staff)/settings/loyalty/page.tsx, tests/e2e/database-columns.spec.ts, tests/acceptance/vouchers.spec.ts · Supersedes: none

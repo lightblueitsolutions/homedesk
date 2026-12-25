@@ -6,6 +6,10 @@
 - When a step is refused because a detail is empty, the message names the detail and its box opens, on the order page, on the dispatch panel and on the field person's phone (DL-5402).
 - The timers stop when an order is completed or cancelled. The order page, the Delivered column and the phone show one figure, the total time the order took (DL-5403).
 
+## Vouchers can be made again (26 Dec 2026)
+
+- Settings, Vouchers and coupons lists the company's workspaces, so a new voucher saves; Settings, Loyalty points lists them too (DL-5400).
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).
