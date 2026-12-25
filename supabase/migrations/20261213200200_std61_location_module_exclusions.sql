@@ -15,6 +15,8 @@
 --    app.visible_branch_ids() and app.can_see_branch(x) are replaced).
 -- 5. Saved through admin_action 'save_module_exclusions' (Owner, or whoever may manage this person,
 --    only at locations they see themselves).
+-- Give up rather than make people wait behind a table lock on the live site.
+set local lock_timeout = '5s';
 
 -- ---------------------------------------------------------------------------------------------
 -- 1. The catalogue (verbatim copy of supabase/catalogue/permission_keys.sql).

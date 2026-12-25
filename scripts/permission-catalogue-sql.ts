@@ -101,6 +101,11 @@ begin
   if coalesce(app.is_owner(), false) then
     return true;
   end if;
+  -- An AI app never reaches the parts that are the Owner's alone, even when the Owner's own session
+  -- started it: app.is_owner() already says no to it, and the Owner's keys must not say yes.
+  if not p_legacy and app.session_is_ai_connector() then
+    return false;
+  end if;
   if app.has_permission('settings.' || p_screen || '.' || p_action) then
     return true;
   end if;

@@ -886,9 +886,9 @@ insert into public.activity_log (tenant_id, created_at, actor_kind, action, reco
 select t, '2000-01-01', 'system', 'access.test_entry.created', 'staff_profiles', '{"fixture": true}'
 from unnest(array[:tenant_a::uuid, :tenant_b::uuid]) t
 where not exists (select 1 from public.activity_log_chain c where c.tenant_id = t);
-insert into public.activity_log_chain (tenant_id, seq, log_id, row_hash, prev_hash, chain_hash)
+insert into public.activity_log_chain (tenant_id, seq, log_id, row_hash, prev_hash, chain_hash, log_at)
 select l.tenant_id, 1, l.id, app.activity_row_hash(l), repeat('0', 64),
-       app.activity_chain_link(repeat('0', 64), app.activity_row_hash(l))
+       app.activity_chain_link(repeat('0', 64), app.activity_row_hash(l)), l.created_at
 from public.activity_log l
 where l.created_at = '2000-01-01' and l.action = 'access.test_entry.created'
   and l.tenant_id in (:tenant_a, :tenant_b)

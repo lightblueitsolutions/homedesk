@@ -1,5 +1,22 @@
--- The two activity log jobs (standard 6.1 §10.2, DL-3506) are watched like every other job, and a
--- company whose log fails the daily tamper check is reported at once (DL-5220).
+-- The activity log seal goes to work (standard 6.1 §10.2, DL-3506). Its two jobs are watched like
+-- every other job, and a company whose log fails the daily check is reported at once (DL-5220).
+-- Give up rather than make people wait behind a table lock on the live site.
+set local lock_timeout = '5s';
+
+-- The fingerprint covers every stored column. ai_app (which AI app acted, standard 6.1 §22) came to
+-- the log after the seal was written; a test now fails when a new column is left out (DL-5242).
+-- A JSON list keeps "empty" and "missing" apart and cannot be confused by any character in a value.
+create or replace function app.activity_row_hash(l public.activity_log) returns text
+language sql stable
+set search_path = ''
+as $$
+  select encode(extensions.digest(jsonb_build_array(
+    l.id, l.tenant_id, (extract(epoch from l.created_at) * 1000000)::bigint, l.created_by, l.actor_user_id,
+    l.actor_kind, l.action, l.record_type, l.record_id, l.branch_id, l.old_values, l.new_values,
+    host(l.ip_address), masklen(l.ip_address), l.via, l.actor_display_name, l.user_agent, l.ai_app)::text, 'sha256'), 'hex');
+$$;
+revoke execute on function app.activity_row_hash(public.activity_log) from public, anon, authenticated;
+
 insert into app.job_expectations (job, max_gap) values
   ('homedesk-activity-chain-seal', '45 minutes'),
   ('homedesk-activity-chain-check', '26 hours');
@@ -27,7 +44,15 @@ begin
                                  'unchained_rows', v_res.unchained_rows));
     end if;
   end loop;
+  -- A row put in late has been reported and written down above. It joins the chain now, so it is
+  -- guarded too and the same row does not raise the alarm again every night (DL-5242). A changed or
+  -- missing row keeps failing: that is never put right by itself.
+  perform app.run_activity_chain_seal(50000, now(), null);
   return v_bad;
 end;
 $function$;
 revoke execute on function app.run_activity_chain_check() from public, anon, authenticated;
+
+select cron.schedule('homedesk-activity-chain-seal', '3-59/15 * * * *', $$select app.run_activity_chain_seal()$$);
+-- 22:40 UTC = 4:10 AM in India, after the other night runs.
+select cron.schedule('homedesk-activity-chain-check', '40 22 * * *', $$select app.run_activity_chain_check()$$);

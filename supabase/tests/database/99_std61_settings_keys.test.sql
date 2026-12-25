@@ -62,9 +62,8 @@ $$;
 -- ======================================================================== the keys
 select is((select count(*)::int from public.permission_keys where module = 'settings' and key !~ '^settings\.[a-z_]+\.(view|manage|delete)$'), 0,
   'every Settings key is settings.<screen>.<view|manage|delete>');
-select ok(exists (select 1 from public.permission_keys where key = 'settings.stages.delete')
-          and not exists (select 1 from public.permission_keys where key = 'settings.delay_alerts.delete'),
-  'list screens have Delete, rule screens do not (§8.5 table)');
+select is((select string_agg(key, ',') from public.permission_keys where key ~ '^settings\..*\.delete$'), 'settings.payment_modes.delete',
+  'Delete exists only where something is deleted and the database asks for it (DL-5241)');
 select is((select count(*)::int from public.role_permissions rp join public.roles r on r.id = rp.role_id
            where rp.permission_key like 'settings.%' and r.base_key is distinct from 'owner'
              and r.id not in (:r_stages, :r_old, :r_book)), 0,

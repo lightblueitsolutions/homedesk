@@ -3,17 +3,19 @@
 --
 -- 1. roles.description (optional, standard 6.3 step 1) and roles.access_saved_at: when the role's
 --    access was last saved, so the grid can mark keys added to the catalogue since then as "New"
---    (standard 6.3). Existing roles start from their last change.
+--    (standard 6.3). Empty on roles saved before this: they count from their last change, worked out
+--    when read, so no existing role is touched here.
 -- 2. save_role also creates a role (role_id empty): the New Role screen and Duplicate (pre-filled,
 --    saved only on Proceed) use it. A duplicate records which role it came from.
 -- 3. The Super Admin (Owner) role, and copies made from it before, cannot be duplicated
 --    (standard 6.3, DL-3212). Copies that exist keep working; they are given only by handover.
+-- Give up rather than make people wait behind a table lock on the live site.
+set local lock_timeout = '5s';
 
 alter table public.roles
   add column description text check (description is null or char_length(description) between 1 and 300),
   add column access_saved_at timestamptz;
 
-update public.roles set access_saved_at = coalesce(updated_at, created_at) where access_saved_at is null;
 alter table public.roles alter column access_saved_at set default now();
 
 comment on column public.roles.description is 'Optional note on what the role is for (Role Master step 1).';
@@ -161,7 +163,7 @@ as $$
   select r.id, r.name, r.is_built_in, r.base_key, r.is_driver, r.is_active, r.copied_from_role_id,
          app.role_assignable_by_caller(r.id), app.is_branch_manager_role(r.id),
          (select count(*)::int from public.staff_profiles s where s.role_id = r.id and s.status <> 'disabled'),
-         r.description, r.access_saved_at, app.auth_is_owner_role(r.id)
+         r.description, coalesce(r.access_saved_at, r.updated_at, r.created_at), app.auth_is_owner_role(r.id)
   from public.roles r
   where r.tenant_id = app.current_tenant_id()
     and (app.is_owner() or app.has_permission('access.manage_staff'))

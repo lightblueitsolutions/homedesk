@@ -14,6 +14,8 @@
 -- 4. No built-in-role exception when giving a role (standard 6.5, DL-3205): a person may give only
 --    a role whose every permission they hold themselves. Branch Managers get "Mark incentives
 --    settled" so they can still give the Cashier role (Ibrahim's choice, card of 11 Dec, DL-3206).
+-- Give up rather than make people wait behind a table lock on the live site.
+set local lock_timeout = '5s';
 
 -- ---------------------------------------------------------------------------------------------
 -- 1. Keys may have three parts; module "reports".

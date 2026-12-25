@@ -6042,7 +6042,7 @@ Decided by: Builder (standard 6.4) · Tier: C · Affects: staff_module_exclusion
 
 Question: Where is an exclusion enforced so no screen or door can miss it?
 Decision: In the database location helpers every area already uses (the queue, money, close-day, dispatch, field, earnings and dashboard location lists, branch_ids_with and report_scope_for) and in the about 50 functions that checked a single location directly. Each now asks "which locations for this area" instead of "which locations". With no exclusion the answer is the same as before, so nothing changes for anyone until a switch is turned off (whole database suite run). A guard test fails if a later change drops this from a helper or from the admin door.
-Decided by: Builder · Tier: C · Affects: app location helpers, row rules · Supersedes: none
+Decided by: Builder · Tier: C · Affects: app location helpers, row rules · Supersedes: none · Completed by DL-5240 (some checks were missed here)
 
 ## DL-3222 · 12 Dec 2026
 
@@ -7077,3 +7077,31 @@ Question: Who hears about it when the daily check finds a changed or missing act
 Decision: The owner, through the same report as a failed job (job name, "tampered" and the kind of problem; never the company or the row). The failed check also stays in the company's own activity log, as before. Both activity log jobs are watched for lateness.
 Decided by: Builder
 Tier: C (inside PR 164's approved change) · Affects: activity log, monitoring · Supersedes: none
+
+## DL-5240 · 26 Dec 2026
+
+Question: Which checks did DL-3221 miss, and how is the list kept complete?
+Decision: The independent review found checks that still asked only "is this one of the person's locations?": second-level cash, Pay Later repayments, the driver cash limit, messages to a customer, booked times, the recycle bin, changes of a customer's place, points and memberships on an order, compensation, driver pay plans, reports, ratings, announcements, vehicles and external drivers, and three parts of Today. Each now asks for its own area. Someone who sees every location gets no shortcut: an announcement to "everyone" and the full vehicle list are closed to them once that area is switched off for them anywhere. Vehicles are read through Field work by those who look after them and through Jobs by those who send orders out. The change edits each function as it stands, so another update to the same function is never undone. A test lists the only functions and rules that may ask without an area (staff, settings, "my locations", the activity log) and fails when a new one appears.
+Decided by: Builder (independent review, 26 Dec 2026)
+Tier: C (TC-P10M4-02) · Affects: location checks, row rules · Supersedes: DL-3221 in part
+
+## DL-5241 · 26 Dec 2026
+
+Question: Eleven Settings screens showed a Delete switch in the role grid that no check ever asked for. Keep them?
+Decision: No. Those lists only switch an entry off, which is Create/Edit. The switch is shown only for payment modes, where something is really deleted. A switch that does nothing misleads whoever sets up a role.
+Decided by: Builder (independent review, 26 Dec 2026)
+Tier: C (inside TC-P10M6-01) · Affects: permission catalogue, role grid · Supersedes: DL-3240 in part
+
+## DL-5242 · 26 Dec 2026
+
+Question: What does the activity log seal cover, and what happens to a row that arrives late?
+Decision: Every stored column, including which AI app acted; a test fails when a new column is left out. A save that finishes late is sealed at the next run (each run looks back one day) and is not taken for tampering. A row dated more than a day back is reported and written down once, then sealed with the rest. A changed or missing row keeps failing every night. The server key can read the seal and never write it.
+Decided by: Builder (independent review, 26 Dec 2026)
+Tier: C (inside TC-P10M10-02) · Affects: activity log, its two jobs · Supersedes: DL-3503 and DL-3505 in part
+
+## DL-5243 · 26 Dec 2026
+
+Question: What changes for roles that exist on the live site when the role work goes in?
+Decision: Checked on the live database on 26 Dec 2026: two companies, 14 roles, and only two copied roles (from Receptionist and Field Staff), so no role copied from Branch Manager loses "edit a cashier" (DL-3207). No existing role row is changed: "last saved" is worked out when read. Branch Manager gets one more right, "Mark incentives settled", as approved. An AI app stays outside the parts of Settings that are the Owner's alone, also when the Owner started it.
+Decided by: Builder (independent review, 26 Dec 2026)
+Tier: C (TC-P10M2-03, TC-P10M3-01) · Affects: roles, app.may_setting · Supersedes: none

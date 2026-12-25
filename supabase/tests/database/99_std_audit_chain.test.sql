@@ -10,7 +10,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(35);
+select plan(45);
 
 select app.auth_store_password(sp.user_id, 'Right-pass-1') from public.staff_profiles sp where sp.user_id is not null;
 
@@ -124,6 +124,39 @@ select is(app.run_activity_chain_seal(100000, now() + interval '2 hours 16 minut
 
 select ok((app.activity_chain_check_tenant(:tenant_a)).is_ok, 'the check passes on an untouched chain');
 
+-- A slow save: its row carries an earlier time than the newest sealed one. It is sealed at the next
+-- run and never counts as tampering (DL-5242).
+insert into public.activity_log (tenant_id, created_at, actor_kind, action, record_type)
+values (:tenant_a, now() + interval '1 hour', 'system', 'access.test_entry.finished_late', 'staff_profiles');
+select ok((app.activity_chain_check_tenant(:tenant_a)).is_ok, 'a row that a slow save finished late is not taken for tampering');
+select is(app.run_activity_chain_seal(100000, now() + interval '2 hours 20 minutes'), 1, 'and it is sealed at the next run');
+select is((select l.action from public.activity_log_chain c join public.activity_log l on l.id = c.log_id
+           where c.tenant_id = :tenant_a order by c.seq desc limit 1), 'access.test_entry.finished_late',
+          'as the newest link, after the rows sealed before it');
+
+-- A row put in days late is reported once, written down, then sealed.
+insert into public.activity_log (tenant_id, created_at, actor_kind, action, record_type)
+values (:tenant_a, now() - interval '30 days', 'system', 'access.test_entry.back_dated', 'staff_profiles');
+select is(app.run_activity_chain_seal(100000, now() + interval '2 hours 20 minutes'), 0,
+          'a row dated days back is not sealed quietly');
+select is(app.run_activity_chain_check(), 1, 'the daily run reports it');
+select is((select k.problem from public.activity_log_chain_checks k where k.tenant_id = :tenant_a order by k.created_at desc limit 1),
+          'row_not_in_chain', 'as a row outside the chain');
+select is(app.run_activity_chain_check(), 0, 'once: from then on it is in the chain and guarded like the rest');
+
+-- The fingerprint covers every stored column, so no part of a row can be changed unseen (DL-5242).
+select is((select string_agg(a.attname, ', ' order by a.attnum) from pg_attribute a
+           where a.attrelid = 'public.activity_log'::regclass and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''
+             and (select p.prosrc from pg_proc p where p.oid = 'app.activity_row_hash(public.activity_log)'::regprocedure)
+                 !~ ('\ml\.' || a.attname || '\M')),
+          null, 'every column of the log is in the fingerprint: add a new column to app.activity_row_hash before sealing with it');
+select isnt((select app.activity_row_hash(jsonb_populate_record(l, '{"ai_app": "Changed"}')) from public.activity_log l where l.tenant_id = :tenant_a limit 1),
+            (select app.activity_row_hash(l) from public.activity_log l where l.tenant_id = :tenant_a limit 1),
+            'changing which AI app acted changes the fingerprint');
+select ok(not has_table_privilege('service_role', 'public.activity_log_chain', 'insert, update, delete, truncate')
+          and not has_table_privilege('service_role', 'public.activity_log_chain_checks', 'insert, update, delete, truncate'),
+          'the server key cannot write the chain or its results');
+
 -- Append-only and unreadable.
 select throws_ok($$ update public.activity_log_chain set row_hash = repeat('a', 64) where seq = 1 $$, '42501',
                  null, 'a link cannot be changed');
@@ -143,9 +176,11 @@ alter table public.activity_log enable trigger activity_log_refuse_update;
 select is((select row(k.is_ok, k.first_bad_seq, k.problem)::text from app.activity_chain_check_tenant(:tenant_a) k),
           '(f,3,row_changed)', 'a changed row is found, with the first bad link');
 select is(app.run_activity_chain_check(), 1, 'the daily run reports one company with a broken chain');
-select is((select row(f.part, f.error_code)::text from app.job_failures f where f.job = 'homedesk-activity-chain-check' and f.about_company = :tenant_a),
+select is((select row(f.part, f.error_code)::text from app.job_failures f where f.job = 'homedesk-activity-chain-check' and f.about_company = :tenant_a
+             and f.error_code = 'row_changed'),
   '(tampered,row_changed)', 'and it is written down for the owner''s alert (DL-5220)');
-select is((select count(*) from public.activity_log where tenant_id = :tenant_a and action = 'access.activity_log.chain_check_failed'),
+select is((select count(*) from public.activity_log where tenant_id = :tenant_a and action = 'access.activity_log.chain_check_failed'
+             and new_values ->> 'problem' = 'row_changed'),
           1::bigint, 'and writes it into that company''s activity log');
 
 -- Status: my company only, only with the log right.

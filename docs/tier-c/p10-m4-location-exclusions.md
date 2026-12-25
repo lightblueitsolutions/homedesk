@@ -30,12 +30,16 @@ Approve.
 ```
 TC-P10M4-02  ·  The database enforces the limit everywhere
 Phase list item: Standard 6.4, Tier C (permissions, tenant separation)
-Area: location helpers and about 50 database functions
+Area: location helpers, about 70 database functions and 14 read or
+write rules
 
 What changes
 Every area's "which locations can this person see" now leaves out the
 locations where that area is switched off. This covers the lists, the
 saves and the reports, not only the screens.
+It applies to the locations a person works at, and also to someone who
+sees every location. Company-wide things stay as they are: staff,
+settings, customers and the activity log follow the role only.
 
 What could go wrong
 - A changed helper hides or shows the wrong locations.

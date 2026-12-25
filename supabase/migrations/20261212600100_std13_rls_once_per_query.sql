@@ -15,6 +15,8 @@
 --    a read rule still end with `select app.p4_mirror_support_reads();`, which unfolds and refolds.
 -- Storage file rules (storage.objects) still check each file's path; a path is only known per file,
 -- and they are read one file at a time, never as a list (exception recorded in DL-3615).
+-- Give up rather than make people wait behind a table lock on the live site.
+set local lock_timeout = '5s';
 
 -- ------------------------------------------------------------------ lists worked out once per query
 create or replace function app.my_seeable_staff_ids() returns uuid[]

@@ -9,6 +9,8 @@
 --    (DL-3503). Old rows are chained too, without being changed.
 --
 -- Activity log rows are never changed by this migration.
+-- Give up rather than make people wait behind a table lock on the live site.
+set local lock_timeout = '5s';
 
 -- ===========================================================================
 -- 1. Sign-out and failed sign-in rows
@@ -172,7 +174,8 @@ as $$
 $$;
 revoke execute on function app.activity_chain_link(text, text) from public, anon, authenticated;
 
--- One link per log row, per company, in order of time (then id). prev_hash is the link before
+-- One link per log row, per company, in the order the rows were found ready (oldest first in each
+-- run). prev_hash is the link before
 -- (64 zeros for the first); chain_hash = sha256(prev_hash || row_hash). The log row cannot be
 -- deleted while its link points at it.
 create table public.activity_log_chain (
@@ -182,15 +185,21 @@ create table public.activity_log_chain (
   row_hash   text not null check (row_hash ~ '^[0-9a-f]{64}$'),
   prev_hash  text not null check (prev_hash ~ '^[0-9a-f]{64}$'),
   chain_hash text not null check (chain_hash ~ '^[0-9a-f]{64}$'),
+  log_at     timestamptz not null,
   created_at timestamptz not null default now(),
   primary key (tenant_id, seq),
   unique (tenant_id, log_id),
   foreign key (tenant_id, log_id) references public.activity_log (tenant_id, id) on delete restrict
 );
+create index activity_log_chain_log_at_idx on public.activity_log_chain (tenant_id, log_at desc);
+comment on column public.activity_log_chain.log_at is
+  'When the linked row was written. The newest one tells the next run where to look from (DL-5242).';
 comment on table public.activity_log_chain is
   'Hash chain over the activity log (standard 10.2; DL-3503). Append-only. Written only by app.run_activity_chain_seal.';
 alter table public.activity_log_chain enable row level security;
 revoke all on public.activity_log_chain from anon, authenticated;
+-- The server key reads the chain (backups) and never writes it: only the sealing function does.
+revoke insert, update, delete, truncate on public.activity_log_chain from service_role;
 grant select on public.activity_log_chain to authenticated;
 -- Readable by the same people as the log itself (company-wide rows: the all-branches right).
 create policy activity_log_chain_select on public.activity_log_chain for select to authenticated
@@ -221,6 +230,7 @@ comment on table public.activity_log_chain_checks is
   'Daily hash-chain check per company (standard 10.2; DL-3505). Append-only.';
 alter table public.activity_log_chain_checks enable row level security;
 revoke all on public.activity_log_chain_checks from anon, authenticated;
+revoke insert, update, delete, truncate on public.activity_log_chain_checks from service_role;
 grant select on public.activity_log_chain_checks to authenticated;
 create policy activity_log_chain_checks_select on public.activity_log_chain_checks for select to authenticated
   using ((tenant_id = (select app.current_tenant_id()) and (select app.has_permission('access.view_activity_log')))
@@ -232,25 +242,25 @@ create trigger activity_log_chain_checks_refuse_truncate
   before truncate on public.activity_log_chain_checks
   for each statement execute function app.tg_refuse_change();
 
--- Seals rows older than 15 minutes into the chain, oldest first, at most p_limit rows a run in
--- all. Rows are only read (DL-3503). The 15-minute margin lets slow saves commit first; a row that
--- still commits later than that is reported by the check as 'row_not_in_chain'. A company with
--- nothing new costs one index probe.
-create or replace function app.run_activity_chain_seal(p_limit integer default 5000, p_now timestamptz default now())
+-- Seals rows older than 15 minutes into the chain, oldest first, at most p_limit rows a run in all.
+-- Rows are only read (DL-3503). A row carries the time its save began, and a slow save can finish
+-- after newer rows were sealed, so each run looks back p_look_back before the newest sealed row and
+-- takes every row still outside the chain (DL-5242). p_look_back null looks at the whole log: the
+-- daily check does that after it has reported a row that turned up later than that.
+create or replace function app.run_activity_chain_seal(p_limit integer default 5000, p_now timestamptz default now(),
+                                                       p_look_back interval default '1 day')
 returns integer
 language plpgsql security definer
 set search_path = ''
 as $$
 declare
   v_tenant  uuid;
-  v_head    record;
   v_left    integer := greatest(coalesce(p_limit, 5000), 1);
   v_total   integer := 0;
   v_cut     timestamptz := p_now - interval '15 minutes';
   v_prev    text;
   v_seq     bigint;
-  v_from_at timestamptz;
-  v_from_id uuid;
+  v_from    timestamptz;
   r         record;
 begin
   if not pg_try_advisory_xact_lock(hashtext('homedesk-activity-chain-seal')) then
@@ -258,32 +268,27 @@ begin
   end if;
   for v_tenant in select t.id from public.tenants t order by t.id loop
     exit when v_left <= 0;
-    select c.seq, c.chain_hash, l.created_at, l.id into v_head
-    from public.activity_log_chain c
-    join public.activity_log l on l.tenant_id = c.tenant_id and l.id = c.log_id
-    where c.tenant_id = v_tenant
-    order by c.seq desc limit 1;
-    if found then
-      v_prev := v_head.chain_hash; v_seq := v_head.seq; v_from_at := v_head.created_at; v_from_id := v_head.id;
-    else
-      v_prev := repeat('0', 64); v_seq := 0; v_from_at := '-infinity'; v_from_id := '00000000-0000-0000-0000-000000000000';
+    v_seq := 0;
+    v_prev := repeat('0', 64);
+    select c.seq, c.chain_hash into v_seq, v_prev
+    from public.activity_log_chain c where c.tenant_id = v_tenant order by c.seq desc limit 1;
+    if not found then
+      v_seq := 0;
+      v_prev := repeat('0', 64);
     end if;
-    -- Early exit: nothing new for this company.
-    continue when not exists (
-      select 1 from public.activity_log l
-      where l.tenant_id = v_tenant and l.created_at >= v_from_at and l.created_at < v_cut
-        and (l.created_at, l.id) > (v_from_at, v_from_id));
+    select coalesce(max(c.log_at) - p_look_back, '-infinity') into v_from
+    from public.activity_log_chain c where c.tenant_id = v_tenant;
     for r in
-      select l.id, app.activity_row_hash(l) as h
+      select l.id, l.created_at, app.activity_row_hash(l) as h
       from public.activity_log l
-      where l.tenant_id = v_tenant and l.created_at >= v_from_at and l.created_at < v_cut
-        and (l.created_at, l.id) > (v_from_at, v_from_id)
+      where l.tenant_id = v_tenant and l.created_at >= v_from and l.created_at < v_cut
+        and not exists (select 1 from public.activity_log_chain c where c.tenant_id = l.tenant_id and c.log_id = l.id)
       order by l.created_at, l.id
       limit v_left
     loop
       v_seq := v_seq + 1;
-      insert into public.activity_log_chain (tenant_id, seq, log_id, row_hash, prev_hash, chain_hash)
-      values (v_tenant, v_seq, r.id, r.h, v_prev, app.activity_chain_link(v_prev, r.h));
+      insert into public.activity_log_chain (tenant_id, seq, log_id, row_hash, prev_hash, chain_hash, log_at)
+      values (v_tenant, v_seq, r.id, r.h, v_prev, app.activity_chain_link(v_prev, r.h), r.created_at);
       v_prev := app.activity_chain_link(v_prev, r.h);
       v_left := v_left - 1;
       v_total := v_total + 1;
@@ -292,13 +297,13 @@ begin
   return v_total;
 end;
 $$;
-revoke execute on function app.run_activity_chain_seal(integer, timestamptz) from public, anon, authenticated;
-comment on function app.run_activity_chain_seal(integer, timestamptz) is
-  'Adds activity log rows older than 15 minutes to the hash chain (standard 10.2; DL-3503). Cron every 15 minutes.';
+revoke execute on function app.run_activity_chain_seal(integer, timestamptz, interval) from public, anon, authenticated;
+comment on function app.run_activity_chain_seal(integer, timestamptz, interval) is
+  'Adds activity log rows older than 15 minutes to the hash chain (standard 10.2; DL-3503, DL-5242). Cron every 15 minutes.';
 
 -- Checks one company's whole chain in one pass: each row's fingerprint still matches, no linked
--- row is missing, every link follows the one before, and no row older than the chain's end is
--- outside it. Writes one result row and returns it.
+-- row is missing, every link follows the one before, and no row more than a day older than the
+-- newest sealed one is outside it (such a row was put in late: DL-5242). Writes one result row and returns it.
 create or replace function app.activity_chain_check_tenant(p_tenant_id uuid) returns public.activity_log_chain_checks
 language plpgsql security definer
 set search_path = ''
@@ -306,8 +311,7 @@ as $$
 declare
   v_bad     record;
   v_links   bigint;
-  v_head_at timestamptz;
-  v_head_id uuid;
+  v_newest  timestamptz;
   v_outside bigint := 0;
   v_row     public.activity_log_chain_checks;
 begin
@@ -335,13 +339,11 @@ begin
   limit 1;
 
   select count(*) into v_links from public.activity_log_chain c where c.tenant_id = p_tenant_id;
-  select l.created_at, l.id into v_head_at, v_head_id
-  from public.activity_log_chain c join public.activity_log l on l.tenant_id = c.tenant_id and l.id = c.log_id
-  where c.tenant_id = p_tenant_id order by c.seq desc limit 1;
-  if v_head_at is not null then
+  select max(c.log_at) into v_newest from public.activity_log_chain c where c.tenant_id = p_tenant_id;
+  if v_newest is not null then
     select count(*) into v_outside
     from public.activity_log l
-    where l.tenant_id = p_tenant_id and (l.created_at, l.id) < (v_head_at, v_head_id)
+    where l.tenant_id = p_tenant_id and l.created_at < v_newest - interval '1 day'
       and not exists (select 1 from public.activity_log_chain c where c.tenant_id = l.tenant_id and c.log_id = l.id);
   end if;
 
@@ -407,6 +409,4 @@ grant execute on function public.activity_chain_status() to authenticated;
 -- The platform Support role reads what a super admin reads (Phase 4 step 2).
 select app.p4_mirror_support_reads();
 
-select cron.schedule('homedesk-activity-chain-seal', '3-59/15 * * * *', $$select app.run_activity_chain_seal()$$);
--- 22:40 UTC = 4:10 AM in India, after the other night runs.
-select cron.schedule('homedesk-activity-chain-check', '40 22 * * *', $$select app.run_activity_chain_check()$$);
+-- The two jobs start in 20261226100000, once the fingerprint covers every column of the log.

@@ -483,12 +483,28 @@ export const SETTINGS_WIRED: readonly string[] = [
   "referrals",
 ];
 
+/**
+ * Wired screens where something really is deleted and the database asks for the Delete key. The
+ * other lists only switch an entry off (Create/Edit), so they get no Delete switch: a switch that
+ * does nothing would mislead whoever sets up a role (DL-5241).
+ */
+export const SETTINGS_DELETE_WIRED: readonly string[] = ["payment_modes"];
+
+/** The actions a role can be given on one screen: what its database checks really ask for. */
+export const settingActions = (sc: { prefix: string; actions: readonly ScreenAction[] }) =>
+  sc.actions.filter(
+    (a) =>
+      a !== "delete" ||
+      !SETTINGS_WIRED.includes(sc.prefix) ||
+      SETTINGS_DELETE_WIRED.includes(sc.prefix),
+  );
+
 const S1 = "2026-12-12";
 /** The per-screen keys, in Settings menu order (wired screens only). */
 export const SETTINGS_PERMISSIONS: readonly PermissionDef[] = SETTINGS_SCREENS.filter((sc) =>
   SETTINGS_WIRED.includes(sc.prefix),
 ).flatMap((sc) =>
-  sc.actions.map((action) => ({
+  settingActions(sc).map((action) => ({
     key: screenKey(sc, action),
     place: { kind: "setting" as const, screen: sc.prefix, action },
     addedOn: S1,

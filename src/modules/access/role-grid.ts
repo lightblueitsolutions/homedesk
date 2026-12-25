@@ -18,6 +18,7 @@ import {
   SWITCH_CARDS,
   VERBS,
   scopesOf,
+  settingActions,
   type PermissionDef,
   type Scope,
 } from "@/core/permissions/catalogue";
@@ -310,7 +311,7 @@ export interface SettingRow {
   group: string;
   /** The screen's own keys, per column (wired screens only). */
   cells: Partial<Record<ScreenAction, string>>;
-  /** The columns the screen has (§8.5 table). */
+  /** The columns the screen has (§8.5 table), without a Delete that nothing asks for. */
   applies: readonly ScreenAction[];
   /** The key that already gives the whole screen, or null when it is the Owner's alone today. */
   legacy: string | null;
@@ -336,7 +337,7 @@ export function buildSettings(): SettingGroup[] {
         navId: sc.navId,
         group: sg.id,
         cells,
-        applies: sc.actions,
+        applies: settingActions(sc),
         legacy: SETTINGS_LEGACY[sc.prefix] ?? null,
       };
     }),
