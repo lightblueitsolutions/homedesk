@@ -7,6 +7,8 @@ import { countMapLoad } from "@/core/maps/count-load";
 import { isUuid } from "@/modules/field/model";
 import { DispatchPanel } from "@/modules/field/components/DispatchPanel";
 import { loadDispatchOptions, loadFieldSettings } from "@/modules/field/server/data";
+import { missingFields } from "@/modules/jobs/model";
+import { loadSheet } from "@/modules/jobs/server/data";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import type { JobPanel } from "@/modules/money/model";
 import { overrideDriverLimit } from "../../../money/actions";
@@ -24,12 +26,13 @@ export default async function DispatchPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [options, settings, money, panel, smsOptions] = await Promise.all([
+  const [options, settings, money, panel, smsOptions, sheet] = await Promise.all([
     loadDispatchOptions(db, id),
     loadFieldSettings(db, me.tenantId),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     loadSmsOptions(db),
+    loadSheet(db, id),
   ]);
   if (!options) notFound();
   // The money module fills driver_limit only for the Owner and the branch's managers; the
@@ -39,12 +42,14 @@ export default async function DispatchPage({ params }: { params: Promise<{ id: s
     bill?.can.override_driver_limit && bill.driver_limit
       ? { info: bill.driver_limit, currency: money.currency, action: overrideDriverLimit }
       : null;
+  const dispatched = sheet?.stages.find((s) => s.tag === "dispatched");
   return (
     <DispatchPanel
       options={options}
       timeZone={settings.timeZone}
       countMap={countMapLoad}
       driverLimit={driverLimit}
+      missing={sheet && dispatched ? missingFields(sheet, dispatched.id) : []}
       trackingSms={smsOptions.trackingBySms ? sendTrackingSms : null}
     />
   );

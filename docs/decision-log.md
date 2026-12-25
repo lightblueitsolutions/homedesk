@@ -6541,6 +6541,48 @@ Decision: Not reproduced. The database and its logs show no Quick Entry save att
 Decided by: Builder
 Tier: B · Card: none · Affects: src/app/api/settings/route.ts, src/modules/settings/data/http.ts · Supersedes: none
 
+## DL-5406 · 25 Dec 2026
+
+Question: Screens read "1 people", "1 leads" and "file(s)", wrote the maker's name in two ways, named a person on the Plans page, and field cards ran a label into its value. What is the one way?
+Decision: A text that counts something carries both forms in the language file, `{count} {count|person|people}`, and the shared text function picks: the first for exactly one, the second for every other number. A test reads every language file and fails on a counted word without its form for one, on "(s)", on the maker's name in anything but LIGHT BLUE IT SOLUTIONS, and on "set by" followed by a name. Limits ("up to {max} rows") are never one and are left as they are. The Plans page says that prices are not set yet. On field cards the timer's label stands above its value.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/core/i18n/index.ts, src/locales/en, src/modules/field/components/field.css · Supersedes: none
+
+## DL-5404 · 26 Dec 2026
+
+Question: Saving a new entry without a mobile number showed no error on that box, and the location message left out the location link. What should the form do?
+Decision: The form checks everything it can before it sends anything, and each required box shows its own error: mobile (empty and unfinished are different messages), name, workspace, address, location, what is needed, requested date and call-back date. The first problem comes into view with the cursor in it, because Save is at the foot of a long form. The location message is built from the choices on offer, so the location link is named only when the company has it. The browser's own check is off on this form, because it stops at the first box and hides the rest. The mobile box follows the shared phone rule of DL-2643 (a real number of its country), which for numbers outside India is stricter than the database's own shape check. The database's rules are unchanged.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/FirstEntryForm.tsx, src/modules/customers/components/MobileLookup.tsx · Supersedes: none
+
+## DL-5405 · 26 Dec 2026
+
+Question: The waiting-order alert came back on every page after Dismiss. How long should it stay away?
+Decision: Until the next reminder, which is a new notice at the time the company set. Dismiss covers every waiting-order notice unread at that moment, so an older order's notice does not take its place, and it is kept on the device (notice ids only). A company that switched reminders off for a workspace gets no second alert for that order; its red count stays. A new waiting order still alerts at once. The red count and the sound do not change, and the notice stays unread until it is opened (Ibrahim's requirement 5).
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/messaging/components/NotificationBell.tsx · Supersedes: none
+
+## DL-5401 · 26 Dec 2026
+
+Question: The order page offered both Dispatch and "Move to Dispatched". The second was refused whenever nobody was on the order. Which one stays?
+Decision: Dispatch only. With nobody on the order it opens the dispatch panel, which asks for the person and the transport. When both are already chosen (a saved crew, the other orders of a trip) it sends the order out in one tap, and "Change staff" opens the panel. A company with a second stage of the dispatched kind keeps the plain move to that later stage. Dispatch is not shown to anyone who may not dispatch. No database change.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/JobSheetScreen.tsx · Supersedes: none
+
+## DL-5402 · 26 Dec 2026
+
+Question: "Fill the required job details first." did not say which detail. How is it named?
+Decision: The screen works out the empty details with the same rule as the database, names them ("Needed first: …"), marks their boxes and opens the first one. The dispatch panel leads back to that box. The field person's phone now shows the details a stage needs, so they can be filled there; a detail hidden from field staff is answered with "The office must fill a detail of this order first". When a detail is still empty, the last step does not open the payment window first. The database still decides; it was not changed.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components, src/modules/field/components, src/modules/jobs/model.ts · Supersedes: none
+
+## DL-5403 · 26 Dec 2026
+
+Question: "Since entry" and "In this stage" went on counting after an order was completed or cancelled. What should an ended order show?
+Decision: One figure, "Total time": from the first entry to the moment it was completed or cancelled. It no longer moves. Open orders keep both live timers (Ibrahim's requirement 4). The Delivered column uses the time the order entered its last stage, which is written in the same save as its completion. An existing test expected both running timers on a delivered order; it now expects the time the order took.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/LiveTimer.tsx, src/modules/jobs/components, src/modules/field/components · Supersedes: DL-1950 in part
+
 ## DL-3600 · 12 Dec 2026
 
 Question: How does the every-minute run stop using most of the database's time (standard 6.1 §13.3 B9, C7)?
@@ -6736,6 +6778,20 @@ Question: No new voucher could be saved from Settings, and the loyalty settings 
 Decision: Both screens asked the database for a workspace column that does not exist, so the list came back empty. They now read the name the company gave the workspace, in the company's own order. The unit tests hand the screen its lists, so they could not see it. Two new gates: one makes a voucher in the browser and uses it on an order (its maximum, its use limit and its workspace limit are checked), and one compares the columns the code reads, filters and sorts by with the real database, for every query written out in one place (column lists kept in a constant are not covered). A list that cannot be read is now noted in the server log. No database change.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(staff)/settings/loyalty/page.tsx, tests/e2e/database-columns.spec.ts, tests/acceptance/vouchers.spec.ts · Supersedes: none
+
+## DL-5407 · 26 Dec 2026
+
+Question: The delivery slip printed a raw code for orders whose location came by a location link, gave no directions code although the point was known, and kept the first map link after the office corrected the point. Where does the slip send the driver?
+Decision: To the best point known when it is printed: the address's exact point (which carries any later correction), else the link given at first entry. Then it carries the directions code and says that the exact point is saved, however the location first came. The centre of a pin code area is not a point: such an order keeps the code to call the customer. Every way a location can come has its own words, with and without contact sharing.
+Decided by: Builder
+Tier: B · Card: none · Affects: src/modules/jobs/components/DeliverySlip.tsx, slip page, src/modules/locate/model.ts · Supersedes: none
+
+## DL-5408 · 26 Dec 2026
+
+Question: A new workspace starts switched on at no branch, so nobody can use it, and the screen did not say so. Should it switch itself on?
+Decision: No: which branches offer a workspace stays the Owner's choice. Settings > Workspaces names the workspaces that are not switched on anywhere yet, with the way to the branch pages. Where its table does not fit beside the Settings menu, each workspace is a card, so its last switch is never cut off. Only a person who sees every branch is told, because for anyone else it could be on at a branch they cannot see. The Quick Entry buttons also show the icon chosen in Settings, in the top bar and on the workspace home.
+Decided by: Builder
+Tier: B · Card: none · Affects: Settings > Workspaces, Quick Entry buttons · Supersedes: none
 
 ## DL-5301 · 25 Dec 2026
 

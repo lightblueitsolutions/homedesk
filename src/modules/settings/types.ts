@@ -46,6 +46,8 @@ export const quickEntryIcons = [
   "mail",
 ] as const;
 
+export type QuickEntryIconName = (typeof quickEntryIcons)[number];
+
 export const customFieldTypes = [
   "text",
   "long_text",

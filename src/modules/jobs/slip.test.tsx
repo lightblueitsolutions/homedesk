@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DeliverySlip, type SlipData } from "./components/DeliverySlip";
 import { FirstEntryForm, type EntryPayload } from "./components/FirstEntryForm";
-import { formatDialNumber, slipPayment, telHref } from "./model";
+import { slipMapLink } from "@/modules/locate/model";
+import { LOCATION_KINDS, formatDialNumber, slipPayment, telHref } from "./model";
 import { qrPath } from "./lib/qr";
 
 vi.mock("@/core/maps/count-load", () => ({ countMapLoad: () => Promise.resolve() }));
@@ -105,6 +106,42 @@ describe("delivery slip", () => {
     expect(screen.getByRole("img", { name: "Scan to call" })).toBeTruthy();
   });
 
+  it("sends the driver to the exact point once it is known, however the location first came", () => {
+    render(<DeliverySlip s={{ ...base, locationKind: "location_link" }} />);
+    const slip = screen.getByRole("article");
+    expect(slip.textContent).toContain("LocationExact point saved: scan the code for directions.");
+    expect(screen.getByRole("img", { name: "Scan for directions" })).toBeTruthy();
+  });
+
+  it("explains a location link that the customer has not used yet", () => {
+    render(<DeliverySlip s={{ ...base, locationKind: "location_link", locationLink: null }} />);
+    const slip = screen.getByRole("article");
+    expect(slip.textContent).toContain("was sent a link to share the location");
+    expect(slip.textContent).not.toContain("jobs.slip");
+    expect(screen.getByRole("img", { name: "Scan to call" })).toBeTruthy();
+  });
+
+  it("has words for every way a location can come, with and without contact sharing", () => {
+    for (const locationKind of LOCATION_KINDS)
+      for (const locationLink of [base.locationLink, null])
+        for (const contactShared of [true, false])
+          for (const driver of [base.driver, { kind: "app" as const, name: "F" }, null]) {
+            const s = { ...base, locationKind, locationLink, contactShared, driver };
+            const { container, unmount } = render(<DeliverySlip s={s} />);
+            expect(container.textContent).not.toMatch(/jobs\.|loc_/);
+            unmount();
+          }
+  });
+
+  it("follows a corrected point, not the first link; the centre of a pin code area is no point", () => {
+    const point = { latitude: 9.9, longitude: 76.3 };
+    const first = "https://maps.app.goo.gl/first";
+    expect(slipMapLink({ point, source: "pin" }, first)).toContain("9.900000,76.300000");
+    expect(slipMapLink({ point, source: "pincode_centre" }, first)).toBe(first);
+    expect(slipMapLink({ point: null, source: null }, null)).toBeNull();
+    expect(slipMapLink(null, first)).toBe(first);
+  });
+
   it("leaves the customer's number off when the company switched contact sharing off", () => {
     render(
       <DeliverySlip
@@ -178,5 +215,140 @@ describe("first entry", () => {
     // Nothing is sent while the link (and the rest) is missing.
     expect(submit).not.toHaveBeenCalled();
     expect(screen.getAllByText(/Paste a Google Maps link/).length).toBeGreaterThan(0);
+  });
+
+  const open = (over: Partial<React.ComponentProps<typeof FirstEntryForm>> = {}) => {
+    const submit = vi.fn(async (input: EntryPayload) => {
+      void input;
+      return { ok: true as const, data: { jobs: [{ id: "j", job_number: "PD-000001" }] } };
+    });
+    render(
+      <FirstEntryForm
+        branches={[{ id: "b", name: "Main" }]}
+        workspaces={[
+          {
+            id: "w",
+            name: "Pharmacy",
+            type: "product_delivery",
+            isPendingLeadsOn: true,
+            branchIds: ["b"],
+          },
+          { id: "x", name: "Lab", type: "service", isPendingLeadsOn: true, branchIds: ["b"] },
+        ]}
+        initialWorkspaceId={null}
+        today="2026-11-23"
+        lastDay="2026-12-07"
+        viewer={viewer}
+        submit={submit}
+        listPeople={async () => []}
+        {...over}
+      />,
+    );
+    return submit;
+  };
+  const save = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    });
+  /** The error written under the box with this label. */
+  const errorOf = (label: string | RegExp) =>
+    screen.getByLabelText(label).closest(".hd-field")?.querySelector(".hd-field__error")
+      ?.textContent ?? "";
+
+  it("shows an error on every empty required box, the mobile number first and in view", async () => {
+    const submit = open({ initialWorkspaceId: null });
+    await save();
+    expect(errorOf("Mobile")).toContain("Type the customer's mobile number.");
+    expect(errorOf(/^Name/)).toContain("Type the customer's name.");
+    expect(errorOf(/^What is needed/)).toContain("Write what is needed.");
+    expect(screen.getByText("Switch on at least one workspace.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Mobile"));
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("tells an unfinished number from an empty one, and clears once it is right", async () => {
+    open();
+    fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "98470" } });
+    await save();
+    expect(errorOf("Mobile")).toContain("Type a complete mobile number.");
+    fireEvent.change(screen.getByLabelText("Mobile"), { target: { value: "9847012345" } });
+    expect(errorOf("Mobile")).toBe("");
+  });
+
+  const type = (label: string | RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const lab = {
+    id: "x",
+    name: "Lab",
+    type: "service" as const,
+    isPendingLeadsOn: true,
+    branchIds: ["b"],
+  };
+  /** A service at the branch: no address and no location, so only the who and the what are left. */
+  const atBranch = (over: Partial<React.ComponentProps<typeof FirstEntryForm>> = {}) => {
+    const submit = open({ workspaces: [lab], initialWorkspaceId: "x", ...over });
+    fireEvent.click(screen.getByRole("switch", { name: "At the customer's home" }));
+    type(/^Name/, "Asha");
+    fireEvent.change(document.querySelector("textarea")!, { target: { value: "Blood test" } });
+    return submit;
+  };
+
+  it("saves a complete entry for the last day that can be booked", async () => {
+    const submit = atBranch();
+    type("Mobile", "9847012345");
+    type(/^Requested/, "2026-12-07");
+    await save();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit.mock.calls[0]![0]).toMatchObject({
+      mobile: "+919847012345",
+      requestedOn: "2026-12-07",
+      locationKind: "none",
+    });
+  });
+
+  it("saves for today, with the older plain number a lead brings", async () => {
+    const submit = atBranch({ initialMobile: "9847012345" });
+    await save();
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends nothing without the number, and saves when the customer has none to give", async () => {
+    const submit = atBranch();
+    await save();
+    expect(submit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("switch", { name: "Mobile number pending" }));
+    await save();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(submit.mock.calls[0]![0]).toMatchObject({ mobile: null, isNumberPending: true });
+  });
+
+  it("names every location choice on offer, the location link too when the company has it", async () => {
+    open({ initialWorkspaceId: "w", locate: { on: true, countryCode: "+91" } });
+    await save();
+    expect(
+      screen.getByText(
+        "Choose how the location came: Google Maps link, Location link (customer shares from their phone), Will send on WhatsApp or Typed address only.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("does not name the location link when the company has it off", async () => {
+    open({ initialWorkspaceId: "w" });
+    await save();
+    expect(
+      screen.getByText(
+        "Choose how the location came: Google Maps link, Will send on WhatsApp or Typed address only.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("asks for the call-back date and a requested date in range", async () => {
+    open({ initialWorkspaceId: "w" });
+    fireEvent.change(screen.getByLabelText(/^Requested/), { target: { value: "2026-11-01" } });
+    fireEvent.click(screen.getByRole("switch", { name: /not ready/ }));
+    fireEvent.change(screen.getByLabelText(/^Call back on/), { target: { value: "" } });
+    await save();
+    expect(errorOf(/^Requested/)).toContain("today or within 14 days");
+    expect(errorOf(/^Call back on/)).toContain("call-back date");
   });
 });

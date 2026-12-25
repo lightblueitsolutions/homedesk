@@ -89,7 +89,9 @@
     "applyAllSave": "Apply to all workspaces",
     "applyAllFailed": "Nothing was changed.",
     "open": "Open {name}",
-    "openHint": "Open a workspace to set its pipeline, payment and rules."
+    "openHint": "Open a workspace to set its pipeline, payment and rules.",
+    "nowhere": "Not switched on at any {loc} yet, so nobody can use it: {names}.",
+    "chooseBranches": "Choose {locs}"
   },
   "stageTags": {
     "new": "First stage (New)",
