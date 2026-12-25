@@ -20,11 +20,15 @@ const PUBLIC = [
   /^\/link\/[A-Za-z0-9_-]+$/,
   /^\/platform\/sign-in$/,
   /^\/api\/version$/,
+  // The outside uptime check (DL-5214): says only whether the service is well.
+  /^\/api\/health$/,
   /^\/api\/auth\/sign-in$/,
   /^\/api\/auth\/code-only\/(start|verify)$/,
   /^\/api\/auth\/link$/,
   // The scheduled file-removal job: no one is signed in; the route checks CRON_SECRET itself.
   /^\/api\/cron\/file-removals$/,
+  // Failed and late scheduled jobs (DL-5213): the route checks CRON_SECRET itself.
+  /^\/api\/cron\/job-health$/,
   // The customer's tracking page and its refresh (field module): a random code, no sign-in.
   /^\/t\/[A-Za-z0-9_-]{22,64}$/,
   /^\/api\/track\/[A-Za-z0-9_-]{22,64}$/,

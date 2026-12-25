@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain JavaScript CI helper without type declarations
 import * as lib from "../../scripts/sentry-autofix/lib.mjs";
 
-const config = lib.loadConfig();
+const shipped = lib.loadConfig();
+// The rules of automatic merging are tested with the switch on, although it ships off (DL-5203).
+const config = { ...shipped, auto_merge_enabled: true };
 const green = [
   ...config.required_checks.map((name: string, i: number) => ({
     id: i + 1,
@@ -181,6 +183,19 @@ describe("Automatic fix: minor merges, anything else waits for the owner", () =>
     expect(
       lib.classify({ prFiles: smallFix, checks: green, body: major, config, ownCheckName: "x" })
         .minor,
+    ).toBe(false);
+  });
+
+  it("ships with automatic merging off: every fix waits for the owner (DL-5203)", () => {
+    expect(shipped.auto_merge_enabled).toBe(false);
+    expect(
+      lib.classify({
+        prFiles: smallFix,
+        checks: green,
+        body: minorBody,
+        config: shipped,
+        ownCheckName: "x",
+      }).minor,
     ).toBe(false);
   });
 
@@ -398,6 +413,8 @@ describe("Automatic fix: the owner's GitHub approval merges a held fix", () => {
   it("merges an approved fix that is too big or sensitive to merge by itself", () => {
     expect(lib.classify({ ...base, prFiles: bigFix, body: minorBody }).minor).toBe(false);
     expect(lib.classifyApproved({ ...base, prFiles: bigFix }).ok).toBe(true);
+    // Also as shipped, with automatic merging off.
+    expect(lib.classifyApproved({ ...base, prFiles: bigFix, config: shipped }).ok).toBe(true);
   });
 
   it("does not need the Tier C marker once the owner approved, but needs every other check", () => {
@@ -431,7 +448,7 @@ describe("Automatic fix: the owner's GitHub approval merges a held fix", () => {
       lib.classifyApproved({
         ...base,
         prFiles: bigFix,
-        config: { ...config, auto_merge_enabled: false },
+        config: { ...config, approved_merge: { ...config.approved_merge, enabled: false } },
       }).ok,
     ).toBe(false);
   });

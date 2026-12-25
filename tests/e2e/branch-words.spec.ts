@@ -73,7 +73,7 @@ test("a branch gets its ID, contact email, head and own formats", async ({ page,
   if ((await state.count()) > 0 && (await state.inputValue()) === "")
     await state.selectOption({ index: 1 });
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status").first()).toContainText("Saved");
+  await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
 
   const formats = page.getByRole("region", { name: "Formats" });
   await formats.getByRole("switch", { name: "This branch uses a different format" }).click();
@@ -87,7 +87,7 @@ test("a branch gets its ID, contact email, head and own formats", async ({ page,
   ).toBeVisible();
   await formats.getByLabel("Date format").selectOption("DD.MM.YYYY");
   await formats.getByRole("button", { name: "Save formats" }).click();
-  await expect(formats.getByRole("status")).toContainText("Saved");
+  await expect(formats.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("region", { name: "Formats" }).getByLabel("Date format")).toHaveValue(
     "DD.MM.YYYY",
@@ -98,7 +98,7 @@ test("a branch gets its ID, contact email, head and own formats", async ({ page,
   await again.getByRole("button", { name: "Reset to company default" }).click();
   await again.getByRole("switch", { name: "This branch uses a different format" }).click();
   await again.getByRole("button", { name: "Save formats" }).click();
-  await expect(again.getByRole("status")).toContainText("Saved");
+  await expect(again.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
 });
 
 test("the words route answers only a signed-in person", async ({ baseURL, request }) => {

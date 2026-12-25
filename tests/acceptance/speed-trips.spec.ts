@@ -45,11 +45,13 @@ async function stillFor(ms: number, deadline: number): Promise<number | null> {
 /**
  * Each main page and the most data API trips one render of it may make: the count on 11 Dec 2026
  * plus two. A change that needs more trips raises its limit here on purpose, in review.
+ * 19 Dec 2026 (DL-5100): the top bar's Quick Entry buttons add one read to every page for people
+ * who may make first entries; /customers was at its limit, so it gets that one trip.
  */
 const LIMITS: { path: string; as: "demo.owner" | "demo.manager" | "demo.field1"; max: number }[] = [
   { path: "/", as: "demo.owner", max: 37 },
   { path: "/jobs", as: "demo.manager", max: 25 },
-  { path: "/customers", as: "demo.owner", max: 17 },
+  { path: "/customers", as: "demo.owner", max: 18 },
   { path: "/money/statement", as: "demo.manager", max: 18 },
   { path: "/field", as: "demo.field1", max: 10 },
 ];

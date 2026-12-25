@@ -167,7 +167,7 @@ function WorkspaceSound({
           {canEdit ? (
             <div className="msg-sound-row">
               <ActionButton
-                doneLabel={false}
+                done={state === "saved"}
                 variant="primary"
                 aria-label={`${name}: ${t("messaging.sound.save")}`}
                 disabled={state === "busy"}
@@ -189,11 +189,6 @@ function WorkspaceSound({
               >
                 {t("messaging.sound.save")}
               </ActionButton>
-              {state === "saved" ? (
-                <p className="msg-note" role="status">
-                  {t("messaging.sound.saved")}
-                </p>
-              ) : null}
               {state === "error" ? (
                 <p className="msg-errors" role="alert">
                   {t("messaging.sound.error")}
