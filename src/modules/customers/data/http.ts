@@ -153,8 +153,8 @@ export function createHttpCustomersRepository(): CustomersRepository {
     async retryFileRemovals(customerId) {
       return (await call<{ waiting: never }>({ op: "retryFileRemovals", customerId })).waiting;
     },
-    async importRows(rows, dryRun) {
-      return (await call<{ result: never }>({ op: "importRows", rows, dryRun })).result;
+    async importRows(rows, dryRun, branchId) {
+      return (await call<{ result: never }>({ op: "importRows", rows, dryRun, branchId })).result;
     },
   };
 }

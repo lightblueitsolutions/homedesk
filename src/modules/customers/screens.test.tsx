@@ -5,6 +5,7 @@ import { AddressSetupProvider } from "@/core/address/AddressForm";
 import { sampleAddressCatalogue, sampleAddressDefaults } from "@/core/address/sample";
 import { CustomerDirectory } from "./components/CustomerDirectory";
 import { Customer360 } from "./components/Customer360";
+import { ImportScreen } from "./components/ImportScreen";
 import { createMemoryCustomersRepository, sampleCustomersStore } from "./data/memory";
 import type { Viewer } from "./types";
 
@@ -249,6 +250,32 @@ describe("customer screens", () => {
   });
 });
 
+describe("file import", () => {
+  it("asks which branch the new customers belong to and saves it (DL-5417)", async () => {
+    const { store, container } = wrap(<ImportScreen />, {
+      ...sampleViewer,
+      permissions: { ...sampleViewer.permissions, import: true },
+    });
+    await waitFor(() => expect(store.branches.length).toBeGreaterThan(1));
+    const file = new File(["mobile,name\n9847099001,From a file\n"], "list.csv", {
+      type: "text/csv",
+    });
+    fireEvent.change(container.querySelector("input[type=file]")!, { target: { files: [file] } });
+    const pick = (await screen.findByLabelText(/for new customers/i)) as HTMLSelectElement;
+    const check = screen.getByRole("button", { name: "Preview" }) as HTMLButtonElement;
+    expect(check.disabled).toBe(true);
+    fireEvent.change(pick, { target: { value: store.branches[1]!.id } });
+    expect(check.disabled).toBe(false);
+    fireEvent.click(check);
+    fireEvent.click(await screen.findByRole("button", { name: "Import" }));
+    await waitFor(() =>
+      expect(store.customers.find((c) => c.name === "From a file")?.preferred_branch_id).toBe(
+        store.branches[1]!.id,
+      ),
+    );
+  });
+});
+
 describe("memory sample follows the database rules", () => {
   it("merge moves everything and the old number finds the kept record", async () => {
     const store = sampleCustomersStore();
@@ -275,10 +302,10 @@ describe("memory sample follows the database rules", () => {
       },
       { line: 4, mobile: "12", name: "Bad" },
     ];
-    const preview = await repo.importRows(rows, true);
+    const preview = await repo.importRows(rows, true, null);
     expect([preview.new, preview.updated, preview.errors.length]).toEqual([1, 1, 1]);
     expect(store.customers).toHaveLength(3);
-    await repo.importRows(rows, false);
+    await repo.importRows(rows, false, null);
     expect(store.customers).toHaveLength(4);
     expect(store.customers.find((c) => c.id === C1)?.name).toBe("Sample Customer One");
     expect(store.customers.find((c) => c.id === C1)?.alternate_phone).toBe("+919811155555");
