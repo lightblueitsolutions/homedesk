@@ -5,7 +5,10 @@ import { companyExportLines } from "@/modules/export/server/export";
 
 // The Owner's full download (review S2-4, DL-1529): every company record as one NDJSON file. Also
 // open to the Owner of a company scheduled for removal, whose session allows only this and /export.
-export const maxDuration = 60;
+// Vercel Pro (in place since Dec 2026) allows 300 seconds; the file still ends with {"type":"end"}
+// so a cut file is recognisable. A background download is built with the Phase 2 downloads
+// (audit PERF-01, DL-5350, docs/backlog.md).
+export const maxDuration = 300;
 
 export async function GET() {
   const access = await getAccess();
