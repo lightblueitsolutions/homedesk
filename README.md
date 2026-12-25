@@ -2,7 +2,7 @@
 
 Multi-tenant web app for companies that run home services or home deliveries. It sits beside the client's own billing software and never does billing, stock or payment collection.
 
-Stack: Next.js (TypeScript), Supabase (Mumbai), Vercel. Production branch is `release`, staging is `main`.
+Stack: Next.js (TypeScript), Supabase (Mumbai), Vercel. `main` is the live site (production): there is no staging copy, so every check must pass before a change lands (DL-5311).
 
 ## Working on it
 
