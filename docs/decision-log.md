@@ -6867,3 +6867,108 @@ Question: May the automatic error-fix robot put a small fix live by itself?
 Decision: No, not until a staging copy exists. Automatic merging is off, so every robot fix waits for the owner's Approve. The robot can no longer run the tests it wrote, because its job holds keys; the ordinary checks run them on the pull request, without keys. All outside actions are pinned to an exact version.
 Decided by: Ibrahim (audit question 4 and finding 23, recommended answer)
 Tier: C · Card: audit finding 23 · Affects: .github/sentry-autofix.json, .github/workflows · Supersedes: the automatic merge part of standard 6.1 §23
+
+## DL-3500 · 12 Dec 2026
+
+Question: Standard 6.1 section 10.1 asks for sign-out and failed sign-in in the audit trail. Who is the actor of those rows, and may a log problem block a sign-in?
+Decision: The row is about the person (record = their staff profile). The actor is the person signed in from another session of the same company when there is one (for example an Owner ending someone's sessions), else the person themselves. Writing the row never raises: a log problem never blocks a sign-in or a sign-out. Successful sign-ins were already logged ('access.sign_in.succeeded', since PR 5); the audit said otherwise, which this corrects.
+Decided by: Builder
+Tier: C · Affects: activity_log, app.audit_sign_event · Supersedes: none
+
+## DL-3501 · 12 Dec 2026
+
+Question: Where are the new sign-in rows written: inside the sign-in functions, or beside them?
+Decision: Beside them, by triggers on the sign-in tables (a session ending, the failure count rising, a wrong first-sign-in code). The two-factor work (thread A) rewrites the sign-in functions at the same time; triggers keep the two pieces of work from overwriting each other, and any new sign-in path is covered without extra code.
+Decided by: Builder
+Tier: C · Affects: app_auth.sessions, app_auth.sign_in_state, app_auth.sign_in_codes · Supersedes: none
+
+## DL-3502 · 12 Dec 2026
+
+Question: Which failures count as a failed sign-in row?
+Decision: Each wrong password or wrong email code that counts against the person's account (the same count that locks the account at 5), each wrong first-sign-in code of an invited person without an account yet, and a sign-in that ended for too many wrong codes. A wrong current password when changing one's own password also counts (it counts toward the lock too). Wrong usernames match no person and are not in any company's trail; they still count against the visitor's address as before. Platform accounts have no company and are not written here.
+Decided by: Builder
+Tier: C · Affects: activity_log · Supersedes: none
+
+## DL-3503 · 12 Dec 2026
+
+Question: Standard 10.2 (SHOULD) asks for prev_hash and row_hash on each audit row. Put them on the log rows?
+Decision: No. Adding them at write time would make every save in a company wait for the save before it (one chain needs one order), and old rows cannot be changed to receive them. Instead a separate append-only table, activity_log_chain, holds one link per log row (row_hash, prev_hash, chain_hash = sha256(prev_hash || row_hash)), per company, in time order. A job seals rows older than 15 minutes every 15 minutes, so slow saves commit first. Old rows are chained too, without being changed. A log row cannot be deleted while its link points at it. Recorded as a deviation from the column names of 10.2, with the same protection.
+Decided by: Builder
+Tier: C · Affects: activity_log_chain, app.run_activity_chain_seal · Supersedes: none
+
+## DL-3504 · 12 Dec 2026
+
+Question: What is a row's fingerprint?
+Decision: sha256 of every column of the row, in a fixed order, as text (time in microseconds; jsonb prints its keys in a fixed order). Any later change to any column changes the fingerprint.
+Decided by: Builder
+Tier: C · Affects: app.activity_row_hash · Supersedes: none
+
+## DL-3505 · 12 Dec 2026
+
+Question: How is the chain checked, and what happens when the check fails?
+Decision: Daily at 4:10 AM India time, after sealing what is waiting, each company's whole chain is checked in one pass: every fingerprint still matches its row, no linked row is missing, links are numbered without gaps and each carries the one before, and no row older than the chain's end is outside it. The result is kept (append-only, readable by people who may read the log); a failure also writes a system row 'access.activity_log.chain_check_failed' into that company's log, so the Audit Trail shows it.
+Decided by: Builder
+Tier: C · Affects: activity_log_chain_checks, app.run_activity_chain_check · Supersedes: none
+
+## DL-3506 · 12 Dec 2026
+
+Question: Standard 10.2 asks for indexes (tenant, created_at desc) and (tenant, actor, created_at desc). Is the second one there?
+Decision: Yes, since PR 155: activity_log_actor_idx is (tenant_id, created_by, created_at desc, id desc), where created_by is the acting staff member. No further index is added (each index slows every save). Test fixtures start each test company's chain at one row dated 1 Jan 2000.
+Decided by: Builder
+Tier: C · Affects: activity_log indexes, test fixtures · Supersedes: none
+
+## DL-3480 · 12 Dec 2026
+
+Question: How does Undo work for routine changes (standard 6.1 section 9.10)?
+Decision: Switching a row on or off in the Settings lists (transport options, vehicles and the other list screens) now saves at once and shows "<name> switched off." with an Undo button for 8 seconds, instead of a confirmation. Undo saves the reverse switch as its own change, so the activity log keeps both rows. One shared helper (useUndo in the core interface folder) so other routine reversible actions can adopt it. Confirmation dialogs stay for things that cannot be undone (money, cancellations, deletes of uploaded files) and for leaving unsaved changes. The Undo bar is at least 44 px tall and never wider than the screen.
+Decided by: Builder
+Tier: B · Affects: Settings list screens, core interface · Supersedes: none
+
+## DL-3410 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.3 wants a one-click Sign Out pinned at the bottom of the side menu, visible without scrolling. Where does it go?
+Decision: A "Sign out" row at the very foot of the left menu, under the person's name, outside the scrolling list, so it is always in sight on every staff page (and in the phone drawer). It signs out exactly like the top-bar button (offline work sent first, saved jobs removed from the device), which stays as the profile-menu Sign Out. Field staff phones keep the Sign Out button in their header (section 9.3 mobile). The HomeDesk staff console keeps its top-bar Sign Out; it has no left menu foot.
+Decided by: Builder (standard 6.1 section 9.3)
+Tier: B · Affects: Left menu · Supersedes: none
+
+## DL-3420 · 12 Dec 2026
+
+Question: The top-bar Refresh reloaded the whole browser page, losing typed input, open panels and the scroll position (standard 6.1 section 9.5 forbids window.location.reload()). How does it refresh now?
+Decision: A soft refresh: the router reads the open page again from the server and the screen keeps what is typed, what is open and where it is scrolled. Screen parts that keep their own live data (Today board, workspace board, dashboard figures, the bell) re-read it in the same click through one shared "refresh" signal. HomeDesk keeps no browser-side data cache, so there is none to clear. The update banner's "Refresh now" still loads the new version in full, because a new deployment needs it.
+Decided by: Builder (standard 6.1 section 9.5)
+Tier: B · Affects: Top bar, boards, bell · Supersedes: none
+
+## DL-3430 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.6 gaps in the "new version available" banner: no check right after the page loads, no slide-down in about 200 ms, and no warning before losing unsaved typing. How are they closed?
+Decision: The banner checks the live version once at load, then every minute, on return to view and on reconnect, as before. It is one slim line of at least 40 px in the brand colour above the top bar (so it never covers it on phones) and slides down in 0.2 s. When the person has typed into a box and not sent the form, "Refresh now" first opens an in-app "You have unsaved changes" dialog (Stay and save first / Update anyway); it never reloads by itself. Typing in the menu search does not count. "Verified across two production deploys" can only be checked after this lands; it is listed for the re-audit.
+Decided by: Builder (standard 6.1 section 9.6)
+Tier: B · Affects: Update banner · Supersedes: none
+
+## DL-3300 · 12 Dec 2026
+
+Question: Standard 6.1 §8 asks for Settings under three headings (Master Settings, Rule Settings, Audit Trail). How does HomeDesk get there without losing any setting?
+Decision: Ibrahim's answer 9 (12 Dec): same structure and UI as QuDesk, but every HomeDesk setting kept and only moved. One list (src/core/nav/settings-screens.ts) places all 39 existing settings screens plus the Audit Trail into the three headings and their groups, in the §8.3 order, with fixed English names (§8.2: Organisation Profile, Location Master, User Master, Role Master, Template Master; the rest plain Title Case). Every screen keeps its own address, module switch and current permission (§8.9: rename and move only). A screen missing from the list still shows under Rule Settings > General, and a unit test fails if any settings screen is not placed.
+Decided by: Ibrahim (answer 9) and Builder (grouping)
+Tier: B · Affects: Settings menu · Supersedes: the Settings page layout of DL-2240
+
+## DL-3301 · 12 Dec 2026
+
+Question: How does the Settings menu look and behave?
+Decision: QuDesk's frame in HomeDesk's own look: from 1100 px wide, a white panel on the left with a search box, the three headings and groups with an icon that open and close (§8.4), screens along a tree line, the open one marked; below 1100 px one grouped picker above the screen so the screen keeps the full width. /settings opens the first screen the person may view, or the home page when they may view none. Screens at older addresses (/staff, /branches, /activity, /earnings/rules, /money/pay-later/settings, /customers/flags) sit in the same frame through their own layout files. Personal preferences stay on My profile (§8.1); the Owner's "finish setup" reminder shows above the screen until the wizard is done.
+Decided by: Builder (Ibrahim asked for QuDesk's structure and UI)
+Tier: B · Affects: Settings menu · Supersedes: DL-2240, DL-2241
+
+## DL-3302 · 12 Dec 2026
+
+Question: What permission keys do Settings screens get (§8.5)?
+Decision: Each screen has its own prefix in the same list: `<prefix>.view`, plus `.manage` and `.delete` on list screens, `.manage` on Organisation Profile, Terminology and every Rule Settings screen, view only on Subscription and Audit Trail; extra keys sit with their screen (settings.location_regional.manage, audit.export). Until the roles grid (§6.3, thread B) stores these keys, the existing permission still decides who opens a screen; holding a screen's new `.view` key also shows it in the menu. The redirect of a refused Settings link to the first screen the person can view (§8.4) needs the sign-in gate and comes with the roles work.
+Decided by: Builder
+Tier: B (display only; no permission is granted or removed) · Affects: Settings menu · Supersedes: none
+
+## DL-3303 · 12 Dec 2026
+
+Question: Where do the activity log and the company data download go?
+Decision: §8.1 and §8.8: the activity log is the Audit Trail heading and screen (renamed from "Activity log", same address /activity) and leaves the left menu; the Owner's "Download all company data" link sits on the Audit Trail screen instead of the old Settings page.
+Decided by: Builder (standard 6.1)
+Tier: B · Affects: Settings menu, Audit Trail · Supersedes: none

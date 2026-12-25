@@ -1,5 +1,10 @@
 # Change log
 
+## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)
+
+- Every sign-out (with the reason, such as signed out, idle or ended by the Owner) and every failed sign-in (wrong password, wrong code, too many codes) is now in the activity log (DL-3500 to DL-3502).
+- Every activity log entry is linked into a tamper-evident chain, and a daily check confirms nothing was changed or removed; a failed check shows in the log (DL-3503 to DL-3505).
+
 ## Failures are noticed, and phone alerts can go out (25 Dec 2026)
 
 - A scheduled job that fails, stops or goes quiet is now written down and reported, instead of ending as "succeeded" (DL-5210 to DL-5213).
