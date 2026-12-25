@@ -1,5 +1,13 @@
 # Change log
 
+## Failures are noticed, and phone alerts can go out (25 Dec 2026)
+
+- A scheduled job that fails, stops or goes quiet is now written down and reported, instead of ending as "succeeded" (DL-5210 to DL-5213).
+- /api/health tells the outside uptime check whether the service, its database and its scheduler are well (DL-5214).
+- Phone and desktop alerts are sent every minute, also when nobody has HomeDesk open (DL-5215).
+- The every-minute job skips minutes when nothing can be due (DL-3600 to DL-3605).
+- The list of database functions the app can call is checked on every change (DL-3641, DL-5216).
+
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 
 - Each new activity log entry keeps the person's name as it was then and the device used (DL-2920 to DL-2922).

@@ -12,8 +12,9 @@ import { serverKeyClient } from "@/core/auth/supabase";
  * ever passes through the browser makers' push services, and no message encryption is needed.
  *
  * Nothing is sent until the keys exist (the same rule as email, DL-029):
- *   PUSH_PROVIDER unset       -> web push when NEXT_PUBLIC_VAPID_PUBLIC_KEY (or VAPID_PUBLIC_KEY), VAPID_PRIVATE_KEY and
- *                                VAPID_SUBJECT are all set, otherwise "none"
+ *   PUSH_PROVIDER unset       -> web push when NEXT_PUBLIC_VAPID_PUBLIC_KEY (or VAPID_PUBLIC_KEY) and
+ *                                VAPID_PRIVATE_KEY are set, with VAPID_SUBJECT or an https
+ *                                NEXT_PUBLIC_SITE_URL as the sender's address; otherwise "none"
  *   PUSH_PROVIDER=none        -> never send
  *   PUSH_PROVIDER=test-outbox -> writes each push to HOMEDESK_TEST_OUTBOX_DIR (tests only,
  *                                refused on a production deployment)
@@ -44,7 +45,9 @@ let cached: { raw: string; vapid: Vapid | null } | null = null;
 function vapidKeys(): Vapid | null {
   const pub = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY)?.trim();
   const priv = process.env.VAPID_PRIVATE_KEY?.trim();
-  const subject = process.env.VAPID_SUBJECT?.trim();
+  // Push services want a way to reach the sender: VAPID_SUBJECT, or else the site's own address,
+  // which they accept too (DL-5215).
+  const subject = (process.env.VAPID_SUBJECT || process.env.NEXT_PUBLIC_SITE_URL)?.trim();
   const raw = `${pub}|${priv}|${subject}`;
   if (cached?.raw === raw) return cached.vapid;
   let vapid: Vapid | null = null;
@@ -71,6 +74,17 @@ function vapidKeys(): Vapid | null {
   }
   cached = { raw, vapid };
   return vapid;
+}
+
+/** True when someone started setting push up but it cannot send: a key is missing or not valid. */
+export function pushSetupProblem(): boolean {
+  if (process.env.PUSH_PROVIDER) return false;
+  const started = Boolean(
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
+    process.env.VAPID_PUBLIC_KEY ||
+    process.env.VAPID_PRIVATE_KEY,
+  );
+  return started && !vapidKeys();
 }
 
 /** The public key browsers need to subscribe, or null when push is not set up. */

@@ -6617,3 +6617,59 @@ Question: Standard 6.1 §14 asks data scripts to run in one transaction and to k
 Decision: Each seed file under supabase/seed/ is wrapped in begin/commit; nothing inside changes. The seed files keep their made-up names and phone numbers: they are invented for the demo and test companies, not real people. Rule from now on: no real person's data in any seed or script in the repository.
 Decided by: Builder (standard text)
 Tier: C (seed scripts) · Affects: supabase/seed · Supersedes: none
+
+## DL-5204 · 25 Dec 2026
+
+Question: Is there a separate hosted staging database (audit question 3)?
+Decision: No. Ibrahim first accepted the recommended answer (US$10 a month) and then refused it: "no staging database. denied" (chat message cmsg_018iPxArNKZrka8CPzWioQG196Lj2mdJySJ4tAX17fbVA4). Nothing was created or charged. Every change is tested on throwaway databases, locally and in CI. No paid resource is created for testing.
+Decided by: Ibrahim
+Tier: C · Affects: environments, audit ENV-01 · Supersedes: his earlier answer to audit question 3
+
+## DL-5210 · 25 Dec 2026
+
+Question: A scheduled run caught its own errors and ended as "succeeded". Where do failures go (audit MON-02)?
+Decision: app.job_failures counts them: one row per job, part, company, error code and day. The parts still never stop each other. The error message stays in this table, which no signed-in person can read.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
+
+## DL-5211 · 25 Dec 2026
+
+Question: Which runs are covered?
+Decision: All four that caught errors: every-minute (four parts), points expiry, subscription states, demo refresh (including single orders it skipped). A run that stops with an error is read from the scheduler's own history, so the other twelve need no change.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
+
+## DL-5212 · 25 Dec 2026
+
+Question: When is a job late?
+Decision: When it has had no good run inside its row in app.job_expectations: roughly three missed turns for frequent jobs, 26 hours for daily ones. A new job without a row fails a test.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: scheduled jobs · Supersedes: none
+
+## DL-5213 · 25 Dec 2026
+
+Question: How does a failure reach a person?
+Decision: /api/cron/job-health runs every 15 minutes with CRON_SECRET and sends job names and error codes to Sentry, one issue per job, part and code, so a repeating failure alerts once. A failure is marked as sent only after Sentry took it. It also reports push settings that are half set.
+Decided by: Builder
+Tier: C (TC-P20M2-01) · Affects: monitoring · Supersedes: none
+
+## DL-5214 · 25 Dec 2026
+
+Question: What does the outside uptime check look at (audit MON-01)?
+Decision: /api/health: 200 when the database answers, its scheduler runs and the failure report still runs; 503 otherwise. It names the part and nothing else, and asks the database at most once in 20 seconds per server.
+Decided by: Builder
+Tier: B · Affects: monitoring · Supersedes: none
+
+## DL-5215 · 25 Dec 2026
+
+Question: Why did phone and desktop push never send (audit MON-03)?
+Decision: VAPID_SUBJECT was missing and nothing called the sender on a schedule. The site's own https address now stands in for VAPID_SUBJECT, and vercel.json calls /api/cron/push every minute (the Pro plan allows it). A push still carries no content.
+Decided by: Builder
+Tier: B · Affects: push notifications · Supersedes: the schedule part of DL-133
+
+## DL-5216 · 25 Dec 2026
+
+Question: PR 174's list of callable functions was written on 12 Dec. Is it still true?
+Decision: It was 23 rows out: 19 functions added since, one with more filters and two gone. Each new one was read for its guard and added by hand; none needed a change. The check now also runs in CI.
+Decided by: Builder
+Tier: C (TC-P10M1-01) · Affects: docs/security-review.md · Supersedes: none
