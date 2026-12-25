@@ -409,6 +409,10 @@ describe("day-end close", () => {
     closed: null,
     checklist: {
       in_progress: [{ id: id(1), job_number: "LS-000001" }],
+      out_with_staff: [
+        { id: id(1), job_number: "LS-000001", person_name: "Field One" },
+        { id: id(2), job_number: "PD-000007", person_name: "Field Two" },
+      ],
       number_pending: [],
       field_cash: [{ name: "Field Two", amount: 50 }],
       driver_cash: [],
@@ -428,12 +432,15 @@ describe("day-end close", () => {
         initialBranchId={id(90)}
         initial={preview}
         currency="INR"
-        timeZone="Asia/Kolkata"
         actions={{ load: vi.fn(async () => preview), close }}
       />,
     );
-    expect(screen.getByText("Jobs still in progress: 1")).toBeTruthy();
+    // Sent out counts, not only started; each order is named with the person who has it (DL-5411).
+    expect(screen.getByText("Orders still out with staff: 2")).toBeTruthy();
     expect(screen.getByRole("link", { name: "LS-000001" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "PD-000007" }).parentElement!.textContent).toBe(
+      "PD-000007 Field Two",
+    );
     const counted = screen.getByLabelText(/Desk cash counted/);
     fireEvent.change(counted, { target: { value: "1000" } });
     expect(screen.queryByLabelText(/Reason for the difference/)).toBeNull();

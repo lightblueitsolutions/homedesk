@@ -49,7 +49,6 @@
   "src/modules/memberships/ui/PackagesScreen.tsx": 1,
   "src/modules/memberships/ui/WalletView.tsx": 2,
   "src/modules/messaging/components/MessagesPanel.tsx": 1,
-  "src/modules/money/components/DayCloseScreen.tsx": 1,
   "src/modules/money/model.ts": 1,
   "src/modules/money/server/data.ts": 1,
   "src/modules/offline/components/ConflictList.tsx": 1,
