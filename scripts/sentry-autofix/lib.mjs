@@ -293,7 +293,10 @@ export function classifyApproved({
     reasons.push("has commits not made by the fix bot");
   if (!sameRepo) reasons.push("comes from another repository");
   if (!linkedIssueOk) reasons.push("does not fix an issue opened by the Sentry check");
-  if (config.auto_merge_enabled !== true) reasons.push("automatic merging is switched off");
+  // A separate switch from auto_merge_enabled (DL-5203): with that one off, a fix still merges after
+  // the owner approved this exact commit.
+  if (config.approved_merge?.enabled !== true)
+    reasons.push("merging after the owner's approval is switched off");
   const blocked = (config.approved_merge?.blocked_paths ?? []).map((p) => new RegExp(p, "i"));
   const hits = files.filter((f) => blocked.some((re) => re.test(f)));
   if (hits.length)

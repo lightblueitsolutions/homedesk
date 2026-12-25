@@ -84,9 +84,7 @@ describe("customer screens", () => {
       </CustomersProvider>,
     );
     expect(
-      await screen.findByText(
-        /Personal details removed\. 1 stored file\(s\) are still being deleted/,
-      ),
+      await screen.findByText(/Personal details removed\. 1 stored file is still being deleted/),
     ).toBeTruthy();
     expect(screen.getByText(/Storage did not answer/)).toBeTruthy();
     store.storageDown = false;

@@ -3,7 +3,7 @@ import { keyed } from "@/core/idempotency/keyed";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ActionButton,
   Badge,
@@ -15,7 +15,6 @@ import {
   Select,
   StageTrack,
   toast,
-  Toggle,
   useRefreshAndWait,
 } from "@/core/ui";
 import { t } from "@/core/i18n";
@@ -24,6 +23,8 @@ import { isValidPhone } from "@/core/phone";
 import { formatClockTime, formatShortDate } from "@/core/dates";
 import { Field } from "@/modules/customers/components/Field";
 import {
+  fieldBoxId,
+  missingFields,
   stageMoves,
   type CancelCategory,
   type JobsErrorKey,
@@ -32,7 +33,8 @@ import {
   type SheetField,
   type SheetStage,
 } from "../model";
-import { LiveTimer, ServerClock } from "./LiveTimer";
+import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomField";
+import { OrderTimers, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
 import { uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
 import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
@@ -168,6 +170,19 @@ export function JobSheetScreen({
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<null | "cancel" | "hold" | "reject" | "decideCancel">(null);
   const [collecting, setCollecting] = useState(false);
+  // The empty details that stopped the last step: named in the message and marked on their boxes.
+  const { needed, need } = useNeededFields();
+  const askFor = (missing: SheetField[]) => {
+    toast.error(fillFirst(missing));
+    need(missing);
+  };
+  // Sent here from the dispatch panel or the phone with a detail to fill (#job-field-…).
+  useEffect(() => {
+    const field = sheet.fields.find((f) => `#${fieldBoxId(f.id)}` === window.location.hash);
+    if (field) openFieldBox(field.id);
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const current = sheet.stages.find((s) => s.id === job.stage_id) ?? null;
   const ended = Boolean(job.completed_at || job.cancelled_at);
@@ -186,15 +201,16 @@ export function JobSheetScreen({
   // A save keeps its button busy until the page shows the result (standard 8.1 section 25.4);
   // the other buttons wait with it, so nothing is sent twice.
   const [, refreshAndWait] = useRefreshAndWait();
-  const run = async (fn: () => Promise<Done>) => {
+  const run = async (fn: () => Promise<Done>, missing: SheetField[] = []) => {
     setBusy(true);
     setErrors([]);
-    const r = await fn().catch(() => ({ ok: false as const, errors: ["failed" as const] }));
+    const r = await fn().catch((): Done => ({ ok: false, errors: ["failed"] }));
     if (!r.ok) {
       setBusy(false);
       // In a dialog the refusal stays beside its button; on the page it floats over it, so the
       // stages never jump down (section 25.2).
       if (dialog) setErrors(r.errors);
+      else if (missing.length && r.errors.includes("fields_missing")) askFor(missing);
       else toast.error(r.errors.map((e) => t(`jobs.errors.${e}`)).join(" "));
       return false;
     }
@@ -203,6 +219,36 @@ export function JobSheetScreen({
     setBusy(false);
     return true;
   };
+
+  // Dispatch needs a person and a transport. Until both are chosen the step opens the dispatch
+  // panel, never a move that is always refused; once they are chosen (a saved crew, the other
+  // orders of a trip) it is one tap, and "Change staff" opens the panel.
+  const crewReady =
+    Boolean(job.transport_option_id) &&
+    (Boolean(job.external_driver_id) || sheet.team.some((m) => m.role === "assigned"));
+  const isOut = sheet.stages.some(
+    (s) => s.tag === "dispatched" && current && s.sort_order <= current.sort_order,
+  );
+  // A company may have several stages of this kind: the first sends the order out, the later ones
+  // are plain moves, open once there is a crew.
+  const sendOut = isOut ? undefined : moves.forward.find((s) => s.tag === "dispatched");
+  const forward = moves.forward.filter(
+    (s) => s.tag !== "dispatched" || (can.dispatch && (s === sendOut || crewReady)),
+  );
+  const panelLinkAbove = !sendOut || crewReady;
+  const moveTo = (s: SheetStage) => {
+    const missing = missingFields(sheet, s.id);
+    // Money is not asked for before an order that cannot be completed yet.
+    if (s.tag === "completed" && moneyDue) {
+      if (!missing.length) return setCollecting(true);
+      askFor(missing);
+      // Someone else may have filled it since this page opened: the next tap then goes through.
+      return void refreshAndWait();
+    }
+    return run(() => keyed(actions.move)({ jobId: job.id, stageId: s.id, reason: null }), missing);
+  };
+  const completedStage = sheet.stages.find((s) => s.tag === "completed");
+  const missingAtEnd = completedStage ? missingFields(sheet, completedStage.id) : [];
 
   const status = job.cancelled_at
     ? { tone: "danger" as const, text: t("jobs.sheet.cancelled") }
@@ -255,24 +301,19 @@ export function JobSheetScreen({
         ) : null}
 
         <div className="jobs-timers-row">
-          <LiveTimer
-            since={job.created_at}
-            label={t("jobs.card.sinceEntry")}
+          <OrderTimers
+            enteredAt={job.created_at}
+            stageChangedAt={job.stage_changed_at}
+            endedAt={job.completed_at ?? job.cancelled_at}
+            stageLabel={job.is_pending_lead ? t("jobs.card.waiting") : undefined}
             className="jobs-timer jobs-timer--big"
           />
-          {ended ? null : (
-            <LiveTimer
-              since={job.stage_changed_at}
-              label={job.is_pending_lead ? t("jobs.card.waiting") : t("jobs.card.inStage")}
-              className="jobs-timer jobs-timer--big"
-            />
-          )}
         </div>
 
-        {can.dispatch && open && !job.is_pending_lead ? (
+        {can.dispatch && open && !job.is_pending_lead && panelLinkAbove ? (
           <div className="jobs-actions">
             <Link className="jobs-link-button" href={`/jobs/${job.id}/dispatch`}>
-              {t("field.dispatch.open")}
+              {crewReady ? t("jobs.sheet.changeStaff") : t("field.dispatch.open")}
             </Link>
           </div>
         ) : null}
@@ -353,25 +394,35 @@ export function JobSheetScreen({
             ) : null}
             {open ? (
               <div className="jobs-actions">
-                {moves.forward.map((s) => (
-                  <ActionButton
-                    key={s.id}
-                    variant={s === moves.forward[0] ? "primary" : "secondary"}
-                    disabled={busy}
-                    onAction={() =>
-                      s.tag === "completed" && moneyDue
-                        ? setCollecting(true)
-                        : run(() =>
-                            keyed(actions.move)({ jobId: job.id, stageId: s.id, reason: null }),
-                          )
-                    }
-                    doneLabel={false}
-                  >
-                    {s.tag === "completed" && moneyDue
-                      ? t("money.collect.button")
-                      : t("jobs.sheet.moveTo", { stage: s.name })}
-                  </ActionButton>
-                ))}
+                {forward.map((s) =>
+                  s === sendOut && !crewReady ? (
+                    <Link
+                      key={s.id}
+                      className={
+                        s === moves.forward[0]
+                          ? "jobs-link-button"
+                          : "jobs-link-button jobs-link-button--quiet"
+                      }
+                      href={`/jobs/${job.id}/dispatch`}
+                    >
+                      {t("field.dispatch.open")}
+                    </Link>
+                  ) : (
+                    <ActionButton
+                      key={s.id}
+                      variant={s === moves.forward[0] ? "primary" : "secondary"}
+                      disabled={busy}
+                      onAction={() => moveTo(s)}
+                      doneLabel={false}
+                    >
+                      {s.tag === "completed" && moneyDue
+                        ? t("money.collect.button")
+                        : s === sendOut
+                          ? t("field.dispatch.open")
+                          : t("jobs.sheet.moveTo", { stage: s.name })}
+                    </ActionButton>
+                  ),
+                )}
                 {moves.onHold && can.move ? (
                   <Button variant="secondary" disabled={busy} onClick={() => setDialog("hold")}>
                     {t("jobs.sheet.putOnHold")}
@@ -407,7 +458,11 @@ export function JobSheetScreen({
                 <p className="jobs-muted">{t("jobs.sheet.blockersTitle")}</p>
                 <ul>
                   {blockers.map((b) => (
-                    <li key={b}>{t(`jobs.errors.${b}`)}</li>
+                    <li key={b}>
+                      {b === "fields_missing" && missingAtEnd.length
+                        ? fillFirst(missingAtEnd)
+                        : t(`jobs.errors.${b}`)}
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -527,6 +582,7 @@ export function JobSheetScreen({
                   field={f}
                   stageName={stageName(f.required_before_stage_id)}
                   disabled={!sheet.can_edit || busy}
+                  attention={needed.includes(f.id)}
                   onSave={(value, reason) =>
                     run(() =>
                       keyed(actions.setValue)({ jobId: job.id, fieldId: f.id, value, reason }),
@@ -750,99 +806,6 @@ function AddMobile({
       >
         {t("jobs.sheet.addMobile")}
       </ActionButton>
-    </div>
-  );
-}
-
-function CustomField({
-  field,
-  stageName,
-  disabled,
-  onSave,
-}: {
-  field: SheetField;
-  stageName: string;
-  disabled: boolean;
-  onSave: (value: string | number | boolean | null, reason: string | null) => Promise<boolean>;
-}) {
-  const initial = field.value === null || field.value === undefined ? "" : String(field.value);
-  const [value, setValue] = useState(initial);
-  const [reason, setReason] = useState("");
-  const clearing = initial !== "" && value === "";
-  const hint = field.required_before_stage_id
-    ? t("jobs.sheet.requiredBefore", { stage: stageName })
-    : undefined;
-
-  if (field.type === "photo") {
-    return (
-      <Field label={field.label} hint={hint}>
-        <Input
-          value={initial ? t("jobs.sheet.photoAdded") : t("jobs.sheet.photoMissing")}
-          readOnly
-        />
-      </Field>
-    );
-  }
-  if (field.type === "toggle") {
-    return (
-      <Toggle
-        checked={field.value === true}
-        disabled={disabled}
-        label={field.label}
-        hint={hint}
-        onChange={(v) => void onSave(v, null)}
-      />
-    );
-  }
-  const typed = (): string | number | null => {
-    if (value === "") return null;
-    if (field.type === "number" || field.type === "money") return Number(value);
-    return value;
-  };
-  return (
-    <div className="jobs-field">
-      <Field label={field.label} hint={hint}>
-        {field.type === "dropdown" ? (
-          <Select
-            value={value}
-            disabled={disabled}
-            onChange={(e) => setValue(e.target.value)}
-            options={[
-              { value: "", label: t("jobs.sheet.choose") },
-              ...(field.options ?? []).map((o) => ({ value: o, label: o })),
-            ]}
-          />
-        ) : (
-          <Input
-            value={value}
-            disabled={disabled}
-            type={
-              field.type === "date"
-                ? "date"
-                : field.type === "number" || field.type === "money"
-                  ? "number"
-                  : "text"
-            }
-            inputMode={field.type === "number" || field.type === "money" ? "decimal" : undefined}
-            onChange={(e) => setValue(e.target.value)}
-          />
-        )}
-      </Field>
-      {clearing ? (
-        <Field label={t("jobs.sheet.clearReason")}>
-          <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
-        </Field>
-      ) : null}
-      {value !== initial ? (
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={disabled || (clearing && !reason.trim())}
-          onClick={() => void onSave(typed(), clearing ? reason.trim() : null)}
-        >
-          {t("jobs.common.save")}
-        </Button>
-      ) : null}
     </div>
   );
 }

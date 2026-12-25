@@ -5,6 +5,19 @@ export { NEUTRAL_WORDS, parseWords, wordVars, withWords, type CompanyWords } fro
 
 type Vars = Record<string, string | number>;
 
+/** `{number|form for one|form for many}`; a form may hold plain placeholders such as {loc}. */
+const COUNT_FORMS = /\{(\w+)\|((?:[^|{}]|\{\w+\})*)\|((?:[^|{}]|\{\w+\})*)\}/g;
+
+/**
+ * The one way a text agrees with its count (DL-5406): `{count} {count|person|people}` reads
+ * "1 person" and "2 people". The first word is for exactly one, the second for every other number.
+ */
+function withCounts(text: string, vars: Vars): string {
+  return text.replace(COUNT_FORMS, (whole, k: string, one, many) =>
+    vars[k] === undefined ? whole : String(vars[k]) === "1" ? one : many,
+  );
+}
+
 /** Look up a language key such as `shell.nav.home`. English only for now. */
 export function t(key: string, vars?: Vars): string {
   const [file, ...path] = key.split(".");
@@ -28,5 +41,7 @@ export function t(key: string, vars?: Vars): string {
     /\{(?:Loc|loc|Locs|locs|LocHead|locHead|ALoc|aLoc)\}/.test(node) && !(vars && "Loc" in vars)
       ? { ...wordVars(currentWords()), ...vars }
       : vars;
-  return all ? node.replace(/\{(\w+)\}/g, (_, k: string) => String(all[k] ?? `{${k}}`)) : node;
+  return all
+    ? withCounts(node, all).replace(/\{(\w+)\}/g, (_, k: string) => String(all[k] ?? `{${k}}`))
+    : node;
 }
