@@ -19,6 +19,7 @@ import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
 import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
+import { logoSrc } from "@/modules/access/logos/model";
 import { getRegionalSettings, getSupportContact } from "@/core/regional/server";
 import { loadTopQuickButtons } from "@/modules/jobs/server/data";
 import { TopQuickEntry } from "@/modules/jobs/components/TopQuickEntry";
@@ -60,7 +61,7 @@ async function StaffFrame({ children }: { children: ReactNode }) {
     supabase
       .from("tenant_settings")
       .select(
-        "customer_label_singular, customer_label_plural, phone_country_code, clock_show_date, mask_phones",
+        "customer_label_singular, customer_label_plural, phone_country_code, clock_show_date, mask_phones, logo_path",
       )
       .eq("tenant_id", me.tenantId)
       .maybeSingle(),
@@ -144,6 +145,8 @@ async function StaffFrame({ children }: { children: ReactNode }) {
                   // AI Assistant only when the company and the role allow it (§22.6). my_access
                   // already carries the answer, so the frame makes no extra trip.
                   aiHref={me.aiMenu ? "/me/ai-assistant" : undefined}
+                  // Standard 6.1 §2.3: the company logo beside the person's name.
+                  companyLogo={logoSrc((data?.logo_path as string | null | undefined) ?? null)}
                   signInPath="/sign-in"
                 />
                 <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />

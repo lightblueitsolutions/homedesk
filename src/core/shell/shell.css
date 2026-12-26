@@ -570,6 +570,15 @@
   min-width: 0;
 }
 
+/* The company's square logo beside the account controls (standard 6.1 §2.3). */
+.app-user__logo {
+  display: block;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  object-fit: cover;
+}
 /* Standard 6.1 section 9.2: the branch picker sits in the top bar where there is room beside a
    page's own buttons and Quick Entry (from 1700 px), and at the top of the left menu (the drawer on phones) below that, so the top bar
    never pushes the page sideways. */

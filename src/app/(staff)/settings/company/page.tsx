@@ -16,6 +16,9 @@ import {
 import { BranchWordsPanel } from "@/modules/access/ui/admin/BranchWordsPanel";
 import { CompanySettingsForm } from "@/modules/access/ui/admin/CompanySettingsForm";
 import { getRegionCatalogue } from "@/core/regional/server";
+import { LogoPanel } from "@/modules/access/logos/LogoPanel";
+import { removeLogo, uploadLogo } from "@/modules/access/logos/actions";
+import { logoSrc } from "@/modules/access/logos/model";
 import { userClient } from "@/core/auth/supabase";
 import { DisplaySettingsPanel } from "@/core/display/DisplaySettingsPanel";
 import { setCompanyDisplay } from "@/core/display/actions";
@@ -57,6 +60,14 @@ export default async function CompanySettingsPage({
         save={saveCompanySettings}
         countries={region.countries}
         states={region.states}
+      />
+      {/* Standard 6.1 §2.3: the company's square logo. */}
+      <LogoPanel
+        target="company"
+        src={logoSrc(s.logoPath)}
+        canEdit={me.isOwner}
+        upload={uploadLogo}
+        remove={removeLogo}
       />
       {/* Standard 3.2, 3.3, 3.6: the Owner's words for a branch and its head, and the ID format. */}
       {me.isOwner && codeFormat ? (
