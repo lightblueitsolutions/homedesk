@@ -112,6 +112,27 @@ Recommendation: Approve.
 ```
 
 ```
+TC-P22M4-06  ·  Outside drivers when an order goes out
+Area: permissions and staff pay (migration 20270101001000, DL-5926,
+DL-5927)
+
+What changes
+1. Whoever may send out an order can add an outside driver there: name,
+   mobile, vehicle number. A mobile that is in the list already is not
+   added again; the page offers that driver.
+2. When an outside driver has no pay profile, the desk enters the pay of
+   that order with a reason. Until now no pay could be recorded. It waits
+   for approval like any other driver pay.
+
+What could go wrong
+A driver is added with a wrong name or number. Whoever manages the list
+corrects it there.
+A wrong amount is entered. It pays nothing until it is approved.
+
+Recommendation: Approve.
+```
+
+```
 TC-P22M4-08  ·  Search and pages: who can find and correct what
 Area: privacy and sign-in (migrations 20270101000400, 20270101000500
 and 20270101001100, DL-5913 to DL-5916, DL-5933)

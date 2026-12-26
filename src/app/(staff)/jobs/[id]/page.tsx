@@ -38,7 +38,7 @@ import "@/modules/earnings/components/earnings.css";
 import { DriverPayJobCard } from "@/modules/driver-pay/components/DriverPayJobCard";
 import type { JobDriverPay } from "@/modules/driver-pay/model";
 import "@/modules/driver-pay/components/driver-pay.css";
-import { overridePayout, recordTip } from "@/app/(staff)/earnings/driver-pay-actions";
+import { enterPayout, overridePayout, recordTip } from "@/app/(staff)/earnings/driver-pay-actions";
 import {
   cancelWithCategory,
   confirmLead,
@@ -394,7 +394,7 @@ export default async function JobSheetPage({
                     <DriverPayJobCard
                       data={pay}
                       currency={money.currency}
-                      actions={{ recordTip, override: overridePayout }}
+                      actions={{ recordTip, override: overridePayout, enter: enterPayout }}
                     />
                   ) : null}
                 </>

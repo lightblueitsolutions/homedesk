@@ -8312,12 +8312,40 @@ Decision: The same rule as a customer's address: the place in the map link; a sh
 Decided by: Builder
 Tier: C (database, driver pay by distance) · Card: TC-P22M4-12, waits for Ibrahim · Affects: branches, location page · Supersedes: none
 
+## DL-5926 · 26 Dec 2026
+
+Question: An outside driver stands at the counter and is not in the list (Phase 1 section 8.2). Who adds the driver?
+Decision: Whoever may send out that order, from the dispatch page: name, mobile and vehicle number. The driver is added for the order's location and chosen for the order. A mobile that is in the list already is not added a second time: the page names the driver when this location can choose them, and otherwise says only that the mobile is known and whom to ask. The limit on a driver's cash counts by driver, so a second record would let a driver over the limit leave again. For two people who share one mobile, or a driver who is switched off, whoever manages the list under Settings decides. Nothing else about drivers can be changed there; the list under Settings stays with those who manage it.
+Decided by: Builder
+Tier: C (permissions) · Card: TC-P22M4-06 · Affects: field_action, dispatch page · Supersedes: none
+
+## DL-5927 · 26 Dec 2026
+
+Question: An outside driver without a pay profile got no pay line, so nothing could be recorded. What does the desk do?
+Decision: The order page has "Enter pay" as long as that driver has no line for that order or trip. It asks for the amount and the reason. Those who may send out the order or settle driver pay can use it, never for an order of another location taken at one front desk. A cancelled order has no such button. It is a line like any other: it waits for approval, can be changed with a reason before that, and is corrected by a new line after it. It has no rules in it, so a bill entered later does not work it out again. Tips follow a pay profile only, so none are added to it.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M4-06 · Affects: driver_pay_action, driver_pay_job, order page · Supersedes: none
+
+## DL-5928 · 26 Dec 2026
+
+Question: What do both sides read after a cash handover (Phase 1 section 9.5)?
+Decision: The desk and the person who gave the cash both read the amount, who gave it, who took it and the time. For an outside driver, who has no app, the desk reads the same. A save that is repeated after a lost answer says the amount and the name only.
+Decided by: Builder
+Tier: B (the database's answer names two more things) · Affects: cash handover screens · Supersedes: none
+
 ## DL-5929 · 26 Dec 2026
 
 Question: May a workspace stage be hidden while open orders are in it (Phase 1 section 5.2)?
 Decision: No, as built. Orders in a hidden stage would drop out of sight. The page says to move them first.
 Decided by: Lead, taking the recommended answer
 Tier: B (no change) · Affects: workspace stages · Supersedes: the sentence in section 5.2
+
+## DL-5930 · 26 Dec 2026
+
+Question: Can an outside driver be given a company vehicle, and our staff an outside driver's vehicle?
+Decision: Not now. Both come with the vehicle register, which decides who owns a vehicle and who may drive it. Until then an outside driver has one own vehicle.
+Decided by: Lead, taking the recommended answer
+Tier: B (no change) · Affects: dispatch page · Supersedes: none
 
 ## DL-5935 · 26 Dec 2026
 
