@@ -5,7 +5,7 @@
     "needsPermission": "Location is not allowed for HomeDesk yet, so this job is not being tracked.",
     "fixPermission": "Allow location",
     "failed": "Tracking could not start. Check your connection; HomeDesk tries again when you open this job.",
-    "queued": "{count} locations saved on this phone. They are sent when the signal is back.",
+    "queued": "{count} {count|location|locations} saved on this phone. They are sent when the signal is back.",
     "notificationTitle": "HomeDesk: tracking on",
     "notificationText": "Sharing your location for job {number} until it ends."
   },
@@ -44,9 +44,9 @@
   "privacy": {
     "title": "HomeDesk privacy policy",
     "updated": "Last updated: {date}",
-    "intro": "HomeDesk is a work app made by Light Blue IT Solutions for companies that run home services and deliveries. A company (the employer) uses HomeDesk to run its jobs; its staff sign in with accounts the company creates. This policy explains what the HomeDesk website and the HomeDesk Driver Android app collect, why, and who can see it.",
+    "intro": "HomeDesk is a work app made by LIGHT BLUE IT SOLUTIONS for companies that run home services and deliveries. A company (the employer) uses HomeDesk to run its jobs; its staff sign in with accounts the company creates. This policy explains what the HomeDesk website and the HomeDesk Driver Android app collect, why, and who can see it.",
     "whoTitle": "Who is responsible",
-    "who": "Each company that uses HomeDesk decides how it uses HomeDesk for its own staff and customers and is responsible for that data. Light Blue IT Solutions runs HomeDesk for them and processes the data only to provide the service.",
+    "who": "Each company that uses HomeDesk decides how it uses HomeDesk for its own staff and customers and is responsible for that data. LIGHT BLUE IT SOLUTIONS runs HomeDesk for them and processes the data only to provide the service.",
     "locationTitle": "Location data (Android driver app)",
     "location1": "When a driver presses Start job, the app records the phone's location (latitude, longitude, accuracy and time) every 30 seconds until the job is completed or cancelled, or the driver signs out. This also happens when the screen is locked or the app is in the background, which is why the app asks for \"Allow all the time\". A notification \"HomeDesk: tracking on\" shows the whole time.",
     "location2": "No location is recorded when the driver is not on a job.",
@@ -63,7 +63,7 @@
     "choicesTitle": "Your choices",
     "choices": "Drivers can refuse or remove the location permission in Android settings at any time; jobs can then still be done, but they are not tracked. To see, correct or delete your data, contact your employer, who manages your account, or write to us.",
     "contactTitle": "Contact",
-    "contact": "Light Blue IT Solutions. Email: {email}",
+    "contact": "LIGHT BLUE IT SOLUTIONS. Email: {email}",
     "back": "Back"
   }
 }
