@@ -53,6 +53,29 @@ describe("route on the phone (Ibrahim)", () => {
     expect(q.get("destination")).toBe("9.97,76.29");
     expect(q.get("waypoints")).toBe("9.95,76.27|7 Field Road");
   });
+  it("never drives to the middle of a pin code area: the address words go in instead", () => {
+    const url = routeUrl([
+      card({ latitude: 9.95, longitude: 76.27, location_source: "customer_link" }),
+      card({
+        address_text: "7 Field Road",
+        pin_code: "682020",
+        latitude: 9.9667,
+        longitude: 76.2427,
+        location_source: "pincode_centre",
+      }),
+    ])!;
+    const q = new URL(url).searchParams;
+    expect(q.get("waypoints")).toBe("9.95,76.27");
+    expect(q.get("destination")).toBe("7 Field Road, 682020");
+  });
+  it("keeps the link short enough for Google Maps, and an address is always one stop", () => {
+    const long = card({ address_text: "റോസ് വില്ല, ഫ്ലാറ്റ് നാല്, പള്ളി റോഡ്, കൊച്ചി നഗരം കേരളം" });
+    const url = routeUrl(Array.from({ length: 10 }, () => long))!;
+    expect(url.length).toBeLessThanOrEqual(2048);
+    expect(new URL(url).searchParams.get("waypoints")!.split("|").length).toBeGreaterThan(2);
+    const two = routeUrl([card({ address_text: "Flat 4 | Rose\nVilla" }), card({})])!;
+    expect(new URL(two).searchParams.get("waypoints")).toBe("Flat 4 Rose Villa");
+  });
   it("has no route when no job has an address", () => {
     expect(routeUrl([card({ address_text: null })])).toBeNull();
     expect(routeUrl([])).toBeNull();
@@ -103,7 +126,10 @@ describe("links", () => {
       location_source: "pincode_centre",
     };
     expect(jobMapsUrl(centre, link)).toBe(link);
-    expect(jobMapsUrl(centre, null)).toContain("9.9667");
+    // Without a link the words of the address find the door; the middle of the area never does.
+    expect(jobMapsUrl(centre, null)).toContain("1%20A%20Road%2C%20682001");
+    expect(jobMapsUrl(centre, null)).not.toContain("9.9667");
+    expect(mapsUrl({ ...centre, map_link: link })).toBe(link);
     expect(jobMapsUrl({ ...centre, location_source: "customer_link" }, link)).toContain("9.9667");
   });
   it("builds wa.me and tel links from digits only", () => {

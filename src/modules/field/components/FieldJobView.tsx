@@ -35,6 +35,7 @@ import {
   type FieldErrorKey,
   type FieldJobData,
 } from "../model";
+import { photoWaits, sendWaiting } from "@/modules/offline/sync";
 import { postField } from "./client";
 import {
   metaOf,
@@ -112,6 +113,15 @@ export function FieldJobView({
     }
   });
   const fileInput = useRef<HTMLInputElement>(null);
+  const [isPhotoWaiting, setPhotoWaiting] = useState(false);
+  useEffect(() => {
+    let isHere = true;
+    void photoWaits(job.id).then((yes) => isHere && setPhotoWaiting(yes));
+    return () => {
+      isHere = false;
+    };
+    // The order is read again after every send, so the note goes when the photo has gone.
+  }, [job]);
   const tracking = useLocationSharing(job.id, job.can.record_location, () => router.refresh());
   useWakeLock(job.can.record_location);
 
@@ -254,7 +264,21 @@ export function FieldJobView({
   const missingAtEnd = missingFor("completed");
   const toFill = details?.sheet.fields ?? [];
   // Complete never opens a window that is bound to be refused: the empty detail comes first.
-  const finish = () => {
+  const finish = async () => {
+    // A photo taken without a connection goes first, the finish step after it (DL-6217).
+    if (isPhotoWaiting) {
+      setBusy(true);
+      await sendWaiting({ prepare: prepareProof, abandon: abandonProof }).catch(() => undefined);
+      const stays = await photoWaits(job.id);
+      setPhotoWaiting(stays);
+      await refreshAndWait();
+      setBusy(false);
+      // Only a photo the order cannot do without keeps the finish step closed.
+      const isNeeded =
+        blockers.includes("proof_needed") && job.workspace.proof_of_delivery !== "photo_or_note";
+      if (stays && isNeeded) return setError("photo_waiting");
+      setError(null);
+    }
     if (!blockers.includes("fields_missing"))
       return moneyDue ? setCollecting(true) : setConfirming(true);
     askFor(missingAtEnd);
@@ -264,8 +288,11 @@ export function FieldJobView({
   const call = telUrl(countryCode, job.customer?.mobile ?? null);
   const wa = whatsappUrl(whatsAppDigits(job.customer?.mobile ?? null, countryCode), null);
   const maps = jobMapsUrl(job.address, job.location_link);
-  const photos = job.files.filter((f) => f.purpose === "job_photo");
-  const proofs = job.files.filter((f) => f.purpose === "proof_of_delivery");
+  // A photo whose sending broke off has no picture and keeps no place: it is sent again (DL-6216).
+  const photos = job.files.filter((f) => f.purpose === "job_photo" && !f.is_lost);
+  const proofs = job.files.filter(
+    (f) => f.purpose === "proof_of_delivery" && f.has_arrived !== false,
+  );
 
   return (
     <ServerClock serverTime={serverTime}>
@@ -524,7 +551,6 @@ export function FieldJobView({
                       keyed(details!.setValue)({ jobId: job.id, fieldId: f.id, value, reason }),
                     )
                   }
-                  // A photo whose sending broke off has no picture: it is not offered, but still counts.
                   photos={photos
                     .map((p, i) => ({ id: p.id, n: i + 1, stored: fileUrls[p.storage_path] }))
                     .filter((p) => p.stored)}
@@ -557,11 +583,13 @@ export function FieldJobView({
             <ul className="field-plain-list">
               {blockers.map((b) => (
                 <li key={b}>
-                  {b !== "fields_missing"
-                    ? t(`field.errors.${b}`)
-                    : missingAtEnd.length
-                      ? fillFirst(missingAtEnd)
-                      : t("field.job.officeDetail")}
+                  {b === "proof_needed" && isPhotoWaiting
+                    ? t("field.errors.photo_waiting")
+                    : b !== "fields_missing"
+                      ? t(`field.errors.${b}`)
+                      : missingAtEnd.length
+                        ? fillFirst(missingAtEnd)
+                        : t("field.job.officeDetail")}
                 </li>
               ))}
             </ul>

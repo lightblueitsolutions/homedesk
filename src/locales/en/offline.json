@@ -37,7 +37,7 @@
     "complete": "Completed on this phone. It is sent when you are back online.",
     "payment": "Payment saved on this phone. It is sent when you are back online.",
     "note": "Note saved on this phone.",
-    "photo": "Photo saved on this phone. It is sent when you are back online."
+    "photo": "Photo saved on this phone. It is sent first, before Completed."
   },
   "pay": {
     "titleFinal": "Record a payment",
@@ -55,6 +55,8 @@
     "save": "Save note"
   },
   "completeHint": "Completed is sent when you are back online. The desk's rules are checked then.",
+  "completeProof": "This job needs a proof photo. Take it now: it is sent first, then Completed.",
+  "completeProofOrNote": "This job needs a proof photo or a proof note. Add one of them first.",
   "completeMoney": "Money is still due on this job. Record the payment first, or it may not complete.",
   "kind": {
     "start": "{job}: start",
@@ -90,7 +92,8 @@
     "signed_out": "Sign in again to send this.",
     "forbidden": "Open HomeDesk again to send this.",
     "not_yours": "Made by someone else on this phone.",
-    "photo_failed": "The photo could not be added.",
+    "photo_failed": "The photo could not be added. Open the job and take a new one.",
+    "proof_needed": "The proof photo has not arrived. Open the job with a connection, add it again, then complete.",
     "photo_too_big": "The photo is larger than 5 MB.",
     "request_key_used": "This change was already used.",
     "no_start_stage": "This workspace has no In progress stage.",

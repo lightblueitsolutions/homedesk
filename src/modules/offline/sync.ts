@@ -1,4 +1,5 @@
 "use client";
+import { partKeyOf } from "@/core/idempotency/key";
 import type { WithKey } from "@/core/idempotency/keyed";
 
 import {
@@ -15,11 +16,13 @@ import {
   type QueueItem,
   type SyncResult,
 } from "./model";
-import { listQueue, loadPack, markStopped, savePack, settle, wipe } from "./store";
+import { countTry, listQueue, loadPack, markStopped, savePack, settle, wipe } from "./store";
 
 // Sending the queue and refreshing the saved jobs (Phase 3 section 15). One sender at a time per
 // phone (a browser lock), changes strictly in the order they were made, and a lost connection
-// simply stops the run: everything not yet answered stays queued and is sent next time.
+// simply stops the run: everything not yet answered stays queued and is sent next time. A photo
+// whose sending broke off stays too, and its order is not completed before it has arrived (DL-6217);
+// what does not depend on it, such as a payment, goes on.
 
 /** Cache Storage name of the offline screen and its scripts (no personal data in it). */
 export const SHELL_CACHE = "homedesk-offline-shell";
@@ -96,25 +99,54 @@ export async function dropShell(): Promise<void> {
   }
 }
 
-async function sendPhoto(
-  item: QueueItem,
-  photos: PhotoSender,
-): Promise<"ok" | "network" | "refused"> {
-  if (!item.photo) return "refused";
-  if (!online()) return "network";
+/**
+ * "again": it stays and is tried next time. "stop": the person must sign in again (or offline mode
+ * is off), so it stays too. Only "refused" takes the picture off the phone.
+ */
+type PhotoAnswer = { as: "ok" | "again" | "refused" } | { as: "stop"; key: string };
+
+async function sendPhoto(item: QueueItem, photos: PhotoSender): Promise<PhotoAnswer> {
+  if (!item.photo || !(await isReadable(item.photo.blob))) return { as: "refused" };
   const file = new File([item.photo.blob], item.photo.name, { type: item.photo.type });
   try {
+    const tries = item.tries ?? 0;
     const r = await uploadDirect(
       photos.prepare,
       photos.abandon,
       metaOf(item.jobId, file, "proof_of_delivery"),
       file,
+      // The same record for every try, until the server clears it away: then a new one.
+      { key: tries ? await partKeyOf(item.id, `try${tries}`) : item.id },
     );
-    return r.ok ? "ok" : "refused";
+    if (r.ok) return { as: "ok" };
+    if (r.isLost) return { as: "again" };
+    const stop = r.errors.find((e) => (KEEP_AND_STOP as readonly string[]).includes(e));
+    if (stop) return { as: "stop", key: stop };
+    if (!r.errors.includes("failed")) return { as: "refused" };
+    const since = item.firstTryAt ? Date.now() - Date.parse(item.firstTryAt) : 0;
+    if (tries + 1 >= PHOTO_TRIES && since >= PHOTO_TRIES_MS) return { as: "refused" };
+    await countTry(item);
+    return { as: "again" };
   } catch {
-    return "network";
+    // The line dropped, or the phone had no room to write the try down. The next change in the
+    // queue shows whether the line is really gone.
+    return { as: "again" };
   }
 }
+
+/** A phone can lose a stored picture. Then the person must take a new one: waiting helps nobody. */
+async function isReadable(blob: Blob): Promise<boolean> {
+  try {
+    await blob.slice(0, 1).arrayBuffer();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** So many times, over so long, the server may answer "not now" before a new photo is asked for. */
+const PHOTO_TRIES = 5;
+const PHOTO_TRIES_MS = 15 * 60_000;
 
 const result = (
   item: QueueItem,
@@ -148,35 +180,47 @@ export async function flush(
     const mine = (await listQueue()).filter(
       (q) => q.ownerStaffId === owner.staffId && q.tenantId === owner.tenantId,
     );
+    // Orders whose photo has not arrived yet: they are not completed before one has.
+    const waiting = new Set<string>();
+    const arrived = new Set<string>();
+    let held = 0;
     for (let i = 0; i < mine.length; i++) {
       const item = mine[i]!;
+      if (item.kind === "complete" && waiting.has(item.jobId) && !arrived.has(item.jobId)) {
+        held += 1;
+        continue;
+      }
       if (!online()) {
         sum.stoppedBy = "offline";
         sum.left = mine.length - i;
         break;
       }
       if (item.kind === "photo") {
-        if (!photos) {
+        const r: PhotoAnswer = photos ? await sendPhoto(item, photos) : { as: "again" };
+        if (r.as === "stop") {
+          await markStopped(item, r.key);
+          sum.stoppedBy = r.key;
           sum.left = mine.length - i;
           break;
         }
-        const r = await sendPhoto(item, photos);
-        if (r === "network") {
-          sum.stoppedBy = "offline";
-          sum.left = mine.length - i;
-          break;
+        if (r.as === "again") {
+          waiting.add(item.jobId);
+          held += 1;
+          continue;
         }
         await settle(
           item.seq!,
           result(
             item,
-            r === "ok" ? "applied" : "refused",
-            r === "ok" ? null : "photo_failed",
+            r.as === "ok" ? "applied" : "refused",
+            r.as === "ok" ? null : "photo_failed",
             false,
           ),
         );
-        if (r === "ok") sum.sent += 1;
-        else sum.refused += 1;
+        if (r.as === "ok") {
+          arrived.add(item.jobId);
+          sum.sent += 1;
+        } else sum.refused += 1;
         continue;
       }
       const body = syncBody(item);
@@ -230,8 +274,28 @@ export async function flush(
       await settle(item.seq!, result(item, "refused", key, false));
       sum.refused += 1;
     }
+    sum.left += held;
+    if (held) sum.stoppedBy ??= "photo";
     return sum;
   });
+}
+
+/**
+ * Does a photo this person took for this order still wait on this phone? Another person's photo
+ * (shared phone, DL-1589) and one that cannot go because offline mode is off are not theirs to wait for.
+ */
+export async function photoWaits(jobId: string): Promise<boolean> {
+  const pack = await loadPack();
+  if (!pack?.enabled) return false;
+  return (await queueOf(pack.staff_id, pack.tenant_id)).some(
+    (q) => q.kind === "photo" && q.jobId === jobId,
+  );
+}
+
+/** Sends what waits on this phone now (the order page does so before the finish step). */
+export async function sendWaiting(photos: PhotoSender): Promise<void> {
+  const pack = await loadPack();
+  if (pack?.enabled) await flush({ staffId: pack.staff_id, tenantId: pack.tenant_id }, photos);
 }
 
 /** The queued changes of one person (the offline screen and the field bar count them). */

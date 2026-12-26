@@ -13,6 +13,7 @@ import {
   paymentCheck,
   paymentKind,
   pendingFor,
+  proofMissing,
   reasonKey,
   shownStage,
   type OfflineJob,
@@ -56,15 +57,31 @@ export function OfflineApp({ photos }: { photos?: PhotoSender }) {
     }
   }, []);
 
+  // A change made while others are being sent goes out in a round of its own, right after them.
+  const round = useRef<"idle" | "sending" | "once more">("idle");
   const sendNow = useCallback(async () => {
-    const current = await loadPack();
-    if (!current?.enabled || sending) return;
+    if (round.current !== "idle") {
+      round.current = "once more";
+      return;
+    }
+    round.current = "sending";
     setSending(true);
-    await flush({ staffId: current.staff_id, tenantId: current.tenant_id }, photos);
-    const fresh = await refreshPack();
-    setSending(false);
-    await reload(fresh ?? undefined);
-  }, [photos, reload, sending]);
+    try {
+      for (;;) {
+        const current = await loadPack();
+        if (!current?.enabled) break;
+        await flush({ staffId: current.staff_id, tenantId: current.tenant_id }, photos);
+        if ((round.current as string) !== "once more") {
+          await reload((await refreshPack()) ?? undefined);
+          if ((round.current as string) !== "once more") break;
+        }
+        round.current = "sending";
+      }
+    } finally {
+      round.current = "idle";
+      setSending(false);
+    }
+  }, [photos, reload]);
 
   useEffect(() => {
     const on = () => void sendNow();
@@ -263,6 +280,7 @@ function OfflineJobView({
   const call = telUrl(pack.country_code ?? "", job.customer?.mobile ?? null);
   const maps = jobMapsUrl(job.address, job.location_link);
   const mine = pendingFor(queue, job.id);
+  const missing = proofMissing(item, queue, proofNote);
 
   const save = async (fn: () => Promise<void>, done: string) => {
     setBusy(true);
@@ -338,6 +356,11 @@ function OfflineJobView({
     }, "offline.saved.photo");
   };
   const due = item.money ? Number(item.money.balance_due) : 0;
+  const errorNote = (
+    <p className="field-note field-note--error" role="alert">
+      {error}
+    </p>
+  );
 
   return (
     <section className="offline-job-view" aria-labelledby="off-job-title">
@@ -356,11 +379,7 @@ function OfflineJobView({
         {job.workspace.name} · {t("field.job.requested")} {formats.day(job.requested_on)}
         {job.requested_window ? ` · ${job.requested_window}` : ""}
       </p>
-      {error ? (
-        <p className="field-note field-note--error" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error && !confirming ? errorNote : null}
       {notice ? (
         <p className="field-note field-note--ok" role="status">
           {notice}
@@ -513,7 +532,14 @@ function OfflineJobView({
             type="button"
             className="field-main"
             disabled={busy}
-            onClick={can.start ? start : () => setConfirming(true)}
+            onClick={
+              can.start
+                ? start
+                : () => {
+                    setError(null);
+                    setConfirming(true);
+                  }
+            }
           >
             {can.start
               ? job.workspace.type === "product_delivery"
@@ -534,12 +560,28 @@ function OfflineJobView({
             <Button variant="secondary" onClick={() => setConfirming(false)}>
               {t("field.job.cancel")}
             </Button>
-            <Button variant="primary" onClick={complete} disabled={busy}>
+            <Button variant="primary" onClick={complete} disabled={busy || missing !== null}>
               {t("field.job.confirmComplete")}
             </Button>
           </div>
         }
       >
+        {error ? errorNote : null}
+        {missing ? (
+          <p className="field-note field-note--warn">
+            {t(missing === "photo" ? "offline.completeProof" : "offline.completeProofOrNote")}
+          </p>
+        ) : null}
+        {missing && can.photo ? (
+          <button
+            type="button"
+            className="field-button"
+            onClick={() => fileInput.current?.click()}
+            disabled={busy}
+          >
+            {t("field.job.addProof")}
+          </button>
+        ) : null}
         {kind === "final" && due > 0 ? (
           <p className="field-note field-note--warn">{t("offline.completeMoney")}</p>
         ) : null}

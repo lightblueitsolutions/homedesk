@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendToTicket } from "./send-to-ticket";
+import { sendFile, sendToTicket } from "./send-to-ticket";
 
 const file = new File(["abc"], "bill.jpg", { type: "image/jpeg" });
 const ticket = { path: "tenant/job/one.jpg", token: "a+b/c=" };
@@ -44,6 +44,19 @@ describe("sending a file with its one-time ticket (DL-5935)", () => {
     sent.mockClear();
     expect(await sendToTicket("attachments", ticket, file)).toBe(false);
     expect(sent).not.toHaveBeenCalled();
+  });
+  it("tells a picture that is there already from a refusal, and a dropped line from both (DL-6217)", async () => {
+    const answer = (body: unknown, status: number) =>
+      sent.mockResolvedValue(new Response(JSON.stringify(body), { status }));
+    answer({ statusCode: "409", error: "Duplicate", message: "The resource already exists" }, 400);
+    expect(await sendFile("attachments", ticket, file)).toBe("already");
+    expect(await sendToTicket("attachments", ticket, file)).toBe(false);
+    answer({ statusCode: "413", message: "The object exceeded the maximum allowed size" }, 400);
+    expect(await sendFile("attachments", ticket, file)).toBe("refused");
+    sent.mockResolvedValue(new Response("Bad gateway", { status: 502 }));
+    expect(await sendFile("attachments", ticket, file)).toBe("refused");
+    sent.mockRejectedValue(new TypeError("offline"));
+    expect(await sendFile("attachments", ticket, file)).toBe("no_answer");
   });
   it("keeps a name with a question mark or a hash inside the path", async () => {
     await sendToTicket("attachments", { path: "tenant/a?b#c.jpg", token: "t" }, file);

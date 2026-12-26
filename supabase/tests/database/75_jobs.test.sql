@@ -319,6 +319,9 @@ select is(pg_temp.try_as(:a_verifier, format('select public.decide_verification(
 select is(pg_temp.try_as(:a_verifier, format('select public.add_job_attachment(%L, %L, %L, %L, %L, %s)', pg_temp.job('LS-000004'),
   'verification_photo', 'd1000000-0000-4000-8000-000000000000/customers/' || (select customer_id from public.jobs where job_number = 'LS-000004')
   || '/jobs/' || pg_temp.job('LS-000004') || '/rx.jpg', 'rx.jpg', 'image/jpeg', 1000)), 'ok', 'the verifier adds the photo');
+-- The picture itself follows the record (DL-6217: without it nothing is approved).
+insert into storage.objects (bucket_id, name, metadata)
+select 'attachments', a.storage_path, '{"size": 1000}' from public.attachments a where a.job_id = pg_temp.job('LS-000004') and a.file_name = 'rx.jpg';
 select is(pg_temp.try_as(:a_verifier, format('select public.add_job_attachment(%L, %L, %L, %L, %L, %s)', pg_temp.job('LS-000004'),
   'job_photo', 'd1000000-0000-4000-8000-000000000000/customers/' || :c1 || '/elsewhere.jpg', 'x.jpg', 'image/jpeg', 1000)),
   'not_allowed', 'a verifier adds no other photos');

@@ -159,6 +159,13 @@ describe("order location panel", () => {
     expect(screen.getByText("Location history (1)")).toBeTruthy();
   });
 
+  it("gives no way to the middle of a pin code area (DL-6215)", () => {
+    render(<JobLocationPanel data={{ ...base, source: "pincode_centre", history: [] }} />);
+    expect(screen.getByText(/only the pin code area/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open in Maps" })).toBeNull();
+    expect(screen.queryByText(/9\.981000, 76\.282000/)).toBeNull();
+  });
+
   it("only shows the point to someone who may not change the order", () => {
     render(<JobLocationPanel data={{ ...base, canChange: false }} />);
     expect(screen.getByRole("link", { name: "Open in Maps" })).toBeTruthy();

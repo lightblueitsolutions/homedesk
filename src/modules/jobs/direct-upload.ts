@@ -9,12 +9,14 @@ import { keyed, type WithKey } from "@/core/idempotency/keyed";
 // browser then sends the file straight to storage with that ticket. No service key is ever used,
 // and the bucket still enforces its 5 MB limit and file types. If the upload fails, the record
 // is cleared away ("Upload not finished or not accepted").
-import { sendToTicket } from "@/core/files/send-to-ticket";
+import { sendFile } from "@/core/files/send-to-ticket";
 
 export interface UploadTicket {
   attachmentId: string;
   path: string;
   token: string;
+  /** The picture is there already: an earlier try arrived, only its answer got lost. */
+  isStored?: boolean;
 }
 
 export type TicketResult<E extends string = string> =
@@ -32,19 +34,37 @@ export function metaOf(jobId: string, file: File, purpose?: string): FileMeta {
   return { jobId, purpose, fileName: file.name, mimeType: file.type, size: file.size };
 }
 
-/** Records the file, then sends it straight to storage. */
+/** What storage says when a picture of this name is there already. */
+export function isAlreadyStored(error: unknown): boolean {
+  const e = (error ?? {}) as { status?: unknown; statusCode?: unknown; message?: unknown };
+  return (
+    String(e.statusCode ?? e.status ?? "") === "409" ||
+    /already exists/i.test(String(e.message ?? ""))
+  );
+}
+
+/**
+ * Records the file, then sends it straight to storage. `again` is for a sender that tries the same
+ * file until it arrives (the phone's queue, DL-6217): every try carries the same key, so it is one
+ * record however often the line drops, and a try that got no answer leaves that record in place.
+ */
 export async function uploadDirect<E extends string>(
   prepare: WithKey<(meta: FileMeta) => Promise<TicketResult<E>>>,
   abandon: WithKey<(attachmentId: string) => Promise<unknown>>,
   meta: FileMeta,
   file: File,
+  again?: { key: string },
 ): Promise<
-  { ok: true; data: undefined; attachmentId: string } | { ok: false; errors: (E | "failed")[] }
+  | { ok: true; data: undefined; attachmentId: string }
+  | { ok: false; errors: (E | "failed")[]; isLost?: boolean }
 > {
   // One key for this file's record (a repeat of the tap records it once), another for the undo.
-  const ticket = await keyed(prepare)(meta);
+  const ticket = await (again ? prepare(meta, again.key) : keyed(prepare)(meta));
   if (!ticket.ok) return ticket;
-  if (!(await sendToTicket("attachments", ticket.data, file))) {
+  const sent = ticket.data.isStored ? "already" : await sendFile("attachments", ticket.data, file);
+  if (sent !== "arrived" && sent !== "already") {
+    const isLost = sent === "no_answer";
+    if (again && isLost) return { ok: false, errors: ["failed"], isLost };
     await keyed(abandon)(ticket.data.attachmentId).catch(() => undefined);
     return { ok: false, errors: ["failed"] };
   }

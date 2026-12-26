@@ -23,6 +23,7 @@ import { ReasonDialog } from "./ReasonDialog";
 import { AnonymiseDialog, ChangeMobileDialog, MergeDialog } from "./ActionDialogs";
 import { AddressFields, addressProblems, cleanAddress, emptyAddress } from "./AddressFields";
 import { useAddressSetup } from "@/core/address/AddressForm";
+import { wordsMapsUrl } from "@/core/address/maps";
 import { errorText } from "./format";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import {
@@ -635,7 +636,11 @@ function AddressesCard({
                   <>
                     {" · "}
                     <a
-                      href={`https://www.google.com/maps?q=${a.latitude},${a.longitude}`}
+                      href={
+                        a.location_source === "pincode_centre"
+                          ? wordsMapsUrl([a.address_text, a.pin_code])
+                          : `https://www.google.com/maps?q=${a.latitude},${a.longitude}`
+                      }
                       target="_blank"
                       rel="noreferrer"
                     >

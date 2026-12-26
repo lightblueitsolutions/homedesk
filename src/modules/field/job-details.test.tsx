@@ -8,6 +8,13 @@ import type { FieldJobData } from "./model";
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh }) }));
 
+const photoWaits = vi.fn<(job: string) => Promise<boolean>>(async () => false);
+const sendWaiting = vi.fn<(photos: unknown) => Promise<void>>(async () => undefined);
+vi.mock("@/modules/offline/sync", () => ({
+  photoWaits: (job: string) => photoWaits(job),
+  sendWaiting: (photos: unknown) => sendWaiting(photos),
+}));
+
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const job = {
   id: id(1),
@@ -207,6 +214,30 @@ describe("a photo detail on a full order, on the phone", () => {
       "none of them opens",
     );
   });
+
+  it("takes a new photo when the five never arrived (DL-6216)", () => {
+    const files = [81, 82, 83, 84, 85].map((n) => ({
+      id: id(n),
+      purpose: "job_photo",
+      storage_path: `t/${n}.jpg`,
+      mime_type: "image/jpeg",
+      is_lost: true,
+    }));
+    show(
+      details([
+        {
+          id: id(20),
+          label: "Meter",
+          type: "photo",
+          options: null,
+          required_before_stage_id: id(13),
+          value: null,
+        },
+      ]),
+      { files: files as never },
+    );
+    expect(screen.getByLabelText("Meter").getAttribute("type")).toBe("file");
+  });
 });
 
 describe("the timer on the phone stops when the order ends", () => {
@@ -225,5 +256,60 @@ describe("a detail the office fills while the phone is open", () => {
       fireEvent.click(screen.getByRole("button", { name: "Complete" }));
     });
     expect(refresh).toHaveBeenCalled();
+  });
+});
+
+describe("a proof photo that still waits on the phone (DL-6217)", () => {
+  const over = {
+    completion_blockers: ["proof_needed"],
+    files: [
+      {
+        id: id(80),
+        purpose: "proof_of_delivery",
+        storage_path: "t/80.jpg",
+        mime_type: "",
+        has_arrived: false,
+      },
+    ],
+    workspace: { name: "Delivery", type: "product_delivery", proof_of_delivery: "photo" },
+    can: { ...job.can, add_proof: true },
+  } as unknown as Partial<FieldJobData>;
+  const press = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Complete" }));
+    });
+
+  it("is said in words, sent on the way to Complete, and only then the finish step opens", async () => {
+    photoWaits.mockResolvedValueOnce(true).mockResolvedValue(false);
+    show(details([]), over);
+    expect(await screen.findByText(/still on this phone\. It is sent first/)).toBeTruthy();
+    // A record without its picture is not counted as a proof photo.
+    expect(screen.getByRole("button", { name: "Add proof photo" })).toBeTruthy();
+    await press();
+    expect(sendWaiting).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("keeps the finish step closed while the photo cannot be sent", async () => {
+    photoWaits.mockResolvedValue(true);
+    show(details([]), over);
+    await screen.findByText(/still on this phone\. It is sent first/);
+    await press();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("still on this phone");
+    photoWaits.mockResolvedValue(false);
+  });
+
+  it.each([
+    ["another photo has arrived", { completion_blockers: [] }],
+    ["a note is enough", { workspace: { ...over.workspace, proof_of_delivery: "photo_or_note" } }],
+  ])("keeps nobody at the door when %s", async (_why, more) => {
+    photoWaits.mockResolvedValue(true);
+    show(details([]), { ...over, ...more } as never);
+    await act(async () => undefined);
+    await press();
+    expect(sendWaiting).toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    photoWaits.mockResolvedValue(false);
   });
 });

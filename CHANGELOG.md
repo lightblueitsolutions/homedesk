@@ -1,5 +1,18 @@
 # Change log
 
+## Only photos that arrived count (26 Dec 2026)
+
+- An order is finished, and a verification approved, only with a picture that is really there (DL-6217).
+- A proof photo taken without a connection is sent before the finish step, and stays on the phone when the line drops. The phone asks for it while the person is still at the door.
+
+## Photos that never arrived (26 Dec 2026)
+
+- A photo whose sending broke off no longer keeps one of the order's five places. The order page says that it did not finish, and a new one can be sent (DL-6216).
+
+## The route on the phone leads to the address (26 Dec 2026)
+
+- When only the pin code area of a customer is known, the route and Open in maps search for the words of the address instead of the middle of the area (DL-6215).
+
 ## Incentive disputes and corrections (27 Dec 2026)
 
 - A person can dispute an incentive that is not paid yet, once, with a reason. An approver keeps it, changes it or rejects it, always with a note; nobody decides their own (DL-6200 to DL-6204).

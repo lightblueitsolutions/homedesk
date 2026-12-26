@@ -170,6 +170,14 @@ select is(pg_temp.read_as(:a_owner, $$update public.map_usage set loads = 0 retu
 select ok((select count(*) from jsonb_array_elements((pg_temp.read_as(:a_field2, 'select public.field_home()::text')::jsonb) -> 'upcoming') x
            where x ->> 'job_number' = 'LS-000001') = 1,
   'the assigned person sees the job on their phone home');
+select ok((select x ?& array['pin_code', 'location_source']
+                  and x ->> 'location_source' is not distinct from a.location_source
+                  and x ->> 'pin_code' is not distinct from a.pin_code
+           from jsonb_array_elements((pg_temp.read_as(:a_field2, 'select public.field_home()::text')::jsonb) -> 'upcoming') x
+           join public.jobs j on j.id = (x ->> 'id')::uuid
+           left join public.customer_addresses a on a.id = j.address_id
+           where x ->> 'job_number' = 'LS-000001'),
+  'and the phone is told whether the place is exact or only the pin code area');
 select is(jsonb_array_length((pg_temp.read_as(:a_field1, 'select public.field_home()::text')::jsonb) -> 'upcoming'), 0,
   'field staff not on a job do not see it');
 select ok(pg_temp.read_as(:b_field, 'select public.field_home()::text')::jsonb::text not like '%LS-000001%',

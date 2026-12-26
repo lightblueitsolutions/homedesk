@@ -259,8 +259,11 @@ export function JobSheetScreen({
     void actions.fileLink(path).then((url) => {
       if (url) window.open(url, "_blank", "noopener,noreferrer");
     });
+  // A photo whose sending broke off keeps no place among the order's five (DL-6216).
+  const isBroken = (file: { id: string }) => extras?.broken_files?.includes(file.id) ?? false;
+  const isArriving = (file: { id: string }) => extras?.arriving_files?.includes(file.id) ?? false;
   const orderPhotos = sheet.files
-    .filter((file) => file.purpose === "job_photo")
+    .filter((file) => file.purpose === "job_photo" && !isBroken(file))
     .map((file, i) => ({ id: file.id, n: i + 1, name: file.file_name }));
   const photoOf = (f: SheetField) =>
     f.type === "photo" ? sheet.files.find((file) => file.id === f.value) : undefined;
@@ -464,6 +467,10 @@ export function JobSheetScreen({
             {open && current?.tag === "verification" && can.verify ? (
               <VerificationBox
                 sheet={sheet}
+                photo={photoState(
+                  sheet.files.filter((f) => f.purpose === "verification_photo" && !isBroken(f)),
+                  isArriving,
+                )}
                 busy={busy}
                 onApprove={(note) =>
                   run(() =>
@@ -758,11 +765,17 @@ export function JobSheetScreen({
               {sheet.files.map((f) => (
                 <li key={f.id}>
                   <span>{t(`jobs.purpose.${f.purpose}`)}</span>
-                  <span className="jobs-muted">{f.file_name ?? ""}</span>
+                  <span className="jobs-muted">
+                    {f.file_name ?? ""}
+                    {isBroken(f) ? ` · ${t("jobs.uploads.notFinished")}` : null}
+                    {isArriving(f) ? ` · ${t("jobs.uploads.arriving")}` : null}
+                  </span>
                   <span className="order-uploads__buttons">
-                    <Button size="sm" variant="ghost" onClick={() => openFile(f.storage_path)}>
-                      {t("jobs.sheet.view")}
-                    </Button>
+                    {isBroken(f) || isArriving(f) ? null : (
+                      <Button size="sm" variant="ghost" onClick={() => openFile(f.storage_path)}>
+                        {t("jobs.sheet.view")}
+                      </Button>
+                    )}
                     {actions.removeFile && extras?.removable_files.includes(f.id) ? (
                       <Button
                         size="sm"
@@ -927,32 +940,43 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** A picture that is there counts; one on its way is waited for; else one has to be added (DL-6217). */
+const photoState = <F,>(files: F[], isArriving: (file: F) => boolean) =>
+  files.some((f) => !isArriving(f)) ? "there" : files.length ? "arriving" : "missing";
+
 function VerificationBox({
   sheet,
+  photo,
   busy,
   onApprove,
   onReject,
 }: {
   sheet: Sheet;
+  photo: "there" | "arriving" | "missing";
   busy: boolean;
   onApprove: (note: string | null) => Promise<unknown> | void;
   onReject: () => void;
 }) {
   const [note, setNote] = useState("");
-  const hasPhoto = sheet.files.some((f) => f.purpose === "verification_photo");
   if (sheet.job.verification_decision === "approved") {
     return <p className="jobs-notice">{t("jobs.sheet.verificationApproved")}</p>;
   }
   return (
     <div className="jobs-verify">
-      <p>{hasPhoto ? t("jobs.sheet.verifyHelp") : t("jobs.errors.photo_required")}</p>
+      <p>
+        {photo === "there"
+          ? t("jobs.sheet.verifyHelp")
+          : photo === "arriving"
+            ? t("jobs.sheet.verifyArriving")
+            : t("jobs.errors.photo_required")}
+      </p>
       <Field label={t("jobs.sheet.note")}>
         <Input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <div className="jobs-actions">
         <ActionButton
           variant="primary"
-          disabled={busy || !hasPhoto}
+          disabled={busy || photo !== "there"}
           onAction={() => onApprove(note.trim() || null)}
           doneLabel={false}
         >
