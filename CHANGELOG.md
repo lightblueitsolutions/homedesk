@@ -6,6 +6,8 @@
 - Settings lists show Saving and the green tick, keep Add beside the list, and say what each switch does and that entries are switched off, not deleted (DL-6411).
 - The AI assistant pages give an example of each thing it can do today, and say what stays on the HomeDesk screens (DL-6412).
 - Today: "Out now" also lists orders that have been dispatched and are on their way (DL-6413).
+- Orders: dispatching a trip again tells only the people for whom something changed, and two people can dispatch the same trip at the same moment (DL-6414).
+- Order page: the files of an order show for every role that may see the order, also without "View customers" (DL-6415).
 
 ## Merging customers with a map point (26 Dec 2026)
 

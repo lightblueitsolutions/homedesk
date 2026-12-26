@@ -7533,3 +7533,17 @@ Question: "Out now" on Today lists orders in an In progress stage only. An order
 Decision: Yes. Out now lists orders in a Dispatched or an In progress stage: both have a person outside with the order. Orders being done come first, then those on the way. The stage name on each row says which it is. The same people see the list, for the same locations.
 Decided by: Builder (finish plan M10)
 Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: Today · Supersedes: the "In progress stage" part of Out now in the Today board decision
+
+## DL-6414 · 26 Dec 2026
+
+Question: A trip is dispatched from one of its orders and the choice goes to every order of the trip. Two faults: two people who dispatch the same trip at the same second, each from another order, can stop each other's save once; and a dispatch that is saved again tells everybody again. How should both work?
+Decision: The save takes the orders of the trip in one fixed order, so the second person waits a moment and is then saved. "Job assigned to you" goes only to people for whom something changed: who is new on the order, and who changes between assigned and accompanying. Somebody who left and comes back is told again. A change of the vehicle or the transport alone tells nobody, because the message says nothing about it.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: dispatch of a trip · Supersedes: none
+
+## DL-6415 · 26 Dec 2026
+
+Question: A role that may see the orders but not the customers can add a file to an order and open it, but the list of files on the order page stays empty. The own detail that holds a photo then offers no photo either. Who should see the list?
+Decision: Everybody who may see that order, the same rule as opening one of its files. The list also asked for "View customers"; that part is gone. Files of a complaint keep their own rule, and outside the order the files stay closed for a role without "View customers".
+Decided by: Builder (finish plan M10)
+Tier: C (who sees what) · Card: TC-P22M10-04 · Affects: order page · Supersedes: none

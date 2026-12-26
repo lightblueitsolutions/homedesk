@@ -1293,6 +1293,50 @@ try {
     check((await point29(code30)) === "9.910000", "with the customer's point");
   }
   await b.send("reset role;");
+
+  // 37: a trip is dispatched from two of its orders at the same second (DL-6414). Each save takes the orders of
+  // the trip in one fixed order, so a save that waits for the first order does not hold the second one yet.
+  // Holding it would make the two saves wait for each other, and one of them would fail.
+  const trip37 = await one(
+    `insert into public.trips (tenant_id, branch_id) values ('${tenantA}', 'd1b00000-0000-4000-8000-000000000001') returning id;`,
+  );
+  const jobs37 = [await walkIn(950371), await walkIn(950372)].sort();
+  await main.send(
+    `update public.jobs set trip_id = '${trip37}' where id in ('${jobs37[0]}', '${jobs37[1]}');`,
+  );
+  const transport37 = await one(
+    `select id from public.transport_options where tenant_id = '${tenantA}' and is_active and not is_external and not needs_driver order by sort_order limit 1;`,
+  );
+  const dispatch37 = (id) =>
+    jobsDoor(manager, "set_job_dispatch", {
+      job_id: id,
+      dispatch: {
+        assigned_staff_id: "d1c00000-0000-4000-8000-000000000006",
+        transport_option_id: transport37,
+      },
+    });
+  const pid37 = await b.send("select pg_backend_pid();");
+  let err37 = null;
+  await a.send("begin;");
+  await a.send(`select 1 from public.jobs where id = '${jobs37[0]}' for update;`);
+  await b.send("select set_config('role', 'service_role', false);");
+  const save37 = b.send(dispatch37(jobs37[1])).catch((e) => (err37 = e));
+  check(await waitsOnLock(pid37), "race 37: the dispatch waits for the first order of the trip");
+  let free37 = null;
+  await a
+    .send(`select 1 from public.jobs where id = '${jobs37[1]}' for update nowait;`)
+    .catch((e) => (free37 = e));
+  check(!free37, "and does not hold the second one while it waits", free37?.message ?? "");
+  await a.send(free37 ? "rollback;" : "commit;");
+  await save37;
+  check(!err37, "then it is saved", err37?.message ?? "");
+  check(
+    (await one(
+      `select count(*) from public.job_assignments where job_id in ('${jobs37[0]}', '${jobs37[1]}') and removed_at is null;`,
+    )) === "2",
+    "for both orders of the trip",
+  );
+  await b.send("reset role;");
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);
