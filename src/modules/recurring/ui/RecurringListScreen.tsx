@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActionButton, Badge, Button, Input, PageHeader, Select, Tabs, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { useFormats } from "@/core/regional/RegionalProvider";
@@ -19,6 +19,7 @@ import {
   type PlanList,
   type PlanRow,
 } from "../model";
+import { ListPlace } from "./list-place";
 import { StatusBadge } from "./parts";
 
 export type ListTab = "list" | "calls" | "declined";
@@ -51,6 +52,7 @@ export function RecurringListScreen({
   branches,
   workspaces,
   countryCode,
+  saidNoWhenAsked,
   actions,
 }: {
   tab: ListTab;
@@ -63,6 +65,8 @@ export function RecurringListScreen({
   branches: Option[];
   workspaces: Option[];
   countryCode: string;
+  /** Under the refused recurring orders: who said no when a next step suggested one. */
+  saidNoWhenAsked?: ReactNode;
   actions: ListActions;
 }) {
   const [tab, setTab] = useState<ListTab>(start);
@@ -112,6 +116,7 @@ export function RecurringListScreen({
           workspaces={workspaces}
           countryCode={countryCode}
           refresh={actions.refresh}
+          under={tab === "declined" ? saidNoWhenAsked : null}
         />
       )}
     </div>
@@ -159,6 +164,7 @@ function Plans({
   workspaces,
   countryCode,
   refresh,
+  under,
 }: {
   start: ListView;
   branchId: string;
@@ -168,6 +174,8 @@ function Plans({
   workspaces: Option[];
   countryCode: string;
   refresh: ListActions["refresh"];
+  /** Stands under the list and follows its filters. */
+  under: ReactNode;
 }) {
   const [filters, setFilters] = useState<ListFilters>({
     ...EMPTY,
@@ -177,6 +185,11 @@ function Plans({
   const { list, busy, failed, load } = useList(filters, initial, refresh);
   const set = (patch: Partial<ListFilters>) => setFilters((f) => ({ ...f, page: 1, ...patch }));
   const pages = list ? Math.max(1, Math.ceil(list.total / list.page_size)) : 1;
+  const { workspaceId, search, planType } = filters;
+  const place = useMemo(
+    () => (planType ? null : { branchId: filters.branchId, workspaceId, search }),
+    [filters.branchId, workspaceId, search, planType],
+  );
   const withAll = (key: string, rows: Option[]) => [
     { value: "", label: t(key) },
     ...rows.map((r) => ({ value: r.id, label: r.name })),
@@ -284,6 +297,7 @@ function Plans({
           </Button>
         </nav>
       ) : null}
+      <ListPlace.Provider value={place}>{under}</ListPlace.Provider>
     </>
   );
 }

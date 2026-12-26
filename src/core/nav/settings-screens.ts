@@ -124,6 +124,7 @@ export const SETTINGS_SCREENS: readonly SettingsScreen[] = [
   { navId: "complaints-settings", group: "ordersRules", prefix: "complaint_rules", actions: VE },
   { navId: "settings-delay-alerts", group: "ordersRules", prefix: "delay_alerts", actions: VE },
   { navId: "jobs-settings", group: "ordersRules", prefix: "order_rules", actions: VE },
+  { navId: "settings-next-steps", group: "ordersRules", prefix: "next_steps", actions: VE },
   { navId: "messaging-lead-sound", group: "ordersRules", prefix: "lead_sound", actions: VE },
   { navId: "settings-uploads", group: "ordersRules", prefix: "order_uploads", actions: VE },
   { navId: "settings-quick-entry", group: "ordersRules", prefix: "quick_entry", actions: VE },

@@ -6,6 +6,9 @@ import { userClient } from "@/core/auth/supabase";
 import { leadsViewer, loadLeadsContext } from "@/modules/leads/server/data";
 import { RecurringListScreen, type ListTab } from "@/modules/recurring/ui/RecurringListScreen";
 import { LIST_VIEWS, isUuid } from "@/modules/recurring/model";
+import { DeclinedWhenAsked } from "@/modules/next-steps/ui/DeclinedWhenAsked";
+import { refreshDeclined } from "@/modules/next-steps/server/actions";
+import { loadDeclined } from "@/modules/next-steps/server/data";
 import { refreshCalls, refreshPlans } from "@/modules/recurring/server/actions";
 import { loadCalls, loadPlans } from "@/modules/recurring/server/data";
 
@@ -26,18 +29,19 @@ export default async function RecurringPage({
   const me = await requireStaff();
   const manages = can(me, "jobs.manage_recurring");
   if (!manages && !can(me, "jobs.view_queue")) redirect("/");
-  const { tab: asked, status, branch } = await searchParams;
-  const tab: ListTab = asked === "calls" || asked === "declined" ? asked : "list";
+  const { tab: opened, status, branch } = await searchParams;
+  const tab: ListTab = opened === "calls" || opened === "declined" ? opened : "list";
   const view = LIST_VIEWS.find((v) => v === status) ?? "all";
   const branchId = isUuid(branch) ? branch : "";
   const db = await userClient();
-  const [viewer, options, plans, calls] = await Promise.all([
+  const [viewer, options, plans, calls, asked] = await Promise.all([
     leadsViewer(db, me),
     loadLeadsContext(db, me.branchIds),
     tab === "calls"
       ? null
       : loadPlans(db, { view: tab === "declined" ? "declined" : view, branchId }),
     tab === "calls" ? loadCalls(db, { branchId }) : null,
+    tab === "declined" ? loadDeclined(db, { branchId }) : undefined,
   ]);
   return (
     <RecurringListScreen
@@ -50,6 +54,7 @@ export default async function RecurringPage({
       branches={options.branches}
       workspaces={options.workspaces}
       countryCode={viewer.countryCode}
+      saidNoWhenAsked={<DeclinedWhenAsked initial={asked} refresh={refreshDeclined} />}
       actions={{ refresh: refreshPlans, refreshCalls }}
     />
   );

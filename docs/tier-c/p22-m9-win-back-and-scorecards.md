@@ -1,4 +1,4 @@
-# Tier C review card: win-back list, scorecards and leaderboard (P22-M9)
+# Tier C review card: win-back list, scorecards, leaderboard and next steps (P22-M9)
 
 From the finish plan, milestone M9. Decisions DL-6300 to DL-6359. No stored record is changed or removed.
 
@@ -6,11 +6,11 @@ No card was pressed for this. It goes in on Ibrahim's standing rule of 27 Decemb
 decided, and the change does not alter, needs no card (docs/approvals/p22-m9-win-back-and-scorecards.md).
 
 ```
-TC-P22M9-01  ·  Win-back list, staff scorecards, leaderboard
-Area: leads, scorecards, reports, two settings pages
-(migrations 20270105000000 and 20270105000100, src/modules/leads,
-src/modules/scorecards, docs/win-back-and-scorecards.md)
-Next steps have the same id and come in a change of their own.
+TC-P22M9-01  ·  Win-back list, staff scorecards, leaderboard, next steps
+Area: leads, scorecards, orders, reports, three settings pages
+(migrations 20270105000000, 20270105000100 and 20270105000200,
+src/modules/leads, src/modules/scorecards, src/modules/next-steps,
+docs/win-back-and-scorecards.md, docs/next-steps.md)
 
 What changes
 - Once a day the system lists customers with no finished order for 60
@@ -31,7 +31,12 @@ What changes
   ratings.
 - Names, numbers and places of staff are personal data.
 - Two new reports: Win-back list and Staff scorecard.
-- Nobody gets a new right.
+- Next steps: the Owner writes what staff should suggest after an order.
+  It shows to the desk of the location and to the person who did the
+  order, and is answered once: done, not now, or the customer said no
+  and why. After a rating it shows only to people who may see ratings.
+- Nobody gets a new right. A customer with a "do not contact" flag gets
+  no suggestion that calls them, writes to them or repeats by itself.
 
 What could go wrong
 - Staff may not like being compared.
@@ -44,7 +49,7 @@ How we guard against it
 - While the leaderboard is off the database itself answers nothing.
 
 Can it be undone?
-Yes. The leaderboard has a switch. Calls on the list can be closed.
+Yes. The leaderboard and every next step have a switch. Calls on the list can be closed.
 
 Before you switch it on
 Tell your staff before you switch the leaderboard on.

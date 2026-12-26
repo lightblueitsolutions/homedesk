@@ -430,6 +430,7 @@ export const SETTINGS_LEGACY: Readonly<Record<string, string | null>> = {
   dashboard_access: null,
   retention: null,
   scorecards: null,
+  next_steps: null,
   win_back: null,
   sign_in_rules: null,
   notifications: null,

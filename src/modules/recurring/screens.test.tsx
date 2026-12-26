@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useListPlace } from "./ui/list-place";
 import type { RecurringResult } from "./model";
 import {
   ITEM_ID,
@@ -117,6 +118,18 @@ describe("the list", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Said no" }));
     expect((await screen.findByRole("alert")).textContent).toContain("could not be loaded");
     expect(args(actions.refresh)[0]).toMatchObject({ view: "declined" });
+  });
+
+  it("hands its filters to what stands under the customers who said no", async () => {
+    const Under = () => <p>{JSON.stringify(useListPlace())}</p>;
+    show({ tab: "declined", view: "declined", saidNoWhenAsked: <Under /> });
+    expect(screen.getByText('{"branchId":"","workspaceId":"","search":""}')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search"), { target: { value: "Example" } });
+    expect(screen.getByText('{"branchId":"","workspaceId":"","search":"Example"}')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("What happens on each date"), {
+      target: { value: "reminder" },
+    });
+    expect(screen.getByText("null")).toBeTruthy();
   });
 
   it("a customer who said no shows why, and the call-back opens the usual call screen", () => {
