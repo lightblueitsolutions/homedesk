@@ -5,10 +5,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActionButton, Badge, Button } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime, formatShortDate } from "@/core/dates";
 import type { AnnouncementErrorKey, AnnouncementResult, MyAnnouncement } from "../model";
 import { acknowledgeAnnouncement, markAnnouncementRead } from "../server/actions";
 import "./announcements.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export function Errors({ errors }: { errors: AnnouncementErrorKey[] }) {
   if (!errors.length) return null;
@@ -26,16 +26,15 @@ export function Errors({ errors }: { errors: AnnouncementErrorKey[] }) {
 /** One announcement addressed to the person, with the button that fits it. */
 export function AnnouncementCard({
   item,
-  timeZone,
   compact = false,
   onDone,
 }: {
   item: MyAnnouncement;
-  timeZone: string;
   /** In the banner: the text is shortened until "Show more" is pressed. */
   compact?: boolean;
   onDone?: () => void;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,7 +61,7 @@ export function AnnouncementCard({
       <h3 className="ann-card__title">{item.title}</h3>
       <p className="ann-card__meta">
         {item.sender ? t("announcements.from", { name: item.sender }) + " · " : ""}
-        {formatShortDate(when, timeZone)} {formatClockTime(when, timeZone)}
+        {formats.dateTime(when)}
       </p>
       <p className="ann-card__text" data-clamped={compact && long && !open ? "true" : "false"}>
         {item.message}
@@ -111,19 +110,13 @@ export function AnnouncementCard({
 }
 
 /** "Your announcements": everything addressed to the person in the last 90 days, newest first. */
-export function AnnouncementList({
-  items,
-  timeZone,
-}: {
-  items: MyAnnouncement[];
-  timeZone: string;
-}) {
+export function AnnouncementList({ items }: { items: MyAnnouncement[] }) {
   if (items.length === 0) return <p className="ann-muted">{t("announcements.empty")}</p>;
   return (
     <ul className="ann-list">
       {items.map((a) => (
         <li key={a.id}>
-          <AnnouncementCard item={a} timeZone={timeZone} />
+          <AnnouncementCard item={a} />
         </li>
       ))}
     </ul>

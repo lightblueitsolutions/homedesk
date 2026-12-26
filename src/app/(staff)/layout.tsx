@@ -10,13 +10,13 @@ import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
 import { NotificationBell } from "@/modules/messaging/components/NotificationBell";
 import { AnnouncementBanner } from "@/modules/announcements/components/AnnouncementBanner";
-import { DEFAULT_TIME_ZONE } from "@/core/dates";
 import { customerLabelVars, sampleCustomerLabel } from "@/modules/customers/lib/label";
 import { companyPlan } from "@/core/auth/company-plan";
 import { CompanyStatusBanner } from "@/core/shell/CompanyStatusBanner";
 import { loadMenuWorkspaces, loadRailCounts } from "@/core/shell/rail-counts";
 import { HelpMenu } from "@/core/shell/HelpMenu";
-import { getSupportContact } from "@/core/regional/server";
+import { RegionalProvider } from "@/core/regional/RegionalProvider";
+import { getRegionalSettings, getSupportContact } from "@/core/regional/server";
 import { SetupGate } from "@/modules/setup/ui/SetupGate";
 import { loadTopQuickButtons } from "@/modules/jobs/server/data";
 import { TopQuickEntry } from "@/modules/jobs/components/TopQuickEntry";
@@ -33,26 +33,37 @@ async function StaffFrame({ children }: { children: ReactNode }) {
   // who may make first entries, in the branches each button is switched on for (DL-5100). The
   // database checks the same again when a button is used (create_quick_entry).
   const mayQuickEntry = can(me, "jobs.create_first_entry");
-  const [settings, profile, plan, railCounts, workspaces, support, landing, quickButtons] =
-    await Promise.all([
-      // The menu uses the company's own customer word (for example "Members" or "Clients").
-      supabase
-        .from("tenant_settings")
-        .select("customer_label_singular, customer_label_plural, time_zone, phone_country_code")
-        .eq("tenant_id", me.tenantId)
-        .maybeSingle(),
-      // The person's own left menu colour (light or dark), read as themselves.
-      supabase.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
-      // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
-      companyPlan(),
-      loadRailCounts(supabase, me.staffId),
-      // The workspaces as rows under Workspace home, for people who may open it.
-      can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
-      // The help menu's support contact (standard 2.3).
-      getSupportContact(me.tenantId),
-      supabase.rpc("my_landing_path"),
-      mayQuickEntry ? loadTopQuickButtons(supabase, me.branchIds) : Promise.resolve([]),
-    ]);
+  const [
+    settings,
+    profile,
+    plan,
+    railCounts,
+    workspaces,
+    support,
+    landing,
+    quickButtons,
+    regional,
+  ] = await Promise.all([
+    // The menu uses the company's own customer word (for example "Members" or "Clients").
+    supabase
+      .from("tenant_settings")
+      .select("customer_label_singular, customer_label_plural, phone_country_code")
+      .eq("tenant_id", me.tenantId)
+      .maybeSingle(),
+    // The person's own left menu colour (light or dark), read as themselves.
+    supabase.from("staff_profiles").select("rail_tone").eq("id", me.staffId).maybeSingle(),
+    // The company's plan: modules that are off leave the menu; a read-only company sees a banner.
+    companyPlan(),
+    loadRailCounts(supabase, me.staffId),
+    // The workspaces as rows under Workspace home, for people who may open it.
+    can(me, "jobs.view_queue") ? loadMenuWorkspaces(supabase, me.branchIds) : Promise.resolve([]),
+    // The help menu's support contact (standard 2.3).
+    getSupportContact(me.tenantId),
+    supabase.rpc("my_landing_path"),
+    mayQuickEntry ? loadTopQuickButtons(supabase, me.branchIds) : Promise.resolve([]),
+    // Shares its one read with the support contact above.
+    getRegionalSettings(me.tenantId),
+  ]);
   const data = settings.data;
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
@@ -62,54 +73,53 @@ async function StaffFrame({ children }: { children: ReactNode }) {
   return (
     <CompanyWordsProvider words={me.words}>
       <ReportTags tenantId={me.tenantId} role={me.isOwner ? "owner" : me.roleName} />
-      <AppShell
-        labelVars={customerLabelVars(label)}
-        railTone={railTone}
-        railCounts={railCounts}
-        workspaces={workspaces}
-        railUser={{ name: me.fullName, role: me.roleName }}
-        homeHref={typeof landing.data === "string" ? landing.data : "/"}
-        menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
-        modulesOff={plan?.modulesOff ?? []}
-        quickEntry={
-          quickButtons.length ? (
-            <TopQuickEntry
-              buttons={quickButtons}
-              countryCode={
-                (data as { phone_country_code?: string } | null)?.phone_country_code ?? "+91"
-              }
-              submit={createQuickEntry}
-            />
-          ) : undefined
-        }
-        account={
-          <>
-            <NotificationBell />
-            <HelpMenu
-              contact={support}
-              settingsHref={me.isOwner ? "/settings/company" : undefined}
-            />
-            <UserMenu
-              name={me.fullName}
-              profileHref="/me"
-              // AI Assistant only when the company and the role allow it (§22.6). my_access
-              // already carries the answer, so the frame makes no extra trip.
-              aiHref={me.aiMenu ? "/me/ai-assistant" : undefined}
-              signInPath="/sign-in"
-            />
-            <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
-          </>
-        }
-      >
-        {/* Standard 6.1 §2.5: the landing page is the wizard while it is unfinished (DL-3343). */}
-        <SetupGate open={landing.data === "/setup"} />
-        <CompanyStatusBanner plan={plan} />
-        <AnnouncementBanner
-          timeZone={data?.time_zone ?? DEFAULT_TIME_ZONE}
-          listPath="/announcements"
-        />
-        {children}
-      </AppShell>
+      <RegionalProvider settings={regional}>
+        <AppShell
+          labelVars={customerLabelVars(label)}
+          railTone={railTone}
+          railCounts={railCounts}
+          workspaces={workspaces}
+          railUser={{ name: me.fullName, role: me.roleName }}
+          homeHref={typeof landing.data === "string" ? landing.data : "/"}
+          menuAccess={me.isOwner ? "all" : Object.keys(me.permissions)}
+          modulesOff={plan?.modulesOff ?? []}
+          quickEntry={
+            quickButtons.length ? (
+              <TopQuickEntry
+                buttons={quickButtons}
+                countryCode={
+                  (data as { phone_country_code?: string } | null)?.phone_country_code ?? "+91"
+                }
+                submit={createQuickEntry}
+              />
+            ) : undefined
+          }
+          account={
+            <>
+              <NotificationBell />
+              <HelpMenu
+                contact={support}
+                settingsHref={me.isOwner ? "/settings/company" : undefined}
+              />
+              <UserMenu
+                name={me.fullName}
+                profileHref="/me"
+                // AI Assistant only when the company and the role allow it (§22.6). my_access
+                // already carries the answer, so the frame makes no extra trip.
+                aiHref={me.aiMenu ? "/me/ai-assistant" : undefined}
+                signInPath="/sign-in"
+              />
+              <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />
+            </>
+          }
+        >
+          {/* Standard 6.1 §2.5: the landing page is the wizard while it is unfinished (DL-3343). */}
+          <SetupGate open={landing.data === "/setup"} />
+          <CompanyStatusBanner plan={plan} />
+          <AnnouncementBanner listPath="/announcements" />
+          {children}
+        </AppShell>
+      </RegionalProvider>
     </CompanyWordsProvider>
   );
 }

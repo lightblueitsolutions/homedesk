@@ -20,7 +20,7 @@ import {
 import { t } from "@/core/i18n";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { isValidPhone } from "@/core/phone";
-import { formatClockTime, formatShortDate } from "@/core/dates";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import {
   fieldBoxId,
@@ -36,7 +36,7 @@ import {
 import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomField";
 import { OrderTimers, ServerClock } from "./LiveTimer";
 import { ErrorList } from "./ErrorList";
-import { uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
+import { savePhotoDetail, uploadForm, type FileMeta, type UploadTicket } from "../direct-upload";
 import { CancelDialog as CategoryCancelDialog } from "./PendingLeadCard";
 import {
   CodeCancelDialog,
@@ -130,7 +130,6 @@ export interface SheetPermissions {
 export function JobSheetScreen({
   sheet,
   serverTime,
-  timeZone,
   created,
   can,
   actions,
@@ -144,7 +143,6 @@ export function JobSheetScreen({
 }: {
   sheet: Sheet;
   serverTime: string;
-  timeZone: string;
   /** The company's phone country code, for the number box (standard 12.4). */
   countryCode?: string;
   created: number;
@@ -165,6 +163,7 @@ export function JobSheetScreen({
    */
   codeCancel?: WithKey<CodeCancelActions | null>;
 }) {
+  const formats = useFormats();
   const { job } = sheet;
   const [errors, setErrors] = useState<JobsErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
@@ -219,6 +218,13 @@ export function JobSheetScreen({
     setBusy(false);
     return true;
   };
+
+  const openFile = (path: string) =>
+    void actions.fileLink(path).then((url) => {
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+    });
+  const photoOf = (f: SheetField) =>
+    f.type === "photo" ? sheet.files.find((file) => file.id === f.value) : undefined;
 
   // Dispatch needs a person and a transport. Until both are chosen the step opens the dispatch
   // panel, never a move that is always refused; once they are chosen (a saved crew, the other
@@ -539,7 +545,7 @@ export function JobSheetScreen({
             <dl className="jobs-dl">
               <dt>{t("jobs.entry.requestedOn")}</dt>
               <dd>
-                {formatShortDate(new Date(`${job.requested_on}T12:00:00Z`), timeZone)}
+                {formats.day(job.requested_on)}
                 {job.requested_window ? ` · ${job.requested_window}` : ""}
               </dd>
               <dt>{t("jobs.entry.source")}</dt>
@@ -547,7 +553,7 @@ export function JobSheetScreen({
               {job.is_deferred ? (
                 <>
                   <dt>{t("jobs.entry.callBackOn")}</dt>
-                  <dd>{job.call_back_on ?? ""}</dd>
+                  <dd>{formats.day(job.call_back_on)}</dd>
                 </>
               ) : null}
               <dt>{t("jobs.sheet.team")}</dt>
@@ -588,6 +594,8 @@ export function JobSheetScreen({
                       keyed(actions.setValue)({ jobId: job.id, fieldId: f.id, value, reason }),
                     )
                   }
+                  onPhoto={(file) => run(() => savePhotoDetail(actions, job.id, f.id, file))}
+                  onView={photoOf(f) ? () => openFile(photoOf(f)!.storage_path) : undefined}
                 />
               ))}
             </div>
@@ -604,15 +612,7 @@ export function JobSheetScreen({
                 <li key={f.id}>
                   <span>{t(`jobs.purpose.${f.purpose}`)}</span>
                   <span className="jobs-muted">{f.file_name ?? ""}</span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      void actions.fileLink(f.storage_path).then((url) => {
-                        if (url) window.open(url, "_blank", "noopener,noreferrer");
-                      })
-                    }
-                  >
+                  <Button size="sm" variant="ghost" onClick={() => openFile(f.storage_path)}>
                     {t("jobs.sheet.view")}
                   </Button>
                 </li>
@@ -636,9 +636,7 @@ export function JobSheetScreen({
           <ol className="jobs-history">
             {sheet.history.map((h, i) => (
               <li key={i}>
-                <span className="jobs-history__when" suppressHydrationWarning>
-                  {`${formatShortDate(new Date(h.at), timeZone)} ${formatClockTime(new Date(h.at), timeZone)}`}
-                </span>
+                <span className="jobs-history__when">{formats.dateTime(h.at)}</span>
                 <span>
                   {t(`jobs.event.${h.event}`, {
                     from: stageName(h.from_stage_id),

@@ -21,6 +21,7 @@ import {
 } from "../model";
 import type { StaffDocTicket } from "../server/actions";
 import "./staff-documents.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface StaffDocActions {
   prepare: (input: unknown) => Promise<StaffDocResult<StaffDocTicket>>;
@@ -41,17 +42,6 @@ export function DocErrors({ errors }: { errors: StaffDocErrorKey[] }) {
     </div>
   );
 }
-
-const formatDate = (iso: string | null) => {
-  if (!iso) return t("staffDocuments.list.noExpiry");
-  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
-  return new Date(Date.UTC(y!, m! - 1, d!)).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-};
 
 /** Sends the file straight to the private bucket with the one-time ticket. */
 async function sendFile(ticket: StaffDocTicket, file: File): Promise<boolean> {
@@ -209,6 +199,7 @@ function DocumentRow({
   isOwner: boolean;
   actions: WithKey<StaffDocActions>;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [mode, setMode] = useState<"none" | "edit" | "remove" | "views">("none");
   const [errors, setErrors] = useState<StaffDocErrorKey[]>([]);
@@ -283,12 +274,16 @@ function DocumentRow({
         ) : null}
         <div>
           <dt>{t("staffDocuments.fields.expiresOn")}</dt>
-          <dd>{formatDate(doc.expires_on)}</dd>
+          <dd>
+            {doc.expires_on
+              ? formats.day(doc.expires_on.slice(0, 10))
+              : t("staffDocuments.list.noExpiry")}
+          </dd>
         </div>
         <div>
           <dt>{t("staffDocuments.list.added")}</dt>
           <dd>
-            {formatDate(doc.added_at)}
+            {formats.date(doc.added_at)}
             {doc.added_by ? ` · ${doc.added_by}` : ""}
           </dd>
         </div>
@@ -406,12 +401,7 @@ function DocumentRow({
             <ul>
               {views.map((v, i) => (
                 <li key={`${v.at}-${i}`}>
-                  {new Date(v.at).toLocaleString("en-IN", {
-                    day: "2-digit",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {formats.dateTime(v.at)}
                   {" · "}
                   {v.by ?? t("staffDocuments.views.unknown")}
                 </li>

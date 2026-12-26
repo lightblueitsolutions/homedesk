@@ -110,14 +110,6 @@ export function parseMinimum(v: unknown): string | null {
   return parsePoints(s);
 }
 
-/** Points as shown: whole numbers without decimals, otherwise two ("12", "12.50"). */
-export function formatPoints(n: number | string | null | undefined): string {
-  const v = Number(n ?? 0);
-  return Number.isInteger(v)
-    ? v.toLocaleString("en-IN")
-    : v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
 export interface LoyaltySettings {
   is_loyalty_on: boolean;
   earn_percent: number;

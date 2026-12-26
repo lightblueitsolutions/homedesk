@@ -4,7 +4,6 @@ import { CalculatorScreen } from "./components/CalculatorScreen";
 import {
   calcErrorKeys,
   cleanAmount,
-  formatAmount,
   levelAt,
   nextLevel,
   startingJobs,
@@ -101,10 +100,6 @@ describe("calculator helpers", () => {
     expect(cleanAmount("")).toBe("");
     expect(cleanAmount("12.345")).toBeNull();
     expect(cleanAmount("-5")).toBeNull();
-  });
-  it("formats whole amounts without paise", () => {
-    expect(formatAmount(1500, "INR")).toBe("₹1,500");
-    expect(formatAmount(1500.5, "INR")).toBe("₹1,500.50");
   });
   it("starts the slider at the person's pace", () => {
     expect(startingJobs(plan(), 40, month.levels, 10, 30)).toBe(18);

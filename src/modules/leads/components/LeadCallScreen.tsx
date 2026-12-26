@@ -7,15 +7,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionButton, Button, Card, Input, PageHeader, Select, toast } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { isoToZoned, zonedToIso } from "@/core/regional/days";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { Field } from "@/modules/customers/components/Field";
 import {
   LEAD_SOURCES,
   MAX_UNANSWERED,
-  formatWhen,
   isOpen,
-  isoToZoned,
-  zonedToIso,
   type CallOutcome,
   type LeadCall,
   type LeadDetail,
@@ -45,7 +44,8 @@ export interface LeadEdit {
 }
 
 /** Earlier calls, newest first: outcome, when, who, and what was said. */
-export function CallHistory({ calls, timeZone }: { calls: LeadCall[]; timeZone: string }) {
+export function CallHistory({ calls }: { calls: LeadCall[] }) {
+  const formats = useFormats();
   return (
     <Card title={t("leads.call.history")}>
       {calls.length === 0 ? (
@@ -57,13 +57,13 @@ export function CallHistory({ calls, timeZone }: { calls: LeadCall[]; timeZone: 
               <span className="leads-history__outcome">{t(`leads.outcomes.${c.outcome}`)}</span>
               <span className="leads-muted">
                 {t("leads.call.by", {
-                  when: formatWhen(c.created_at, timeZone),
+                  when: formats.dateTime(c.created_at),
                   name: c.by_name ?? "",
                 })}
               </span>
               {c.next_call_at ? (
                 <span className="leads-muted">
-                  {t("leads.call.nextOn", { when: formatWhen(c.next_call_at, timeZone) })}
+                  {t("leads.call.nextOn", { when: formats.dateTime(c.next_call_at) })}
                 </span>
               ) : null}
               {c.reason ? <span>{c.reason}</span> : null}
@@ -105,6 +105,7 @@ export function LeadCallScreen({
   saveCall: WithKey<(input: OutcomeInput & { leadId: string }) => Promise<LeadsResult<unknown>>>;
   saveLead: WithKey<(input: LeadEdit) => Promise<LeadsResult<unknown>>>;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const open = isOpen(lead.status);
   const [editing, setEditing] = useState(false);
@@ -124,12 +125,12 @@ export function LeadCallScreen({
       />
       <section className="leads-callhead" aria-label={t("leads.call.contact")}>
         <DialNumber mobile={lead.mobile} countryCode={countryCode} />
-        <CustomerNote lead={lead} timeZone={timeZone} />
+        <CustomerNote lead={lead} />
         <dl className="leads-facts">
           {open ? (
             <>
               <dt>{t("leads.fields.nextCall")}</dt>
-              <dd>{formatWhen(lead.next_call_at ?? lead.created_at, timeZone)}</dd>
+              <dd>{formats.dateTime(lead.next_call_at ?? lead.created_at)}</dd>
               <dt>{t("leads.fields.attempts")}</dt>
               <dd>
                 {t("leads.list.attempts", { n: lead.unanswered_attempts, max: MAX_UNANSWERED })}
@@ -211,7 +212,7 @@ export function LeadCallScreen({
         )
       ) : null}
 
-      <CallHistory calls={lead.calls} timeZone={timeZone} />
+      <CallHistory calls={lead.calls} />
     </div>
   );
 }

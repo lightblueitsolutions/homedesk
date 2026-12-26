@@ -7,8 +7,6 @@ import { useState } from "react";
 import { ActionButton, Badge, Button, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDate } from "@/modules/customers/components/format";
-import { formatMoney } from "@/modules/money/model";
 import {
   describeVoucher,
   type VoucherErrorKey,
@@ -17,6 +15,7 @@ import {
 } from "../model";
 import { VoucherErrors } from "./Feedback";
 import { VoucherForm, type Named } from "./VoucherForm";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface VoucherScreenActions {
   save: WithKey<(input: unknown) => Promise<VoucherResult<{ id: string }>>>;
@@ -115,10 +114,11 @@ export function VoucherScreen({
   now: string;
   actions: VoucherScreenActions;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [editing, setEditing] = useState<VoucherRow | "new" | null>(null);
   const [errors, setErrors] = useState<VoucherErrorKey[]>([]);
-  const money = (n: number) => formatMoney(n, currency);
+  const money = (n: number) => formats.money(n, currency);
 
   if (editing)
     return (
@@ -192,7 +192,7 @@ export function VoucherScreen({
                 <Badge tone={ended ? "warn" : "neutral"} dot={false}>
                   {ended
                     ? t("vouchers.list.ended")
-                    : t("vouchers.list.until", { date: formatDate(v.valid_to, timeZone) })}
+                    : t("vouchers.list.until", { date: formats.date(v.valid_to) })}
                 </Badge>
               </div>
               <p className="vch-muted">

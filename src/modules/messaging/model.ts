@@ -1,5 +1,6 @@
 // Messaging: pure helpers shared by the server and the screens (no database, no secrets).
 import { en } from "@/locales/en/index.generated";
+import type { Formats } from "@/core/regional/bound";
 import { isSoundKey, type SoundKey } from "./sound/sounds";
 
 const EVENT_TEXT = en.messaging.events as unknown as Record<
@@ -176,7 +177,10 @@ export function rateStateKey(state: string): string {
 }
 
 /** The language key and values for a notification's text. */
-export function bellText(item: Pick<BellItem, "event_key" | "params">): {
+export function bellText(
+  item: Pick<BellItem, "event_key" | "params">,
+  formats: Pick<Formats, "duration">,
+): {
   key: string;
   vars: Record<string, string>;
 } {
@@ -184,6 +188,11 @@ export function bellText(item: Pick<BellItem, "event_key" | "params">): {
   for (const [k, v] of Object.entries(item.params ?? {})) {
     if (typeof v === "string" || typeof v === "number") vars[k] = String(v);
   }
+  // "3 h 5 min", not "185 min".
+  if (vars.minutes)
+    vars.length = formats.duration(Number(vars.minutes), {
+      hoursOnly: item.event_key.startsWith("jobs.delay_"),
+    });
   const [module, event] = /^[a-z_]+\.[a-z_]+$/.test(item.event_key)
     ? item.event_key.split(".")
     : [];

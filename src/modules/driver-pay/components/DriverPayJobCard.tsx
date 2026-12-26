@@ -6,9 +6,9 @@ import { useState } from "react";
 import { ActionButton, Button, Dialog, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatMoney } from "@/modules/money/model";
 import type { DriverPayResult, JobDriverPay, PayoutLine } from "../model";
 import { DriverPayErrors, PayoutRow, useAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface JobCardActions {
   recordTip: (input: {
@@ -44,6 +44,7 @@ export function DriverPayJobCard({
   currency: string;
   actions: JobCardActions;
 }) {
+  const formats = useFormats();
   const [tipOpen, setTipOpen] = useState(false);
   const [overrideLine, setOverrideLine] = useState<PayoutLine | null>(null);
 
@@ -65,7 +66,7 @@ export function DriverPayJobCard({
       {data.tips.length ? (
         <div className="earn-group">
           <span className="earn-label">
-            {t("driverPay.job.tips", { amount: formatMoney(data.tips_total, currency) })}
+            {t("driverPay.job.tips", { amount: formats.money(data.tips_total, currency) })}
           </span>
           <ul className="earn-list">
             {data.tips.map((tip) => (
@@ -78,7 +79,7 @@ export function DriverPayJobCard({
                     <span
                       className={`earn-amount${Number(tip.signed_amount) < 0 ? " earn-amount--minus" : ""}`}
                     >
-                      {formatMoney(tip.signed_amount, currency)}
+                      {formats.money(tip.signed_amount, currency)}
                     </span>
                   </div>
                   <span className="earn-muted">
@@ -243,6 +244,7 @@ function OverrideDialog({
   actions: JobCardActions;
   onClose: () => void;
 }) {
+  const formats = useFormats();
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const { busy, errors, run } = useAction();
@@ -251,7 +253,7 @@ function OverrideDialog({
       open
       title={t("driverPay.payouts.overrideTitle")}
       description={t("driverPay.payouts.overrideHint", {
-        amount: formatMoney(line.calculated_amount, currency),
+        amount: formats.money(line.calculated_amount, currency),
       })}
       onClose={onClose}
       footer={

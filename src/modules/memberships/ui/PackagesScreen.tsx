@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionButton, Badge, Button, Input, Toggle, ToggleList } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatMoney } from "@/modules/money/model";
 import { Field } from "@/modules/customers/components/Field";
 import {
   PACKAGE_KINDS,
@@ -20,6 +19,7 @@ import {
 } from "../model";
 import { MembershipErrors } from "./Feedback";
 import "./memberships.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type Save = (input: unknown) => Promise<MembershipResult<{ id: string }>>;
 
@@ -152,6 +152,7 @@ export function PackagesScreen({
   currency: string;
   save: WithKey<Save>;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const done = () => {
@@ -195,11 +196,11 @@ export function PackagesScreen({
                       : null,
                     p.prepaid_amount !== null
                       ? t("memberships.common.balanceOf", {
-                          amount: formatMoney(p.prepaid_amount, currency),
+                          amount: formats.money(p.prepaid_amount, currency),
                         })
                       : null,
                     t("memberships.common.priceDays", {
-                      price: formatMoney(p.price, currency),
+                      price: formats.money(p.price, currency),
                       days: String(p.valid_days),
                     }),
                     t("memberships.packages.sold", { n: String(p.sold) }),

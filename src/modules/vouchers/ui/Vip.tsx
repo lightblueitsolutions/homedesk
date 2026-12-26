@@ -7,25 +7,24 @@ import { useState } from "react";
 import { ActionButton, Badge, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDate } from "@/modules/customers/components/format";
 import type { VoucherErrorKey, VoucherResult } from "../model";
 import { VoucherErrors } from "./Feedback";
 import "./vouchers.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /** Customer 360's VIP and VIP since (section 5.3), with the switch for people with "Set VIP". */
 export function VipCard({
   customerId,
   isVip,
   vipSince,
-  timeZone,
   setVip,
 }: {
   customerId: string;
   isVip: boolean;
   vipSince: string | null;
-  timeZone: string;
   setVip: WithKey<((input: unknown) => Promise<VoucherResult<{ is_vip: boolean }>>) | null>;
 }) {
+  const formats = useFormats();
   const router = useRouter();
   const [errors, setErrors] = useState<VoucherErrorKey[]>([]);
   const [busy, setBusy] = useState(false);
@@ -44,7 +43,7 @@ export function VipCard({
         <h2 className="vch-title">{t("vouchers.vip.title")}</h2>
         {isVip ? (
           <Badge tone="brand" dot={false}>
-            {t("vouchers.vip.is", { date: formatDate(vipSince, timeZone) })}
+            {t("vouchers.vip.is", { date: formats.date(vipSince) })}
           </Badge>
         ) : (
           <span className="vch-muted">{t("vouchers.vip.not")}</span>
