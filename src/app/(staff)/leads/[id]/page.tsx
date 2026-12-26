@@ -4,6 +4,8 @@ import { t } from "@/core/i18n";
 import { UnlinkedNotice } from "@/modules/leads/components/UnlinkedNotice";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
+import { BranchFormats } from "@/core/regional/BranchFormats";
+import { getRegionalSettings } from "@/core/regional/server";
 import { LeadCallScreen } from "@/modules/leads/components/LeadCallScreen";
 import { isUuid } from "@/modules/leads/model";
 import {
@@ -39,12 +41,14 @@ export default async function LeadPage({
   ]);
   if (!lead) notFound();
   const owners = lead.can_manage ? await loadOwnerOptions(db, lead.branch_id) : [];
+  // The boxes for a time and the printed times both follow the lead's own branch (DL-5410).
+  const regional = await getRegionalSettings(me.tenantId, lead.branch_id);
   return (
-    <>
+    <BranchFormats tenantId={me.tenantId} branchId={lead.branch_id}>
       <UnlinkedNotice reason={unlinked} jobId={job} />
       <LeadCallScreen
         lead={lead}
-        timeZone={viewer.timeZone}
+        timeZone={regional?.timeZone ?? viewer.timeZone}
         countryCode={viewer.countryCode}
         workspaces={ctx.workspaces}
         branches={ctx.branches}
@@ -52,6 +56,6 @@ export default async function LeadPage({
         saveCall={recordCall}
         saveLead={updateLead}
       />
-    </>
+    </BranchFormats>
   );
 }

@@ -32,7 +32,6 @@ export default async function CashOverviewPage() {
     <CashOverviewScreen
       initial={data}
       currency={settings.currency}
-      timeZone={settings.timeZone}
       charts={charts}
       customerPlural={settings.customerPlural ?? "Customers"}
       actions={{ load: loadCashOverview, reverse: reverseHandover, charts: loadOverviewCharts }}

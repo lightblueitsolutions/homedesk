@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
 import { FlagChips } from "./FlagChips";
-import { formatDate } from "./format";
 import { PhoneInput } from "@/core/phone/PhoneInput";
 import { formatPhone, isCompleteMobile, normalisePhone } from "../lib/phone";
 import type { CustomerCard } from "../types";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /**
  * The mobile box of the first-entry and quick-create forms. As soon as a complete number is typed,
@@ -85,6 +85,7 @@ export function ExistingCustomerCard({
   card: CustomerCard;
   action?: React.ReactNode;
 }) {
+  const formats = useFormats();
   const t = useLabelled();
   const def = card.addresses.find((a) => a.is_default) ?? card.addresses[0];
   return (
@@ -102,7 +103,7 @@ export function ExistingCustomerCard({
       {def ? <div>{`${def.address_text} · ${def.pin_code ?? ""}`}</div> : null}
       <div className="cust-muted">
         {card.last_job_at
-          ? t("customers.lookup.lastJob", { date: formatDate(card.last_job_at) })
+          ? t("customers.lookup.lastJob", { date: formats.date(card.last_job_at) })
           : t("customers.lookup.noJobs")}
       </div>
     </div>

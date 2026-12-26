@@ -147,7 +147,7 @@ describe("order location panel", () => {
   };
 
   it("shows the point, coordinates and Open in Maps, and the ways to change it", () => {
-    render(<JobLocationPanel data={base} timeZone="Asia/Kolkata" />);
+    render(<JobLocationPanel data={base} />);
     expect(screen.getAllByText("From the customer's phone").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/9\.981000, 76\.282000/).length).toBeGreaterThan(0);
     const open = screen.getByRole("link", { name: "Open in Maps" }) as HTMLAnchorElement;
@@ -159,7 +159,7 @@ describe("order location panel", () => {
   });
 
   it("only shows the point to someone who may not change the order", () => {
-    render(<JobLocationPanel data={{ ...base, canChange: false }} timeZone="Asia/Kolkata" />);
+    render(<JobLocationPanel data={{ ...base, canChange: false }} />);
     expect(screen.getByRole("link", { name: "Open in Maps" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Place the pin on the map" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Send location link on WhatsApp" })).toBeNull();
@@ -169,7 +169,7 @@ describe("order location panel", () => {
     render(
       <JobLocationPanel
         data={{ ...base, point: null, source: null, history: [], linkMissing: true }}
-        timeZone="Asia/Kolkata"
+
         variant="desk"
       />,
     );
@@ -177,7 +177,7 @@ describe("order location panel", () => {
   });
 
   it("on the phone: the point and a pin correction, no link sending", () => {
-    render(<JobLocationPanel data={base} timeZone="Asia/Kolkata" variant="phone" />);
+    render(<JobLocationPanel data={base} variant="phone" />);
     // The field screen has its own big "Open in maps" button, so the panel does not repeat it.
     expect(screen.queryByRole("link", { name: "Open in Maps" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Send location link on WhatsApp" })).toBeNull();

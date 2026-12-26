@@ -6,7 +6,6 @@ import { Field } from "@/modules/customers/components/Field";
 import { t } from "@/core/i18n";
 import {
   collectCheck,
-  formatMoney,
   parseAmount,
   payLaterCheck,
   type CollectLine,
@@ -16,6 +15,7 @@ import {
 } from "../model";
 import { MoneyErrors, newKey, useAction } from "./shared";
 import { AmountField } from "./PaymentPanel";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface CompleteAndCollectInput {
   jobId: string;
@@ -65,7 +65,8 @@ export function CollectDialog({
   /** The person on the job leaves a delivery note here (the phone). */
   withNote?: boolean;
 }) {
-  const money = (n: number | string) => formatMoney(n, currency);
+  const formats = useFormats();
+  const money = (n: number | string) => formats.money(n, currency);
   // Points are used only through "Use points", with the customer's code (Phase 3, DL-931).
   const modes = panel.modes.filter((m) => m.base_key !== "loyalty_points");
   const firstMode = modes.find((m) => m.is_cash_like)?.id ?? modes[0]?.id ?? "";

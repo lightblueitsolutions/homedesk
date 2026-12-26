@@ -5,7 +5,7 @@ import { Badge, PageHeader } from "@/core/ui";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { loadRatings } from "@/modules/messaging/server/data";
-import { loadSettings } from "@/modules/jobs/server/data";
+import { getFormats } from "@/core/regional/server";
 import "@/modules/messaging/components/messaging.css";
 
 export const metadata: Metadata = {
@@ -20,16 +20,7 @@ export default async function RatingsPage() {
   const me = await requireStaff();
   const canComplain = can(me, "jobs.manage_complaints");
   const db = await userClient();
-  const [rows, settings] = await Promise.all([loadRatings(db), loadSettings(db, me.tenantId)]);
-  const fmt = new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: settings.timeZone,
-  });
+  const [rows, formats] = await Promise.all([loadRatings(db), getFormats(me.tenantId)]);
   const stars = (label: string, n: number | null) =>
     n === null ? null : `${label} ${t("messaging.panel.stars", { n })}`;
   return (
@@ -49,7 +40,7 @@ export default async function RatingsPage() {
                   </Link>
                 ) : null}
                 <span>{r.branch_name}</span>
-                <span className="msg-muted">{fmt.format(new Date(r.created_at))}</span>
+                <span className="msg-muted">{formats.dateTime(r.created_at)}</span>
                 {r.lowest_stars <= 2 ? (
                   <Badge tone="danger">{t("messaging.ratings.low")}</Badge>
                 ) : null}

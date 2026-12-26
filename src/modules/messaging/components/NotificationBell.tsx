@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
 import { Button } from "@/core/ui";
 import { t } from "@/core/i18n";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { ALERT_EVENTS, agoKey, bellText, safeLinkPath, soundToPlay, type BellItem } from "../model";
 import {
   deviceSoundPref,
@@ -38,6 +39,7 @@ export function bellDelay(visibility: DocumentVisibilityState): number {
  * devices where sound is switched on (DL-175). Repeats ring through the reminder notices (DL-136).
  */
 export function NotificationBell() {
+  const formats = useFormats();
   const router = useRouter();
   // The workspace home shows its own pending lead alert above the board (PR 9); no second one.
   const onHome = usePathname() === "/jobs";
@@ -220,7 +222,7 @@ export function NotificationBell() {
           ) : (
             <ul className="msg-bell__list">
               {items.map((item) => {
-                const { key, vars } = bellText(item);
+                const { key, vars } = bellText(item, formats);
                 const ago = agoKey(item.created_at, now);
                 return (
                   <li key={item.id}>
@@ -267,7 +269,7 @@ export function NotificationBell() {
       ) : null}
       {alert && !onHome ? (
         <div className="msg-alert" role="alert">
-          <p>{t(bellText(alert).key, bellText(alert).vars)}</p>
+          <p>{t(bellText(alert, formats).key, bellText(alert, formats).vars)}</p>
           <Button variant="primary" onClick={() => void openItem(alert)}>
             {t("messaging.bell.alertOpen")}
           </Button>

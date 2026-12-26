@@ -5,7 +5,6 @@ import { Icon, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
 import {
   cleanAmount,
-  formatAmount,
   levelAt,
   nextLevel,
   startingJobs,
@@ -18,6 +17,7 @@ import {
   type Plan,
 } from "../model";
 import "./calculator.css";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 type LoadMonth = (input: {
   ruleId: string;
@@ -75,6 +75,7 @@ export function CalculatorScreen({
   loadMonth: LoadMonth;
   settingsHref?: string;
 }) {
+  const formats = useFormats();
   const departments = options?.departments ?? [];
   const [deptId, setDeptId] = useState(departments[0]?.id ?? "");
   const dept = departments.find((d) => d.id === deptId) ?? departments[0];
@@ -175,7 +176,7 @@ export function CalculatorScreen({
   const levelNumber = (l: { from_job: number } | null) =>
     l && month ? month.levels.findIndex((x) => x.from_job === l.from_job) + 1 : 0;
   const hasLevels = (month?.levels.length ?? 0) > 1;
-  const money = (n: number) => formatAmount(n, currency);
+  const money = (n: number) => formats.money(n, currency, { trim: true });
   const fill = month ? (jobs / month.max) * 100 : 0;
 
   if (!options) {

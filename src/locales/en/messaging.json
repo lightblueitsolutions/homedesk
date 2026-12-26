@@ -103,15 +103,15 @@
       "new_job": "New job in the queue: {job_number}",
       "booking_request": "New booking-link request: {job_number} ({workspace}). Call the customer and confirm.",
       "pending_lead_waiting": "Pending lead waiting: {job_number} ({workspace}). Call the customer and confirm.",
-      "pending_lead_reminder": "Pending lead still waiting after {minutes} min: {job_number} ({workspace}). Call the customer and confirm.",
+      "pending_lead_reminder": "Pending lead still waiting after {length}: {job_number} ({workspace}). Call the customer and confirm.",
       "verification_needed": "Verification needed: {job_number}",
       "job_assigned": "Job assigned to you: {job_number}",
       "job_dispatched": "Job dispatched to you: {job_number}",
       "cancel_requested": "Cancellation waiting for approval: {job_number}",
       "job_cancelled": "Job cancelled: {job_number}",
       "callback_due": "Call-back due today: {job_number}",
-      "delay_not_dispatched": "Not sent out yet after {minutes} open {minutes|minute|minutes}: {job_number} ({workspace}).",
-      "delay_not_completed": "Not finished yet after {minutes} open {minutes|minute|minutes}: {job_number} ({workspace}).",
+      "delay_not_dispatched": "Not sent out yet after {length} of opening time: {job_number} ({workspace}).",
+      "delay_not_completed": "Not finished yet after {length} of opening time: {job_number} ({workspace}).",
       "complaint_assigned": "Complaint {complaint_number} was given to you.",
       "complaint_escalated_bm": "Complaint {complaint_number} is still open after {hours} {hours|hour|hours}. Please look into it.",
       "complaint_escalated_ow": "Complaint {complaint_number} is still open after {hours} {hours|hour|hours} and needs the owner."
@@ -135,7 +135,7 @@
       "free_delivery_ending": "Free delivery for {customer} ends on {ends_on}."
     },
     "loyalty": {
-      "compensation_waiting": "{job_number} was {minutes} min late. A compensation waits for approval."
+      "compensation_waiting": "{job_number} was {length} late. A compensation waits for approval."
     }
   },
   "push": {

@@ -3,7 +3,7 @@ import { t } from "@/core/i18n";
 import { requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { FieldHome } from "@/modules/field/components/FieldHome";
-import { loadFieldHome, loadFieldSettings } from "@/modules/field/server/data";
+import { loadFieldHome } from "@/modules/field/server/data";
 
 export const metadata: Metadata = {
   title: `${t("field.home.title")} · ${t("shell.product.name")}`,
@@ -11,12 +11,9 @@ export const metadata: Metadata = {
 
 /** Field staff home: current and upcoming jobs, today's completed, cash in hand. */
 export default async function FieldHomePage() {
-  const me = await requireStaff();
+  await requireStaff();
   const db = await userClient();
-  const [data, settings] = await Promise.all([
-    loadFieldHome(db),
-    loadFieldSettings(db, me.tenantId),
-  ]);
+  const data = await loadFieldHome(db);
   if (!data) return <p className="app-empty">{t("field.errors.failed")}</p>;
-  return <FieldHome data={data} timeZone={settings.timeZone} />;
+  return <FieldHome data={data} />;
 }

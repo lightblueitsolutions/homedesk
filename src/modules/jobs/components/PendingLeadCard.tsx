@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Phone } from "lucide-react";
 import { ActionButton, Badge, Button, Dialog, Icon, Input, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatClockTime } from "@/core/dates";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
 import { isMapLink } from "@/modules/customers/lib/mapLink";
 import {
@@ -45,7 +45,6 @@ export function PendingLeadCard({
   job,
   rank,
   workspaceName,
-  timeZone,
   countryCode,
   canConfirm,
   canCancel,
@@ -58,7 +57,6 @@ export function PendingLeadCard({
   rank: number;
   /** The workspace the lead waits in, shown as a small chip. */
   workspaceName?: string;
-  timeZone: string;
   countryCode: string;
   canConfirm: boolean;
   canCancel: boolean;
@@ -68,6 +66,7 @@ export function PendingLeadCard({
   onChanged: (notice: string) => void;
   actions: PendingLeadActions;
 }) {
+  const formats = useFormats();
   const now = useServerNow();
   const urgent = now - new Date(job.entered_at).getTime() > PENDING_URGENT_MINUTES * 60_000;
   const [dialog, setDialog] = useState<"cancel" | "location" | null>(null);
@@ -112,9 +111,9 @@ export function PendingLeadCard({
           <Badge tone={job.location_kind === "map_link" ? "brand" : "neutral"} dot={false}>
             {t(`jobs.locationKind.${job.location_kind}`)}
           </Badge>
-          <span className="jobs-muted" suppressHydrationWarning>
+          <span className="jobs-muted">
             {t("jobs.card.enteredAt", {
-              time: formatClockTime(new Date(job.entered_at), timeZone),
+              time: formats.time(job.entered_at),
             })}
           </span>
           {job.holder_name ? (

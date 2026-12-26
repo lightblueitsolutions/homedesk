@@ -2,15 +2,16 @@
 
 import { PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatMoney } from "@/modules/money/model";
 import type { Mine } from "../model";
 import { PayoutRow } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /**
  * A staff driver's own pay, on the phone (DL-774): what the company owes them now, and their lines
  * (unsettled ones, and settled ones of the last 60 days). Read only: the desk approves and settles.
  */
 export function MyDriverPayScreen({ mine, currency }: { mine: Mine | null; currency: string }) {
+  const formats = useFormats();
   return (
     <div className="app-stack earn-screen">
       <PageHeader
@@ -29,10 +30,10 @@ export function MyDriverPayScreen({ mine, currency }: { mine: Mine | null; curre
         <>
           <div className="dp-owed">
             <span>{t("driverPay.mine.owed")}</span>
-            <span className="dp-owed__amount">{formatMoney(mine.owed_amount, currency)}</span>
+            <span className="dp-owed__amount">{formats.money(mine.owed_amount, currency)}</span>
             <span className="earn-muted">
               {t("driverPay.mine.approved", {
-                amount: formatMoney(mine.approved_amount, currency),
+                amount: formats.money(mine.approved_amount, currency),
               })}
             </span>
           </div>

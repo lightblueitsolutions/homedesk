@@ -15,7 +15,6 @@ import {
 } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
-import { formatMoney } from "@/modules/money/model";
 import {
   actionable,
   LINE_STATUSES,
@@ -25,6 +24,7 @@ import {
   type LineStatus,
 } from "../model";
 import { EarningsErrors, LineRow, TotalsGrid, useAction } from "./shared";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 export interface LinesActions {
   load: (filters: {
@@ -58,6 +58,7 @@ export function LinesScreen({
   currency: string;
   actions: LinesActions;
 }) {
+  const formats = useFormats();
   const [page, setPage] = useState(initial);
   const [filters, setFilters] = useState<LineFilters>(initialFilters);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -308,7 +309,7 @@ export function LinesScreen({
       >
         <p className="earn-strong">
           {t("earnings.lines.settleTotal", {
-            amount: formatMoney(
+            amount: formats.money(
               settleable.reduce((sum, l) => sum + Number(l.amount), 0),
               currency,
             ),
