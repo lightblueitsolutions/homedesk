@@ -305,8 +305,10 @@ export async function handleCustomers(
         const rows = body.rows;
         if (!Array.isArray(rows) || rows.length > MAX_IMPORT_ROWS || !rows.every(obj)) return bad();
         if (typeof body.dryRun !== "boolean") return bad();
+        const branchId = body.branchId ?? null;
+        if (branchId !== null && !isId(branchId)) return bad();
         return out(200, {
-          result: await repo.importRows(rows as unknown as ImportRow[], body.dryRun),
+          result: await repo.importRows(rows as unknown as ImportRow[], body.dryRun, branchId),
         });
       }
       default:

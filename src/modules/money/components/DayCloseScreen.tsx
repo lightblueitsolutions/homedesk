@@ -4,12 +4,10 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { ActionButton, Badge, Button, Icon, Input, PageHeader, Select } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { formatShortDate } from "@/core/dates";
+import { useFormats } from "@/core/regional/RegionalProvider";
 import { Field } from "@/modules/customers/components/Field";
-import { formatDateTime } from "@/modules/customers/components/format";
 import {
   difference,
-  formatMoney,
   parseAmount,
   type DayClosePreview,
   type MoneyBranch,
@@ -17,7 +15,7 @@ import {
 } from "../model";
 import { MoneyErrors, MoneyLine, MoneySection, newKey, useAction } from "./shared";
 
-type JobRef = { id: string; job_number: string };
+type JobRef = { id: string; job_number: string; person_name?: string | null };
 type Holder = { name: string; amount: number };
 type Correction = {
   type: string;
@@ -31,7 +29,7 @@ const list = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 /**
  * Day-end close (Phase 1 section 9.6): one per branch per day. The checklist shows what is still
- * open (jobs in progress, numbers pending, cash not handed over, corrections made today); the
+ * open (orders out with staff, numbers pending, cash not handed over, corrections made today); the
  * counted desk cash is compared with what is expected, and a difference needs a reason. A closed
  * day never changes; money recorded after it goes to the next day.
  */
@@ -40,14 +38,12 @@ export function DayCloseScreen({
   initialBranchId,
   initial,
   currency,
-  timeZone,
   actions,
 }: {
   branches: MoneyBranch[];
   initialBranchId: string;
   initial: DayClosePreview | null;
   currency: string;
-  timeZone: string;
   actions: {
     load: (input: { branchId: string; day: string | null }) => Promise<DayClosePreview | null>;
     close: (input: {
@@ -65,7 +61,8 @@ export function DayCloseScreen({
   const [reason, setReason] = useState("");
   const [key, setKey] = useState(newKey);
   const { busy, errors, run } = useAction(false);
-  const money = (n: number) => formatMoney(n, currency);
+  const formats = useFormats();
+  const money = (n: number) => formats.money(n, currency);
   const closable = branches.filter((b) => b.can_close);
 
   // Only the latest choice may land; the old day stays, dimmed, until it does (25.6).
@@ -83,12 +80,13 @@ export function DayCloseScreen({
     setKey(newKey());
   };
 
-  const day = (iso: string) => formatShortDate(new Date(`${iso}T12:00:00Z`), timeZone);
+  const day = formats.day;
   const c = p?.checklist ?? {};
   const expected = Number((c as { expected_desk_cash?: number }).expected_desk_cash ?? 0);
   const countedOk = /^0+(\.0{1,2})?$/.test(counted.trim()) || parseAmount(counted) !== null;
   const diff = countedOk ? difference(Number(counted.replace(/,/g, "")), expected) : 0;
-  const inProgress = list<JobRef>(c.in_progress);
+  // A day closed before DL-5411 kept only the orders already started.
+  const out = list<JobRef>(c.out_with_staff ?? c.in_progress);
   const pending = list<JobRef>(c.number_pending);
   const fieldCash = list<Holder>(c.field_cash);
   const driverCash = list<Holder>(c.driver_cash);
@@ -153,7 +151,7 @@ export function DayCloseScreen({
                 tone={p.closed.difference !== 0 ? "danger" : "brand"}
               />
               <p className="money-muted">
-                {[p.closed.by, formatDateTime(p.closed.at, timeZone), p.closed.reason]
+                {[p.closed.by, formats.dateTime(p.closed.at), p.closed.reason]
                   .filter(Boolean)
                   .join(" · ")}
               </p>
@@ -163,10 +161,10 @@ export function DayCloseScreen({
           <MoneySection title={t("money.close.checklist")}>
             <ul className="money-checks">
               <CheckLine
-                ok={!inProgress.length}
-                label={t("money.close.inProgress", { count: inProgress.length })}
+                ok={!out.length}
+                label={t("money.close.outWithStaff", { count: out.length })}
               >
-                <JobLinks jobs={inProgress} />
+                <JobLinks jobs={out} />
               </CheckLine>
               <CheckLine
                 ok={!pending.length}
@@ -199,7 +197,7 @@ export function DayCloseScreen({
                           t(`money.kind.${x.kind}`),
                           x.job_number,
                           money(x.amount),
-                          formatDateTime(x.at, timeZone),
+                          formats.dateTime(x.at),
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -326,9 +324,12 @@ function JobLinks({ jobs }: { jobs: JobRef[] }) {
   return (
     <span className="money-joblinks">
       {jobs.slice(0, 30).map((j) => (
-        <Link key={j.id} href={`/jobs/${j.id}`} className="money-mono">
-          {j.job_number}
-        </Link>
+        <span key={j.id}>
+          <Link href={`/jobs/${j.id}`} className="money-mono">
+            {j.job_number}
+          </Link>
+          {j.person_name ? ` ${j.person_name}` : null}
+        </span>
       ))}
       {jobs.length > 30 ? (
         <span className="money-muted">{t("money.close.more", { count: jobs.length - 30 })}</span>

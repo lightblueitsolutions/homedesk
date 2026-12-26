@@ -21,7 +21,7 @@ import {
   type RegionCountry,
   type RegionState,
 } from "@/core/regional/formats";
-import type { AdminErrorKey, AdminResult } from "../../admin-model";
+import { adminErrorText, type AdminErrorKey, type AdminResult } from "../../admin-model";
 import type { CompanySettingsInput } from "../../server/admin-actions";
 import type { CompanySettings } from "../../server/admin-data";
 import { AddressForm } from "@/core/address/AddressForm";
@@ -290,7 +290,7 @@ export function CompanySettingsForm({
               {st.errors
                 .filter((e) => !isAddressProblem(e))
                 .map((e) => (
-                  <p key={e}>{t(`access.admin.errors.${e}`)}</p>
+                  <p key={e}>{adminErrorText(e)}</p>
                 ))}
               {elsewhere ? (
                 <p>

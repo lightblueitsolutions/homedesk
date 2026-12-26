@@ -2,7 +2,7 @@
 
 import { useAddressSetup } from "@/core/address/AddressForm";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActionButton, Button, Card, PageHeader, Select, StatTile } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
@@ -20,7 +20,7 @@ import {
   type ImportError,
   type ImportField,
 } from "../lib/csv";
-import type { ImportResult } from "../types";
+import type { BranchOption, ImportResult } from "../types";
 import { normalisePhone } from "../lib/phone";
 
 type Step = "upload" | "map" | "preview" | "done";
@@ -38,6 +38,22 @@ export function ImportScreen() {
   const [errors, setErrors] = useState<ImportError[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // New customers belong to a branch, so they show when the list is filtered by it (DL-5417).
+  const [branches, setBranches] = useState<BranchOption[] | null>(null);
+  // Kept apart from the other problems: choosing a file must not hide why Preview is off.
+  const [branchesFailed, setBranchesFailed] = useState(false);
+  const [branchId, setBranchId] = useState("");
+
+  useEffect(() => {
+    repo
+      .branches()
+      .then((b) => {
+        setBranches(b);
+        // One branch: nothing to choose. More: the person says which.
+        if (b.length === 1) setBranchId(b[0]!.id);
+      })
+      .catch(() => setBranchesFailed(true));
+  }, [repo]);
 
   // The company country's postal code rule (standard 12.5), from the page's address setup.
   const setup = useAddressSetup();
@@ -77,7 +93,7 @@ export function ImportScreen() {
           return !p;
         })
         .map((r) => ({ ...r, mobile: normalisePhone(r.mobile, viewer.countryCode) ?? r.mobile }));
-      const r = await repo.importRows(good, dryRun);
+      const r = await repo.importRows(good, dryRun, branchId || null);
       setResult(r);
       setErrors([...local, ...r.errors].sort((a, b) => a.line - b.line));
       setStep(dryRun ? "preview" : "done");
@@ -103,11 +119,18 @@ export function ImportScreen() {
     URL.revokeObjectURL(url);
   };
 
+  // Until the branches are read nothing is imported: the customers would have none.
+  const needsBranch = !branches || (branches.length > 1 && !branchId);
   const missing = mapping ? missingRequired(mapping) : [];
 
   return (
     <div className="cust-page">
       <PageHeader title={t("customers.import.title")} breadcrumbs={[t("customers.list.title")]} />
+      {branchesFailed ? (
+        <p className="cust-error" role="alert">
+          {t("customers.import.branchesFailed")}
+        </p>
+      ) : null}
       {problem ? (
         <p className="cust-error" role="alert">
           {problem}
@@ -144,7 +167,7 @@ export function ImportScreen() {
                 busyLabel={t("customers.import.checking")}
                 doneLabel={false}
                 variant="primary"
-                disabled={missing.length > 0}
+                disabled={missing.length > 0 || needsBranch}
                 onAction={() => run(true)}
               >
                 {t("customers.import.preview")}
@@ -153,6 +176,18 @@ export function ImportScreen() {
           }
         >
           <div className="cust-form-grid">
+            {branches && branches.length > 1 ? (
+              <Field label={t("customers.import.branch")} required>
+                <Select
+                  value={branchId}
+                  onChange={(e) => setBranchId(e.target.value)}
+                  options={[
+                    { value: "", label: t("customers.import.chooseBranch") },
+                    ...branches.map((b) => ({ value: b.id, label: b.name })),
+                  ]}
+                />
+              </Field>
+            ) : null}
             {IMPORT_FIELDS.map((f: ImportField) => (
               <Field
                 key={f}
