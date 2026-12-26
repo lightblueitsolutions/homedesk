@@ -59,6 +59,7 @@ language sql as $$
 $$;
 
 -- (The two open orders are booked for yesterday so the delay clock never depends on how close to local midnight the test runs.)
+-- (Delivered today: 5 minutes ago, but never before local midnight, or it is yesterday's.)
 -- Jobs: one waiting in New for 50 minutes (limit 30), one out for delivery, one delivered today, one
 -- delivered 3 days ago. The other company has one delivered today.
 update public.delay_alert_settings set dispatch_within_minutes = 30, complete_within_minutes = 60
@@ -74,7 +75,8 @@ values
    pg_temp.stage(:ws_pd, 'in_progress'), now() - interval '90 minutes', now() - interval '90 minutes', now() - interval '90 minutes', :a_field1,
    null, null, false, false, :a_reception, :a_reception, now() - interval '2 hours'),
   (:tenant_a, :a_branch_parent, :ws_pd, 'PD-920003', :a_customer, :a_address, 'phone', app.tenant_today(:tenant_a), 'Delivered today',
-   pg_temp.stage(:ws_pd, 'completed'), now() - interval '5 minutes', null, null, null, now() - interval '5 minutes', :a_owner,
+   pg_temp.stage(:ws_pd, 'completed'), now() - interval '5 minutes', null, null, null,
+   greatest(now() - interval '5 minutes', app.tenant_today(:tenant_a)::timestamp at time zone 'Asia/Kolkata'), :a_owner,
    false, false, :a_reception, :a_reception, now() - interval '3 hours'),
   (:tenant_a, :a_branch_parent, :ws_pd, 'PD-920004', :a_customer, :a_address, 'phone', app.tenant_today(:tenant_a) - 3, 'Delivered days ago',
    pg_temp.stage(:ws_pd, 'completed'), now() - interval '3 days', null, null, null, now() - interval '3 days', :a_owner,

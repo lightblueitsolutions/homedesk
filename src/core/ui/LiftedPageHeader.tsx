@@ -23,7 +23,8 @@ import type * as DS from "./ds/types";
  * title, as in the prototype (DL-2012); narrower, they stay in the page. While they are up there the page keeps its own status
  * line (the top bar has room for the title only), and a page can keep its buttons in the page
  * with liftActions={false} (used where a button removes data, PR 117 review N3). Tabs always stay in the
- * page. Pages without the office top bar (field, platform, public) have no slot, so nothing
+ * page. Until the page is running, the header already takes the room it will have then
+ * (data-lift-wait), so nothing below it moves under a finger (DL-5505). Pages without the office top bar (field, platform, public) have no slot, so nothing
  * changes there.
  */
 
@@ -62,7 +63,8 @@ function announce() {
 // A layout effect, so on a move between pages the title is in the top bar before the browser
 // paints, with no jump (PR 112 review, S1).
 function useIsFirst(host: RefObject<HTMLDivElement | null>) {
-  const [first, setFirst] = useState(false);
+  // Null until the page is running: the server cannot know which header comes first.
+  const [first, setFirst] = useState<boolean | null>(null);
   useLayoutEffect(() => {
     const el = host.current;
     if (!el) return;
@@ -98,7 +100,7 @@ export function liftPageHeader(Base: ComponentType<DS.PageHeaderProps>) {
       () => null,
     );
     const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
-    const lifted = first && slot !== null;
+    const lifted = first === true && slot !== null;
     // The real buttons move (not a copy), so each can be pressed and reached once (DL-2012).
     const liftActions =
       allowLift && lifted && wide && actionsSlot !== null && props.actions != null;
@@ -109,6 +111,9 @@ export function liftPageHeader(Base: ComponentType<DS.PageHeaderProps>) {
         className="hd-page-head-host"
         data-lifted={lifted ? "true" : undefined}
         data-lifted-actions={liftActions ? "true" : undefined}
+        data-lift-wait={
+          first !== null ? undefined : allowLift && props.actions != null ? "actions" : "title"
+        }
         // A page that keeps its buttons shows them from the first paint (PR 117 re-review R1).
         data-keep-actions={allowLift ? undefined : "true"}
       >

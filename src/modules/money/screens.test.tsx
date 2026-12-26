@@ -484,9 +484,154 @@ describe("field cash in hand", () => {
     expect(confirm).toHaveBeenCalledWith({ attemptId: id(60), code: "123456" });
     expect(screen.getByRole("status").textContent).toContain("4 tries left");
   });
+
+  it("says who gave how much to whom and when, once the code is right (DL-5928)", async () => {
+    const waiting = {
+      attempt_id: id(60),
+      counted_amount: 400,
+      expected_amount: 450,
+      expires_at: new Date(Date.now() + 120_000).toISOString(),
+      wrong_tries: 0,
+      desk_name: "Reception",
+      branch_name: "Main",
+    };
+    const confirm = vi.fn(async () =>
+      ok({
+        outcome: "confirmed" as const,
+        handover_id: id(61),
+        amount: 400,
+        confirmed_at: "2026-12-26T09:10:00Z",
+        from_name: "Field Two",
+        to_name: "Desk One",
+      }),
+    );
+    render(
+      <FieldCashScreen
+        initial={myCash({ waiting })}
+        currency="INR"
+        actions={{ refresh: vi.fn(async () => myCash()), confirm }}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Type the code shown at the desk"), {
+      target: { value: "123456" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Confirm handover/ }));
+    });
+    const said = screen.getByRole("status").textContent ?? "";
+    for (const part of ["₹400.00", "Field Two", "Desk One", "2:40 PM"])
+      expect(said).toContain(part);
+  });
 });
 
 describe("desk: receive cash", () => {
+  const cashList = {
+    staff: [
+      {
+        staff_id: id(40),
+        name: "Field Two",
+        cash_in_hand: 450,
+        overdue: 0,
+        oldest_collected_at: null,
+      },
+    ],
+    drivers: [{ driver_id: id(45), name: "Auto Driver", pending: 300 }],
+    server_time: new Date().toISOString(),
+  };
+  const desk = (over: Partial<Parameters<typeof ReceiveCashScreen>[0]["actions"]>) => (
+    <ReceiveCashScreen
+      branches={[
+        { id: id(90), name: "Main", can_receive: true, can_close: true, is_level2: false },
+      ]}
+      initialBranchId={id(90)}
+      initialList={cashList}
+      currency="INR"
+      actions={{
+        list: vi.fn(async () => null),
+        detail: vi.fn(async () => ({ cash_in_hand: 300, overdue: 0, held: [] })),
+        start: vi.fn(),
+        attempt: vi.fn(async () => null),
+        cancel: vi.fn(),
+        driver: vi.fn(),
+        ...over,
+      }}
+    />
+  );
+  const said = () => screen.getByRole("status").textContent ?? "";
+
+  it("tells the desk the whole handover: amount, from, to and time (DL-5928)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(
+        desk({
+          start: vi.fn(async () =>
+            ok({
+              attempt_id: id(60),
+              code: "482913",
+              expires_at: new Date(Date.now() + 120_000).toISOString(),
+              expected_amount: 450,
+              counted_amount: 450,
+            }),
+          ),
+          attempt: vi.fn(async () => ({
+            attempt_id: id(60),
+            status: "confirmed" as const,
+            counted_amount: 450,
+            expected_amount: 450,
+            wrong_tries: 0,
+            expires_at: new Date(Date.now() + 120_000).toISOString(),
+            from_name: "Field Two",
+            to_name: "Desk One",
+            confirmed_at: "2026-12-26T09:10:00Z",
+            handover_id: id(61),
+            server_time: new Date().toISOString(),
+          })),
+        }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: /Field Two/ }));
+      await waitFor(() => expect(screen.getByText("Expected: ₹300.00")).toBeTruthy());
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2100);
+      });
+      for (const part of ["₹450.00", "Field Two", "Desk One", "2:40 PM"])
+        expect(said()).toContain(part);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does the same for an outside driver, and keeps a plain line when a repeat has no time", async () => {
+    let full = true;
+    render(
+      desk({
+        list: vi.fn(async () => cashList),
+        driver: vi.fn(async () =>
+          ok(
+            full
+              ? { id: id(62), received_at: "2026-12-26T09:10:00Z", to_name: "Desk One" }
+              : { id: id(62) },
+          ),
+        ),
+      }),
+    );
+    const record = async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Auto Driver/ }));
+      await waitFor(() => expect(screen.getByText("Expected: ₹300.00")).toBeTruthy());
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Record cash received" }));
+      });
+    };
+    await record();
+    for (const part of ["₹300.00", "Auto Driver", "Desk One", "2:40 PM"])
+      expect(said()).toContain(part);
+    full = false;
+    await record();
+    expect(said()).toBe("₹300.00 received from Auto Driver.");
+  });
+
   it("counts the cash, then shows the 6-digit code for the field person", async () => {
     const start = vi.fn(async () =>
       ok({

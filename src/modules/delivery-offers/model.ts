@@ -38,8 +38,9 @@ export interface JobCompensation {
 export interface JobOffers {
   job_id: string;
   is_urgent: boolean;
-  surcharge: number;
-  bill_surcharge: number;
+  /** Null for someone who may not see the money of this order. */
+  surcharge: number | null;
+  bill_surcharge: number | null;
   workspace_surcharge: number;
   is_open: boolean;
   can_set_urgent: boolean;

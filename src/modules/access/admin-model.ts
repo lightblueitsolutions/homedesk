@@ -14,6 +14,7 @@ export const ADMIN_ERRORS = [
   "username_invalid",
   "username_taken",
   "mobile_invalid",
+  "mobile_taken",
   "mobile_not_usable",
   "email_invalid",
   "email_required",
@@ -42,6 +43,7 @@ export const ADMIN_ERRORS = [
   "workspaces_required",
   "managers_invalid",
   "in_charge_invalid",
+  "in_charge_not_here",
   "branch_has_children",
   "last_branch",
   // Phase 4 section 6.4: the plan's number of branches (app.tg_p4_branch_limit).
@@ -70,7 +72,6 @@ export const ADMIN_ERRORS = [
   "code_invalid",
   "code_taken",
   "code_format",
-  "code_format_locked",
   "head_invalid",
   "branch_label_invalid",
   "branch_label_brand",
@@ -264,20 +265,15 @@ export function statusKey(r: Pick<StaffRow, "status" | "hasSignIn">): string {
   return r.status === "active" && !r.hasSignIn ? "noSignIn" : r.status;
 }
 
-/** Branch ID formats (standard 3.6): 2-6 digits, 2-8 letters, 2-10 letters and digits. */
-export type BranchCodeFormat = "numeric" | "alphabetic" | "alphanumeric";
-export const BRANCH_CODE_FORMATS: readonly BranchCodeFormat[] = [
-  "numeric",
-  "alphabetic",
-  "alphanumeric",
-];
-
-/** The same check as the database's app.branch_code_fits, for the form's hint before saving. */
-export function branchCodeFits(format: BranchCodeFormat, code: string): boolean {
+/**
+ * The same check as the database's app.branch_code_fits, for the form's hint before saving.
+ * Standard 6.1 §3.6 (DL-3350): 1 to 15 of A-Z, 0-9, hyphen and dot, starting with a letter or digit. An
+ * ID left empty fills itself.
+ */
+export const BRANCH_CODE_MAX = 15;
+export function branchCodeFits(code: string): boolean {
   const c = code.trim().toUpperCase();
-  if (format === "numeric") return /^[0-9]{2,6}$/.test(c);
-  if (format === "alphabetic") return /^[A-Z]{2,8}$/.test(c);
-  return /^[A-Z0-9]{2,10}$/.test(c);
+  return /^[A-Z0-9][A-Z0-9.-]{0,14}$/.test(c);
 }
 
 /**

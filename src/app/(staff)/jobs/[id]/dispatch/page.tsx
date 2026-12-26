@@ -7,9 +7,9 @@ import { countMapLoad } from "@/core/maps/count-load";
 import { BranchFormats } from "@/core/regional/BranchFormats";
 import { isUuid } from "@/modules/field/model";
 import { DispatchPanel } from "@/modules/field/components/DispatchPanel";
-import { loadDispatchOptions } from "@/modules/field/server/data";
+import { loadDispatchOptions, loadFieldSettings } from "@/modules/field/server/data";
 import { missingFields } from "@/modules/jobs/model";
-import { loadSheet } from "@/modules/jobs/server/data";
+import { loadExtras, loadSheet } from "@/modules/jobs/server/data";
 import { loadMoneySettings } from "@/modules/money/server/data";
 import type { JobPanel } from "@/modules/money/model";
 import { overrideDriverLimit } from "../../../money/actions";
@@ -27,12 +27,14 @@ export default async function DispatchPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [options, money, panel, smsOptions, sheet] = await Promise.all([
+  const [options, money, panel, smsOptions, sheet, extras, field] = await Promise.all([
     loadDispatchOptions(db, id),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     loadSmsOptions(db),
     loadSheet(db, id),
+    loadExtras(db, id, false),
+    loadFieldSettings(db, me.tenantId),
   ]);
   if (!options) notFound();
   // The money module fills driver_limit only for the Owner and the branch's managers; the
@@ -49,6 +51,8 @@ export default async function DispatchPage({ params }: { params: Promise<{ id: s
         options={options}
         countMap={countMapLoad}
         driverLimit={driverLimit}
+        countryCode={field.countryCode}
+        customerPaysDelivery={extras?.is_customer_paying_delivery ?? false}
         missing={sheet && dispatched ? missingFields(sheet, dispatched.id) : []}
         trackingSms={smsOptions.trackingBySms ? sendTrackingSms : null}
       />

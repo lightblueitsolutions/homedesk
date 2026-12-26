@@ -1,5 +1,67 @@
 # Change log
 
+## Location IDs (26 Dec 2026)
+
+- A location ID can be 1 to 15 capital letters, digits, hyphens and dots, for example KOCHI-01. An ID left empty fills itself. "Change format", which gave every location a new ID, is gone (DL-3350, DL-5259).
+- HomeDesk's console says locations instead of branches (DL-3352).
+
+## Lighter pages with photos and files (26 Dec 2026)
+
+- The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
+
+## Bells and small gaps closed (26 Dec 2026)
+
+- The bell rings on the morning a call-back is due (DL-5931), and each person can choose a phone alert for every new order (DL-5932).
+- A person corrects their own name and mobile number in My profile (DL-5933).
+- Record settlement stands on the Pay Later list, a new complaint can name the order it is about, the field screens have the bell, and front-desk staff find the Follow-up list in the menu (DL-5934).
+
+## Sending out with an outside driver (26 Dec 2026)
+
+- An outside driver who is not in the list is added on the dispatch page. A mobile that is there already is not added again (DL-5926).
+- The pay of an outside driver without a pay profile is entered on the order page, with a reason, and waits for approval (DL-5927).
+- After a cash handover both sides read the amount, who gave it, who took it and the time (DL-5928).
+
+## Settings that did nothing now work, and four new ones (26 Dec 2026)
+
+- A workspace has settings for proof of delivery, several staff on one order, a lead worker with a share, and how a team shares its incentive. A change counts for orders finished after it (DL-5920, DL-5921).
+- The person in charge of a child location can approve cancellations and correct finished orders there, when their switches are on (DL-5922).
+- "One front desk for every location" opens the orders of every location to the front desk. Money, approvals and complaints stay with a person's own locations, and a location can be closed to a person (DL-5923, DL-5924).
+- A location's place on the map also comes from a short map link, or from its PIN code (DL-5925).
+
+## A new entry holds everything the caller says (26 Dec 2026)
+
+- The workspace's own details, up to five photos and a free time slot can be given while the entry is written (DL-5918).
+- A known mobile shows its open orders at once (DL-5919).
+
+## The search at the top finds orders (26 Dec 2026)
+
+- By order number or bill number, for everybody, each within what they may see anyway (DL-5916).
+- The board lists the orders that still have no mobile number (DL-5917).
+
+## A customer's page shows the whole story (26 Dec 2026)
+
+- Open and past orders, payments with one total, and the ratings the customer gave, each only as far as the person may see it elsewhere (DL-5913, DL-5915).
+- Who changed what on the customer's record, and when (DL-5914).
+
+## A trip goes out as one (26 Dec 2026)
+
+- Orders made in one entry have their own page: every order, who has it, and one total (DL-5911).
+- One dispatch sends all of them. If one cannot leave yet, nothing moves and that order is named, with a button to open it (DL-5910).
+
+## The order page tells the whole story (26 Dec 2026)
+
+- Staff notes on an order, at the desk and on the phone. The customer never sees them (DL-5901).
+- The history shows every step, edit, file, note, message and payment in one list, with the old and the new value (DL-5902).
+- The customer's flags stand at the top of the order page and of the driver's page (DL-5903).
+- An order kept for later shows why, and the offer that was made. "Other" needs words (DL-5904).
+- A wrong photo can be taken off an order, with a reason (DL-5905).
+- "Do not pay the driver any extra charge" stands on the slip, the dispatch page and in the message, for an outside driver and only when the customer pays no delivery fee. A message about an outside driver no longer promises live tracking (DL-5906, DL-5907).
+
+## A press right after a page opens is not lost (26 Dec 2026)
+
+- A switch pressed in the first moment after a page opens, before the page's code is running, did nothing and had to be pressed again. The press is now kept and the switch turns as soon as the page is ready (DL-5505).
+- On a computer, everything below the page title jumped up by 4 to 56 dots while the page started, so a press could land beside the button. The page now has its final layout from the start (DL-5505).
+
 ## Switching mobile sign-in on (26 Dec 2026)
 
 - A company can switch sign-in with a mobile number on only when each of its people has a number of their own that nobody uses for sign-in elsewhere. Until then the switch stays off and Sign-in Rules lists the company's own people who need another number (DL-5256).
@@ -107,6 +169,10 @@
 ## The date beside the clock is the company's choice (26 Dec 2026)
 
 - Settings, Organisation Profile has a switch "Show the date beside the clock", for the Super Admin. Companies that exist today keep the date; new companies start without it (DL-3401).
+
+## A press in the first moment of a page counts (26 Dec 2026)
+
+- A button or switch pressed before a page has finished starting is no longer lost: it looks pressed and waiting, and acts once when the page is ready. Pressing it again in that moment does not make it act twice (DL-5900).
 
 ## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)
 

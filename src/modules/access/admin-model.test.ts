@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   adminErrorKeys,
   adminErrorText,
+  branchCodeFits,
   changedFields,
   filterStaff,
   groupPermissions,
@@ -124,5 +125,14 @@ describe("Owner role only by handover (DL-2884)", () => {
     expect(isOwnerLikeRole("o3", roles)).toBe(true);
     expect(isOwnerLikeRole("m2", roles)).toBe(false);
     expect(isOwnerLikeRole("missing", roles)).toBe(false);
+  });
+});
+
+describe("branchCodeFits (standard 6.1 §3.6, DL-5259)", () => {
+  it("takes 1 to 15 letters, digits, hyphens and dots starting with a letter or digit", () => {
+    for (const c of ["1", "KOCHI-01", "A.B", "ABCDEFGHIJKLMNO", " mlp "])
+      expect(branchCodeFits(c), c).toBe(true);
+    for (const c of ["", "-1", ".A", "A B", "ABCDEFGHIJKLMNOP", "A/B"])
+      expect(branchCodeFits(c), c).toBe(false);
   });
 });

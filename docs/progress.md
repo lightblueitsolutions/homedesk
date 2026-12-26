@@ -24,6 +24,8 @@ Status words: **Built** (code and tests on `main`), **Partly built** (some of th
 | 1-12       | Core schema, sign-in and access, settings, customers, jobs and first entry, field and tracking, money and cash handover, earnings, messaging, Today board, company admin | Built        | src/modules/jobs           |
 | Acceptance | Phase 1 acceptance run (findings A9 to A11 open)                                                                                                                         | Partly built | docs/acceptance/phase-1.md |
 
+After the first run Phase 1 gained what its document still promised (P22-M4, DL-5900 to DL-5934): staff notes, full history and flags on the order; a page and one dispatch for a trip; orders, payments and ratings on the customer's page; orders in the search at the top; photos, own details and a time slot on a new entry; the workspace and location switches that had no setting; adding an outside driver from dispatch; the bell on the field screens, the call-back bell and the phone alert for new orders.
+
 ## Phase 2: growth and control
 
 Decision DL-5304 (Ibrahim, 25 Dec 2026): unbuilt features are hidden; after the repairs, every missing step is built, leaderboards included.
