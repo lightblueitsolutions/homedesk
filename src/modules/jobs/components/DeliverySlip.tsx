@@ -25,6 +25,8 @@ export interface SlipData {
   paidModes: string[];
   currency: string;
   driver: { kind: "app" | "external"; name: string } | null;
+  /** "Do not pay the driver any extra charge": an outside driver, no delivery fee (DL-5906). */
+  noExtraCharge?: boolean;
   /** The field app's page for this job, for a HomeDesk driver to scan. */
   appUrl: string | null;
   printedAt: Date;
@@ -162,6 +164,11 @@ export function DeliverySlip({ s, formats }: { s: SlipData; formats: Formats }) 
             })
           : t("jobs.slip.driverNone")}
       </p>
+      {s.noExtraCharge ? (
+        <p className="jobs-slip__driver">
+          <strong>{t("jobs.slip.extraCharge")}</strong>
+        </p>
+      ) : null}
 
       {leftQr || rightQr ? (
         <div className="jobs-slip__qrs">

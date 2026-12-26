@@ -266,6 +266,13 @@ async function send(
   await expect(page.locator("main")).toContainText(answer);
 }
 
+const place = {
+  "Its address, line 1": "12 MG Road",
+  City: "Kochi",
+  State: "IN-KL",
+  "Postal code": "682016",
+};
+
 test("creates a company, with a one-time link for its Super Admin", async () => {
   await page.goto("/new-company");
   await send(
@@ -279,6 +286,7 @@ test("creates a company, with a one-time link for its Super Admin", async () => 
       "Super Admin's name": "First Owner",
       "Super Admin's mobile": mobile,
       "Super Admin's email": owner,
+      ...place,
     },
     "Send this link now",
   );
@@ -295,6 +303,29 @@ test("creates a company, with a one-time link for its Super Admin", async () => 
   await page.getByRole("link", { name: "Open the company" }).click();
   org = at(page).split("/")[2]!;
   await expect(page.locator("main")).toContainText("Growth");
+  expect(
+    sql(
+      `select b.name || '|' || b.city || '|' || b.state_code from public.branches b join public.tenants t on t.id = b.tenant_id where t.organisation_id = '${org}'`,
+    ),
+  ).toBe(`${name}|Kochi|IN-KL`);
+  // An address that its country does not know: said before anything is sent.
+  await page.goto("/new-company");
+  await send(
+    "New company",
+    {
+      "Legal name": `${name} elsewhere`,
+      Country: "IN",
+      Plan: "growth",
+      "Locations allowed": "2",
+      "Last day of the first term": day(364),
+      "Super Admin's name": "First Owner",
+      "Super Admin's mobile": mobile,
+      "Super Admin's email": owner,
+      ...place,
+      "Postal code": "12",
+    },
+    "Give the postal code in the form the company's country uses",
+  );
   // The same person again: the reason is said, and nothing half-made stays.
   await page.goto("/new-company");
   await send(
@@ -308,6 +339,7 @@ test("creates a company, with a one-time link for its Super Admin", async () => 
       "Super Admin's name": "First Owner",
       "Super Admin's mobile": mobile,
       "Super Admin's email": owner,
+      ...place,
     },
     "This email already belongs to someone in HomeDesk",
   );

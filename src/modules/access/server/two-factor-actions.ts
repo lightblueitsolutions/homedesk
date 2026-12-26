@@ -10,7 +10,7 @@ import { serverKeyClient } from "@/core/auth/supabase";
 import { sealSecret, unseal } from "@/core/auth/seal";
 import { verifyTotp } from "@/core/auth/totp";
 import { newAuthenticator, newBackupCodes, type AuthenticatorSetup } from "@/core/auth/two-factor";
-import { adminErrorKeys, type AdminResult } from "../admin-model";
+import { adminErrorKeys, type AdminResult, type MobileSignInAnswer } from "../admin-model";
 
 /**
  * Two-factor settings (standard 6.1 §5.7, DL-3120..3149). Each save goes through the server-only
@@ -127,9 +127,7 @@ export async function changeMyUsername(
 }
 
 /** Sign-in with a mobile number and password, a company switch (standard 6.1 §5.3). */
-export async function setMobileSignIn(
-  on: unknown,
-): Promise<AdminResult<{ is_mobile_sign_in_on: boolean }>> {
+export async function setMobileSignIn(on: unknown): Promise<AdminResult<MobileSignInAnswer>> {
   if (typeof on !== "boolean") return { ok: false, errors: ["value_invalid"] };
   return door("mobile_sign_in", { on });
 }

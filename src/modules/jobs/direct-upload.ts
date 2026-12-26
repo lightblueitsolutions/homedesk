@@ -9,7 +9,7 @@ import { keyed, type WithKey } from "@/core/idempotency/keyed";
 // browser then sends the file straight to storage with that ticket. No service key is ever used,
 // and the bucket still enforces its 5 MB limit and file types. If the upload fails, the record
 // is cleared away ("Upload not finished or not accepted").
-import { createClient } from "@supabase/supabase-js";
+import { sendToTicket } from "@/core/files/send-to-ticket";
 
 export interface UploadTicket {
   attachmentId: string;
@@ -44,23 +44,7 @@ export async function uploadDirect<E extends string>(
   // One key for this file's record (a repeat of the tap records it once), another for the undo.
   const ticket = await keyed(prepare)(meta);
   if (!ticket.ok) return ticket;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  let failed = !url || !key;
-  if (!failed) {
-    const storage = createClient(url!, key!, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    }).storage;
-    const up = await storage
-      .from("attachments")
-      .uploadToSignedUrl(ticket.data.path, ticket.data.token, file, {
-        contentType: file.type,
-        upsert: false,
-      })
-      .catch(() => ({ error: new Error("upload") }));
-    failed = Boolean(up.error);
-  }
-  if (failed) {
+  if (!(await sendToTicket("attachments", ticket.data, file))) {
     await keyed(abandon)(ticket.data.attachmentId).catch(() => undefined);
     return { ok: false, errors: ["failed"] };
   }

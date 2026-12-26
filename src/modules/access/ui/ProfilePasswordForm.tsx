@@ -91,6 +91,10 @@ export function ProfilePasswordForm({ recovery = false }: { recovery?: boolean }
   );
 }
 
-function profileError(key: string | undefined): "forbidden" | "wrong_current" | "unavailable" {
-  return key === "forbidden" || key === "wrong_current" ? key : "unavailable";
+function profileError(
+  key: string | undefined,
+): "forbidden" | "wrong_current" | "wait_a_minute" | "unavailable" {
+  return key === "forbidden" || key === "wrong_current" || key === "wait_a_minute"
+    ? key
+    : "unavailable";
 }

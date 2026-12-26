@@ -4,7 +4,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(30);
+select plan(31);
 
 \set r_two '''d1e00000-0000-4000-8000-0000000004b1'''
 \set u_two '''d1c00000-0000-4000-8000-0000000004c1'''
@@ -134,11 +134,15 @@ select is((select count(*)::int from public.staff_module_exclusions where staff_
   'switched-off rows are kept for history, never deleted');
 
 -- ======================================================================== guards for later changes
-select ok((select bool_and(p.prosrc like '%visible_branch_ids_for%') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+-- home_branch_ids_for is the same rule without the single front desk (M4B, DL-5923); checked just below.
+select ok((select bool_and(p.prosrc ~ '(visible|home)_branch_ids_for') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'app' and p.proname in ('queue_branch_ids', 'money_branch_ids', 'money_close_branch_ids',
              'money_level2_branch_ids', 'money_dispatch_branch_ids', 'field_dispatch_branch_ids', 'field_manager_branch_ids',
              'earnings_branch_ids', 'dashboard_branch_ids', 'branch_ids_with')),
   'every area''s location helper still honours exclusions (keep visible_branch_ids_for in any redefinition)');
+select ok((select bool_and(p.prosrc ~ 'excluded_branch_ids') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'app' and p.proname in ('visible_branch_ids_for', 'home_branch_ids_for')),
+  'and both of those rules leave out what is switched off for the person');
 select ok((select p.prosrc like '%save_module_exclusions%' from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.proname = 'admin_action'),
   'the admin door still routes save_module_exclusions (keep it in any redefinition)');

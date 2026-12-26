@@ -152,6 +152,7 @@
   "job": {
     "title": "Appointment",
     "booked": "Booked for {day}, {slot}",
+    "slotsFailed": "The free slots could not be loaded. Choose the day again.",
     "noSlot": "No time slot booked.",
     "day": "Day",
     "pick": "Free times",

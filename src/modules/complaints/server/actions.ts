@@ -22,8 +22,9 @@ import {
   type Priority,
   type ComplaintStatus,
   type ComplaintOptions,
+  type OrderPick,
 } from "../model";
-import { loadComplaint, loadComplaints, loadOptions } from "./data";
+import { loadComplaint, loadComplaints, loadCustomerOrders, loadOptions } from "./data";
 import { isRequestKey, keyedDoor, partKey } from "@/core/idempotency/server";
 
 // Server actions for the complaint screens (Phase 3 section 10). Each one checks who is signed in
@@ -126,6 +127,13 @@ export async function searchCustomers(
   )
     .filter((r) => r.status === "active")
     .map((r) => ({ id: r.id, name: r.name, mobile: r.mobile }));
+}
+
+/** The chosen customer's orders, to say which one the complaint is about. */
+export async function customerOrders(customerId: string): Promise<OrderPick[]> {
+  const me = await getAccess();
+  if (!me || me.kind !== "staff" || !isUuid(customerId)) return [];
+  return loadCustomerOrders(await userClient(), customerId, me.branchIds);
 }
 
 // ---------------------------------------------------------------- changes

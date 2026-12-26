@@ -8,13 +8,14 @@ import { getAddressSetup } from "@/core/address/server";
 import { userClient } from "@/core/auth/supabase";
 import { moduleOn } from "@/core/auth/company-plan";
 import { checkEntryArea, logOutsideArea } from "@/modules/field-extras/server/actions";
+import { bookJobSlot, loadFreeSlots } from "@/modules/booking/server/actions";
 import { FirstEntryForm } from "@/modules/jobs/components/FirstEntryForm";
 import { freeDeliveryFor, setUrgent } from "@/modules/delivery-offers/server/actions";
 import { isUuid } from "@/modules/leads/model";
 import { loadFollowUpItem } from "@/modules/leads/server/data";
 import { entryFormProps } from "@/modules/leads/server/entry";
 import "@/modules/leads/components/leads.css";
-import { listPeople } from "../../../jobs/actions";
+import { abandonJobFile, listPeople, prepareJobFile, setCustomValue } from "../../../jobs/actions";
 import { convertItem } from "../../../leads/actions";
 
 export const metadata: Metadata = {
@@ -56,6 +57,13 @@ export default async function ConvertItemPage({ params }: { params: Promise<{ id
         freeDeliveryFor={loyaltyOn ? freeDeliveryFor : undefined}
         checkArea={checkEntryArea}
         logOutsideArea={logOutsideArea}
+        extras={{
+          setValue: setCustomValue,
+          prepareUpload: prepareJobFile,
+          abandonUpload: abandonJobFile,
+          loadSlots: loadFreeSlots,
+          bookSlot: bookJobSlot,
+        }}
       />
     </AddressSetupProvider>
   );

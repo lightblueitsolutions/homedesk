@@ -20,6 +20,12 @@ export interface JobCardActions {
     collectedByDriverId: string | null;
     requestKey: string;
   }) => Promise<DriverPayResult<{ id: string }>>;
+  enter: (input: {
+    jobId: string;
+    amount: string;
+    reason: string;
+    requestKey: string;
+  }) => Promise<DriverPayResult<{ id: string }>>;
   override: WithKey<
     (input: {
       payoutId: string;
@@ -46,9 +52,11 @@ export function DriverPayJobCard({
 }) {
   const formats = useFormats();
   const [tipOpen, setTipOpen] = useState(false);
+  const [enterOpen, setEnterOpen] = useState(false);
   const [overrideLine, setOverrideLine] = useState<PayoutLine | null>(null);
 
-  if (!data.lines.length && !data.tips.length && !data.can_record_tip) return null;
+  if (!data.lines.length && !data.tips.length && !data.can_record_tip && !data.can_enter_pay)
+    return null;
 
   return (
     <section className="earn-panel" aria-labelledby="driver-pay-title">
@@ -56,11 +64,18 @@ export function DriverPayJobCard({
         <h2 id="driver-pay-title" className="earn-section__title">
           {t("driverPay.job.title")}
         </h2>
-        {data.can_record_tip && data.modes.length ? (
-          <Button variant="secondary" size="sm" onClick={() => setTipOpen(true)}>
-            {t("driverPay.job.addTip")}
-          </Button>
-        ) : null}
+        <div className="earn-actions">
+          {data.can_enter_pay ? (
+            <Button variant="secondary" size="sm" onClick={() => setEnterOpen(true)}>
+              {t("driverPay.job.enterPay")}
+            </Button>
+          ) : null}
+          {data.can_record_tip && data.modes.length ? (
+            <Button variant="secondary" size="sm" onClick={() => setTipOpen(true)}>
+              {t("driverPay.job.addTip")}
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {data.tips.length ? (
@@ -121,6 +136,9 @@ export function DriverPayJobCard({
 
       {tipOpen ? (
         <TipDialog data={data} actions={actions} onClose={() => setTipOpen(false)} />
+      ) : null}
+      {enterOpen ? (
+        <EnterPayDialog data={data} actions={actions} onClose={() => setEnterOpen(false)} />
       ) : null}
       {overrideLine ? (
         <OverrideDialog
@@ -233,6 +251,63 @@ function TipDialog({
   );
 }
 
+/** The pay of an outside driver who has no pay profile, typed with a reason (DL-5927). */
+function EnterPayDialog({
+  data,
+  actions,
+  onClose,
+}: {
+  data: JobDriverPay;
+  actions: JobCardActions;
+  onClose: () => void;
+}) {
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [requestKey] = useState(() => crypto.randomUUID());
+  const { busy, errors, run } = useAction();
+  return (
+    <Dialog
+      open
+      title={t("driverPay.job.enterTitle")}
+      description={t("driverPay.job.enterHint", { name: data.external_driver?.name ?? "" })}
+      onClose={onClose}
+      footer={
+        <div className="earn-actions">
+          <Button variant="ghost" onClick={onClose}>
+            {t("driverPay.common.cancel")}
+          </Button>
+          <ActionButton
+            variant="primary"
+            disabled={busy || !amount.trim() || !reason.trim()}
+            onAction={async () => {
+              const r = await run(() =>
+                actions.enter({ jobId: data.job_id, amount, reason, requestKey }),
+              );
+              if (r) onClose();
+            }}
+            doneLabel={false}
+          >
+            {t("driverPay.common.save")}
+          </ActionButton>
+        </div>
+      }
+    >
+      <Field label={t("driverPay.common.amount")} required>
+        <Input
+          inputMode="decimal"
+          value={amount}
+          maxLength={12}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+      </Field>
+      <Field label={t("driverPay.common.reason")} required>
+        <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+      </Field>
+      <DriverPayErrors errors={errors} />
+    </Dialog>
+  );
+}
+
 function OverrideDialog({
   line,
   currency,
@@ -252,7 +327,7 @@ function OverrideDialog({
     <Dialog
       open
       title={t("driverPay.payouts.overrideTitle")}
-      description={t("driverPay.payouts.overrideHint", {
+      description={t(`driverPay.payouts.${line.is_entered ? "enteredHint" : "overrideHint"}`, {
         amount: formats.money(line.calculated_amount, currency),
       })}
       onClose={onClose}

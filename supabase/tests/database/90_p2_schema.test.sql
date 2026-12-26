@@ -207,15 +207,15 @@ $$;
 
 create temp table plan_x as
   select id from public.recurring_plans where tenant_id = :tenant_a and needs_text = 'Fixture monthly order';
-select is(pg_temp.err(pg_temp.recurring_job_sql((select id from plan_x), current_date + 5, 'PD-700001')), '23514',
+select is(pg_temp.err(pg_temp.recurring_job_sql((select id from plan_x), app.tenant_today(:tenant_a) + 5, 'PD-700001')), '23514',
   'no job is made for a plan before its confirm call says Confirmed');
-update public.recurring_plans set status = 'active', confirmed_at = now(), next_on = current_date + 5
+update public.recurring_plans set status = 'active', confirmed_at = now(), next_on = app.tenant_today(:tenant_a) + 5
 where id = (select id from plan_x);
-select is(pg_temp.err(pg_temp.recurring_job_sql((select id from plan_x), current_date + 5, 'PD-700001')), 'ok',
+select is(pg_temp.err(pg_temp.recurring_job_sql((select id from plan_x), app.tenant_today(:tenant_a) + 5, 'PD-700001')), 'ok',
   'once confirmed, the plan''s job can be made');
-select is(pg_temp.err(pg_temp.recurring_job_sql((select id from plan_x), current_date + 5, 'PD-700002')), '23505',
+select is(pg_temp.err(pg_temp.recurring_job_sql((select id from plan_x), app.tenant_today(:tenant_a) + 5, 'PD-700002')), '23505',
   'the same plan date never gets a second job');
-select is(pg_temp.err(pg_temp.recurring_job_sql((select id from plan_x), current_date + 200, 'PD-700003')), '23514',
+select is(pg_temp.err(pg_temp.recurring_job_sql((select id from plan_x), app.tenant_today(:tenant_a) + 200, 'PD-700003')), '23514',
   'no job for a date after the plan''s end date');
 select is(pg_temp.err($$update public.jobs set recurring_plan_id = null, recurring_for_on = null, order_source = 'phone' where job_number = 'PD-700001'$$),
   '42501', 'a job''s plan link cannot be changed');

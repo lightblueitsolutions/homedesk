@@ -17,6 +17,8 @@ const registry: ModuleRegistry = {
           href: "/follow-ups",
           icon: "clock",
           permission: "leads.work_own",
+          // The desk works its deferred first entries here (P2-039).
+          alsoPermissions: ["jobs.view_queue"],
         },
         {
           id: "leads-mine",

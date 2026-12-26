@@ -51,6 +51,7 @@ export function VipCard({
       </div>
       {setVip ? (
         <Toggle
+          actsAtOnce
           checked={isVip}
           onChange={(on) => void flip(on)}
           disabled={busy}

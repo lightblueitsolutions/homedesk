@@ -43,7 +43,7 @@ export function LinkSmsButton({
   return (
     <div className="smsopt-stack">
       <span className="smsopt-inline">
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => void go()}>
+        <Button actsAtOnce size="sm" variant="secondary" disabled={busy} onClick={() => void go()}>
           {busy ? t("smsOptions.link.sending") : t("smsOptions.link.bySms")}
         </Button>
       </span>

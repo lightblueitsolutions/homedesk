@@ -22,6 +22,7 @@ import {
   type DayGroup,
   type DeskStatement,
   type GroupAnswer,
+  type DriverHandover,
   type HolderDetail,
   type JobPanel,
   type JobPayment,
@@ -360,7 +361,7 @@ export async function cancelHandover(attemptId: unknown): Promise<MoneyResult<un
   return call(c, "cancel_handover", { attempt_id: attemptId });
 }
 
-export async function recordDriverHandover(input: unknown): Promise<MoneyResult<unknown>> {
+export async function recordDriverHandover(input: unknown): Promise<MoneyResult<DriverHandover>> {
   const c = await ctx();
   if (!c) return notSignedIn();
   const a = asRecord(input);

@@ -10,6 +10,7 @@ test.describe.configure({ mode: "serial" });
 
 const ANITA = "d1d00000-0000-4000-8000-000000000001";
 const B_CUSTOMER = "e2d00000-0000-4000-8000-000000000001";
+const B_ADDRESS = "e2d10000-0000-4000-8000-000000000001";
 
 function sql(query: string): string {
   const url = process.env.DATABASE_URL;
@@ -38,6 +39,49 @@ test("each company sees only its own customers through the route", async ({ base
   expect((found.body.rows as Array<{ id: string }>).map((r) => r.id)).toEqual([B_CUSTOMER]);
   await owner.dispose();
   await other.dispose();
+});
+
+test("a change that meets no record of the company answers 'not found', never 'saved' (DL-5260)", async ({
+  baseURL,
+}) => {
+  const owner = await signIn(baseURL!, "demo.owner");
+  const nobody = randomUUID();
+  const theirs = () =>
+    sql(
+      `select row(c.name, a.landmark, a.deleted_at)::text from public.customers c, public.customer_addresses a
+        where c.id = '${B_CUSTOMER}' and a.id = '${B_ADDRESS}'`,
+    );
+  const before = theirs();
+  expect(before).toBeTruthy();
+  // Nobody's record, then a record of another company: the answer is the same.
+  for (const [customer, address] of [
+    [nobody, nobody],
+    [B_CUSTOMER, B_ADDRESS],
+  ])
+    for (const body of [
+      { op: "update", id: customer, patch: { name: "Changed" } },
+      { op: "updateAddress", id: address, patch: { landmark: "Changed" } },
+      { op: "deleteAddress", id: address, reason: "Not needed" },
+      { op: "saveFlagType", input: { id: customer, name: "Changed" } },
+    ])
+      expect(await call(owner, body), `${body.op} ${address}`).toEqual({
+        status: 404,
+        body: { error: "not_found" },
+      });
+  expect(theirs()).toBe(before);
+
+  // A real one is still changed and removed.
+  const added = await call(owner, {
+    op: "addAddress",
+    customerId: ANITA,
+    input: { label: "other", label_text: "Gate", address_text: "2 Road", pin_code: "682016" },
+  });
+  expect(added.status).toBe(200);
+  const id = (added.body.address as { id: string }).id;
+  const ok = { status: 200, body: { ok: true } };
+  expect(await call(owner, { op: "updateAddress", id, patch: { landmark: "Park" } })).toEqual(ok);
+  expect(await call(owner, { op: "deleteAddress", id, reason: "Not needed" })).toEqual(ok);
+  await owner.dispose();
 });
 
 test("field staff without own jobs see no customers; a receptionist cannot merge or remove", async ({

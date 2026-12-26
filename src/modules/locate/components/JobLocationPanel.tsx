@@ -179,6 +179,7 @@ export function JobLocationPanel({
                 {t("locate.job.waiting", { time: time(data.openLink.expiresAt) })}
               </p>
               <ActionButton
+                actsAtOnce
                 busyLabel={t("core.feel.working")}
                 doneLabel={false}
                 type="button"

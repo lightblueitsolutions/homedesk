@@ -217,12 +217,84 @@ html body .app-content .today-link-button {
   }
 }
 
+/* The same room before the page is running, so nothing below the title moves when the title and
+   the buttons go up (DL-5505). Only where the office top bar has a place for them. */
+@media (min-width: 900px) {
+  html
+    body
+    .app-main:has(#app-topbar-title)
+    .app-content
+    [data-lift-wait]
+    :is(.hd-page-head__title, .hd-page-head__crumbs),
+  html
+    body
+    .app-main:has(#app-topbar-title)
+    .app-content
+    [data-lift-wait]
+    .hd-page-head__meta:not(:has(a, button, input, select, textarea, [tabindex])) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  html body .app-main:has(#app-topbar-title) .app-content [data-lift-wait] .hd-page-head {
+    padding-bottom: 0;
+  }
+  html
+    body
+    .app-main:has(#app-topbar-title)
+    .app-content
+    [data-lift-wait]
+    .hd-page-head:not(:has(.hd-page-head__actions > *)):not(:has(.hd-tabs)) {
+    margin-bottom: calc(-1 * var(--space-4));
+  }
+}
+@media (min-width: 1280px) {
+  html
+    body
+    .app-main:has(#app-topbar-actions)
+    .app-content
+    [data-lift-wait="actions"]
+    .hd-page-head__actions {
+    display: none;
+  }
+  html
+    body
+    .app-main:has(#app-topbar-actions)
+    .app-content
+    [data-lift-wait="actions"]
+    .hd-page-head:not(:has(.hd-tabs)) {
+    margin-bottom: calc(-1 * var(--space-4));
+  }
+  /* The status line stays in the page when the buttons go up. */
+  html
+    body
+    .app-main:has(#app-topbar-actions)
+    .app-content
+    [data-lift-wait="actions"]
+    .hd-page-head__meta:not(:has(a, button, input, select, textarea, [tabindex])) {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+}
+
 /* Links drawn as buttons keep the prototype's 34px when they move into the top bar (DL-2012;
    PR 117 review S3). A plain text link there sits on the same line. */
 html body .app-topbar .jobs-link-button,
 html body .app-topbar .today-link-button,
 html body .app-topbar .leads-button-link,
-html body .app-topbar .cmp-button-link {
+html body .app-topbar .cmp-button-link,
+html body .app-topbar .cr-download {
   min-height: 34px;
   padding: 0 13px;
   font-size: 13px;
