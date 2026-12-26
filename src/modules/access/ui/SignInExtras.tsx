@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ActionButton, Field, Input, Toggle } from "@/core/ui";
 import { t } from "@/core/i18n";
-import type { AdminResult } from "../admin-model";
+import { displayPhone } from "@/core/phone";
+import type { AdminResult, MobileSignInAnswer, MobileSignInClash } from "../admin-model";
 
 /** My profile: change my own username (standard 6.1 §5.1). */
 export function MyUsernameForm({
@@ -69,21 +71,32 @@ export function MyUsernameForm({
   );
 }
 
-/** The Super Admin's switch for sign-in with a mobile number (standard 6.1 §5.3). */
+/**
+ * The Super Admin's switch for sign-in with a mobile number (standard 6.1 §5.3). It stays off while a
+ * number cannot be a sign-in name, and lists this company's people who need another one (DL-5256).
+ */
 export function MobileSignInToggle({
   initial,
   save,
 }: {
   initial: boolean;
-  save: (on: boolean) => Promise<AdminResult<{ is_mobile_sign_in_on: boolean }>>;
+  save: (on: boolean) => Promise<AdminResult<MobileSignInAnswer>>;
 }) {
   const [on, setOn] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const [people, setPeople] = useState<MobileSignInClash[]>([]);
   async function change(next: boolean) {
     setError(null);
-    const res = await save(next);
-    if (res.ok) setOn(res.data.is_mobile_sign_in_on);
-    else setError(t(`access.admin.errors.${res.errors[0] ?? "failed"}`));
+    setPeople([]);
+    const res = await save(next).catch(() => null);
+    if (!res?.ok) {
+      setError(t(`access.admin.errors.${res?.errors[0] ?? "failed"}`));
+      return;
+    }
+    setOn(res.data.is_mobile_sign_in_on);
+    const clashes = res.data.must_change ?? [];
+    setPeople(clashes);
+    if (clashes.length > 0) setError(t("access.signInRules.mobileStillOff"));
   }
   return (
     <>
@@ -93,7 +106,25 @@ export function MobileSignInToggle({
         label={t("access.signInRules.mobileToggle")}
         hint={t("access.signInRules.mobileHint")}
       />
-      {error ? <p className="auth-error">{error}</p> : null}
+      {error ? (
+        <div className="adm-errors" role="alert">
+          <p>{error}</p>
+        </div>
+      ) : null}
+      {people.length > 0 ? (
+        <ul className="adm-list" aria-label={t("access.signInRules.mobileMustChange")}>
+          {people.map((p) => (
+            <li key={p.id} className="adm-row">
+              <Link className="adm-row__title" href={`/staff/${p.id}`}>
+                {p.name}
+              </Link>
+              <span className="adm-row__sub">
+                {displayPhone(p.mobile)} · {t(`access.signInRules.mobileWhy.${p.why}`)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </>
   );
 }

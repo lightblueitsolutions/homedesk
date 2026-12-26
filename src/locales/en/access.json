@@ -169,6 +169,12 @@
     "mobileTitle": "Sign in with mobile number",
     "mobileToggle": "People may sign in with their mobile number and password",
     "mobileHint": "Each mobile number must belong to one person only. Username and email always work.",
+    "mobileStillOff": "Still off. Each person needs a mobile number of their own. Change the numbers below, then switch this on again.",
+    "mobileMustChange": "Mobile numbers to change",
+    "mobileWhy": {
+      "used": "Already used for sign-in elsewhere: give another number",
+      "twice": "Shared with another person here: change one of them"
+    },
     "nav": "Sign-in Rules",
     "navDesc": "Automatic sign-out, mobile-number sign-in and signed-in devices.",
     "signOutTitle": "Automatic sign-out",
