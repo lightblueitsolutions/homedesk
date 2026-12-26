@@ -104,6 +104,52 @@ test.describe("typing before the page is ready", () => {
       await go();
       await expect(page.getByText(`Match the columns of ${fileName} (2 rows)`)).toBeVisible();
     });
+
+    test("a switch pressed before the page is ready acts once", async ({ page }) => {
+      const go = await openBeforeCode(page, "/customers");
+      const more = page.getByRole("switch", { name: "More filters" });
+      await more.click();
+      await more.click(); // nothing seemed to happen, so people press again
+      expect(await isLive(more)).toBe(false);
+      await expect(more).toHaveAttribute("data-early-press", "");
+      await expect(more).toHaveAttribute("aria-checked", "false");
+      await go();
+      await expect(more).toHaveAttribute("aria-checked", "true");
+      await expect(more).not.toHaveAttribute("data-early-press");
+    });
+
+    test("a slow device: every early press acts, and a save pressed three times saves once", async ({
+      page,
+    }) => {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 5 });
+      for (let load = 1; load <= 3; load += 1) {
+        const go = await openBeforeCode(page, "/customers");
+        await page.getByRole("switch", { name: "More filters" }).click();
+        await go();
+        await expect(page.getByRole("switch", { name: "More filters" })).toHaveAttribute(
+          "aria-checked",
+          "true",
+          { timeout: 20_000 },
+        );
+        await page.unrouteAll({ behavior: "ignoreErrors" });
+      }
+      const mobile = `9${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}`;
+      const saves: string[] = [];
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.headers()["next-action"] && r.postData()?.includes(mobile))
+          saves.push(r.url());
+      });
+      const go = await openBeforeCode(page, "/leads/new");
+      await page.getByRole("textbox", { name: "Mobile", exact: true }).fill(mobile);
+      await page.getByRole("textbox", { name: "Name", exact: true }).fill("Early Presser");
+      await page.getByLabel("Interested in").selectOption({ index: 1 });
+      const add = page.getByRole("button", { name: "Add lead" });
+      for (let i = 0; i < 3; i += 1) await add.click();
+      await go();
+      await page.waitForURL(/\/leads\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+      expect(saves).toHaveLength(1);
+    });
   });
 
   test.describe("signed in as the owner", () => {
