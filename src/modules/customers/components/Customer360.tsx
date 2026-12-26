@@ -204,13 +204,12 @@ export function Customer360({ id }: { id: string }) {
         flagTypes={flagTypes}
         canAdd={canAddToRecord}
         canRemove={isActive && viewer.permissions.removeFlag}
-        onAdd={(ftId) => run(() => repo.addFlag(c.id, ftId)).catch(() => undefined)}
+        onAdd={(ftId) => run(() => repo.addFlag(c.id, ftId))}
         onRemove={(fid) => setPending({ kind: "removeFlag", id: fid })}
       />
 
       {tab === "profile" ? (
         <ProfileCard
-          key={JSON.stringify(detail.customer)}
           detail={detail}
           branches={branches}
           canEdit={canEdit}
@@ -402,8 +401,16 @@ function ProfileCard({
     [c],
   );
   const [form, setForm] = useState<CustomerEdit>(initial);
+  // Other values from the server (a save, a new number of the same person) fill the form again. The
+  // card itself stays, so its button can say "Saved".
+  const stored = JSON.stringify(initial);
+  const [shown, setShown] = useState(stored);
+  if (stored !== shown) {
+    setShown(stored);
+    setForm(initial);
+  }
   const [saved, setSaved] = useState(false);
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const dirty = JSON.stringify(form) !== stored;
   const set = <K extends keyof CustomerEdit>(k: K, v: CustomerEdit[K]) => (
     setSaved(false),
     setForm((f) => ({ ...f, [k]: v }))
