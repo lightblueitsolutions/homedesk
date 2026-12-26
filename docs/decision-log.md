@@ -8031,3 +8031,10 @@ Question: A person took cash at one location last month and at another today, an
 Decision: At the location where they last took cash, among the locations the reader may see. Cash in hand is one figure for the whole company, so with a location picked it was listed at every location where the person had ever taken cash, and two locations showed the same rupees. A reader who sees only the earlier location still finds the person there, so no cash goes unseen. Outside drivers follow the same rule. Money given back and corrections of an older payment do not move the person. No stored amount was wrong.
 Decided by: Builder
 Tier: C (TC-P22M4-13) · Affects: cash page, Today · Supersedes: none
+
+## DL-5255 · 26 Dec 2026
+
+Question: Six internal tables had no row rules, and the browser accepted scripts from any address. Is a second lock worth it where nobody has a right on those tables today?
+Decision: Yes. Row rules are on for every internal table, without a policy, so a right given by mistake later still shows no row; only the product's own functions, which own the tables, use them, and nobody's rights change. The content security policy now names where scripts come from: HomeDesk itself, the small scripts Next.js writes into each page, and WebAssembly for the bill photo reader. Scripts inside the page stay allowed: taking that away needs a new one-time value on every page, which stops pages from being served ready-made. Vercel's comment bar is allowed on test links only. A new outside script needs its address added in next.config.ts, with a decision here.
+Decided by: Builder
+Tier: C (TC-P22M4-15) · Affects: six app tables, every page's headers · Supersedes: none
