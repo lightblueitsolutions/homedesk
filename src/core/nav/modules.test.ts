@@ -15,6 +15,9 @@ describe("module switch layer on the screens", () => {
     expect(routeModule("/settings/vouchers")).toBe("loyalty");
     expect(routeModule("/settings/delivery-offers")).toBe("loyalty");
     expect(routeModule("/settings/memberships")).toBe("loyalty");
+    expect(routeModule("/settings/referrals")).toBe("loyalty");
+    expect(routeModule("/earnings/promoter-pay")).toBe("loyalty");
+    expect(routeModule("/earnings/lines")).toBeNull();
     expect(routeModule("/appointments")).toBe("appointments");
     expect(routeModule("/reports/download")).toBe("loyalty");
   });

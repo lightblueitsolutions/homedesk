@@ -7505,3 +7505,10 @@ Question: A window made narrow, or a tablet turned upright, showed the page wide
 Decision: The style does, at the same width as before (below 768 px); the script still stops the clock from ticking there. The test reads the width before any script can react. It was found by the delivery slip's width test, which failed once in a full run.
 Decided by: Builder
 Tier: B · Affects: top bar of every staff page · Supersedes: none
+
+## DL-6410 · 26 Dec 2026
+
+Question: What does a person see who opens a page of a part that is off in the company's plan?
+Decision: Home, with one line that says the part is not in the plan, and whom to ask; a Super Admin gets a link to the plan. Referral settings and Promoter pay belong to Loyalty & Offers, so they go with it. A person whose home is the dashboard stays on home when the plan has no dashboard.
+Decided by: Builder (finish plan M10)
+Tier: B · Card: none · Affects: menu, home · Supersedes: none

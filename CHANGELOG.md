@@ -1,5 +1,9 @@
 # Change log
 
+## Small gaps closed (26 Dec 2026)
+
+- A page of a part that is not in the plan says so on Home. Referral settings and Promoter pay leave the menu with Loyalty & Offers (DL-6410).
+
 ## Merging customers with a map point (26 Dec 2026)
 
 - Two customers can be merged also when an address of theirs has a map point (DL-5422).

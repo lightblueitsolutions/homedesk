@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { can, requireStaff } from "@/core/auth/access";
+import { moduleOn } from "@/core/auth/company-plan";
 import { userClient } from "@/core/auth/supabase";
 import { hasAnyTile, isUuid } from "@/modules/today/model";
 import { loadToday } from "@/modules/today/server/data";
@@ -27,10 +29,10 @@ export const metadata: Metadata = {
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ b?: string }>;
+  searchParams: Promise<{ b?: string; module?: string }>;
 }) {
   const me = await requireStaff();
-  const { b } = await searchParams;
+  const { b, module } = await searchParams;
   const branchId = isUuid(b) ? b : null;
   const db = await userClient();
   // The setup check and the Today board are read together (slow-clicks audit step 4, DL-2837):
@@ -44,8 +46,10 @@ export default async function HomePage({
   // A branch the person cannot see gives nothing back; fall back to all their branches.
   const board = picked ?? (branchId ? await loadToday(db, null) : null);
   if (!board) return <p className="app-empty">{t("today.board.failed")}</p>;
-  // A view-only person (dashboard and nothing to do on the Today board) lands on the dashboard.
-  if (!hasAnyTile(board) && can(me, "insights.view_dashboard")) redirect("/dashboard");
+  // A view-only person (dashboard and nothing to do on the Today board) lands on the dashboard,
+  // unless the plan is without it: that page would send them back here.
+  if (!hasAnyTile(board) && can(me, "insights.view_dashboard") && (await moduleOn("insights")))
+    redirect("/dashboard");
   const shown = board.branches.some((x) => x.id === branchId) ? branchId : null;
   // The approved prototype's home panels (DL-2140): each one reads what the person may already
   // see, and the lead buttons are the workspace home's own, with its own permission checks.
@@ -53,7 +57,7 @@ export default async function HomePage({
     loadHomePanels(db, me, shown, board),
     can(me, "jobs.cancel") ? listCancelCategories() : Promise.resolve([]),
   ]);
-  return (
+  const today = (
     <TodayBoard
       key={shown ?? "all"}
       initialBoard={board}
@@ -74,5 +78,22 @@ export default async function HomePage({
         },
       }}
     />
+  );
+  // The page of a part that is off in the plan sends the person here (src/proxy.ts).
+  if (module !== "off") return today;
+  return (
+    <div className="app-stack">
+      <p className="jobs-notice" role="status">
+        {t("shell.company.moduleOff")}{" "}
+        {me.isOwner ? (
+          <Link href="/settings/subscription" className="hd-focusable">
+            {t("shell.company.moduleOffPlan")}
+          </Link>
+        ) : (
+          t("shell.company.moduleOffAsk")
+        )}
+      </p>
+      {today}
+    </div>
   );
 }
