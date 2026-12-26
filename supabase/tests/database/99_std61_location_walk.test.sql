@@ -162,7 +162,7 @@ select is((select string_agg(x.who || ': ' || x.list, '; ' order by x.who) from 
              select s.who, string_agg(s.t, ' ' order by s.t) as list
              from seen s join seen w on w.t = s.t and w.who = 'two' and w.n > 0
              where s.who in (select area from areas) and s.n = 0 group by s.who) x),
-          'earnings: incentive_disputes incentive_lines recurring_incentive_overrides; field: location_points; insights: '
+          'earnings: incentive_disputes incentive_lines recurring_incentive_overrides; field: driver_location_points location_points; insights: '
           || 'reconciliation_rows reconciliation_uploads; jobs: appointment_slots complaints incentive_job_shares '
           || 'job_assignments job_custom_values job_stage_history jobs location_changes message_log next_step_answers '
           || 'offline_changes offline_conflicts recurring_plan_calls recurring_plan_changes recurring_plans recycle_bin '
@@ -178,7 +178,7 @@ insert into homes values
   ('jobs', 'appointment_slots attachments complaints follow_up_items incentive_job_shares job_assignments job_custom_values job_stage_history jobs location_changes '
            || 'message_log next_step_answers offline_changes offline_conflicts recurring_plan_calls recurring_plan_changes recurring_plans recycle_bin sms_log trips'),
   ('leads', 'leads lead_calls'),
-  ('field', 'location_points vehicle_branches external_driver_branches'),
+  ('field', 'driver_location_points location_points vehicle_branches external_driver_branches'),
   ('money', 'bill_photo_checks cash_handover_attempts cash_handovers cash_limit_overrides day_closes delivery_fees invoice_rows job_payment_choices payments short_payments wallet_entries'),
   ('loyalty', 'compensations customer_memberships membership_entries point_entries promoter_pay_lines referrals urgent_surcharges voucher_uses'),
   ('earnings', 'driver_payouts incentive_disputes incentive_lines recurring_incentive_overrides'),

@@ -488,6 +488,13 @@ insert into public.location_points (tenant_id, job_id, branch_id, staff_id, lati
 select j.tenant_id, j.id, j.branch_id, a.staff_id, 9.950000, 76.270000, 15, now() - interval '1 hour'
 from public.jobs j join public.job_assignments a on a.tenant_id = j.tenant_id and a.job_id = j.id and a.assignment_role = 'assigned'
 where j.job_number in ('LS-000001', 'TD-000001') and a.removed_at is null;
+-- Android driver app (DL-4200): one trail point per tenant, written as the database owner (users
+-- have no write rights), so the separation checks have rows to probe in both tenants.
+insert into public.driver_location_points (tenant_id, job_id, branch_id, staff_id, client_point_id, latitude, longitude,
+                                           accuracy_m, recorded_at)
+select j.tenant_id, j.id, j.branch_id, a.staff_id, gen_random_uuid(), 9.951000, 76.271000, 12, now() - interval '1 hour'
+from public.jobs j join public.job_assignments a on a.tenant_id = j.tenant_id and a.job_id = j.id and a.assignment_role = 'assigned'
+where j.job_number in ('LS-000001', 'TD-000001') and a.removed_at is null;
 insert into public.tracking_links (tenant_id, job_id, branch_id, token_hash, revoked_at)
 select j.tenant_id, j.id, j.branch_id, extensions.digest('fixture-link-' || j.job_number, 'sha256'), now()
 from public.jobs j where j.job_number in ('LS-000001', 'TD-000001');

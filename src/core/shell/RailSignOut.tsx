@@ -5,6 +5,7 @@ import { LogOut } from "lucide-react";
 import { t } from "@/core/i18n";
 import { postJson } from "@/modules/access/ui/post";
 import { prepareSignOut } from "@/modules/offline/sync";
+import { stopTracker } from "@/modules/driver-app/native";
 
 /**
  * The one-click Sign Out pinned at the foot of the left menu, always in sight without scrolling
@@ -17,6 +18,8 @@ export function RailSignOut({ signInPath }: { signInPath: string }) {
     if (busy) return;
     setBusy(true);
     await prepareSignOut();
+    // Android driver app: signing out stops tracking and forgets unsent locations (DL-4205).
+    await stopTracker(true);
     await postJson("/api/auth/sign-out", { reason: "signed_out" });
     window.location.replace(`${signInPath}?reason=signed_out`);
   }
