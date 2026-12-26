@@ -13,6 +13,6 @@ TC-P22M4-08 · Approved · 26 Dec 2026 · decision card, "Search and pages"
 
 ## By his standing rules, no card was pressed
 
-In his order of 25 December 2026 he keeps "money, sign-in, permission and privacy changes" for a card and writes "Everything else: go ahead without me" (message cmsg_018iPxArNKZrka8CPzWioQG19Tcd1mrzezzH4eT7ii2YYb). These two change no money, sign-in, permission or privacy rule. They reach only people who may open that order, and name the order, never the customer.
+In his order of 26 December 2026 he keeps "money, sign-in, permission and privacy changes" for a card and writes "Everything else: go ahead without me" (message cmsg_018iPxArNKZrka8CPzWioQG19Tcd1mrzezzH4eT7ii2YYb). These two change no money, sign-in, permission or privacy rule. They reach only people who may open that order, and name the order, never the customer.
 
 TC-P22M4-11 · Approved · 26 Dec 2026 · standing rules: a bell on the morning a call-back is due, and a phone alert for every new order, off until a person switches it on
