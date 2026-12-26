@@ -207,7 +207,7 @@
     "photoNumber": "Photo {n}",
     "photoNamed": "Photo {n}, {name}",
     "photosFull": "This order has all {n} of its photos. Choose the one to use.",
-    "photosUnusable": "This order has all {n} of its photos, but none of them opens. Open the order again. If that does not help, tell the office.",
+    "photosUnusable": "This order has all {n} of its photos, but none of them opens. Open the order again. If that does not help, ask the office to delete one of them on the customer's page.",
     "choose": "Choose…",
     "clearReason": "Why is this being cleared?",
     "filesTitle": "Photos",

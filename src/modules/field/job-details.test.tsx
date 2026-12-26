@@ -203,7 +203,9 @@ describe("a photo detail on a full order, on the phone", () => {
       { files: files as never },
     );
     expect(screen.queryByRole("combobox", { name: "Meter" })).toBeNull();
-    expect(screen.getByText(/none of them opens/)).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Meter" }).textContent).toContain(
+      "none of them opens",
+    );
   });
 });
 

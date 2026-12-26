@@ -108,8 +108,9 @@ export function CustomField({
     const rule = photosFull ? t("jobs.sheet.photosFull", { n: ORDER_PHOTO_MAX }) : allowed;
     if (photosFull && !photos.length && empty) {
       return (
-        <div className="jobs-field" id={id} tabIndex={-1}>
+        <div className="jobs-field" id={id} tabIndex={-1} role="group" aria-label={field.label}>
           <strong>{field.label}</strong>
+          {hint ? <p className="jobs-muted">{hint}</p> : null}
           <p className="jobs-muted">{t("jobs.sheet.photosUnusable", { n: ORDER_PHOTO_MAX })}</p>
         </div>
       );
