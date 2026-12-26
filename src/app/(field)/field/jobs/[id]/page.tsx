@@ -18,8 +18,10 @@ import {
   prepareOrderUpload,
   removeOrderFile,
 } from "@/app/(staff)/jobs/order-uploads";
-import { loadSheet } from "@/modules/jobs/server/data";
+import { loadExtras, loadSheet } from "@/modules/jobs/server/data";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
+import { addJobNote, removeJobNote } from "@/app/(staff)/jobs/order-actions";
+import { JobNotesPanel } from "@/modules/jobs/components/JobNotesPanel";
 import { loadJobChecklist } from "@/modules/field-extras/server/data";
 import {
   abandonChecklistPhoto,
@@ -31,6 +33,7 @@ import "@/modules/field-extras/ui/field-extras.css";
 import type { OrderUploads } from "@/modules/jobs/order-uploads";
 import { JobLocationPanel } from "@/modules/locate/components/JobLocationPanel";
 import { loadJobLocation } from "@/modules/locate/server/data";
+import "@/modules/customers/components/customers.css";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/money/components/money.css";
 import { loadMoneySettings } from "@/modules/money/server/data";
@@ -54,19 +57,31 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [job, settings, uploads, money, panel, timing, checklist, place, sheet, billPhotos] =
-    await Promise.all([
-      loadFieldJob(db, id),
-      loadFieldSettings(db, me.tenantId),
-      db.rpc("order_uploads", { p_job_id: id }),
-      loadMoneySettings(db, me.tenantId),
-      db.rpc("money_job_panel", { p_job_id: id }),
-      db.rpc("money_job_payment", { p_job_id: id }),
-      loadJobChecklist(db, me.tenantId, id),
-      loadJobLocation(db, id),
-      loadSheet(db, id),
-      db.rpc("money_bill_photos", { p_job_id: id }),
-    ]);
+  const [
+    job,
+    settings,
+    uploads,
+    money,
+    panel,
+    timing,
+    checklist,
+    place,
+    sheet,
+    billPhotos,
+    extras,
+  ] = await Promise.all([
+    loadFieldJob(db, id),
+    loadFieldSettings(db, me.tenantId),
+    db.rpc("order_uploads", { p_job_id: id }),
+    loadMoneySettings(db, me.tenantId),
+    db.rpc("money_job_panel", { p_job_id: id }),
+    db.rpc("money_job_payment", { p_job_id: id }),
+    loadJobChecklist(db, me.tenantId, id),
+    loadJobLocation(db, id),
+    loadSheet(db, id),
+    db.rpc("money_bill_photos", { p_job_id: id }),
+    loadExtras(db, id, false),
+  ]);
   if (!job) notFound();
   // Pay on delivery (DL-856): the person completing takes the money in the same save.
   const bill = (panel.data as JobPanel | null) ?? null;
@@ -87,6 +102,7 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
         serverTime={new Date().toISOString()}
         countryCode={settings.countryCode}
         fileUrls={fileUrls}
+        extras={extras}
         prepareProof={prepareJobFile}
         abandonProof={abandonJobFile}
         collect={collect}
@@ -103,6 +119,16 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
                 prepareUpload: prepareJobFile,
               }
             : null
+        }
+        notes={
+          extras ? (
+            <JobNotesPanel
+              jobId={id}
+              variant="phone"
+              notes={extras.notes}
+              actions={{ add: addJobNote, remove: removeJobNote }}
+            />
+          ) : null
         }
         checklist={
           <PhotoChecklistPanel

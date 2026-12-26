@@ -339,6 +339,7 @@
       "parent_invalid": "A parent must be an active {loc} that has no parent itself.",
       "workspaces_required": "Switch on at least one workspace.",
       "managers_invalid": "Branch managers must have the Branch Manager role.",
+      "in_charge_not_here": "This person does not work at this {loc}, or may not see its orders. Add them to the {loc} first, or leave these switches off.",
       "in_charge_invalid": "Choose an in-charge from this company's staff.",
       "branch_has_children": "Switch off its child {locs} first.",
       "last_branch": "A company needs at least one active {loc}.",
@@ -484,7 +485,9 @@
           "earnings": "Staff pay and incentives",
           "messages": "Messages and ratings",
           "insights": "Dashboard and reports"
-        }
+        },
+        "othersTitle": "Orders of the other {locs}",
+        "othersHint": "One front desk handles the orders of every {loc}. Switch a {loc} off to keep its orders from this person."
       }
     },
     "roles": {
@@ -541,9 +544,8 @@
       "noParent": "None",
       "phone": "{Loc} phone",
       "mapLink": "Map link",
-      "mapLinkHint": "Paste a Google Maps link. The location is read from it when it carries one.",
+      "mapLinkHint": "Paste a Google Maps link, long or short. The place on the map is read from it; without one it is the centre of the PIN code.",
       "reviewLink": "Google review link",
-      "location": "Location: {lat}, {lng}",
       "active": "{Loc} is active",
       "activeHint": "Switch off when the {loc} closes. Its history is kept.",
       "workspacesTitle": "Workspaces offered",
@@ -572,7 +574,10 @@
       "headHint": "The person who heads this {loc}. Can stay empty until they have an account.",
       "noHead": "Nobody yet",
       "formerHead": "Former staff member (no longer active)",
-      "addressTitle": "Address"
+      "addressTitle": "Address",
+      "locationFromLink": "On the map: {lat}, {lng}, from the map link.",
+      "locationFromPin": "On the map: {lat}, {lng}, the centre of the PIN code. Paste a map link for the exact place.",
+      "locationUnknown": "Not on the map yet. Paste a map link, or check the PIN code, and save."
     },
     "company": {
       "title": "Company settings",
@@ -598,7 +603,7 @@
       "ownPasswordHint": "When off, My profile shows no password change.",
       "workTitle": "Work rules",
       "hub": "One front desk for every {loc}",
-      "hubHint": "When on, the front-desk queue shows every {loc}'s jobs together.",
+      "hubHint": "On: everyone who may view the front-desk queue sees and handles the orders of every {loc}, except {locs} closed to them. Money, approvals and complaints stay with their own {locs}.",
       "contactSharing": "Show driver details to the customer and the customer's number to the driver",
       "contactSharingHint": "On the tracking page and the field screen.",
       "cancellation": "Cancellation control",

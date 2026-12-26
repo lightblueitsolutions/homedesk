@@ -3,7 +3,14 @@
 import { takeKey } from "@/core/idempotency/keyed";
 import type { FieldErrorKey } from "../model";
 
-export type PostResult<T> = { ok: true; data: T } | { ok: false; error: FieldErrorKey };
+export type PostResult<T> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      error: FieldErrorKey;
+      /** Another order of the same trip that may not go yet (DL-5910). */
+      heldUpBy?: { id: string; number: string };
+    };
 
 // One-time keys (standard 1.3): one per tap, kept until the server answers, so a second tap or a
 // retry after a dropped connection with the same values saves once (DL-2402). Location readings
@@ -34,7 +41,12 @@ export async function postField<T = Record<string, unknown>>(
     // An answer arrived (saved or refused): the next tap is a new action.
     one?.answered();
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!res.ok) return { ok: false, error: (json.error as FieldErrorKey) ?? "failed" };
+    if (!res.ok)
+      return {
+        ok: false,
+        error: (json.error as FieldErrorKey) ?? "failed",
+        ...(json.heldUpBy ? { heldUpBy: json.heldUpBy as { id: string; number: string } } : {}),
+      };
     return { ok: true, data: json as T };
   } catch {
     return { ok: false, error: "offline" };

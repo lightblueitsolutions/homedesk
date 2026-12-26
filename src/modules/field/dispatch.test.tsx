@@ -101,3 +101,47 @@ describe("dispatch to an external driver above the cash limit", () => {
     expect(screen.queryByRole("button", { name: "Allow a driver above the limit" })).toBeNull();
   });
 });
+
+describe("the lead worker of a team (P1B-016)", () => {
+  const team = (): DispatchOptions => ({
+    ...options(),
+    workspace: { ...options().workspace, is_team_allowed: true, is_lead_worker_used: true },
+    transport: [{ id: id(41), name: "Walk", needs_driver: false, is_external: false }],
+    job: { ...options().job, transport_option_id: id(41), external_driver_id: null },
+    staff: [
+      { id: id(61), name: "Anu" },
+      { id: id(62), name: "Binu" },
+    ] as DispatchOptions["staff"],
+    team: [
+      { staff_id: id(61), role: "assigned", is_lead_worker: false },
+      { staff_id: id(62), role: "accompanying", is_lead_worker: false },
+    ] as DispatchOptions["team"],
+  });
+  const send = () =>
+    vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+  const sentLead = (f: ReturnType<typeof send>) =>
+    JSON.stringify(JSON.parse(String(f.mock.calls[0]?.[1]?.body))).match(
+      /"leadWorkerId":("[^"]*"|null)/,
+    )?.[1];
+
+  it("is the assigned person until another is chosen", async () => {
+    const f = send();
+    vi.stubGlobal("fetch", f);
+    render(<DispatchPanel options={team()} countMap={async () => undefined} />);
+    expect((screen.getByLabelText(/Lead worker/) as HTMLSelectElement).value).toBe(id(61));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Dispatch" }));
+    });
+    expect(sentLead(f)).toBe(`"${id(61)}"`);
+  });
+
+  it("goes back to the assigned person when the chosen one leaves the team", async () => {
+    const f = send();
+    vi.stubGlobal("fetch", f);
+    render(<DispatchPanel options={team()} countMap={async () => undefined} />);
+    fireEvent.change(screen.getByLabelText(/Lead worker/), { target: { value: id(62) } });
+    expect((screen.getByLabelText(/Lead worker/) as HTMLSelectElement).value).toBe(id(62));
+    fireEvent.click(screen.getByRole("switch", { name: /Binu/ }));
+    expect((screen.getByLabelText(/Lead worker/) as HTMLSelectElement).value).toBe(id(61));
+  });
+});

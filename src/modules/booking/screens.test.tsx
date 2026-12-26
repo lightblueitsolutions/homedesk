@@ -21,6 +21,8 @@ vi.mock("./server/actions", () => ({
 
 const { BookingPage } = await import("./components/BookingPage");
 const { BookingSettings } = await import("./components/BookingSettings");
+const { JobSlotPanel } = await import("./components/JobSlotPanel");
+const { loadFreeSlots } = await import("./server/actions");
 
 const kind = ["check", "box"].join("");
 const CODE = "a".repeat(43);
@@ -46,6 +48,27 @@ const view = {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe("the time slot on an order", () => {
+  it("never says that a day is full when the slots could not be read", async () => {
+    const slots = vi.mocked(loadFreeSlots);
+    const panel = (
+      <JobSlotPanel
+        jobId="j"
+        today="2026-12-26"
+        canChange
+        initial={{ slots_on: true, is_open: true, branch_id: "b", workspace_id: "w", slot: null }}
+      />
+    );
+    slots.mockResolvedValueOnce(null);
+    render(panel);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not be loaded/);
+    cleanup();
+    slots.mockRejectedValueOnce(new Error("offline"));
+    render(panel);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/could not be loaded/);
+  });
 });
 
 describe("the customer's booking page", () => {

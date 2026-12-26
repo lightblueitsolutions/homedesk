@@ -43,6 +43,7 @@ export function DispatchPanel({
   driverLimit,
   trackingSms,
   missing = [],
+  customerPaysDelivery = false,
 }: {
   options: DispatchOptions;
   countMap: () => Promise<void>;
@@ -58,6 +59,8 @@ export function DispatchPanel({
     | null;
   /** The order's own details that must be filled before it goes out, so a refusal can name them. */
   missing?: SheetField[];
+  /** The customer pays a delivery fee: the extra charge line is then left out (DL-5906). */
+  customerPaysDelivery?: boolean;
 }) {
   const formats = useFormats();
   const router = useRouter();
@@ -76,6 +79,8 @@ export function DispatchPanel({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<FieldErrorKey | null>(null);
+  /** The other order of the trip that the refusal is about (DL-5910). */
+  const [heldUpBy, setHeldUpBy] = useState<{ id: string; number: string } | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [allowOpen, setAllowOpen] = useState(false);
 
@@ -90,10 +95,13 @@ export function DispatchPanel({
   const clashIsNew = clash && (vehicle !== o.job.vehicle_id || !isOut);
   const teamChoices = useMemo(() => o.staff.filter((s) => s.id !== assigned), [o.staff, assigned]);
   const choose = { value: "", label: t("field.dispatch.choose") };
+  // The assigned person leads until the desk chooses another of the team (P1B-016).
+  const leadNow = lead && (lead === assigned || team.includes(lead)) ? lead : assigned;
 
   const save = async (move: boolean) => {
     setBusy(true);
     setError(null);
+    setHeldUpBy(null);
     const r = await postField("dispatch", {
       jobId: o.job.id,
       move,
@@ -101,7 +109,7 @@ export function DispatchPanel({
       dispatch: {
         assignedStaffId: isExternal ? null : assigned || null,
         accompanyingStaffIds: isExternal ? [] : team,
-        leadWorkerId: o.workspace.is_lead_worker_used && !isExternal ? lead || null : null,
+        leadWorkerId: o.workspace.is_lead_worker_used && !isExternal ? leadNow || null : null,
         transportOptionId: transport || null,
         vehicleId: needsDriver ? vehicle || null : null,
         driverStaffId: needsDriver ? driver || null : null,
@@ -110,6 +118,7 @@ export function DispatchPanel({
     });
     if (!r.ok) {
       setBusy(false);
+      setHeldUpBy(r.heldUpBy ?? null);
       return setError(r.error);
     }
     // Busy until the page shows the saved crew, then the result floats over it (section 25.4).
@@ -171,10 +180,33 @@ export function DispatchPanel({
       {!o.job.is_open ? (
         <p className="field-note field-note--warn">{t("field.dispatch.notOpen")}</p>
       ) : null}
-      {o.job.trip_id ? <p className="field-hint">{t("field.dispatch.trip")}</p> : null}
+      {o.job.trip_id ? (
+        <div className="field-dialog-actions">
+          <p className="field-hint">{t("field.dispatch.trip")}</p>
+          <Link
+            className="jobs-link-button jobs-link-button--quiet"
+            href={`/jobs/trip/${o.job.trip_id}`}
+          >
+            {t("jobs.trip.open")}
+          </Link>
+        </div>
+      ) : null}
       {error ? (
         <p className="field-note field-note--error" role="alert">
-          {error === "fields_missing" && missing[0] ? (
+          {heldUpBy ? (
+            <>
+              {t("jobs.trip.heldUp", {
+                number: heldUpBy.number,
+                reason: t(`field.errors.${error}`),
+              })}{" "}
+              <Link
+                className="jobs-link-button jobs-link-button--quiet"
+                href={`/jobs/${heldUpBy.id}`}
+              >
+                {t("jobs.trip.openOrder", { number: heldUpBy.number })}
+              </Link>
+            </>
+          ) : error === "fields_missing" && missing[0] ? (
             <>
               {fillFirst(missing)}{" "}
               <Link
@@ -238,7 +270,11 @@ export function DispatchPanel({
                     ]}
                   />
                 </Field>
-                <p className="field-note field-note--warn">{t("field.dispatch.externalNotice")}</p>
+                {customerPaysDelivery ? null : (
+                  <p className="field-note field-note--warn">
+                    {t("field.dispatch.externalNotice")}
+                  </p>
+                )}
                 <p className="field-hint">{t("field.dispatch.externalNoLink")}</p>
               </>
             ) : (
@@ -329,10 +365,10 @@ export function DispatchPanel({
               <Field label={t("field.dispatch.lead")} id="dp-lead">
                 <Select
                   id="dp-lead"
-                  value={lead}
+                  value={leadNow}
                   onChange={(e) => setLead(e.target.value)}
                   options={[
-                    choose,
+                    ...(leadNow ? [] : [choose]),
                     ...o.staff
                       .filter((s) => s.id === assigned || team.includes(s.id))
                       .map((s) => ({ value: s.id, label: s.name })),

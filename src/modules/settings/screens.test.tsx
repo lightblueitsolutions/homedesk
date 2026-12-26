@@ -227,6 +227,64 @@ describe("settings screens", () => {
     expect(container.querySelectorAll(`input[type=${kind}], [role=${kind}]`).length).toBe(0);
   });
 
+  it("workspace page: the Super Admin sets proof of delivery and the team rules (DL-5920)", async () => {
+    const store = sampleSettingsStore();
+    const w1 = () => store.workspaces!.find((w) => w.id === "w1")!;
+    render(
+      <SettingsProvider repository={createMemorySettingsRepository(store)}>
+        <WorkspaceScreen
+          workspaceId="w1"
+          isOwner
+          company={{ autoCancelAt: "03:00:00", isCompletionAssignedOnly: true }}
+        />
+      </SettingsProvider>,
+    );
+    await screen.findByRole("heading", { name: "Deliveries" });
+    fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
+    fireEvent.change(await screen.findByLabelText(/Proof of delivery/), {
+      target: { value: "photo_or_note" },
+    });
+    await waitFor(() => expect(w1().proof_of_delivery).toBe("photo_or_note"));
+    fireEvent.change(screen.getByLabelText(/How the team shares/), {
+      target: { value: "set_percentages" },
+    });
+    await waitFor(() => expect(w1().team_split).toBe("set_percentages"));
+    fireEvent.click(screen.getByRole("switch", { name: /Use a lead worker/ }));
+    await waitFor(() => expect(w1().is_lead_worker_used).toBe(true));
+    // With a lead worker the other choice says nothing, so it is not shown.
+    const percent = await screen.findByLabelText(/Lead worker's share/);
+    expect(screen.queryByLabelText(/How the team shares/)).toBeNull();
+    fireEvent.change(percent, { target: { value: "120" } });
+    expect(screen.getByText("Give a whole number from 0 to 100.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save changes" })).toHaveProperty("disabled", true);
+    fireEvent.change(percent, { target: { value: "70" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(w1().lead_worker_share_percent).toBe(70));
+    fireEvent.click(screen.getByRole("switch", { name: /Several staff on one order/ }));
+    await waitFor(() => expect(w1().is_team_allowed).toBe(false));
+    await waitFor(() =>
+      expect(screen.queryByRole("switch", { name: /Use a lead worker/ })).toBeNull(),
+    );
+  });
+
+  it("workspace page: everyone else reads the proof and team rules only", async () => {
+    render(
+      <SettingsProvider repository={createMemorySettingsRepository(sampleSettingsStore())}>
+        <WorkspaceScreen
+          workspaceId="w1"
+          isOwner={false}
+          company={{ autoCancelAt: "03:00:00", isCompletionAssignedOnly: true }}
+        />
+      </SettingsProvider>,
+    );
+    await screen.findByRole("heading", { name: "Deliveries" });
+    fireEvent.click(screen.getByRole("tab", { name: "Rules" }));
+    expect(await screen.findByLabelText(/Proof of delivery/)).toHaveProperty("disabled", true);
+    expect(screen.getByLabelText(/How the team shares/)).toHaveProperty("disabled", true);
+    for (const name of [/Several staff on one order/, /Use a lead worker/])
+      expect(screen.getByRole("switch", { name })).toHaveProperty("disabled", true);
+  });
+
   it("workspace page: rules follow the company unless the Owner sets them (DL-1902, DL-1904)", async () => {
     const store = sampleSettingsStore();
     render(
