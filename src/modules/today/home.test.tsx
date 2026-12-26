@@ -272,3 +272,31 @@ describe("home page panels", () => {
     expect(screen.queryByRole("button", { name: "Accept order" })).toBeNull();
   });
 });
+
+describe("the morning briefing's card", () => {
+  const morning = (over: object) => ({
+    day: "2026-11-23",
+    today: "2026-11-23",
+    is_on: true,
+    at: "08:00",
+    not_closed: [{ branch_id: "p1", branch_name: "North", can_close: true, days: ["2026-11-21"] }],
+    branches: [{ id: "p1", name: "North", completed: 4, late: 0, cancelled: 0, planned: 6 }],
+    ...over,
+  });
+
+  it("follows the board's own refresh, so a day closed since is no longer named", async () => {
+    const refresh = vi.fn(async () => ({ board, panels, briefing: morning({ not_closed: [] }) }));
+    show(extras({ briefing: morning({}), refresh }));
+    expect(screen.getByText("Day not closed: North")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Reload board" }));
+    });
+    expect(screen.queryByText("Day not closed: North")).toBeNull();
+    expect(screen.getByText(/4 finished/)).toBeTruthy();
+  });
+
+  it("is not there for someone without a briefing", () => {
+    show(extras());
+    expect(screen.queryByRole("heading", { name: "Morning briefing" })).toBeNull();
+  });
+});

@@ -44,6 +44,7 @@ export function HomePanels({
   onChanged,
   stages,
   outNow,
+  briefing,
 }: {
   board: Board;
   panels: Panels;
@@ -52,6 +53,8 @@ export function HomePanels({
   stages?: React.ReactNode;
   /** Who is out now with the map, set beside the announcements (DL-3012). */
   outNow?: React.ReactNode;
+  /** The morning briefing's card, under what waits now (DL-6012). */
+  briefing?: React.ReactNode;
   lead: {
     canConfirm: boolean;
     canCancel: boolean;
@@ -72,6 +75,7 @@ export function HomePanels({
           ) : null}
         </div>
       ) : null}
+      {briefing}
       <Figures board={board} panels={panels} />
       {/* What is open, by stage and by workspace, side by side (DL-3010). */}
       {stages || panels.workspaces !== null ? (

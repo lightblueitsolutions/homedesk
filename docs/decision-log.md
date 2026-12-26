@@ -8682,3 +8682,31 @@ Question: Two decisions disagree on what an AI app may do: DL-1005 says it never
 Decision: DL-3904 stays, and its hard locks grow by two. An AI app never enters or changes money or what stands for money (payments, bills, fees, cash, prepaid balances, points, vouchers, incentives, driver pay, the ways to pay), and it never uses Merge or Remove on a customer, because neither can be undone. Both hold for every role, the Super Admin's included. Until now an AI app could not reach the money records, but with the right role it could merge or remove a customer and change the ways to pay; no tool of the AI connector does so, a direct call did. The locks sit in the database so that they hold whatever is added. A money record written as a consequence is refused too, so an AI app cannot send out an order that makes driver pay. Correcting a customer's name, number or address and reading are not changed.
 Decided by: Builder's recommendation in the audit of 25 December 2026 (question CON-07); Ibrahim: card TC-P22M4-19
 Tier: C (TC-P22M4-19) · Affects: AI assistant, money records, customers · Supersedes: the open point between DL-1005 and DL-3904
+
+## DL-6010 · 26 Dec 2026
+
+Question: When does the morning briefing go out, who gets it, and how is it never sent twice?
+Decision: At 8:00 AM by the company's own clock, changed or switched off by the Owner under Settings, Notifications (4:00 AM to 11:59 AM: it is about the morning). The Owner gets the whole company; each branch manager their own locations and those under them, without a location where Insights is switched off for them. The one every-minute job sends it; no second scheduler. One row for each company and day is written before anything is sent, so a job that runs twice, or late, sends one. A company that fails is tried again the next minute and holds up nobody else; after 20 seconds no new company is begun, and the next minute goes on with the rest. When the briefing is switched on, or its time moved, after that time has passed, the first one comes the next morning; moved again to a time still to come, it comes today. Existing companies start with it on. A location that is switched off is left out.
+Decided by: Builder, from Phase 2 section 11.6 and the owner's plan
+Tier: C (database, who sees what) · Card: TC-P22M6-02 · Affects: tenant_settings, app.briefing_days, app.run_every_minute · Supersedes: none
+
+## DL-6011 · 26 Dec 2026
+
+Question: What does the alert itself say?
+Decision: Days not closed first, with up to three location names, then yesterday's orders finished, late and cancelled, and today's planned ones. A day without a finished, late or cancelled order still gets one and says so. No customer, no amount and no staff name: a phone shows the alert on its locked screen. Money, the cash still held and by whom, complaints and follow-ups are on the page it opens. A manager who may see neither orders nor closed days, but does handle complaints or follow-ups, gets one that only asks to open the page. Someone who may open none of the lists gets no alert.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M6-02 · Affects: insights.morning_briefing, app.push_events · Supersedes: none
+
+## DL-6012 · 26 Dec 2026
+
+Question: Where do the page's numbers come from, and what do they open?
+Decision: From the shared figures of the reports (DL-5800), and each number opens the list it is the number of, already set to that location and day. A test compares them all, for each day of the test month, as the Owner and as a branch manager. A line is only there for who may open its list at that location. Two lists were missing and were added as reports: every finished order, and planned orders. The day-end close and Complaints open on the location (and day) in the address. The names of who holds cash need "See all cash". Cash, complaints and follow-ups are as they stand now, and the page says "Right now". Complaints show "200+" above 200, the length of their list. Today has a card with the days not closed and one line; it reads a short form without money, so Today stays fast. A briefing can be opened for the last 31 days.
+Decided by: Builder
+Tier: C (money figures) · Card: TC-P22M6-02 · Affects: public.morning_briefing, app.reports, /briefing, Today, /money/close, /complaints · Supersedes: none
+
+## DL-6013 · 26 Dec 2026
+
+Question: What waits for other parts?
+Decision: "Bills to check" comes with the bills part and has its place on the page, under the days not closed. "Plans ending this week" comes with the plans part. Email uses the same dispatcher once email works; nothing is built twice for it.
+Decided by: Builder, from the owner's plan
+Tier: B · Card: none · Affects: /briefing · Supersedes: none

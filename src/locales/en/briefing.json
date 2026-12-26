@@ -1,0 +1,58 @@
+{
+  "title": "Morning briefing",
+  "days": "Other days",
+  "earlier": "Day before",
+  "later": "Next day",
+  "none": "There is no briefing here for you. Briefings of the last 31 days can be opened by the Super Admin and by the people who manage a {loc}.",
+  "quiet": "No order was finished, late or cancelled.",
+  "nothingToShow": "Your role does not open any of the lists behind this briefing.",
+  "followUps": "Follow-ups due",
+  "notClosed": {
+    "title": "Days not closed",
+    "about": "Money was recorded on these days, and nobody closed them yet. Open a day to close it."
+  },
+  "groups": {
+    "yesterday": "Yesterday, {date}",
+    "today": "Today, {date}",
+    "now": "Right now"
+  },
+  "lines": {
+    "completed": "Orders finished",
+    "late": "Orders late",
+    "cancelled": "Orders cancelled",
+    "billed": "Billed",
+    "received": "Received",
+    "held": "Cash with staff",
+    "driver_held": "Cash with outside drivers",
+    "complaints": "Open complaints",
+    "planned": "Orders planned"
+  },
+  "holders": {
+    "label": "Who holds the cash",
+    "driver": "(outside driver)"
+  },
+  "card": {
+    "open": "Open briefing",
+    "notClosed": "Day not closed: {name}",
+    "notClosedDays": "{count} {n|day|days}, the first is {first}",
+    "line": "Yesterday: {completed} finished, {late} late, {cancelled} cancelled. Today: {planned} planned.",
+    "quiet": "No order was finished, late or cancelled yesterday. Today: {planned} planned."
+  },
+  "settings": {
+    "title": "Morning briefing",
+    "ownerOnly": "Only the Super Admin changes this.",
+    "intro": "Every morning the Super Admin gets one notification about the whole company, and each person who manages a {loc} gets one about their own: days not closed, yesterday's orders and today's plan.",
+    "on": "Send the morning briefing",
+    "onHint": "Off: nobody gets it, and the card on Today goes away. The page can still be opened.",
+    "at": "Time",
+    "atHint": "By the company's own clock, between 4:00 AM and 11:59 AM. A time that has already passed today starts tomorrow.",
+    "save": "Save briefing"
+  },
+  "errors": {
+    "not_signed_in": "Please sign in again.",
+    "not_allowed": "Only the Super Admin can change this.",
+    "value_invalid": "Type a time like 8:00 AM.",
+    "briefing_time_invalid": "Choose a time between 4:00 AM and 11:59 AM.",
+    "failed": "That did not work. Please try again."
+  }
+}

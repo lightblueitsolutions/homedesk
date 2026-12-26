@@ -122,6 +122,9 @@ export const NOTIFICATION_EVENTS: readonly NotificationEvent[] = [
   staff("field.vehicle_clash_overridden", BELL, ["job_number"]),
   // Money
   { ...staff("insights.file_ready", BELL, []), since: "2026-12-26" },
+  // Its figures come in several wordings; a text of the company's own can name the day only, because
+  // not everybody who gets it may see the figures.
+  { ...staff("insights.morning_briefing", PUSH, ["date"]), since: "2026-12-27" },
 
   staff("money.cash_overdue", PUSH, []),
   staff("money.cash_recorded_for_you", BELL, []),
