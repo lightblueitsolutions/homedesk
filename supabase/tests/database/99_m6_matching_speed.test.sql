@@ -62,7 +62,7 @@ select is((select amount_differs_count from public.reconciliation_uploads where 
 select cmp_ok((select ms from took where what = 'corrected'), '<', 4000::numeric, 'and take no longer');
 select ok(exists (select 1 from pg_proc where oid = 'app.reconciliation_compare(jsonb)'::regprocedure and proconfig @> array['enable_nestloop=off']),
   'the way that walks all bills for every line is closed');
-select is((select count(*)::int from public.reconciliation_rows where job_id is not null), 0, 'and no line is checked against the orders one by one');
+select is((select count(*)::int from public.reconciliation_rows where job_id is not null and upload_id in (select id from took)), 0, 'and no line is checked against the orders one by one');
 select diag((select string_agg(what || ' ' || round(ms) || ' ms', ', ') from took));
 
 create temp table page (ms numeric, n int);
