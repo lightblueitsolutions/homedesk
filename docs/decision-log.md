@@ -8200,6 +8200,27 @@ Decision: For an outside driver the sentence with the tracking link is left out,
 Decided by: Builder
 Tier: C (database) · Card: TC-P22M4-01 · Affects: app.msg_open_template · Supersedes: none
 
+## DL-5910 · 26 Dec 2026
+
+Question: Orders made in one entry are one trip (section 5.3), but each was sent out on its own. How does a trip go out?
+Decision: One dispatch sends every order of the trip, with the same person and vehicle. If one of them may not leave yet (a detail is empty, its check is not approved), nothing moves, and that order is named with a button to open it. An order that is approved but waits in its check is named too when the person sending may not move it on. An order the person may not open is not named: they are told to ask the front desk. A route batch names the order it holds back as well. Orders that are not part of today's work stay where they are and do not hold the others: a pending lead, an order kept for later, on hold, asked to be cancelled, or already ended.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-02 · Affects: public.move_job_stage, app.field_dispatch, app.trip_order_state, app.trip_send_rest, dispatch page, route batches · Supersedes: the last sentence of DL-5421 (the other orders kept their own stage)
+
+## DL-5911 · 26 Dec 2026
+
+Question: What does the trip's own page show, and to whom?
+Decision: The customer and address (only for people who may see customers), every order of the trip that the person may see with its step, who has it and when it left, and one total for the trip. The total shows only to people who may see that bill. "Dispatch the trip" shows only while something can go out and only to people who may dispatch.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-02 · Affects: public.trip_sheet, trip page, order page · Supersedes: none
+
+## DL-5912 · 26 Dec 2026
+
+Question: A trip goes out in a vehicle that is still out on another trip. The desk gives one reason. Which order is it kept with?
+Decision: The one reason covers every order of the trip, and the activity log notes it once for each of them. Nobody is asked twice.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-02 · Affects: app.tg_field_vehicle_clash · Supersedes: none
+
 ## DL-5935 · 26 Dec 2026
 
 Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?

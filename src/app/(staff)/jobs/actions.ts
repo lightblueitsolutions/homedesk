@@ -22,6 +22,7 @@ import {
   type Person,
 } from "@/modules/jobs/model";
 import { loadBoard } from "@/modules/jobs/server/data";
+import { heldUpBy } from "@/modules/jobs/trip";
 import type { UploadTicket } from "@/modules/jobs/direct-upload";
 import { expandShortMapLink, isMapLink } from "@/modules/customers/lib/mapLink";
 import { isRequestKey, keyedDoor, keyedRpc, keyedWrite, partKey } from "@/core/idempotency/server";
@@ -47,6 +48,10 @@ const refuse = <T>(...errors: Parameters<typeof errorKeysFrom>[0][]): JobsResult
   ok: false,
   errors: errors.length ? errors.flatMap((e) => errorKeysFrom(e)) : ["failed"],
 });
+const heldUp = (e: Parameters<typeof heldUpBy>[0]) => {
+  const other = heldUpBy(e);
+  return other ? { heldUpBy: other } : {};
+};
 const invalid = <T>(): JobsResult<T> => ({ ok: false, errors: ["value_invalid"] });
 const notSignedIn = <T>(): JobsResult<T> => ({ ok: false, errors: ["not_signed_in"] });
 
@@ -70,7 +75,7 @@ async function call<T>(
     const duplicates = duplicatesFrom(error);
     return duplicates
       ? { ok: false, errors: ["duplicate_open_job"], duplicates }
-      : refuse<T>(error);
+      : { ...refuse<T>(error), ...heldUp(error) };
   }
   return { ok: true, data: (data as { data: T }).data };
 }

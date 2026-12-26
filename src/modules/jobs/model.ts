@@ -301,6 +301,9 @@ export const ERROR_KEYS = [
   "team_not_allowed",
   "too_old",
   "transport_required",
+  // Another order of the trip holds it up (DL-5910).
+  "trip_other_order",
+  "verified_waits",
   "use_cancel",
   "value_invalid",
   "vehicle_clash",
@@ -350,7 +353,14 @@ export interface DuplicateJob {
 }
 
 export type JobsResult<T = undefined> =
-  { ok: true; data: T } | { ok: false; errors: JobsErrorKey[]; duplicates?: DuplicateJob[] };
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      errors: JobsErrorKey[];
+      duplicates?: DuplicateJob[];
+      /** Another order of the same trip that may not go yet (DL-5910). */
+      heldUpBy?: { id: string; number: string };
+    };
 
 /**
  * The open jobs a duplicate warning names (the database lists them in the error detail as JSON).

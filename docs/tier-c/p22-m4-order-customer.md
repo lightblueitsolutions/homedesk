@@ -29,3 +29,22 @@ recycle bin list until the company's clean-up rule deletes it.
 
 Recommendation: Approve.
 ```
+
+```
+TC-P22M4-02  ·  A trip goes out as one
+Area: orders (migration 20270101000300, DL-5910 to DL-5912)
+
+What changes
+1. One dispatch sends out every order of a trip, with one person and one
+   vehicle.
+2. If one order cannot leave yet, none of them moves, and the screen
+   names that order.
+3. A trip has its own page with its orders and one total. The total
+   shows only to people who may see the bill.
+
+What could go wrong
+One order that is not ready holds back the others of the same trip,
+until it is filled in, put on hold or cancelled.
+
+Recommendation: Approve.
+```

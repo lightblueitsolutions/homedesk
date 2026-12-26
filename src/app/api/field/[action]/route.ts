@@ -5,6 +5,7 @@ import { currentSessionId } from "@/core/auth/sign-in";
 import { serverKeyClient } from "@/core/auth/supabase";
 import { keyedDoor } from "@/core/idempotency/server";
 import { fieldErrorKey, trackingUrl } from "@/modules/field/model";
+import { heldUpBy } from "@/modules/jobs/trip";
 import { FIELD_ACTIONS, fieldPayload, type FieldActionName } from "@/modules/field/server/validate";
 
 // Every change from the field screens and the dispatch panel (Phase 1 section 8). One server-only
@@ -46,7 +47,12 @@ export async function POST(request: Request, ctx: { params: Promise<{ action: st
   if (error) {
     const key = fieldErrorKey(error.hint);
     if (key === "failed") return reply({ error: "failed" }, 503);
-    return reply({ error: key }, error.code === "42501" ? 403 : error.code === "P0002" ? 404 : 400);
+    // Another order of the trip may not go yet (DL-5910): the screen names it.
+    const other = heldUpBy(error);
+    return reply(
+      { error: key, ...(other ? { heldUpBy: other } : {}) },
+      error.code === "42501" ? 403 : error.code === "P0002" ? 404 : 400,
+    );
   }
   const result = (data ?? {}) as Record<string, unknown>;
   if (action === "tracking_link") {

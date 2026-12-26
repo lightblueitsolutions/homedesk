@@ -234,6 +234,7 @@ insert into given
 select 'p_job_id', id::text from clinic_jobs
 union all select 'p_branch_id', :a_branch_parent
 union all select distinct 'p_customer_id', customer_id::text from public.jobs where id in (select id from clinic_jobs) and customer_id is not null
+union all select distinct 'p_trip_id', trip_id::text from public.jobs where id in (select id from clinic_jobs) and trip_id is not null
 union all select 'p_workspace_id', id::text from public.workspaces where tenant_id = :tenant_a
 union all select 'p_lead_id', id::text from public.leads where branch_id = :a_branch_parent
 union all select a, id::text from public.complaints, unnest(array['p_id', 'p_complaint_id']) a where branch_id = :a_branch_parent
@@ -574,7 +575,7 @@ select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by n.nspna
           'app.bill_photo_looked_at app.complaints_create_redo app.field_extras_checklist_photo_add app.field_extras_checklist_photo_remove '
           || 'app.field_extras_log_outside app.jobs_create_entry app.locate_attach app.locate_new_link app.locate_revoke '
           || 'app.locate_set_point app.offline_apply app.remove_job_file app.remove_job_note app.remove_order_upload '
-          || 'app.smsopt_cancel_with_code app.smsopt_rating_sms app.smsopt_tracking_sms', 'actions that load an order in another way, each looked at by hand');
+          || 'app.smsopt_cancel_with_code app.smsopt_rating_sms app.smsopt_tracking_sms app.trip_send_rest', 'actions that load an order in another way, each looked at by hand');
 
 select * from finish();
 rollback;

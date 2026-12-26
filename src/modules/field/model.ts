@@ -182,6 +182,7 @@ export const FIELD_ERROR_KEYS = [
   "staff_required",
   "team_not_allowed",
   "transport_required",
+  "trip_other_order",
   "upload_needed",
   "checklist_needed",
   "value_invalid",
@@ -192,6 +193,8 @@ export const FIELD_ERROR_KEYS = [
   "advance_unpaid",
   "bill_missing",
   "vehicle_clash",
+  "verified_waits",
+  "verification_not_approved",
   "verification_required",
 ] as const;
 export type FieldErrorKey = (typeof FIELD_ERROR_KEYS)[number] | "failed" | "offline";
