@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { requireStaff } from "@/core/auth/access";
+import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { BranchFormats } from "@/core/regional/BranchFormats";
 import { loadSettings } from "@/modules/jobs/server/data";
@@ -11,6 +11,9 @@ import "@/modules/customers/components/customers.css";
 import "@/modules/jobs/components/jobs.css";
 import "@/modules/today/components/today.css";
 import { pageBranch } from "@/core/branch/active";
+
+/** The file a person asks for here is made after the answer; a long one needs the time (DL-5823). */
+export const maxDuration = 300;
 
 export const metadata: Metadata = {
   title: `${t("today.sheet.title")} · ${t("shell.product.name")}`,
@@ -41,7 +44,12 @@ export default async function DailySheetPage({
   if (!sheet) return <p className="app-empty">{t("today.sheet.failed")}</p>;
   return (
     <BranchFormats tenantId={me.tenantId} branchId={branchId}>
-      <DailySheetScreen sheet={sheet} branches={branches} customerLabel={settings.labelSingular} />
+      <DailySheetScreen
+        sheet={sheet}
+        branches={branches}
+        customerLabel={settings.labelSingular}
+        canDownload={can(me, "insights.export_data")}
+      />
     </BranchFormats>
   );
 }

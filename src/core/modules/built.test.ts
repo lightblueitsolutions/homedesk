@@ -11,13 +11,12 @@ describe("unbuilt features stay hidden", () => {
     );
   });
 
-  it("hides the permission keys with no feature, and no others", () => {
-    for (const k of ["jobs.manage_recurring", "insights.view_money_reports"]) {
-      expect(isBuiltPermission(k)).toBe(false);
-    }
+  it("hides the one permission key with no feature", () => {
+    expect(isBuiltPermission("jobs.manage_recurring")).toBe(false);
     expect(isBuiltPermission("jobs.create")).toBe(true);
-    // Bill matching is built (DL-6000).
+    // Bill matching (DL-6000) and the money reports (M5) are built.
     expect(isBuiltPermission("insights.reconciliation_upload")).toBe(true);
+    expect(isBuiltPermission("insights.view_money_reports")).toBe(true);
   });
 
   it("hides the recurring-order upload rule", () => {

@@ -97,27 +97,27 @@ exception when others then
 end;
 $$;
 
-select isnt(pg_temp.read_as(:u_points, 'select public.report_points(null, null, null)'), null,
+select isnt(pg_temp.read_as(:u_points, 'select public.report_points(null, null, null, null)'), null,
   'a role with only the points report''s View opens the points report');
-select is(pg_temp.read_as(:u_points, 'select public.report_vouchers(null, null, null)'), null,
+select is(pg_temp.read_as(:u_points, 'select public.report_vouchers(null, null, null, null)'), null,
   'but not the voucher report');
-select is(pg_temp.read_as(:u_points, 'select public.report_campaigns(null, null, null)'), null,
+select is(pg_temp.read_as(:u_points, 'select public.report_campaigns(null, null, null, null)'), null,
   'nor the campaign report');
-select is(pg_temp.read_as(:u_points, 'select public.report_points(null, null, null)') -> 'can_export', 'false'::jsonb,
+select is(pg_temp.read_as(:u_points, 'select public.report_points(null, null, null, null)') -> 'can_export', 'false'::jsonb,
   'it may not download the points report');
 select is(pg_temp.door(:u_points, 'points'), 'not_allowed', 'and the download door refuses it');
-select is(pg_temp.read_as(:u_pexport, 'select public.report_points(null, null, null)'), null,
+select is(pg_temp.read_as(:u_pexport, 'select public.report_points(null, null, null, null)'), null,
   'a Download key alone, without View, opens nothing');
 select is(pg_temp.door(:u_pexport, 'points'), 'not_allowed', 'and downloads nothing');
-select is(pg_temp.read_as(:u_both, 'select public.report_points(null, null, null)') -> 'can_export', 'true'::jsonb,
+select is(pg_temp.read_as(:u_both, 'select public.report_points(null, null, null, null)') -> 'can_export', 'true'::jsonb,
   'View and Download of the points report: the screen offers the download');
 select is(pg_temp.door(:u_both, 'points'), 'ok', 'and the door logs it');
 select is(pg_temp.door(:u_both, 'vouchers'), 'not_allowed', 'but not the voucher report');
 select is(pg_temp.door(:a_owner, null), 'value_invalid', 'a missing report key is refused before anything else');
 select is(pg_temp.door(:a_owner, 'salary'), 'value_invalid', 'and an unknown one');
-select isnt(pg_temp.read_as(:a_manager, 'select public.report_vouchers(null, null, null)'), null,
+select isnt(pg_temp.read_as(:a_manager, 'select public.report_vouchers(null, null, null, null)'), null,
   'View reports (Full access to all reports) still opens every report for the Branch Manager');
-select is(pg_temp.read_as(:a_manager, 'select public.report_points(null, null, null)') -> 'can_export', 'false'::jsonb,
+select is(pg_temp.read_as(:a_manager, 'select public.report_points(null, null, null, null)') -> 'can_export', 'false'::jsonb,
   'and the Branch Manager still may not download (no Download data by default)');
 select is(pg_temp.door(:a_owner, 'campaigns'), 'ok', 'the Owner downloads any report');
 select ok(not has_function_privilege('anon', 'app.report_scope_for(text, uuid)', 'execute')

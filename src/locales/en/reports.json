@@ -1,0 +1,571 @@
+{
+  "nav": "Reports",
+  "title": "Reports",
+  "intro": "Choose a report. Only the reports you may open are listed.",
+  "search": "Find a report",
+  "searchHint": "Type a name, for example late or cash",
+  "noMatch": "No report has these words.",
+  "noAccess": "You may not open this report, or it holds nothing you may see. Ask the Owner if you need it.",
+  "allReports": "All reports",
+  "weekdaysShort": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+  "groups": {
+    "orders": "Orders",
+    "money": "Money",
+    "customers": "{Customers}",
+    "leads": "Leads",
+    "staff": "Staff and drivers",
+    "loyalty": "Points and offers"
+  },
+  "list": {
+    "job_sheet": {
+      "title": "Daily order list",
+      "about": "Every order due on one day, and open orders carried over from before."
+    },
+    "jobs_by_stage": {
+      "title": "Orders by stage",
+      "about": "Orders entered in these days, counted by the stage each one is in now."
+    },
+    "jobs_by_workspace": {
+      "title": "Orders by workspace",
+      "about": "Orders entered, completed and cancelled in these days. Recorded sales are the bills on completed orders, without delivery fees and tips."
+    },
+    "jobs_cancelled": {
+      "title": "Cancelled orders",
+      "about": "Orders cancelled in these days, with the reason. Leads that were never confirmed are not in it."
+    },
+    "jobs_late": {
+      "title": "Late orders",
+      "about": "Orders that passed the time limit set in Settings, Late orders, on the day their clock started."
+    },
+    "redo_complaints": {
+      "title": "Redo orders and complaints",
+      "about": "Redo orders and complaints entered in these days. Complaints are listed for people who handle them."
+    },
+    "busiest_hours": {
+      "title": "Busiest hours",
+      "about": "Orders entered in these days, by weekday and hour."
+    },
+    "day_end": {
+      "title": "Day-end summary",
+      "about": "Bills, fees, what was received and cash handed over for each day, with the day-end close. Money in leaves out Pay Later, points and prepaid balance. Balance due and money to give back are beside it."
+    },
+    "balance_due": {
+      "title": "Balance due",
+      "about": "Every finished bill that is not fully paid today, with the reason written at the payment. Pay Later dues are a report of their own."
+    },
+    "give_back": {
+      "title": "Money to give back",
+      "about": "Every finished or cancelled bill that is paid above its amount today. What was paid by Pay Later, points or prepaid balance is put right by correcting that payment, so it is not money to give back."
+    },
+    "cash_handover": {
+      "title": "Cash with staff",
+      "about": "Cash each person collected and handed over in these days, and what they hold now. What a person holds counts at one {loc}: where they last collected cash."
+    },
+    "cash_handover_list": {
+      "title": "Cash handovers",
+      "about": "Every cash handover in these days, and every one that was taken back."
+    },
+    "collections": {
+      "title": "Collections",
+      "about": "Money received in these days, less refunds, by payment mode. Money in leaves out Pay Later, points and prepaid balance. Tips are never part of either."
+    },
+    "collections_by_day": {
+      "title": "Collections by day",
+      "about": "Money received each day, less refunds, by payment mode. Money in leaves out Pay Later, points and prepaid balance. Tips are never part of either."
+    },
+    "pay_later": {
+      "title": "Pay Later dues",
+      "about": "Every {customer} who owes on Pay Later today. The oldest unpaid bill decides the days."
+    },
+    "refunds_corrections": {
+      "title": "Refunds and corrections",
+      "about": "Every refund, and every correction of a payment, a tip or a bill, written in these days."
+    },
+    "customers_new_returning": {
+      "title": "New and returning {customers}",
+      "about": "A {customer} is new in the month of their first order of all time, in any {loc}, and returning in every later month."
+    },
+    "customer_360": {
+      "title": "Everything about one {customer}",
+      "about": "Details, orders, bills, payments and notes of one {customer}, from the {locs} you may see."
+    },
+    "points": {
+      "title": "Points issued, redeemed and expiring",
+      "about": "Loyalty points given, used and expired in these days."
+    },
+    "vouchers": {
+      "title": "Offer usage",
+      "about": "Offers and codes used in these days, with the discount given. Sales are the bills on the completed orders that used them."
+    },
+    "ratings": {
+      "title": "Ratings",
+      "about": "Ratings {customers} gave in these days. Lowest is the lowest star of the rating."
+    },
+    "incentives": {
+      "title": "Incentives",
+      "about": "Incentives earned in these days, by person. Earned is everything that was not rejected."
+    },
+    "incentives_lines": {
+      "title": "Incentives, line by line",
+      "about": "Every incentive earned in these days, with its order and rule."
+    },
+    "driver_payouts": {
+      "title": "Driver payouts",
+      "about": "Pay worked out for trips in these days, with tips, what was paid and what is still to be paid."
+    },
+    "driver_payouts_by_order": {
+      "title": "Driver cost by order",
+      "about": "Each order's share of the driver's pay, less its share of the delivery fee, which counts once. Tips are passed on to the driver, so they are not a cost."
+    },
+    "driver_cash": {
+      "title": "Cash with outside drivers",
+      "about": "Cash each outside driver collected and handed over in these days, and what they hold now. What a driver holds counts at one {loc}: where they last collected cash."
+    },
+    "leads": {
+      "title": "Leads by source",
+      "about": "Leads entered in these days. The rate is how many of them became an order."
+    },
+    "leads_by_person": {
+      "title": "Leads by person",
+      "about": "Leads entered in these days, by the person who looks after them."
+    },
+    "leads_by_workspace": {
+      "title": "Leads by workspace",
+      "about": "Leads entered in these days, by the workspace they asked about."
+    },
+    "campaigns": {
+      "title": "Campaign results",
+      "about": "Offers, lead campaigns and referrals in these days. Sales are the bills on their completed orders."
+    }
+  },
+  "views": {
+    "day_end": "By day",
+    "balance_due": "Balance due",
+    "give_back": "Money to give back",
+    "cash_handover": "By person",
+    "cash_handover_list": "Every handover",
+    "collections": "By payment mode",
+    "collections_by_day": "By day",
+    "incentives": "By person",
+    "incentives_lines": "Every line",
+    "driver_payouts": "By driver",
+    "driver_payouts_by_order": "By order",
+    "leads": "By source",
+    "leads_by_person": "By person",
+    "leads_by_workspace": "By workspace"
+  },
+  "viewsLabel": "Ways to look at this report",
+  "columns": {
+    "about_order": "About order",
+    "address": "Address",
+    "amount": "Amount",
+    "approved": "Approved",
+    "at": "When",
+    "balance": "Owed",
+    "balance_due": "Balance due",
+    "became_orders": "Became orders in these days",
+    "bill_correction": "Bill correction",
+    "billed": "Billed",
+    "born": "Date of birth",
+    "branch": "{Loc}",
+    "by": "Written by",
+    "calculated": "Pay",
+    "cancelled": "Cancelled",
+    "cancelled_at": "Cancelled at",
+    "cancelled_by": "Cancelled by",
+    "closed": "Closed",
+    "closed_by": "Closed by",
+    "collected": "Collected",
+    "collected_by": "Collected by",
+    "comment": "Comment",
+    "completed": "Completed",
+    "completed_by": "Completed by",
+    "converted": "Became an order",
+    "corrections": "Corrections",
+    "counted": "Cash counted",
+    "created_at": "Entered at",
+    "customer": "{Customer}",
+    "customers": "All {customers}",
+    "day": "Date",
+    "days": "Days",
+    "delivery": "Delivery",
+    "delivery_fees": "Delivery fees billed",
+    "difference": "Difference",
+    "driver": "Driver",
+    "drivers": "Drivers",
+    "due": "Due",
+    "earned": "Earned",
+    "entered": "Entered",
+    "entered_by": "Entered by",
+    "expected": "Cash expected",
+    "expires": "Expires",
+    "fee": "Delivery fee",
+    "fee_share": "Delivery fee share",
+    "finished_at": "Finished at",
+    "found_by": "Came through",
+    "give_back": "To give back",
+    "handed_over": "Handed over",
+    "held": "Held now",
+    "landmark": "Landmark",
+    "last_collected": "Last collected",
+    "last_order": "Last order",
+    "last_reminder": "Last reminder",
+    "late_seconds": "Late by",
+    "limit": "Limit",
+    "lines": "Lines",
+    "lowest": "Lowest",
+    "main": "Main address",
+    "mode": "Payment mode",
+    "money_in": "Money in",
+    "month": "Month",
+    "name": "Name",
+    "net": "Received",
+    "net_cost": "Net driver cost",
+    "new_customers": "New {customers}",
+    "new_leads": "New leads",
+    "new_orders": "Orders from new",
+    "note": "Note",
+    "number": "Number",
+    "oldest": "Oldest since",
+    "oldest_unpaid": "Oldest unpaid",
+    "order": "Order",
+    "job_number": "Order",
+    "orders": "Orders",
+    "other_phone": "Other phone",
+    "over_limit": "Over the limit",
+    "overdue": "Overdue",
+    "paid": "Paid",
+    "paid_at": "Paid at",
+    "pay_share": "Driver pay share",
+    "payable": "To pay in all",
+    "payment_correction": "Payment correction",
+    "payments": "Payments",
+    "pending": "Waiting for approval",
+    "person": "Person",
+    "phone": "Phone",
+    "points": "Points",
+    "postal_code": "Postal code",
+    "product": "Product",
+    "profile": "Pay profile",
+    "rate": "Rate",
+    "reason": "Reason",
+    "received": "Received",
+    "received_by": "Received by",
+    "received_cash": "Of it in cash",
+    "reference": "Reference",
+    "refund": "Refund",
+    "refunds": "Refunds",
+    "rejected": "Rejected",
+    "relation": "Relation",
+    "returning_customers": "Returning {customers}",
+    "returning_orders": "Orders from returning",
+    "rule": "Rule",
+    "sales": "Recorded sales",
+    "service": "Service",
+    "settled": "Paid",
+    "since": "Since",
+    "source": "Source",
+    "staff": "Staff",
+    "stage": "Stage",
+    "surcharges": "Urgent surcharges",
+    "state": "State",
+    "still_open": "Still open",
+    "tip_correction": "Tip correction",
+    "tips": "Tips",
+    "to_correct": "To put right by correction",
+    "trips": "Trips",
+    "unpaid": "Still to pay",
+    "vip": "VIP",
+    "wallet": "Account",
+    "weekday": "Weekday",
+    "what": "What",
+    "window": "Asked time",
+    "workspace": "Workspace"
+  },
+  "sections": {
+    "details": "Details",
+    "people": "People",
+    "addresses": "Addresses",
+    "orders": "Orders",
+    "bills": "Bills",
+    "payments": "Payments",
+    "wallet": "Pay Later and prepaid",
+    "points": "Points",
+    "complaints": "Complaints",
+    "ratings": "Ratings",
+    "notes": "Notes"
+  },
+  "choices": {
+    "cancel_reason": {
+      "customer_cancelled": "{Customer} cancelled",
+      "not_reachable": "Not reachable",
+      "verification_rejected": "Verification rejected",
+      "duplicate": "Duplicate",
+      "out_of_service_area": "Outside the service area",
+      "pending_not_confirmed": "Never confirmed",
+      "other": "Other",
+      "category": "Own reason"
+    },
+    "late": { "not_dispatched": "Not sent out in time", "not_completed": "Not finished in time" },
+    "redo_what": { "redo": "Redo order", "complaint": "Complaint" },
+    "redo_state": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "resolved": "Solved",
+      "closed": "Closed",
+      "reopened": "Opened again",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "weekday": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    },
+    "day_state": { "closed": "Closed", "open": "Not closed" },
+    "handover_kind": {
+      "staff": "Handed over",
+      "external_driver": "Handed over by an outside driver",
+      "reverse": "Taken back"
+    },
+    "correction_kind": {
+      "refund": "Refund",
+      "payment_correction": "Payment correction",
+      "tip_correction": "Correction of a tip",
+      "bill_correction": "Bill correction"
+    },
+    "incentive_state": {
+      "pending_approval": "Waiting for approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "settled": "Paid"
+    },
+    "yes_no": { "yes": "Yes", "no": "No" },
+    "lead_source": {
+      "import": "Import",
+      "campaign": "Campaign",
+      "walk_in_enquiry": "Walk-in enquiry",
+      "referral": "Referral",
+      "other": "Other"
+    },
+    "order_source": {
+      "walk_in": "Walk-in",
+      "phone": "Phone",
+      "whatsapp": "WhatsApp",
+      "quick_entry": "Quick entry",
+      "field_staff": "Field staff",
+      "other": "Other",
+      "recurring": "Repeat plan",
+      "redo": "Redo",
+      "booking_link": "Booking link"
+    },
+    "bill_kind": { "invoice": "Bill", "correction": "Correction", "no_invoice": "No bill needed" },
+    "payment_kind": {
+      "advance": "Advance",
+      "final": "Payment",
+      "refund": "Refund",
+      "correction_plus": "Correction, more",
+      "correction_minus": "Correction, less",
+      "pay_later_settlement": "Pay Later paid",
+      "tip": "Tip",
+      "membership_sale": "Membership sold"
+    },
+    "customer_source": {
+      "walk_in": "Walk-in",
+      "phone": "Phone",
+      "whatsapp": "WhatsApp",
+      "referral": "Referral",
+      "import": "Import",
+      "other": "Other"
+    },
+    "wallet_bucket": { "pay_later": "Pay Later", "prepaid": "Prepaid" },
+    "wallet_kind": {
+      "charge": "Bought on Pay Later",
+      "settlement": "Paid",
+      "cancel_reversal": "Order cancelled",
+      "write_off": "Written off",
+      "correction_plus": "Correction, more",
+      "correction_minus": "Correction, less",
+      "transfer_in": "Moved in",
+      "transfer_out": "Moved out",
+      "prepaid_credit": "Prepaid money added",
+      "prepaid_spend": "Prepaid money used",
+      "prepaid_return": "Prepaid money given back",
+      "prepaid_expire": "Prepaid money expired"
+    },
+    "points_kind": {
+      "earn": "Earned",
+      "advance": "Advance",
+      "referral": "Referral",
+      "compensation": "Compensation",
+      "correction_plus": "Correction, more",
+      "refund": "Given back",
+      "redeem": "Used",
+      "expire": "Expired",
+      "reverse": "Taken back",
+      "correction_minus": "Correction, less"
+    }
+  },
+  "hiddenPerson": "A colleague you may not see",
+  "hour": "{hour}:00",
+  "hourOfDay": "Hour",
+  "total": "Total",
+  "rows": "{count} {count|row|rows}",
+  "showing": "Rows {from} to {to} of {count}",
+  "pages": "More rows of this report",
+  "previous": "Previous rows",
+  "next": "Next rows",
+  "empty": "Nothing in this period.",
+  "emptyNow": "Nothing at this moment.",
+  "asOf": "As of {time}",
+  "units": { "hour": "h", "minute": "min" },
+  "filters": {
+    "label": "What to show",
+    "period": "Period",
+    "from": "From",
+    "to": "To",
+    "day": "Day",
+    "branch": "{Loc}",
+    "allOfType": "All {type}",
+    "allOfOne": "All {locs}",
+    "workspace": "Workspace",
+    "allWorkspaces": "All workspaces",
+    "staff": "Person",
+    "allStaff": "Everyone",
+    "stage": "Stage",
+    "allStages": "All stages",
+    "mode": "Payment mode",
+    "allModes": "All payment modes",
+    "show": "Show",
+    "tooLong": "Choose five years or less, with the first day before the last."
+  },
+  "periods": {
+    "today": "Today",
+    "last_7": "Last 7 days",
+    "last_30": "Last 30 days",
+    "this_month": "This month",
+    "last_month": "Last month",
+    "this_year": "This year",
+    "all": "All time",
+    "custom": "Chosen days"
+  },
+  "customer": {
+    "choose": "Which {customer}?",
+    "hint": "Type a name or a phone number, 3 letters or more",
+    "find": "Find",
+    "none": "Nobody found.",
+    "open": "Open report",
+    "another": "Another {customer}",
+    "fromCustomer": "Full report"
+  },
+  "download": {
+    "button": "Download",
+    "title": "Download this report",
+    "what": "The file holds every row, not only this page. It can be opened for 24 hours, only by you.",
+    "pdf": "PDF",
+    "pdfHint": "To read, print or send",
+    "xlsx": "Excel",
+    "xlsxHint": "To sort and add up",
+    "csv": "CSV",
+    "csvHint": "For other programs",
+    "preparing": "Preparing your file…",
+    "longer": "This is a long report. You can go on with other work: we will tell you when the file is ready.",
+    "myFiles": "My files",
+    "ready": "Your file is ready: {rows} {rows|row|rows}.",
+    "open": "Open file",
+    "recorded": "Every download is written in the activity log."
+  },
+  "files": {
+    "title": "My files",
+    "intro": "Files you asked for in the last 7 days. Each one can be opened for 24 hours after it is ready, only by you.",
+    "none": "You have not asked for a file yet.",
+    "report": "Report",
+    "period": "Period",
+    "format": "File",
+    "asked": "Asked",
+    "rows": "Rows",
+    "state": "State",
+    "until": "Until {time}",
+    "states": {
+      "queued": "Waiting",
+      "preparing": "Being made",
+      "ready": "Ready",
+      "failed": "Could not be made",
+      "expired": "Ended"
+    },
+    "open": "Open",
+    "again": "Make it again from the report."
+  },
+  "file": {
+    "between": "{from} to {to}",
+    "onDay": "{day}",
+    "now": "As of {day}",
+    "allTime": "All time up to {to}",
+    "filter": "{label}: {values}",
+    "made": "Made on {time} by {name}",
+    "madeOn": "Made on {time}",
+    "pageOf": "Page {page} of",
+    "totals": "Totals"
+  },
+  "own": {
+    "title": "My reports",
+    "intro": "Reports you made, or that a colleague shared with you.",
+    "none": "Make a report with the columns you choose, and keep it here.",
+    "make": "Make a report",
+    "edit": "Change report",
+    "editTitle": "Change this report",
+    "by": "Made by {name}",
+    "base": "What is the report about?",
+    "bases": {
+      "jobs": "Orders",
+      "invoice_rows": "Bills",
+      "payments": "Payments",
+      "customers": "{Customers}",
+      "incentive_lines": "Incentives"
+    },
+    "basesAbout": {
+      "jobs": "One row for each order entered in these days.",
+      "invoice_rows": "One row for each bill or correction written in these days.",
+      "payments": "One row for each payment, refund or correction in these days. Tips have their own column.",
+      "customers": "One row for each {customer} added in these days, wherever they were added. Orders and sales are those of the {loc} you choose.",
+      "incentive_lines": "One row for each incentive earned in these days."
+    },
+    "columns": "Columns",
+    "columnsHint": "Switch on the columns you want. Move them with the arrows.",
+    "up": "Move {name} up",
+    "down": "Move {name} down",
+    "filters": "Filters",
+    "name": "Name of the report",
+    "nameHint": "2 to 80 letters",
+    "share": "Share with roles",
+    "shareHint": "People with these roles see their own rows and columns, never yours.",
+    "preview": "Preview",
+    "previewHint": "The first rows, as you will see them. Nothing is kept until you save.",
+    "previewEmpty": "Switch on a column to see the report.",
+    "save": "Save report",
+    "remove": "Remove report",
+    "removeTitle": "Remove this report?",
+    "removeText": "It disappears for you and for everyone it is shared with. The orders and money in it stay as they are.",
+    "keep": "Keep it",
+    "cancel": "Cancel"
+  },
+  "errors": {
+    "not_signed_in": "Sign in again.",
+    "not_allowed": "What you may see has changed. Open the report again.",
+    "value_invalid": "Something in the report is not right. Check the choices and try again.",
+    "name_invalid": "The name needs 2 to 80 letters.",
+    "name_taken": "You already have a report with this name.",
+    "not_found": "This is no longer there.",
+    "too_many": "Five files are still being made. Wait for one to finish.",
+    "not_ready": "This file is not ready yet.",
+    "link_ended": "This file has ended. Make it again from the report.",
+    "signed_out": "You signed out before the file was ready. Ask for it again.",
+    "too_large": "This report is too large for one file. Choose fewer days.",
+    "rows_missing": "The file could not be checked, so it was not given out. Ask for it again.",
+    "failed": "It did not work. Try again."
+  }
+}

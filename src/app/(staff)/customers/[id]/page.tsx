@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { t } from "@/core/i18n";
+import { loadReportOptions } from "@/modules/reports/server/data";
 import { whatsAppDigits } from "@/core/phone";
 import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
@@ -40,12 +43,26 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   return (
     <div className="app-stack">
       <Customer360 id={id} />
+      {isUuid(id) ? <ReportLink customerId={id} /> : null}
       {isUuid(id) ? <PayLaterSection customerId={id} /> : null}
       {loyalty ? <FreeDeliverySection customerId={id} /> : null}
       {loyalty ? <PointsSection customerId={id} /> : null}
       {loyalty ? <VipSection customerId={id} /> : null}
       {loyalty ? <MembershipsSection customerId={id} /> : null}
     </div>
+  );
+}
+
+/** The customer's whole history as a report, for people who may open it (the database decides). */
+async function ReportLink({ customerId }: { customerId: string }) {
+  await requireStaff();
+  if (!(await loadReportOptions(await userClient(), "customer_360"))) return null;
+  return (
+    <p>
+      <Link href={`/reports/customer_360?c=${customerId}`} className="hd-btn hd-btn--secondary">
+        {t("reports.customer.fromCustomer")}
+      </Link>
+    </p>
   );
 }
 

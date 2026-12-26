@@ -23,6 +23,19 @@ set search_path = public, extensions;
 \set b_field '''e2c00000-0000-4000-8000-000000000002'''
 \set super_admin '''5a000000-0000-4000-8000-000000000001'''
 
+-- The demo data may have been loaded just before midnight in India and this file run just after it: its
+-- two orders are always today's. For the same reason every day below is the company's own day
+-- (app.tenant_today), never the server's (current_date), which is yesterday until 5:30 in the morning.
+do $$
+begin
+  if exists (select 1 from public.jobs j where j.job_number in ('PD-900001', 'PD-900002') and j.requested_on <> app.tenant_today(j.tenant_id)) then
+    alter table public.jobs disable trigger user; -- when an order was entered can never be changed otherwise
+    update public.jobs j set requested_on = app.tenant_today(j.tenant_id), created_at = now() where j.job_number in ('PD-900001', 'PD-900002');
+    alter table public.jobs enable trigger user;
+  end if;
+end;
+$$;
+
 -- Sign-ins: in tests each staff member's sign-in id equals their staff profile id.
 insert into auth.users (id, email)
 select sp.id, sp.username || '@test.invalid' from public.staff_profiles sp
@@ -492,8 +505,8 @@ insert into public.tracking_links (tenant_id, job_id, branch_id, token_hash, rev
 select j.tenant_id, j.id, j.branch_id, extensions.digest('fixture-link-' || j.job_number, 'sha256'), now()
 from public.jobs j where j.job_number in ('LS-000001', 'TD-000001');
 insert into public.map_usage (tenant_id, used_on, kind, loads) values
-  (:tenant_a, current_date - 1, 'tracking_page', 3),
-  (:tenant_b, current_date - 1, 'tracking_page', 2);
+  (:tenant_a, app.tenant_today(:tenant_a) - 1, 'tracking_page', 3),
+  (:tenant_b, app.tenant_today(:tenant_b) - 1, 'tracking_page', 2);
 
 -- Earnings module: a paused tiered rule with one tier, one approved incentive line and one team
 -- share in each tenant, so every earnings table has rows in both tenants. Loaded directly (the rules
@@ -501,15 +514,15 @@ insert into public.map_usage (tenant_id, used_on, kind, loads) values
 -- door and the calculation.
 insert into public.incentive_rules (id, tenant_id, rule_name, workspace_ids, basis, tier_measure, active_from, is_active, created_by)
 values ('d1e80000-0000-4000-8000-000000000001', :tenant_a, 'Fixture tier rule A', array['d1a00000-0000-4000-8000-000000000001']::uuid[],
-        'tiered', 'jobs_this_month', current_date - 30, false, :a_owner),
+        'tiered', 'jobs_this_month', app.tenant_today(:tenant_a) - 30, false, :a_owner),
        ('e2e80000-0000-4000-8000-000000000001', :tenant_b, 'Fixture tier rule B', array['e2a00000-0000-4000-8000-000000000001']::uuid[],
-        'tiered', 'jobs_this_month', current_date - 30, false, :b_owner);
+        'tiered', 'jobs_this_month', app.tenant_today(:tenant_b) - 30, false, :b_owner);
 insert into public.incentive_rule_tiers (tenant_id, rule_id, from_value, to_value, tier_amount, sort_order, created_by) values
   (:tenant_a, 'd1e80000-0000-4000-8000-000000000001', 1, null, 25, 1, :a_owner),
   (:tenant_b, 'e2e80000-0000-4000-8000-000000000001', 1, null, 25, 1, :b_owner);
 insert into public.incentive_lines (tenant_id, branch_id, workspace_id, job_id, rule_id, staff_id, line_kind, amount, status,
                                     earned_on, decided_at)
-select j.tenant_id, j.branch_id, j.workspace_id, j.id, r.id, x.staff_id, 'earning', 25, 'approved', current_date, now()
+select j.tenant_id, j.branch_id, j.workspace_id, j.id, r.id, x.staff_id, 'earning', 25, 'approved', app.tenant_today(j.tenant_id), now()
 from (values ('PD-900001', :a_field2::uuid), ('TD-000001', :b_field::uuid)) x(job_number, staff_id)
 join public.jobs j on j.job_number = x.job_number
 join public.incentive_rules r on r.tenant_id = j.tenant_id and r.rule_name like 'Fixture tier rule %';
@@ -566,7 +579,7 @@ begin
     join public.roles r on r.id = sp.role_id and r.base_key = 'owner' where sp.tenant_id = v_t limit 1;
 
     insert into public.branch_holidays (tenant_id, branch_id, holiday_on, name, created_by)
-    values (v_t, v_branch, current_date + 30, 'Fixture holiday', v_owner);
+    values (v_t, v_branch, app.tenant_today(v_t) + 30, 'Fixture holiday', v_owner);
 
     insert into public.leads (tenant_id, branch_id, owner_staff_id, mobile, name, source, campaign_name, next_call_at, created_by)
     values (v_t, v_branch, v_owner, '9700000001', 'Fixture lead', 'campaign', 'Fixture campaign', now(), v_owner)
@@ -574,7 +587,7 @@ begin
 
     insert into public.recurring_plans (tenant_id, branch_id, workspace_id, customer_id, plan_type, address_id, repeat_every,
                                         repeat_unit, day_of_month, first_on, ends_on, needs_text, signed_by_staff_id, created_by)
-    values (v_t, v_branch, v_ws, v_cust, 'standing_order', v_addr, 1, 'month', 5, current_date + 5, current_date + 95,
+    values (v_t, v_branch, v_ws, v_cust, 'standing_order', v_addr, 1, 'month', 5, app.tenant_today(v_t) + 5, app.tenant_today(v_t) + 95,
             'Fixture monthly order', v_owner, v_owner)
     returning id into v_plan;
 
@@ -610,7 +623,7 @@ begin
     insert into public.jobs (tenant_id, branch_id, workspace_id, job_number, customer_id, order_source, requested_on,
                              needs_text, stage_id, stage_changed_at, completed_at, completed_by, first_entry_by, created_by,
                              created_at)
-    select v_t, v_branch, v_ws, w.job_number_prefix || '-970001', v_cust, 'phone', current_date - 365, 'Fixture Pay Later job',
+    select v_t, v_branch, v_ws, w.job_number_prefix || '-970001', v_cust, 'phone', app.tenant_today(v_t) - 365, 'Fixture Pay Later job',
            (select st.id from public.workspace_stages st where st.workspace_id = v_ws and st.tag = 'completed'),
            now() - interval '365 days', now() - interval '365 days', v_owner, v_owner, v_owner, now() - interval '366 days'
     from public.workspaces w where w.id = v_ws
@@ -624,12 +637,12 @@ begin
     insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
                                  collected_by_staff_id, is_desk_collection, business_date, request_key, created_by)
     select v_t, v_branch, v_pl_job, v_pl_job, 'final', m.id, m.is_cash_like, 100, v_owner, true,
-           current_date, gen_random_uuid(), v_owner
+           app.tenant_today(v_t), gen_random_uuid(), v_owner
     from public.payment_modes m where m.tenant_id = v_t and m.base_key = 'pay_later'
     returning id into v_pay;
     insert into public.wallet_entries (tenant_id, branch_id, wallet_id, customer_id, entry_kind, amount, job_id, payment_id,
                                        business_date, request_key, created_by)
-    values (v_t, v_branch, v_wallet, v_cust, 'charge', 100, v_pl_job, v_pay, current_date, gen_random_uuid(), v_owner);
+    values (v_t, v_branch, v_wallet, v_cust, 'charge', 100, v_pl_job, v_pay, app.tenant_today(v_t), gen_random_uuid(), v_owner);
     -- Since step 5 a Pay Later payment line is checked against its wallet entry when the change is
     -- saved; run that check now (it passes), so the triggers can be switched back on.
     set constraints public.payments_pay_later_entry, public.payments_points_entries immediate;
@@ -648,7 +661,7 @@ begin
     insert into public.driver_payouts (tenant_id, branch_id, profile_id, external_driver_id, trip_id, job_id, calculated_amount,
                                        calculation, business_date, request_key, created_by)
     select v_t, v_branch, v_profile, d.id, v_job.trip_id, case when v_job.trip_id is null then v_job.id end, 144,
-           '{"distance_km": 7}', current_date, gen_random_uuid(), v_owner
+           '{"distance_km": 7}', app.tenant_today(v_t), gen_random_uuid(), v_owner
     from public.external_drivers d where d.tenant_id = v_t order by d.created_at limit 1;
 
     insert into public.saved_reports (tenant_id, owner_staff_id, name, base, columns, created_by)
@@ -656,7 +669,7 @@ begin
 
     insert into public.reconciliation_uploads (tenant_id, branch_id, file_name, column_map, compared_from, compared_to, row_count,
                                                matched_count, request_key, created_by)
-    values (v_t, v_branch, 'fixture.csv', '{"invoice_number": "A", "amount": "B"}', current_date - 30, current_date, 1, 1,
+    values (v_t, v_branch, 'fixture.csv', '{"invoice_number": "A", "amount": "B"}', app.tenant_today(v_t) - 30, app.tenant_today(v_t), 1, 1,
             gen_random_uuid(), v_owner)
     returning id into v_up;
     insert into public.reconciliation_rows (tenant_id, upload_id, result, invoice_number, file_row_number, billing_amount,
@@ -680,7 +693,7 @@ begin
     where l.tenant_id = v_t and r.rule_name like 'Fixture tier rule %';
     insert into public.recurring_incentive_overrides (tenant_id, branch_id, plan_id, original_signer_staff_id, pay_to_staff_id,
                                                       ends_on, reason, request_key, created_by)
-    values (v_t, v_branch, v_plan, v_owner, v_owner, current_date + 60, 'Fixture override', gen_random_uuid(), v_owner);
+    values (v_t, v_branch, v_plan, v_owner, v_owner, app.tenant_today(v_t) + 60, 'Fixture override', gen_random_uuid(), v_owner);
   end loop;
 end;
 $$;
@@ -743,7 +756,7 @@ begin
     -- Points: one 25-point batch earned on the fixture job.
     insert into public.point_entries (tenant_id, branch_id, customer_id, entry_kind, points, expires_on, job_id, business_date,
                                       request_key, created_by)
-    values (v_t, v_branch, v_cust, 'earn', 25, current_date + 365, v_job.id, current_date, gen_random_uuid(), v_owner)
+    values (v_t, v_branch, v_cust, 'earn', 25, app.tenant_today(v_t) + 365, v_job.id, app.tenant_today(v_t), gen_random_uuid(), v_owner)
     returning id into v_batch;
 
     -- Vouchers: a coupon voucher with one code and one use on the fixture job.
@@ -767,7 +780,7 @@ begin
     perform set_config('app.membership_writer', 'on', true);
     insert into public.customer_memberships (tenant_id, branch_id, customer_id, package_id, visit_workspace_ids, visits,
                                              price_amount, starts_on, ends_on, request_key, created_by)
-    values (v_t, v_branch, v_cust, v_pkg, array[v_ws], 5, 999, current_date, current_date + 365, gen_random_uuid(), v_owner)
+    values (v_t, v_branch, v_cust, v_pkg, array[v_ws], 5, 999, app.tenant_today(v_t), app.tenant_today(v_t) + 365, gen_random_uuid(), v_owner)
     returning id into v_mem;
     insert into public.payments (tenant_id, branch_id, kind, payment_mode_id, is_cash_like, amount, collected_by_staff_id,
                                  is_desk_collection, customer_membership_id, business_date, request_key, created_by)
@@ -796,7 +809,7 @@ begin
     -- no new customer, so other files' customer counts stay as they were).
     insert into public.promoter_pay_lines (tenant_id, branch_id, referral_id, job_id, promoter_id, amount, status, earned_on,
                                            created_by)
-    select v_t, v_branch, r.id, v_job.id, v_promoter, 150, 'pending_approval', current_date, v_owner
+    select v_t, v_branch, r.id, v_job.id, v_promoter, 150, 'pending_approval', app.tenant_today(v_t), v_owner
     from public.referrals r where r.tenant_id = v_t and r.new_customer_id = v_cust;
 
     -- Ended (removed) so it does not lock the delivery fee of the fixture customer in other tests;
@@ -807,9 +820,9 @@ begin
     -- Urgent surcharge (P3 step 7): the fixture job was marked urgent and then not, so no money changes.
     insert into public.urgent_surcharges (tenant_id, branch_id, job_id, bill_id, is_urgent, amount, business_date, request_key,
                                           created_at, created_by)
-    values (v_t, v_branch, v_job.id, coalesce(v_job.trip_id, v_job.id), true, 0, current_date, gen_random_uuid(),
+    values (v_t, v_branch, v_job.id, coalesce(v_job.trip_id, v_job.id), true, 0, app.tenant_today(v_t), gen_random_uuid(),
             now() - interval '1 minute', v_owner),
-           (v_t, v_branch, v_job.id, coalesce(v_job.trip_id, v_job.id), false, 0, current_date, gen_random_uuid(), now(), v_owner);
+           (v_t, v_branch, v_job.id, coalesce(v_job.trip_id, v_job.id), false, 0, app.tenant_today(v_t), gen_random_uuid(), now(), v_owner);
     insert into public.compensations (tenant_id, branch_id, job_id, customer_id, kind, points, late_minutes, created_by)
     values (v_t, v_branch, v_job.id, v_cust, 'points', 20, 35, v_owner);
 
@@ -820,7 +833,7 @@ begin
     returning id into v_link;
     insert into public.booking_requests (tenant_id, branch_id, booking_link_id, workspace_id, mobile, customer_id, job_id,
                                          requested_on, status, request_key)
-    values (v_t, v_branch, v_link, v_ws, '919700000001', v_cust, v_job.id, current_date + 1, 'job_created', gen_random_uuid());
+    values (v_t, v_branch, v_link, v_ws, '919700000001', v_cust, v_job.id, app.tenant_today(v_t) + 1, 'job_created', gen_random_uuid());
     insert into public.appointment_slots (tenant_id, branch_id, workspace_id, slot_starts_at, slot_ends_at, job_id, created_by)
     values (v_t, v_branch, v_ws, date_trunc('hour', now()) + interval '1 day', date_trunc('hour', now()) + interval '25 hours',
             v_job.id, v_owner);
@@ -847,7 +860,7 @@ begin
     values (v_t, v_owner, 'image/jpeg', '\xffd8ff'::bytea || decode(repeat('00', 200), 'hex'), v_owner);
 
     insert into public.staff_documents (tenant_id, staff_id, document_type_id, storage_path, expires_on, created_by)
-    values (v_t, v_owner, v_doc_type, v_t::text || '/staff/' || v_owner::text || '/fixture.pdf', current_date + 400, v_owner)
+    values (v_t, v_owner, v_doc_type, v_t::text || '/staff/' || v_owner::text || '/fixture.pdf', app.tenant_today(v_t) + 400, v_owner)
     returning id into v_doc;
     insert into public.document_views (tenant_id, document_id, created_by) values (v_t, v_doc, v_owner);
 
@@ -872,15 +885,15 @@ insert into auth.users (id, email) values (:support_user, 'support.user@test.inv
 insert into public.platform_admins (user_id, full_name, platform_role) values (:support_user, 'Test Support', 'support');
 insert into public.subscription_payments (id, tenant_id, entry_kind, paid_on, amount, method, reference, period_from,
                                           period_to, recorded_by_user_id, request_key) values
-  ('d1f40000-0000-4000-8000-000000000001', :tenant_a, 'payment', current_date - 10, 1000.00, 'Bank transfer', 'FIX-A1',
-   current_date - 10, current_date + 20, :super_admin, gen_random_uuid()),
-  ('e2f40000-0000-4000-8000-000000000001', :tenant_b, 'payment', current_date - 10, 500.00, 'UPI', 'FIX-B1',
-   current_date - 10, current_date + 20, :super_admin, gen_random_uuid());
+  ('d1f40000-0000-4000-8000-000000000001', :tenant_a, 'payment', app.tenant_today(:tenant_a) - 10, 1000.00, 'Bank transfer', 'FIX-A1',
+   app.tenant_today(:tenant_a) - 10, app.tenant_today(:tenant_a) + 20, :super_admin, gen_random_uuid()),
+  ('e2f40000-0000-4000-8000-000000000001', :tenant_b, 'payment', app.tenant_today(:tenant_b) - 10, 500.00, 'UPI', 'FIX-B1',
+   app.tenant_today(:tenant_b) - 10, app.tenant_today(:tenant_b) + 20, :super_admin, gen_random_uuid());
 insert into public.subscription_payments (tenant_id, entry_kind, paid_on, amount, method, period_from, period_to, note,
                                           reverses_payment_id, recorded_by_user_id, request_key) values
-  (:tenant_a, 'reversal', current_date - 9, 1000.00, 'Bank transfer', current_date - 10, current_date + 20,
+  (:tenant_a, 'reversal', app.tenant_today(:tenant_a) - 9, 1000.00, 'Bank transfer', app.tenant_today(:tenant_a) - 10, app.tenant_today(:tenant_a) + 20,
    'Entered twice', 'd1f40000-0000-4000-8000-000000000001', :super_admin, gen_random_uuid()),
-  (:tenant_b, 'reversal', current_date - 9, 500.00, 'UPI', current_date - 10, current_date + 20,
+  (:tenant_b, 'reversal', app.tenant_today(:tenant_b) - 9, 500.00, 'UPI', app.tenant_today(:tenant_b) - 10, app.tenant_today(:tenant_b) + 20,
    'Entered twice', 'e2f40000-0000-4000-8000-000000000001', :super_admin, gen_random_uuid());
 insert into public.sms_price (tenant_id, price_per_credit, note, set_by_user_id, request_key) values
   (:tenant_a, 0.25, 'Fixture price', :super_admin, gen_random_uuid()),

@@ -1,6 +1,6 @@
 # P22-M4 Tier C review card: an AI app never enters money
 
-Decision: DL-5257. Migration: 20270101906000_ai_no_money.sql (locks only, no row changes).
+Decision: DL-5257. Migration: 20270101915000_ai_no_money.sql (locks only, no row changes).
 Tests: 99_ai_no_money.test.sql (74).
 
 ```

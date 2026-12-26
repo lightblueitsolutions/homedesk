@@ -9,35 +9,16 @@ import type { CashOverview } from "./model";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
 const tiles = buildMoneyTiles(
-  [
-    {
-      id: "a",
-      business_date: "2026-12-01",
-      kind: "advance",
-      signed_amount: 500,
-      job_id: "j1",
-      payment_mode_id: "m",
-      is_cash_like: false,
-    },
-    {
-      id: "b",
-      business_date: "2026-12-04",
-      kind: "final",
-      signed_amount: 1120,
-      job_id: "j2",
-      payment_mode_id: "m",
-      is_cash_like: true,
-    },
-    {
-      id: "c",
-      business_date: "2026-11-02",
-      kind: "final",
-      signed_amount: 1450,
-      job_id: "j3",
-      payment_mode_id: "m",
-      is_cash_like: true,
-    },
-  ],
+  {
+    days: [
+      { business_date: "2026-11-02", received: 1450, tips: 0, delivery: 1450, advance: 0 },
+      { business_date: "2026-12-01", received: 500, tips: 0, delivery: 0, advance: 500 },
+      { business_date: "2026-12-04", received: 1120, tips: 0, delivery: 1120, advance: 0 },
+    ],
+    delivery_orders: 1,
+    advance_orders: 1,
+    paid_orders: 2,
+  },
   "2026-12-04",
 );
 const payLater: PayLaterTile = { owed: 8870, customers: 5, limitUsed: 40, isOn: true };
@@ -177,21 +158,7 @@ describe("money overview tiles on screen", () => {
   });
 });
 
-describe("money overview tiles: limits and edge cases", () => {
-  it("a cut read says so on Recorded instead of a comparison", () => {
-    render(
-      <MoneyTilesRow
-        tiles={{ ...tiles, partial: true }}
-        payLater={null}
-        currency="INR"
-        customerSingular="C"
-        customerPlural="Cs"
-      />,
-    );
-    expect(screen.getAllByText("Very many payments: may be incomplete")).toHaveLength(3);
-    expect(screen.queryByText(/on November/)).toBeNull();
-  });
-
+describe("money overview tiles: edge cases", () => {
   it("a negative last month shows its amount, not 'nothing recorded'", () => {
     render(
       <MoneyTilesRow

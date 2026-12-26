@@ -3,6 +3,8 @@ import { PageHeader, StatTile } from "@/core/ui";
 import { t } from "@/core/i18n";
 import {
   kindLabel,
+  pageOf,
+  reportHref,
   type CampaignsReport,
   type LeadCampaignRow,
   type OfferResultRow,
@@ -11,6 +13,7 @@ import {
 import {
   DownloadButton,
   EmptyState,
+  ListPager,
   ReportFilterBar,
   ReportTable,
   ReportTabs,
@@ -34,6 +37,8 @@ export function CampaignsScreen({
   const k = "campaignReports.campaigns";
   const fmt = (v: number) => formats.money(v, report.currency);
   const ref = report.referrals;
+  const offers = pageOf(report.offers.rows, filters.page);
+  const leads = pageOf(report.lead_campaigns.rows, filters.leadPage);
 
   const offerCols: ReportColumn<OfferResultRow>[] = [
     { key: "name", header: t(`${k}.offers.name`), cell: (r) => r.name },
@@ -110,7 +115,7 @@ export function CampaignsScreen({
       <PageHeader
         title={t(`${k}.title`)}
         breadcrumbs={[t("campaignReports.common.breadcrumb")]}
-        actions={<DownloadButton report={report} filters={filters} reportKey="campaigns" />}
+        actions={<DownloadButton report={report} reportKey="campaigns" />}
         tabs={<ReportTabs current="campaigns" filters={filters} />}
       />
       <ReportFilterBar
@@ -125,7 +130,7 @@ export function CampaignsScreen({
         <ReportTable
           title={t(`${k}.offers.title`)}
           columns={offerCols}
-          rows={report.offers.rows}
+          rows={offers.rows}
           rowKey={(r) => r.id}
           empty={t(`${k}.offers.emptyPeriod`)}
           total={
@@ -148,11 +153,17 @@ export function CampaignsScreen({
         </Section>
       )}
 
+      <ListPager
+        list={offers}
+        href={(page) => reportHref("/reports/campaigns", { ...filters, page })}
+        formats={formats}
+      />
+
       {report.lead_campaigns.has_data ? (
         <ReportTable
           title={t(`${k}.leads.title`)}
           columns={leadCols}
-          rows={report.lead_campaigns.rows}
+          rows={leads.rows}
           rowKey={(r) => r.name}
           empty={t(`${k}.leads.emptyPeriod`)}
           total={
@@ -174,6 +185,12 @@ export function CampaignsScreen({
           <EmptyState>{t(`${k}.leads.empty`)}</EmptyState>
         </Section>
       )}
+
+      <ListPager
+        list={leads}
+        href={(leadPage) => reportHref("/reports/campaigns", { ...filters, leadPage })}
+        formats={formats}
+      />
 
       <Section title={t(`${k}.referrals.title`)}>
         {!ref.has_data ? (

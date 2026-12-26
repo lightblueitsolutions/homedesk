@@ -133,7 +133,9 @@ beforeAll(async () => {
   tables = (
     await db.query(
       `select format('%I.%I', schemaname, tablename) as t from pg_tables
-       where (tableowner = 'postgres' or schemaname = 'auth') and schemaname <> 'supabase_migrations' and tablename not in ('schema_migrations', 'backup_runs', 'backup_files') order by 1`,
+       -- A table without a journal is a working copy, empty after a restore: the backup leaves it out too.
+       where not exists (select 1 from pg_class c where c.oid = format('%I.%I', schemaname, tablename)::regclass and c.relpersistence = 'u')
+         and (tableowner = 'postgres' or schemaname = 'auth') and schemaname <> 'supabase_migrations' and tablename not in ('schema_migrations', 'backup_runs', 'backup_files') order by 1`,
     )
   ).rows.map((r) => r.t);
   await db.query("delete from app.backup_runs");

@@ -24,7 +24,8 @@ test.describe("Dashboard as the Owner", () => {
     ).toBeVisible();
     await expect(page.getByText("Revenue", { exact: true }).first()).toBeVisible();
 
-    await page.getByRole("button", { name: "Open" }).first().click();
+    // Inside the page: an alert for a waiting lead has an "Open" of its own.
+    await page.getByRole("main").getByRole("button", { name: "Open", exact: true }).first().click();
     await expect(page).toHaveURL(/\/dashboard\?b=/);
     await expect(page.getByText("Services of the day")).toBeVisible();
     await expect(page.getByText("Revenue by workspace")).toBeVisible();
@@ -32,6 +33,14 @@ test.describe("Dashboard as the Owner", () => {
     await page.getByRole("button", { name: "Yesterday" }).click();
     await expect(page).toHaveURL(/d=\d{4}-\d{2}-\d{2}/);
     await expect(page.getByRole("button", { name: "Yesterday" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    // The browser's own back button brings back today, the button as well as the address.
+    await page.goBack();
+    await expect(page).not.toHaveURL(/[?&]d=/);
+    await expect(page.getByRole("button", { name: "Today", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );

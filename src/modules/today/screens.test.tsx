@@ -13,6 +13,13 @@ vi.mock("./components/OutNowMap", () => ({
   ),
 }));
 
+const { askFile } = vi.hoisted(() => ({ askFile: vi.fn() }));
+vi.mock("@/modules/reports/server/actions", () => ({
+  askFile,
+  myFiles: vi.fn(async () => []),
+  openFile: vi.fn(),
+}));
+
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const counts = (over: Partial<Counts> = {}): Counts => ({
   new: 0,
@@ -421,17 +428,41 @@ describe("Daily job sheet", () => {
     expect(within(other).getByText("Not assigned")).toBeTruthy();
   });
 
-  it("downloads as a PDF through the print window, named after the branch and day", () => {
+  it("prints a clean page, named after the branch and day", () => {
     let titleWhilePrinting = "";
     const print = vi.spyOn(window, "print").mockImplementation(() => {
       titleWhilePrinting = document.title;
     });
     render(<DailySheetScreen sheet={sheet} branches={[sheet.branch]} customerLabel="Patient" />);
-    fireEvent.click(screen.getByRole("button", { name: /Download PDF/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Print" }));
     expect(print).toHaveBeenCalledOnce();
     expect(titleWhilePrinting).toBe("job-sheet-Main-clinic-2026-11-23");
     window.dispatchEvent(new Event("afterprint"));
     expect(document.title).not.toBe("job-sheet-Main-clinic-2026-11-23");
+  });
+
+  it("downloads the list of that day and place as a real file, for people who may download (P1B-160)", async () => {
+    askFile.mockResolvedValue({ ok: true, data: { id: id(500) } });
+    const { rerender } = render(
+      <DailySheetScreen sheet={sheet} branches={[sheet.branch]} customerLabel="Patient" />,
+    );
+    expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
+    rerender(
+      <DailySheetScreen
+        sheet={sheet}
+        branches={[sheet.branch]}
+        customerLabel="Patient"
+        canDownload
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    fireEvent.click(screen.getByRole("button", { name: /^PDF/ }));
+    await waitFor(() => expect(askFile).toHaveBeenCalledOnce());
+    expect(askFile.mock.calls[0]![0]).toMatchObject({
+      key: "job_sheet",
+      format: "pdf",
+      filters: { day: "2026-11-23", branch_id: id(90) },
+    });
   });
 
   it("moves a day back and forth", () => {

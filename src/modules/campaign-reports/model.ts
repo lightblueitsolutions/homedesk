@@ -1,15 +1,12 @@
 import { t } from "@/core/i18n";
-import type { Formats } from "@/core/regional/bound";
 
 // Shapes and small pure helpers for the points, offer and campaign reports (Phase 3 step 8,
-// DL-1490 to DL-1499). No framework and no database here, so the screens, the download and the
+// DL-1490 to DL-1499). No framework and no database here, so the screens and the
 // unit tests use the same rules. Every figure arrives from a database read that already applied the
 // person's permission and branches; nothing here widens it.
 
 export const REPORT_KEYS = ["points", "vouchers", "campaigns"] as const;
 export type ReportKey = (typeof REPORT_KEYS)[number];
-export const isReportKey = (v: unknown): v is ReportKey =>
-  typeof v === "string" && (REPORT_KEYS as readonly string[]).includes(v);
 
 export interface ReportBranch {
   id: string;
@@ -25,6 +22,8 @@ export interface ReportBase {
   time_zone: string;
   currency: string;
   branch_id: string | null;
+  /** The one type of location the figures are over: types are never added up. */
+  type_label: string | null;
   branches: ReportBranch[];
   can_export: boolean;
   /** Per-location lists only when the person may compare locations (review of PR 70, S1). */
@@ -114,7 +113,6 @@ export interface VouchersReport extends ReportBase {
     sales: number;
   };
   rows: VoucherRow[];
-  truncated: boolean;
   by_branch: VoucherBranchRow[];
 }
 
@@ -185,6 +183,7 @@ function base(r: Record<string, unknown>): ReportBase | null {
     time_zone: str(r.time_zone) || "Asia/Kolkata",
     currency: str(r.currency) || "INR",
     branch_id: typeof r.branch_id === "string" ? r.branch_id : null,
+    type_label: str(r.type_label) || null,
     branches: list(r.branches).map((b) => ({
       id: str(b.id),
       name: str(b.name),
@@ -280,7 +279,6 @@ export function parseVouchers(data: unknown): VouchersReport | null {
       codes_made: numOrNull(x.codes_made),
       codes_used: numOrNull(x.codes_used),
     })),
-    truncated: r.truncated === true,
     by_branch: list(r.by_branch).map((x) => ({
       id: str(x.id),
       name: str(x.name),
@@ -358,6 +356,11 @@ export interface ReportFilters {
   from: string | null;
   to: string | null;
   branchId: string | null;
+  /** Every location of this type together. */
+  typeLabel?: string;
+  /** The page of a long list: offers, and lead campaigns. */
+  page?: number;
+  leadPage?: number;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -371,29 +374,46 @@ export function isDay(v: unknown): v is string {
 }
 
 /** Anything that is not a real day or a real id is ignored, so the database picks its defaults. */
-export function parseFilters(sp: { from?: unknown; to?: unknown; b?: unknown }): ReportFilters {
+export function parseFilters(sp: {
+  from?: unknown;
+  to?: unknown;
+  b?: unknown;
+  p?: unknown;
+  lp?: unknown;
+}): ReportFilters {
+  const type = typeof sp.b === "string" && sp.b.startsWith("type:") ? sp.b.slice(5) : "";
   return {
     from: isDay(sp.from) ? sp.from : null,
     to: isDay(sp.to) ? sp.to : null,
     branchId: isUuid(sp.b) ? sp.b : null,
+    ...(type && type.length <= 80 ? { typeLabel: type } : {}),
+    page: pageNumber(sp.p),
+    leadPage: pageNumber(sp.lp),
   };
 }
+const pageNumber = (v: unknown): number | undefined =>
+  typeof v === "string" && /^[1-9]\d{0,5}$/.test(v) ? Number(v) : undefined;
 
 export function reportHref(path: string, f: ReportFilters): string {
   const q = new URLSearchParams();
   if (f.from) q.set("from", f.from);
   if (f.to) q.set("to", f.to);
   if (f.branchId) q.set("b", f.branchId);
+  else if (f.typeLabel) q.set("b", `type:${f.typeLabel}`);
+  if (f.page && f.page > 1) q.set("p", String(f.page));
+  if (f.leadPage && f.leadPage > 1) q.set("lp", String(f.leadPage));
   const s = q.toString();
   return s ? `${path}?${s}` : path;
 }
 
-export function downloadHref(key: ReportKey, f: ReportFilters): string {
-  const q = new URLSearchParams({ report: key });
-  if (f.from) q.set("from", f.from);
-  if (f.to) q.set("to", f.to);
-  if (f.branchId) q.set("b", f.branchId);
-  return `/reports/download?${q.toString()}`;
+/** Rows of a long list on one page. */
+export const PAGE_ROWS = 100;
+/** One page of a list, and where it stands. A page past the end shows the last one. */
+export function pageOf<R>(rows: R[], asked = 1) {
+  const last = Math.max(1, Math.ceil(rows.length / PAGE_ROWS));
+  const page = Math.min(asked, last);
+  const start = (page - 1) * PAGE_ROWS;
+  return { rows: rows.slice(start, start + PAGE_ROWS), page, last, start, count: rows.length };
 }
 
 export function shiftDay(day: string, by: number): string {
@@ -430,198 +450,10 @@ export function quickRanges(
   ];
 }
 
-// ---------------------------------------------------------------------------------------------
-// CSV download. Text a person typed (a campaign or offer name) can start with = + - or @, which a
-// spreadsheet may run as a formula, so those cells are prefixed with an apostrophe (DL-1496).
-// ---------------------------------------------------------------------------------------------
-
-export function csvCell(v: string | number | boolean | null | undefined): string {
-  if (v === null || v === undefined) return "";
-  let s = typeof v === "number" ? String(v) : String(v);
-  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
-export const csvRow = (cells: (string | number | boolean | null | undefined)[]): string =>
-  cells.map(csvCell).join(",");
-
-export function csvFileName(key: ReportKey, from: string, to: string): string {
-  return `homedesk-${t(`campaignReports.csv.${key}`)}-${from}-to-${to}.csv`;
-}
-
-const kindLabel = (kind: string): string =>
+export const kindLabel = (kind: string): string =>
   ["percent_off", "flat_off", "free_delivery"].includes(kind)
     ? t(`campaignReports.vouchers.kinds.${kind}`)
     : kind;
-
-export function pointsCsv(r: PointsReport, formats: Formats): string {
-  const k = "campaignReports.points";
-  const lines = [
-    csvRow([t("campaignReports.points.title")]),
-    csvRow([
-      t("campaignReports.common.from"),
-      formats.day(r.from),
-      t("campaignReports.common.to"),
-      formats.day(r.to),
-    ]),
-    "",
-    csvRow([
-      t(`${k}.byBranch.name`),
-      t(`${k}.byBranch.issued`),
-      t(`${k}.byBranch.redeemed`),
-      t(`${k}.byBranch.expired`),
-      t(`${k}.byBranch.reversed`),
-      t(`${k}.byBranch.balance`),
-    ]),
-    ...r.rows.map((x) => csvRow([x.name, x.issued, x.redeemed, x.expired, x.reversed, x.balance])),
-    csvRow([
-      t("campaignReports.common.totalRow"),
-      r.totals.issued,
-      r.totals.redeemed,
-      r.totals.expired,
-      r.totals.reversed,
-      r.totals.balance,
-    ]),
-    "",
-    csvRow([
-      t(`${k}.byMonth.month`),
-      t(`${k}.byMonth.issued`),
-      t(`${k}.byMonth.redeemed`),
-      t(`${k}.byMonth.expired`),
-      t(`${k}.byMonth.reversed`),
-    ]),
-    ...r.months.map((x) =>
-      csvRow([formats.month(x.month), x.issued, x.redeemed, x.expired, x.reversed]),
-    ),
-    "",
-    csvRow([
-      t(`${k}.expiring.title`),
-      t(`${k}.expiring.points`, { points: "" }).trim(),
-      t(`${k}.expiring.customers`, { count: "" }).trim(),
-    ]),
-    csvRow([t(`${k}.expiring.d30`), r.expiring.d30.points, r.expiring.d30.customers]),
-    csvRow([t(`${k}.expiring.d60`), r.expiring.d60.points, r.expiring.d60.customers]),
-    csvRow([t(`${k}.expiring.d90`), r.expiring.d90.points, r.expiring.d90.customers]),
-  ];
-  return `${lines.join("\r\n")}\r\n`;
-}
-
-export function vouchersCsv(r: VouchersReport, formats: Formats): string {
-  const k = "campaignReports.vouchers.table";
-  const lines = [
-    csvRow([t("campaignReports.vouchers.title")]),
-    csvRow([
-      t("campaignReports.common.from"),
-      formats.day(r.from),
-      t("campaignReports.common.to"),
-      formats.day(r.to),
-    ]),
-    "",
-    csvRow([
-      t(`${k}.name`),
-      t(`${k}.kind`),
-      t(`${k}.uses`),
-      t(`${k}.released`),
-      t(`${k}.netUses`),
-      t(`${k}.discount`),
-      t(`${k}.customers`),
-      t(`${k}.sales`),
-      t(`${k}.budget`),
-      t(`${k}.toDate`),
-      t(`${k}.codes`),
-    ]),
-    ...r.rows.map((x) =>
-      csvRow([
-        x.name,
-        kindLabel(x.kind),
-        x.uses,
-        x.released,
-        x.net_uses,
-        x.discount,
-        x.customers,
-        x.sales,
-        x.budget_amount,
-        x.discount_to_date,
-        x.codes_made === null ? "" : `${x.codes_used ?? 0}/${x.codes_made}`,
-      ]),
-    ),
-    csvRow([
-      t("campaignReports.common.totalRow"),
-      "",
-      r.totals.uses,
-      r.totals.released,
-      r.totals.net_uses,
-      r.totals.discount,
-      r.totals.customers,
-      r.totals.sales,
-    ]),
-  ];
-  return `${lines.join("\r\n")}\r\n`;
-}
-
-export function campaignsCsv(r: CampaignsReport, formats: Formats): string {
-  const o = "campaignReports.campaigns.offers";
-  const l = "campaignReports.campaigns.leads";
-  const f = "campaignReports.campaigns.referrals";
-  const lines = [
-    csvRow([t("campaignReports.campaigns.title")]),
-    csvRow([
-      t("campaignReports.common.from"),
-      formats.day(r.from),
-      t("campaignReports.common.to"),
-      formats.day(r.to),
-    ]),
-    "",
-    csvRow([t(`${o}.title`)]),
-    csvRow([
-      t(`${o}.name`),
-      t(`${o}.kind`),
-      t(`${o}.netUses`),
-      t(`${o}.customers`),
-      t(`${o}.sales`),
-      t(`${o}.discount`),
-      t(`${o}.discountPercent`),
-    ]),
-    ...r.offers.rows.map((x) =>
-      csvRow([
-        x.name,
-        kindLabel(x.kind),
-        x.net_uses,
-        x.customers,
-        x.sales,
-        x.discount,
-        x.discount_percent,
-      ]),
-    ),
-    "",
-    csvRow([t(`${l}.title`)]),
-    csvRow([
-      t(`${l}.name`),
-      t(`${l}.leads`),
-      t(`${l}.converted`),
-      t(`${l}.open`),
-      t(`${l}.closed`),
-      t(`${l}.rate`),
-      t(`${l}.sales`),
-    ]),
-    ...r.lead_campaigns.rows.map((x) =>
-      csvRow([x.name, x.leads, x.converted, x.open, x.closed, x.conversion_percent, x.sales]),
-    ),
-    "",
-    csvRow([t(`${f}.title`)]),
-    csvRow([t(`${f}.total`), r.referrals.total]),
-    csvRow([t(`${f}.waiting`), r.referrals.waiting]),
-    csvRow([t(`${f}.rewarded`), r.referrals.rewarded]),
-    csvRow([t(`${f}.cancelled`), r.referrals.cancelled]),
-    csvRow([t(`${f}.fromCustomers`), r.referrals.from_customers]),
-    csvRow([t(`${f}.fromPromoters`), r.referrals.from_promoters]),
-    csvRow([t(`${f}.sales`), r.referrals.sales]),
-    csvRow([t(`${f}.rewardPoints`), r.referrals.reward_points]),
-  ];
-  return `${lines.join("\r\n")}\r\n`;
-}
-
-export { kindLabel };
 
 /** Rows of one type label together, in the order first seen: locations of different types are never added up. */
 export function groupByType<R extends { type_label: string }>(

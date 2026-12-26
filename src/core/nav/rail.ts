@@ -66,15 +66,7 @@ export const RAIL_LAYOUT: readonly RailGroupLayout[] = [
   {
     id: "reports",
     labelKey: "shell.nav.groups.reports",
-    items: [
-      "dashboard",
-      "reports-points",
-      "reports-vouchers",
-      "reports-campaigns",
-      "staff-documents",
-      "offline-changes",
-      "jobs-recycle-bin",
-    ],
+    items: ["dashboard", "reports", "staff-documents", "offline-changes", "jobs-recycle-bin"],
   },
 ];
 
@@ -116,9 +108,7 @@ export const RAIL_ICON: Record<string, string> = {
   "driver-pay-payouts": "Coins",
   "driver-pay-profiles": "IdCard",
   dashboard: "ChartColumn",
-  "reports-points": "Award",
-  "reports-vouchers": "Ticket",
-  "reports-campaigns": "Target",
+  reports: "FileChartColumn",
   "staff-documents": "FileBadge",
   "company-activity": "History",
   "offline-changes": "CloudOff",
