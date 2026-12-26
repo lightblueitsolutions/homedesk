@@ -192,8 +192,8 @@ as $$
     'removal_from', (s.removal_scheduled_at + interval '7 days'),
     'removal_days_left', case when s.status = 'scheduled_for_removal'
       then greatest(0, ceil(extract(epoch from s.removal_scheduled_at + interval '7 days' - now()) / 86400))::int end,
-    'terms', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'plan', x.plan_name, 'term_start', x.term_start, 'term_end', x.term_end) order by x.term_start desc)
-                       from public.subscription_terms x where x.tenant_id = t.id and x.status = 'active'), '[]'),
+    'terms', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'plan', x.plan_name, 'term_start', x.term_start, 'term_end', x.term_end, 'status', x.status)
+                         order by x.term_start desc, x.created_at desc) from public.subscription_terms x where x.tenant_id = t.id), '[]'),
     'history', coalesce((select jsonb_agg(z.h) from (select jsonb_build_object('from', c.from_status, 'to', c.to_status, 'reason', c.reason, 'by', c.changed_by_kind, 'at', c.created_at) as h
                          from public.tenant_status_history c where c.tenant_id = t.id order by c.created_at desc limit 20) z), '[]'),
     'modules', coalesce((select jsonb_agg(jsonb_build_object('key', m.module_key, 'from_plan', m.from_plan, 'state', m.override_state, 'is_on', m.is_on, 'is_required', m.is_required,
@@ -268,7 +268,8 @@ begin
       'plans', (select jsonb_agg(jsonb_build_object('key', p.plan_key, 'name', p.name, 'is_active', p.is_active) order by p.sort_order) from public.plans p
                 where p.is_active or p.id = (select s.plan_id from public.tenant_subscriptions s where s.tenant_id = v_tenant)))
     when 'payments' then jsonb_build_object('payments', app.console_payments(v_tenant),
-      'company', (select jsonb_build_object('name', t.display_name, 'organisation_id', t.organisation_id) from public.tenants t where t.id = v_tenant))
+      'company', (select jsonb_build_object('name', t.display_name, 'organisation_id', t.organisation_id, 'status', s.status)
+                  from public.tenants t left join public.tenant_subscriptions s on s.tenant_id = t.id where t.id = v_tenant))
     when 'plans' then jsonb_build_object(
       'plans', (select jsonb_agg(to_jsonb(p) - array['id', 'updated_by_user_id', 'created_at', 'updated_at'] || jsonb_build_object(
                   'monthly_price', p.monthly_price::text, 'yearly_price', p.yearly_price::text, 'extra_branch_monthly_price', p.extra_branch_monthly_price::text,
@@ -381,6 +382,8 @@ declare
   v_old    jsonb;
   v_new    jsonb;
 begin
+  -- Two Product Admins resetting each other: one after the other, before either session is held.
+  if p_action = 'reset_admin' then perform pg_advisory_xact_lock(hashtextextended('console:reset_admin', 0)); end if;
   v_s := app.console_enter(p_token_hash, p_ip, p_device);
   if v_s.id is null then return '{"outcome": "signed_out"}'; end if;
   if v_s.second_step_at is null or v_s.second_step_at <= now() - interval '5 minutes' then return '{"outcome": "second_step"}'; end if;
@@ -408,6 +411,8 @@ begin
       if p_action = 'record_payment' and app.has_card_number(concat_ws(' | ', p_values ->> 'method', p_values ->> 'reference', p_values ->> 'note')) then
         return '{"outcome": "card_number"}';
       end if;
+      -- A payment that is recorded has been made.
+      if p_action = 'record_payment' and (p_values ->> 'paid_on')::date > app.tenant_today(v_tenant) then return '{"outcome": "paid_later"}'; end if;
       if p_action = 'set_state' then
         -- The end date follows the terms; it is never typed here.
         p_values := p_values - 'paid_until';
@@ -464,9 +469,10 @@ begin
          or (v_new ? 'time_zone' and not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = v_new ->> 'time_zone')) then
         return '{"outcome": "region"}';
       end if;
+      if v_new = '{}' then return '{"outcome": "ok"}'; end if;
       perform public.platform_save_tenant_settings(v_s.session_id, p_ip, v_tenant, p_values);
       perform app.log_platform_activity('console.company.settings_saved', 'tenants', v_tenant,
-        (select jsonb_object_agg(k, v_old -> k) from jsonb_object_keys(v_new) k), nullif(v_new, '{}'));
+        (select jsonb_object_agg(k, v_old -> k) from jsonb_object_keys(v_new) k), v_new);
       return '{"outcome": "ok"}';
     elsif p_action = 'support' then
       return app.console_support(v_s.session_id, p_ip, v_tenant, p_values);

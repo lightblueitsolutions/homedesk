@@ -2,7 +2,7 @@
 -- term, "subscriber since" = the first term's start. Cards TC-P24M12-04, -05.
 begin;
 \ir _fixtures.psql
-select plan(85);
+select plan(122);
 
 create function pg_temp.sid() returns uuid language sql as $$
   select (current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid $$;
@@ -46,9 +46,13 @@ select is(pg_temp.terms(:tenant_b), '2027-01-01..2028-01-31 Full, 2028-02-01..20
 select is((select paid_until from public.tenant_subscriptions where tenant_id = :tenant_b), '2029-01-31'::date, 'and the company is paid to its end');
 select is((select count(distinct term_id)::int from public.subscription_payments where tenant_id = :tenant_b and period_from >= '2027-01-01'), 2, 'four payments, two terms');
 
--- Moving the end date moves the last term.
-select is(pg_temp.act('set_paid_until', :tenant_b, '{"paid_until": "2029-03-31", "reason": "Two months free"}') ->> 'outcome', 'ok', 'the end date is moved');
-select is(pg_temp.terms(:tenant_b), '2027-01-01..2028-01-31 Full, 2028-02-01..2029-03-31 Full', 'the last term follows');
+-- Once there are terms, the end date follows them: the old "Paid until" box is refused, empty or not.
+select is(pg_temp.act('set_paid_until', :tenant_b, '{"paid_until": "2029-03-31", "reason": "Two months free"}') ->> 'outcome', 'invalid', 'a typed end date is refused');
+select is(pg_temp.act('set_paid_until', :tenant_b, '{"paid_until": null, "reason": "No end"}') ->> 'outcome', 'invalid', 'and so is an emptied one');
+-- Reactivating with a date is still possible there; the last term then ends on that day.
+select is(pg_temp.act('set_state', :tenant_b, '{"status": "active", "paid_until": "2028-01-15", "reason": "Before the last term"}') ->> 'outcome', 'invalid', 'not with a day before the last term');
+select is(pg_temp.act('set_state', :tenant_b, '{"status": "active", "paid_until": "2029-03-31", "reason": "Two months free"}') ->> 'outcome', 'ok', 'with a later one, yes');
+select is(pg_temp.terms(:tenant_b), '2027-01-01..2028-01-31 Full, 2028-02-01..2029-03-31 Full', 'and the last term follows');
 
 -- A reversal belongs to the same term.
 select is(pg_temp.act('reverse_payment', :tenant_b, jsonb_build_object('reason', 'Bounced', 'request_key', gen_random_uuid(),
@@ -107,7 +111,8 @@ select is(pg_temp.cancel(:tenant_b, null), 'not_found', 'nor none at all');
 select is(pg_temp.cancel(:tenant_b, (select id from two)), 'ok', 'the next term is cancelled');
 select is((select paid_until from public.tenant_subscriptions where tenant_id = :tenant_b), current_date + 30, 'the end date is worked out again');
 select is((select status from public.subscription_terms where id = (select id from two)), 'cancelled', 'the term stays on record as cancelled');
-select is(pg_temp.cancel(:tenant_b, (select id from two)), 'not_found', 'a cancelled term cannot be cancelled again');
+select is(pg_temp.cancel(:tenant_b, (select id from two)), 'ok', 'the same form sent twice is answered the same way');
+select is((select count(*)::int from public.platform_activity_log where action = 'platform.subscription.term_cancelled'), 1, 'and is one line in the log');
 select is((select concat_ws(' ', new_values ->> 'term_start', new_values ->> 'term_end', new_values ->> 'reason') from public.platform_activity_log where action = 'platform.subscription.term_cancelled'),
           (current_date + 31) || ' ' || (current_date + 60) || ' Wrong company', 'the log has its days and the reason');
 select is(pg_temp.cancel(:tenant_b, pg_temp.first_id(:tenant_b)), 'ok', 'the last one too');
@@ -120,12 +125,59 @@ select is(pg_temp.act('reverse_payment', :tenant_b, jsonb_build_object('reason',
 select is(pg_temp.cancel(:tenant_b, pg_temp.first_id(:tenant_b)), 'ok', 'then the term can go');
 select is(pg_temp.terms(:tenant_b), 'none', 'and nothing of it is left running');
 
--- A new term never makes the end date earlier; a correction may.
-update public.tenant_subscriptions set paid_until = '2027-06-30' where tenant_id = :tenant_b;
-select is(pg_temp.term('add_term', :tenant_b, '{"term_start": "2020-01-01", "term_end": "2020-12-31", "reason": "First year"}') ->> 'outcome', 'shortens', 'an old term alone would move the end date back: refused');
-select is((select paid_until from public.tenant_subscriptions where tenant_id = :tenant_b), '2027-06-30'::date, 'and nothing changes');
-select is(pg_temp.term('add_term', :tenant_b, '{"term_start": "2026-07-01", "term_end": "2027-06-30", "reason": "This year"}') ->> 'outcome', 'ok', 'the running term first');
-select is(pg_temp.term('add_term', :tenant_b, '{"term_start": "2020-01-01", "term_end": "2020-12-31", "reason": "First year"}') ->> 'outcome', 'ok', 'then the old one');
+-- An end date from before terms existed: it is kept while terms are entered and undone (DL-5610).
+create function pg_temp.start_over(p_end date, p_status text default 'active') returns void language sql as $$
+  update public.subscription_terms set status = 'cancelled' where tenant_id = 'e2000000-0000-4000-8000-000000000000';
+  update public.tenant_subscriptions set paid_until = p_end, status = p_status, pending_plan_id = null, pending_plan_from = null where tenant_id = 'e2000000-0000-4000-8000-000000000000' $$;
+create function pg_temp.undo(p_from date) returns text language sql as $$
+  select (pg_temp.act('reverse_payment', 'e2000000-0000-4000-8000-000000000000', jsonb_build_object('reason', 'Wrong company', 'request_key', gen_random_uuid(),
+    'payment_id', (select p.id from public.subscription_payments p join public.subscription_terms t on t.id = p.term_id and t.status = 'active'
+                   where p.tenant_id = 'e2000000-0000-4000-8000-000000000000' and p.entry_kind = 'payment' and p.period_from = p_from))) ->> 'outcome')
+    || ' ' || pg_temp.cancel('e2000000-0000-4000-8000-000000000000', (select id from public.subscription_terms where tenant_id = 'e2000000-0000-4000-8000-000000000000' and status = 'active' and term_start = p_from)) $$;
+create function pg_temp.ends() returns text language sql as $$
+  select coalesce(paid_until::text, 'none') || ' ' || status from public.tenant_subscriptions where tenant_id = 'e2000000-0000-4000-8000-000000000000' $$;
+create function pg_temp.hours() returns void language sql as $$ select app.run_subscription_states(); select app.run_subscription_states() $$;
+--  (a) ended and read-only; a wrong payment reactivates it; undone: the old end date is back and the hourly run acts on it.
+select pg_temp.start_over(current_date - 5, 'read_only');
+select is(pg_temp.pay(:tenant_b, current_date, current_date + 364), 'ok', 'a payment on the wrong, ended company');
+select is(pg_temp.ends(), (current_date + 364) || ' active', 'runs for a year');
+select is(pg_temp.undo(current_date), 'ok ok', 'undone: payment reversed, term cancelled');
+select is(pg_temp.ends(), (current_date - 5) || ' active', 'the end date it had is back');
+select pg_temp.hours();
+select is(pg_temp.ends(), (current_date - 5) || ' read_only', 'and the hourly run stops it again');
+--  (b) still running; a wrong next term.
+select pg_temp.start_over(current_date + 100);
+select is(pg_temp.pay(:tenant_b, current_date + 101, current_date + 465), 'ok', 'a wrong payment for the next year');
+select is(pg_temp.undo(current_date + 101) || ', ' || pg_temp.ends(), 'ok ok, ' || (current_date + 100) || ' active', 'undone, the old end date is back');
+--  (c) old periods typed in later, one of them wrong, changed or cancelled: the end date does not move.
+select is(pg_temp.pay(:tenant_b, current_date - 800, current_date - 436), 'ok', 'an old year');
+select is(pg_temp.pay(:tenant_b, current_date - 435, current_date - 71), 'ok', 'and the year after it');
+select is(pg_temp.undo(current_date - 800), 'ok ok', 'the first was wrong');
+select is(pg_temp.ends(), (current_date + 100) || ' active', 'the end date is not moved');
+select is(pg_temp.term('change_term', :tenant_b, jsonb_build_object('term_id', pg_temp.first_id(:tenant_b), 'term_start', current_date - 435, 'term_end', current_date - 80, 'reason', 'Ended sooner')) ->> 'outcome', 'ok', 'an old term is corrected');
+select is(pg_temp.term('add_term', :tenant_b, jsonb_build_object('term_start', current_date - 900, 'term_end', current_date - 801, 'reason', 'First year')) ->> 'outcome', 'ok', 'an old term is added');
+select pg_temp.hours();
+select is(pg_temp.ends(), (current_date + 100) || ' active', 'still the same end date, and still active');
+select is(pg_temp.terms(:tenant_b), format('%s..%s Full, %s..%s Full', current_date - 900, current_date - 801, current_date - 435, current_date - 80), 'and no term was stretched to it');
+--  A term that takes that day over and is then corrected: the correction is the new end date, for good.
+select is(pg_temp.term('add_term', :tenant_b, jsonb_build_object('term_start', current_date - 79, 'term_end', current_date + 100, 'reason', 'This year')) ->> 'outcome', 'ok', 'the running term, to the same day');
+select is(pg_temp.term('change_term', :tenant_b, jsonb_build_object('term_id', pg_temp.first_id(:tenant_b, 2), 'term_start', current_date - 79, 'term_end', current_date + 40, 'reason', 'Shorter')) ->> 'outcome', 'ok', 'is made shorter');
+select is(pg_temp.ends(), (current_date + 40) || ' active', 'the end date follows');
+select is(pg_temp.term('add_term', :tenant_b, jsonb_build_object('term_start', current_date + 41, 'term_end', current_date + 400, 'reason', 'Next')) ->> 'outcome', 'ok', 'a next term');
+select is(pg_temp.cancel(:tenant_b, pg_temp.first_id(:tenant_b, 3)) || ', ' || pg_temp.ends(), 'ok, ' || (current_date + 40) || ' active', 'cancelled: back to the corrected day, not to the old one');
+--  A running term is not cancelled from under a later one: that would leave days nobody paid for.
+select is(pg_temp.term('add_term', :tenant_b, jsonb_build_object('term_start', current_date + 41, 'term_end', current_date + 400, 'reason', 'Next')) ->> 'outcome', 'ok', 'a next term again');
+select is(pg_temp.cancel(:tenant_b, pg_temp.first_id(:tenant_b, 2)), 'later_term', 'the running term stays while a later one waits');
+select is(pg_temp.cancel(:tenant_b, pg_temp.first_id(:tenant_b, 0)), 'ok', 'an ended one can go');
+--  A lower plan waits for the day after the end: when that day moves, it moves along.
+select is(pg_temp.act('change_plan', :tenant_b, '{"plan_key": "core"}') ->> 'effect', 'later', 'a lower plan from the next cycle');
+create function pg_temp.lower_from() returns int language sql as $$ select pending_plan_from - current_date from public.tenant_subscriptions where tenant_id = 'e2000000-0000-4000-8000-000000000000' $$;
+select is(pg_temp.lower_from(), 401, 'after the last term');
+select is(pg_temp.term('change_term', :tenant_b, jsonb_build_object('term_id', pg_temp.first_id(:tenant_b, 2), 'term_start', current_date + 41, 'term_end', current_date + 300, 'reason', 'Shorter')) ->> 'outcome', 'ok', 'which is made shorter');
+select is(pg_temp.lower_from(), 301, 'the lower plan starts sooner');
+select is(pg_temp.cancel(:tenant_b, pg_temp.first_id(:tenant_b, 2)) || ' ' || pg_temp.lower_from(), 'ok 41', 'and again when that term is cancelled');
+select is(pg_temp.term('add_term', :tenant_b, jsonb_build_object('term_start', current_date + 41, 'term_end', current_date + 400, 'reason', 'Next')) ->> 'outcome', 'ok', 'a renewal');
+select is(pg_temp.lower_from() || ' ' || (select plan_name from public.subscription_terms where id = pg_temp.first_id(:tenant_b, 2)), '41 Core', 'does not put it off');
 
 -- ===========================================================================
 -- 3. Safety
@@ -133,9 +185,10 @@ select is(pg_temp.term('add_term', :tenant_b, '{"term_start": "2020-01-01", "ter
 select is(pg_temp.pay(:tenant_a, '2027-04-01', '2027-04-30', '4111 1111 1111 1111'), 'invalid', 'a card number is refused as a reference');
 select is(pg_temp.pay(:tenant_a, '2027-04-01', '2027-04-30', '412345678901'), 'ok', 'a 12-digit bank reference is fine');
 select is(app.has_card_number(x), true, 'a card number: ' || regexp_replace(x, '[0-9]', '9', 'g'))
-from unnest(array['4111111111111111', 'UPI 4111-1111-1111-1111 ok', '4111.1111.1111.1111', '4111/1111/1111/1111', '12 4111 1111 1111 1111', '3782 822463 10005']) x;
+from unnest(array['4111111111111111', 'UPI 4111-1111-1111-1111 ok', '4111.1111.1111.1111', '4111/1111/1111/1111', '12 4111 1111 1111 1111', '3782 822463 10005',
+  '4111–1111–1111–1111', '4111_1111_1111_1111', '4111,1111,1111,1111', '4111' || chr(160) || '1111' || chr(160) || '1111' || chr(160) || '1111', '4111—1111 1111‑1111']) x;
 select is(app.has_card_number(x), false, 'not a card number: ' || x)
-from unnest(array['Covers 2026-01-01 2026-12-31', '01/04/2026-31/03/2027', '20260401 20270331', '412345678901', 'UTR 5512', 'Call +91 98765 43210']) x;
+from unnest(array['Covers 2026-01-01 2026-12-31', '01/04/2026-31/03/2027', '01/04/2026–31/03/2027', '2026-01-01_2026-12-31', '20260401 20270331', '412345678901', 'UTR 5512', 'Call +91 98765 43210']) x;
 select is((select count(*)::int from generate_series(0, 1500) n where app.has_card_number('Covers ' || (date '2024-01-01' + n) || ' ' || (date '2024-12-31' + n))), 0, 'no pair of days is ever taken for one');
 select throws_ok($$ delete from public.subscription_terms $$, '42501', null, 'a term is never deleted');
 select throws_ok($$ truncate public.subscription_terms cascade $$, '42501', null, 'nor emptied');

@@ -1238,7 +1238,7 @@ try {
     .send(
       console28(
         "record_payment",
-        `'{"amount": "5", "paid_on": "2027-01-01", "method": "UPI", "period_from": "2027-01-01", "period_to": "2027-01-31", "request_key": "ace00000-0000-4000-8000-0000000000ab"}'`,
+        `'{"amount": "5", "paid_on": "2026-12-01", "method": "UPI", "period_from": "2027-01-01", "period_to": "2027-01-31", "request_key": "ace00000-0000-4000-8000-0000000000ab"}'`,
       ),
     )
     .catch((e) => e.message);
@@ -1253,6 +1253,45 @@ try {
     "the payment has a term of its own, never the cancelled one",
     terms29,
   );
+
+  // Race 30 (standard 8.1 section 24.5): two Product Admins reset each other's sign-in at the same
+  // moment, and one is reset while typing a code. One comes first; nobody gets a database error.
+  await main.send(`select app.console_add_product_admin('Race Two', 'race.two@test.invalid');
+    insert into app_auth.sessions (session_id, user_id, kind, needs_code, code_verified_at)
+    select 'ace00000-0000-4000-8000-000000000030', user_id, 'platform', true, now() from app_auth.console_accounts where email = 'race.two@test.invalid';`);
+  const open30 = `update app_auth.console_accounts set password_hash = 'x', totp_secret_enc = repeat('x', 30), set_up_at = now() where email like 'race.%';
+    insert into app_auth.console_sessions (user_id, token_hash, step, opened_at, second_step_at, session_id)
+    select user_id, repeat('e', 64), 'open', now(), now(), 'ace00000-0000-4000-8000-000000000030' from app_auth.console_accounts where email = 'race.two@test.invalid';`;
+  await main.send(open30);
+  const reset30 = (token, email) =>
+    `select public.console_action(repeat('${token}', 64), '198.51.100.30', 'Race', 'reset_admin', null,
+       (select jsonb_build_object('admin', user_id, 'reason', 'Lost phone') from app_auth.console_accounts where email = '${email}')) ->> 'outcome';`;
+  await a.send("begin;");
+  const first30 = await a.send(reset30("d", "race.two@test.invalid"));
+  const second30 = b.send(reset30("e", "race.admin@test.invalid")).catch((e) => e.message);
+  check(await waitsOnLock(bPid27), "race 30: the second reset waits");
+  const why30 = await main.send(
+    `select wait_event from pg_stat_activity where pid = ${bPid27.trim().split("\n").pop()};`,
+  );
+  check(why30.endsWith("advisory"), "for its turn, before it holds anything", why30);
+  await a.send("commit;");
+  check(first30.endsWith("ok"), "the first is done", first30);
+  check((await second30).endsWith("signed_out"), "and ends the other's session", await second30);
+  await main.send(open30.replace("repeat('e', 64)", "repeat('f', 64)"));
+  await a.send("begin;");
+  await a.send(
+    "select count(*) from (select 1 from app_auth.console_sessions where token_hash = repeat('f', 64) for update) x;",
+  );
+  const third30 = b.send(reset30("d", "race.two@test.invalid")).catch((e) => e.message);
+  check(await waitsOnLock(bPid27), "a reset waits for a code being checked");
+  const code30 = await a
+    .send(
+      "update app_auth.console_accounts set totp_last_step = 5 where email = 'race.two@test.invalid' returning 'checked';",
+    )
+    .catch((e) => e.message);
+  check(code30.endsWith("checked"), "which goes on undisturbed", code30);
+  await a.send("commit;");
+  check((await third30).endsWith("ok"), "then the reset is done", await third30);
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

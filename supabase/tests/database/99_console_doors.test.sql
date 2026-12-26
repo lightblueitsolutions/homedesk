@@ -3,7 +3,7 @@
 -- entry. Cards TC-P24M12-05, -09, -10.
 begin;
 \ir _fixtures.psql
-select plan(197);
+select plan(216);
 
 create function pg_temp.h(p text) returns text language sql as $$ select encode(extensions.digest(p, 'sha256'), 'hex') $$;
 create function pg_temp.r(p_what text, p_args jsonb default '{}', p_token text default 'tok') returns jsonb language sql as $$
@@ -203,6 +203,15 @@ from (values ('paid_on', '20260-12-01'), ('paid_on', '1999-12-31'), ('period_to'
              ('amount', 'NaN'), ('amount', 'Infinity'), ('amount', '1e3'), ('amount', '-5')) x(k, v);
 select is(pg_temp.d('set_plan', jsonb_build_object('plan_key', 'growth', k, v)), 'invalid', 'a plan''s ' || k || ' ' || v || ' is refused')
 from (values ('monthly_price', 'NaN'), ('yearly_price', 'Infinity'), ('extra_branch_monthly_price', '1e2'), ('extra_branch_yearly_price', '-1')) x(k, v);
+select is(pg_temp.pay(jsonb_build_object('paid_on', current_date + 2)), 'paid_later', 'a payment day still to come is refused');
+select is(pg_temp.d(a, jsonb_build_object('term_start', '2027-01-01', 'term_end', '2027-12-31', 'reason', 'Any reason', k, v), :'org_a'), 'invalid', a || ': ' || k || ' ' || v || ' is refused')
+from unnest(array['add_term', 'change_term']) a, (values ('term_start', '1999-12-31'), ('term_start', '-infinity'), ('term_end', '2101-01-01'), ('term_end', 'infinity')) x(k, v);
+select is(pg_temp.d('add_template', '{"event_key": "rating_link", "language": "en", "dlt_template_id": "110012345679", "body": "Please rate us: {#url#}", "request_key": "aa000000-0000-4000-8000-0000000000a1"}'), 'invalid', 'a key that another kind of form used is refused');
+select is((select count(*)::int from public.sms_templates where dlt_template_id = '110012345679'), 0, 'and nothing is saved');
+create temp table before_state as select paid_until from public.tenant_subscriptions where tenant_id = :tenant_a;
+select is(pg_temp.d('set_state', jsonb_build_object('status', 'read_only', 'reason', 'Any reason', 'paid_until', current_date + 999), :'org_a')
+  || pg_temp.d('set_state', jsonb_build_object('status', 'active', 'reason', 'Any reason', 'paid_until', current_date + 999), :'org_a'), 'okok', 'an end date sent along with a new state');
+select is((select paid_until from public.tenant_subscriptions where tenant_id = :tenant_a), (select paid_until from before_state), 'is not used: the end date follows the terms');
 select is(pg_temp.pay('{"amount": "10.505"}'), 'decimals', 'an amount with 3 decimals is refused, not rounded');
 select is(pg_temp.d('set_sms_price', jsonb_build_object('price', '0.1875', 'request_key', gen_random_uuid()), :'org_a'), 'decimals', 'and so is a price');
 select is(pg_temp.d('set_sms_price', jsonb_build_object('price', 'NaN', 'request_key', gen_random_uuid()), :'org_a'), 'invalid', 'nor an SMS price that is not a number');
@@ -233,6 +242,9 @@ select is(pg_temp.last('console.sms.add_template'), '{"event_key": "rating_link"
 select is(pg_temp.d('save_settings', '{"display_name": "Test Name A", "legal_name": "Test Legal A", "currency_code": "INR", "time_zone": "Asia/Dubai", "phone_country_code": "+91", "sign_in_method": "password", "idle_sign_out_minutes": 180, "is_own_password_change_allowed": true}', :'org_a'), 'ok', 'two settings changed');
 select is(pg_temp.last('console.company.settings_saved'), '{"time_zone": "Asia/Dubai", "idle_sign_out_minutes": 180}'::jsonb, 'the log has those two and no other');
 select is((select old_values from public.platform_activity_log where action = 'console.company.settings_saved' order by created_at desc limit 1), '{"time_zone": "Asia/Kolkata", "idle_sign_out_minutes": 120}'::jsonb, 'and keeps what they were');
+create temp table saves as select pg_temp.lines('console.company.settings_saved') as n;
+select is(pg_temp.d('save_settings', '{"display_name": "Test Name A", "legal_name": "Test Legal A", "currency_code": "INR", "time_zone": "Asia/Dubai", "phone_country_code": "+91", "sign_in_method": "password", "idle_sign_out_minutes": 180, "is_own_password_change_allowed": true}', :'org_a')
+  || ' ' || pg_temp.lines('console.company.settings_saved'), 'ok ' || (select n from saves), 'saving without a change writes no line');
 update public.tenant_settings set currency_code = 'XAF', phone_country_code = '+237' where tenant_id = :tenant_a;
 select is(pg_temp.d('save_settings', '{"display_name": "Test Name A", "legal_name": "Test Legal A", "currency_code": "XAF", "time_zone": "Asia/Dubai", "phone_country_code": "+237", "sign_in_method": "password", "idle_sign_out_minutes": 200, "is_own_password_change_allowed": true}', :'org_a'), 'ok', 'a currency and phone code that are on no list may stay');
 select is(pg_temp.d('save_settings', '{"display_name": "Test Name A", "legal_name": "Test Legal A", "currency_code": "INR", "time_zone": "Asia/Dubai", "phone_country_code": "+91", "sign_in_method": "password", "idle_sign_out_minutes": 180, "is_own_password_change_allowed": true}', :'org_a'), 'ok', 'or be changed to one that is');
@@ -280,6 +292,16 @@ select matches(pg_temp.names('{"q": "Order"}'), ',Order 4$', 'no end date comes 
 update public.tenant_subscriptions set paid_until = pg_temp.own_day(4) + 3 where tenant_id = (select id from made where n = 4);
 insert into public.subscription_terms (tenant_id, plan_name, term_start, term_end) select id, 'Full', '2020-01-01', '2020-12-31' from made where n = 4;
 select matches(pg_temp.names('{"q": "Order"}'), '^Order 4,', 'an end date later than every term counts');
+select is((select x ->> 'end_date' from pg_temp.rows('{"q": "Order 4"}') x), (pg_temp.own_day(4) + 3)::text, 'and is the one shown');
+-- Ended yesterday, or removed: not "ends within 30 days".
+update public.subscription_terms set term_start = pg_temp.own_day(1) - 9, term_end = pg_temp.own_day(1) - 1 where tenant_id = (select id from made where n = 1);
+update public.tenant_subscriptions set paid_until = pg_temp.own_day(1) - 1 where tenant_id = (select id from made where n = 1);
+select is(pg_temp.names('{"q": "Order", "ending": "30"}'), 'Order 4,Order 3,Order 2,Order 5', 'a term that has ended does not end within 30 days');
+-- A cancelled term stays on the company's page, and counts for nothing else.
+insert into public.subscription_terms (tenant_id, plan_name, term_start, term_end) select id, 'Full', '2018-01-01', '2018-12-31' from made where n = 2;
+update public.subscription_terms set status = 'cancelled' where tenant_id = (select id from made where n = 2) and term_start = '2018-01-01';
+select is((select string_agg((x ->> 'term_start') || ' ' || (x ->> 'status'), ',') from jsonb_array_elements(pg_temp.r('company', jsonb_build_object('org', (select organisation_id from public.tenants where legal_name = 'Order 2 Ltd'))) -> 'company' -> 'terms') x),
+          (pg_temp.own_day(2) - 5) || ' active,2018-01-01 cancelled', 'a cancelled term is on the company''s page, marked');
 
 -- ===========================================================================
 -- 12. A company without SMS settings; a removed company
@@ -291,6 +313,8 @@ insert into public.subscription_terms (tenant_id, plan_name, term_start, term_en
 select app.p4_remove_tenant_data(id) from made where n = 3;
 update public.tenant_subscriptions set status = 'removed' where tenant_id = (select id from made where n = 3);
 select matches(pg_temp.names('{"q": "Order"}'), ',Order 3$', 'a removed company comes after every other');
+select is(pg_temp.names('{"q": "Order", "ending": "30"}'), 'Order 4,Order 2,Order 5', 'and does not end within 30 days');
+select is(pg_temp.r('payments', jsonb_build_object('org', (select organisation_id from public.tenants where legal_name = 'Order 3 Ltd'))) -> 'company' ->> 'status', 'removed', 'its payments page knows it too');
 select is((select concat_ws(' ', x ->> 'today', (x ->> 'end_date')::date - current_date > 20, x ->> 'subscriber_since') from pg_temp.rows('{"q": "Order 3"}') x), current_date || ' t 2019-01-01', 'its row has a day, its last term and its start');
 select ok(pg_temp.r('company', jsonb_build_object('org', (select organisation_id from public.tenants where legal_name = 'Order 3 Ltd'))) -> 'company' ->> 'today' is not null, 'and so has its page');
 select is(pg_temp.d(a, '{"reason": "Any reason", "do": "suspend", "request_key": "aa000000-0000-4000-8000-0000000000c2", "credits": 5, "note": "abc", "currency_code": "INR", "time_zone": "Asia/Kolkata", "phone_country_code": "+91"}',

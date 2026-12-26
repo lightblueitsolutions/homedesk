@@ -2,7 +2,7 @@
 -- every wrong part, the 30-minute lock, backup codes, session limits, set-up. Cards TC-P24M12-06..-09.
 begin;
 \ir _fixtures.psql
-select plan(150);
+select plan(165);
 
 -- The server's door, as the server calls it. Tokens and codes are given as their SHA-256.
 create function pg_temp.h(p text) returns text language sql as $$ select encode(extensions.digest(p, 'sha256'), 'hex') $$;
@@ -67,7 +67,15 @@ select is(pg_temp.a('setup_open', 'link-1') ->> 'outcome', 'no', 'the emailed li
 select is(pg_temp.start('link-1', 'here'), 'ok', 'Start uses the link');
 select is(pg_temp.a('setup_open', 'here'), '{"outcome": "ok", "secret_enc": "v1.aaaaaaaaaaaaaaaaaaaaaaaa"}'::jsonb,
           'this browser gets the authenticator key and nothing about whose it is');
+select is(pg_temp.log_count('console.setup.refused'), 1, 'a Start on the older link is in the log; one on a link that never was is not');
 select is(pg_temp.start('link-1', 'there', 'v1.bbbbbbbbbbbbbbbbbbbbbbbb'), 'no', 'a second Start with the same link gets nothing');
+select ok((select count(*) = 2 and bool_and(ip_address = '10.0.0.1' and record_id = (select user_id from who where email like 'admin.one%'))
+           from public.platform_activity_log where action = 'console.setup.refused'), 'and is in the log, with whose link it was');
+create function pg_temp.start_again(p_link text, p_cookie text) returns text language sql as $$
+  select pg_temp.a('setup_start', p_link, jsonb_build_object('new_hash', pg_temp.h('other'), 'secret_enc', 'v1.bbbbbbbbbbbbbbbbbbbbbbbb', 'held_hash', pg_temp.h(p_cookie))) ->> 'outcome' $$;
+select is(pg_temp.start_again('link-1', 'here'), 'started', 'the browser that pressed Start before may go on');
+select is(pg_temp.start_again('link-old', 'here'), 'no', 'but not with another link');
+select is(pg_temp.start_again('link-1', 'there'), 'no', 'nor may another browser');
 select is(pg_temp.a('setup_open', 'there') ->> 'outcome', 'no', 'and no key');
 select is(pg_temp.a('setup_open', 'link-1') ->> 'outcome', 'no', 'the link itself never opens the set-up again');
 select ok((select count(*) = 1 and bool_and(ip_address = '10.0.0.1' and device = 'Chrome on Windows' and record_id = (select user_id from who where email like 'admin.one%'))
@@ -87,8 +95,28 @@ select is((select count(*)::int from app_auth.console_sessions), 0, 'set-up neve
 select is(pg_temp.a('setup_finish', 'here') ->> 'outcome', 'no', 'the link works once');
 select is(pg_temp.start('link-1', 'again') || pg_temp.set_up('here', 'Correct-Horse-8') || (pg_temp.a('setup_open', 'here') ->> 'outcome'), 'nonono', 'and nothing of it works again');
 select is(pg_temp.log_count('console.setup.finished'), 1, 'set-up is in the activity log');
-update app_auth.console_setup_links set expires_at = now() - interval '1 second' where token_hash = pg_temp.h('link-2');
-select is(pg_temp.start('link-2', 'x'), 'no', 'a link older than 24 hours is dead');
+-- A person who is switched off cannot start, see, save or finish a set-up.
+create temp table off_id as select user_id from who where email like 'admin.two%';
+update public.platform_admins set is_active = false where user_id = (select user_id from off_id);
+select is(pg_temp.start('link-2', 'two'), 'no', 'switched off: Start does nothing');
+update public.platform_admins set is_active = true where user_id = (select user_id from off_id);
+select is(pg_temp.start('link-2', 'two') || pg_temp.set_up('two', 'Correct-Horse-7'), 'okok', 'switched on again: started and saved');
+update public.platform_admins set is_active = false where user_id = (select user_id from off_id);
+select is((pg_temp.a('setup_open', 'two') ->> 'outcome') || pg_temp.set_up('two', 'Correct-Horse-6') || (pg_temp.a('setup_finish', 'two') ->> 'outcome') || pg_temp.start_again('link-2', 'two'), 'nononono', 'switched off halfway: nothing opens, saves, finishes or goes on');
+select is((select set_up_at is null and password_hash is null from app_auth.console_accounts where user_id = (select user_id from off_id)), true, 'and no sign-in was made');
+update public.platform_admins set is_active = true where user_id = (select user_id from off_id);
+-- The set-up email went out, but the server was cut off before it could say so. A second try would make
+-- a new link and end the set-up already going on.
+update app_auth.console_outbox set sent_at = null, taken_at = null where id = pg_temp.box_id('admin.two@test.invalid');
+select is(public.console_outbox('link', pg_temp.box_id('admin.two@test.invalid'), pg_temp.h('link-3')) ->> 'outcome', 'no', 'no new link for a set-up already started');
+select is((select sent_at is not null from app_auth.console_outbox where id = pg_temp.box_id('admin.two@test.invalid')), true, 'the email counts as sent');
+select is(pg_temp.a('setup_open', 'two') ->> 'outcome', 'ok', 'and the set-up goes on');
+select app.console_reset_product_admin('admin.two@test.invalid');
+select is(pg_temp.a('setup_open', 'two') ->> 'outcome', 'no', 'a reset ends it');
+select is((select public.console_outbox('link', id, pg_temp.h('link-4')) ->> 'outcome' from app_auth.console_outbox where user_id = (select user_id from off_id) and sent_at is null), 'ok', 'and makes a new link');
+select public.console_outbox('sent', id, null) from app_auth.console_outbox where user_id = (select user_id from off_id) and sent_at is null;
+update app_auth.console_setup_links set expires_at = now() - interval '1 second' where token_hash = pg_temp.h('link-4');
+select is(pg_temp.start('link-4', 'x'), 'no', 'a link older than 24 hours is dead');
 select ok((select bool_and(expires_at - created_at <= interval '24 hours') from app_auth.console_setup_links), 'no link lives longer than 24 hours');
 
 -- ===========================================================================
@@ -292,6 +320,11 @@ select pg_temp.clear();
 select pg_temp.first('nobody@test.invalid', 'x', pg_temp.h('wrong'), 'x', '10.4.0.5') from generate_series(1, 5);
 select is((select count(*)::int from app_auth.console_locks), 2, 'the address and the email are both locked');
 select is((select string_agg(x ->> 'to', ',' order by x ->> 'to') from jsonb_array_elements(public.console_outbox('take', null, null)) x), 'admin.one@test.invalid,admin.two@test.invalid', 'with one email for each Product Admin');
+-- Emails that keep failing never hold up a new one.
+select pg_temp.clear();
+insert into app_auth.console_outbox (kind, user_id, tries, created_at) select 'lock', user_id, 9, now() - interval '1 hour' from who, generate_series(1, 15);
+insert into app_auth.console_outbox (kind, user_id) select 'backup_code', user_id from who where email like 'admin.one%';
+select is((select string_agg(x ->> 'kind', ',') from jsonb_array_elements(public.console_outbox('take', null, null)) x where x ->> 'kind' = 'backup_code'), 'backup_code', '30 failing emails wait behind the new one');
 -- An IPv6 visitor owns a whole /64: it counts as one address. IPv4 written as IPv6 is the IPv4 address.
 select pg_temp.clear();
 select pg_temp.first('v6-' || n || '@test.invalid', 'x', pg_temp.h('wrong'), 'x', ('2001:db8:1:2:' || n || '::1')::inet) from generate_series(1, 5) n;

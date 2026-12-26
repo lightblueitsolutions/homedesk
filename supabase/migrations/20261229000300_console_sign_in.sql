@@ -366,14 +366,15 @@ as $$
 declare
   r record;
 begin
+  -- Emails, links, sessions, then the account: the order every other door takes them in.
+  update app_auth.console_outbox set sent_at = now() where user_id = p_user and kind = 'setup' and sent_at is null;
+  update app_auth.console_setup_links set cancelled_at = now() where user_id = p_user and used_at is null and cancelled_at is null;
+  for r in select id from app_auth.console_sessions where user_id = p_user and ended_at is null order by id loop
+    perform app.console_end(r.id, 'reset');
+  end loop;
   update app_auth.console_accounts set password_hash = null, totp_secret_enc = null, totp_last_step = 0, set_up_at = null, updated_at = now()
   where user_id = p_user;
   delete from app_auth.console_backup_codes where user_id = p_user;
-  update app_auth.console_setup_links set cancelled_at = now() where user_id = p_user and used_at is null and cancelled_at is null;
-  update app_auth.console_outbox set sent_at = now() where user_id = p_user and kind = 'setup' and sent_at is null;
-  for r in select id from app_auth.console_sessions where user_id = p_user and ended_at is null loop
-    perform app.console_end(r.id, 'reset');
-  end loop;
   insert into app_auth.console_outbox (kind, user_id) values ('setup', p_user);
 end;
 $$;
@@ -549,7 +550,16 @@ begin
     where l.token_hash = p_token_hash and l.started_at is null and l.used_at is null and l.cancelled_at is null and l.expires_at > now()
       and exists (select 1 from public.platform_admins pa where pa.user_id = l.user_id and pa.is_active)
     returning * into v_l;
-    if v_l.id is null then return c_no; end if;
+    if v_l.id is null then
+      select l.* into v_l from app_auth.console_setup_links l join public.platform_admins pa on pa.user_id = l.user_id and pa.is_active
+      where l.token_hash = p_token_hash;
+      -- The browser that pressed Start on this very link before simply goes on.
+      if v_l.setup_hash = p_args ->> 'held_hash' and v_l.used_at is null and v_l.cancelled_at is null and v_l.expires_at > now() then
+        return '{"outcome": "started"}';
+      end if;
+      if v_l.id is not null then perform app.log_console(null, 'console.setup.refused', p_device, null, v_l.user_id); end if;
+      return c_no;
+    end if;
     perform app.log_console(null, 'console.setup.started', p_device, null, v_l.user_id);
     return '{"outcome": "ok"}';
   end if;
@@ -621,7 +631,8 @@ begin
       select o.id from app_auth.console_outbox o
       join public.platform_admins pa on pa.user_id = o.user_id and pa.is_active
       where o.sent_at is null and o.tries < 60 and (o.taken_at is null or o.taken_at < now() - interval '1 minute')
-      order by o.created_at limit 20 for update of o skip locked
+      -- One that has failed before waits behind a new one.
+      order by o.tries, o.created_at limit 20 for update of o skip locked
     ), took as (
       update app_auth.console_outbox o set taken_at = now(), tries = o.tries + 1 from due where o.id = due.id returning o.*
     )
@@ -632,6 +643,13 @@ begin
   select * into v_o from app_auth.console_outbox where id = p_id and sent_at is null for update;
   if not found then return '{"outcome": "no"}'; end if;
   if p_action = 'link' and v_o.kind = 'setup' then
+    -- Its email did arrive, although nobody could say so: the link of an earlier try has been started.
+    -- A new link would end that set-up.
+    if exists (select 1 from app_auth.console_setup_links l where l.user_id = v_o.user_id and l.started_at is not null and l.cancelled_at is null
+                 and l.created_at >= v_o.created_at and l.expires_at > now()) then
+      update app_auth.console_outbox set sent_at = now() where id = p_id;
+      return '{"outcome": "no"}';
+    end if;
     update app_auth.console_setup_links set cancelled_at = now() where user_id = v_o.user_id and used_at is null and cancelled_at is null;
     insert into app_auth.console_setup_links (user_id, token_hash, expires_at) values (v_o.user_id, p_link_hash, now() + interval '24 hours');
     return '{"outcome": "ok"}';
