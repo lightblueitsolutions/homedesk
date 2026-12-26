@@ -69,6 +69,18 @@ select is((select count(distinct transport_option_id) || ' ' || count(transport_
 -- The other way round: what the opened order does not use is not taken from the other one.
 select is(pg_temp.dispatch('delivery'), 'ok', 'the delivery is sent again');
 select is(pg_temp.crew('visit'), 'accompanying lead, assigned', 'the visit keeps its team and its lead worker');
+update public.staff_branches set is_active = false where staff_id = :a_verifier;
+savepoint left_branch;
+select is(pg_temp.dispatch('delivery'), 'ok', 'sent again after one of the team stopped working at the branch');
+select is(pg_temp.crew('visit'), 'assigned', 'that person is not kept');
+rollback to left_branch;
+update public.staff_branches set is_active = true where staff_id = :a_verifier;
+savepoint external_only;
+select is(pg_temp.dispatch('delivery', jsonb_build_object('assigned_staff_id', null, 'external_driver_id', 'd1f10000-0000-4000-8000-000000000001',
+  'transport_option_id', (select o.id from public.transport_options o where o.tenant_id = :tenant_a and o.is_active and o.is_external order by o.sort_order limit 1))),
+  'ok', 'the delivery goes with an external driver alone');
+select is(pg_temp.crew('visit'), null, 'nobody is left on the visit');
+rollback to external_only;
 select is(pg_temp.dispatch('delivery', jsonb_build_object('assigned_staff_id', :a_verifier)), 'ok', 'the delivery is given to the other person of the visit');
 select is(pg_temp.crew('visit'), 'assigned lead', 'who is still the lead worker of the visit');
 select is(pg_temp.dispatch('visit', jsonb_build_object('lead_worker_id', :a_field1)), 'ok', 'the visit with another lead worker and no team');

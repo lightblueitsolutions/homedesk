@@ -18,7 +18,8 @@ $$;
 --    team and a lead worker are allowed is asked of the order that is dispatched. For another order of
 --    the trip:
 --    - its workspace takes no team: it goes with the assigned person alone;
---    - the dispatched order takes no team, so none could be chosen: it keeps the team it had;
+--    - the dispatched order takes no team, so none could be chosen: it keeps those of its team who are
+--      still active staff of its branch. Without an assigned person (an external driver alone) it keeps nobody;
 --    - it keeps its own lead worker while that person is still on it and no other one was chosen.
 --    A workspace that uses a lead worker can also be dispatched without one: that ended in an error.
 select pg_temp.swap('public.set_job_dispatch(uuid, jsonb)', 'v_team       uuid[];', 'v_team       uuid[];
@@ -38,7 +39,11 @@ select pg_temp.swap('public.set_job_dispatch(uuid, jsonb)', 'if v_lead is not nu
 select pg_temp.swap('public.set_job_dispatch(uuid, jsonb)', '
     update public.job_assignments a set removed_at = now(), removed_by = v_caller.staff_id',
   '    v_crew := case when not v_ws.is_team_allowed then ''{}''::uuid[] when v_main.is_team_allowed then v_team
+                   when v_assigned is null then ''{}''::uuid[]
                    else (select coalesce(array_agg(a.staff_id), ''{}'') from public.job_assignments a
+                         join public.staff_profiles sp on sp.tenant_id = a.tenant_id and sp.id = a.staff_id and sp.status = ''active''
+                         join public.staff_branches sb on sb.tenant_id = a.tenant_id and sb.staff_id = a.staff_id
+                                                      and sb.branch_id = v_target.branch_id and sb.is_active
                          where a.tenant_id = v_target.tenant_id and a.job_id = v_target.id and a.removed_at is null
                            and a.assignment_role = ''accompanying'' and a.staff_id is distinct from v_assigned) end;
     select a.staff_id into v_had_lead from public.job_assignments a
@@ -69,7 +74,7 @@ select pg_temp.swap('public.money_job_panel(uuid)', 'and exists (select 1 from p
                                   or d.id = v_job.external_driver_id)');
 
 -- 3. A new location link takes the order and its open links in the same order as every other staff action, so
---    a customer who answers the old link at that moment is not refused.
+--    the two never stop each other when a customer answers the old link at that moment (DL-5419).
 select pg_temp.swap('app.locate_new_link(jsonb)', 'v_job := app.jobs_load((v ->> ''job_id'')::uuid);',
   'perform app.jobs_lock_with_links((v ->> ''job_id'')::uuid, false);
     v_job := app.jobs_load((v ->> ''job_id'')::uuid);');
