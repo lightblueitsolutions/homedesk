@@ -109,6 +109,11 @@ as $$
 declare
   v_address uuid := app.jobs_address_moved(p_job.tenant_id, p_job.address_id, p_customer_id);
   v_link    text;
+  -- What the order knows about its location belongs to an address that is deleted: it goes with it, or
+  -- the next address of this order would get the map link of the old one.
+  v_gone    boolean := v_address is null and exists (
+    select 1 from public.customer_addresses a where a.tenant_id = p_job.tenant_id and a.id = p_job.address_id
+      and (a.deleted_at is not null or a.erased_at is not null));
 begin
   -- An order that says nothing about its location takes the map link saved with the address it now has.
   if v_address is distinct from p_job.address_id and p_job.location_kind in ('none', 'typed') then
@@ -116,8 +121,8 @@ begin
     from public.customer_addresses a where a.tenant_id = p_job.tenant_id and a.id = v_address;
   end if;
   update public.jobs set customer_id = p_customer_id, is_number_pending = false, address_id = v_address,
-                         location_kind = case when v_link is null then location_kind else 'map_link' end,
-                         location_link = coalesce(location_link, v_link)
+                         location_kind = case when v_gone then 'typed' when v_link is null then location_kind else 'map_link' end,
+                         location_link = case when not v_gone then coalesce(location_link, v_link) end
   where tenant_id = p_job.tenant_id and id = p_job.id;
   -- Only a link that still waits for its answer follows the order. When the address does not go along the
   -- link stops, or the customer's point would go to the old one.
@@ -240,7 +245,8 @@ begin
     perform app.jobs_fail('edit_closed', 'This job can no longer be edited by you.', '42501');
   end if;
   if (p_patch ? 'needs_text' and v_seen ? 'needs_text' and v_seen ->> 'needs_text' is distinct from v_job.needs_text)
-     or (p_patch ? 'requested_on' and v_seen ? 'requested_on' and (v_seen ->> 'requested_on')::date is distinct from v_job.requested_on)
+     or (p_patch ? 'requested_on' and v_seen ? 'requested_on'
+         and (v_job.completed_at is not null or (v_seen ->> 'requested_on')::date is distinct from v_job.requested_on))
      or (p_patch ? 'requested_window' and v_seen ? 'requested_window' and v_seen ->> 'requested_window' is distinct from v_job.requested_window)
      or (v_has_address and v_seen ? 'address_id' and (v_seen ->> 'address_id')::uuid is distinct from v_job.address_id)
      or (v_has_address and v_seen ? 'landmark' and v_job.address_id is not null

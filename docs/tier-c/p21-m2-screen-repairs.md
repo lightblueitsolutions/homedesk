@@ -92,7 +92,9 @@ Area: orders (migration 20261228000500, DL-5419)
 
 What changes
 1. People who may already edit an order can change what is needed, the
-   day, the time window and the address on the order page.
+   day (today or up to 14 days ahead), the time window and the address
+   on the order page. The day and time of a booked slot still change
+   on the Appointment card. A completed order keeps its day.
 2. When a mobile number added later belongs to a customer who is
    already there, the address typed on the order stays with the order
    and is saved with that customer. Until now it was lost.
@@ -110,7 +112,12 @@ What changes
 6. The driver's map button uses the customer's map link before the
    middle of a pin code area.
 7. A customer who shares the location at the very moment staff save
-   the same order is no longer refused.
+   the same order is no longer refused. Sending a new location link at
+   that very moment can still refuse one of the two, who then tries
+   again; that part follows after the roles change.
+8. Lists of saved addresses, here and in New entry, also show the
+   landmark and the name, so two doors at one address can be told
+   apart.
 
 What could go wrong
 - The address is changed while the driver is on the way. The driver's
@@ -124,9 +131,12 @@ What could go wrong
   Only New entry does that.
 - A number typed wrongly gives the address to another customer. The
   same is true today for the order itself.
-- If the address was deleted before the number is added, or is a very
-  old one without any postal code, the order has no address
-  afterwards. The order page says so, and staff add it.
+- If the address was deleted before the number is added, the order has
+  no address and no map link afterwards. The order page says so, and
+  staff add it. A very old address without any postal code does not go
+  along either; there the order keeps its map link.
+- Typing the same address with another name, "Office" for "Home", keeps
+  the first name. Names are changed on the customer's page.
 
 Recommendation: Approve.
 ```

@@ -438,5 +438,24 @@ select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id',
 select is((select a.label_text from public.jobs j join public.customer_addresses a on a.id = j.address_id
            where j.id = (select id from t where k = 'other name')), 'Mother flat', 'is kept as well');
 
+-- The map link of an address that was deleted is not given to the next address of the order.
+insert into t values ('wrong lane', pg_temp.bare('Quick Wrong lane'));
+select is(pg_temp.new_address('wrong lane', '1 Wrong Lane', '{"map_link": "https://www.google.com/maps?q=9.910000,76.210000"}'), 'ok', 'an address with a link');
+update public.customer_addresses set deleted_at = now(), deleted_by = 'd1c00000-0000-4000-8000-000000000001', delete_reason = 'Customer moved'
+where id = (select address_id from public.jobs where id = (select id from t where k = 'wrong lane'));
+select pg_temp.door(:a_reception, 'set_job_mobile', jsonb_build_object('job_id', (select id from t where k = 'wrong lane'), 'mobile', '9811100002'));
+select is(pg_temp.location('wrong lane'), 'typed -', 'is deleted before the number is added: its link goes too');
+select is(pg_temp.new_address('wrong lane', '99 Right Road'), 'ok', 'the right address');
+select is((select pg_temp.location('wrong lane') || ' ' || coalesce(a.map_link, '-') || ' ' || a.location_source from public.jobs j
+           join public.customer_addresses a on a.id = j.address_id where j.id = (select id from t where k = 'wrong lane')),
+  'typed - - pincode_centre', 'has nothing of the deleted one, on the order or with the customer');
+
+-- The order is completed while the window is open: its day stays, and the window says so instead of "saved".
+insert into t values ('done now', pg_temp.bare('Quick Done now'));
+update public.jobs set completed_at = now() where id = (select id from t where k = 'done now');
+select is(pg_temp.door(:a_manager, 'update_job_request', jsonb_build_object('job_id', (select id from t where k = 'done now'), 'patch',
+  jsonb_build_object('requested_on', app.tenant_today(:tenant_a) + 1, 'seen', jsonb_build_object('requested_on', app.tenant_today(:tenant_a))))),
+  'error request_changed', 'a new day for an order that was completed meanwhile is refused');
+
 select * from finish();
 rollback;

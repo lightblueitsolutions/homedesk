@@ -1,7 +1,14 @@
 import "server-only";
 import { loadUrgentIds } from "@/modules/delivery-offers/server/data";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Board, BranchOption, QuickButton, Sheet, WorkspaceOption } from "../model";
+import {
+  addressChoice,
+  type Board,
+  type BranchOption,
+  type QuickButton,
+  type Sheet,
+  type WorkspaceOption,
+} from "../model";
 import { flattenTopQuick, pickTopQuickButtons, type TopQuickButton } from "../top-quick";
 
 // Reads for the jobs screens. Every one runs as the signed-in person (the caller passes the
@@ -146,18 +153,17 @@ export async function loadSavedAddresses(
 ): Promise<Array<{ id: string; text: string }>> {
   const r = await db
     .from("customer_addresses")
-    .select("id, address_text, pin_code")
+    .select("id, address_text, pin_code, landmark, label_text")
     .eq("customer_id", sheet.job.customer_id)
     .is("deleted_at", null)
     .is("erased_at", null)
     .order("is_default", { ascending: false })
     .order("created_at")
     .limit(50);
-  const text = (a: Row) => [a.address_text, a.pin_code].filter(Boolean).join(" · ");
-  const list = rows(r).map((a) => ({ id: a.id as string, text: text(a) }));
+  const list = rows(r).map((a) => ({ id: a.id as string, text: addressChoice(a) }));
   const own = sheet.address;
   return own && !list.some((a) => a.id === own.id)
-    ? [{ id: own.id, text: text({ ...own }) }, ...list]
+    ? [{ id: own.id, text: addressChoice(own) }, ...list]
     : list;
 }
 

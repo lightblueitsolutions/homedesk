@@ -1225,11 +1225,11 @@ try {
   await main.send(
     `update public.tenant_settings set is_location_link_on = true where tenant_id = '${tenantA}';`,
   );
-  const link29 = async (code) => {
+  const link29 = async (code, job = w3) => {
     await main.send(
       `insert into public.location_requests (tenant_id, branch_id, job_id, address_id, customer_id, token_hash, channel, expires_at, attached_at)
        select tenant_id, branch_id, id, address_id, customer_id, extensions.digest('${code}', 'sha256'), 'copy', now() + interval '1 hour', now()
-       from public.jobs where id = '${w3}';`,
+       from public.jobs where id = '${job}';`,
     );
     return `select public.locate_capture('${code}', '198.51.100.29'::inet, '{"latitude": 9.91, "longitude": 76.21}'::jsonb) ->> 'state';`;
   };
@@ -1257,27 +1257,40 @@ try {
   check(!driver29 && !err29, "and both are saved", (driver29 ?? err29)?.message ?? "");
   check((await point29(code29)) === "9.910000", "with the customer's point");
 
-  // 30: the desk changes the address, adds a number or sets the point.
-  const code30 = "30".repeat(22);
-  const capture30 = await link29(code30);
-  await a.send("begin;");
-  await a.send(capture30);
-  let err30 = null;
+  // 30: the answer has the link and does not have the order yet when the desk changes the address, sets the
+  // point or adds the number. Taking the order and then waiting for the link would end in a deadlock.
+  const w4 = await walkIn(950301);
+  const deskActions = {
+    "changes the address": jobsDoor(manager, "update_job_request", {
+      job_id: w4,
+      patch: { new_address: { address_text: "30 Race Road", pin_code: "682020" } },
+    }),
+    "sets the point": `select public.locate_action('${manager}'::uuid, '198.51.100.9'::inet, 'set_point', '${JSON.stringify({ job_id: w4, source: "pin", latitude: 9.92, longitude: 76.22 })}'::jsonb) is not null;`,
+    "adds the number": jobsDoor(manager, "set_job_mobile", { job_id: w4, mobile: "9811100930" }),
+  };
   await b.send("select set_config('role', 'service_role', false);");
-  const desk30 = b
-    .send(
-      jobsDoor(manager, "update_job_request", {
-        job_id: w3,
-        patch: { new_address: { address_text: "30 Race Road", pin_code: "682020" } },
-      }),
-    )
-    .catch((e) => (err30 = e));
-  await sleep(500);
-  await a.send("commit;");
-  await desk30;
+  for (const [n30, [what, sql]] of Object.entries(deskActions).entries()) {
+    const code30 = `3${n30}`.repeat(22);
+    const capture30 = await link29(code30, w4);
+    await a.send("begin;");
+    await a.send(
+      `select 1 from public.location_requests where token_hash = extensions.digest('${code30}', 'sha256') for update;`,
+    );
+    let desk30 = null;
+    let answer30 = null;
+    const desk = b.send(sql).catch((e) => (desk30 = e));
+    await sleep(400);
+    await a.send(capture30).catch((e) => (answer30 = e));
+    await a.send(answer30 ? "rollback;" : "commit;");
+    await desk;
+    check(
+      !desk30 && !answer30,
+      `race 30: the desk ${what} while the customer answers, and both are saved`,
+      (answer30 ?? desk30)?.message ?? "",
+    );
+    check((await point29(code30)) === "9.910000", "with the customer's point");
+  }
   await b.send("reset role;");
-  check(!err30, "race 30: the desk's new address waits for the answer", err30?.message ?? "");
-  check((await point29(code30)) === "9.910000", "and the customer's point is saved");
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

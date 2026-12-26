@@ -604,3 +604,11 @@ export function boardView(board: Board, filters: BoardFilters, nowMs: number): B
     delayedCount: board.jobs.filter((j) => isDelayed(j, nowMs)).length,
   };
 }
+
+/** A saved address in a list to choose from. Two doors at one address differ only in their landmark or name. */
+export const addressChoice = (a: {
+  address_text?: string | null;
+  pin_code?: string | null;
+  landmark?: string | null;
+  label_text?: string | null;
+}) => [a.address_text, a.pin_code, a.landmark, a.label_text].filter(Boolean).join(" · ");

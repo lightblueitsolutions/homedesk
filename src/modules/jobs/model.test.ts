@@ -5,6 +5,7 @@ import {
   DEFER_REASONS,
   ERROR_KEYS,
   ORDER_SOURCES,
+  addressChoice,
   duplicatesFrom,
   errorKeysFrom,
   formatElapsed,
@@ -286,5 +287,15 @@ describe("stageMoves", () => {
   });
   it("never offers Cancelled as a move", () => {
     expect(stageMoves(stages, "go").forward.map((x) => x.id)).toEqual(["done"]);
+  });
+});
+
+describe("a saved address in a list", () => {
+  it("tells two doors at one address apart", () => {
+    const door = (landmark: string | null, label_text: string | null = null) =>
+      addressChoice({ address_text: "5 Hill Road", pin_code: "682001", landmark, label_text });
+    expect(door("Gate A")).toBe("5 Hill Road · 682001 · Gate A");
+    expect(door("Gate B", "Office")).toBe("5 Hill Road · 682001 · Gate B · Office");
+    expect(door(null)).toBe("5 Hill Road · 682001");
   });
 });
