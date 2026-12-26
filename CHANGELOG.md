@@ -28,6 +28,10 @@
 
 - Two customers can be merged also when an address of theirs has a map point (DL-5422).
 
+## Pick a location once, in the top bar (26 Dec 2026)
+
+- People who work in two or more locations get a location picker in the top bar (in the left menu on smaller screens). Home, the workspace home, the dashboard, the daily job sheet and route batches open on the picked location, the clock follows it, and the choice is remembered on that device (DL-3460, DL-3461).
+
 ## Phone numbers can be hidden on screen (26 Dec 2026)
 
 - Settings, Organisation Profile has a switch "Hide phone numbers on screen", for the Super Admin, off at first. When it is on, staff screens show only a customer's last four digits. Screens that are already open follow within half a minute. A tap still calls the full number, and the printed delivery slip keeps it (DL-3470, DL-3471).

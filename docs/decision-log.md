@@ -7737,3 +7737,17 @@ Question: Resend took a one-time key, so a second try could never send an email 
 Decision: Yes, once, as before (no answer, too many requests, or a fault on Zoho's side; never after a refusal). If the first try did arrive after all, the person gets the same email twice, with the same code or link, which does no harm; without the second try they could not sign in. Open and click tracking are off in every request, because tracking rewrites links and HomeDesk's links carry one-time codes. The failure line in the log now also holds Zoho's error codes, and still never an address, a subject or a text. A sender address that is saved but cannot be read fails every send instead of counting as "email not set up", because that would let people whose only second step is an email code in without it (DL-3125).
 Decided by: Builder
 Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts · Supersedes: the one-time key in DL-3850 and DL-3852
+
+## DL-3460 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.2 (Ibrahim's answer 11): a branch picker in the top bar for companies with more than one branch. How does it work with the branch choices already on some pages?
+Decision: The top bar shows a "{Loc}" picker ("All branches" plus the person's own active branches) only to people who work in two or more branches. From 1700 px wide it sits in the top bar; on narrower screens it sits at the top of the left menu (the drawer on phones), so the top bar never pushes the page sideways. Picking one is remembered on that device (a cookie holding only one of the person's own branch ids; nothing in the database). Switching reads the open page again without a browser reload, so the data and the clock follow the branch (the clock in the branch's own time zone and format when "This branch uses a different format" is on, else the company's). Home, the workspace home, the dashboard, the daily job sheet and route batches open on the picked branch unless their address names one. The branch choices on those pages stay; picking "All" there is written as b=all so it wins over the top-bar pick on that page. The pick only chooses what to show: every read still passes row level security, so it can never show a branch the person may not see.
+Decided by: Builder (standard 6.1 section 9.2; Ibrahim's answer 11)
+Tier: B · Affects: Top bar, Home, workspace home, dashboard, job sheet, route batches · Supersedes: none
+
+## DL-3461 · 12 Dec 2026
+
+Question: The top-bar branch picker (DL-3460) needs the names of the person's branches on every staff page. Can that be done without one more database read per page?
+Decision: Yes. The names come with the read of the person's own staff row that every page already makes (staff row, its company, the company's branches), so no page makes an extra trip and no speed limit moves. Row level security still decides which branches come back, and the list is cut to the branches the person works in. An Owner has no branch rows of their own, which is why the names go through the company and not through the person's branch list. (First written as "one more read, and the customer list's limit goes from 17 to 18"; replaced before it went live.)
+Decided by: Builder (standard 6.1 section 9.2; speed gate rule DL-2838)
+Tier: B · Affects: Speed gate (customer list) · Supersedes: none

@@ -182,3 +182,111 @@ test.describe("staff shell", () => {
     expect(res.headers()["cache-control"]).toContain("no-store");
   });
 });
+
+test.describe("top-bar branch picker (standard 6.1 section 9.2)", () => {
+  test.use({ storageState: storageStateFor("owner") });
+  test("switching the branch re-reads the page without a reload and is remembered", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1720, height: 900 });
+    await page.goto("/");
+    const picker = page.locator(".app-topbar").getByRole("combobox", { name: "Show branch" });
+    await expect(picker).toBeVisible();
+    const options = await picker.locator("option").allTextContents();
+    expect(options.length).toBeGreaterThan(2);
+    await page.evaluate(() => ((window as unknown as { hdMarker?: number }).hdMarker = 7));
+    await picker.selectOption({ index: 1 });
+    await expect(picker).toBeEnabled();
+    expect(await page.evaluate(() => (window as unknown as { hdMarker?: number }).hdMarker)).toBe(
+      7,
+    );
+    // The page's own data follows, and its own choice still lists every location.
+    const name = options[1]!;
+    const own = page.locator("select.today-branch");
+    await expect(own.locator("option:checked")).toHaveText(name);
+    expect(await own.locator("option").count()).toBe(options.length);
+    // "All" on the page itself wins over the pick, on that page only.
+    await own.selectOption({ index: 0 });
+    await expect(page).toHaveURL(/\?b=all$/);
+    await expect(own).toBeEnabled();
+    expect(await own.locator("option").count()).toBe(options.length);
+    // Remembered on the next page and after a reload.
+    await page.goto("/dashboard");
+    await expect(
+      page.locator(".app-topbar").getByRole("combobox", { name: "Show branch" }),
+    ).toHaveValue(await picker.inputValue());
+    // Back to all branches.
+    await page
+      .locator(".app-topbar")
+      .getByRole("combobox", { name: "Show branch" })
+      .selectOption({ index: 0 });
+    await expect(
+      page.locator(".app-topbar").getByRole("combobox", { name: "Show branch" }),
+    ).toHaveValue("");
+  });
+
+  test("on a low screen the picker in the menu does not squeeze the New button", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1500, height: 600 });
+    await page.goto("/");
+    await expect(
+      page.locator(".rail-menu").getByRole("combobox", { name: "Show branch" }),
+    ).toBeVisible();
+    const box = await page.locator(".rail-menu__create").boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(32);
+  });
+
+  // The fullest bar a company can make: long location names, a long Quick Entry name and one more
+  // icon beside the page's own buttons. Everything stays inside the screen and the title is not
+  // covered, at the widths where a part of the bar comes in.
+  test("the fullest top bar stays inside the screen and covers no title", async ({ page }) => {
+    await page.goto("/");
+    const bar = page.locator(".app-topbar");
+    await expect(bar.locator(".app-topquick__label").first()).toBeAttached();
+    await expect(bar.locator(".app-topbar__heading-title")).toBeAttached();
+    await page.evaluate(() => {
+      const long = "Thiruvananthapuram Medical College Junction";
+      document
+        .querySelectorAll(".app-topbar .app-branch-picker option")
+        .forEach((o) => (o.textContent = long));
+      const quick = document.querySelector(".app-topbar .app-topquick__label")!;
+      quick.textContent = "Emergency Home Visit";
+      const bell = document.querySelector(
+        ".app-topbar__end .app-icon-btn, .app-topbar__end button",
+      )!;
+      bell.parentElement!.insertBefore(bell.cloneNode(true), bell);
+    });
+    for (const width of [
+      1280, 1366, 1440, 1499, 1500, 1535, 1536, 1599, 1600, 1699, 1700, 1720, 1859, 1860, 1939,
+      1940,
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+      const at = await page.evaluate(() => {
+        const box = (el: Element) => el.getBoundingClientRect();
+        const text = (el: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect();
+        };
+        const bar = document.querySelector(".app-topbar")!;
+        const end = document.querySelector(".app-topbar__end")!;
+        const title = document.querySelector(".app-topbar__heading-title")!;
+        const next = document.querySelector(
+          ".app-topbar .app-topquick, .app-topbar__page-actions",
+        )!;
+        return {
+          screen: document.documentElement.clientWidth,
+          end: Math.max(box(end).right, box(end.lastElementChild!).right, box(bar).right),
+          titleWidth: text(title).width,
+          titleEnd: text(title).right,
+          next: Math.min(box(next).left, box(end).left),
+        };
+      });
+      expect.soft(at.end, `right end at ${width}`).toBeLessThanOrEqual(at.screen + 0.5);
+      expect(at.titleWidth, `title at ${width}`).toBeGreaterThan(30);
+      // With some room to spare: a letter is a little wider on another computer.
+      expect.soft(at.titleEnd + 4, `title covered at ${width}`).toBeLessThanOrEqual(at.next);
+    }
+  });
+});
