@@ -7849,6 +7849,13 @@ Decision: The person sees the first lines the way HomeDesk reads them, and the t
 Decided by: Builder
 Tier: B · Card: TC-P22M6-01 · Affects: src/core/files, src/modules/matching · Supersedes: none
 
+## DL-6004 · 26 Dec 2026
+
+Question: The largest file (20,000 lines) took 2 seconds on one computer and 46 on another. How is it always fast?
+Decision: The database plans a search by what it last counted in its tables. When many bills came in since then, it chose to walk all bills, or all orders, again for every line. The comparison now reads every table once and joins whole lists; the other way of joining is switched off for this one function. The result lines no longer carry the single order link of Phase 2 (reconciliation_rows.job_id), which nothing read and which was checked once per line: the orders behind a number are in orders. Tested with wrong counts on purpose: more than 60 seconds before, 2 to 3 seconds after. The limit in the test stays 4 seconds.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M6-01 · Affects: app.reconciliation_compare, reconciliation_rows · Supersedes: none
+
 ## DL-5411 · 26 Dec 2026
 
 Question: Day-end close listed only the orders whose work had started. An order sent out and not started yet was missing. What should the list name?
