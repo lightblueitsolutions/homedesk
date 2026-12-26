@@ -503,6 +503,28 @@
   font-weight: 600;
 }
 
+/* The two numbers support asks for (standard 8.1 §7.3): small, quiet, each with its copy button. */
+.profile-ids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin: var(--space-3) 0 0;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.profile-ids div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.profile-ids dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Two-factor set-up (standard 6.1 §5.7): the QR code and the key to type by hand. */
 .tf-setup {
   display: grid;
