@@ -17,8 +17,8 @@
 --   * The plan lock (§22.4) moves from the company switch to the role setting: "ai_assistant" is a
 --     plan module, on in every plan today. When HomeDesk switches it off for a company's plan (or
 --     for the company), roles cannot be set to Yes and the gate refuses every AI token ('plan').
--- What ends connections at once is unchanged (§22): a role set to No, a person's own switch Off,
--- a role change, an inactive account, Disconnect, Sign out everywhere.
+-- What ends connections at once (§22): a role set to No, a person's own switch Off, a change to a role
+-- without it, an inactive account, Disconnect, Sign out everywhere, and now the plan without it.
 --
 -- Existing data: nobody gains AI access through this change.
 --   * A company whose switch was Off: its roles other than the Owner role go back to No.
@@ -47,6 +47,37 @@ select pg_temp.swap('app.p4_module_keys()', '''insights''', '''insights'', ''ai_
 insert into public.plan_modules (plan_id, module_key, is_on)
 select p.id, 'ai_assistant', true from public.plans p
 on conflict (plan_id, module_key) do nothing;
+-- The console switches a part for one company by changing that company's row: every company needs one
+-- (new companies get theirs when they are created).
+insert into public.tenant_module_overrides (tenant_id, module_key)
+select s.tenant_id, 'ai_assistant' from public.tenant_subscriptions s
+on conflict (tenant_id, module_key) do nothing;
+
+-- Taken out of the plan: the company's AI apps are disconnected at once, like after any other switch.
+-- They do not come back by themselves when the plan has it again.
+alter table app_auth.ai_connections drop constraint ai_connections_ended_reason_check;
+alter table app_auth.ai_connections add constraint ai_connections_ended_reason_check check (ended_reason in
+  ('own', 'own_all', 'own_switch', 'admin', 'admin_all', 'tenant_off', 'plan_off', 'role_off', 'user_off',
+   'signed_out_everywhere', 'two_factor_reset'));
+
+create function app.tg_ai_plan_off() returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  perform app.ai_end_where(t.tenant_id, null, null, 'plan_off', null)
+  from (select distinct c.tenant_id from app_auth.ai_connections c where c.ended_at is null) t
+  where not app.module_on(t.tenant_id, 'ai_assistant');
+  return null;
+end;
+$$;
+revoke all on function app.tg_ai_plan_off() from public, anon, authenticated;
+create trigger plan_modules_ai_off after update of is_on on public.plan_modules
+  for each statement execute function app.tg_ai_plan_off();
+create trigger tenant_module_overrides_ai_off after insert or update of override_state on public.tenant_module_overrides
+  for each statement execute function app.tg_ai_plan_off();
+create trigger tenant_subscriptions_ai_off after update of plan_id on public.tenant_subscriptions
+  for each statement execute function app.tg_ai_plan_off();
 
 -- ===========================================================================
 -- 2. Existing data, before the company switch stops counting (nobody gains access)
@@ -76,7 +107,7 @@ comment on column public.roles.ai_assistant is
 -- 3. The company switch counts no more: nothing below reads it, and nobody can change it
 -- ===========================================================================
 
-revoke execute on function public.set_ai_assistant_access(boolean) from public, anon, authenticated;
+revoke execute on function public.set_ai_assistant_access(boolean) from public, anon, authenticated, service_role;
 comment on column public.tenant_settings.is_ai_connector_on is
   'Not used since the AI assistant is set per role only (DL-3920). Removed in a later step.';
 
@@ -454,6 +485,7 @@ begin
   where sp.id = v_staff;
   return jsonb_build_object(
     'user_name', r.full_name, 'username', r.username, 'role_name', r.role_name, 'company', r.company,
+    'tenant_on', true, -- read by a page opened before this change; goes with the old switch
     'plan_ok', app.module_on(r.tenant_id, 'ai_assistant'), 'role_ok', r.role_ok, 'user_on', r.ai_access_on,
     'refusal', app.ai_refusal((select auth.uid())),
     'connections', coalesce((
@@ -520,6 +552,7 @@ begin
     raise exception 'Not allowed.' using errcode = '42501', hint = 'not_allowed';
   end if;
   return jsonb_build_object(
+    'on', true, -- read by a page opened before this change; goes with the old switch
     'plan_ok', app.module_on(v_tenant, 'ai_assistant'),
     'connections', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -642,7 +675,6 @@ begin
 end;
 $$;
 
-drop function if exists app.ai_may(text);
 
 -- ===========================================================================
 -- 8. One-time keys (standard 1.3): the company switch's save is gone

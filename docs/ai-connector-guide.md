@@ -65,7 +65,7 @@ Creating first entries and moving stages are not offered yet: those database doo
 
 ## When a connection ends
 
-Disconnect (one app or all), the person's own switch, the role setting set to No, a role change, the person being disabled, **Sign out everywhere**, a password change or an email change. Each one marks the connection ended with its reason, revokes the Supabase consent and deletes the app's sessions, so the next call is refused.
+Disconnect (one app or all), the person's own switch, the role setting set to No, a change to a role without it, the company's plan no longer including AI Assistant, the person being disabled, **Sign out everywhere**, a password change or an email change. Each one marks the connection ended with its reason, revokes the Supabase consent and deletes the app's sessions, so the next call is refused.
 
 Limits: 20 connect attempts a minute per person; 60 tool calls a minute per person and 300 per company.
 

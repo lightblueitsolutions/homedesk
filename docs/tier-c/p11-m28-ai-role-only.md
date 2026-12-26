@@ -1,7 +1,7 @@
 # P11-M28 Tier C review cards: one AI setting per role
 
 Decisions: DL-3920 to DL-3925, DL-5258. Migration: 20261230950300_ai_role_only.sql.
-Tests: 99_ai_assistant.test.sql (96).
+Tests: 99_ai_assistant.test.sql (105).
 
 ```
 TC-P11M28-01  ·  One AI setting per role, no company switch
@@ -14,7 +14,8 @@ company switch goes. What stays is one setting on each role, "AI
 assistant (MCP)": No for every role, always Yes for the Super Admin's.
 Each person also has their own switch, which now starts Off. Their link
 for the AI app appears only after they switch it on.
-HomeDesk can still take AI Assistant away from a plan or a company.
+HomeDesk can take AI Assistant away from a plan or from one company;
+connected AI apps are then disconnected at once.
 
 Existing data
 Every person's own AI switch goes to Off, except for somebody with an AI
@@ -26,7 +27,8 @@ What could go wrong
 How we guard against it
 - The database checks plan, role, person and account at every request of
   an AI app, and ends the connections at once when one of them says no.
-- The tests try each of them as a real AI app would.
+- The tests connect an AI app and then take away each of these in turn:
+  it stops at once, and does not come back by itself.
 ```
 
 ```

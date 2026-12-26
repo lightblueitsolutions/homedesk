@@ -21,6 +21,7 @@
     "admin": "Disconnected by an administrator",
     "admin_all": "Disconnected by an administrator (Disconnect all)",
     "tenant_off": "Disconnected: AI assistant access switched off for the company",
+    "plan_off": "Disconnected: the company's plan does not include AI assistant any more",
     "role_off": "Disconnected: role no longer allows AI assistant access",
     "user_off": "Disconnected: account switched off",
     "signed_out_everywhere": "Disconnected: signed out everywhere",

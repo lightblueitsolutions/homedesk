@@ -73,6 +73,7 @@ const ENDED = new Set([
   "admin",
   "admin_all",
   "tenant_off",
+  "plan_off",
   "role_off",
   "user_off",
   "signed_out_everywhere",

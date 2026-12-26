@@ -6781,14 +6781,14 @@ Tier: C · Card: TC-P11M28-01 · Affects: plan_modules, app.ai_refusal, set_role
 ## DL-3924 · 13 Dec 2026
 
 Question: What happens to existing settings when the company switch goes?
-Decision: Nobody gains AI access. In a company whose switch was Off, every role except the Super Admin's goes back to No. Every person's own switch goes Off, except a person with an AI app connected at that moment, whose switch and connection stay. The migration records each change on the audit trail as usual.
+Decision: Nobody gains AI access. In a company whose switch was Off, every role except the Super Admin's goes back to No. Every person's own switch goes Off, except a person with an AI app connected at that moment, whose switch and connection stay. The migration records these changes on the audit trail as usual; the two permission rows that go (DL-3921) are not recorded one by one.
 Decided by: Builder
 Tier: C · Card: TC-P11M28-01 · Affects: roles.ai_assistant, staff_profiles.ai_access_on · Supersedes: none
 
 ## DL-3925 · 13 Dec 2026
 
 Question: What still ends a connection at once?
-Decision: Unchanged from DL-3906, without the company switch: a role set to No, the person's own switch Off, a role change, the person no longer active, Disconnect (one or all), Sign out everywhere, a password change and an email change. Old AI Activity rows that say a connection ended because the company switch went Off keep their wording.
+Decision: Unchanged from DL-3906, without the company switch: a role set to No, the person's own switch Off, a change to a role without AI assistant, the person no longer active, Disconnect (one or all), Sign out everywhere, a password change and an email change. After a change to another role that has it, the connection works with the new role's rights. Old AI Activity rows that say a connection ended because the company switch went Off keep their wording.
 Decided by: Builder
 Tier: C · Card: TC-P11M28-01 · Affects: app_auth.ai_connections · Supersedes: DL-3906 (company switch)
 
@@ -8203,6 +8203,6 @@ Tier: C (TC-P22M4-19) · Affects: AI assistant, money records, customers · Supe
 ## DL-5258 · 26 Dec 2026
 
 Question: The change "one AI setting per role" (DL-3920 to DL-3925) waited since 13 December. How does it go live on today's product?
-Decision: Rebuilt on today's code with the same rules. Two differences. The old company switch stays in the database unused, and nobody can change it, until a later change takes it away (add first, remove later), so that a page open during the update keeps working. The Super Admin's AI Assistant screen is opened by no key at all, which follows the Settings rights that came in between (standard 6.1 section 8.5).
+Decision: Rebuilt on today's code with the same rules. Three differences. The old company switch stays in the database unused, and nobody can change it, until a later change takes it away (add first, remove later), so that a page open during the update keeps working. The Super Admin's AI Assistant screen is opened by no key at all, which follows the Settings rights that came in between (standard 6.1 section 8.5). When AI Assistant leaves a company's plan, its AI apps are disconnected at once and do not come back by themselves; before, they were only refused.
 Decided by: Builder
 Tier: C (TC-P11M28-01, TC-P11M28-02) · Affects: AI assistant, Role Master, Settings · Supersedes: DL-3920 (the moment the switch is taken away)

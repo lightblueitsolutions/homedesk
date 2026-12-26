@@ -6,7 +6,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(96);
+select plan(105);
 
 \set a_customer '''d1d00000-0000-4000-8000-000000000001'''
 \set claude '''c1a00000-0000-4000-8000-000000000001'''
@@ -134,6 +134,8 @@ select is((select count(*)::int from app_auth.ai_grants where revoked_at is null
 select ok(not has_function_privilege('authenticated', 'public.set_ai_assistant_access(boolean)', 'execute')
           and not has_function_privilege('anon', 'public.set_ai_assistant_access(boolean)', 'execute'),
   'nobody can change the old company-wide AI switch');
+select is(pg_temp.browser_try(:a_owner, format('update public.tenant_settings set is_ai_connector_on = true where tenant_id = %L', :tenant_a)),
+  'not_allowed', '... nor write it past its function');
 select is((select string_agg(p.proname, ', ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('app', 'public') and p.prosrc like '%is\_ai\_connector\_on%'),
   'set_ai_assistant_access, tg_tenant_settings_ai', 'and nothing else in the database reads it (both go in a later step)');
@@ -187,20 +189,28 @@ select is(pg_temp.connect('gone', :a_owner, :gone_app) ->> 'reason', 'unknown_ap
 select is(pg_temp.connect('b_owner', :b_owner, :claude) ->> 'reason', 'user_off', 'company B''s Super Admin keeps their own switch (Off)');
 
 -- ======================================================================== the plan lock (§22.4)
-set local session_replication_role = replica;
-insert into public.tenant_module_overrides (tenant_id, module_key, override_state, reason)
-values (:tenant_a, 'ai_assistant', 'off', 'AI test off')
-on conflict (tenant_id, module_key) do update set override_state = 'off';
-set local session_replication_role = origin;
+create function pg_temp.console(p_tenant uuid, p_state text) returns text
+language plpgsql as $$
+declare v text;
+begin
+  perform pg_temp.login_as('5a000000-0000-4000-8000-000000000001');
+  v := public.platform_tenant_action((current_setting('request.jwt.claims')::jsonb ->> 'session_id')::uuid, '10.1.1.1', 'set_override', p_tenant,
+         jsonb_build_object('module_key', 'ai_assistant', 'state', p_state, 'reason', 'AI test')) ->> 'outcome';
+  perform set_config('request.jwt.claims', '', true);
+  return v;
+end;
+$$;
+select ok(not exists (select 1 from public.tenant_subscriptions s cross join unnest(app.p4_module_keys()) k
+                      where not exists (select 1 from public.tenant_module_overrides o where o.tenant_id = s.tenant_id and o.module_key = k)),
+  'every company has a row for every part of the plan, so that the console can switch it');
+select is(pg_temp.console(:tenant_a, 'off'), 'ok', 'HomeDesk switches AI Assistant off for one company');
 select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'reason', 'plan', 'a plan without AI Assistant: refused');
 select is(pg_temp.browser(:a_owner, 'select to_jsonb(public.my_ai_menu())'), 'false'::jsonb, '... no menu entry');
 select is(pg_temp.browser(:a_owner, 'select public.my_ai_state() -> ''plan_ok'''), 'false'::jsonb, '... the page says why');
 select is(pg_temp.browser_try(:a_owner, format('select public.set_role_ai_assistant(%L, true)',
             (select role_id from public.staff_profiles where id = :a_manager))), 'plan',
   '... and no role can be set to Yes');
-set local session_replication_role = replica;
-update public.tenant_module_overrides set override_state = 'from_plan' where tenant_id = :tenant_a and module_key = 'ai_assistant';
-set local session_replication_role = origin;
+select is(pg_temp.console(:tenant_a, 'from_plan'), 'ok', 'and gives it back');
 
 -- ======================================================================== connecting and the gate
 select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'ok', 'true', 'the Super Admin connects Claude');
@@ -288,6 +298,13 @@ select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'reason', 'user_off', 
 select is(pg_temp.browser(:a_owner, 'select public.set_my_ai_access(true)') ->> 'ok', 'true', 'switched back On');
 select is(pg_temp.ai_staff('owner'), null, '... the old connection does not come back');
 select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'ok', 'true', 'connected again');
+
+-- HomeDesk takes AI Assistant out of the company's plan while an app is connected.
+select is(pg_temp.console(:tenant_a, 'off'), 'ok', 'the plan loses AI Assistant');
+select ok(pg_temp.ai_staff('owner') is null and pg_temp.ended('owner', 'plan_off'), '... which ends the connection at once');
+select is(pg_temp.console(:tenant_a, 'from_plan'), 'ok', '... the plan has it again');
+select is(pg_temp.ai_staff('owner'), null, '... the old connection does not come back');
+select is(pg_temp.connect('owner', :a_owner, :claude) ->> 'ok', 'true', '... and a new one works');
 
 -- A role set to Yes, then No (the Branch Manager's role).
 select is(pg_temp.browser(:a_owner, format('select public.set_role_ai_assistant(%L, true)',

@@ -21,11 +21,11 @@ export function RoleAiAssistant({
   isOwnerRole: boolean;
   planOk: boolean;
 }) {
-  const note = isOwnerRole
-    ? t("aiAssistant.role.ownerNote")
-    : planOk
-      ? null
-      : t("aiAssistant.role.planNote");
+  const note = !planOk
+    ? t("aiAssistant.role.planNote")
+    : isOwnerRole
+      ? t("aiAssistant.role.ownerNote")
+      : null;
   return (
     <Card title={t("aiAssistant.role.title")} subtitle={t("aiAssistant.role.help")}>
       <div className="aia-stack" data-testid="role-ai-assistant">
@@ -39,7 +39,7 @@ export function RoleAiAssistant({
           testId="role-ai-switch"
         />
         {note ? (
-          <p className="aia-note" data-testid={isOwnerRole ? "role-ai-owner" : "role-ai-plan"}>
+          <p className="aia-note" data-testid={planOk ? "role-ai-owner" : "role-ai-plan"}>
             {note}
           </p>
         ) : null}
