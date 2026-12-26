@@ -1,0 +1,60 @@
+-- Made-up customers and orders for the win-back and scorecard tests (M9), on top of _m5_make.psql.
+\set owner_uuid '''d1c00000-0000-4000-8000-000000000001'''
+create function pg_temp.cust(p_name text, p_home uuid default null) returns uuid language sql as $$
+  insert into public.customers (tenant_id, name, mobile, preferred_branch_id, created_by)
+  values ('d1000000-0000-4000-8000-000000000000', p_name, '+9198' || lpad((abs(hashtext(p_name)) % 100000000)::text, 8, '0'), p_home, 'd1c00000-0000-4000-8000-000000000003')
+  returning id $$;
+create function pg_temp.cid(p_name text) returns uuid language sql as $$ select id from public.customers where name = p_name and tenant_id = 'd1000000-0000-4000-8000-000000000000' $$;
+-- The run of one moment for every company; how many calls it made.
+create function pg_temp.made(p_now timestamptz default now()) returns integer language plpgsql as $$ begin perform set_config('request.jwt.claims', '', true); return app.run_win_back(p_now); end $$;
+create function pg_temp.items(p_name text) returns setof public.follow_up_items language sql as $$
+  select f.* from public.follow_up_items f where f.kind = 'win_back' and f.customer_id = pg_temp.cid(p_name) order by f.created_at, f.id $$;
+create function pg_temp.report(p_user uuid, p_key text, p_filters jsonb default '{}') returns jsonb language sql as $$
+  select pg_temp.read_as(p_user, format('select public.report_run(%L, %L::jsonb)', p_key, p_filters)) $$;
+-- The win-back list as this person sees it: the names on it, in order.
+create function pg_temp.wb(p_user uuid, p_args jsonb default '{}') returns jsonb language sql as $$
+  select pg_temp.read_as(p_user, format('select public.win_back_list(%L::jsonb)', p_args)) $$;
+create function pg_temp.names(p jsonb) returns text language sql as $$
+  select coalesce(string_agg(r ->> 'name', ', ' order by n), '') from jsonb_array_elements(p -> 'rows') with ordinality x(r, n) $$;
+create function pg_temp.row_of(p jsonb, p_name text) returns jsonb language sql as $$
+  select r from jsonb_array_elements(p -> 'rows') r where r ->> 'name' = p_name limit 1 $$;
+-- The order was entered at this very moment.
+create function pg_temp.just_now(p_num text) returns void language plpgsql as $$
+begin
+  set constraints all immediate;
+  alter table public.jobs disable trigger user;
+  update public.jobs set created_at = clock_timestamp() where job_number = p_num;
+  alter table public.jobs enable trigger user;
+end $$;
+-- A finished order on that day: who drove, who worked on it, who took it, who sent it out and whether a late alert came first.
+create function pg_temp.did(p_num text, p_branch uuid, p_days int, p_by uuid, p_driver uuid default null, p_workers uuid[] default '{}',
+                            p_sent_by uuid default null, p_late boolean default false, p_state text default 'completed') returns uuid language plpgsql as $$
+declare v uuid := pg_temp.mkjob(p_num, p_branch, pg_temp.cid('Score customer'), p_days, p_state);
+begin
+  set constraints all immediate;
+  alter table public.jobs disable trigger user;
+  update public.jobs set first_entry_by = p_by, driver_staff_id = p_driver, dispatched_by = p_sent_by,
+    dispatched_at = case when p_sent_by is not null then pg_temp.noon(p_days) end where id = v;
+  alter table public.jobs enable trigger user;
+  insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, is_lead_worker, created_by)
+  select 'd1000000-0000-4000-8000-000000000000', v, w, 'assigned', false, p_by from unnest(p_workers) w;
+  if p_late then
+    insert into app.delay_alerts_sent (tenant_id, job_id, kind, started_at, branch_id, stage_id, limit_minutes, counted_until, open_seconds, recipients)
+    select j.tenant_id, j.id, 'not_dispatched', j.dispatched_at - interval '2 hours', j.branch_id, j.stage_id, 60, j.dispatched_at, 7200, 1 from public.jobs j where j.id = v;
+  end if;
+  return v;
+end $$;
+create function pg_temp.rate(p_job uuid, p_driver int, p_service int, p_days int) returns void language plpgsql as $$
+declare v_link uuid;
+begin
+  insert into public.rating_links (tenant_id, job_id, branch_id, token_hash, expires_at)
+  select j.tenant_id, j.id, j.branch_id, extensions.digest('m9-' || j.id, 'sha256'), now() + interval '7 days' from public.jobs j where j.id = p_job returning id into v_link;
+  insert into public.ratings (tenant_id, job_id, branch_id, rating_link_id, workspace_type, product_stars, driver_stars, service_stars, created_at)
+  select j.tenant_id, j.id, j.branch_id, v_link, case when p_service is null then 'product_delivery' else 'service' end, case when p_service is null then 5 end, p_driver, p_service, pg_temp.noon(p_days)
+  from public.jobs j where j.id = p_job;
+end $$;
+-- One person's card at one location, and the card a reader gets.
+create function pg_temp.card(p_reader uuid, p_args jsonb, p_branch uuid default 'd1b00000-0000-4000-8000-000000000001') returns jsonb language sql as $$
+  select c from jsonb_array_elements(pg_temp.read_as(p_reader, format('select public.scorecard(%L::jsonb)', p_args)) -> 'cards') c where c ->> 'branch_id' = p_branch::text $$;
+create function pg_temp.behind(p_reader uuid, p_args jsonb) returns jsonb language sql as $$
+  select pg_temp.read_as(p_reader, format('select public.scorecard_orders(%L::jsonb)', p_args)) $$;

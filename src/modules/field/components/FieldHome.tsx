@@ -15,7 +15,14 @@ import "./field.css";
  * The one main action at the bottom opens the route in the phone's maps app; a route too long for
  * one map comes in parts, and then each card says which stop it is.
  */
-export function FieldHome({ data }: { data: FieldHomeData }) {
+export function FieldHome({
+  data,
+  scorecard = false,
+}: {
+  data: FieldHomeData;
+  /** The company's plan has the scorecards (Phase 2 section 9). */
+  scorecard?: boolean;
+}) {
   const formats = useFormats();
   const [tab, setTab] = useState("upcoming");
   const { parts, stopNumber } = routeOf(data.upcoming);
@@ -122,6 +129,13 @@ export function FieldHome({ data }: { data: FieldHomeData }) {
                 {t("driverPay.mine.open")}
               </Link>
             </p>
+            {scorecard ? (
+              <p>
+                <Link className="field-button" href="/field/scorecard">
+                  {t("scorecards.mine.title")}
+                </Link>
+              </p>
+            ) : null}
             <div className="field-actionbar">
               <Link className="field-main" href="/field/cash">
                 {t("field.home.cashOpen")}

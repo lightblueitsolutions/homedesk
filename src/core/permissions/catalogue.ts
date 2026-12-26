@@ -429,6 +429,8 @@ export const SETTINGS_LEGACY: Readonly<Record<string, string | null>> = {
   ai_assistant: "ai_assistant.view",
   dashboard_access: null,
   retention: null,
+  scorecards: null,
+  win_back: null,
   sign_in_rules: null,
   notifications: null,
   booking_rules: "access.manage_settings",

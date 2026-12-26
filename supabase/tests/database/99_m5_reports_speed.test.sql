@@ -23,12 +23,17 @@ select :tenant_a, :a_branch_parent, w.ws, w.prefix || (1000000 + g), 'd1d00000-0
 from generate_series(1, 100000) g
 join (select 0 as k, :ws_pd::uuid as ws, 'PD-' as prefix, pg_temp.stage(:ws_pd, 'new') as new_stage, pg_temp.stage(:ws_pd, 'completed') as done_stage
       union all select 1, :ws_ls, 'LS-', pg_temp.stage(:ws_ls, 'new'), pg_temp.stage(:ws_ls, 'completed')) w on w.k = g % 2;
+-- Table sizes are counted again after each part. Without that the next part is planned as if the tables were
+-- still small, and the corrections below took many minutes in some runs.
+analyze public.jobs;
 create temp table load_jobs as select j.id, j.created_at, row_number() over (order by j.job_number) as n from public.jobs j where j.needs_text = 'M5 load';
 insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date, request_key, created_by, created_at)
 select :tenant_a, :a_branch_parent, l.id, l.id, 'invoice', 'L-' || l.n, 100 + l.n % 900, (l.created_at at time zone 'Asia/Kolkata')::date, gen_random_uuid(), :a_reception, l.created_at from load_jobs l;
+analyze public.invoice_rows;
 insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount, collected_by_staff_id, is_desk_collection, business_date, request_key, created_by, created_at)
 select :tenant_a, :a_branch_parent, l.id, l.id, 'final', m.id, true, 100 + l.n % 900, :a_reception, true, (l.created_at at time zone 'Asia/Kolkata')::date, gen_random_uuid(), :a_reception, l.created_at
 from load_jobs l cross join (select id from public.payment_modes where tenant_id = :tenant_a and base_key = 'cash') m;
+analyze load_jobs; analyze public.payments;
 -- 6,000 bills were corrected: half are still 10 short (rows of "Balance due"), half are even again, and are
 -- worked out all the same.
 insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount, collected_by_staff_id, is_desk_collection, corrects_payment_id, reason, business_date, request_key, created_by, created_at)

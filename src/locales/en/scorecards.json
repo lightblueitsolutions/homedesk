@@ -1,0 +1,140 @@
+{
+  "nav": "Scorecards",
+  "title": "Scorecards",
+  "tabs": {
+    "label": "Scorecards",
+    "mine": "My scorecard",
+    "team": "Everybody",
+    "leaderboard": "Leaderboard"
+  },
+  "mine": {
+    "title": "My scorecard",
+    "intro": "What you did in this time, and how each number is made.",
+    "empty": "Nothing to count in this time yet."
+  },
+  "person": {
+    "title": "Scorecard of {name}",
+    "back": "Back to everybody",
+    "empty": "Nothing to count for {name} in this time.",
+    "noRatings": "You do not see ratings at {place}, so the driver score is not here either."
+  },
+  "team": {
+    "title": "Scorecards of everybody",
+    "intro": "Everyone who did some work in this time. People with nothing to count are left out.",
+    "place": "{Loc}",
+    "person": "Person",
+    "empty": "Nobody has anything to count in this time.",
+    "noRatings": "You do not see ratings here, so there is no driver score.",
+    "none": "You may not see the scorecards of others."
+  },
+  "period": {
+    "label": "Time",
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "range": "{from} to {to}",
+    "before": { "day": "Day before", "week": "Week before", "month": "Month before" },
+    "after": { "day": "Day after", "week": "Week after", "month": "Month after" }
+  },
+  "groups": {
+    "driving": "Deliveries",
+    "work": "Work done",
+    "desk": "Orders and leads"
+  },
+  "numbers": {
+    "deliveries": "Orders delivered",
+    "driver_average": "Driver rating",
+    "score": "Driver score",
+    "finished": "Orders finished",
+    "average": "Average rating",
+    "overdue_days": "Days cash was overdue",
+    "taken": "Orders taken",
+    "sent_on_time": "Sent out on time",
+    "leads": "Leads converted",
+    "sales": "Sales credited"
+  },
+  "how": {
+    "deliveries": "Completed orders, counted for the driver.",
+    "driver_average": "The average of the driver stars customers gave.",
+    "score": "0 to 100. Deliveries against the driver who delivered most count {deliveries}%, the rating out of 5 counts {rating}%.",
+    "finished": "Completed orders, counted for the driver and for everyone who did the work.",
+    "average": "The driver stars for orders driven, the service stars for orders worked on.",
+    "overdue_days": "Days with an alert that the cash was overdue. Counted from {since}; there is no record from before that day.",
+    "overdue_days_none": "Days with an alert that the cash was overdue. There is no such day on record yet.",
+    "taken": "Orders entered, without cancelled orders and repeat visits.",
+    "sent_on_time": "Orders sent out, less those with a late alert before (Settings, Late orders).",
+    "leads": "Own leads that became an order, while that order is not cancelled.",
+    "sales": "The bills of the completed orders among the orders taken."
+  },
+  "place": "Place {place} of {of}",
+  "notEnough": "Not enough ratings",
+  "noDeliveries": "No deliveries",
+  "failed": "This could not be loaded. Refresh to try again.",
+  "later": "Shown later",
+  "laterNote": "Shown for a month that is over.",
+  "ratingsCount": "{n} {n|rating|ratings}. An average needs {min}.",
+  "ratingsFrom": "From {n} {n|rating|ratings}",
+  "ratingsFromMin": "From {n} or more ratings",
+  "outOf": "{n} of {of}",
+  "see": "See the orders",
+  "seeFor": "See the orders behind {number}",
+  "orders": {
+    "title": "{number}, {name}",
+    "back": "Back to the scorecard",
+    "names": {
+      "delivery": "Orders delivered",
+      "driver_rating": "Orders behind the driver rating",
+      "finished": "Orders finished",
+      "rating": "Orders behind the average rating",
+      "taken": "Orders taken",
+      "sent": "Orders sent out",
+      "lead": "Orders from leads",
+      "sale": "Orders behind the sales"
+    },
+    "total": "{n} {n|order|orders} counted.",
+    "hidden": "{n} of them {n|is|are} not shown, because you may not open {n|it|them}.",
+    "order": "Order",
+    "at": "When",
+    "workspace": "Workspace",
+    "stars": "Stars",
+    "amount": "Bill",
+    "onTime": "Sent out",
+    "late": "Late",
+    "inTime": "On time",
+    "empty": "No orders to show.",
+    "none": "You may not see these orders."
+  },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "intro": "The first five names at {place}. It shows no money and no customers.",
+    "empty": "Nobody has anything to count in this time yet.",
+    "you": "You",
+    "boards": {
+      "score": "Driver score",
+      "finished": "Orders finished",
+      "taken": "Orders taken",
+      "leads": "Leads converted"
+    }
+  },
+  "settings": {
+    "nav": "Scorecards",
+    "navDesc": "How the driver score is made, and whether staff see the leaderboard",
+    "title": "Scorecards",
+    "hint": "Everyone sees their own scorecard. People with \"View reports\" see the scorecards at their {locs}.",
+    "scoreTitle": "Driver score",
+    "delivery": "Weight of deliveries, in percent",
+    "deliveryHint": "0 to 100. The rating counts for the rest.",
+    "rating": "The rating counts {n}%.",
+    "boardTitle": "Leaderboard",
+    "board": "Show the leaderboard to staff",
+    "boardHint": "Staff see the first five names at their own {loc}, never money or customers. Names and places of staff are personal: tell your staff before you switch it on.",
+    "save": "Save scorecards"
+  },
+  "errors": {
+    "not_signed_in": "Sign in again.",
+    "not_allowed": "Only the Owner may change this.",
+    "value_invalid": "Something is not filled in correctly.",
+    "weight_invalid": "Choose a whole number from 0 to 100.",
+    "failed": "Could not save. Try again."
+  }
+}

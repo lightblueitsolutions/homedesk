@@ -11,7 +11,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(180);
+select plan(181);
 
 -- ---------------------------------------------------------------------------- helpers
 -- The error code a statement raises as the test runner, or 'ok'.
@@ -490,8 +490,12 @@ select is(pg_temp.count_as(:a_manager, 'select 1 from public.lead_calls'), 1::bi
 select is(pg_temp.count_as(:a_reception, 'select 1 from public.follow_up_items'), 1::bigint, 'the desk sees the branch''s follow-up items');
 select is(pg_temp.count_as(:a_field1, 'select 1 from public.follow_up_items'), 0::bigint, 'field staff do not see the desk''s follow-up items');
 insert into public.follow_up_items (tenant_id, branch_id, kind, customer_id, assigned_staff_id, due_at, dedupe_key)
-values (:tenant_a, :a_branch_parent, 'win_back', :cust1, :a_field1, now(), 'win-back-test');
+values (:tenant_a, :a_branch_parent, 'next_step_call', :cust1, :a_field1, now(), 'next-step-test');
 select is(pg_temp.count_as(:a_field1, 'select 1 from public.follow_up_items'), 1::bigint, 'field staff see items assigned to them');
+-- A win-back call shows only where the person works the calls, also when it names them (docs/win-back-and-scorecards.md section 2).
+insert into public.follow_up_items (tenant_id, branch_id, kind, customer_id, assigned_staff_id, due_at, dedupe_key)
+values (:tenant_a, :a_branch_parent, 'win_back', :cust1, :a_field1, now(), 'win-back-test');
+select is(pg_temp.count_as(:a_field1, 'select 1 from public.follow_up_items'), 1::bigint, 'but not a win-back call');
 
 select is(pg_temp.count_as(:a_reception, 'select 1 from public.recurring_plans'),
           (select count(*) from public.recurring_plans where tenant_id = :tenant_a), 'the desk sees the branch''s plans');

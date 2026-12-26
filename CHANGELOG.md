@@ -1,5 +1,13 @@
 # Change log
 
+## Win-back list, scorecards and leaderboard (26 Dec 2026)
+
+- Leads, Win-back list: customers with no finished order for 60 days (the Owner can choose 7 to 730), each once for a call. A new order takes them off. A customer with a "do not contact" flag is never on it (DL-6300 to DL-6305).
+- The report Win-back list shows who came back within 60 days after a call, and what they spent (DL-6308).
+- Scorecards: everyone sees their own numbers and how each is made; people with "View reports" see their locations. Every number opens the orders behind it (DL-6320 to DL-6327).
+- Fewer than five ratings read "Not enough ratings" (DL-6322).
+- A leaderboard with the first five names, off until the Owner switches it on (DL-6328).
+
 ## A long route comes in parts (26 Dec 2026)
 
 - A phone's map takes 4 stops in one link. A longer route is now offered in parts, so no stop is lost, and an order without an address says that it is not on the route (DL-6219).

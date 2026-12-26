@@ -216,7 +216,7 @@ describe("customer screens", () => {
     await screen.findByText("Difficult address");
     expect(screen.queryByRole("switch", { name: "Do not contact" })).toBeNull();
     off.unmount();
-    const { store } = wrap(<FlagTypesScreen recurring />);
+    const { store } = wrap(<FlagTypesScreen contacts />);
     const row = (await screen.findByText("Difficult address")).closest("li")!;
     const contact = within(row).getByRole("switch", { name: "Do not contact" });
     expect(contact.getAttribute("aria-checked")).toBe("false");

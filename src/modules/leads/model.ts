@@ -126,6 +126,33 @@ export interface FollowUpList {
   today?: string;
 }
 
+/** What a win-back call is about (docs/win-back-and-scorecards.md, section 2). */
+export interface WinBackFacts {
+  last_order: string | null;
+  /** Null when the reader may not open that order. */
+  last_order_id: string | null;
+  last_on: string;
+  days: number;
+  orders: number;
+  /** Null when the reader may not see money at that location. */
+  spent: number | null;
+  caller_id: string | null;
+  caller: string | null;
+  can_assign: boolean;
+}
+
+/** Why nobody needs to call, or may call, any more. */
+export const WIN_BACK_GONE = [
+  "no_contact",
+  "customer_gone",
+  "new_order",
+  "has_plan",
+  "replaced",
+  // Closed for a reason at a location this reader may not see: the page gives no reason (DL-6358).
+  "closed",
+] as const;
+export type WinBackGone = (typeof WIN_BACK_GONE)[number];
+
 export interface FollowUpItem {
   id: string;
   kind: string;
@@ -141,6 +168,9 @@ export interface FollowUpItem {
   mobile: string | null;
   can_call: boolean;
   calls: LeadCall[];
+  /** Only for a customer the win-back list made. */
+  win_back?: WinBackFacts | null;
+  gone?: WinBackGone | null;
 }
 
 export interface Option {
@@ -184,6 +214,8 @@ export const LEADS_ERRORS = [
   "item_closed",
   "item_kind_invalid",
   "link_failed",
+  "no_contact",
+  "lapse_days_invalid",
 ] as const;
 export type LeadsErrorKey = (typeof LEADS_ERRORS)[number];
 const KNOWN = new Set<string>(LEADS_ERRORS);
@@ -229,3 +261,90 @@ export const isUnanswered = (o: AnyOutcome): boolean => o === "no_answer" || o =
 export function tomorrowLocal(now: Date, timeZone: string): string {
   return isoToZoned(new Date(now.getTime() + 24 * 3600 * 1000).toISOString(), timeZone);
 }
+
+// ---------------------------------------------------------------- the win-back list
+
+export const WIN_BACK_STATES = ["open", "new", "again", "done"] as const;
+export type WinBackState = (typeof WIN_BACK_STATES)[number];
+export const WIN_BACK_PAGE = 50;
+export const LAPSE_DAYS_RANGE = [7, 730] as const;
+
+/** The answers of a call to somebody who ordered before. "Ordered" opens First entry. */
+export const WIN_BACK_OUTCOMES = CALL_OUTCOMES.filter((o) => o !== "already_customer");
+
+export interface WinBackRow extends WinBackFacts {
+  id: string;
+  name: string | null;
+  mobile: string | null;
+  branch_id: string;
+  branch_name: string;
+  workspace_id: string | null;
+  workspace_name: string | null;
+  calls: number;
+  last_outcome: string | null;
+  call_at: string | null;
+  done_at: string | null;
+}
+
+export interface WinBackList {
+  rows: WinBackRow[];
+  total: number;
+  /** The read failed: an empty list would say that there is nobody to call. */
+  failed?: boolean;
+}
+
+export interface WinBackSettings {
+  lapseDays: number;
+  perWorkspace: boolean;
+}
+
+export interface WinBackFilters {
+  state: WinBackState;
+  branchId?: string;
+  workspaceId?: string;
+  mine: boolean;
+  page: number;
+}
+
+/** The filters in the address; anything unknown is dropped. */
+export function winBackFrom(q: Record<string, string | string[] | undefined>): WinBackFilters {
+  return {
+    state: WIN_BACK_STATES.find((s) => s === q.state) ?? "open",
+    ...(isUuid(q.loc) ? { branchId: q.loc } : {}),
+    ...(isUuid(q.ws) ? { workspaceId: q.ws } : {}),
+    mine: q.mine === "1",
+    page: typeof q.page === "string" && /^[1-9]\d{0,4}$/.test(q.page) ? Number(q.page) : 1,
+  };
+}
+
+export function winBackHref(f: WinBackFilters): string {
+  const q = new URLSearchParams();
+  if (f.state !== "open") q.set("state", f.state);
+  if (f.branchId) q.set("loc", f.branchId);
+  if (f.workspaceId) q.set("ws", f.workspaceId);
+  if (f.mine) q.set("mine", "1");
+  if (f.page > 1) q.set("page", String(f.page));
+  const text = q.toString();
+  return text ? `/follow-ups/win-back?${text}` : "/follow-ups/win-back";
+}
+
+/** Where to go for a page after the last one: the last page there is. Null when the page is fine. */
+export function winBackPastEnd(f: WinBackFilters, list: WinBackList): string | null {
+  if (f.page === 1 || list.rows.length > 0 || list.failed) return null;
+  const last = Math.max(1, Math.ceil(list.total / WIN_BACK_PAGE));
+  return last < f.page ? winBackHref({ ...f, page: last }) : null;
+}
+
+export const winBackArgs = (f: WinBackFilters) => ({
+  state: f.state,
+  branch_id: f.branchId ?? null,
+  workspace_id: f.workspaceId ?? null,
+  mine: f.mine,
+  offset: (f.page - 1) * WIN_BACK_PAGE,
+});
+
+export const isLapseDays = (n: unknown): n is number =>
+  typeof n === "number" &&
+  Number.isInteger(n) &&
+  n >= LAPSE_DAYS_RANGE[0] &&
+  n <= LAPSE_DAYS_RANGE[1];

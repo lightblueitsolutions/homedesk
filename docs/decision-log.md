@@ -8760,6 +8760,195 @@ Decision: The last month that is over; the running month can be chosen and says 
 Decided by: Builder
 Tier: C (money figures) · Card: TC-P22M6-03 · Affects: /reports/month_statement, app.money_days_open · Supersedes: none
 
+## DL-6300 · 26 Dec 2026
+
+Question: When is a customer lapsed?
+Decision: When the days since their last finished order reach the company's number: 60 at first, 7 to 730. The 60th day counts. Days are the company's own days. With one list for each workspace, each workspace has its own last order.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: win-back · Supersedes: none
+
+## DL-6301 · 26 Dec 2026
+
+Question: When is the win-back list made?
+Decision: Once a day for each company, just after midnight there, inside the one every-minute job. Large companies are done in pieces over the next minutes. Running it twice changes nothing.
+Decided by: Builder (finish plan M9)
+Tier: C (database) · Card: TC-P22M9-01 · Affects: win-back · Supersedes: none
+
+## DL-6302 · 26 Dec 2026
+
+Question: Who never appears on the win-back list?
+Decision: A customer with an order in progress, a running recurring order, a "do not contact" flag, or a record that was joined or removed. This is checked when the list is made and again every time it is read, so a flag set later hides the customer at once: from the list, the finished calls, the report and its files, and the page of the call gives no number. An order finished on a later day than the one the lapse counts from takes the call off too, also when it came with another record of the same customer. Calling somebody who already has a recurring order helps nobody. The flag does not touch other follow-up calls, such as one about a complaint.
+Decided by: Builder (finish plan M9)
+Tier: C (privacy) · Card: TC-P22M9-01 · Affects: win-back · Supersedes: none
+
+## DL-6303 · 26 Dec 2026
+
+Question: Who sees the win-back list?
+Decision: People who may work follow-up calls at that location. Being named as the caller is not enough: who moved away sees nothing, can save nothing, and the next daily run names nobody. The amount spent shows only where the reader may see money. Orders count at the locations the reader may see. No role gets a new right.
+Decided by: Builder (finish plan M9)
+Tier: C (permissions) · Card: TC-P22M9-01 · Affects: win-back · Supersedes: none
+
+## DL-6304 · 26 Dec 2026
+
+Question: How is "once for each lapse" kept?
+Decision: The call is stored with the customer, the workspace or none, and the day of the last finished order, and the database allows one of each. A new order or a running recurring order closes it. If that new order is cancelled later, the same lapse does not come back; a later finished order starts a new count. A changed setting counts for customers who lapse from then on.
+Decided by: Builder (finish plan M9)
+Tier: C (database) · Card: TC-P22M9-01 · Affects: win-back · Supersedes: none
+
+## DL-6305 · 26 Dec 2026
+
+Question: Where do win-back calls stand, and what can the caller answer?
+Decision: A lapse nobody has called yet stands on the Win-back list only; a call with a time also stands on the Follow-up list on its day. The Follow-up list says how many wait there and links to them. The plan puts all calls on one list; hundreds of lapses at once would hide the calls of today, so only the count stands there. The results are those of a lead without "Already a customer", because everybody here is one.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: win-back, leads · Supersedes: none
+
+## DL-6306 · 26 Dec 2026
+
+Question: Who should call a lapsed customer?
+Decision: The person who took the last order, while they still work leads at that location. Otherwise nobody is named and anyone who works the list may call. A person who assigns leads can change it.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: win-back · Supersedes: none
+
+## DL-6307 · 26 Dec 2026
+
+Question: Which location gets the call when the last one is closed?
+Decision: The customer's own location. When that is closed too, nobody is listed.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: win-back · Supersedes: none
+
+## DL-6308 · 26 Dec 2026
+
+Question: When has a customer come back?
+Decision: At the first finished order after a call, when it was finished within 60 days after that call. One lapse counts once, and an order after calls on two lapses counts for the last call. The day and the amount show only to people who may see that location. Spent is the bills of that one order, the same figure as recorded sales. The report says this in words.
+Decided by: Builder (finish plan M9)
+Tier: B, money figure · Card: TC-P22M9-01 · Affects: win-back, reports · Supersedes: none
+
+## DL-6309 · 26 Dec 2026
+
+Question: Who may change the win-back settings, and what does the Leads switch do?
+Decision: Only the Owner changes them. While the plan has Leads switched off, the pages, the menu row and the list answer nothing and no new calls are made.
+Decided by: Builder (finish plan M9)
+Tier: C (permissions) · Card: TC-P22M9-01 · Affects: settings, win-back · Supersedes: none
+
+## DL-6310 · 26 Dec 2026
+
+Question: How do the reports Win-back list and Staff scorecard fit in?
+Decision: One entry each in the report list, with the same rules for location, money, customer, phone and staff names, and the same downloads as every other report.
+Decided by: Builder (finish plan M9)
+Tier: C (database) · Card: TC-P22M9-01 · Affects: reports · Supersedes: none
+
+## DL-6311 · 26 Dec 2026
+
+Question: How fast must the win-back list be?
+Decision: Measured with 100,000 orders of 20,000 customers in one company, 12,000 of them lapsed. A test fails when the daily run or the pages get slow.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: win-back · Supersedes: none
+
+## DL-6320 · 26 Dec 2026
+
+Question: What is one scorecard?
+Decision: One person at one location, for a day, a week (Monday to Sunday) or a month. People with no work in the period are left out, not shown last; a rating alone is not work.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: scorecards · Supersedes: none
+
+## DL-6321 · 26 Dec 2026
+
+Question: How is the driver score made?
+Decision: Deliveries compared with the driver who delivered most at the location, and the rating out of 5, each by the company's weight, as a whole number. The two weights always add up to 100 and start at 50 and 50. The page says this in one line.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: scorecards · Supersedes: none
+
+## DL-6322 · 26 Dec 2026
+
+Question: What happens with few ratings?
+Decision: With fewer than five ratings in the period the card says "Not enough ratings": no average, no score, no place. A person who may not see which customer gave which stars reads their own averages and score only for a month that is over, and "5 or more", never how many. Read before and after one rating, or for a day inside a month, two averages would give the stars of that one customer. People who may see ratings read them at any time.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: scorecards · Supersedes: none
+
+## DL-6323 · 26 Dec 2026
+
+Question: What counts as finished by a person?
+Decision: Completed orders the person worked on or drove. The stars for the driver count when they drove, the stars for the service when they did the work.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: scorecards · Supersedes: none
+
+## DL-6324 · 26 Dec 2026
+
+Question: How are the times cash was overdue counted?
+Decision: As the days on which HomeDesk told the person that their cash is overdue. Those alerts are kept, so days before this change count too, back to the first alert. The page names that first day and says there is no record from before.
+Decided by: Builder (finish plan M9)
+Tier: C (money figure) · Card: TC-P22M9-01 · Affects: scorecards · Supersedes: none
+
+## DL-6325 · 26 Dec 2026
+
+Question: What counts for the front desk?
+Decision: Orders entered, without cancelled orders and repeat visits; orders sent out with no late alert before; leads turned into an order that is not cancelled; and the recorded sales of completed orders the person took.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: scorecards · Supersedes: none
+
+## DL-6326 · 26 Dec 2026
+
+Question: What do the orders behind a number show?
+Decision: The same orders that were counted. Only those the reader may open are listed, and the page says how many others there are.
+Decided by: Builder (finish plan M9)
+Tier: C (permissions) · Card: TC-P22M9-01 · Affects: scorecards · Supersedes: none
+
+## DL-6327 · 26 Dec 2026
+
+Question: Who sees whose scorecard?
+Decision: Everyone sees their own. People with "View reports" see others at the locations where they have it. Ratings of others follow the company's rule on ratings. Sales credited to others, and the days others were overdue, need "View money reports", and Money not switched off at that location. No role gets a new right.
+Decided by: Builder (finish plan M9)
+Tier: C (permissions, privacy) · Card: TC-P22M9-01 · Affects: scorecards · Supersedes: none
+
+## DL-6328 · 26 Dec 2026
+
+Question: What does the leaderboard show, and to whom?
+Decision: Off at first; only the Owner switches it on. Then staff see the first five names at their own location for orders finished, orders taken and leads converted. The board of the driver score shows only to people who may see ratings there, because a colleague's rating could be worked out from the score, and in a tie even from the place. No cash, pay, sales or customers, and nobody who has left. While it is off the database answers nothing, also for the Owner.
+Decided by: Builder (finish plan M9)
+Tier: C (privacy) · Card: TC-P22M9-01 · Affects: scorecards · Supersedes: none
+
+## DL-6329 · 26 Dec 2026
+
+Question: Does a person see their own place while the leaderboard is off?
+Decision: Yes, on their own card: "2 of 6", without the names of the others.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: scorecards · Supersedes: none
+
+## DL-6330 · 26 Dec 2026
+
+Question: Where do scorecards stand in the menu?
+Decision: One row for everyone, and a button in the Cash tab of the field phone. The rows go away while the plan has reports and insights switched off.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: navigation · Supersedes: none
+
+## DL-6331 · 26 Dec 2026
+
+Question: Are names and places of staff personal data?
+Decision: Yes. They stand on the approval card, the switch for the leaderboard says so beside it, and staff are to be told before it is switched on.
+Decided by: Builder (finish plan M9)
+Tier: C (privacy) · Card: TC-P22M9-01 · Affects: scorecards · Supersedes: none
+
+## DL-6351 · 26 Dec 2026
+
+Question: Does the "Do not contact" switch on a customer flag need recurring orders?
+Decision: No. It shows when recurring orders or leads are on, because the win-back list follows it too.
+Decided by: Builder (finish plan M9)
+Tier: B · Affects: customer flags · Supersedes: none
+
+## DL-6358 · 27 Dec 2026
+
+Question: What does a win-back call say when the customer ordered at a location the reader may not see?
+Decision: Only "Closed": no reason, no day and no amount, on the page of the call, in the report and in its files. The record and the activity log hold only "closed" as well, because both can be read by people who may not see that location; the reason is worked out for each reader when they look. The same for a recurring order, and for a later lapse. An answer that a person gave stays as it was given, and only orders at locations the reader may see count as came back, so a row for a customer who ordered elsewhere later reads the same as for one who did not. One exception, kept on purpose: a person who enters the order for another location from the call itself has answered "Ordered", and that answer stays. The report says which orders count. The call leaves the list all the same, so nobody calls for nothing.
+Decided by: Builder, with the lead of the finish plan
+Tier: C (privacy) · Card: none, on the standing rule of 27 December (TC-P22M9-01) · Affects: win-back list, report Win-back list · Supersedes: the last part of DL-6308
+
+## DL-6359 · 27 Dec 2026
+
+Question: The plan names four results of a win-back call. Why are there six?
+Decision: "Switched off or not reachable" and "Wrong number" are kept from lead calls, because both happen and neither fits the four. Nobody loses a choice they know.
+Decided by: Builder, with the lead of the finish plan
+Tier: B · Affects: win-back list · Supersedes: none
+
 ## DL-6100 · 26 Dec 2026
 
 Question: Which dates does a recurring order have, and what happens on a closed day?

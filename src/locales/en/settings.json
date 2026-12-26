@@ -448,6 +448,7 @@
       "settings-ai-assistant": "AI Assistant",
       "settings-dashboard": "Dashboard Access",
       "settings-retention": "Data Retention",
+      "settings-scorecards": "Scorecards",
       "settings-sign-in": "Sign-in Rules",
       "messaging-channels": "Notifications",
       "booking-settings": "Booking Link",
@@ -468,6 +469,7 @@
       "settings-loyalty": "Loyalty Points",
       "messaging-settings": "Messages and Ratings",
       "settings-referrals": "Referrals",
+      "settings-win-back": "Win-back List",
       "settings-sms": "SMS",
       "company-activity": "Audit Trail"
     }

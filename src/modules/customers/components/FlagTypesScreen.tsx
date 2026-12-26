@@ -11,9 +11,9 @@ const TONES: Tone[] = ["warn", "danger", "info", "brand", "neutral"];
 
 /**
  * The tenant's flag names (Owner, "Manage settings"). Flags are switched off, never deleted.
- * With recurring orders on, a flag can also mean "do not contact".
+ * With recurring orders or leads on, a flag can also mean "do not contact".
  */
-export function FlagTypesScreen({ recurring = false }: { recurring?: boolean }) {
+export function FlagTypesScreen({ contacts = false }: { contacts?: boolean }) {
   const { repo, viewer } = useCustomers();
   const t = useLabelled();
   const [rows, setRows] = useState<FlagType[]>([]);
@@ -74,7 +74,7 @@ export function FlagTypesScreen({ recurring = false }: { recurring?: boolean }) 
         </p>
       ) : null}
       <Card title={t("customers.flagTypes.listTitle")}>
-        {recurring ? (
+        {contacts ? (
           <p className="cust-muted">{t("customers.flagTypes.stopsContactHint")}</p>
         ) : null}
         {rows.length === 0 ? <p className="cust-muted">{t("customers.flagTypes.none")}</p> : null}
@@ -91,7 +91,7 @@ export function FlagTypesScreen({ recurring = false }: { recurring?: boolean }) 
                   save({ id: f.id, name: f.name, is_active: on }).catch(() => undefined)
                 }
               />
-              {recurring ? (
+              {contacts ? (
                 <Toggle
                   label={t("customers.flagTypes.stopsContact")}
                   checked={f.stops_contact ?? false}
