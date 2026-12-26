@@ -237,6 +237,7 @@ export function MatchScreen({
       number: l[1] || unread(number),
       amount: l[2] ? formats.money(l[2]) : unread(amount),
       date: l[3] ? formats.day(l[3]) : unread(date),
+      dateRead: Boolean(l[3]),
     };
   });
   const unreadLines = sent.lines.filter((l) => l[2] === "" || l[3] === "").length;
@@ -333,9 +334,11 @@ export function MatchScreen({
               <tbody>
                 {preview.map((p) => (
                   <tr key={p.line}>
-                    <td>{p.line}</td>
+                    <td className="match-short">{p.line}</td>
                     <td>{p.number}</td>
-                    {date >= 0 ? <td>{p.date}</td> : null}
+                    {date >= 0 ? (
+                      <td className={p.dateRead ? "match-short" : undefined}>{p.date}</td>
+                    ) : null}
                     <td className="match-num">{p.amount}</td>
                   </tr>
                 ))}

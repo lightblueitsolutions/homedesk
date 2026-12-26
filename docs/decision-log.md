@@ -7343,3 +7343,24 @@ Question: Orders, the board, New entry, leads, Today and the field pages printed
 Decision: These screens print through the shared company formats (DL-5380). A length of time shows its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". A time of day without a date follows the company's clock. A page about one order or one lead, and the daily job sheet, print in the formats of the record's own branch where that branch has its own. Seconds stay only on the running clocks and on "updated at" of Today. Working out a calendar day in a time zone has one home, src/core/regional/days.ts. The live timers keep their own form, because they tick.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none
+
+## DL-6000 · 26 Dec 2026
+
+Question: How are the bills of the billing software matched with the bills on orders (Phase 2 section 11.4)?
+Decision: One location and up to a year of bill dates at a time. Numbers are compared without spaces and without looking at capital letters, and shown as they were typed; nothing else is tidied, so 0012 and 12 are two numbers (the page says when HomeDesk has the other one). Amounts are compared to the last decimal, after the corrections of a bill. One number on several orders is compared by the sum, and every order is listed. A number that is on more than one line of the file is never guessed: it is a result of its own, "Repeated in the file". A line whose number, amount or date cannot be read is shown as that, never skipped. Lines dated outside the chosen dates are left out and counted. A bill corrected to zero in HomeDesk that the file does not have either is left out and counted. Cancelled orders take part, marked as cancelled. A number that HomeDesk has on another day, or in another location the person may match for, is said beside the line, and is still not a match. Matching writes its own result and changes nothing else: a test compares every table before and after. Tested in 99_m6_matching.test.sql; 20,000 lines in 99_m6_matching_speed.test.sql.
+Decided by: Phase 2 section 11.4 and finish plan M6; mechanics from the builder
+Tier: C (database, money figures) · Card: TC-P22M6-01 · Affects: reconciliation_uploads, reconciliation_rows, Money menu · Supersedes: none
+
+## DL-6001 · 26 Dec 2026
+
+Question: What is kept of the billing file, and who sees a result?
+Decision: The file is read in the person's browser and never leaves it, so there is no copy to protect or to delete. The server gets the line number, bill number, amount and date of each line, and keeps those with the file's name, the dates, the location, the time and who did it. A saved result never changes; it shows the orders as they were then. It belongs to the location: who holds "Upload bills for matching" there sees it, and who loses the right or the location no longer does, also not the results they made (the first rule on the table let the maker keep them). Such a person sees the bill amounts of that location for the chosen dates, which matching cannot do without, even when their role may not open money reports.
+Decided by: Finish plan M6 (shortest keeping); mechanics from the builder
+Tier: C (privacy, permissions) · Card: TC-P22M6-01 · Affects: reconciliation read rules · Supersedes: DL-203 for the maker's own results
+
+## DL-6002 · 26 Dec 2026
+
+Question: Files from billing software differ. How are they read without a wrong guess?
+Decision: The person sees the first lines the way HomeDesk reads them, and the total to compare with the billing software's own total, before anything is matched. The columns are found by the names used last time in that location (else the last in the company), then by usual names, and can be changed; so can the line with the column names and the sheet. Read: Excel .xlsx (also days, numbers shown with zeros in front, formulas by their saved answer), CSV with comma, semicolon, tab or bar, in UTF-8, UTF-16 or the old Windows letters. Amounts follow the location's number format; the file's own way wins only when at least half of its amounts with a sign in them are clear about it, so one odd line never turns the others over. Dates work the same way for day-first and month-first. Cr and Dr are read only when the whole file has the same one. Refused with a reason and the way out: old .xls or locked files, web pages with an Excel name, damaged files, files over 10 MB, over 20,000 lines, or with more text than one request can carry.
+Decided by: Builder
+Tier: B · Card: TC-P22M6-01 · Affects: src/core/files, src/modules/matching · Supersedes: none
