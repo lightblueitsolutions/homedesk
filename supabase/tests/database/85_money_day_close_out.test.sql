@@ -32,6 +32,11 @@ create temp table o as
   where j.tenant_id = :tenant_a and j.branch_id = :a_branch_parent and j.completed_at is null and j.cancelled_at is null;
 select ok((select count(*) from o) >= 3, 'the branch has at least three open orders to work with');
 select pg_temp.put(id, 'new', null) from o;
+-- A product leaves only with its bill (DL-5701), so each has one before it is sent out.
+insert into public.invoice_rows (tenant_id, branch_id, job_id, bill_id, row_kind, invoice_number, amount, business_date, request_key, created_by)
+select j.tenant_id, j.branch_id, j.id, coalesce(j.trip_id, j.id), 'invoice', 'OUT-' || o.n, 100, current_date, gen_random_uuid(), :a_owner
+from o join public.jobs j on j.id = o.id
+where not exists (select 1 from public.invoice_rows r where r.job_id = j.id);
 
 select is(pg_temp.checklist(:a_cashier, :a_branch_parent) -> 'out_with_staff', '[]'::jsonb, 'nothing is out');
 

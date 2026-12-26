@@ -276,12 +276,18 @@ select is(pg_temp.m(:a_manager, 'complete_and_collect', pg_temp.collect('PD-9900
   'assigned_only', 'the company switch "only the assigned person" still applies');
 select is((select count(*) from public.invoice_rows where job_id = pg_temp.job('PD-990003')), 0::bigint,
   'and the refused save left nothing behind');
+-- DL-5701 replaces DL-855 for products: the office enters the bill, the assigned person only takes the money.
 select is(pg_temp.m(:a_field1, 'complete_and_collect', pg_temp.collect('PD-990003', gen_random_uuid()::text,
   '{"invoice_number": "INV-9904", "invoice_amount": "300"}',
+  jsonb_build_array(jsonb_build_object('payment_mode_id', pg_temp.mode('cash'), 'amount', '300')))),
+  'office_bills', 'the assigned person cannot enter a product''s bill');
+select is(pg_temp.m(:a_manager, 'add_invoice_row', jsonb_build_object('job_id', pg_temp.job('PD-990003'), 'invoice_number', 'INV-9904',
+  'amount', '300', 'request_key', gen_random_uuid())), 'ok', 'the office enters it');
+select is(pg_temp.m(:a_field1, 'complete_and_collect', pg_temp.collect('PD-990003', gen_random_uuid()::text, '{}',
   jsonb_build_array(jsonb_build_object('payment_mode_id', pg_temp.mode('cash'), 'amount', '100'),
                     jsonb_build_object('payment_mode_id', pg_temp.mode('upi'), 'amount', '150'),
                     jsonb_build_object('payment_mode_id', pg_temp.mode('card'), 'amount', '50')))),
-  'ok', 'the assigned person enters the bill and takes three modes at the door');
+  'ok', 'the assigned person takes three modes at the door');
 select is((select count(*) from public.payments where job_id = pg_temp.job('PD-990003') and kind = 'final'), 3::bigint,
   'three payment lines');
 update public.tenant_settings set is_completion_assigned_only = false where tenant_id = :tenant_a;

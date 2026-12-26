@@ -7373,6 +7373,69 @@ Decision: The product. What a person types before a page's code is running is ha
 Decided by: Builder
 Tier: B; the unit test counter in scripts/ now names failed tests, which the check counts as Tier C · Card: TC-P23M0-02 · Affects: src/core/ui/early-input.ts, scripts/check-tests-ran.mjs, tests/e2e/top-quick-entry.spec.ts · Supersedes: none
 
+## DL-5701 · 26 Dec 2026
+
+Question: Who enters the bill number and amount, and when?
+Decision: It follows the kind of workspace. Product delivery: office staff enter it before the order leaves; no order goes to a Dispatched or In progress stage without a bill or "No invoice" (a free redo visit is let through), checked by a database trigger, so every way of moving an order meets it. The field person sees the bill and never types, changes or lowers it. Service: usually the person who did the work enters it, before the order can be completed; the office may do it earlier. Office staff means a person whose Record payments permission covers the location, not only their own orders. The delivery fee and the urgent surcharge follow the bill: on a bill with a product delivery order only the office changes them, and in a service workspace a field person changes only what they set themselves; a free delivery voucher still takes the fee off by its own rules. Orders that had already left when the rule came keep going, and the office can still enter their bill; one that comes back is checked when it leaves again. An advance hold (DL-5340) is checked as before, next to this rule.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-01 · Affects: orders, dispatch, collect window, field screens · Supersedes: DL-855 and DL-856 for product delivery workspaces
+
+## DL-5702 · 26 Dec 2026
+
+Question: May a field person correct a bill they typed wrongly?
+Decision: Yes, in a service workspace, only the row they entered themselves, and only until the order is completed. Office staff with Correct payments can correct any row, also after completion. A correction is a new line with a reason and a name; the earlier line stays.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-01 · Affects: order money panel, field order page · Supersedes: none
+
+## DL-5703 · 26 Dec 2026
+
+Question: What happens to a driver's pay when the bill or delivery fee arrives or changes after the pay was worked out?
+Decision: A line still "Calculated", with no amount typed by hand, is worked out again from the new figures and keeps its earlier figure in its history. Approved and settled lines never move; a difference there is a correction line.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-03 · Affects: driver pay (order-value bands, share of the delivery fee) · Supersedes: none
+
+## DL-5704 · 26 Dec 2026
+
+Question: The customer pays less than the bill. What does the field person do?
+Decision: The bill stays. They enter what was paid, switch on "The customer paid less" and type the reason; without a reason the order cannot be completed. The order is completed and the rest stays due, with the reason, the amount and who recorded it. The reason is a record of its own that cannot be changed.
+Decided by: Ibrahim (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: collect window, order money panel · Supersedes: none
+
+## DL-5705 · 26 Dec 2026
+
+Question: Who records money that comes after completion?
+Decision: Office staff of the location, on the order itself ("Record a later payment"). It belongs to the day it is recorded, never to a day already closed.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: order money panel · Supersedes: none
+
+## DL-5706 · 26 Dec 2026
+
+Question: Where does the office see money still owed, or to be given back?
+Decision: A page "Balance due" under Money, one location at a time, for whoever may record payments for the whole location or see all cash: finished orders not paid in full with the reason, and "Money to give back", which holds orders paid more than their bill (an advance above the bill does not stop the order) and cancelled orders with an advance, until the refund is recorded. Cancelling an order that holds money tells the location's manager and the people who close its day at once, or the Owner when the location has nobody. HomeDesk never makes the refund entry by itself, because it cannot know that the money was handed back.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: money pages, cancelling an order · Supersedes: none
+
+## DL-5707 · 26 Dec 2026
+
+Question: Can an advance be taken while the request is being entered?
+Decision: Yes. When the entry is marked Advance and the person may record payments, amount and payment mode are asked on the same page and saved with it. If the order is saved but the payment is not, the order page says so and offers it again; nothing is lost silently.
+Decided by: Builder (finish plan of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: new entry form · Supersedes: none
+
+## DL-5708 · 26 Dec 2026
+
+Question: Who may record that money was given back to a customer, and how much?
+Decision: Only the office, meaning a person whose Record payments permission covers the location. A field person who took an advance cannot record its return, because then the same person could take the money and write it off. For the same reason a field person cannot lower a delivery fee, or take off an urgent surcharge, of their own below what is already paid. Only money goes back as money: what the customer still owes on Pay Later, and what was paid with points or a prepaid balance, is shown apart and put right by correcting that payment; Pay Later that was written off goes back in neither way. What the office once set on a delivery fee or surcharge stays the office's to change, also after a voucher took the fee off and put it back. Giving a cancelled order's advance back as points is a refund too. A person out on a product delivery cannot put a paid urgent surcharge on its bill either (DL-5701).
+Decided by: Builder (review of 26 Dec 2026)
+Tier: C (money) · Card: TC-P22M3-02 · Affects: order money panel, Balance due, day-end close, urgent switch · Supersedes: none
+
+## DL-5709 · 26 Dec 2026
+
+Question: A customer has several orders on Pay Later. Which of them was paid off, which was written off, and what happens when one is cancelled or corrected?
+Decision: Pay Later is followed order by order. Money that comes in, and a write-off, go to the oldest order still owed, among the orders on the account at that moment; when two customers are merged, each amount stays with its own order. Cancelling an order, or correcting its Pay Later payment, takes off only what is still owed for that order. What was paid off for it goes back as money ("Money to give back"), and is no longer set against what the customer owes for another order. What was written off goes back in no way: not as money, points or prepaid credit, nor against another order. The orders of a trip are one bill of one customer (only the entry form makes a trip, and no order joins or leaves one later), so what is still owed or was written off is looked at for the whole bill: cancel the paid order of a trip and what is still owed for its other order comes off first, the rest goes back as money. If a Pay Later payment turns out to be more than was typed, the difference goes to the oldest order owed by then; if it was less, the newest order it had paid is owed again. Entries saved before this rule are read so that the orders still add up to the account. A Pay Later payment cannot be corrected below nothing. The oldest order still owed is one answer everywhere (app.money_pay_later_lines): the customer page, the Pay Later list, the reminder, payments and write-offs.
+Decided by: Ibrahim (approved on 26 Dec 2026, card cmsg_018iPxArNKZrka8CPzWioQG1ABjLQhvQsQQZrbvxYUvbvL, first line), after reviews of the same day. Before this the customer's whole balance was used, so one order's payment or write-off could clear another order's debt and be given back as well.
+Tier: C (money) · Card: TC-P22M3-06 · Affects: cancelling, payment corrections, refunds, points and prepaid give-back, Balance due · Supersedes: DL-704 and DL-705 on how much is taken off, nothing else
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?
