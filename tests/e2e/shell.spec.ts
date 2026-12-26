@@ -51,6 +51,36 @@ test.describe("staff shell", () => {
     ).toBeVisible();
   });
 
+  // The width is read while the browser is still telling the page about its new size, before any
+  // script can react: what is drawn first must fit too (DL-5614).
+  test("a wide window that becomes a phone's width fits from the first moment", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await expect(page.getByRole("timer")).toContainText(/\d{1,2}:\d{2}:\d{2} (AM|PM)/);
+    await page.evaluate(() => {
+      const at = window as unknown as { hdFirst?: Promise<number[]> };
+      at.hdFirst = new Promise((done) =>
+        window.addEventListener(
+          "resize",
+          () => {
+            const d = document.documentElement;
+            done([d.clientWidth, d.scrollWidth]);
+          },
+          { once: true, capture: true },
+        ),
+      );
+    });
+    await page.setViewportSize({ width: 360, height: 800 });
+    const [screen, needed] = await page.evaluate(
+      () => (window as unknown as { hdFirst: Promise<number[]> }).hdFirst,
+    );
+    expect(screen).toBe(360);
+    expect(needed).toBeLessThanOrEqual(360);
+    await expect(page.getByRole("timer")).toHaveCount(0);
+  });
+
   test("phone: the open bell panel stays inside the screen", async ({ page }) => {
     for (const width of [320, 360, 375]) {
       await page.setViewportSize({ width, height: 700 });
