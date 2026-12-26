@@ -8024,3 +8024,10 @@ Question: What happens when many alert emails go at once (an announcement to 30 
 Decision: They leave four a second, because the email service refuses bursts and sign-in codes use the same account. A send the service clearly refuses for now (too many requests, or closed for a moment) goes back to the queue and is tried again after 1, 2, 4 and 8 minutes, five tries in all; a refusal that will not change is marked failed at once. Zoho has no one-time key that would stop a second copy (DL-6501), so an alert that may have arrived is never sent again: not after a try without an answer, not after a fault that does not say, and not when its run stopped half-way. Such a run leaves at most four emails, which are marked unknown after ten minutes. The bell always has the alert. Nothing older than a day is sent; it is marked failed.
 Decided by: Builder (independent review, 26 Dec 2026)
 Tier: C (TC-P22M4-10) · Affects: notification_outbox, src/modules/messaging/server/email-alerts.ts · Supersedes: "taken once" in DL-3527
+
+## DL-5253 · 26 Dec 2026
+
+Question: A person took cash at one location last month and at another today, and still holds some. At which location does the cash page list it?
+Decision: At the location where they last took cash, among the locations the reader may see. Cash in hand is one figure for the whole company, so with a location picked it was listed at every location where the person had ever taken cash, and two locations showed the same rupees. A reader who sees only the earlier location still finds the person there, so no cash goes unseen. Outside drivers follow the same rule. Money given back and corrections of an older payment do not move the person. No stored amount was wrong.
+Decided by: Builder
+Tier: C (TC-P22M4-13) · Affects: cash page, Today · Supersedes: none
