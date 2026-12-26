@@ -38,10 +38,10 @@ test.describe("Today board as the Owner", () => {
     await expect(page.getByRole("heading", { name: /Main|Clinic|·/ }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "PD-900002" })).toBeVisible();
     await expect(page.getByRole("link", { name: "PD-900001" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Download PDF/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print", exact: true })).toBeVisible();
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".app-topbar")).toBeHidden();
-    await expect(page.getByRole("button", { name: /Download PDF/ })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Print", exact: true })).toBeHidden();
     await expect(page.getByRole("link", { name: "PD-900002" })).toBeVisible();
   });
 });
@@ -59,6 +59,6 @@ test.describe("Today board as a field person", () => {
   test("cannot open the daily job sheet", async ({ page }) => {
     await page.goto("/today/sheet");
     await expect(page).not.toHaveURL(/\/today\/sheet/);
-    await expect(page.getByRole("button", { name: /Download PDF/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Print", exact: true })).toHaveCount(0);
   });
 });

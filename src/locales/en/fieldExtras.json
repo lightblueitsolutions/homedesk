@@ -96,6 +96,7 @@
     "done": "Dispatched {n} {n|job|jobs}.",
     "partial": "Dispatched {done} of {n}. The others were refused: {list}",
     "refused": "{number}: {why}",
+    "heldUp": "{number}: {other} of the same trip cannot leave yet. {why}",
     "open": "Open job {number}",
     "clashReason": "Same route batch",
     "oneVehicle": "One vehicle will carry these {n} orders. The reason \"Same route batch\" is recorded for the vehicle check.",

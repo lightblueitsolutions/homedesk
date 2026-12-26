@@ -7,7 +7,8 @@ import { requireStaff } from "@/core/auth/access";
 import { getFormats } from "@/core/regional/server";
 import { userClient } from "@/core/auth/supabase";
 import { isUuid, slipPayment } from "@/modules/jobs/model";
-import { loadSettings, loadSheet } from "@/modules/jobs/server/data";
+import { showExtraCharge } from "@/modules/jobs/extras";
+import { loadExtras, loadSettings, loadSheet } from "@/modules/jobs/server/data";
 import { DeliverySlip, type SlipData } from "@/modules/jobs/components/DeliverySlip";
 import { PrintButton } from "@/modules/jobs/components/PrintButton";
 import { slipMapLink } from "@/modules/locate/model";
@@ -44,12 +45,13 @@ export default async function DeliverySlipPage({ params }: { params: Promise<{ i
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const db = await userClient();
-  const [sheet, settings, money, panel, directory] = await Promise.all([
+  const [sheet, settings, money, panel, directory, extras] = await Promise.all([
     loadSheet(db, id),
     loadSettings(db, me.tenantId),
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_job_panel", { p_job_id: id }),
     db.rpc("staff_directory"),
+    loadExtras(db, id, false),
   ]);
   if (!sheet) notFound();
   // Without this a failed read would print a slip that looks as if amounts are switched off.
@@ -119,6 +121,7 @@ export default async function DeliverySlipPage({ params }: { params: Promise<{ i
     paidModes,
     currency: money.currency,
     driver,
+    noExtraCharge: showExtraCharge(driver?.kind === "external", extras),
     appUrl: `${siteOrigin(await headers())}/field/jobs/${job.id}`,
     printedAt: new Date(),
   };

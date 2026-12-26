@@ -17,19 +17,22 @@ const charts = buildMoneyCharts(
       business_date: "2026-12-04",
       payment_mode_id: "cash",
       is_cash_like: true,
-      signed_amount: 1250,
+      money_in: 1250,
+      tip_amount: 0,
     },
     {
       business_date: "2026-12-04",
       payment_mode_id: "upi",
       is_cash_like: false,
-      signed_amount: 3750,
+      money_in: 3750,
+      tip_amount: 0,
     },
     {
       business_date: "2026-12-02",
       payment_mode_id: "upi",
       is_cash_like: false,
-      signed_amount: -100,
+      money_in: -100,
+      tip_amount: 0,
     },
   ],
   modes,
@@ -64,6 +67,32 @@ describe("money overview pictures", () => {
     expect(ring.querySelector(".money-ring__middle b")!.textContent).toBe("₹4.9K");
   });
 
+  it("tips are shown on their own, and only when there are any", () => {
+    const withTips = buildMoneyCharts(
+      [
+        {
+          business_date: "2026-12-04",
+          payment_mode_id: "cash",
+          is_cash_like: true,
+          money_in: 500,
+          tip_amount: 30,
+        },
+      ],
+      modes,
+      "2026-12-04",
+    );
+    const { rerender } = render(
+      <MoneyChartsPanel charts={withTips} currency="INR" customerPlural="Customers" />,
+    );
+    expect(screen.getByText("Tips, not part of these figures: ₹30.00")).toBeTruthy();
+    fireEvent.click(screen.getByText("Figures by day"));
+    expect(
+      screen.getByText("Cash ₹500.00 · Non-cash ₹0.00 · Total ₹500.00 · Tips ₹30.00"),
+    ).toBeTruthy();
+    rerender(<MoneyChartsPanel charts={charts} currency="INR" customerPlural="Customers" />);
+    expect(screen.queryByText(/^Tips/)).toBeNull();
+  });
+
   it("the plot itself is hidden from screen readers (the figures carry it)", () => {
     const { container } = render(
       <MoneyChartsPanel charts={charts} currency="INR" customerPlural="Customers" />,
@@ -89,13 +118,15 @@ describe("money overview pictures", () => {
           business_date: "2026-12-04",
           payment_mode_id: "upi",
           is_cash_like: false,
-          signed_amount: 100,
+          money_in: 100,
+          tip_amount: 0,
         },
         {
           business_date: "2026-12-04",
           payment_mode_id: "cash",
           is_cash_like: true,
-          signed_amount: -300,
+          money_in: -300,
+          tip_amount: 0,
         },
       ],
       modes,
@@ -112,7 +143,7 @@ describe("money overview pictures", () => {
     const { rerender } = render(
       <MoneyChartsPanel charts={empty} currency="INR" customerPlural="Customers" />,
     );
-    expect(screen.getAllByText("No payments recorded in the last 14 days.")).toHaveLength(2);
+    expect(screen.getAllByText("No money came in during the last 14 days.")).toHaveLength(2);
     rerender(<MoneyChartsPanel charts={null} currency="INR" customerPlural="Customers" />);
     expect(screen.getByRole("status").textContent).toMatch(/could not be loaded/);
   });
@@ -138,7 +169,7 @@ describe("money overview pictures", () => {
     });
     expect(load).toHaveBeenCalledWith("b2");
     expect(reload).toHaveBeenCalledWith("b2");
-    expect(screen.getAllByText("No payments recorded in the last 14 days.")).toHaveLength(2);
+    expect(screen.getAllByText("No money came in during the last 14 days.")).toHaveLength(2);
   });
 
   it("without pictures passed in, the overview looks as it did before", () => {

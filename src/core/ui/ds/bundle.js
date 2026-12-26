@@ -104,7 +104,8 @@
         disabled: props.disabled,
         onClick: props.onClick,
         title: props.title,
-        "aria-label": props["aria-label"] || (iconOnly ? props.title : undefined)
+        "aria-label": props["aria-label"] || (iconOnly ? props.title : undefined),
+        "data-acts-at-once": props.actsAtOnce ? "" : undefined
       },
       props.icon ? h("span", { className: "hd-btn__icon" }, props.icon) : null,
       props.children ? h("span", null, props.children) : null,

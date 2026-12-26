@@ -23,11 +23,14 @@ export const ERROR_KEYS = [
   "mode_invalid",
   "name_required",
   "name_taken",
+  "no_outside_driver",
   "not_a_driver",
   "not_allowed",
   "not_found",
   "not_signed_in",
   "own_payout",
+  "pay_exists",
+  "pay_job_cancelled",
   "payout_not_approved",
   "payout_not_calculated",
   "payouts_required",
@@ -322,6 +325,8 @@ export interface PayoutLine {
   parts: Array<{ rule_type: RuleType; amount: number }>;
   correction_kind: "tip" | "correction" | null;
   is_full_time: boolean;
+  /** Entered by a person for a driver without a profile (DL-5927); `reason` says why. */
+  is_entered?: boolean;
   corrects_payout_id: string | null;
   reason: string | null;
   is_driver_changed: boolean;
@@ -374,6 +379,8 @@ export interface JobTip {
 export interface JobDriverPay {
   job_id: string;
   can_record_tip: boolean;
+  /** The outside driver has no pay recorded for this order, and the person may enter it (DL-5927). */
+  can_enter_pay?: boolean;
   tips_total: number;
   tips: JobTip[];
   modes: Array<{ id: string; name: string; is_cash_like: boolean }>;

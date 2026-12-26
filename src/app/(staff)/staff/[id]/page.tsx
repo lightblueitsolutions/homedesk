@@ -263,6 +263,7 @@ export default async function StaffDetailPage({
           initial={{ ...staff, exclusions }}
           roles={roles}
           roleAreas={roleAreas}
+          isFrontDeskHub={basics.isFrontDeskHub}
           saveExclusions={saveModuleExclusions}
           branches={branches
             .filter((b) => b.isActive || staff.branchIds.includes(b.id))

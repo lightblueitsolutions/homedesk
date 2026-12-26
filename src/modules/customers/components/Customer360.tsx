@@ -17,6 +17,7 @@ import {
 } from "@/core/ui";
 import { Field } from "./Field";
 import { useCustomers, useLabelled } from "./CustomersProvider";
+import { HistoryTab } from "./HistoryTab";
 import { Segmented } from "./Segmented";
 import { ReasonDialog } from "./ReasonDialog";
 import { AnonymiseDialog, ChangeMobileDialog, MergeDialog } from "./ActionDialogs";
@@ -51,7 +52,6 @@ type Pending =
 
 /** Customer 360 (Phase 1 section 6.1): profile, addresses, flags, notes, photos and history. */
 export function Customer360({ id }: { id: string }) {
-  const formats = useFormats();
   const { repo, viewer } = useCustomers();
   const t = useLabelled();
   const router = useRouter();
@@ -204,13 +204,12 @@ export function Customer360({ id }: { id: string }) {
         flagTypes={flagTypes}
         canAdd={canAddToRecord}
         canRemove={isActive && viewer.permissions.removeFlag}
-        onAdd={(ftId) => run(() => repo.addFlag(c.id, ftId)).catch(() => undefined)}
+        onAdd={(ftId) => run(() => repo.addFlag(c.id, ftId))}
         onRemove={(fid) => setPending({ kind: "removeFlag", id: fid })}
       />
 
       {tab === "profile" ? (
         <ProfileCard
-          key={JSON.stringify(detail.customer)}
           detail={detail}
           branches={branches}
           canEdit={canEdit}
@@ -248,17 +247,7 @@ export function Customer360({ id }: { id: string }) {
           onDelete={(pid) => setPending({ kind: "deletePhoto", id: pid })}
         />
       ) : null}
-      {tab === "history" ? (
-        <Card title={t("customers.detail.historyTitle")}>
-          <dl className="cust-dl">
-            <dt>{t("customers.fields.createdOn")}</dt>
-            <dd>{formats.dateTime(c.created_at)}</dd>
-            <dt>{t("customers.fields.lastJob")}</dt>
-            <dd>{formats.date(c.last_job_at) || t("customers.list.never")}</dd>
-          </dl>
-          <p className="cust-muted">{t("customers.detail.historyLater")}</p>
-        </Card>
-      ) : null}
+      {tab === "history" ? <HistoryTab customerId={c.id} /> : null}
 
       <ReasonDialog
         open={pending !== null}
@@ -412,8 +401,16 @@ function ProfileCard({
     [c],
   );
   const [form, setForm] = useState<CustomerEdit>(initial);
+  // Other values from the server (a save, a new number of the same person) fill the form again. The
+  // card itself stays, so its button can say "Saved".
+  const stored = JSON.stringify(initial);
+  const [shown, setShown] = useState(stored);
+  if (stored !== shown) {
+    setShown(stored);
+    setForm(initial);
+  }
   const [saved, setSaved] = useState(false);
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const dirty = JSON.stringify(form) !== stored;
   const set = <K extends keyof CustomerEdit>(k: K, v: CustomerEdit[K]) => (
     setSaved(false),
     setForm((f) => ({ ...f, [k]: v }))
@@ -603,7 +600,7 @@ function AddressesCard({
             <Button variant="ghost" onClick={() => setEditing(null)}>
               {t("customers.common.cancel")}
             </Button>
-            <ActionButton variant="primary" onAction={save}>
+            <ActionButton variant="primary" doneLabel={false} onAction={save}>
               {t("customers.common.save")}
             </ActionButton>
           </div>
@@ -715,11 +712,7 @@ function NotesCard({
             <ActionButton
               variant="secondary"
               disabled={!body.trim()}
-              onAction={() =>
-                onAdd(body.trim())
-                  .then(() => setBody(""))
-                  .catch(() => undefined)
-              }
+              onAction={() => onAdd(body.trim()).then(() => setBody(""))}
             >
               {t("customers.notes.add")}
             </ActionButton>
@@ -757,6 +750,7 @@ function NotesCard({
                     <ActionButton
                       variant="secondary"
                       size="sm"
+                      doneLabel={false}
                       disabled={!editing.body.trim()}
                       onAction={() =>
                         onEdit(n.id, editing.body.trim())

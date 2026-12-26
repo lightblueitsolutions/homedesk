@@ -145,6 +145,7 @@ export function StaffAccessActions({
     <div className="access-actions">
       {order.filter(show).map((a) => (
         <ActionButton
+          actsAtOnce={DIRECT.includes(a)}
           busyLabel={t("core.feel.working")}
           key={a}
           size="sm"

@@ -1,0 +1,377 @@
+/* The Reports page, its files and own reports. The tables, filters and tiles are the ones of the
+   points and offer reports (campaign-reports.css); only what is new is here. Phone first. */
+
+.rp {
+  min-width: 0;
+}
+.rp-small {
+  font-size: var(--text-sm);
+}
+.rp-error {
+  margin: 0;
+  color: var(--danger-ink, var(--danger));
+  font-weight: 600;
+}
+
+/* The list of reports. */
+.rp-search {
+  max-width: 28rem;
+}
+.rp-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.rp-group__title {
+  margin: 0;
+  font-size: var(--text-lg, 1.125rem);
+}
+.rp-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.rp-list > li {
+  min-width: 0;
+}
+.rp-item {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  height: 100%;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.rp-item:hover {
+  border-color: var(--brand);
+}
+.rp-item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.rp-item strong {
+  font-weight: 600;
+}
+.rp-item span {
+  color: var(--ink-secondary);
+  font-size: var(--text-sm);
+}
+
+/* Tables. Dates, amounts and headings are never broken in the middle. A table with more columns than
+   the screen has room for becomes blocks: one for each row, the names above the values. */
+.cr-table.rp-table th,
+.cr-table.rp-table .cr-whole {
+  overflow-wrap: break-word;
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  .cr-table.rp-table--more,
+  .cr-table.rp-table--more tbody,
+  .cr-table.rp-table--more tfoot {
+    display: block;
+    width: 100%;
+  }
+  .cr-table.rp-table--more thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .cr-table.rp-table--more tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+  }
+  .cr-table.rp-table--more td,
+  .cr-table.rp-table--more td.cr-num {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .cr-table.rp-table--more td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ink-secondary);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .cr-table.rp-table--more td:empty {
+    display: none;
+  }
+}
+@media (min-width: 761px) {
+  .cr-table.rp-table--blocks,
+  .cr-table.rp-table--blocks tbody,
+  .cr-table.rp-table--blocks tfoot {
+    display: block;
+    width: 100%;
+  }
+  .cr-table.rp-table--blocks thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .cr-table.rp-table--blocks tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+  }
+  .cr-table.rp-table--blocks td,
+  .cr-table.rp-table--blocks td.cr-num {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .cr-table.rp-table--blocks td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ink-secondary);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .cr-table.rp-table--blocks td:empty {
+    display: none;
+  }
+}
+
+/* Which rows are on the screen, and the way to the next ones. */
+.rp-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.rp-pager__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Weekdays by hour: the darker, the busier. The number is always written too. */
+.rp-heat td.cr-num {
+  background: color-mix(in srgb, var(--brand) calc(var(--heat, 0) * 1%), transparent);
+}
+
+/* On a phone it stays a table: the days in short, so one look shows the busy hours. */
+@media (max-width: 760px) {
+  /* The total names only what is added up. */
+  .cr-table.rp-table tfoot td:empty {
+    display: none;
+  }
+  .cr-table.rp-heat {
+    display: table;
+    table-layout: fixed;
+  }
+  .cr-table.rp-heat thead {
+    display: table-header-group;
+    position: static;
+    clip: auto;
+  }
+  .cr-table.rp-heat tbody {
+    display: table-row-group;
+  }
+  .cr-table.rp-heat tfoot {
+    display: table-footer-group;
+  }
+  .cr-table.rp-heat tr {
+    display: table-row;
+  }
+  .cr-table.rp-heat td {
+    display: table-cell;
+    width: auto;
+    border-bottom: 1px solid var(--line);
+  }
+  .cr-table.rp-heat th,
+  .cr-table.rp-heat td {
+    padding: var(--space-2) 1px;
+    font-size: 0.6875rem;
+    letter-spacing: -0.02em;
+  }
+  .cr-table.rp-heat tr > :first-child {
+    width: 2.25rem;
+    white-space: nowrap;
+  }
+  .cr-table.rp-heat tr > :last-child {
+    width: 2.25rem;
+  }
+  .cr-table.rp-heat td.cr-table__first {
+    text-align: left;
+  }
+  .cr-table.rp-heat td::before {
+    content: none;
+  }
+  .rp-heat th[data-short] span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .rp-heat th[data-short]::after {
+    content: attr(data-short);
+  }
+}
+
+/* Download. */
+.rp-download {
+  display: grid;
+  gap: var(--space-3);
+}
+.rp-download p {
+  margin: 0;
+}
+.rp-formats {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-format {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rp-format:hover:not(:disabled) {
+  border-color: var(--brand);
+}
+.rp-format:disabled {
+  cursor: progress;
+}
+.rp-format:disabled:not([aria-busy="true"]) {
+  opacity: 0.55;
+}
+.rp-format__text {
+  display: grid;
+  min-width: 0;
+}
+.rp-format__text span {
+  color: var(--ink-secondary);
+}
+.rp-waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+}
+.rp-spinner {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--line-strong);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: rp-turn 0.8s linear infinite;
+}
+@keyframes rp-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-spinner {
+    animation-duration: 4s;
+  }
+}
+
+/* Making a report of one's own. */
+.rp-own {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.rp-own__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.rp-own__fields > * {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 20rem;
+}
+.rp-columns {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-columns > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.rp-columns > li > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rp-move {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.rp-move:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.rp-found {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.rp-state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}

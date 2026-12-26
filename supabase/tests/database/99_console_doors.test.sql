@@ -3,7 +3,7 @@
 -- entry. Cards TC-P24M12-05, -09, -10.
 begin;
 \ir _fixtures.psql
-select plan(217);
+select plan(219);
 
 create function pg_temp.h(p text) returns text language sql as $$ select encode(extensions.digest(p, 'sha256'), 'hex') $$;
 create function pg_temp.r(p_what text, p_args jsonb default '{}', p_token text default 'tok') returns jsonb language sql as $$
@@ -127,16 +127,21 @@ select is(pg_temp.d('set_state', '{"status": "suspended", "reason": "Leaving"}',
 select is(pg_temp.d('set_state', '{"status": "scheduled_for_removal", "reason": "Leaving"}', :'org_b'), 'ok', 'schedule the removal');
 select is(pg_temp.d('remove', '{"confirm_name": "x", "reason": "Left"}', :'org_b'), 'too_early', 'removal keeps its 7-day wait');
 select is(pg_temp.r('company', jsonb_build_object('org', :'org_b')) -> 'company' ->> 'removal_days_left', '7', 'and the page says how many days are left');
+-- What the form for a new company needs for its first location (DL-5613).
+select ok(pg_temp.r('lists') -> 'states' @> '[{"code": "IN-KL", "country": "IN", "name": "Kerala"}]', 'the lists give the states of each country');
+select ok(pg_temp.r('lists') -> 'countries' @> '[{"code": "IN", "has_states": true, "postal_pattern": "^[1-9][0-9]{5}$"}]', 'and what each country asks of an address');
 create temp table onb as select public.console_action(pg_temp.h('tok'), '10.0.0.1', 'x', 'onboard', null, jsonb_build_object('request_key', gen_random_uuid(), 'legal_name', 'Console Made Ltd',
   'currency_code', 'INR', 'time_zone', 'Asia/Kolkata', 'phone_country_code', '+91', 'plan_key', 'growth', 'billing_cycle', 'yearly', 'allowed_branches', 2, 'paid_until', current_date + 365,
-  'owner_name', 'New Owner', 'owner_mobile', '9876500099', 'owner_email', 'new.owner@test.invalid')) as r;
+  'owner_name', 'New Owner', 'owner_mobile', '9876500099', 'owner_email', 'new.owner@test.invalid',
+  'location_address_line1', '1 Test Road', 'location_city', 'Kochi', 'location_state', 'IN-KL', 'location_postal_code', '682016')) as r;
 select ok((select r ->> 'outcome' = 'ok' and length(r ->> 'token') > 30 and r ->> 'organisation_id' ~ '^[0-9]{10}$' from onb), 'a company is created, with its Owner''s one-time link');
 select is((select r ->> 'user_number' from onb), (select sp.user_number from public.staff_profiles sp join public.tenants t on t.id = sp.tenant_id where t.organisation_id = (select r ->> 'organisation_id' from onb)),
           'and with their User ID, which support asks for');
 select ok(not (select r ?| array['owner_mobile', 'owner_email', 'owner_name'] from onb), 'and nothing personal comes back');
 select is(pg_temp.d('onboard', jsonb_build_object('request_key', gen_random_uuid(), 'legal_name', 'Console Twice Ltd', 'currency_code', 'INR', 'time_zone', 'Asia/Kolkata', 'phone_country_code', '+91',
   'plan_key', 'growth', 'billing_cycle', 'yearly', 'allowed_branches', 2, 'paid_until', current_date + 365, 'owner_name', 'Same Person', 'owner_mobile', '9876500098',
-  'owner_email', 'New.Owner@test.invalid')), 'email_in_use', 'an email that belongs to someone already is refused, with the reason');
+  'owner_email', 'New.Owner@test.invalid',
+  'location_address_line1', '1 Test Road', 'location_city', 'Kochi', 'location_state', 'IN-KL', 'location_postal_code', '682016')), 'email_in_use', 'an email that belongs to someone already is refused, with the reason');
 select is((select count(*)::int from public.tenants where legal_name = 'Console Twice Ltd'), 0, 'and no half-made company stays');
 select ok((select x ->> 'subscriber_since' is not null and x ->> 'plan' = 'Growth' from pg_temp.rows() x where x ->> 'name' = 'Console Made Ltd'), 'it is on the main table with its first term');
 
@@ -217,7 +222,8 @@ select is(pg_temp.pay('{"amount": "10.505"}'), 'decimals', 'an amount with 3 dec
 select is(pg_temp.d('set_sms_price', jsonb_build_object('price', '0.1875', 'request_key', gen_random_uuid()), :'org_a'), 'decimals', 'and so is a price');
 select is(pg_temp.d('set_sms_price', jsonb_build_object('price', 'NaN', 'request_key', gen_random_uuid()), :'org_a'), 'invalid', 'nor an SMS price that is not a number');
 select is(pg_temp.d('onboard', jsonb_build_object('request_key', gen_random_uuid(), 'legal_name', 'Far Future Ltd', 'currency_code', 'INR', 'time_zone', 'Asia/Kolkata', 'phone_country_code', '+91',
-  'plan_key', 'growth', 'billing_cycle', 'yearly', 'allowed_branches', 2, 'paid_until', '20270-01-01', 'owner_name', 'Some One', 'owner_mobile', '9876500097', 'owner_email', 'far@test.invalid')),
+  'plan_key', 'growth', 'billing_cycle', 'yearly', 'allowed_branches', 2, 'paid_until', '20270-01-01', 'owner_name', 'Some One', 'owner_mobile', '9876500097', 'owner_email', 'far@test.invalid',
+  'location_address_line1', '1 Test Road', 'location_city', 'Kochi', 'location_state', 'IN-KL', 'location_postal_code', '682016')),
   'invalid', 'nor a first term that ends in a year with five digits');
 
 -- ===========================================================================

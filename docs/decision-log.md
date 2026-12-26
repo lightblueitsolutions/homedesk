@@ -6399,6 +6399,34 @@ Decision: @sentry/nextjs, loaded only when SENTRY_DSN (server) or NEXT_PUBLIC_SE
 Decided by: Ibrahim (wire it, he adds the DSN); details by Builder
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3340 · 12 Dec 2026
+
+Question: Standard 6.1 §2.1 asks that organisation IDs avoid "fancy" numbers (4 or more equal digits, 4-digit runs up or down, mirrored numbers). HomeDesk drew any 10-digit number.
+Decision: such a number is drawn again until it is plain. Existing IDs are kept (they are already given to companies). Built once, with the console: app.number_is_fancy and app.generate_organisation_id, DL-5601.
+Decided by: the standard (Ibrahim: "where in doubt follow the standard")
+Tier: C (TC-P24M12 cards) · Affects: new companies · Supersedes: none
+
+## DL-3341 · 12 Dec 2026
+
+Question: §2.2 company name 2 to 120 characters; §2.3 support contact required. HomeDesk allowed names up to 160 and a new company started with no support contact.
+Decision: tenants get 2-to-120 checks on the legal and display name (added NOT VALID, validated when no stored name is longer, so nothing is lost); onboarding and the form refuse longer names. A new company's support contact starts as its Super Admin (name, email, mobile); the company settings save already requires it and refuses emptying it (step 4).
+Decided by: the standard
+Tier: C (TC-P9M613-03) · Affects: onboarding, company settings · Supersedes: none
+
+## DL-3342 · 12 Dec 2026
+
+Question: §2.5 / §3.1 the first location is created in the same onboarding step. HomeDesk left it to the Owner's wizard.
+Decision: platform_onboard_tenant now creates the first location in the same transaction: name (default the display name), address by the one address rule in the company's country (line 1 to 3, city, state, postal code), phone (default the Super Admin's mobile) and contact email (default the Super Admin's email). Its ID fills itself and the wizard's location step counts as done. A wrong address answers 'location_address' with the part that is wrong. The console's page asks for it too (DL-5613).
+Decided by: the standard
+Tier: C (TC-P9M613-03) · Affects: onboarding page and database · Supersedes: none
+
+## DL-3343 · 12 Dec 2026
+
+Question: §2.5 the setup wizard comes before any module and its required steps cannot be skipped. HomeDesk only sent an unfinished Owner from the home page to the wizard.
+Decision: while the wizard is unfinished, the Super Admin can open only the wizard, the screens its steps open, Settings and their own profile; any other screen sends them back to the wizard. The required steps were already unskippable. The check rides on public.my_landing_path (it returns /setup for the Super Admin while the wizard is unfinished), so it adds no database trip and sign-in lands them in the wizard too. What people may see is still decided on the server and in the database.
+Decided by: the standard
+Tier: C (TC-P9M613-03, landing function) · Affects: a new company's Super Admin · Supersedes: none
+
 ## DL-3360 · 12 Dec 2026
 
 Question: Standard 6.1 §2.6 says a suspended company's users can sign in but see only a "Subscription suspended" page and the Subscription settings (Super Admin). HomeDesk signed them out at once with no reason shown (DL-1520).
@@ -7765,6 +7793,13 @@ Decision: Pay Later is followed order by order. Money that comes in, and a write
 Decided by: Ibrahim (approved on 26 Dec 2026, card cmsg_018iPxArNKZrka8CPzWioQG1ABjLQhvQsQQZrbvxYUvbvL, first line), after reviews of the same day. Before this the customer's whole balance was used, so one order's payment or write-off could clear another order's debt and be given back as well.
 Tier: C (money) · Card: TC-P22M3-06 · Affects: cancelling, payment corrections, refunds, points and prepaid give-back, Balance due · Supersedes: DL-704 and DL-705 on how much is taken off, nothing else
 
+## DL-5710 · 26 Dec 2026
+
+Question: Two people correct the same received Pay Later payment downwards in the same moment. What is left of it?
+Decision: The second person waits for the first, and what is left is read only after that. Before this it was read first, so both corrections could be accepted, together for more than was received: in a test with two connections 500 received was corrected down by 400 twice, and the customer owed 800 instead of 400.
+Decided by: Builder; waits for the card
+Tier: C (money) · Card: TC-P22M3-07 · Affects: correcting a Pay Later settlement · Supersedes: none
+
 ## DL-5711 · 26 Dec 2026
 
 Question: Once today was closed, the day-end close page opened on tomorrow, with a Close button that could only answer "That day has not started yet." What should it show?
@@ -7918,6 +7953,13 @@ Question: Which corrections of a term may stop a company, or let it run without 
 Decision: None by accident. (1) A term put right to a day that has passed no longer takes the company's older end date along (DL-5610 did); only one made shorter to a day still to come does. To stop a company, suspend it; the page says so. (2) A sooner end date given on the old /platform page is final: the older, later date does not come back. (3) A company created with a term keeps at least one, because it had no end date before it. (4) A company without an end date gets its running term, or the payment for it, before older ones: days that have passed alone would stop it within the hour. (5) With no term left, no older date is kept apart from the end date. All rules about the end date are listed and checked in one place, supabase/tests/database/99_console_terms_random.test.sql: 100 made-up companies, 30 random steps each, fixed seeds. A new rule goes there.
 Decided by: Builder, to the owner on the milestone card
 Tier: C (money) · Card: TC-P24M12-04, -05 · Affects: subscription_terms, tenant_subscriptions, platform_tenant_action, the console's term page · Supersedes: DL-5610 only where a shortened term took the older date along
+
+## DL-5613 · 26 Dec 2026
+
+Question: A company now starts with a first location (DL-3342). How does the console's "Create a company" page ask for it, and in which country is it?
+Decision: The page asks for the location's name, address, phone and email under the Super Admin's details, checks the address by the one address rule before anything is saved, and says which part is wrong. The location is in the company's country. One phone code can belong to two countries (+1), so both pages now send the country chosen and the company gets that one, with its own formats; before, the first country with the code was taken. Without a country sent, that older rule stays.
+Decided by: Builder
+Tier: C (TC-P9M613-03) · Affects: the console's new-company page, /platform onboarding, platform_onboard_tenant, console_read lists · Supersedes: none
 
 ## DL-5410 · 26 Dec 2026
 
@@ -8206,3 +8248,521 @@ Question: Six internal tables had no row rules, and the browser accepted scripts
 Decision: Yes. Row rules are on for every internal table, without a policy, so a right given by mistake later still shows no row; only the product's own functions, which own the tables, use them, and nobody's rights change. The content security policy now names where scripts come from: HomeDesk itself, the small scripts Next.js writes into each page, and WebAssembly for the bill photo reader. Scripts inside the page stay allowed: taking that away needs a new one-time value on every page, which stops pages from being served ready-made. Vercel's comment bar is allowed on test links only. A new outside script needs its address added in next.config.ts, with a decision here.
 Decided by: Builder
 Tier: C (TC-P22M4-15) · Affects: six app tables, every page's headers · Supersedes: none
+
+## DL-5900 · 26 Dec 2026
+
+Question: A button pressed in the first moment of a page, before the page's code runs, does nothing and says nothing. On a slowed-down processor every one of 36 early presses on one screen was lost. DL-3000 left this out. What happens now?
+Decision: The press is kept and acts once, as soon as the page can. The same small script that keeps early typing (DL-3000) now also holds a press on a button or on a table row that opens something, and the button looks pressed and waiting until its press has been acted on. A held press never reaches the page's code at that moment, not even half way, so the one time it is passed on is the only time it acts: pressing Save or Take payment three times acts once. While a press is held, everything the person does after it waits behind it, so choices, text, presses and sending a form happen in the order they were done; the same button pressed again after more typing acts once, with all of the text; for example "Card" and then Save never saves "Cash". If a button is gone, switched off, or lies behind a window that has opened by its turn, then the page is no longer what the person saw: that press and all that followed it are let go, and the buttons look normal again. A press waits at most 30 seconds after the page's code starts. Links are the browser's own work and are left alone. Not covered: a button that opens a file picker or a new tab may be refused by the browser when the page needs more than about five seconds, because browsers allow those only right after a press.
+Decided by: Builder (asked for by the lead of the finish plan)
+Tier: B · Affects: every button; src/core/ui/early-input.ts, src/app/globals.css · Supersedes: the last sentence of DL-3000 ("Not covered: switches and buttons") and "Only switches" in DL-5505: any other button keeps its press too, and lets it go when the page has changed by its turn
+
+## DL-5901 · 26 Dec 2026
+
+Question: Phase 1 section 7.4 promises internal notes on an order. Who reads and writes them, and can one be taken away?
+Decision: Everyone who may see the order reads its notes and may add one, up to 1,000 characters, at the desk and on the phone. A note is never changed. Its writer may remove it within 24 hours; the Super Admin and the manager of the branch may remove any. Removing asks for a reason and moves the note to the recycle bin list; the order's history tells who wrote, who removed and why, without the words of the note. The customer never sees a note. When a customer's details are erased, the words of the notes on their orders go too.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: public.job_notes, public.order_action, public.job_extras, order page, field order page · Supersedes: none
+
+## DL-5902 · 26 Dec 2026
+
+Question: The history of an order named what changed, not from what to what. The activity log leaves typed words out on purpose. How is the full history of sections 7.4 and 7.8 shown?
+Decision: The old and the new words of what is needed, the time asked for, the note on a proof and the workspace's own details are kept beside the order, not in the activity log, and only for people who may see the order. The history on the order page is one list, newest at the end: stages, edits with old and new value, people put on and taken off, notes, files, messages, payments. Payment lines, a payment that was less than the bill, and photos of the bill show only to those who may see the order's money. These rows cannot be changed or deleted; erasing a customer's details blanks the words, the reasons typed for taking a note or a photo away included, and keeps the fact; a change made after that keeps no words. Changes made before this went live show that a part was changed, without the words, because they were never kept. What is needed stays readable on the order itself after an erase, as before (DL-077).
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: public.job_value_changes, app.job_history_rows, order page · Supersedes: none
+
+## DL-5903 · 26 Dec 2026
+
+Question: Who sees a customer's flags, such as "Difficult address", while handling an order?
+Decision: Everyone who may see the order, at the top of the order page and of the driver's page. Flags that were taken off or switched off do not show.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-01 · Affects: public.job_extras, order page, field order page · Supersedes: none
+
+## DL-5904 · 26 Dec 2026
+
+Question: An order kept for later kept its reason and offer, but no page showed them, and "Other" could be chosen without a word. What now?
+Decision: The order page says why the order is kept, the words typed, and the offer that was made. "Other" needs words, on the screen and in the database.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: app.jobs_create_entry, New entry, order page · Supersedes: none
+
+## DL-5905 · 26 Dec 2026
+
+Question: Who may take a wrong photo off an order (section 7.9)?
+Decision: The person who added it, while the order is still open; after that the manager of the branch for as long as they may correct a finished order, and the Super Admin at any time; on a cancelled order both, at any time. A reason is needed, and it stays out of the activity log. A photo that one of the order's details uses is refused. So is the only photo that a completed order's proof or an approved check rests on: the right one is added first. The file is only marked as removed and stands in the recycle bin list, so it can be found again until the clean-up rule of the company deletes it.
+Decided by: Builder
+Tier: C (compliance data) · Card: TC-P22M4-01 · Affects: public.order_action, order page · Supersedes: none
+
+## DL-5906 · 26 Dec 2026
+
+Question: Where does "Do not pay the driver any extra charge" stand?
+Decision: On the delivery slip, on the dispatch page and at the end of the dispatch message, when the driver is from outside and the customer pays no delivery fee. When a delivery fee is on the order, the customer does pay for the delivery, so the line is left out everywhere.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: app.job_customer_pays_delivery, app.msg_open_template, delivery slip, dispatch page · Supersedes: none
+
+## DL-5907 · 26 Dec 2026
+
+Question: An outside driver has no sign-in, so there is nothing to follow on a map, yet the dispatch message promised it. What does the message say?
+Decision: For an outside driver the sentence with the tracking link is left out, and the driver's own name stands where a member of staff's name would.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-01 · Affects: app.msg_open_template · Supersedes: none
+
+## DL-5910 · 26 Dec 2026
+
+Question: Orders made in one entry are one trip (section 5.3), but each was sent out on its own. How does a trip go out?
+Decision: One dispatch sends every order of the trip, with the same person and vehicle. If one of them may not leave yet (a detail is empty, its check is not approved), nothing moves, and that order is named with a button to open it. An order that is approved but waits in its check is named too when the person sending may not move it on. An order the person may not open is not named: they are told to ask the front desk. A route batch names the order it holds back as well. Orders that are not part of today's work stay where they are and do not hold the others: a pending lead, an order kept for later, on hold, asked to be cancelled, or already ended.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-02 · Affects: public.move_job_stage, app.field_dispatch, app.trip_order_state, app.trip_send_rest, dispatch page, route batches · Supersedes: the last sentence of DL-5421 (the other orders kept their own stage)
+
+## DL-5911 · 26 Dec 2026
+
+Question: What does the trip's own page show, and to whom?
+Decision: The customer and address (only for people who may see customers), every order of the trip that the person may see with its step, who has it and when it left, and one total for the trip. The total shows only to people who may see that bill. "Dispatch the trip" shows only while something can go out and only to people who may dispatch.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-02 · Affects: public.trip_sheet, trip page, order page · Supersedes: none
+
+## DL-5912 · 26 Dec 2026
+
+Question: A trip goes out in a vehicle that is still out on another trip. The desk gives one reason. Which order is it kept with?
+Decision: The one reason covers every order of the trip, and the activity log notes it once for each of them. Nobody is asked twice.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-02 · Affects: app.tg_field_vehicle_clash · Supersedes: none
+
+## DL-5913 · 26 Dec 2026
+
+Question: What does the customer's page show of orders, payments and ratings, and to whom (Phase 1 section 6.1)?
+Decision: The tab "Jobs and history" lists open and past orders, payments with one total, and the ratings the customer gave. Nobody sees more than elsewhere: orders by the rule of the board and one's own work, payments by the rule for reading a payment, ratings only for the people the company named for them. An area switched off for a person at a location stays off here. A payment of an order the person may not open does not name the order.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-08 · Affects: public.customer_history, customer page · Supersedes: none
+
+## DL-5914 · 26 Dec 2026
+
+Question: How does the page say what was done on a customer's record, and by whom?
+Decision: One line per change with its time and the person: record, address, flag, note, photo, person under the number, merge, personal details removed. A line names what was changed, never the old or the new words, because the activity log keeps personal words out. Everyone who may open the customer sees these lines.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-08 · Affects: public.customer_history, customer page · Supersedes: none
+
+## DL-5915 · 26 Dec 2026
+
+Question: What counts in "Received in all" on the customer's page?
+Decision: Money that came in from the customer: advances, payments, memberships and settled Pay Later, less what was given back. Tips, points, prepaid balance and what is still on Pay Later are listed but not counted, and the page says so.
+Decided by: Builder
+Tier: C (money figure, read only) · Card: TC-P22M4-08 · Affects: public.customer_history, customer page · Supersedes: none
+
+## DL-5916 · 26 Dec 2026
+
+Question: What does the search at the top find, and for whom (Phase 1 sections 6.1 and 6.5)?
+Decision: Everybody may search. Orders are found by any part of the order number or of a bill number, three letters or digits at least, the exact number first. A shorter number counts only when it is typed in full. The bill number of a trip finds every order of it. The customer's name shows only to people who may see customers. A person finds only orders they could open from the board or as their own work, and a bill number finds something only for people who may see that bill. Customers are searched as before, for people who may see customers.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-08 · Affects: public.find_orders, search page · Supersedes: none
+
+## DL-5917 · 26 Dec 2026
+
+Question: Where are the orders that still have no mobile number (Phase 1 sections 7.1 and 7.3)?
+Decision: A fourth choice in the filter row of the board, "No mobile yet", with their count. It shows only while there is such an order. Pending leads stay in view whatever is chosen, as before.
+Decided by: Builder
+Tier: B · Affects: workspace board · Supersedes: none
+
+## DL-5918 · 26 Dec 2026
+
+Question: How do photos, the workspace's own details and a time slot come with a new entry (Phase 1 section 7.2, Phase 3 section 9.2)?
+Decision: They are filled on the entry and saved right after the orders exist, each through the same checked door the order page uses. All of them are optional there: a detail that is needed for a later step still stops that step. Anything refused never undoes the order; the order page then says what is missing. On a trip the photos go on every order, because each workspace works from its own; five photos in all for each order, a photo detail included. A slot is not offered for a customer who is not ready yet, and once every order has a slot the free-text time window is left out.
+Decided by: Builder
+Tier: B · Affects: new entry, lead and follow-up conversion, order page · Supersedes: none
+
+## DL-5919 · 26 Dec 2026
+
+Question: How are the open orders of a known mobile shown on a new entry (Phase 1 section 7.2)?
+Decision: Under the customer's card: up to five, newest first, with the count of all. Only orders the person may see. A link opens the order in a new tab, so a half-filled entry is never lost. If they cannot be read, nothing shows and the entry goes on.
+Decided by: Builder
+Tier: B · Affects: new entry · Supersedes: none
+
+## DL-5920 · 26 Dec 2026
+
+Question: Who sets proof of delivery, several staff on one order, the lead worker and the incentive split of a workspace, and where (Phase 1 section 5.1)?
+Decision: The Super Admin, on the workspace's page under Rules. Everyone else reads them. The database refuses a change by anyone else, whatever door it comes through. The lead worker and the split show only while several staff are allowed; the split only while no lead worker is used, because the lead's share decides then.
+Decided by: Builder
+Tier: C (staff pay) · Card: TC-P22M4-05 · Affects: workspaces, workspace page · Supersedes: none
+
+## DL-5921 · 26 Dec 2026
+
+Question: A lead worker or a split is changed. Which orders does it count for, and who leads when nobody was chosen?
+Decision: Orders finished after the change. The earlier rule is kept in a list that only grows, and an older order worked out again (a late bill, a correction) uses the rule it was finished under. While a lead worker is used, the dispatch page starts with the assigned person as the lead until the desk chooses another. An order without a lead worker keeps equal shares.
+Decided by: Builder
+Tier: C (staff pay) · Card: TC-P22M4-05 · Affects: workspace_team_rule_changes, incentive calculation, dispatch · Supersedes: none
+
+## DL-5922 · 26 Dec 2026
+
+Question: What do "Approve cancellations" and "Edit completed jobs" give the person in charge of a child location (Phase 1 section 4.5)?
+Decision: What the words say, at that location only, while they hold the post and Orders is not switched off there for them. They are told when a cancellation waits. Finished orders can be corrected for as many days as a branch manager has. The pay shares of a team are not part of it. Nobody approves a cancellation they asked for; they may take it back. The two switches can be given only to someone who works at that location and may see its orders, or to a Super Admin; a person who stops working there is no longer told and can no longer act. The same holds when the manager of the main location names the person.
+Decided by: Builder
+Tier: C (permissions) · Card: TC-P22M4-03 · Affects: decide_cancellation, order page · Supersedes: none
+
+## DL-5923 · 26 Dec 2026
+
+Question: What does "One front desk for every location" open, and for whom (Phase 1 section 3.2)?
+Decision: Everyone who may view the front-desk queue sees and handles the orders of every active location: board, home page, daily sheet, new entry, dispatch. They also see the names, opening hours and workspaces of those locations and the names of their staff, because an order would show blanks without them. A location can be closed to a person on their staff page (orders only), and that limit always wins. New order alerts still go to the staff of the order's own location; the home page shows the others.
+Decided by: Builder
+Tier: C (permissions) · Card: TC-P22M4-04 · Affects: visible_branch_ids_for, my_access, staff page · Supersedes: none
+
+## DL-5924 · 26 Dec 2026
+
+Question: What does the single front desk not open?
+Decision: Everything that is not the handling of orders stays with a person's own locations: bills and payments (also on the order page), urgent charges, driver pay, incentives and team shares, leads, follow-up calls, repeat plans, goodwill points, ratings, complaints, reports, the recycle bin, approving a cancellation and correcting a finished order. A cancellation asked for at another location waits for that location's approver. Who takes an order for another location says how it is paid and whether it is urgent, but does not see its bill afterwards; someone sent out on it does. Closing the location to them, switching it off or turning the single front desk off again does not open it; who worked there before keeps the orders they took, as today. Checking an order (verification) is part of handling it, so a person who may approve verifications may do so there.
+Decided by: Builder
+Tier: C (permissions) · Card: TC-P22M4-04 · Affects: home_branch_ids_for, is_hub_branch · Supersedes: none
+
+## DL-5925 · 26 Dec 2026
+
+Question: Where on the map is a location when its link is short or missing (Phase 1 section 4.5)?
+Decision: The same rule as a customer's address: the place in the map link; a short link is opened by the server when the location is saved; without a place the centre of the PIN code. Which of the two it is, is stored with the place and said on the location's page: the centre of a PIN code is never shown as the exact place. The server opens a short link only over https and only at the listed Google Maps addresses, and checks every redirect against the same list. Driver pay by distance starts at this place. A full map link gave its place before too; a location with a short link, or with no link, was measured from the centre of its PIN code. From its next save a location with a short link is measured from the exact place, and one whose full link names a pin from the pin, not from the middle of the map view. Pay that is approved does not change; pay that waits is worked out again only when the bill changes. Locations saved before this keep what they have until their next save.
+Decided by: Builder
+Tier: C (database, driver pay by distance) · Card: TC-P22M4-12, waits for Ibrahim · Affects: branches, location page · Supersedes: none
+
+## DL-5926 · 26 Dec 2026
+
+Question: An outside driver stands at the counter and is not in the list (Phase 1 section 8.2). Who adds the driver?
+Decision: Whoever may send out that order, from the dispatch page: name, mobile and vehicle number. The driver is added for the order's location and chosen for the order. A mobile that is in the list already is not added a second time: the page names the driver when this location can choose them, and otherwise says only that the mobile is known and whom to ask. The limit on a driver's cash counts by driver, so a second record would let a driver over the limit leave again. For two people who share one mobile, or a driver who is switched off, whoever manages the list under Settings decides. Nothing else about drivers can be changed there; the list under Settings stays with those who manage it.
+Decided by: Builder
+Tier: C (permissions) · Card: TC-P22M4-06 · Affects: field_action, dispatch page · Supersedes: none
+
+## DL-5927 · 26 Dec 2026
+
+Question: An outside driver without a pay profile got no pay line, so nothing could be recorded. What does the desk do?
+Decision: The order page has "Enter pay" as long as that driver has no line for that order or trip. It asks for the amount and the reason. Those who may send out the order or settle driver pay can use it, never for an order of another location taken at one front desk. A cancelled order has no such button. It is a line like any other: it waits for approval, can be changed with a reason before that, and is corrected by a new line after it. It has no rules in it, so a bill entered later does not work it out again. Tips follow a pay profile only, so none are added to it.
+Decided by: Builder
+Tier: C (money) · Card: TC-P22M4-06 · Affects: driver_pay_action, driver_pay_job, order page · Supersedes: none
+
+## DL-5928 · 26 Dec 2026
+
+Question: What do both sides read after a cash handover (Phase 1 section 9.5)?
+Decision: The desk and the person who gave the cash both read the amount, who gave it, who took it and the time. For an outside driver, who has no app, the desk reads the same. A save that is repeated after a lost answer says the amount and the name only.
+Decided by: Builder
+Tier: B (the database's answer names two more things) · Affects: cash handover screens · Supersedes: none
+
+## DL-5929 · 26 Dec 2026
+
+Question: May a workspace stage be hidden while open orders are in it (Phase 1 section 5.2)?
+Decision: No, as built. Orders in a hidden stage would drop out of sight. The page says to move them first.
+Decided by: Lead, taking the recommended answer
+Tier: B (no change) · Affects: workspace stages · Supersedes: the sentence in section 5.2
+
+## DL-5930 · 26 Dec 2026
+
+Question: Can an outside driver be given a company vehicle, and our staff an outside driver's vehicle?
+Decision: Not now. Both come with the vehicle register, which decides who owns a vehicle and who may drive it. Until then an outside driver has one own vehicle.
+Decided by: Lead, taking the recommended answer
+Tier: B (no change) · Affects: dispatch page · Supersedes: none
+
+## DL-5931 · 26 Dec 2026
+
+Question: Who is told that a call-back is due, and when?
+Decision: From 8 in the morning of the company on the day itself, once for each order and day: the person who took the entry, if still active, and the people of that branch who are told of a new order. It rings the bell only, not the phone. An order that was moved on, cancelled or put on another day is left out.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-11 · Affects: bell, orders kept for later · Supersedes: none
+
+## DL-5932 · 26 Dec 2026
+
+Question: Can a person get a phone alert for every new order?
+Decision: Yes, each person chooses it in My profile. It is off until then, so nobody's phone starts to ring on the day this goes live. It covers the orders the person is told of on the bell anyway, from the moment it is switched on, on the devices where push notifications are on. A company can also switch phone alerts for new orders on for everybody in Settings; the person's choice adds to that. When the company switches all push alerts off, nobody gets one. The switch shows only for people who may view the front-desk queue.
+Decided by: Builder
+Tier: C (database) · Card: TC-P22M4-11 · Affects: My profile, push notifications · Supersedes: none
+
+## DL-5933 · 26 Dec 2026
+
+Question: May a person correct their own name and mobile number?
+Decision: Yes, in My profile, for the signed-in person only. The number must be right for the company's country and must not belong to another person of the company who is not disabled, because a mobile number can be a sign-in name. Where the company lets people sign in with a mobile number, a number that signs somebody in at another company is refused too, in words that do not say so: two holders would leave both without that way in. Two companies that switch it on later with one number between them stay as today: that number signs nobody in, username and email do. The change is in the activity log, and the message about changed contact details opens My profile. Email, role and locations stay with the person who manages staff.
+Decided by: Builder
+Tier: C (sign-in) · Affects: My profile, staff records · Supersedes: none
+
+## DL-5934 · 26 Dec 2026
+
+Question: How do the last four small screens work?
+Decision: (a) Record settlement stands on each row of the Pay Later list that owes money, for people who may record payments in full. It opens the same window as on the customer's page, names the customer, and pays the customer's whole balance, oldest unpaid jobs first. (b) A new complaint opened for a customer lists the customer's newest 50 orders at the branches where the person works; choosing one sets the branch and the people who can look after it. It may be left open. (c) The field screens have the bell; a cancelled job and an announcement open their field page. (d) People who may only view the front-desk queue get the Follow-up list in the menu; the page already let them in.
+Decided by: Builder
+Tier: B, and C for (a) · Affects: Pay Later list, complaints, field screens, menu · Supersedes: none
+
+## DL-5935 · 26 Dec 2026
+
+Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?
+Decision: The page makes that one request itself (src/core/files/send-to-ticket.ts). The ticket, the storage rules, the size and type limits and the way back after a failed upload stay as they were. The size limit stays as it is.
+Decided by: Builder
+Tier: B · Affects: order page, driver's order page, staff documents and every other page with an upload · Supersedes: none
+
+## DL-5936 · 26 Dec 2026
+
+Question: A button pressed before the page is ready keeps its press and acts a moment later (DL-5900, DL-5505). Some buttons and switches remove, cancel or pay at once, with no question in between. Should those keep their press too?
+Decision: No. Such a button is marked, and a press on it before the page is ready does nothing, as before DL-5900: the person presses again when the page is ready. It also never acts ahead of an earlier press that still waits. A button that opens its question first keeps its press, because that press only opens the question. Marked buttons: remove a holiday, remove a staff photo, clear an unfinished document, stop a location link or make a new one (which ends the open one), take back a booked time, use a prepaid visit, use points, give a compensation for a late delivery, cancel a cash handover, use the built-in words of an alert again, send a link or a code by paid SMS, send the customer a new tracking link (which ends the old one), switch a HomeDesk user off or on, change their role or make them a new link, cancel or decline an Owner handover, unblock a person, make them a new link or no longer ask them for a new password, disconnect or allow an AI app. Marked switches: AI Assistant of a role, one's own, and switching it on for the company, two-factor sign-in and its lock, sign-in by mobile number, Urgent on an order (it can add a charge), VIP. Any other switch still keeps its press: it changes a setting, and pressing it again puts it back. A test names every marked one. A new one of this kind asks first, or is marked and joins that list.
+Decided by: Lead builder
+Tier: B · Affects: every page, for presses made before it is ready · Supersedes: in part DL-5900 and DL-5505 (every button and switch keeps its press)
+
+## DL-5505 · 26 Dec 2026
+
+Question: One browser test failed because the switch "Only the assigned field person" did not turn when it was pressed. The same test had passed on the same screen half an hour earlier. Is the test wrong or the product?
+Decision: The product, in two ways; which of the two it was that time cannot be told from its record. First, a press before the page's code is running was lost: with the code held back the switch stayed off every time. Typed text was already kept in that moment (DL-3000); a press on a switch now is too, and is made once when the page is ready. Pressed twice in that moment it still turns once, because nothing moved after the first press. Only switches: another button may start something the person no longer wants by then, so it stays as it was. Second, on a computer the title and buttons of a page go up into the top bar when the page starts, and everything below jumped up by 4 to 56 dots, on 21 of the 22 pages measured. The jump could come between pressing and letting go, so the press landed beside the switch, or could have landed on another button. The header now takes its final room from the first moment; the title itself appears in the top bar when the page is running. On a slowed-down processor 80 of 80 presses on that switch now count; with only the first repair 13 of 80 were lost. The failing test is unchanged; two new browser tests cover both faults.
+Decided by: Builder
+Tier: B · Affects: every switch, every office page on a computer · Supersedes: part of DL-2011 (the title no longer shows in the page before it is running)
+
+## DL-5256 · 26 Dec 2026
+
+Question: What happens when a company switches mobile sign-in on while a number of one of its people already signs somebody in elsewhere, or two of its people share one?
+Decision: It stays off, and the Super Admin sees the company's own people whose number must change, each with a link and one of two reasons: used for sign-in elsewhere, or shared with another person here. Nothing is said about the other person or company. Deactivated people do not count; suspended ones do, because they come back. The switch and every save that brings a number into use share one lock, so neither looks while the other is halfway. The setting itself can no longer be written past the switch. Numbers are compared in full, with their country code. A company that has it on already is not asked again, and switching it off never asks. A second person given a number their own colleague has is still saved while the switch is on: that is outside this card, and it takes the mobile sign-in only from people of the same company.
+Decided by: Ibrahim (card cmsg_018iPxArNKZrka8CPzWioQG1Vmihv7oh9kjG1KdjxLGoCr); who counts and the locks: Builder
+Tier: C (TC-P22M4-17) · Affects: Sign-in Rules, staff numbers · Supersedes: none
+
+## DL-3350 · 12 Dec 2026
+
+Question: Standard 6.1 §3.6: the location ID is 1 to 15 characters of A-Z, 0-9, hyphen and dot, editable, with no format choice. HomeDesk had three formats (2-6 digits, 2-8 letters, 2-10 letters and digits).
+Decision: one shape for every company (1 to 15 of A-Z 0-9 - . with at least one letter or digit), in the database (app.branch_code_fits, branches_code_shape) and the form. Every stored ID already fits, so nothing is renumbered. New IDs still fill themselves in the company's chosen pattern (numbers by default). The "Change format" control is taken off the screen in the follow-up after the Terminology PR lands (both touch the same panel); the database step stays for now and is harmless.
+Decided by: the standard
+Tier: C (TC-P9M613-04) · Affects: location IDs · Supersedes: DL-2764 (formats)
+
+## DL-3351 · 12 Dec 2026
+
+Question: §3.3 location contact email is required. Locations saved before 11 Dec 2026 could have none.
+Decision: those get the company's support email, else the Super Admin's email; only empty emails are filled. The save already requires one and the database refuses removing one. A location with neither source stays empty and is asked for on its next save.
+Decided by: the standard
+Tier: C (TC-P9M613-04) · Affects: old locations · Supersedes: none
+
+## DL-3352 · 12 Dec 2026
+
+Question: §3.2 / §3.3 / §3.4 other location gaps.
+Decision: (a) HomeDesk's own console (no company word) now says Location(s) instead of Branch(es). "Branch manager" stays: it is the built-in role's name, renamed with the roles work if ever. (b) City is already required on every location save since step 6; locations saved before then keep their one-line address until their next edit (it cannot be split safely by a machine). (c) A per-location currency override is NOT built: amounts are stored without a currency and added up across locations, so showing one location's amounts in another currency would make totals wrong. Recorded as an exception to §3.4 pending Ibrahim.
+Decided by: the standard; (c) assumption, to confirm with Ibrahim
+Tier: C (TC-P9M613-04) · Affects: console words · Supersedes: none
+
+## DL-5259 · 26 Dec 2026
+
+Question: The change to location IDs (DL-3350 to DL-3352) waited since 12 December. How does it go live on today's product?
+Decision: In two steps. First the ID's shape and the console's words, which change no stored row. Later, after a restored and counted backup, the empty contact emails of older locations (DL-3351). One rule is a little stricter than DL-3350: an ID starts with a letter or a digit, so that a spreadsheet never reads it as a sum. "Change format" leaves the settings, as DL-3350 planned: it renumbered every location and would wipe an ID typed by hand. A company keeps its way of filling an empty ID (numbers, unless it chose otherwise before).
+Decided by: Builder
+Tier: C (TC-P9M613-04) · Affects: location IDs · Supersedes: none
+
+## DL-5260 · 26 Dec 2026
+
+Question: A customer, address, note, photo, flag or flag type is changed or removed by its number, but no such record is there for this person. What does HomeDesk answer?
+Decision: "Not found", and the screen says so. Before, the answer was "saved" although nothing had changed. The same words are used when the record belongs to another company or the person may not change it, so the answer tells nobody that a record exists elsewhere.
+Decided by: Builder
+Tier: B · Affects: the customer page, Flag types · Supersedes: none
+
+## DL-5261 · 27 Dec 2026
+
+Question: How is the limit of 30 sign-in tries a minute held for the whole of HomeDesk, not by each server alone?
+Decision: One rule in the host's firewall, "Sign-in limit": at most 30 sign-in requests a minute from one internet address, all sign-in paths together, the forms of the Product Admin console included. Pages, booking and customer links, the every-minute run, the sign of life of an open screen, signing out and Supabase's own email call are not counted. Changing a password and handing over ownership are for people who are signed in already and keep the app's own limit. A refused person reads "Too many tries. Wait a minute." and nothing is locked. The limits inside the app stay, and their per-minute one now says the same words; it said "15 minutes", which was wrong. An office with one shared internet address shares the 30.
+Decided by: Ibrahim (card cmsg_018iPxArNKZrka8CPzWioQG1VmhFHtUwAW9vSpQzmZxQK8); the list of paths: Builder
+Tier: C (TC-P22M4-21) · Affects: every sign-in screen, My profile, Owner handover · Supersedes: the open firewall item in DL-030
+
+## DL-6220 · 27 Dec 2026
+
+Question: Who may read a customer's points, prepaid balance and free delivery, what an order shows of points, vouchers and memberships, and the offers settings?
+Decision: Only somebody whose role gives the right. Points, memberships and prepaid balance on the customer's page, and the link that shows them to the customer, open for who sees all customers, uses points, sells memberships, manages the loyalty settings or vouchers, or may open a settings screen of loyalty. The wallet's own lines and the Pay Later account open for who sees all customers, sees all cash or sets Pay Later limits. Free delivery opens for who sees all customers or gives free delivery. The parts of an order open with the right to see orders, and for who does that order. The offers settings open for who may open their screen. A right that a role does not have counts as "no". Limits by location stay (DL-5244), and the roles that a company starts with see on every page what they saw before.
+Decided by: Ibrahim (cards cmsg_018iPxArNKZrka8CPzWioQG1VmhFHtUwAW9vSpQzmZxQK8 and cmsg_018iPxArNKZrka8CPzWioQG1RLBDi1iLKqwdq2htP8HURf)
+Tier: C (TC-P22M13-01, TC-P22M13-02) · Affects: app.can_read_loyalty, app.can_read_wallets, public.offers_customer, public.points_for_job, public.vouchers_for_job, public.memberships_for_job, public.offers_settings · Supersedes: none
+
+## DL-5800 · 26 Dec 2026
+
+Question: The dashboard, Money overview, reports and the day-end close each added up sales and collections in their own way. Which figure is right?
+Decision: One database rule per figure, in the views app.fig_orders, app.fig_payments and app.fig_money_lines and the function app.money_day_figures. The dashboard, every report, every file and the Money overview read them, and a test compares them to the rupee. The rules in plain words are in docs/reports.md, section 1. Tips are never sales or collections; a cancelled order is never a sale, also when it was billed and paid first.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: dashboard, money overview, reports · Supersedes: none
+
+## DL-5801 · 26 Dec 2026
+
+Question: An order is billed on Monday and cancelled on Wednesday. Does Monday's billed amount change?
+Decision: No. Billed, delivery fees billed and urgent surcharges billed count what was written on that day: each new amount less the one before it. A later cancellation never takes it back, so a day that was closed and a report of that day always agree. Recorded sales is the other figure: bills on completed orders, on the day they were completed. Money in is Received without what Pay Later, points or prepaid balance settled, because no money comes in then.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: money reports, day-end close (M3 uses the same rule) · Supersedes: none
+
+## DL-5802 · 26 Dec 2026
+
+Question: How is a report added without writing the limits again each time?
+Decision: A report is one row in app.reports and its columns in app.report_columns, written by migrations only. The screen, the total row, the file and the background job all go through app.report_plan, which applies the limits on locations, money, customers, phone numbers and staff names once for all. A later milestone adds a report with one insert and its words in the language file. Reports that do not work yet are not in the list.
+Decided by: Builder (finish plan M5)
+Tier: C (database), permissions · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5803 · 26 Dec 2026
+
+Question: Who opens the Reports page?
+Decision: Anyone with View reports or View money reports. A report is listed only if the person may open it, and asking for another one answers nothing. A column the person may not see is left out of the answer, not blanked.
+Decided by: Builder (finish plan M5)
+Tier: C (permissions) · Card: TC-P22M5-01 · Affects: reports, left menu · Supersedes: none
+
+## DL-5806 · 26 Dec 2026
+
+Question: When can a report show several locations?
+Decision: One location at a time, unless the person has Compare all locations. Then all locations of one type can be shown together; types are never added up. Report limits per location from the roles batch are read where they exist.
+Decided by: Builder (finish plan M5)
+Tier: C (permissions) · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5807 · 26 Dec 2026
+
+Question: Which reports are built now?
+Decision: All of the 28 except bill matching and the month-end statement (M6), repeating orders (M7), disputes (M8), win-back and scorecards (M9), which come with those parts. The points, vouchers and campaign reports keep their own screens and now also give PDF and Excel. The delivery fee share of an order stands beside its driver cost.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports · Supersedes: none
+
+## DL-5813 · 26 Dec 2026
+
+Question: One customer's full record holds several tables. How is it one report?
+Decision: It is one report with sections: details, orders, bills, payments, Pay Later, points and complaints. A section the person may not see is left out, on the screen and in the file: each one follows its own part of HomeDesk (orders, money, points, messages), and complaints show only to people who handle them. Membership sales are among the payments.
+Decided by: Builder (finish plan M5)
+Tier: C (privacy) · Card: TC-P22M5-01 · Affects: reports, customer page · Supersedes: none
+
+## DL-5816 · 26 Dec 2026
+
+Question: What may an own report hold, and who sees it?
+Decision: One of five bases (orders, bills, payments, customers, incentive lines), any of its columns in any order, filters and a name. It can be shared with roles of the same company. A reader sees their own rows and columns, never the maker's; if every column is closed to them the report says so. Only the maker changes or removes it, and a removed report is kept.
+Decided by: Builder (finish plan M5)
+Tier: C (permissions) · Card: TC-P22M5-01 · Affects: saved_reports, reports · Supersedes: none
+
+## DL-5820 · 26 Dec 2026
+
+Question: Where is a report file made and kept?
+Decision: Asking writes one row in export_jobs. The file is made after the page has its answer, or by the every-minute job when that did not finish; no new timer was added. It is made with the sign-in and the rights of the person who asked, checked when asked, when made and at each opening. It is kept in a private store and removed after 24 hours at most. The rows are read once, in one statement, and the writer reports how many it wrote: a different number means no file.
+Decided by: Builder (finish plan M5)
+Tier: C (exports, privacy) · Card: TC-P22M5-01 · Affects: export_jobs, new private store report-files, /api/cron/push · Supersedes: none
+
+## DL-5821 · 26 Dec 2026
+
+Question: How does a person open a finished file?
+Decision: Through a HomeDesk link that works only for them and only while signed in. HomeDesk checks their rights again, writes the opening in the audit trail, and passes them to the store with an address that works for one minute. The file itself never passes through the web server.
+Decided by: Builder (finish plan M5)
+Tier: C (exports, privacy) · Card: TC-P22M5-01 · Affects: reports, audit trail · Supersedes: none
+
+## DL-5823 · 26 Dec 2026
+
+Question: How long may making a file take?
+Decision: The pages where a file is asked for, and the every-minute job, may run for 300 seconds, which the present plan allows. A file of 100,000 orders was measured well inside that (docs/reports.md, section 5). Two runs never make the same file, and a run that stopped is taken up again.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports, today, /api/cron/push · Supersedes: none
+
+## DL-5828 · 26 Dec 2026
+
+Question: How is a list kept from stopping silently?
+Decision: Every report shows its true number of rows, whatever page is open. A file says how many rows it holds, and 100,000 orders are a test: every report's first page inside 4 seconds, and a file with all rows. There is no row limit: a file that cannot be made in its time is refused with the advice to choose a shorter period, never cut.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports · Supersedes: none
+
+## DL-5830 · 26 Dec 2026
+
+Question: The dashboard showed one day. What does it show now?
+Decision: Any period up to five years, one workspace or all, and beside the orders and sales: sales today, this week and this month; open orders by stage, late, and cancelled with reasons; cash held, overdue and with outside drivers; Pay Later owed and the oldest debt; leads and ratings. Each part shows only to people who may already see it on its own page, and cash, Pay Later, leads and ratings follow what is switched off for them at a location. Sales, stages, late and cancelled follow the dashboard permission itself, as the dashboard always did (DL-5244). Cash and Pay Later count closed locations too when no location is chosen, because the money is still owed.
+Decided by: Builder (finish plan M5)
+Tier: C (permissions) · Card: TC-P22M5-01 · Affects: dashboard · Supersedes: none
+
+## DL-5835 · 26 Dec 2026
+
+Question: The Money overview counted tips inside the money received and read at most 20,000 rows. What changes?
+Decision: It draws the shared figures (public.money_overview_days), added up in the database, so there is no row limit any more and tips stand on their own line. What it draws is Money in: Pay Later, points and prepaid balance bring no money on that day; an order put on Pay Later counts once, on the day the customer pays. Before, it counted twice. The day's figure can be lower than before by exactly the tips and those.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: money overview · Supersedes: none
+
+## DL-5840 · 26 Dec 2026
+
+Question: How do PDF, Excel and CSV stay equal?
+Decision: The three writers read one document: title, company, filters, date, columns, rows and totals. They are written in this repository; there is no paid library or outside service. Amounts, dates and numbers follow the company's formats; in Excel they stay real numbers and dates, so they can be added up.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports · Supersedes: none
+
+## DL-5842 · 26 Dec 2026
+
+Question: Customer text can start with = and act as a formula. What happens?
+Decision: In Excel such a cell is stored as text and marked so that opening it does not turn it into a formula. In CSV an apostrophe is put in front, as DL-1496 already did; the wide signs of other keyboards and signs behind marks nobody sees count too, and a semicolon is kept inside quotes. Excel has no Indian grouping of numbers, so each amount gets the format of its own size, with its minus sign.
+Decided by: Builder (finish plan M5)
+Tier: C (exports) · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5843 · 26 Dec 2026
+
+Question: Can a PDF show names in Malayalam, Hindi and Arabic?
+Decision: Yes. The free fonts Noto Sans for ten scripts are kept with the code and only the letters a file uses are put into it. Two new packages do the work: harfbuzzjs 1.6.4 (MIT licence, joins letters correctly) and bidi-js 1.1.0 (MIT licence, right-to-left order). The fonts have the SIL Open Font License 1.1 (src/modules/reports/files/fonts/OFL.txt). They run on the server only and are not in any page.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports, package.json · Supersedes: none
+
+## DL-5845 · 26 Dec 2026
+
+Question: Reports are part of the Insights plan part, but points and the daily order list are not. What does a company without Insights see?
+Decision: The Reports page is in every plan and the database lists only what the plan holds: the points and vouchers reports go with Loyalty, the daily order list with orders, everything else with Insights.
+Decided by: Builder (finish plan M5)
+Tier: C (plans) · Card: TC-P22M5-01 · Affects: reports, left menu · Supersedes: none
+
+## DL-5846 · 26 Dec 2026
+
+Question: The points, vouchers and campaign reports had their own menu rows and a CSV download made by the web server. What happens to them?
+Decision: They are in the list on the one Reports page and download like every report. The old download address is removed; what it promised is tested on the new one.
+Decided by: Builder (finish plan M5)
+Tier: C (exports) · Card: TC-P22M5-01 · Affects: campaign reports, left menu · Supersedes: DL-1495 (the way the file is made)
+
+## DL-5847 · 26 Dec 2026
+
+Question: The points, offers and campaign reports were made before the shared figures. Do they follow the same rules now?
+Decision: Yes. Sales in them are the bills on completed orders, as everywhere; before, an order that was open or cancelled counted too, so these sales can be lower than they were. They show one location, or the locations of one type for people who may compare locations; before, every type was added up, also for people who may not compare. Locations where that part of HomeDesk is switched off for the person are left out. The database functions report_points, report_vouchers and report_campaigns take a location type for this.
+Decided by: Builder (finish plan M5)
+Tier: C (database, permissions) · Card: TC-P22M5-01 · Affects: campaign reports · Supersedes: the figures part of DL-1493 and DL-1494
+
+## DL-5848 · 26 Dec 2026
+
+Question: The offers report stopped at 500 offers and the campaign report at 200. What now?
+Decision: Both hold every row, on the screen in pages of 100 and in the file, and their totals are over every row.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: campaign reports · Supersedes: none
+
+## DL-5849 · 26 Dec 2026
+
+Question: A person collected cash at two locations and still holds some. At which location does it stand?
+Decision: At one: where they last collected cash, among the locations the reader may see (app.fig_cash_places). A refund or a correction is not a collection: it decides only when the reader sees no collection of that person. So for a reader who sees every location, the cash of all of them added up is the cash that exists, and a reader who sees one location still finds the cash of a person who last collected somewhere else. The day-end close names the person at every location whose cash they carry, because each of them must ask for it; that is a list of people, never a sum.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: cash reports, dashboard · Supersedes: none
+
+## DL-5850 · 26 Dec 2026
+
+Question: What ends a finished file before its 24 hours?
+Decision: The person loses the right to the report, to download, or to a location or column in it; or a customer is removed and the file has customers or typed words in it, because a name can stand in typed words too. A stored file that belongs to no ready file is taken out by the every-minute job after an hour.
+Decided by: Builder (finish plan M5)
+Tier: C (exports, privacy) · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5851 · 26 Dec 2026
+
+Question: Where do the reports show bills that are not paid in full, and money to give back?
+Decision: As two more views of the Day-end summary, Balance due and Money to give back, from the rule the day-end close uses (app.money_open_balances). They need "View money reports" and follow the Money area, like every money report. Money to give back holds only money; what is put right by correcting a payment stands in its own column.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5852 · 26 Dec 2026
+
+Question: Which reason does the Day-end summary show for a closed day?
+Decision: Every reason the closer wrote: the one about the cash first, then each group that differs, in the order of the day-end page. The managers' notice about a close says the same. The reasons of the groups show only to people who may see that close, as on the day-end page; for others the report keeps the reason about the cash. A list of this moment (Balance due, Money to give back) keeps the days chosen before for the way back, and says "Nothing at this moment." when it is empty.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: reports · Supersedes: none
+
+## DL-5853 · 26 Dec 2026
+
+Question: Where do the four totals on top of the Money overview come from, now that the reports have one set of figures?
+Decision: From the same figures. The database adds up this month and the last by day (money received, tips, taken on delivery, advances) and counts the orders; the page no longer reads single payments, so nothing is cut off at 20,000 rows and the note about it is gone. What counts is as decided in DL-5245 and DL-5250.
+Decided by: Builder (finish plan M5)
+Tier: C (database), money · Card: TC-P22M5-01 · Affects: money overview · Supersedes: DL-2185 where the totals say they may be incomplete
+
+## DL-5854 · 26 Dec 2026
+
+Question: The points, offers and campaign reports now name the type of location they count. What do the pages of before get, which run for some minutes after the database has changed, or stay open longer?
+Decision: What they always got. The old form of the three database functions, without a type, stays next to the new one and counts every location the person may see in that report, because those pages write "all" above the answer. Locations where Loyalty is switched off for the person are left out in both. The new form must be asked for with its type, so the two are never mixed up. The old form is removed in a later change, once nothing asks for it.
+Decided by: Builder (finish plan M5)
+Tier: C (database) · Card: TC-P22M5-01 · Affects: campaign reports · Supersedes: the last sentence of DL-5847
+
+## DL-5855 · 26 Dec 2026
+
+Question: Alerts, console emails and report files are sent and made by one every-minute run. In which order?
+Decision: Alerts and emails first, side by side; report files only when those are out. A long file takes much memory, and an alert is marked as sent before it goes, so a run that breaks down over a file must have no alert left in its hands.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: reports, notifications · Supersedes: none
+
+## DL-5856 · 26 Dec 2026
+
+Question: What does the dashboard do on the browser's back button, and when the location picked in the top bar has no dashboard for this person?
+Decision: Back and forward bring back the days, location and workspace of that address, figures and buttons alike. When the location has no dashboard for the person, the page shows their own view for the same days; only when that gives nothing either, today.
+Decided by: Builder (finish plan M5)
+Tier: B · Card: none · Affects: dashboard · Supersedes: none
+
+## DL-5257 · 26 Dec 2026
+
+Question: Two decisions disagree on what an AI app may do: DL-1005 says it never handles money or deletes, DL-3904 says it may do whatever the person's role allows, except a few locked things. Which one holds?
+Decision: DL-3904 stays, and its hard locks grow by two. An AI app never enters or changes money or what stands for money (payments, bills, fees, cash, prepaid balances, points, vouchers, incentives, driver pay, the ways to pay), and it never uses Merge or Remove on a customer, because neither can be undone. Both hold for every role, the Super Admin's included. Until now an AI app could not reach the money records, but with the right role it could merge or remove a customer and change the ways to pay; no tool of the AI connector does so, a direct call did. The locks sit in the database so that they hold whatever is added. A money record written as a consequence is refused too, so an AI app cannot send out an order that makes driver pay. Correcting a customer's name, number or address and reading are not changed.
+Decided by: Builder's recommendation in the audit of 25 December 2026 (question CON-07); Ibrahim: card TC-P22M4-19
+Tier: C (TC-P22M4-19) · Affects: AI assistant, money records, customers · Supersedes: the open point between DL-1005 and DL-3904

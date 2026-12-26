@@ -1,14 +1,18 @@
 import "server-only";
 import { loadUrgentIds } from "@/modules/delivery-offers/server/data";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadAppointmentPlaces } from "@/modules/booking/server/data";
 import {
   addressChoice,
   type Board,
   type BranchOption,
   type QuickButton,
   type Sheet,
+  type SheetField,
   type WorkspaceOption,
 } from "../model";
+import type { JobExtras } from "../extras";
+import type { TripSheet } from "../trip";
 import { flattenTopQuick, pickTopQuickButtons, type TopQuickButton } from "../top-quick";
 
 // Reads for the jobs screens. Every one runs as the signed-in person (the caller passes the
@@ -120,6 +124,45 @@ export async function loadContext(
   return { settings, branches, workspaces, buttons };
 }
 
+/**
+ * What a new entry can fill besides the request (DL-5918): each workspace's own details in their
+ * order, and the locations where it works by time slot. `seesAll` is the office's view; others get
+ * only the details meant for field staff, the same rule the database keeps on saving.
+ */
+export async function withEntryOptions(
+  db: SupabaseClient,
+  workspaces: WorkspaceOption[],
+  seesAll: boolean,
+): Promise<WorkspaceOption[]> {
+  if (!workspaces.length) return workspaces;
+  const [f, places] = await Promise.all([
+    db
+      .from("workspace_custom_fields")
+      .select("id, workspace_id, label, field_type, options, is_visible_to_field")
+      .in(
+        "workspace_id",
+        workspaces.map((w) => w.id),
+      )
+      .eq("is_active", true)
+      .order("sort_order")
+      .order("label"),
+    loadAppointmentPlaces(db),
+  ]);
+  const fields = rows(f).filter((r) => seesAll || r.is_visible_to_field);
+  return workspaces.map((w) => ({
+    ...w,
+    fields: fields
+      .filter((r) => r.workspace_id === w.id)
+      .map((r) => ({
+        id: r.id as string,
+        label: r.label as string,
+        type: r.field_type as SheetField["type"],
+        options: (r.options as string[] | null) ?? null,
+      })),
+    slotBranchIds: places.filter((p) => p.workspace_id === w.id).map((p) => p.branch_id),
+  }));
+}
+
 export async function loadBoard(
   db: SupabaseClient,
   workspaceId: string,
@@ -144,6 +187,13 @@ export async function loadSheet(db: SupabaseClient, jobId: string): Promise<Shee
   const { data, error } = await db.rpc("job_sheet", { p_job_id: jobId });
   if (error || !data) return null;
   return data as Sheet;
+}
+
+/** One trip with its orders and its total, or null when the person may see none of its orders. */
+export async function loadTrip(db: SupabaseClient, tripId: string): Promise<TripSheet | null> {
+  const { data, error } = await db.rpc("trip_sheet", { p_trip_id: tripId });
+  if (error) throw new Error(`trip_sheet: ${error.code}`);
+  return (data as TripSheet | null) ?? null;
 }
 
 /** The saved addresses an order can be moved to: its customer's own, with the order's always there. */
@@ -214,4 +264,19 @@ export async function loadTopQuickButtons(
     )
     .eq("is_active", true);
   return pickTopQuickButtons({ myBranchIds: branchIds, ...flattenTopQuick(rows(r)) });
+}
+
+/**
+ * Flags, staff notes, which files this person may take away and the whole history of one order
+ * (DL-5901..5907). Null when they may not see the order, or for Support looking in. The phone page
+ * leaves the history out.
+ */
+export async function loadExtras(
+  db: SupabaseClient,
+  jobId: string,
+  withHistory = true,
+): Promise<JobExtras | null> {
+  const { data, error } = await db.rpc("job_extras", { p_job_id: jobId, p_history: withHistory });
+  if (error) throw new Error(`job_extras: ${error.code}`);
+  return (data as JobExtras | null) ?? null;
 }

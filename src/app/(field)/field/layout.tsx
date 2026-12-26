@@ -9,6 +9,7 @@ import { IdleWatcher } from "@/modules/access/ui/IdleWatcher";
 import { AnnouncementBanner } from "@/modules/announcements/components/AnnouncementBanner";
 import { userClient } from "@/core/auth/supabase";
 import { UserMenu } from "@/modules/access/ui/UserMenu";
+import { NotificationBell } from "@/modules/messaging/components/NotificationBell";
 import { OfflineBar } from "@/modules/offline/components/OfflineBar";
 import { DriverAppBanner } from "@/modules/driver-app/components/DriverAppBanner";
 import "@/modules/driver-app/components/driver-app.css";
@@ -35,6 +36,7 @@ async function FieldFrame({ children }: { children: ReactNode }) {
           homeHref={typeof landing === "string" ? landing : "/field"}
           account={
             <>
+              <NotificationBell place="field" />
               <HelpMenu contact={support} />
               <UserMenu name={me.fullName} profileHref="/me" signInPath="/sign-in" />
               <IdleWatcher idleMinutes={me.idleMinutes} signInPath="/sign-in" />

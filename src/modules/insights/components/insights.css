@@ -48,6 +48,7 @@
 /* Filters: location, then the day (Today / Yesterday, and a day picker with arrows). */
 .insights-filters {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-4);
@@ -58,6 +59,11 @@
 .insights-filters > * {
   min-width: 0;
   max-width: 28rem;
+}
+.insights-filters > .insights-day,
+.insights-filters > p {
+  grid-column: 1 / -1;
+  max-width: none;
 }
 .insights-day {
   display: flex;
@@ -71,23 +77,22 @@
   font-weight: 600;
 }
 .insights-seg {
-  display: inline-flex;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
 }
 .insights-seg__item {
   min-height: 44px;
   padding: 0 var(--space-4);
-  border: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-}
-.insights-seg__item + .insights-seg__item {
-  border-left: 1px solid var(--line-strong);
 }
 .insights-seg__item[aria-pressed="true"] {
   background: var(--brand);

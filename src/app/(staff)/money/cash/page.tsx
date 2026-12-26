@@ -18,22 +18,16 @@ export const metadata: Metadata = {
 export default async function CashOverviewPage() {
   const me = await requireStaff("money.view_all_cash");
   const db = await userClient();
-  const [settings, overview] = await Promise.all([
+  const [settings, overview, charts, payLater] = await Promise.all([
     loadMoneySettings(db, me.tenantId),
     db.rpc("money_cash_overview", { p_branch_id: null }),
-  ]);
-  const data = (overview.data as CashOverview | null) ?? null;
-  if (!data) notFound();
-  const [charts, payLater] = await Promise.all([
-    loadMoneyCharts(
-      db,
-      data.branches.map((b) => b.id),
-      settings.timeZone,
-    ),
+    loadMoneyCharts(db, null),
     // Pay Later is kept for the whole company, not per branch; read as the person (the list's
     // own rule lets "View all cash" read it). Only its totals reach the screen (DL-2183).
     db.rpc("pay_later_list", { p_search: null, p_owing_only: true }),
   ]);
+  const data = (overview.data as CashOverview | null) ?? null;
+  if (!data) notFound();
   return (
     <CashOverviewScreen
       initial={data}

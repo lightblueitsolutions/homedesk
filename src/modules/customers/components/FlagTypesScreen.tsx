@@ -31,6 +31,7 @@ export function FlagTypesScreen() {
       load();
     } catch (e) {
       setError(errorText(e));
+      throw e; // the button then shows no "Saved"
     }
   };
   if (!viewer.permissions.manageSettings)
@@ -80,7 +81,9 @@ export function FlagTypesScreen() {
               <Toggle
                 label={t("customers.flagTypes.inUse")}
                 checked={f.is_active}
-                onChange={(on) => save({ id: f.id, name: f.name, is_active: on })}
+                onChange={(on) =>
+                  save({ id: f.id, name: f.name, is_active: on }).catch(() => undefined)
+                }
               />
             </li>
           ))}

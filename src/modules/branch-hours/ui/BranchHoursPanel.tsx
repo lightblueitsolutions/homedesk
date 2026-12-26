@@ -224,6 +224,7 @@ export function BranchHoursPanel({
                   <span>{h.name}</span>
                 </span>
                 <ActionButton
+                  actsAtOnce
                   busyLabel={t("core.feel.working")}
                   doneLabel={false}
                   variant="secondary"

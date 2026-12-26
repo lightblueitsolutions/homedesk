@@ -21,6 +21,8 @@ import {
 } from "@/core/ui";
 import { CustomField, fillFirst, useNeededFields } from "@/modules/jobs/components/CustomField";
 import { missingFields, type Sheet } from "@/modules/jobs/model";
+import { showExtraCharge, type JobExtras } from "@/modules/jobs/extras";
+import { FlagChips } from "@/modules/customers/components/FlagChips";
 import { OrderTimers, ServerClock } from "@/modules/jobs/components/LiveTimer";
 import {
   mainAction,
@@ -62,9 +64,14 @@ export function FieldJobView({
   abandonProof,
   uploads,
   checklist,
+  notes,
+  extras = null,
   collect,
   details,
 }: {
+  /** The customer's flags, and whether they already pay for the delivery (DL-5903, DL-5906). */
+  extras?: JobExtras | null;
+  notes?: ReactNode;
   job: FieldJobData;
   serverTime: string;
   countryCode: string;
@@ -311,7 +318,8 @@ export function FieldJobView({
         {job.cancel_requested ? (
           <p className="field-note field-note--warn">{t("field.job.cancelRequested")}</p>
         ) : null}
-        {job.external_driver ? (
+        {extras?.flags.length ? <FlagChips flags={extras.flags} /> : null}
+        {showExtraCharge(job.external_driver, extras) ? (
           <p className="field-note field-note--warn">{t("field.job.externalDriver")}</p>
         ) : null}
         {job.trip_count > 1 ? (
@@ -458,7 +466,13 @@ export function FieldJobView({
               {t("driverPay.job.addTipField")}
             </Link>
             {job.can.send_link ? (
-              <button type="button" className="field-button" onClick={sendLink} disabled={busy}>
+              <button
+                data-acts-at-once=""
+                type="button"
+                className="field-button"
+                onClick={sendLink}
+                disabled={busy}
+              >
                 {t("field.job.sendLink")}
               </button>
             ) : null}
@@ -486,6 +500,7 @@ export function FieldJobView({
           </div>
         ) : null}
 
+        {notes}
         {uploads}
         {checklist}
 

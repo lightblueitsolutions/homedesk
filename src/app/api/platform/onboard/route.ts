@@ -40,7 +40,11 @@ export async function POST(request: Request) {
   });
   if (error) return reply({ error: error.code === "42501" ? "not_allowed" : "unavailable" }, 400);
   const out = (data ?? {}) as Record<string, unknown>;
-  if (out.outcome !== "ok") return reply({ error: String(out.outcome ?? "invalid") }, 400);
+  if (out.outcome !== "ok") {
+    // The first location's address names the part that is wrong (standard 6.1 §2.5, DL-3342).
+    const problem = typeof out.problem === "string" ? out.problem : undefined;
+    return reply({ error: String(out.outcome ?? "invalid"), ...(problem ? { problem } : {}) }, 400);
+  }
   return reply({
     ok: true,
     tenant_id: out.tenant_id,

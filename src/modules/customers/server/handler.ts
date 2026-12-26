@@ -3,7 +3,7 @@
 // session), so row level security and the database rules check everything again (Playbook 10.2).
 // Framework-free so it can be tested without a browser.
 import type { CustomersServer } from "../data/supabase";
-import { CustomersError, LAST_JOB_FILTERS, SORTS } from "../types";
+import { CustomersError, LAST_JOB_FILTERS, NOT_FOUND, SORTS } from "../types";
 import { MAX_IMPORT_ROWS, type ImportRow } from "../lib/csv";
 import { maySetting } from "@/core/permissions/settings-access";
 
@@ -11,6 +11,8 @@ export interface Who {
   tenantId: string;
   isOwner: boolean;
   permissions: Record<string, string>;
+  /** The person's own locations; the row rules may also name others, for orders only (DL-5923). */
+  branchIds?: readonly string[];
 }
 
 export type Outcome = { status: number; body: Record<string, unknown> };
@@ -69,6 +71,7 @@ function allowed(who: Who, key: string, full = false): boolean {
 /** A person-readable reason. Raw database wording is replaced by a plain message. */
 export function failure(e: unknown): Outcome {
   if (!(e instanceof CustomersError)) return out(400, { error: "invalid" });
+  if (e.code === NOT_FOUND) return out(404, { error: NOT_FOUND });
   if (e.code === "42501") return out(403, { error: "forbidden", message: e.message });
   if (e.code === "23505")
     return out(409, { error: "duplicate", message: e.message, existingId: e.hint ?? null });
@@ -160,6 +163,12 @@ export async function handleCustomers(
         if (!view) return out(403, { error: "forbidden" });
         if (!isId(body.id)) return bad();
         return out(200, { detail: await repo.get(body.id) });
+      case "history": {
+        if (!view) return out(403, { error: "forbidden" });
+        const limit = Number(body.limit);
+        if (!isId(body.id) || !Number.isInteger(limit) || limit < 1 || limit > 500) return bad();
+        return out(200, { history: await repo.history(body.id, limit) });
+      }
       case "create": {
         if (!edit) return out(403, { error: "forbidden" });
         const input = body.input;
@@ -269,7 +278,11 @@ export async function handleCustomers(
         return out(200, { ok: true });
       }
       case "branches":
-        return out(200, { rows: await repo.branches() });
+        return out(200, {
+          rows: (await repo.branches()).filter(
+            (b) => !who.branchIds || who.branchIds.includes(b.id),
+          ),
+        });
       case "changeMobile":
         if (!allowed(who, "customers.change_mobile")) return out(403, { error: "forbidden" });
         if (!isId(body.id) || !text(body.mobile, 30) || !text(body.reason, 300)) return bad();

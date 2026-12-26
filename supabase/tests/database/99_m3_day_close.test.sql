@@ -157,7 +157,10 @@ select ok((select bool_and(x ? 'overdue_amount') from sh, jsonb_array_elements(v
 -- One set of figures, to the rupee: the orders, the money overview, the cash pages and this page.
 select is((select sum((x ->> 'amount')::numeric) + (v ->> 'tips')::numeric from sh, jsonb_array_elements(v -> 'received') x group by v),
   (select sum(signed_amount) from public.payments where branch_id = :a_branch_parent and business_date = app.tenant_today(:tenant_a)),
-  'received and tips here equal the payments the money overview draws');
+  'received and tips here equal the payments of the day');
+select is((select app.money_real_received(v -> 'received') + (v ->> 'tips')::numeric from sh),
+  (select sum((x ->> 'money_in')::numeric + (x ->> 'tip_amount')::numeric) from jsonb_array_elements(pg_temp.read_as(:a_manager, format('select public.money_overview_days(%L)', :a_branch_parent)) -> 'rows') x
+   where (x ->> 'business_date')::date = app.tenant_today(:tenant_a)), 'and what came in is what the money overview draws');
 select is((select (v -> 'billed' ->> 'invoices')::numeric from sh),
   (select sum(amount) from public.invoice_rows where branch_id = :a_branch_parent and business_date = app.tenant_today(:tenant_a)), 'billed equals the bills on the orders');
 select is((select x ->> 'amount' from sh, jsonb_array_elements(v -> 'field_cash') x where x ->> 'staff_id' = :a_field1),

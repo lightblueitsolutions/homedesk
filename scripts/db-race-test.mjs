@@ -392,6 +392,30 @@ try {
   const neg = await one("select count(*) from public.wallets where pay_later_balance_amount < 0;");
   check(neg === "0", "no wallet is below zero", neg);
 
+  // DL-5710: the settlement of 500 from race 7 is corrected down by 400 twice in the same moment.
+  // The second correction must read what is left after the first one, not before it.
+  const paidOff = await one(
+    `select p.id from public.payments p join public.wallet_entries e on e.payment_id = p.id
+     where p.kind = 'pay_later_settlement' and e.customer_id = '${cust3}' and p.amount = 500;`,
+  );
+  const less = () =>
+    moneyDoor(manager, "correct_payment", {
+      payment_id: paidOff,
+      direction: "minus",
+      amount: "400",
+      reason: "Race correction",
+      request_key: key(),
+    });
+  const rFix = await hold(less(), less());
+  check(rFix.blocked, "a second correction of the same settlement waits for the first");
+  check(
+    /correction_too_large/.test(rFix.bErr?.message ?? ""),
+    "and is then refused: only 100 of the 500 is left",
+    rFix.bErr?.message ?? "the second correction was accepted",
+  );
+  const balFix = await balance(cust3);
+  check(balFix === "400.00", "the customer owes 400 again, never 800", balFix);
+
   // Phase 2 section 8, driver pay (review S2 of PR 47). The payout line of a bill is made under a
   // per-bill lock, and every tip sync locks the bill's payout lines, so two saves on one bill run
   // one after the other.
@@ -1421,6 +1445,122 @@ try {
   check(code36.endsWith("checked"), "which goes on undisturbed", code36);
   await a.send("commit;");
   check((await third36).endsWith("ok"), "then the reset is done", await third36);
+
+  // Race 37 (DL-5256): mobile sign-in is switched while it is switched elsewhere or a number is saved.
+  const receptionist37 = "d1c00000-0000-4000-8000-000000000003";
+  const setNumber37 = (id, mobile) =>
+    `update public.staff_profiles set mobile = '${mobile}' where id = '${id}';`;
+  const switch37 = (on) =>
+    `select 'on=' || (r ->> 'is_mobile_sign_in_on') || ' people=' || coalesce(jsonb_array_length(r -> 'must_change'), 0)
+       from public.sign_in_action('${owner}'::uuid, '198.51.100.37'::inet, 'mobile_sign_in', '{"on": ${on}}') r;`;
+  await main.send(`update public.tenant_settings set is_mobile_sign_in_on = (tenant_id <> '${tenantA}');
+    with n as (select id, row_number() over (order by id) as i from public.staff_profiles)
+    update public.staff_profiles s set mobile = '+9198333' || lpad(n.i::text, 5, '0') from n where n.id = s.id;`);
+  const used37 = await one(
+    `select s.mobile from public.staff_profiles s where s.tenant_id <> '${tenantA}' and s.status = 'active' order by s.id limit 1;`,
+  );
+  const own37 = await one(
+    `select mobile from public.staff_profiles where id = '${receptionist37}';`,
+  );
+  /** A runs `first` and holds it; B runs `second` meanwhile and must wait; B's answer or error. */
+  const pair37 = async (first, second) => {
+    await a.send("begin;");
+    const one37 = await a.send(first);
+    const two37 = b.send(second).catch((e) => e.message);
+    const waited = await waitsOnLock(bPid33);
+    await a.send("commit;");
+    return { one: one37, two: await two37, waited };
+  };
+  const save37 = await pair37(setNumber37(receptionist37, used37), switch37(true));
+  check(save37.waited, "race 37: the switch waits for a number being saved", save37.two);
+  check(save37.two.endsWith("on=false people=1"), "and then lists that person", save37.two);
+  await main.send(setNumber37(receptionist37, own37));
+  const on37 = await pair37(switch37(true), setNumber37(receptionist37, used37));
+  check(on37.one.endsWith("on=true people=0"), "with a number each it goes on", on37.one);
+  check(on37.waited, "a number saved meanwhile waits for the switch", on37.two);
+  check(
+    on37.two.includes("cannot be used for sign-in here"),
+    "and is refused under the new setting",
+    on37.two,
+  );
+  await main.send(
+    `update public.staff_profiles set mobile = '${own37}' where id = 'd1c00000-0000-4000-8000-000000000006';`,
+  );
+  const tabs37 = await pair37(switch37(false), switch37(true));
+  check(tabs37.waited, "on in one tab waits for off in another", tabs37.two);
+  check(
+    tabs37.two.endsWith("on=false people=2"),
+    "and is asked about the shared number",
+    tabs37.two,
+  );
+  const self37 = await pair37(
+    `select count(*) from (select 1 from public.staff_profiles where id = 'd1c00000-0000-4000-8000-000000000001' for update) x;
+     ${setNumber37("d1c00000-0000-4000-8000-000000000001", "+919833399999")}`,
+    switch37(true),
+  );
+  check(self37.waited, "the switch waits for the Super Admin's own number being saved");
+  check(self37.two.endsWith("on=false people=2"), "and is then answered", self37.two);
+
+  // Race 38: two people each start an order of one trip. Starting is about one order: the second never waits
+  // for the first, so they cannot end up waiting for each other (DL-5910). Sending out takes them all.
+  const field = await session("d1c00000-0000-4000-8000-000000000007");
+  const trip38 = JSON.parse(
+    await one(
+      `select ${jobsDoor(manager, "create_first_entry", {
+        entry: {
+          branch_id: "d1b00000-0000-4000-8000-000000000001",
+          workspace_ids: [
+            "d1a00000-0000-4000-8000-000000000001",
+            "d1a00000-0000-4000-8000-000000000002",
+          ],
+          mobile: "9811100937",
+          customer_name: "Asha Example",
+          order_source: "phone",
+          needs_text: "Two boxes",
+          new_address: { address_text: "37 Race Road", pin_code: "682020" },
+        },
+      })
+        .replace(/^select /, "")
+        .replace(/ is not null;$/, "")} #> '{data,jobs}';`,
+    ),
+  )
+    .map((x) => x.id)
+    .sort();
+  // A product order leaves only with its bill, or with the mark "No invoice" (DL-5701).
+  for (const job of trip38)
+    await one(
+      `select public.money_action('${manager}'::uuid, '198.51.100.9'::inet, 'mark_no_invoice',
+         '${JSON.stringify({ job_id: job, reason: "Race", request_key: crypto.randomUUID() })}'::jsonb) is not null;`,
+    );
+  for (const job of trip38)
+    await one(
+      `update public.jobs set is_pending_lead = false, stage_id = (select s.id from public.workspace_stages s
+         where s.workspace_id = jobs.workspace_id and s.tag = 'dispatched' and not s.is_hidden order by s.sort_order limit 1),
+         dispatched_at = now() where id = '${job}' returning id;`,
+    );
+  await one(`insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role)
+             select '${tenantA}', j, 'd1c00000-0000-4000-8000-000000000007', 'assigned' from unnest(array['${trip38.join("','")}']::uuid[]) j returning job_id;`);
+  await main.send(`insert into public.job_custom_values (tenant_id, job_id, field_id, value_text, value_number, value_date, value_bool)
+             select j.tenant_id, j.id, f.id, case when f.field_type not in ('number', 'money', 'date', 'toggle') then 'Race' end,
+                    case when f.field_type in ('number', 'money') then 1 end, case when f.field_type = 'date' then current_date end,
+                    case when f.field_type = 'toggle' then true end
+             from public.jobs j join public.workspace_custom_fields f on f.workspace_id = j.workspace_id and f.is_active
+               and f.required_before_stage_id is not null
+             where j.id in ('${trip38.join("','")}');`);
+  const start = (job) =>
+    `select public.field_action('${field}'::uuid, '198.51.100.9'::inet, 'start', '${JSON.stringify({ job_id: job })}'::jsonb) is not null;`;
+  await a.send("begin;");
+  await a.send(`select 1 from public.jobs where id = '${trip38[0]}' for update;`);
+  await b.send("select set_config('role', 'service_role', false);");
+  await b.send("set lock_timeout = '3s';");
+  let err38 = null;
+  await b.send(start(trip38[1])).catch((e) => (err38 = e));
+  check(!err38, "race 38: starting one order of a trip does not wait for another", err38?.message);
+  await a.send(start(trip38[0])).catch((e) => (err38 = e));
+  await a.send(err38 ? "rollback;" : "commit;");
+  check(!err38, "and both orders are started", err38?.message ?? "");
+  await b.send("reset lock_timeout;");
+  await b.send("reset role;");
 } catch (e) {
   failed += 1;
   console.log(`not ok - ${e.message}`);

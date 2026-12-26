@@ -100,8 +100,17 @@ export function countryName(code: string): string {
   }
 }
 
+/** Making a formatter takes far longer than using it, and a long report uses it 200,000 times. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
 function parts(date: Date, timeZone: string, opts: Intl.DateTimeFormatOptions) {
-  const list = new Intl.DateTimeFormat("en-GB", { timeZone, ...opts }).formatToParts(date);
+  const key = `${timeZone}|${JSON.stringify(opts)}`;
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-GB", { timeZone, ...opts });
+    formatters.set(key, formatter);
+  }
+  const list = formatter.formatToParts(date);
   return (type: Intl.DateTimeFormatPartTypes) => list.find((p) => p.type === type)?.value ?? "";
 }
 
