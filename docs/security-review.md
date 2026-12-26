@@ -16,7 +16,7 @@ None. No function can be run by a signed-out visitor. Pages that work before sig
 | Function | Who | Rate limit | Reveals nothing about accounts |
 | -------- | --- | ---------- | ------------------------------ |
 
-## Signed in (152 functions in `public`)
+## Signed in (156 functions in `public`)
 
 "definer" runs with the function owner's rights and checks the caller inside; "caller" runs with the caller's rights, so the access rules (RLS) decide.
 
