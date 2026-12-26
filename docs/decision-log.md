@@ -6350,6 +6350,35 @@ Decision: Sentry SDK 11 replaced sendDefaultPii with a dataCollection option who
 Decided by: Builder (privacy fix, follows DL-3630)
 Tier: B · Affects: error reporting · Supersedes: none
 
+## DL-3850 · 13 Dec 2026
+
+Question: Standard 6.1 §11.6 asks for Supabase's own auth emails to go through a Send Email hook on the app, sent by the same sender and Resend key. HomeDesk sign-ins use hidden addresses (DL-030), so Supabase never needs to reach staff. How is the hook built?
+Decision: New route POST /api/auth/send-email (public in the proxy; it reads no cookie). It checks the Standard Webhooks signature with SEND_EMAIL_HOOK_SECRET (HMAC-SHA256, 5-minute window, constant-time compare), builds the email for each Supabase type (signup, invite, magic link, recovery, email change to one or both addresses with Supabase's reversed token fields, code, reauthentication, notices) and sends it through sendEmail. Mail for an undeliverable address (every HomeDesk sign-in is @login.homedesk.invalid) is dropped and answered "done", so Supabase links never reach a HomeDesk person. The emails of one call go out together, each with two tries of at most 1.5 seconds, inside Supabase's short hook wait; each carries a Resend Idempotency-Key from Supabase's webhook-id, so a Supabase re-call or our retry never sends twice. A secure email change without a new address sends only the current-address email. Missing NEXT_PUBLIC_SUPABASE_URL answers 503. A failure answers 500 with "We couldn't send the email, try again." Missing secret answers 503. Supabase custom SMTP stays off.
+Decided by: Builder (standard text, Ibrahim's "follow this precisely" 13 Dec 2026)
+Tier: C (login) · Card: TC-P61M36-01 · Affects: src/core/auth/send-email-hook.ts, src/app/api/auth/send-email/route.ts, src/proxy.ts · Supersedes: the "Supabase never sends" note in docs/supabase-auth-settings.md
+
+## DL-3851 · 13 Dec 2026
+
+Question: Which domain, sender and Resend region?
+Decision: Sending subdomain mail.homedesk.in (homedesk.in is the product's domain on Vercel; its DNS is at GoDaddy, so Ibrahim adds the records). EMAIL_FROM = "HomeDesk <no-reply@homedesk.in>", set by the builder in Vercel for Production and Preview on 13 Dec 2026 (inert until RESEND_API_KEY exists). Region Tokyo (ap-northeast-1): Resend offers North Virginia, Ireland, São Paulo and Tokyo, no India. One key named homedesk-vercel, sending access only, held only in Vercel.
+Update 13 Dec 2026 09:30 UTC: Ibrahim's Resend domain is homedesk.in (his Supabase screen shows no-reply@homedesk.in), so EMAIL_FROM is now "HomeDesk <no-reply@homedesk.in>"; the mail.homedesk.in plan is dropped.
+Decided by: Builder (standard text); domain by Ibrahim
+Tier: B · Affects: Vercel settings, docs/email-setup.md · Supersedes: key name homedesk-production in the old guide
+
+## DL-3852 · 13 Dec 2026
+
+Question: §11.6 point 5: how do failed sends behave?
+Decision: sendEmail tries once more only when the failure may pass (no answer in time, 429, or 5xx from Resend), with the same Resend Idempotency-Key on both tries so a first try that did arrive is not sent twice; each try waits at most 5 seconds (was one 10-second try); a refusal (other 4xx) is not retried. After the last try it writes one log line {"event":"email.send_failed","kind","status"} with no address, subject or text; kind is a fixed word checked against a pattern. The three "code could not be sent" messages now read "We couldn't send the email, try again." Codes never switch to SMS or WhatsApp silently (unchanged).
+Decided by: Builder (standard text)
+Tier: C (login) · Card: TC-P61M36-02 · Affects: src/core/auth/email.ts, src/core/auth/sign-in.ts, src/locales/en/access.json · Supersedes: none
+
+## DL-3853 · 13 Dec 2026
+
+Question: What waits for Ibrahim before email works?
+Decision: Waiting for Ibrahim (needs his browser sign-ins; no money): Resend free account, domain mail.homedesk.in in Tokyo, DNS records at GoDaddy (DKIM, SPF, MX, DMARC p=none), the key into Vercel as RESEND_API_KEY (Production and Preview), the Supabase Send Email hook switched on with its secret into Vercel as SEND_EMAIL_HOOK_SECRET, custom SMTP off, email rate limit raised, redeploy. Then the builder runs the Gmail/Outlook inbox checks of §11.6 point 6. Steps in docs/email-setup.md.
+Decided by: Builder
+Tier: B · Affects: pre-pilot checklist · Supersedes: none
+
 ## DL-3794 · 13 Dec 2026
 
 Question: Standard 6.1 §23 (Ibrahim's file of 13 Dec, "follow this precisely"): how are production errors turned into GitHub issues?
@@ -7172,7 +7201,7 @@ Tier: B · Card: none · Affects: src/modules/vouchers/server/data.ts, src/app/(
 ## DL-5409 · 26 Dec 2026
 
 Question: A company can make an own detail that holds a photo, but no screen could fill it, so an order that needed one was stuck. How is it filled?
-Decision: The detail has a file box, on the order page and on the phone (which offers the camera or the gallery). The photo joins the order's own photos, under the same rules (5 photos on an order, 5 MB, photo types only), and is then saved as the detail. Choosing another replaces the detail; the first stays with the order's photos. Refused photos say why and leave the detail as it was; a photo whose detail is refused is taken off again, so a try never uses up one of the five places. The database already had the rules; nothing there changed.
+Decision: The detail has a file box, on the order page and on the phone (which offers the camera or the gallery). The photo joins the order's own photos, under the same rules (5 photos on an order, 5 MB, photo types only), and is then saved as the detail. Choosing another replaces the detail; the first stays with the order's photos. Refused photos say why and leave the detail as it was; a photo whose detail is refused is taken off again, so a try never uses up one of the five places. A photo already on the order can be the detail too. The screens never offer a verification or proof photo, and refuse one whose picture does not open; the database itself takes any photo of the same order from somebody who may edit it. An order that has its five photos offers that list alone, so a needed detail does not leave it stuck. The one case left is an order whose five photos all broke off while sending: the phone then says so, and that the office can delete one on the customer's page to make room. On the phone each photo carries the number it has in the list. Nothing in the database changed.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/modules/jobs/components/CustomField.tsx, src/modules/jobs/direct-upload.ts · Supersedes: none
 
@@ -7330,6 +7359,13 @@ Decision: Everything a company or its customers read follows the company's choic
 Decided by: Builder (audit FEAT-01; standard 4.1 step 4)
 Tier: C (database) · Card: TC-P17M1-07 · Affects: every staff and customer screen, message texts, alerts, appointments, downloads, offline pack · Supersedes: none
 
+## DL-5385 · 25 Dec 2026
+
+Question: HomeDesk had no privacy notice and no terms (audit SEC-04). What is shown before a lawyer has checked the text?
+Decision: Two plain pages, /privacy and /terms, open to everyone, each with "Draft, being checked by a lawyer" above the text. They say only what HomeDesk does today and name what is still open; they promise no time limits, prices or level of service. The sign-in screens link to both; the location, booking and rating pages, where a customer gives information, link to the privacy notice, which opens beside the page being filled in. No company, person, industry or service provider is named. Search engines are asked not to list the pages. The text lives in src/locales/en/legal.json; the final text replaces it there. A separate review compared every sentence with the code; what the product does not do yet (telling companies about planned work or a data incident) is written as still open. Tested in src/modules/legal/legal.test.tsx.
+Decided by: Ibrahim, 26 Dec 2026 ("Show the draft now"); the text is a draft until a lawyer has read it
+Tier: C (privacy; the open-page list in src/proxy.ts) · Card: TC-P17M1-08 · Affects: src/app/(public)/privacy, src/app/(public)/terms, sign-in screens, location page, booking page, rating page · Supersedes: none
+
 ## DL-5502 · 26 Dec 2026
 
 Question: The Product Admin Console's address (product.admin.console.<domain>) is being connected before the console is built. What does it show until then?
@@ -7350,3 +7386,172 @@ Question: Orders, the board, New entry, leads, Today and the field pages printed
 Decision: These screens print through the shared company formats (DL-5380). A length of time shows its two largest parts: "45 min", "3 h 5 min", "13 d 23 h". A time of day without a date follows the company's clock. A page about one order or one lead, and the daily job sheet, print in the formats of the record's own branch where that branch has its own. Seconds stay only on the running clocks and on "updated at" of Today. Working out a calendar day in a time zone has one home, src/core/regional/days.ts. The live timers keep their own form, because they tick.
 Decided by: Builder
 Tier: B · Card: none · Affects: src/core/regional, jobs, leads, today, field, locate and booking screens · Supersedes: none
+
+## DL-5411 · 26 Dec 2026
+
+Question: Day-end close listed only the orders whose work had started. An order sent out and not started yet was missing. What should the list name?
+Decision: Every unfinished order of the branch that is out with staff, dispatched or in progress, with its number and the person who has it. The list informs and does not stop the close. A day that was closed earlier shows the list as it was saved then.
+Decided by: Builder
+Tier: C (money) · Card: TC-P21M2-01 · Affects: app.money_day_checklist, Day-end close · Supersedes: none
+
+## DL-5412 · 26 Dec 2026
+
+Question: On a phone, the overdue sentence on the cash screen was wider than the screen. What gives way?
+Decision: The sentence wraps. The cash screen on the phone does not scroll sideways at 320 px and wider.
+Decided by: Builder
+Tier: C (money screen) · Card: TC-P21M2-02 · Affects: src/modules/money/components/money.css · Supersedes: none
+
+## DL-5413 · 26 Dec 2026
+
+Question: An outside driver with no branch switched on is offered at dispatch for every branch, but did not appear on Receive cash. Whose cash can a branch receive?
+Decision: The drivers of the branch, and any driver who has ever taken money on the branch's orders, with what they still hold. This is the rule the page of one driver already had. The list "Allow above the cash limit" on the order page offers the drivers that dispatch offers: those switched on for the branch, those with no branch of their own, and the driver the order already has. Who may open the list and who may receive cash do not change.
+Decided by: Builder
+Tier: C (money) · Card: TC-P21M2-03 · Affects: public.money_receive_list, public.money_job_panel · Supersedes: none
+
+## DL-5414 · 26 Dec 2026
+
+Question: The database lets an advance be given back after an order is cancelled, but the order page hid every money button then. What does it offer?
+Decision: Refund only, to a person who may record money, and only while the customer has paid more than the order owes. No other payment can be added to a cancelled order. Corrections by people with that right stay as they were.
+Decided by: Builder
+Tier: C (money screen) · Card: TC-P21M2-02 · Affects: PaymentPanel · Supersedes: none
+
+## DL-5415 · 26 Dec 2026
+
+Question: The customer's tracking page printed "Last updated" in the time zone of the phone that opened it. Whose clock is right?
+Decision: The branch's, with its own time zone and clock form when it has them, else the company's. The page is given those two values only while it shows an order that is waiting or on its way.
+Decided by: Builder
+Tier: C (public page) · Card: TC-P21M2-04 · Affects: public.tracking_page, TrackingView · Supersedes: none
+
+## DL-5416 · 26 Dec 2026
+
+Question: A company that had used up its plan's branches read a general refusal. What should it read?
+Decision: That the plan's limit of active branches is reached, with the number, and to contact HomeDesk to add more. The limit itself does not change.
+Decided by: Builder
+Tier: C (access screen) · Card: TC-P21M2-07 · Affects: company settings, branches · Supersedes: none
+
+## DL-5417 · 26 Dec 2026
+
+Question: A customer made by a new order, a booking or the file import had no branch, so the list filtered by branch left them out. Which branch do they get?
+Decision: The branch of the order that made them. The import asks for the branch when the person can see more than one, and checks it on the server. Only new customers get it; the customers already saved are not changed.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-05 · Affects: public.jobs trigger jobs_new_customer_branch, public.import_customers, customer import · Supersedes: none
+
+## DL-5418 · 26 Dec 2026
+
+Question: Where does the maker's name stand on the sign-in pages?
+Decision: One quiet line at the foot of every sign-in page: "Built by LIGHT BLUE IT SOLUTIONS", in full capitals as it is written everywhere.
+Decided by: Builder
+Tier: C (sign-in page, text only) · Card: TC-P21M2-07 · Affects: AuthFrame · Supersedes: none
+
+## DL-5419 · 26 Dec 2026
+
+Question: Phase 1 section 7.3 lets staff complete a Quick Entry later, but the order page had no way to change the need, the day, the time window or the address. And when a mobile number added later belonged to a customer who was already there, the address typed on the order was dropped. How are both put right?
+Decision: The order page has an "Edit request" button for everyone who may already edit the order. Only the parts that were changed are sent, so an order whose day has passed can still be corrected. A new day is today or up to 14 days ahead. A completed order keeps its day; one that is completed while the window is open refuses the new day. The address is one of the customer's saved ones or a new one, which is saved with the customer. A booked slot carries the day and the time, so while time slots are switched on those two change on the Appointment card. An order that moves to another address takes that address's own map link or none (DL-321 fixed the link for good; that still holds while the address stays), and a location link already sent for the old address stops. The first address of an order is not a move: a map link the order came with, or word that the customer sends the location, stays, unless a new address is typed with its own link. A newly typed address gets the link too; a saved one that was only picked keeps what it has. The same address typed again is not a move either: its point, its link and an open location link stay, and a landmark or name it did not have is added where it is saved, so every order to that address shows it. Another landmark can be another door: that is a new address. For any other address the window says that the link and exact point of the old one do not go along. The window sends what it showed when it was opened: a part that somebody else changed since is refused, and the page then shows the newer one. An address that a person may not see is not offered to them for change. When the number turns out to be a known customer's, the address goes along with an open location link: the same address already saved with that customer is used when nothing typed is lost, else it is copied to them with its map point, or with the exact point already known for the same words, never the point of another landmark. A deleted address does not go along, and its map link leaves the order with it, so the next address never gets it. A very old one without any postal code does not go along either; there the order keeps its link. The order page then says the order has no address, and an open location link stops. Lists of saved addresses show the landmark and the name too, so two doors at one address can be told apart. The same address typed with Work for Home keeps its name; another name in own words is another address. The driver's map button takes the customer's link before the middle of a pin code area, which is no exact place. Only the opened order of a trip gets the new address. One link sent for a trip stops for the whole trip when its first order moves to another address; staff send a new one. The customer's answer to a location link is saved also when staff save the same order or its point, or send a new link, at that moment. Once the new link is out, the old one is stopped. The served pin codes are not asked about again here; New entry does that.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-06 · Affects: public.update_job_request, public.set_job_mobile, app.jobs_address_moved, app.jobs_move_customer, app.jobs_lock_with_links, app.tg_jobs_location_locked, public.field_job, app.locate_apply, app.locate_set_point, app.locate_new_link, order page, driver's order page · Supersedes: DL-321 (only for an order that moves to another address)
+
+## DL-5421 · 26 Dec 2026
+
+Question: A trip can hold orders of different workspaces. Dispatching one order gives its people and vehicle to the others (Phase 1 section 8.1), but a team or a lead worker was refused as soon as one other order's workspace takes none. Whose rules count?
+Decision: Those of the order that is dispatched. Another order whose workspace takes no team goes with the assigned person alone. When the dispatched order takes no team, none could be chosen, so another order keeps those of its team who are still active staff of its branch; when only an external driver goes, with nobody assigned, it keeps nobody, as before. Another order keeps its own lead worker while that person is still on it and no other one was chosen for it. Where both take a team, what was chosen counts for both, no team too. A workspace that uses a lead worker can also be dispatched without choosing one; that ended in an error. As before, the other orders keep their own stage.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-10 · Affects: public.set_job_dispatch · Supersedes: none
+
+## DL-5422 · 26 Dec 2026
+
+Question: Merging two customers was refused with "Location history cannot be changed" when an address of the record that goes away ever had a map point. Should the location history move with the merge, or stay?
+Decision: It stays with the old record, like every other record that is only ever added to (Phase 1 section 6.4). The address moves, and the history is read and erased through the address, so the kept customer's order still shows where its point came from, and removing the customer erases every point. The guard of the history is not loosened. A test fills every table that points at a customer before it merges, so another guarded table is found at once.
+Decided by: Builder
+Tier: C (database) · Card: TC-P21M2-11 · Affects: app.stays_on_merge · Supersedes: none
+
+## DL-3400 · 12 Dec 2026
+
+Question: The top-bar clock always showed India time (Asia/Kolkata) whatever the company's time zone (standard 6.1 audit, section 9.4 bug). How is it fixed?
+Decision: The staff layout reads the company's regional settings once (getRegionalSettings, shared with the page) and passes time zone, 12/24-hour clock and date format to the clock. The browser's own time zone is never used. The clock still ticks in the browser with no server calls and stays desktop only (Ibrahim's answer 7, recorded exception). Once the top-bar branch picker exists (section 9.2), the open branch's own time zone wins.
+Update 26 Dec 2026: the time zone and formats now reach the clock through the shared company formats (DL-5380), so only the date switch is passed to it.
+Decided by: Builder (standard 6.1 section 9.4)
+Tier: B · Affects: Top bar · Supersedes: none
+
+## DL-3401 · 12 Dec 2026
+
+Question: Standard 9.4 makes the date beside the clock a company setting, default off. HomeDesk has always shown it. What happens to existing companies?
+Decision: New companies start off. Companies that exist on 12 Dec 2026 keep it on until their Owner switches it off, so nobody's screen changes without their say. The switch is "Screen display" on Settings > Company (Owner only); it moves with that page when Settings is restructured (section 8).
+Decided by: Builder (Ibrahim: keep data and current behaviour; standard default for new companies)
+Tier: C (TC-P10M94-01) · Affects: Company settings, top bar · Supersedes: none
+
+## DL-3402 · 12 Dec 2026
+
+Question: Where does the new switch save, given that other standard 6.1 work rewrites the big company-settings save at the same time?
+Decision: Its own small database door, set_company_display, Owner only, running as the person so row rules apply; the tenant_settings activity trigger records the change. Later screen display switches (phone masking, section 12.6) join the same door.
+Decided by: Builder
+Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
+
+## DL-3403 · 12 Dec 2026
+
+Question: The one-time-key list of functions (standard 1.3) is a fixed list that several pieces of work extend at once. How is a name added without dropping another's?
+Decision: The migration reads the list that is live and appends the new name, so it keeps whatever is there whatever order migrations land in. Any later rewrite of app.request_key_rpc_functions must keep set_company_display.
+Decided by: Builder
+Tier: C (TC-P10M94-01) · Affects: Database · Supersedes: none
+
+## DL-3470 · 12 Dec 2026
+
+Question: Standard 6.1 section 12.6 masks phone numbers on screen (last 4 digits) unless a role has "see full numbers". Ibrahim's answer 8: build it as a company setting instead, each company choosing, and tap-to-call still dials the full number. How?
+Decision: tenant_settings.mask_phones, off for every company. The Owner switches "Hide phone numbers on screen" in the Screen display panel (same door as the clock date, set_company_display, Owner only, audited). When on, every staff screen that SHOWS a customer, lead or promoter number shows "•••• 2345"; the tel: link keeps the full number, so a tap still dials it. One helper, displayPhone() in src/core/phone/mask.ts, set for the whole staff app by PhoneMaskProvider in the staff layout.
+Decided by: Builder (Ibrahim's answer 8; standard 6.1 section 12.6)
+Tier: C (TC-P10M126-01) · Affects: Company settings, customer, lead, job, Pay Later, referral and complaint screens · Supersedes: none
+
+## DL-3471 · 12 Dec 2026
+
+Question: Which places keep the full number when masking is on?
+Decision: Boxes where a number is typed or changed (the value must stay real), the call and WhatsApp links, the printed delivery slip (paper cannot tap to call; it already follows the company's "share contact" rule), the company's own support number and the Owner's full company export (a backup the Owner is permitted to take). Staff records are not masked: the rule covers customer contact data.
+Decided by: Builder
+Tier: C (TC-P10M126-01) · Affects: as above · Supersedes: none
+
+## DL-5247 · 26 Dec 2026
+
+Question: Does "Hide phone numbers on screen" also hold for the AI Assistant, the message list of the SMS page, and number boxes nobody can type in?
+Decision: Yes. In the AI Assistant's answers every phone number field carries only the last four digits while the switch is on, and if the switch cannot be read the numbers stay hidden. A number somebody typed inside a note is text and is not changed. A number box that cannot be typed in (the mobile on a customer's page; the alternate phone for people who may not edit) shows the last four digits as text. The SMS page's message list, which always hid the middle of a number, shows the last four digits only. A lead with no name is called "No name given" when it is converted, never by its number.
+Decided by: Builder (standard 6.1 section 12.6; independent review 26 Dec 2026)
+Tier: C (TC-P10M126-01) · Affects: AI Assistant, customer page, SMS page, lead conversion · Supersedes: none
+
+## DL-5248 · 26 Dec 2026
+
+Question: With numbers hidden on screen, can everyone who needs a customer's number for the work still reach the customer?
+Decision: Yes, by pressing it. The driver's order page has Call and WhatsApp buttons made from the full number. The lead card, the follow-up pages and the customer page have a call link with the full number behind it. The order page showed the number as plain text, so the desk could not have called from there; it is now a call link too. The delivery slip keeps the full number. A person at a computer without a calling app can read the number only on the slip, and only where the company prints contacts on it; a company that works that way leaves the switch off.
+Decided by: Builder (standard 6.1 section 12.6)
+Tier: C (TC-P10M126-01) · Affects: order page · Supersedes: none
+
+## DL-5249 · 26 Dec 2026
+
+Question: The Owner switches "Hide phone numbers on screen" on while colleagues have HomeDesk open. When do their screens follow?
+Decision: Within half a minute, without a reload. Open screens already ask every half minute whether the Owner changed the company's words; the same question now carries the two display switches (the clock's date and hidden numbers), and a screen that differs reads its page again. This reading keeps what a person has typed, so it does not wait for them to leave a field (new company words still do, because they draw every text again). A page drawn while the company's settings cannot be read hides numbers; a screen that is already open stays as it is until the next check that can read them.
+Decided by: Builder (independent review 26 Dec 2026)
+Tier: C (TC-P10M126-01) · Affects: every staff screen · Supersedes: none
+
+## DL-3472 · 12 Dec 2026
+
+Question: Section 12.6 also says exports carry personal data only when needed and permitted, else masked. What does HomeDesk export?
+Decision: The report downloads carry no phone numbers. The only export with phone numbers is the Owner's full company export, which is needed (backup and moving away) and permitted (Owner only). No masking variant is needed; recorded for the re-audit.
+Decided by: Builder
+Tier: B · Affects: Exports · Supersedes: none
+
+## DL-5614 · 26 Dec 2026
+
+Question: A window made narrow, or a tablet turned upright, showed the page wider than the screen for one drawn moment: the clock in the top bar was taken away by script, after the first drawing. What decides that the clock is not there?
+Decision: The style does, at the same width as before (below 768 px); the script still stops the clock from ticking there. The test reads the width before any script can react. It was found by the delivery slip's width test, which failed once in a full run.
+Decided by: Builder
+Tier: B · Affects: top bar of every staff page · Supersedes: none
+
+## DL-6500 · 26 Dec 2026
+
+Question: Ibrahim asks to replace Resend completely with Zoho CPaaS, where he has already added the domain. What changes?
+Decision: Zoho CPaaS (ZeptoMail until September 2026) sends every HomeDesk email, from the same address, through the same one sender. The app calls Zoho's India data centre (cpaas.zoho.in), so the account and its logs stay in India. The key is ZOHO_CPAAS_API_KEY in Vercel, Production only (DL-5218), named homedesk-all-vercel-zohocpaas-apikey; EMAIL_FROM stays. Nothing of Resend is left in the code: a Resend key left behind sends nothing. RESEND_API_KEY and the Resend account go once a real email has arrived through Zoho. PR 203, which built the Supabase hook on Resend, goes in as part of this change. The SaaS standard's §11.6 names Resend as the default; his words of 26 December win for HomeDesk. SMS is not part of this: Zoho sends SMS in India only for a business registered on the telecom operators' DLT portal.
+Decided by: Ibrahim ("we need to move it to zoho cpaas", "replace resend completely", 26 Dec 2026); details by the builder
+Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts, Vercel settings, docs/email-setup.md · Supersedes: DL-029, DL-3851, DL-3853, and "Resend" in DL-3850 and DL-3852
+
+## DL-6501 · 26 Dec 2026
+
+Question: Resend took a one-time key, so a second try could never send an email twice. Zoho has none. Is a failed email still tried again?
+Decision: Yes, once, as before (no answer, too many requests, or a fault on Zoho's side; never after a refusal). If the first try did arrive after all, the person gets the same email twice, with the same code or link, which does no harm; without the second try they could not sign in. Open and click tracking are off in every request, because tracking rewrites links and HomeDesk's links carry one-time codes. The failure line in the log now also holds Zoho's error codes, and still never an address, a subject or a text. A sender address that is saved but cannot be read fails every send instead of counting as "email not set up", because that would let people whose only second step is an email code in without it (DL-3125).
+Decided by: Builder
+Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts · Supersedes: the one-time key in DL-3850 and DL-3852

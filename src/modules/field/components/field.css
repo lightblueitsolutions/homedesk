@@ -188,6 +188,23 @@
   border-radius: var(--radius-sm);
   display: block;
 }
+/* The number that a photo has in the lists of the order's details. */
+.field-photos a {
+  position: relative;
+}
+.field-photos a > span:last-child {
+  position: absolute;
+  inset-block-end: var(--space-1);
+  inset-inline-start: var(--space-1);
+  min-width: 1.5rem;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
 .field-note {
   margin: 0;
   padding: var(--space-3);

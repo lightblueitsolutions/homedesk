@@ -236,6 +236,18 @@ select is(pg_temp.vo(:a_manager, 'remove', jsonb_build_object('job_id', pg_temp.
   'request_key', pg_temp.k())), 'ok', 'the manager removes it from the open job');
 select is(pg_temp.vo(:a_manager, 'apply', pg_temp.apply('LS-980106', 'Once each')), 'ok', 'and the customer''s use is back');
 
+-- ======================================================================== total uses
+select pg_temp.save('Two in all', '{"uses_limit": "2"}');
+select pg_temp.new_job('LS-980191', :cust1, '1000');
+select pg_temp.new_job('LS-980192', :cust2, '1000');
+select pg_temp.new_job('LS-980193', :cust3, '1000');
+select is(pg_temp.vo(:a_manager, 'apply', pg_temp.apply('LS-980191', 'Two in all')), 'ok', 'one of two uses');
+select is(pg_temp.vo(:a_manager, 'apply', pg_temp.apply('LS-980192', 'Two in all')), 'ok', 'the second, by another customer');
+select is(pg_temp.vo(:a_manager, 'apply', pg_temp.apply('LS-980193', 'Two in all')), 'voucher_uses_used_up',
+  'a use past the total is refused, whoever asks');
+select pg_temp.cancel('LS-980192');
+select is(pg_temp.vo(:a_manager, 'apply', pg_temp.apply('LS-980193', 'Two in all')), 'ok', 'a cancelled order gives its use back');
+
 -- ======================================================================== typed code, minimum, percentage cap
 select pg_temp.save('Save 10', '{"kind": "percent_off", "value": "10", "max_discount": "50", "min_invoice": "500", "how_applied": "code", "code": "save10"}');
 select is((select code from public.vouchers where id = pg_temp.vid('Save 10')), 'SAVE10', 'codes are kept in capitals');

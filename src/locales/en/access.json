@@ -13,7 +13,7 @@
     "errors": {
       "invalid": "Sign-in details incorrect.",
       "address_blocked": "Too many attempts. Try again in 15 minutes.",
-      "code_not_sent": "We could not send your sign-in code. Ask your Super Admin to check your email address, then try again.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "unavailable": "Sign-in is not available right now. Try again in a minute.",
       "missing": "Enter your username, email or mobile number and your password.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again."
@@ -32,7 +32,8 @@
     "forgotLine": "Forgot your password? Sign in with a one-time password (OTP) sent to your email. My profile then opens, where you can choose a new password if your company allows it. If your company asks for a password and an OTP together, ask your manager for a reset link instead.",
     "viaEmail": "Send an OTP via email",
     "viaEmailHelp": "To the email address on your account",
-    "otherWays": "Other ways to sign in"
+    "otherWays": "Other ways to sign in",
+    "credit": "Built by LIGHT BLUE IT SOLUTIONS"
   },
   "code": {
     "submit": "Sign in",
@@ -45,7 +46,7 @@
       "address_blocked": "Too many attempts. Try again in 15 minutes.",
       "wait": "Wait a few seconds before asking for another code.",
       "not_waiting": "Start again to get a new code.",
-      "code_not_sent": "We could not send the code. Try again in a minute.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "unavailable": "This is not available right now. Try again in a minute.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
       "wrongApp": "That code is not right. Check the app and try again."
@@ -367,7 +368,9 @@
       "unavailable": "This is not available right now. Try again in a minute.",
       "exclusion_invalid": "Switch off areas only at the {locs} this person works in.",
       "role_owner_copy": "The Super Admin role cannot be duplicated.",
-      "description_invalid": "Keep the description to 300 characters."
+      "description_invalid": "Keep the description to 300 characters.",
+      "branch_limit": "You have reached your plan's limit of active {locs}. Contact HomeDesk to add more.",
+      "branch_limitCount": "You have reached your plan's limit of active {locs} ({count}). Contact HomeDesk to add more."
     },
     "modules": {
       "jobs": "Jobs",
@@ -792,7 +795,7 @@
       "too_many": "That code was tried too many times. Ask for a new code.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
       "wait": "Wait a few seconds before asking for another code.",
-      "code_not_sent": "We could not send the code. Try again in a minute.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "no_email": "Add an email address to this account first: the code goes there.",
       "target_invalid": "This person must be active, have signed in once, have an email address, and not already be a Super Admin.",
       "role_invalid": "Choose the role you will have afterwards.",
@@ -1000,5 +1003,28 @@
       "givenBy": "Given by {name}",
       "keyLabel": "{screen}: {action}"
     }
+  },
+  "authEmail": {
+    "subject": {
+      "signup": "Confirm your HomeDesk email address",
+      "invite": "Your HomeDesk invitation",
+      "magiclink": "Your HomeDesk sign-in link",
+      "recovery": "Reset your HomeDesk password",
+      "email_change": "Confirm your new HomeDesk email address",
+      "email": "Your HomeDesk sign-in code",
+      "reauthentication": "Your HomeDesk confirmation code",
+      "notice": "A change to your HomeDesk sign-in"
+    },
+    "body": {
+      "signup": "Confirm this email address for HomeDesk with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, ignore this email.",
+      "invite": "You have been invited to HomeDesk. Open this link to accept:\n{link}\n\nIf you were not expecting this, ignore this email.",
+      "magiclink": "Your HomeDesk sign-in code is {code}. You can also open this link:\n{link}\n\nIf you did not try to sign in, tell your manager.",
+      "recovery": "Reset your HomeDesk password with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, tell your manager.",
+      "email_change": "Confirm this email address change for HomeDesk with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, tell your manager.",
+      "email": "Your HomeDesk sign-in code is {code}. If you did not try to sign in, tell your manager.",
+      "reauthentication": "Your HomeDesk confirmation code is {code}. If you did not ask for this, tell your manager.",
+      "notice": "Something about how you sign in to HomeDesk changed just now. If this was not you, tell your manager straight away."
+    },
+    "failed": "We couldn't send the email, try again."
   }
 }
