@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, Icon, PageHeader } from "@/core/ui";
 import { t } from "@/core/i18n";
-import { shiftMonth, type Mine } from "../model";
+import { shiftMonth, type Line, type Mine } from "../model";
+import { DisputeDialog, type DisputeAction } from "./LineDialogs";
 import { LineRow, TotalsGrid } from "./shared";
 import { useFormats } from "@/core/regional/RegionalProvider";
 
@@ -18,6 +19,7 @@ export function MyEarningsScreen({
   currency,
   load,
   calculatorHref,
+  dispute,
 }: {
   initial: Mine | null;
   month: string;
@@ -25,18 +27,38 @@ export function MyEarningsScreen({
   load: (month: string) => Promise<Mine | null>;
   /** The incentive calculator, when the company has it switched on. */
   calculatorHref?: string;
+  dispute: DisputeAction;
 }) {
   const formats = useFormats();
   const [mine, setMine] = useState(initial);
   const [m, setM] = useState(month);
   const [busy, setBusy] = useState(false);
+  const [about, setAbout] = useState<Line | null>(null);
+  const [sent, setSent] = useState(false);
 
   const go = async (next: string) => {
     setM(next);
+    setSent(false);
     setBusy(true);
     setMine(await load(next).catch(() => null));
     setBusy(false);
   };
+
+  const row = (l: Line) => (
+    <LineRow
+      key={l.id}
+      line={l}
+      currency={currency}
+      showPerson={false}
+      actions={
+        l.can_dispute ? (
+          <Button variant="secondary" onClick={() => setAbout(l)}>
+            {t("earnings.mine.dispute")}
+          </Button>
+        ) : undefined
+      }
+    />
+  );
 
   return (
     <div className="app-stack earn-screen" aria-busy={busy}>
@@ -58,6 +80,18 @@ export function MyEarningsScreen({
             <span>{t("earnings.mine.unpaid")}</span>
             <span>{formats.money(mine.unpaid_total, currency)}</span>
           </div>
+          {sent ? (
+            <p className="earn-ok" role="status">
+              {t("earnings.mine.disputeSent")}
+            </p>
+          ) : null}
+          {mine.to_take_back?.length ? (
+            <section className="earn-panel" aria-label={t("earnings.mine.takeBackTitle")}>
+              <h2 className="earn-section__title">{t("earnings.mine.takeBackTitle")}</h2>
+              <p className="earn-muted">{t("earnings.mine.takeBackHint")}</p>
+              <ul className="earn-list">{mine.to_take_back.map(row)}</ul>
+            </section>
+          ) : null}
           <div className="earn-month">
             <Button variant="secondary" onClick={() => void go(shiftMonth(m, -1))}>
               {t("earnings.common.previousMonth")}
@@ -75,16 +109,25 @@ export function MyEarningsScreen({
           </div>
           <TotalsGrid totals={mine.totals} currency={currency} />
           {mine.lines.length ? (
-            <ul className="earn-list">
-              {mine.lines.map((l) => (
-                <LineRow key={l.id} line={l} currency={currency} showPerson={false} />
-              ))}
-            </ul>
+            <ul className="earn-list">{mine.lines.map(row)}</ul>
           ) : (
             <p className="earn-muted">{t("earnings.mine.empty")}</p>
           )}
         </>
       )}
+      {about ? (
+        <DisputeDialog
+          line={about}
+          currency={currency}
+          dispute={dispute}
+          onClose={() => setAbout(null)}
+          onDone={async () => {
+            setAbout(null);
+            await go(m);
+            setSent(true);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { userClient } from "@/core/auth/supabase";
 import { MyEarningsScreen } from "@/modules/earnings/components/MyEarningsScreen";
 import { monthOf, type Mine } from "@/modules/earnings/model";
 import { loadMoneySettings, todayIn } from "@/modules/money/server/data";
-import { loadMine } from "../actions";
+import { disputeLine, loadMine } from "../actions";
 import { MyPromoterPayCard } from "@/modules/referrals/components/MyPromoterPayCard";
 import type { PromoterPayPage } from "@/modules/referrals/model";
 
@@ -36,6 +36,7 @@ export default async function MyEarningsPage() {
         month={month}
         currency={settings.currency}
         load={loadMine}
+        dispute={disputeLine}
         calculatorHref={calcOn ? "/earnings/calculator" : undefined}
       />
       {myPromoterPay ? (

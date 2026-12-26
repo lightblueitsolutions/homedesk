@@ -122,6 +122,7 @@ describe("language file", () => {
       "verification_rejected",
       "auto_closed",
       "auto_close_skipped",
+      "team_corrected",
     ])
       expect(typeof text(`event.${k}`)).toBe("string");
   });

@@ -140,6 +140,12 @@ export const NOTIFICATION_EVENTS: readonly NotificationEvent[] = [
   staff("money.driver_cash_over_limit", PUSH, []),
   staff("money.give_back", BELL, ["job_number", "amount"]),
   staff("money.handover_confirmed", BELL, []),
+  // Incentives
+  { ...staff("earnings.dispute_closed", BELL, ["job_number"]), since: "2026-12-27" },
+  { ...staff("earnings.dispute_decided", BELL, ["job_number"]), since: "2026-12-27" },
+  { ...staff("earnings.dispute_raised", BELL, ["staff_name", "job_number"]), since: "2026-12-27" },
+  { ...staff("earnings.line_corrected", BELL, ["job_number"]), since: "2026-12-27" },
+  { ...staff("earnings.signer_left", BELL, ["staff_name", "count"]), since: "2026-12-27" },
   // Messages
   staff("messaging.announcement", BELL, ["title"]),
   staff("messaging.low_rating", PUSH, ["job_number"]),

@@ -325,13 +325,13 @@ select is((select string_agg(f, ' ' order by f) from (
              select c.f from answers a join calls c on c.n = a.n where a.who = 'two' and a.a not like 'refused:%'
              group by c.f having bool_and(btrim(a.a) in ('', '[]', '{}', 'null', 'false', '0'))) x),
           'access_role_two_factor access_sessions ai_activity appointment_free_slots appointment_places appointments_calendar '
-          || 'customer_list_extras dashboard_access money_attempt my_ai_menu my_landing_path my_password_recovery '
+          || 'customer_list_extras dashboard_access earnings_leavers earnings_settle_preview money_attempt my_ai_menu my_landing_path my_password_recovery '
           || 'my_suspended_company offers_free_delivery_for organisation_ids own_report_list own_report_run owner_handover_mine pay_later_settings platform_tenant_list platform_tenant_modules platform_users_list '
           -- reconciliation_may_download answers only yes or no; its own test is in 99_m6_matching_file.
           || 'reconciliation_may_download report_files route_batch_candidates sign_in_rules staff_document_views', 'reads that give this person an empty answer, so the walk says nothing about them either');
 select is((select string_agg(m.src, ' ' order by m.src) from (select distinct area, src from marks) m
            where not exists (select 1 from shown s where s.who = 'two' and s.area = m.area and s.src = m.src)),
-          'appointment_slots incentive_disputes job_assignments job_stage_history location_points membership_entries message_log '
+          'appointment_slots job_assignments job_stage_history location_points membership_entries message_log '
           || 'reconciliation_uploads recycle_bin',
           'rows that no read shows (their table is walked above); all others do show without a limit');
 select is((select string_agg(f || ' (' || src || ')', ', ' order by f, src) from shown where who = 'one'),
@@ -443,7 +443,7 @@ select is((select string_agg(off, ', ' order by off) from own_order where who = 
 select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('app', 'public') and p.prosrc ~ 'public\.(branch_managers|role_permissions|staff_branches)'
              and (p.prosrc ~ 'app\.notify\(' or p.proretset) and p.prosrc !~ 'staff_area_off_at'),
-          'app.admin_save_staff app.ann_recipients app.auth_lock_staff app.incentive_calc_rules app.run_money_reminders public.set_job_dispatch public.staff_directory',
+          'app.admin_save_staff app.ann_recipients app.auth_lock_staff app.earnings_team_choices app.incentive_calc_rules app.run_money_reminders public.set_job_dispatch public.staff_directory',
           'whoever is told because of their role or location is asked about the area first; the others tell people about themselves or their own account, or only name the staff of their own locations');
 create temp table told (off text, who text, n bigint);
 do $$
@@ -584,7 +584,7 @@ select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by n.nspna
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('app', 'public') and p.provolatile = 'v' and p.prosrc ~ '(can_see_job|jobs_load|money_load_job|msg_load_job)\('
              and p.oid not in (select oid from job_doors) and n.nspname || '.' || p.proname not in (select f from saves)),
-          'app.bill_photo_looked_at app.complaints_create_redo app.driver_pay_enter app.field_extras_checklist_photo_add app.field_extras_checklist_photo_remove '
+          'app.bill_photo_looked_at app.complaints_create_redo app.driver_pay_enter app.earnings_correct_team app.field_extras_checklist_photo_add app.field_extras_checklist_photo_remove '
           || 'app.field_extras_log_outside app.jobs_create_entry app.locate_attach app.locate_new_link app.locate_revoke '
           || 'app.locate_set_point app.offline_apply app.remove_job_file app.remove_job_note app.remove_order_upload '
           || 'app.smsopt_cancel_with_code app.smsopt_rating_sms app.smsopt_tracking_sms app.trip_send_rest', 'actions that load an order in another way, each looked at by hand');

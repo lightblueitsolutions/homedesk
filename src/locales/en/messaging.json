@@ -156,6 +156,13 @@
     },
     "loyalty": {
       "compensation_waiting": "{job_number} was {length} late. A compensation waits for approval."
+    },
+    "earnings": {
+      "dispute_raised": "{staff_name} disputes the incentive for {job_number}. Open to decide.",
+      "dispute_decided": "Your dispute about {job_number} was decided. Open to see it.",
+      "dispute_closed": "The incentive for {job_number} was worked out again, so your dispute was closed.",
+      "line_corrected": "Your incentive for {job_number} was corrected. Open to see why.",
+      "signer_left": "{staff_name} has left. {count} running {count|recurring order|recurring orders} no longer {count|pays|pay} an incentive. Open to decide."
     }
   },
   "push": {
@@ -381,6 +388,13 @@
         "give_back": "Money to give back after a cancel",
         "driver_cash_over_limit": "Driver cash over limit",
         "handover_confirmed": "Cash handover confirmed"
+      },
+      "earnings": {
+        "dispute_closed": "My incentive dispute closed",
+        "dispute_decided": "My incentive dispute decided",
+        "dispute_raised": "Incentive disputed",
+        "line_corrected": "My incentive corrected",
+        "signer_left": "Person who signed up recurring orders left"
       },
       "messaging": {
         "announcement": "New announcement",

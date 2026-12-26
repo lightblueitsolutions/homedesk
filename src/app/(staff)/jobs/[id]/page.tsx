@@ -65,7 +65,7 @@ import {
   setInvoiceNumber,
   setPaymentChoice,
 } from "../../money/actions";
-import { setJobShares } from "../../earnings/actions";
+import { correctTeam, setJobShares } from "../../earnings/actions";
 import { abandonOrderUpload, prepareOrderUpload, removeOrderFile } from "../order-uploads";
 import { addJobNote, removeJobFile, removeJobNote } from "../order-actions";
 import { OrderUploadsPanel } from "@/modules/jobs/components/OrderUploadsPanel";
@@ -378,6 +378,7 @@ export default async function JobSheetPage({
                       data={earnings}
                       currency={money.currency}
                       setShares={setJobShares}
+                      correctTeam={correctTeam}
                     />
                   ) : null}
                   {referred ? (

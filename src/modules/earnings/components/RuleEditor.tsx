@@ -10,6 +10,7 @@ import {
   nextTier,
   ruleArgs,
   type Basis,
+  type EarningWindow,
   type EarningsErrorKey,
   type Options,
   type Preview,
@@ -84,6 +85,7 @@ export function RuleEditor({
   const [problems, setProblems] = useState<EarningsErrorKey[]>([]);
   const { busy, errors, run } = useAction();
   const locked = d.is_used;
+  const recurring = d.basis === "plan_orders";
   const set = (patch: Partial<RuleDraft>) => setD((prev) => ({ ...prev, ...patch }));
   const setTier = (i: number, patch: Partial<Tier>) =>
     set({ tiers: d.tiers.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
@@ -119,6 +121,56 @@ export function RuleEditor({
             />
           </Field>
 
+          <Segmented<"normal" | "recurring">
+            label={t("earnings.editor.kind")}
+            value={recurring ? "recurring" : "normal"}
+            disabled={locked}
+            onChange={(v) =>
+              set(
+                v === "recurring"
+                  ? { basis: "plan_orders", who_earns: "plan_signer" }
+                  : { basis: "flat_per_job", who_earns: "job_team" },
+              )
+            }
+            options={[
+              { value: "normal", label: t("earnings.editor.kindNormal") },
+              { value: "recurring", label: t("earnings.editor.kindRecurring") },
+            ]}
+          />
+          {recurring ? (
+            <>
+              <p className="earn-muted">{t("earnings.editor.recurringNote")}</p>
+              <div className="earn-form__row">
+                <Field label={t("earnings.editor.firstAmount")} required>
+                  <Input
+                    inputMode="decimal"
+                    value={d.first_amount}
+                    disabled={locked}
+                    onChange={(e) => set({ first_amount: e.target.value })}
+                  />
+                </Field>
+                <Field label={t("earnings.editor.laterAmount")} required>
+                  <Input
+                    inputMode="decimal"
+                    value={d.later_amount}
+                    disabled={locked}
+                    onChange={(e) => set({ later_amount: e.target.value })}
+                  />
+                </Field>
+              </div>
+              <Segmented<EarningWindow>
+                label={t("earnings.editor.window")}
+                value={d.earning_window}
+                disabled={locked}
+                onChange={(v) => set({ earning_window: v })}
+                options={[
+                  { value: "12_months", label: t("earnings.window.12_months") },
+                  { value: "plan", label: t("earnings.window.plan") },
+                ]}
+              />
+            </>
+          ) : null}
+
           <div className="earn-group">
             <span className="earn-label">{t("earnings.editor.workspaces")}</span>
             <ToggleList
@@ -134,7 +186,7 @@ export function RuleEditor({
                 set({ workspace_ids: on ? options.workspaces.map((w) => w.id) : [] })
               }
             />
-            <p className="earn-muted">{t("earnings.editor.teamNote")}</p>
+            {recurring ? null : <p className="earn-muted">{t("earnings.editor.teamNote")}</p>}
           </div>
 
           <div className="earn-group">
@@ -160,16 +212,18 @@ export function RuleEditor({
             ) : null}
           </div>
 
-          <Segmented<WhoEarns>
-            label={t("earnings.editor.who")}
-            value={d.who_earns}
-            disabled={locked}
-            onChange={(v) => set({ who_earns: v })}
-            options={[
-              { value: "job_team", label: t("earnings.who.job_team") },
-              { value: "first_entry", label: t("earnings.who.first_entry") },
-            ]}
-          />
+          {recurring ? null : (
+            <Segmented<WhoEarns>
+              label={t("earnings.editor.who")}
+              value={d.who_earns}
+              disabled={locked}
+              onChange={(v) => set({ who_earns: v })}
+              options={[
+                { value: "job_team", label: t("earnings.who.job_team") },
+                { value: "first_entry", label: t("earnings.who.first_entry") },
+              ]}
+            />
+          )}
 
           <div className="earn-group">
             <span className="earn-label">{t("earnings.editor.roles")}</span>
@@ -194,17 +248,19 @@ export function RuleEditor({
             ) : null}
           </div>
 
-          <Segmented<Basis>
-            label={t("earnings.editor.basis")}
-            value={d.basis}
-            disabled={locked}
-            onChange={(v) => set({ basis: v })}
-            options={[
-              { value: "percent_of_sales", label: t("earnings.basis.percent_of_sales") },
-              { value: "flat_per_job", label: t("earnings.basis.flat_per_job") },
-              { value: "tiered", label: t("earnings.basis.tiered") },
-            ]}
-          />
+          {recurring ? null : (
+            <Segmented<Basis>
+              label={t("earnings.editor.basis")}
+              value={d.basis}
+              disabled={locked}
+              onChange={(v) => set({ basis: v })}
+              options={[
+                { value: "percent_of_sales", label: t("earnings.basis.percent_of_sales") },
+                { value: "flat_per_job", label: t("earnings.basis.flat_per_job") },
+                { value: "tiered", label: t("earnings.basis.tiered") },
+              ]}
+            />
+          )}
 
           {d.basis === "percent_of_sales" ? (
             <Field label={t("earnings.editor.percent")} required>
@@ -376,7 +432,10 @@ function PreviewBox({
   percentShares: boolean;
 }) {
   const formats = useFormats();
-  const [mode, setMode] = useState<"job" | "amount">("job");
+  const recurring = draft.basis === "plan_orders";
+  const [chosen, setMode] = useState<"job" | "amount">("job");
+  // An amount typed by hand belongs to no recurring order.
+  const mode = recurring ? "job" : chosen;
   const [jobNumber, setJobNumber] = useState("");
   const [amount, setAmount] = useState("");
   const [team, setTeam] = useState("1");
@@ -409,18 +468,22 @@ function PreviewBox({
     <aside className="earn-preview" aria-label={t("earnings.preview.title")}>
       <h2 className="earn-section__title">{t("earnings.preview.title")}</h2>
       <p className="earn-muted">{t("earnings.preview.hint")}</p>
-      <Segmented<"job" | "amount">
-        label={t("earnings.preview.title")}
-        value={mode}
-        onChange={(v) => {
-          setMode(v);
-          setResult(null);
-        }}
-        options={[
-          { value: "job", label: t("earnings.preview.byJob") },
-          { value: "amount", label: t("earnings.preview.byAmount") },
-        ]}
-      />
+      {recurring ? (
+        <p className="earn-muted">{t("earnings.preview.recurringHint")}</p>
+      ) : (
+        <Segmented<"job" | "amount">
+          label={t("earnings.preview.title")}
+          value={mode}
+          onChange={(v) => {
+            setMode(v);
+            setResult(null);
+          }}
+          options={[
+            { value: "job", label: t("earnings.preview.byJob") },
+            { value: "amount", label: t("earnings.preview.byAmount") },
+          ]}
+        />
+      )}
       {mode === "job" ? (
         <Field label={t("earnings.preview.jobNumber")}>
           <Input value={jobNumber} maxLength={20} onChange={(e) => setJobNumber(e.target.value)} />
@@ -503,6 +566,7 @@ function PreviewBox({
                               ? t("earnings.preview.tier", { n: l.tier })
                               : t("earnings.preview.noTier")
                             : null,
+                          l.place ? t(`earnings.place.${l.place}`) : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}

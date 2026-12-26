@@ -1,5 +1,16 @@
 # Change log
 
+## Incentive disputes and corrections (27 Dec 2026)
+
+- A person can dispute an incentive that is not paid yet, once, with a reason. An approver keeps it, changes it or rejects it, always with a note; nobody decides their own (DL-6200 to DL-6204).
+- A paid incentive is corrected with a plus or minus line in the next payment. A minus larger than the payment waits for the one after (DL-6205, DL-6206).
+- "Mark settled" shows first what each person gets, what is taken off and what is left out. Who raises an amount cannot also mark it paid, except the Owner (DL-6207).
+- "Correct who did this order" on a finished order, with a reason; the incentives follow (DL-6208).
+- Only people who may approve incentives can be chosen as an approver (DL-6209).
+- A new kind of incentive rule pays the person who signed a customer up for a recurring order: one amount for the first job, another for each later one, for 12 months or as long as it runs (DL-6210, DL-6211).
+- When that person leaves, the Owner is told and may let it go on once, for them or for somebody else, up to a date (DL-6212, DL-6213).
+- Reports, downloads and the month-end statement show the amount to pay after a dispute. New report: Incentive disputes (DL-6214).
+
 ## Recurring orders (26 Dec 2026)
 
 - A recurring order for a customer: what, where, how often and until when. The customer is called and says yes; then HomeDesk makes each order some days ahead, on a day the location is open (DL-6100 to DL-6102). The other kind puts a reminder call on the list instead (DL-6110).

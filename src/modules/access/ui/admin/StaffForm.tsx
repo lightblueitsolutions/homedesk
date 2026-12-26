@@ -14,6 +14,7 @@ import {
   suggestUsername,
   type AdminErrorKey,
   type AdminResult,
+  type ApproverChoices,
 } from "../../admin-model";
 import { postJson } from "../post";
 import type { ExclusionsInput, StaffInput } from "../../server/admin-actions";
@@ -73,7 +74,8 @@ export function StaffForm({
     copiedFromRoleId?: string | null;
   }>;
   branches: Array<{ id: string; name: string }>;
-  approvers: Array<{ id: string; name: string }>;
+  /** Who can be this person's incentive approver; only the Owner changes it (DL-6209). */
+  approvers: ApproverChoices | null;
   isOwner: boolean;
   /**
    * The email signs the person in with a code, so changing it needs the right to send password
@@ -377,13 +379,30 @@ export function StaffForm({
                 onChange={(e) => setApprover(e.target.value)}
                 options={[
                   { value: "", label: t("access.admin.staff.approverDefault") },
-                  ...approvers
-                    .filter((a) => a.id !== initial?.id)
-                    .map((a) => ({ value: a.id, label: a.name })),
+                  ...(approvers?.people ?? []).map((a) => ({
+                    value: a.id,
+                    label: a.can_approve
+                      ? a.name
+                      : t("access.admin.staff.approverCannot", { name: a.name }),
+                  })),
                 ]}
               />
             </Field>
           ) : null}
+        </section>
+      ) : initial && approvers ? (
+        <section className="adm-panel">
+          <h2 className="adm-panel__title">{t("access.admin.staff.incentiveTitle")}</h2>
+          <p>
+            {initial.isIncentiveApprovalNeeded
+              ? t("access.admin.staff.approverIs", {
+                  name:
+                    approvers.people.find((a) => a.id === approvers.current)?.name ??
+                    t("access.admin.staff.approverDefault"),
+                })
+              : t("access.admin.staff.approvalOff")}
+          </p>
+          <p className="adm-muted">{t("access.admin.staff.approverOwnerOnly")}</p>
         </section>
       ) : null}
 

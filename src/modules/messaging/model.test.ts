@@ -124,6 +124,11 @@ describe("bell text", () => {
       "customers.free_delivery_ending",
       "loyalty.compensation_waiting",
       "insights.file_ready",
+      "earnings.dispute_raised",
+      "earnings.dispute_decided",
+      "earnings.dispute_closed",
+      "earnings.line_corrected",
+      "earnings.signer_left",
     ];
     for (const e of events) {
       const { key, vars } = bellText(
