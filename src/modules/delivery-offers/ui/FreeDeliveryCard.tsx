@@ -40,14 +40,16 @@ function AddDialog({
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [noEnd, setNoEnd] = useState(true);
   const [endsOn, setEndsOn] = useState("");
+  // The end of the day, until another time is typed.
+  const [endsTime, setEndsTime] = useState("23:59");
   const [reason, setReason] = useState("");
   const { busy, errors, setErrors, run } = useOffersAction();
 
   const submit = async () => {
     let endsAt: string | null = null;
     if (!noEnd) {
-      // The end of the chosen day where the company is, wherever this browser is.
-      endsAt = localToIso(`${endsOn}T23:59`, formats.settings.timeZone);
+      // The chosen day and time where the company is, wherever this browser is.
+      endsAt = localToIso(`${endsOn}T${endsTime}`, formats.settings.timeZone);
       // Never saved without it: an offer with no end is a different promise.
       if (!endsAt) {
         setErrors(["ends_invalid"]);
@@ -109,9 +111,14 @@ function AddDialog({
         </div>
         <Toggle checked={noEnd} onChange={setNoEnd} label={t("deliveryOffers.customer.noEnd")} />
         {noEnd ? null : (
-          <Field label={t("deliveryOffers.customer.endsOn")} required>
-            <Input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
-          </Field>
+          <div className="dof-grid">
+            <Field label={t("deliveryOffers.customer.endsOn")} required>
+              <Input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+            </Field>
+            <Field label={t("deliveryOffers.customer.endsTime")} required>
+              <Input type="time" value={endsTime} onChange={(e) => setEndsTime(e.target.value)} />
+            </Field>
+          </div>
         )}
         <Field label={t("deliveryOffers.customer.reason")} required>
           <Input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
@@ -211,7 +218,7 @@ export function FreeDeliveryCard({
               </div>
               <p className="dof-muted">
                 {e.ends_at
-                  ? t("deliveryOffers.customer.until", { date: formats.date(e.ends_at) })
+                  ? t("deliveryOffers.customer.until", { date: formats.dateTime(e.ends_at) })
                   : t("deliveryOffers.customer.forever")}
                 {" · "}
                 {e.reason}

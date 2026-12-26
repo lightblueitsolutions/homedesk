@@ -281,6 +281,54 @@ describe("free delivery card", () => {
     ]);
   });
 
+  it("ends at the time that is typed, and shows that time on the card (DL-6416)", async () => {
+    const add = vi.fn(async () => ({ ok: true as const }));
+    render(
+      <RegionalProvider settings={FALLBACK_REGIONAL}>
+        <FreeDeliveryCard
+          customerId="d1d00000-0000-4000-8000-000000000001"
+          data={{
+            ...data,
+            entitlements: [
+              {
+                id: "e1",
+                workspace_ids: [WS],
+                workspace_names: ["Pharmacy delivery"],
+                ends_at: "2026-10-03T08:30:00Z",
+                reason: "Regular",
+                created_at: "2026-09-01T08:30:00Z",
+                created_by_name: "Asha",
+                removed_at: null,
+                removed_reason: null,
+                removed_by_name: null,
+                is_active: true,
+              },
+            ],
+          }}
+          actions={{ add, remove: vi.fn() }}
+        />
+      </RegionalProvider>,
+    );
+    expect(screen.getByText(/Until 3 Oct 2026, 2:00 PM/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Give free delivery" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Pharmacy delivery" }));
+    fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: "Regular" } });
+    fireEvent.click(screen.getByRole("switch", { name: "No end date" }));
+    fireEvent.change(screen.getByLabelText(/^Ends on/), { target: { value: "2026-10-03" } });
+    const time = screen.getByLabelText(/^Ends at/) as HTMLInputElement;
+    // Left alone it is the end of the day.
+    expect(time.value).toBe("23:59");
+    fireEvent.change(time, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(add).not.toHaveBeenCalled();
+    fireEvent.change(time, { target: { value: "14:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(add).toHaveBeenCalledTimes(1));
+    expect(add.mock.calls[0]).toEqual([
+      expect.objectContaining({ endsAt: "2026-10-03T08:30:00.000Z" }),
+    ]);
+  });
+
   it("hides the add button from people who cannot give it", () => {
     render(
       <FreeDeliveryCard

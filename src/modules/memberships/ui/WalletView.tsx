@@ -51,12 +51,21 @@ export function WalletView({ page, formats }: { page: WalletPage; formats: Forma
               </dd>
             </div>
           ) : null}
-          {page.free_delivery_until ? (
+          {page.free_delivery?.length ? (
             <div>
               <dt>{t("memberships.wallet.freeDelivery")}</dt>
-              <dd>
-                {t("memberships.wallet.until", { date: formats.date(page.free_delivery_until) })}
-              </dd>
+              {page.free_delivery.map((f, i) => (
+                <dd key={i}>
+                  {f.ends_at
+                    ? t("memberships.wallet.freeDeliveryUntil", {
+                        workspaces: f.workspaces.join(", "),
+                        date: formats.dateTime(f.ends_at),
+                      })
+                    : t("memberships.wallet.freeDeliveryNoEnd", {
+                        workspaces: f.workspaces.join(", "),
+                      })}
+                </dd>
+              ))}
             </div>
           ) : null}
         </dl>

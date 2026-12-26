@@ -7547,3 +7547,10 @@ Question: A role that may see the orders but not the customers can add a file to
 Decision: Everybody who may see that order, the same rule as opening one of its files. The list also asked for "View customers"; that part is gone. Files of a complaint keep their own rule, and outside the order the files stay closed for a role without "View customers".
 Decided by: Builder (finish plan M10)
 Tier: C (who sees what) · Card: TC-P22M10-04 · Affects: order page · Supersedes: none
+
+## DL-6416 · 26 Dec 2026
+
+Question: Free delivery could end on a day only, and an offer with no end was not on the wallet page that a customer opens from a link. What should both show?
+Decision: The form has a time beside the day; left alone it is 11:59 PM, as before. The customer page shows the day and the time. The shared wallet page lists every free delivery that counts now, with the work it is for, and "no end date" when it has none, so the customer reads what the desk reads. The old field of the page's data stays for pages that are open during the update.
+Decided by: Builder (finish plan M10)
+Tier: C by path (database) · Card: none, by the owner's rule of 25 Dec 2026 (not money, sign-in, privacy or live data) · Affects: free delivery on the customer page, the shared wallet page · Supersedes: none

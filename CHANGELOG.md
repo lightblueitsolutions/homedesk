@@ -8,6 +8,7 @@
 - Today: "Out now" also lists orders that have been dispatched and are on their way (DL-6413).
 - Orders: dispatching a trip again tells only the people for whom something changed, and two people can dispatch the same trip at the same moment (DL-6414).
 - Order page: the files of an order show for every role that may see the order, also without "View customers" (DL-6415).
+- Free delivery can end at a time of the day, and the wallet page a customer opens shows for which work it is and when it has no end date (DL-6416).
 
 ## Merging customers with a map point (26 Dec 2026)
 
