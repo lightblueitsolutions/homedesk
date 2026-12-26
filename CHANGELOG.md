@@ -15,6 +15,10 @@
 - Company names are 2 to 120 characters, and a new company's support contact starts as its Super Admin (DL-3341).
 - Until the set-up of a company is finished, its Super Admin works in the set-up pages, Settings and their own profile (DL-3343).
 
+## Lighter pages with photos and files (26 Dec 2026)
+
+- The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
+
 ## Bill matching (26 Dec 2026)
 
 - New page Money, Match bills: a Super Admin, Branch Manager or Cashier chooses a location, up to a year of dates and the bill list of the billing software (Excel .xlsx or CSV). It shows which bills match, where the amount differs, what is only on one side, what is repeated in the file and what could not be read. No bill and no order is changed (DL-6000).

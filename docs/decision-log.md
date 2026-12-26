@@ -8157,3 +8157,10 @@ Question: What happens when a company switches mobile sign-in on while a number 
 Decision: It stays off, and the Super Admin sees the company's own people whose number must change, each with a link and one of two reasons: used for sign-in elsewhere, or shared with another person here. Nothing is said about the other person or company. Deactivated people do not count; suspended ones do, because they come back. The switch and every save that brings a number into use share one lock, so neither looks while the other is halfway. The setting itself can no longer be written past the switch. Numbers are compared in full, with their country code. A company that has it on already is not asked again, and switching it off never asks. A second person given a number their own colleague has is still saved while the switch is on: that is outside this card, and it takes the mobile sign-in only from people of the same company.
 Decided by: Ibrahim (card cmsg_018iPxArNKZrka8CPzWioQG1Vmihv7oh9kjG1KdjxLGoCr); who counts and the locks: Builder
 Tier: C (TC-P22M4-17) · Affects: Sign-in Rules, staff numbers · Supersedes: none
+
+## DL-5935 · 26 Dec 2026
+
+Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?
+Decision: The page makes that one request itself (src/core/files/send-to-ticket.ts). The ticket, the storage rules, the size and type limits and the way back after a failed upload stay as they were. The size limit stays as it is.
+Decided by: Builder
+Tier: B · Affects: order page, driver's order page, staff documents and every other page with an upload · Supersedes: none
