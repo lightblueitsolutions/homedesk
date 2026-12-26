@@ -73,10 +73,13 @@ no-reply@homedesk.in. Resend is removed from the code.
 What could go wrong
 - Zoho refuses emails: the domain is not verified, the account is not
   reviewed yet, or the credits have run out. Then nobody gets a code.
+- The Zoho key is missing on the live site. Email then counts as not
+  set up, and people whose only second step is an email code sign in
+  with the password alone, as decided on 12 Dec (DL-3125).
 - A person gets the same code twice when Zoho answers late.
 How we guard against it
-- The change goes live only once the key is saved and the domain is
-  verified. A real email is sent straight after.
+- The change goes live only once the key is saved for the live site
+  and the domain is verified. A real email is sent straight after.
 - Zoho's reason is in the log, without the address or the code. Tested.
 - Both copies hold the same code. Tested.
 

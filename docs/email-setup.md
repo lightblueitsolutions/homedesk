@@ -1,12 +1,12 @@
 # Email (Zoho CPaaS), standard §11.6
 
-All HomeDesk email goes out through Zoho CPaaS (called ZeptoMail until September 2026), from HomeDesk's own domain. Ibrahim chose it on 26 December 2026 in place of Resend (DL-6500). The app asks Zoho to send a message, Zoho sends it from `homedesk.in`, and the receiving inbox checks the domain's DNS records to trust it. Until the two settings below exist, HomeDesk sends nothing: a company that uses email codes sees "We couldn't send the email, try again."
+All HomeDesk email goes out through Zoho CPaaS (called ZeptoMail until September 2026), from HomeDesk's own domain. Ibrahim chose it on 26 December 2026 in place of Resend (DL-6500). The app asks Zoho to send a message, Zoho sends it from `homedesk.in`, and the receiving inbox checks the domain's DNS records to trust it. Until the first two settings below exist, HomeDesk sends nothing and treats email as not set up: ways to sign in with an email code are hidden, and a person whose only second step is an email code signs in with the password alone (DL-3125, noted in the activity log). So never remove these settings from the live site without a reason.
 
 Never paste a key or the hook secret into chat, git, a document or a screenshot. They go only into Vercel's settings.
 
 ## The settings
 
-All in Vercel, project **homedesk** → Settings → Environment Variables, for **Production and Preview**. Never in the old `homedesk1` project.
+All in Vercel, project **homedesk** → Settings → Environment Variables, for **Production** only. Test links hold no live keys (DL-5218). Never in the old `homedesk1` project.
 
 | Name                     | What it is                                              | Comment to give it                              |
 | ------------------------ | ------------------------------------------------------- | ----------------------------------------------- |
@@ -42,7 +42,7 @@ Supabase's own emails stop too. Emergency step, by hand only:
 
 ## Switching email off, or changing the key
 
-- To stop all sending without deleting the key, add `EMAIL_PROVIDER` = `none` in Vercel and redeploy.
+- To stop all sending without deleting the key, add `EMAIL_PROVIDER` = `none` in Vercel and redeploy. Email then counts as not set up, so an email code is no longer asked for as a second step (see the top of this page).
 - To change the key, generate a new token on the agent, replace `ZOHO_CPAAS_API_KEY` in Vercel, redeploy, then delete the old token in Zoho.
 - To change the hook secret, generate a new one in Supabase, replace `SEND_EMAIL_HOOK_SECRET` in Vercel at once, and redeploy.
 
@@ -54,14 +54,16 @@ Zoho sells email in credits: one credit is 10,000 emails and lasts 6 months, and
 
 Vercel's log has one line per failed email: `email.send_failed`, the kind of email, and Zoho's codes. The usual ones:
 
-| Code               | Meaning                                           |
-| ------------------ | ------------------------------------------------- |
-| `TM_4001/SM_111`   | the sender's domain is not verified on this agent |
-| `TM_4001/SM_128`   | Zoho has not reviewed the account yet             |
-| `TM_4001/SERR_157` | the key is wrong, or belongs to another Zoho site |
-| `TM_3601/SERR_156` | IP restriction is on for the agent: switch it off |
-| `TM_3601/SMI_115`  | the day's limit is used up                        |
-| `TM_5001/LE_102`   | no credits left                                   |
+| Code                         | Meaning                                           |
+| ---------------------------- | ------------------------------------------------- |
+| `TM_4001/SM_111`             | the sender's domain is not verified on this agent |
+| `TM_4001/SM_128`             | Zoho has not reviewed the account yet             |
+| `TM_4001/SERR_157`           | the key is wrong, or belongs to another Zoho site |
+| `TM_3601/SERR_156`           | IP restriction is on for the agent: switch it off |
+| `TM_3601/SMI_115`            | the day's limit is used up                        |
+| `TM_5001/LE_102`             | no credits left                                   |
+| `LE_101`                     | the credits have expired                          |
+| `bad_sender` (as the status) | `EMAIL_FROM` cannot be read as "Name <address>"   |
 
 If there is no such line, look in Zoho under the agent's email logs: the email left HomeDesk and was refused or delayed further on.
 

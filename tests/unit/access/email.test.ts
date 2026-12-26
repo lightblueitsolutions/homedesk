@@ -82,15 +82,22 @@ describe("email (Zoho CPaaS, DL-6500)", () => {
     });
   });
 
-  it("an unusable sender counts as not set up", async () => {
-    process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
-    process.env.EMAIL_FROM = "HomeDesk";
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    expect(isEmailConfigured()).toBe(false);
-    expect(await sendEmail(msg)).toEqual({ sent: false, reason: "not_configured" });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
+  it.each(["HomeDesk", '"HomeDesk <no-reply@example.invalid>"', "<no-reply@example.invalid>;"])(
+    "an unreadable sender (%s) fails every send, and never counts as 'not set up'",
+    async (from) => {
+      // "Not set up" would let people whose second step is an email code in without it (DL-3125).
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      process.env.ZOHO_CPAAS_API_KEY = "zoho_test_dummy";
+      process.env.EMAIL_FROM = from;
+      const fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
+      expect(isEmailConfigured()).toBe(true);
+      expect(await sendEmail(msg)).toEqual({ sent: false, reason: "failed" });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(JSON.parse(String(log.mock.calls[0]![0])).status).toBe("bad_sender");
+      log.mockRestore();
+    },
+  );
 
   it("a key pasted with Zoho's own first word works too", async () => {
     process.env.ZOHO_CPAAS_API_KEY = " Zoho-enczapikey zoho_test_dummy\n";

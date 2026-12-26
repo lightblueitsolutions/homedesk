@@ -172,6 +172,15 @@ describe("Supabase send-email hook (standard 6.1 §11.6, DL-3850)", () => {
       expect(emailsFor(null)).toEqual([]);
     });
 
+    it("tells the old address when an account's email was changed", () => {
+      const p = payload(
+        "email_changed_notification",
+        { email: "new@example.com" },
+        { old_email: "old@example.com" },
+      );
+      expect(emailsFor(p).map((e) => e.to)).toEqual(["old@example.com"]);
+    });
+
     it("HomeDesk's hidden sign-in addresses can never receive mail", () => {
       expect(isUndeliverable("s.0123abcd@login.homedesk.invalid")).toBe(true);
       expect(isUndeliverable("not-an-address")).toBe(true);

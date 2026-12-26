@@ -62,22 +62,30 @@ const ZOHO_CPAAS_EMAIL_URL = "https://cpaas.zoho.in/v1.1/email";
 
 interface ZohoSettings {
   key: string;
-  from: { address: string; name?: string };
+  /** Null when EMAIL_FROM is there but cannot be read as an address: every send then fails. */
+  from: Sender | null;
+}
+
+interface Sender {
+  address: string;
+  name?: string;
 }
 
 /**
- * The two settings, ready for Zoho; null while either is missing or unusable. The key may be pasted
+ * The two settings, ready for Zoho; null while either is missing. A sender that is there but
+ * unreadable does not count as missing: "not set up" lets people whose second step is an email code
+ * in without it (DL-3125), and a typing mistake must never do that. The key may be pasted
  * with or without the "Zoho-enczapikey" word that Zoho's own samples put before it.
  */
 function zohoSettings(): ZohoSettings | null {
   const key = (process.env.ZOHO_CPAAS_API_KEY ?? "").trim().replace(/^Zoho-enczapikey\s+/i, "");
-  const from = parseSender(process.env.EMAIL_FROM ?? "");
-  return key && from ? { key, from } : null;
+  const from = (process.env.EMAIL_FROM ?? "").trim();
+  return key && from ? { key, from: parseSender(from) } : null;
 }
 
 /** "Name <address>" or a bare address, as Zoho wants it: the two apart. */
-function parseSender(raw: string): ZohoSettings["from"] | null {
-  const named = /^(.*)<([^<>]+)>$/.exec(raw.trim());
+function parseSender(raw: string): Sender | null {
+  const named = /^(.*)<([^<>]+)>$/.exec(raw);
   const address = (named ? named[2]! : raw).trim();
   if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address)) return null;
   const name = named?.[1]!.trim().replace(/^"(.*)"$/, "$1");
@@ -114,10 +122,15 @@ export async function sendEmail(
   }
   const settings = p === "zoho-cpaas" ? zohoSettings() : null;
   if (!settings) return { sent: false, reason: "not_configured" };
+  const { key, from } = settings;
+  if (!from) {
+    logSendFailure(options.kind ?? "email", { status: "bad_sender", code: null });
+    return { sent: false, reason: "failed" };
+  }
   const timeoutMs = options.timeoutMs ?? 5_000;
   let last: Attempt = { ok: false, retry: false, status: null, code: null };
   for (let attempt = 1; attempt <= 2; attempt += 1) {
-    last = await zohoSend(settings, message, timeoutMs, options.reference);
+    last = await zohoSend({ key, from }, message, timeoutMs, options.reference);
     if (last.ok) return { sent: true };
     if (!last.retry) break;
   }
@@ -129,7 +142,10 @@ export async function sendEmail(
  * One line for the server log on a failed send: what kind of email and Zoho's answer codes.
  * Never the address, the subject or the text (they can hold a sign-in code).
  */
-function logSendFailure(kind: string, last: Attempt) {
+function logSendFailure(
+  kind: string,
+  last: { status: number | "bad_sender" | null; code: string | null },
+) {
   const safeKind = /^[a-z0-9_.-]{1,40}$/.test(kind) ? kind : "email";
   console.error(
     JSON.stringify({
@@ -160,7 +176,7 @@ async function testOutbox(message: Omit<EmailMessage, "support">): Promise<SendR
 type Attempt = { ok: boolean; retry: boolean; status: number | null; code: string | null };
 
 async function zohoSend(
-  { key, from }: ZohoSettings,
+  { key, from }: { key: string; from: Sender },
   message: Omit<EmailMessage, "support">,
   timeoutMs: number,
   reference: string | undefined,

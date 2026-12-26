@@ -78,6 +78,7 @@ interface HookPayload {
     token_hash_new?: string;
     redirect_to?: string;
     email_action_type?: string;
+    old_email?: string;
   };
 }
 
@@ -140,6 +141,9 @@ export function emailsFor(payload: unknown): HookEmail[] {
   if (WITH_LINK.has(type))
     return [one(email, type, token, verifyLink(String(d.token_hash ?? ""), type, d.redirect_to))];
   if (CODE_ONLY.has(type)) return [one(email, type, token, "")];
+  // A changed address is told to the old one: the new one may belong to whoever changed it.
+  if (type === "email_changed_notification")
+    return [one(String(d.old_email || email), "notice", "", "")];
   if (type.endsWith("_notification")) return [one(email, "notice", "", "")];
   return [];
 }
@@ -172,7 +176,7 @@ export async function handleSendEmailHook(rawBody: string, headers: Headers): Pr
       }),
     ),
   );
-  // Supabase shows this message to the person who asked for the email.
+  // Supabase reads any answer but 200 or 202 as a failed email, and tells the person so itself.
   if (results.some((r) => !r.sent)) return failure(500, t("access.authEmail.failed"));
   return { status: 200, body: {} };
 }
