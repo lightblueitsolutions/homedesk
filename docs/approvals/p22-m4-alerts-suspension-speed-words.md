@@ -28,4 +28,4 @@ TC-P22M4-18 · Approved · 26 Dec 2026 · standing rule: the checks start their 
 No card was pressed for the next two either. They are recorded under the same standing rule (message cmsg_018iPxArNKZrka8CPzWioQG1QNrCMYLnnVsjYc52XBF5H1). They do not touch money, sign-in, permissions or privacy, and no stored row changes. The first lets a location ID be up to 15 characters, which only the Super Admin can type, as before, and takes away the button that gave every location a new ID. The second repairs two tests only.
 
 TC-P9M613-04 · Approved · 26 Dec 2026 · standing rule: a location ID is 1 to 15 capital letters, digits, hyphens and dots; filling empty contact emails of older locations is not part of it
-TC-P22M4-20 · Approved · 26 Dec 2026 · standing rule: two tests no longer fail in the first minutes after midnight
+TC-P22M4-20 · Approved · 26 Dec 2026 · standing rule: three tests no longer fail around midnight
