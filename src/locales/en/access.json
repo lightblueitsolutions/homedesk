@@ -1,4 +1,5 @@
 {
+  "userId": "User ID",
   "signIn": {
     "title": "Sign in",
     "subtitle": "Sign in to run your field work.",
@@ -13,11 +14,12 @@
     "errors": {
       "invalid": "Sign-in details incorrect.",
       "address_blocked": "Too many attempts. Try again in 15 minutes.",
-      "code_not_sent": "We could not send your sign-in code. Ask your Owner to check your email address, then try again.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "unavailable": "Sign-in is not available right now. Try again in a minute.",
       "missing": "Enter your username, email or mobile number and your password.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again."
     },
+    "credit": "Built by LIGHT BLUE IT SOLUTIONS",
     "eyebrow": "Secure sign-in",
     "welcome": "Welcome to {product}",
     "tagline": "Every visit, on track.",
@@ -45,7 +47,7 @@
       "address_blocked": "Too many attempts. Try again in 15 minutes.",
       "wait": "Wait a few seconds before asking for another code.",
       "not_waiting": "Start again to get a new code.",
-      "code_not_sent": "We could not send the code. Try again in a minute.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "unavailable": "This is not available right now. Try again in a minute.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
       "wrongApp": "That code is not right. Check the app and try again."
@@ -134,6 +136,7 @@
     "companyTitle": "Signed-in devices",
     "companyHint": "Everyone signed in to the company now.",
     "none": "No devices are signed in.",
+    "notRead": "The list could not be loaded. Refresh and try again.",
     "thisDevice": "This device",
     "assistant": "AI assistant",
     "unknownPlace": "Place unknown",
@@ -161,12 +164,18 @@
     "daily": "Daily sign-out time",
     "dailyHint": "Everyone is signed out at this time each day ({zone}). Takes effect from each person's next sign-in.",
     "dailyOn": "Sign everyone out at a fixed time each day",
-    "save": "Save",
-    "saved": "Saved.",
+    "save": "Save sign-out rules",
     "legacy": "Your company uses {minutes} {minutes|minute|minutes}. Any change must be at least 1 hour.",
     "mobileTitle": "Sign in with mobile number",
     "mobileToggle": "People may sign in with their mobile number and password",
-    "mobileHint": "Each mobile number must belong to one person only. Username and email always work."
+    "mobileHint": "Each mobile number must belong to one person only. Username and email always work.",
+    "nav": "Sign-in Rules",
+    "navDesc": "Automatic sign-out, mobile-number sign-in and signed-in devices.",
+    "signOutTitle": "Automatic sign-out",
+    "idleUnit": "Unit",
+    "dailyInvalid": "Give the time in hours and minutes.",
+    "twoFactorWhere": "Two-step sign-in is set for each role.",
+    "twoFactorLink": "Open Role Master"
   },
   "actions": {
     "unblock": "Unblock",
@@ -191,7 +200,8 @@
       "reason_needed": "Give a reason of at least 3 characters.",
       "unavailable": "This is not available right now. Try again in a minute.",
       "last_owner": "A company always keeps at least one Owner. Add another Owner first.",
-      "needs_username": "This person's username was freed for reuse. Give them a new username in the form below first."
+      "needs_username": "This person's username was freed for reuse. Give them a new username in the form below first.",
+      "mobile_not_usable": "This person's mobile number can't be used for sign-in here. Give them another number first."
     },
     "confirmDisable": "Deactivate {name}? They are signed out at once and cannot sign in until the Owner re-activates them. Their username is freed for someone else 12 months later.",
     "confirmReenable": "Re-activate {name}? They can sign in again.",
@@ -297,6 +307,7 @@
       "username_invalid": "Usernames are 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
       "username_taken": "That username is already used somewhere in HomeDesk. Choose another.",
       "mobile_invalid": "Give a valid mobile number for your company's country.",
+      "mobile_not_usable": "This mobile number can't be used for sign-in here. Give another one.",
       "email_invalid": "Give a valid email address.",
       "email_required": "Give an email address: it is needed to sign in with an email code and for Forgot password.",
       "role_invalid": "Choose an active role.",
@@ -326,6 +337,8 @@
       "in_charge_invalid": "Choose an in-charge from this company's staff.",
       "branch_has_children": "Switch off its child {locs} first.",
       "last_branch": "A company needs at least one active {loc}.",
+      "branch_limit": "You have reached your plan's limit of active {locs}. Contact HomeDesk to add more.",
+      "branch_limitCount": "You have reached your plan's limit of active {locs} ({count}). Contact HomeDesk to add more.",
       "display_name_invalid": "Give the company display name.",
       "label_invalid": "Give the customer word, one and many, up to 40 characters.",
       "desk_label_invalid": "Give the front-desk label, up to 40 characters.",
@@ -579,8 +592,6 @@
         "password_email_otp": "Password + email code",
         "email_otp": "Email code only"
       },
-      "idle": "Sign out after idle (minutes)",
-      "idleHint": "60 (1 hour) to 43200 (30 days). A warning shows a minute before.",
       "ownPassword": "Staff may change their own password",
       "ownPasswordHint": "When off, My profile shows no password change.",
       "workTitle": "Work rules",
@@ -623,6 +634,7 @@
       "addressTitle": "Registered address",
       "addressHint": "Optional until you first give it. Once given it can be changed but not removed.",
       "twoFactorMoved": "Two-step sign-in is now set for each role: open Staff, then Roles, then a role.",
+      "signInMoved": "Automatic sign-out and mobile-number sign-in are on the Sign-in Rules screen.",
       "saveSection": {
         "support": "Save support contact",
         "address": "Save address",
@@ -792,7 +804,7 @@
       "too_many": "That code was tried too many times. Ask for a new code.",
       "too_many_codes": "Too many codes asked for. Wait 5 minutes and try again.",
       "wait": "Wait a few seconds before asking for another code.",
-      "code_not_sent": "We could not send the code. Try again in a minute.",
+      "code_not_sent": "We couldn't send the email, try again.",
       "no_email": "Add an email address to this account first: the code goes there.",
       "target_invalid": "This person must be active, have signed in once, have an email address, and not already be an Owner.",
       "role_invalid": "Choose the role you will have afterwards.",
@@ -936,6 +948,29 @@
       "givenBy": "Given by {name}",
       "keyLabel": "{screen}: {action}"
     }
+  },
+  "authEmail": {
+    "subject": {
+      "signup": "Confirm your HomeDesk email address",
+      "invite": "Your HomeDesk invitation",
+      "magiclink": "Your HomeDesk sign-in link",
+      "recovery": "Reset your HomeDesk password",
+      "email_change": "Confirm your new HomeDesk email address",
+      "email": "Your HomeDesk sign-in code",
+      "reauthentication": "Your HomeDesk confirmation code",
+      "notice": "A change to your HomeDesk sign-in"
+    },
+    "body": {
+      "signup": "Confirm this email address for HomeDesk with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, ignore this email.",
+      "invite": "You have been invited to HomeDesk. Open this link to accept:\n{link}\n\nIf you were not expecting this, ignore this email.",
+      "magiclink": "Your HomeDesk sign-in code is {code}. You can also open this link:\n{link}\n\nIf you did not try to sign in, tell your manager.",
+      "recovery": "Reset your HomeDesk password with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, tell your manager.",
+      "email_change": "Confirm this email address change for HomeDesk with code {code}, or open this link:\n{link}\n\nIf you did not ask for this, tell your manager.",
+      "email": "Your HomeDesk sign-in code is {code}. If you did not try to sign in, tell your manager.",
+      "reauthentication": "Your HomeDesk confirmation code is {code}. If you did not ask for this, tell your manager.",
+      "notice": "Something about how you sign in to HomeDesk changed just now. If this was not you, tell your manager straight away."
+    },
+    "failed": "We couldn't send the email, try again."
   },
   "twoFactor": {
     "title": "Two-step sign-in",

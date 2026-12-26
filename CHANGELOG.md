@@ -1,5 +1,65 @@
 # Change log
 
+## Bills, balance due and the day-end close (26 Dec 2026)
+
+- Product deliveries: the office enters the bill before the order leaves; without a bill or "No invoice" it stays. In service workspaces the person who did the work still enters it before completing (DL-5701, DL-5702).
+- A customer who pays less leaves a balance with a reason. The new page Money, Balance due lists it, with money to give back after a cancelled order (DL-5704 to DL-5706).
+- An advance can be taken while the request is entered (DL-5707).
+- The day-end close confirms seven groups, keeps the unfinished orders with it, tells everyone who still holds cash, and sends managers and the Owner one line. If a day is not closed by the set time they are told (DL-5721 to DL-5726).
+- A driver's pay that depends on the bill or the delivery fee follows a later change until it is approved (DL-5703).
+
+## The Product Admin Console (26 Dec 2026)
+
+- HomeDesk's own admin console on its own address, with its own three-step sign-in, one table of companies with their terms and payments, every platform action behind a fresh second step, and an activity log nobody can change (DL-5600 to DL-5605).
+- Every person gets an 8-digit User ID; Organisation IDs and User IDs are never used again (DL-5601).
+- Every staff map counts towards a company's map use (DL-5605).
+- A term entered by mistake can be cancelled with a reason, and Console activity says what each change changed (DL-5607, DL-5608, DL-5610). No correction of a term stops a company by accident (DL-5612).
+- Each person sees their 8-digit User ID on My profile, and their admin sees it on the staff page. Support asks for it (DL-5601).
+- People who were here before get their User ID, and earlier payments their term, in a separate later step.
+- The old platform pages stay until the owner's first console sign-in (DL-5606).
+
+## A mobile number that already signs somebody in elsewhere is refused (26 Dec 2026)
+
+- Where people may sign in with their mobile number, a number that already signs somebody in at another company cannot be given to a person. Before, it was accepted and then neither person could sign in with it (DL-5254).
+
+## Sign-in rules have their own page (26 Dec 2026)
+
+- Settings has a page "Sign-in Rules" for the Super Admin: the automatic sign-out time and sign-in with a mobile number moved there from Organisation Profile, beside an optional daily sign-out time and the list of everyone's signed-in devices (DL-3140, DL-3141, DL-3142).
+- The list of signed-in devices says so when it could not be read, instead of looking empty.
+
+## Pick a location once, in the top bar (26 Dec 2026)
+
+- People who work in two or more locations get a location picker in the top bar (in the left menu on smaller screens). Home, the workspace home, the dashboard, the daily job sheet and route batches open on the picked location, the clock follows it, and the choice is remembered on that device (DL-3460, DL-3461).
+
+## Email goes out through Zoho CPaaS (26 Dec 2026)
+
+- HomeDesk's emails are sent by Zoho CPaaS (India) instead of Resend, from the same address. Nothing of Resend is left in the code (DL-6500).
+- A failed email is tried once more, then the screen says "We couldn't send the email, try again."; the failure is logged without the address or the code (DL-3852, DL-6501).
+- Supabase's own sign-in emails go through HomeDesk's one sender too; HomeDesk accounts never receive them (DL-3850).
+
+## Merging customers with a map point (26 Dec 2026)
+
+- Two customers can be merged also when an address of theirs has a map point (DL-5422).
+
+## Phone numbers can be hidden on screen (26 Dec 2026)
+
+- Settings, Organisation Profile has a switch "Hide phone numbers on screen", for the Super Admin, off at first. When it is on, staff screens show only a customer's last four digits. Screens that are already open follow within half a minute. A tap still calls the full number, and the printed delivery slip keeps it (DL-3470, DL-3471).
+
+## Money, tracking, customers and the order's request (26 Dec 2026)
+
+- Day-end close names every order still out with staff, sent out or started, with the person who has it (DL-5411).
+- Receive cash lists every outside driver who holds money from the branch's orders (DL-5413). The cash screen fits a phone (DL-5412).
+- The advance of a cancelled order can be refunded from the order page (DL-5414).
+- The customer's tracking page prints the time on the branch's clock (DL-5415).
+- New customers from an order, a booking or the file import belong to a branch, so the branch filter finds them (DL-5417).
+- "Edit request" on the order page changes the need, the day, the time window and the address. An address typed on an order stays when its mobile number is added later (DL-5419).
+- One order of a trip can go out with a team or a lead worker, also when another order of the trip takes none (DL-5421).
+- A company at its plan's branch limit reads the limit (DL-5416). The sign-in pages carry one line with the maker's name (DL-5418).
+
+## The date beside the clock is the company's choice (26 Dec 2026)
+
+- Settings, Organisation Profile has a switch "Show the date beside the clock", for the Super Admin. Companies that exist today keep the date; new companies start without it (DL-3401).
+
 ## Sign-outs, failed sign-ins and a tamper check in the activity log (12 Dec 2026)
 
 - Every sign-out (with the reason, such as signed out, idle or ended by the Owner) and every failed sign-in (wrong password, wrong code, too many codes) is now in the activity log (DL-3500 to DL-3502).
@@ -12,6 +72,7 @@
 ## Photo details (26 Dec 2026)
 
 - A company's own detail that holds a photo can be filled, on the order page and on the phone (DL-5409).
+- A photo already on the order can be used for such a detail, also when the order has all its photos.
 
 ## Delivery slip, workspaces and Quick Entry icons (26 Dec 2026)
 

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { PhoneMaskProvider } from "@/core/phone/PhoneMaskProvider";
+import { setBrowserPhoneMask } from "@/core/phone/mask";
 import { DeliverySlip, type SlipData } from "./components/DeliverySlip";
 import { FirstEntryForm, type EntryPayload } from "./components/FirstEntryForm";
 import { slipMapLink } from "@/modules/locate/model";
@@ -7,6 +9,7 @@ import { bindFormats, FALLBACK_REGIONAL } from "@/core/regional/bound";
 import { LOCATION_KINDS, formatDialNumber, slipPayment, telHref } from "./model";
 import { qrPath } from "./lib/qr";
 
+vi.mock("@/core/maps/count-load", () => ({ countMapLoad: () => Promise.resolve() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
 }));
@@ -362,5 +365,18 @@ describe("first entry", () => {
     await save();
     expect(errorOf(/^Requested/)).toContain("today or within 14 days");
     expect(errorOf(/^Call back on/)).toContain("call-back date");
+  });
+
+  it("keeps the full number on paper when the company hides numbers on screen (DL-3471)", () => {
+    const { container } = render(
+      <PhoneMaskProvider masked>
+        <DeliverySlip
+          formats={formats}
+          s={{ ...base, contactShared: true, mobile: "+919847012345" }}
+        />
+      </PhoneMaskProvider>,
+    );
+    setBrowserPhoneMask(false);
+    expect(container.textContent).toContain("+91 98470 12345");
   });
 });

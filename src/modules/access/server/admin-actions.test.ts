@@ -6,10 +6,23 @@ let emailReady = false;
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("@/core/auth/access", () => ({ getAccess: async () => ({ kind: "staff" }) }));
+vi.mock("@/core/auth/access", () => ({
+  getAccess: async () => ({ kind: "staff", tenantId: "tenant" }),
+}));
 vi.mock("@/core/auth/request", () => ({ visitorIp: () => "198.18.0.1" }));
 vi.mock("@/core/auth/sign-in", () => ({ currentSessionId: async () => "session" }));
-vi.mock("@/core/auth/supabase", () => ({ serverKeyClient: () => ({ rpc }) }));
+let storedIdle: number | null = 45;
+const query = {
+  select: () => query,
+  eq: () => query,
+  maybeSingle: async () => ({
+    data: storedIdle === null ? null : { idle_sign_out_minutes: storedIdle },
+  }),
+};
+vi.mock("@/core/auth/supabase", () => ({
+  serverKeyClient: () => ({ rpc }),
+  userClient: async () => ({ from: () => query }),
+}));
 vi.mock("@/core/auth/email", () => ({ isEmailConfigured: () => emailReady }));
 
 const { saveCompanySettings } = await import("./admin-actions");
@@ -27,6 +40,23 @@ const settings = (signInMethod: string) => ({
   cashOverdueAfterHours: 12,
   externalDriverCashLimitAmount: "5000",
   cancellationControl: "any_staff_with_reason",
+});
+
+describe("company settings: automatic sign-out lives in Sign-in Rules (DL-3141)", () => {
+  it("passes the stored value through and ignores one an old tab sends", async () => {
+    storedIdle = 45;
+    rpc.mockClear();
+    expect((await keyed(saveCompanySettings)(settings("password"))).ok).toBe(true);
+    expect(JSON.stringify(rpc.mock.calls[0])).toContain('"idle_sign_out_minutes":45');
+  });
+
+  it("saves nothing when the stored value cannot be read", async () => {
+    storedIdle = null;
+    rpc.mockClear();
+    expect((await keyed(saveCompanySettings)(settings("password"))).ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+    storedIdle = 45;
+  });
 });
 
 describe("company settings: the retired sign-in method (DL-3120)", () => {

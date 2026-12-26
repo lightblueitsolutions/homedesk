@@ -53,9 +53,12 @@ select isnt((select organisation_id from public.tenants where id = 'd1000000-000
   'two tenants never share an organisation ID');
 select throws_ok($$ update public.tenants set organisation_id = '1234567890' where id = 'd1000000-0000-4000-8000-000000000000' $$,
   '42501', null, 'an organisation ID cannot change, even from the server');
+-- The database draws every number itself (DL-5601), so this rule is seen only with the draw off.
+set local session_replication_role = replica;
 select throws_ok($$ insert into public.tenants (id, organisation_id, legal_name, display_name)
                     values (gen_random_uuid(), '12345', 'Short Id Pvt Ltd', 'Short') $$,
   '23514', null, 'an organisation ID that is not 10 digits is refused');
+set local session_replication_role = origin;
 select pg_temp.login_as(:super_admin);
 set local role authenticated;
 insert into public.tenants (id, organisation_id, legal_name, display_name)

@@ -5,7 +5,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(84);
+select plan(85);
 
 \set a_customer '''d1d00000-0000-4000-8000-000000000001'''
 \set claude '''c1a00000-0000-4000-8000-000000000001'''
@@ -180,6 +180,10 @@ select is(pg_temp.ai('owner', 'select to_jsonb(app.is_owner())'), 'false'::jsonb
 select is(pg_temp.ai('owner', 'select to_jsonb(app.permission_scope(''customers.view''))'),
           pg_temp.browser(:a_owner, 'select to_jsonb(app.permission_scope(''customers.view''))'),
   'it gets the role''s own permissions, not a fixed list');
+
+-- The AI's answers follow the company's "Hide phone numbers" switch (DL-5247), so it must read it.
+select is(pg_temp.ai('owner', 'select to_jsonb(array_agg(mask_phones)) from public.tenant_settings'), '[false]'::jsonb,
+  'it reads its own company''s phone hiding switch, and only that one');
 
 -- A token whose Supabase session was issued to another app, or no longer exists, is refused.
 insert into ai_session values ('forged', :a_owner, :chatgpt, (select session_id from ai_session where who = 'owner'));

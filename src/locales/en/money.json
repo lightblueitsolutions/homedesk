@@ -6,7 +6,8 @@
     "overview": "Cash overview",
     "close": "Day-end close",
     "fieldCash": "Cash in hand",
-    "payLater": "Pay Later"
+    "payLater": "Pay Later",
+    "due": "Balance due"
   },
   "common": {
     "amount": "Amount",
@@ -44,6 +45,7 @@
     "paid": "Paid",
     "balanceDue": "Balance due",
     "owedBack": "Owed back to the customer",
+    "writtenOff": "Written off, nothing goes back",
     "takeFinal": "Take final payment",
     "takeAdvance": "Take advance",
     "refund": "Refund",
@@ -89,7 +91,13 @@
     "allowDriverSave": "Allow driver",
     "driver": "External driver",
     "noDrivers": "This {loc} has no external drivers.",
-    "allowedLine": "{driver} allowed by {by}: {reason}"
+    "allowedLine": "{driver} allowed by {by}: {reason}",
+    "paidLessNote": "Completed with {amount} still due. Reason: {reason}. {by}, {at}",
+    "takeLate": "Record a later payment",
+    "officeBills": "The office enters the bill for this order.",
+    "refundByOffice": "The customer paid {amount} more than the bill. If it goes back, the office records it.",
+    "notMoney": "{amount} was not paid in money but with Pay Later, points or a prepaid balance. Correct that payment on the order.",
+    "notMoneyAsk": "{amount} was not paid in money but with Pay Later, points or a prepaid balance. Someone who may correct payments puts it right."
   },
   "pay": {
     "title": {
@@ -136,7 +144,8 @@
     "recent": "Recent handovers",
     "handedTo": "Handed to {name}",
     "reversed": "Reversed (back with you)",
-    "recordedBy": "Recorded as collected by you by {name}."
+    "recordedBy": "Recorded as collected by you by {name}.",
+    "dayClosed": "{branch} closed {day} while you held {amount} in total. Hand it over at the desk; this notice stays until it is received."
   },
   "receive": {
     "title": "Receive cash",
@@ -210,15 +219,12 @@
     "title": "Day-end close",
     "openDay": "Closing {day}",
     "closedDay": "{day} is closed",
+    "closedToday": "Today is closed",
+    "countsFor": "Money recorded now counts for {day}.",
     "behind": "This is an earlier day. Its expected cash is what was recorded that day; money recorded now counts for today.",
-    "checklist": "Before you close",
-    "checklistHint": "These do not stop the close. Anything still open shows on the next day.",
-    "ok": "Done",
-    "look": "Check",
-    "inProgress": "Jobs still in progress: {count}",
+    "checklist": "Confirm the day",
+    "outWithStaff": "Orders still out with staff: {count}",
     "numberPending": "Jobs with the mobile number pending: {count}",
-    "fieldCash": "Field cash not handed over: {amount}",
-    "driverCash": "External driver cash not handed over: {amount}",
     "corrections": "Corrections and refunds today: {count}",
     "more": "and {count} more",
     "expected": "Expected desk cash",
@@ -230,7 +236,41 @@
     "recent": "Recent closes",
     "matched": "Matched",
     "notAllowed": "You cannot close the day of this {loc}.",
-    "dayHint": "Today by default. Pick an earlier day to close a day that was missed."
+    "dayHint": "Today by default. Pick an earlier day to close a day that was missed.",
+    "intro": "Turn each switch on when the figures are right. If something differs, say what.",
+    "group": {
+      "orders": "Orders",
+      "billed": "Billed",
+      "received": "Received",
+      "tips": "Tips",
+      "handed_over": "Handed over",
+      "held": "Cash still with people",
+      "receivables": "Customers who owe"
+    },
+    "confirmed": "Correct",
+    "notConfirmed": "Not confirmed",
+    "differs": "Something differs",
+    "differsIn": "{group}: something differs",
+    "whatDiffers": "What differs in {group}",
+    "notDiffers": "Nothing differs after all",
+    "finished": "Finished: {count}",
+    "unfinished": "Not finished at day end: {count}",
+    "unfinishedHint": "They stay open and are kept on this list.",
+    "invoices": "Bills",
+    "deliveryFees": "Delivery fees",
+    "total": "Total",
+    "nothingReceived": "Nothing received",
+    "tipsHint": "Tips are never part of sales or of what customers paid.",
+    "handedOverHint": "Cash the desk received from staff and drivers.",
+    "nobodyHolds": "Nobody is holding cash",
+    "overdue": "{amount} overdue",
+    "callDrivers": "Call these drivers. They have no sign-in, so they get no notice.",
+    "heldHint": "All the cash each person holds, also from other {locs}. After you close, everyone here gets a notice to hand over.",
+    "owes": "Orders with money still due: {count}",
+    "giveBack": "Money to give back",
+    "notKept": "Not kept for this day.",
+    "surcharges": "Urgent surcharges",
+    "billedCancelled": "Of these bills, on orders cancelled later"
   },
   "errors": {
     "amount_invalid": "Type an amount above zero, with at most 2 decimals.",
@@ -269,6 +309,7 @@
     "nothing_due": "Nothing is due on this bill.",
     "nothing_in_hand": "This person holds no cash.",
     "nothing_owed": "This customer owes nothing on Pay Later.",
+    "pay_later_written_off": "This Pay Later amount was written off. There is nothing left of it to take back.",
     "pay_later_already_paid": "The customer has already paid this off. Take the money back with a refund in another mode.",
     "pay_later_entry_missing": "The Pay Later account did not match this payment. Nothing was saved. Try again.",
     "pay_later_final_only": "Pay Later can only be used for a final payment.",
@@ -304,7 +345,15 @@
     "free_delivery_active": "This customer has free delivery, so no delivery fee can be charged.",
     "failed": "That did not work. Try again.",
     "payment_due": "Collect the payment, or put it on Pay Later, before moving this order past its payment stage.",
-    "field_payment_off": "In this workspace payment is taken at the desk, not by field staff."
+    "field_payment_off": "In this workspace payment is taken at the desk, not by field staff.",
+    "confirm_groups": "Confirm each group, or say what differs.",
+    "figures_changed": "The figures changed while this page was open. Look at the new figures and confirm again.",
+    "bill_missing": "Enter the bill number and amount before this order leaves, or mark it \"No invoice\".",
+    "office_bills": "The office enters the bill for this order. Ask them to change it.",
+    "not_your_bill": "Someone else entered this bill. Ask the office to change it.",
+    "below_paid": "The customer has already paid more than that. Ask the office.",
+    "office_refunds": "Money given back to a customer is recorded by the office. Ask them.",
+    "pay_later_refund_first": "Part of this was put on Pay Later and never paid, so it is not given back as money. If the customer still owes it, correct the Pay Later payment."
   },
   "payLater": {
     "title": "Pay Later",
@@ -399,7 +448,15 @@
     "notYet": "Payment is collected at the last step, when the job is completed.",
     "advanceDue": "Advance payment order: take the advance before delivery.",
     "whoHasMoney": "Who has the money",
-    "whoHasMoneyHint": "The person who took it from the customer. A driver's cash goes to their handover."
+    "whoHasMoneyHint": "The person who took it from the customer. A driver's cash goes to their handover.",
+    "waitsForOffice": "The office has not entered the bill of this order yet. Ask them to enter it, then open this window again.",
+    "billTitle": "Bill",
+    "addPayment": "Add a payment",
+    "nothingNow": "Nothing paid now",
+    "paidLess": "The customer paid less",
+    "paidLessHint": "The bill does not change. The order is completed and the rest stays due.",
+    "staysDue": "{amount} stays on \"Balance due\" until the customer pays.",
+    "goesBack": "{amount} is to be given back to the customer. It stays on \"Balance due\" until the office records it."
   },
   "timing": {
     "label": "How the customer pays",
@@ -413,7 +470,12 @@
     "notSaved": "The orders were saved, but your payment choice was not. Choose it again here, on each order from this entry.",
     "mixed": "Each order follows its workspace's setting. Choose here to set all of them.",
     "collectAt": "This workspace collects payment at {stage}. The order cannot move past it until it is paid or on Pay Later.",
-    "deskOnly": "This workspace takes payment at the desk only, not by field staff."
+    "deskOnly": "This workspace takes payment at the desk only, not by field staff.",
+    "advanceNow": "Advance received now (optional)",
+    "advanceNowHint": "Leave it empty if the customer pays the advance later.",
+    "advanceMode": "How the advance was paid",
+    "advanceAfterLead": "Take the advance once the request is confirmed.",
+    "advanceNotSaved": "The order was saved, but the advance was not recorded. Record it here with \"Take advance\"."
   },
   "charts": {
     "daysTitle": "Each day",
@@ -433,5 +495,18 @@
     "empty": "No payments recorded in the last {days} {days|day|days}.",
     "partial": "Very many payments: these pictures show the first 20,000 of them.",
     "unavailable": "The pictures could not be loaded. The figures below are not affected."
+  },
+  "due": {
+    "title": "Balance due",
+    "total": "Customers still owe",
+    "backTotal": "To give back",
+    "dueTitle": "Not paid in full",
+    "reason": "Reason: {reason}",
+    "noReason": "No reason was given",
+    "none": "Nobody owes anything here.",
+    "backTitle": "Money to give back",
+    "backHint": "These orders were paid more than their bill, or cancelled after a payment. Open the order and record the refund once the money is returned.",
+    "failed": "This page could not be opened. Refresh it to try again.",
+    "noBranch": "You do not work in any {loc} yet. Ask your manager to add you to one."
   }
 }

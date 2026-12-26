@@ -34,11 +34,13 @@ test("every Company settings section saves on its own and keeps its change after
 }) => {
   test.setTimeout(180_000);
   const before = sql(
-    `select concat_ws('|', coalesce(support_name, ''), coalesce(support_email, ''), coalesce(support_phone, ''), time_format, customer_label_singular, idle_sign_out_minutes, cash_overdue_after_hours) from ${TS}`,
+    `select concat_ws('|', coalesce(support_name, ''), coalesce(support_email, ''), coalesce(support_phone, ''), time_format, customer_label_singular, is_own_password_change_allowed, cash_overdue_after_hours) from ${TS}`,
   );
   // The customer word moved to Terminology (standard 6.1 §8.7, DL-3323); Names keeps the display name.
   const TN = `public.tenants where id = '${SEPT_TENANT_ID}'`;
   const nameBefore = sql(`select display_name from ${TN}`);
+  // Automatic sign-out moved to Sign-in Rules (DL-3141); this section keeps the own-password switch.
+  const ownPasswordBefore = sql(`select is_own_password_change_allowed from ${TS}`) === "t";
   const { ctx, page } = await ownerPage(browser, baseURL!);
   try {
     await page.goto("/settings/company");
@@ -75,7 +77,8 @@ test("every Company settings section saves on its own and keeps its change after
 
     // Sign-in and Work rules.
     const signIn = section(page, "Sign-in");
-    await signIn.getByLabel("Sign out after idle (minutes)").fill("90");
+    await expect(signIn.getByLabel("Sign out after idle (minutes)")).toHaveCount(0);
+    await signIn.getByRole("switch", { name: /Staff may change their own password/ }).click();
     await saveAndSee(signIn, "Save sign-in");
     const work = section(page, "Work rules");
     await work.getByLabel("Cash overdue after (hours)").fill("10");
@@ -102,9 +105,9 @@ test("every Company settings section saves on its own and keeps its change after
     await expect(section(page, "Names").getByLabel("Company display name")).toHaveValue(
       "Sept Saved Name",
     );
-    await expect(section(page, "Sign-in").getByLabel("Sign out after idle (minutes)")).toHaveValue(
-      "90",
-    );
+    await expect(
+      section(page, "Sign-in").getByRole("switch", { name: /Staff may change their own password/ }),
+    ).toHaveAttribute("aria-checked", ownPasswordBefore ? "false" : "true");
     await expect(section(page, "Work rules").getByLabel("Cash overdue after (hours)")).toHaveValue(
       "10",
     );
@@ -113,9 +116,9 @@ test("every Company settings section saves on its own and keeps its change after
     ).toHaveValue("7 Test Street");
     expect(
       sql(
-        `select concat_ws('|', support_name, support_phone, time_format, idle_sign_out_minutes, cash_overdue_after_hours, address_city) from ${TS}`,
+        `select concat_ws('|', support_name, support_phone, time_format, is_own_password_change_allowed, cash_overdue_after_hours, address_city) from ${TS}`,
       ),
-    ).toBe("Sept Help Desk|+919800000002|24h|90|10|Kochi");
+    ).toBe(`Sept Help Desk|+919800000002|24h|${ownPasswordBefore ? "f" : "t"}|10|Kochi`);
     expect(sql(`select display_name from ${TN}`)).toBe("Sept Saved Name");
 
     for (const w of [320, 390, 768, 1024, 1440]) {
@@ -125,12 +128,13 @@ test("every Company settings section saves on its own and keeps its change after
     await ctx.close();
     // Back to what the other tests expect. A registered address cannot be removed (its trigger
     // refuses), so this test-database clean-up skips triggers for its one statement.
-    const [name, email, phone, timeFormat, word, idle, overdue] = before.split("|");
+    const [name, email, phone, timeFormat, word, ownPassword, overdue] = before.split("|");
     const q = (x: string | undefined) => (x ? `'${x.replace(/'/g, "''")}'` : "null");
     sql(
       `set session_replication_role = replica; update public.tenant_settings set support_name = ${q(name)}, support_email = ${q(email)},
          support_phone = ${q(phone)}, time_format = ${q(timeFormat)},
-         customer_label_singular = ${q(word)}, idle_sign_out_minutes = ${idle || 480},
+         customer_label_singular = ${q(word)},
+         is_own_password_change_allowed = ${ownPassword === "f" ? "false" : "true"},
          cash_overdue_after_hours = ${overdue || 12}, address_line1 = null, address_line2 = null,
          address_line3 = null, address_city = null, address_state_code = null,
          address_country_code = null, address_postal_code = null

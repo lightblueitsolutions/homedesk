@@ -107,6 +107,16 @@ export function FieldCashScreen({
         ) : null}
       </div>
 
+      {(cash.day_closed ?? []).map((d) => (
+        <p key={`${d.branch} ${d.day}`} className="money-note money-note--bad" role="status">
+          {t("money.field.dayClosed", {
+            branch: d.branch,
+            day: formats.day(d.day),
+            amount: money(d.amount),
+          })}
+        </p>
+      ))}
+
       {note ? (
         <p className={`money-note money-note--${note.tone}`} role="status">
           {note.text}

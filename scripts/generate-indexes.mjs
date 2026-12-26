@@ -25,9 +25,13 @@ writeFileSync(
       .join(", ")}];\n`,
 );
 
+// The shared list is sent to every visitor's browser. The admin console's words are for the server
+// alone (standard 8.1 section 24.1): src/modules/console/words.ts loads them.
+const SERVER_ONLY = new Set(["console"]);
 const locales = readdirSync(localesDir)
   .filter((f) => f.endsWith(".json"))
   .map((f) => f.replace(/\.json$/, ""))
+  .filter((l) => !SERVER_ONLY.has(l))
   .sort();
 
 writeFileSync(

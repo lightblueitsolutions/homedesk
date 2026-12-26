@@ -140,25 +140,46 @@
   padding-left: var(--space-4);
   width: 100%;
 }
+/* A link in a list is a full finger wide on a phone. */
+.money-tap {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
 .money-joblinks {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
   width: 100%;
 }
-.money-checks {
+.money-groups {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-3);
 }
-.money-check {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+.money-group {
+  display: grid;
+  align-content: start;
   gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   min-width: 0;
+}
+.money-group > .hd-btn {
+  justify-self: start;
+}
+.money-group p {
+  margin: 0;
+}
+.money-group__title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 700;
 }
 
 /* Forms and messages. */
@@ -293,6 +314,17 @@
   font-size: 2rem;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+/* The overdue line is a whole sentence: it wraps instead of pushing the page wider (DL-5412). */
+.money-hero .hd-badge {
+  max-width: 100%;
+  height: auto;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  line-height: 1.4;
+  white-space: normal;
+  text-align: start;
 }
 .money-code-card {
   display: grid;
