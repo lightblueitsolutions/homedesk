@@ -525,6 +525,7 @@
     "all": "All",
     "delayedOnlyCount": "Delayed only · {count}",
     "mine": "Mine",
+    "noMobileCount": "No mobile yet · {count}",
     "showDelivered": "Delivered column",
     "showDeliveredHint": "Off hides the column only. Delivered orders are kept and stay in lists, search and reports.",
     "firstHint": "First entries wait here.",
@@ -555,6 +556,13 @@
     "removeReason": "Why is it removed?",
     "removeHint": "The Super Admin and the branch manager can restore it from the recycle bin for 90 days.",
     "someone": "A colleague"
+  },
+  "search": {
+    "title": "Jobs",
+    "none": "No job with this number, or with a bill of this number. A number of one or two digits must be typed in full.",
+    "failed": "Jobs could not be searched. Try again.",
+    "bill": "Bill {number}",
+    "more": "There are more. Type more of the number."
   },
   "history": {
     "yes": "yes",

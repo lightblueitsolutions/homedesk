@@ -8242,6 +8242,20 @@ Decision: Money that came in from the customer: advances, payments, memberships 
 Decided by: Builder
 Tier: C (money figure, read only) · Card: TC-P22M4-08 · Affects: public.customer_history, customer page · Supersedes: none
 
+## DL-5916 · 26 Dec 2026
+
+Question: What does the search at the top find, and for whom (Phase 1 sections 6.1 and 6.5)?
+Decision: Everybody may search. Orders are found by any part of the order number or of a bill number, three letters or digits at least, the exact number first. A shorter number counts only when it is typed in full. The bill number of a trip finds every order of it. The customer's name shows only to people who may see customers. A person finds only orders they could open from the board or as their own work, and a bill number finds something only for people who may see that bill. Customers are searched as before, for people who may see customers.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M4-08 · Affects: public.find_orders, search page · Supersedes: none
+
+## DL-5917 · 26 Dec 2026
+
+Question: Where are the orders that still have no mobile number (Phase 1 sections 7.1 and 7.3)?
+Decision: A fourth choice in the filter row of the board, "No mobile yet", with their count. It shows only while there is such an order. Pending leads stay in view whatever is chosen, as before.
+Decided by: Builder
+Tier: B · Affects: workspace board · Supersedes: none
+
 ## DL-5935 · 26 Dec 2026
 
 Question: Pages with an upload carried the whole Supabase client, 62 KB, for one request: sending the file with its one-time ticket. The order page stood just under the size limit of DL-3624. How does it get room?

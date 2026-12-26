@@ -4,6 +4,11 @@
 
 - The order page and other pages where files are added load about 62 KB less, so they open faster on a phone (DL-5935).
 
+## The search at the top finds orders (26 Dec 2026)
+
+- By order number or bill number, for everybody, each within what they may see anyway (DL-5916).
+- The board lists the orders that still have no mobile number (DL-5917).
+
 ## A customer's page shows the whole story (26 Dec 2026)
 
 - Open and past orders, payments with one total, and the ratings the customer gave, each only as far as the person may see it elsewhere (DL-5913, DL-5915).
