@@ -58,6 +58,12 @@
     display: inline;
   }
 }
+/* On a laptop, beside a page's own buttons, a long name is cut sooner: the page's title comes first. */
+@media (min-width: 1440px) and (max-width: 1599px) {
+  .app-topbar:has(.app-topbar__actions) .app-topquick__label {
+    max-width: 7rem;
+  }
+}
 @media (max-width: 640px) {
   .app-topquick__btn,
   .app-topquick__more {
