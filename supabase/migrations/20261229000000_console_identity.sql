@@ -118,20 +118,50 @@ create trigger retired_org_ids_refuse_change before update or delete on public.r
 create trigger retired_org_ids_refuse_truncate before truncate on public.retired_org_ids
   for each statement execute function app.tg_refuse_change();
 
--- Runs after the trigger that fills the number in: a retired number is refused, however it came.
-create function app.tg_tenants_organisation_id_unused() returns trigger
-language plpgsql security definer
+-- The draw (newest text: 20261122190000) also throws away a number that looks chosen and one that
+-- was used before.
+create or replace function app.generate_organisation_id() returns text
+language plpgsql volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_bytes bytea;
+  v_num   numeric := 0;
+  v_id    text;
+  i       int;
+begin
+  loop
+    v_bytes := extensions.gen_random_bytes(8);
+    v_num := 0;
+    for i in 0..7 loop
+      v_num := v_num * 256 + get_byte(v_bytes, i);
+    end loop;
+    -- 1000000000 .. 9999999999
+    v_id := (1000000000 + mod(v_num, 9000000000))::bigint::text;
+    continue when app.number_is_fancy(v_id);
+    continue when exists (select 1 from public.tenants t where t.organisation_id = v_id);
+    continue when exists (select 1 from public.retired_org_ids r where r.organisation_id = v_id);
+    exit;
+  end loop;
+  return v_id;
+end;
+$$;
+
+-- Whatever the caller sent is ignored, whoever the caller is (before: only a signed-in user's).
+create or replace function app.tg_tenants_organisation_id() returns trigger
+language plpgsql
 set search_path = ''
 as $$
 begin
-  if exists (select 1 from public.retired_org_ids r where r.organisation_id = new.organisation_id) then
-    raise exception 'This organisation ID was used before and is never used again.' using errcode = '23505';
+  if tg_op = 'INSERT' then
+    new.organisation_id := app.generate_organisation_id();
+  elsif new.organisation_id is distinct from old.organisation_id then
+    raise exception 'An organisation ID can never change.' using errcode = '42501';
   end if;
   return new;
 end;
 $$;
-create trigger tenants_organisation_id_unused before insert on public.tenants
-  for each row execute function app.tg_tenants_organisation_id_unused();
 
 create function app.tg_tenants_retire_organisation_id() returns trigger
 language plpgsql security definer
@@ -146,5 +176,5 @@ create trigger tenants_retire_organisation_id before delete on public.tenants
   for each row execute function app.tg_tenants_retire_organisation_id();
 
 revoke execute on function app.number_is_fancy(text), app.product_id_is_valid(text),
-  app.tg_tenants_organisation_id_unused(), app.tg_tenants_retire_organisation_id()
+  app.tg_tenants_retire_organisation_id()
   from public, anon, authenticated, service_role;

@@ -3,7 +3,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(45);
+select plan(49);
 
 -- ===========================================================================
 -- 1. One Product ID, made once, following 24.2
@@ -56,9 +56,16 @@ select throws_ok(format('update public.tenants set organisation_id = %L where id
                  'nor can the database owner');
 
 alter table public.tenants disable trigger a0_p4_write_guard;
-insert into public.tenants (id, organisation_id, legal_name, display_name)
-values ('f3000000-0000-4000-8000-000000000000', '7294815360', 'Gone Company', 'Gone Company');
-select is((select count(*)::int from public.retired_org_ids where organisation_id = '7294815360'), 0,
+create function pg_temp.new_company(p_id uuid) returns text language sql as $$
+  insert into public.tenants (id, organisation_id, legal_name, display_name) values (p_id, '7294815360', 'Gone Company', 'Gone Company') returning organisation_id $$;
+create temp table org as select pg_temp.new_company('f3000000-0000-4000-8000-000000000000') as id;
+select isnt((select id from org), '7294815360', 'nobody can choose an Organisation ID, the database owner included');
+set local role service_role;
+create temp table org2 as with x as (insert into public.tenants (organisation_id, legal_name, display_name) values ('7294815360', 'Chosen Ltd', 'Chosen Ltd') returning id)
+  select id from x;
+reset role;
+select isnt((select organisation_id from public.tenants where id = (select id from org2)), '7294815360', 'nor the service role');
+select is((select count(*)::int from public.retired_org_ids where organisation_id = (select id from org)), 0,
           'a number in use is not on the retired list');
 -- A hard delete (never done by the product) still keeps the number away for good.
 set local session_replication_role = replica;
@@ -79,10 +86,8 @@ begin
   delete from public.tenants where id = p;
 end $$;
 select lives_ok($$ select pg_temp.wipe('f3000000-0000-4000-8000-000000000000') $$, 'the company row is gone');
-select is((select count(*)::int from public.retired_org_ids where organisation_id = '7294815360'), 1,
+select is((select count(*)::int from public.retired_org_ids where organisation_id = (select id from org)), 1,
           'its Organisation ID is on the retired list');
-select throws_ok($$ insert into public.tenants (organisation_id, legal_name, display_name) values ('7294815360', 'New One', 'New One') $$,
-                 '23505', null, 'a retired Organisation ID is never issued again');
 select throws_ok($$ delete from public.retired_org_ids $$, '42501', null, 'the retired list cannot be emptied');
 select throws_ok($$ update public.retired_org_ids set organisation_id = '1' $$, '42501', null, 'nor changed');
 select throws_ok($$ truncate public.retired_org_ids $$, '42501', null, 'nor truncated');
@@ -95,5 +100,21 @@ select is_empty($$ select grantee from information_schema.role_table_grants
 select ok(not app.number_is_fancy('7294815360') and not app.number_is_fancy('48210937'), 'ordinary numbers pass');
 select ok(app.number_is_fancy(v), 'looks chosen: ' || v) from unnest(array['7222215360', '7123415360', '7294876530', '1829009281', '48888937', '43210937', '12344321']) v;
 
+-- The two checks of the draw, each made to fail on purpose.
+create temp table seen (n text);
+create or replace function app.number_is_fancy(p_number text) returns boolean language plpgsql volatile set search_path = '' as $$
+begin insert into pg_temp.seen values (p_number); return (select count(*) from pg_temp.seen) <= 3; end $$;
+create temp table got as select app.generate_organisation_id() as v;
+select is((select v from got), (select n from seen offset 3 limit 1), 'three draws that look chosen are thrown away, the fourth is used');
+truncate seen; truncate got;
+create or replace function app.number_is_fancy(p_number text) returns boolean language plpgsql volatile set search_path = '' as $$
+begin
+  insert into pg_temp.seen values (p_number);
+  if (select count(*) from pg_temp.seen) = 1 then insert into public.retired_org_ids (organisation_id) values (p_number); end if;
+  return false;
+end $$;
+insert into got select app.generate_organisation_id();
+select is((select v from got), (select n from seen offset 1 limit 1), 'a draw that is on the retired list is thrown away: it is never issued again');
+select is((select count(*)::int from seen), 2, 'one draw more, no other');
 select * from finish();
 rollback;
