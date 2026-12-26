@@ -105,6 +105,22 @@ function parts(date: Date, timeZone: string, opts: Intl.DateTimeFormatOptions) {
   return (type: Intl.DateTimeFormatPartTypes) => list.find((p) => p.type === type)?.value ?? "";
 }
 
+/** Month names in English. A fixed list: browsers and servers disagree on "Sep" and "Sept". */
+export const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 /** The date in the company's time zone and date format, e.g. "10/12/2026" or "10 Dec 2026". */
 export function formatDate(
   date: Date,
@@ -127,10 +143,8 @@ export function formatDate(
       return `${dd}-${mm}-${yyyy}`;
     case "DD.MM.YYYY":
       return `${dd}.${mm}.${yyyy}`;
-    case "D MMM YYYY": {
-      const g = parts(date, rs.timeZone, { day: "numeric", month: "short", year: "numeric" });
-      return `${g("day")} ${g("month")} ${g("year")}`;
-    }
+    case "D MMM YYYY":
+      return `${Number(dd)} ${MONTHS[Number(mm) - 1]!.slice(0, 3)} ${yyyy}`;
     default:
       return `${dd}/${mm}/${yyyy}`;
   }
@@ -154,8 +168,12 @@ export function formatTime(
 }
 
 /** Date and time together, e.g. "10/12/2026, 4:05 PM". */
-export function formatDateTime(date: Date, rs: RegionalSettings): string {
-  return `${formatDate(date, rs)}, ${formatTime(date, rs)}`;
+export function formatDateTime(
+  date: Date,
+  rs: RegionalSettings,
+  opts?: { seconds?: boolean },
+): string {
+  return `${formatDate(date, rs)}, ${formatTime(date, rs, opts)}`;
 }
 
 const GROUPING: Record<NumberFormat, { group: string; decimal: string }> = {
@@ -177,8 +195,8 @@ export function formatNumber(
 ): string {
   if (!Number.isFinite(value)) return "";
   const { group, decimal } = GROUPING[rs.numberFormat] ?? GROUPING.comma_dot;
-  const negative = value < 0;
-  const [whole = "0", frac] = Math.abs(value).toFixed(decimals).split(".");
+  const digits = Math.abs(value).toFixed(decimals);
+  const [whole = "0", frac] = digits.split(".");
   let grouped: string;
   if (rs.numberFormat === "indian" && whole.length > 3) {
     const head = whole.slice(0, -3);
@@ -187,7 +205,9 @@ export function formatNumber(
   } else {
     grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, group);
   }
-  return `${negative ? "-" : ""}${grouped}${frac ? `${decimal}${frac}` : ""}`;
+  // A value that rounds to nothing has no minus sign.
+  const minus = value < 0 && /[1-9]/.test(digits) ? "-" : "";
+  return `${minus}${grouped}${frac ? `${decimal}${frac}` : ""}`;
 }
 
 /** An amount with its currency code in front, e.g. "INR 1,00,000.00". */

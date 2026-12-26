@@ -5,6 +5,7 @@
 /** ISO weekday: 1 Monday ... 7 Sunday (the database's numbering). */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 import { errorCodesFrom } from "@/core/errors/codes";
+import { dayIn } from "@/core/regional/days";
 export const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 export interface DayHours {
@@ -130,12 +131,7 @@ export function weekFromRows(
 
 /** "Today" in a time zone as YYYY-MM-DD, and the day `addDays` later. */
 export function companyDay(timeZone: string, addDays = 0, now: Date = new Date()): string {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
+  const today = dayIn(timeZone, now);
   if (!addDays) return today;
   const d = new Date(`${today}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + addDays);

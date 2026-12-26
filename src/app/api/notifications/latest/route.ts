@@ -1,6 +1,7 @@
 import { getAccess } from "@/core/auth/access";
 import { reply } from "@/core/auth/route";
 import { userClient } from "@/core/auth/supabase";
+import { getFormats } from "@/core/regional/server";
 import { t, withWords } from "@/core/i18n";
 import { PUSH_EVENTS, bellText, safeLinkPath } from "@/modules/messaging/model";
 
@@ -30,7 +31,10 @@ export async function GET() {
         link: "/",
       })),
     );
-  const { key, vars } = bellText(data as { event_key: string; params: Record<string, unknown> });
+  const { key, vars } = bellText(
+    data as { event_key: string; params: Record<string, unknown> },
+    await getFormats(me.tenantId),
+  );
   return reply(
     withWords(words, () => ({
       id: data.id,

@@ -6744,6 +6744,48 @@ Decision: (1) Job reports go to Sentry through their own client: a repeat, or th
 Decided by: Builder (independent review of 26 Dec 2026)
 Tier: C (TC-P20M2-01) · Affects: src/core/monitoring/job-health.ts, .github/workflows/ci.yml, scheduled jobs · Supersedes: parts of DL-5200, DL-5211 and DL-5213
 
+## DL-5230 · 26 Dec 2026
+
+Question: How is HomeDesk backed up every night?
+Decision: The app itself copies the whole database, and every stored photo and paper, to a private store at another company than the one that holds the database (Vercel, Mumbai). It runs from 02:00 India time and is kept 30 days. If a night fails it is tried again every hour until it is good; a night whose database is already saved only takes the files still missing. The saved database is read back, opened and its rows counted before it counts. A failure is reported at once, except a run the hosting service stops, which is marked by the next one; no good night in 26 hours is reported by the job check, also when no backup ever ran, and so is a missing setting ("backup-setup", live site only). A run that was stopped half-way is ended by the next one after 15 minutes, so it cannot block the backup or hold up the database.
+Decided by: Ibrahim (finish plan M1; place chosen by card cmsg_018iPxArNKZrka8CPzWioQG1JgGYr93EbJZKAjuRXXY4JM)
+Tier: C · Card: TC-P20M3-01 · Affects: src/core/backup, /api/cron/backup, app.backup_runs, app.backup_files, app.jobs_late
+
+## DL-5231 · 26 Dec 2026
+
+Question: What is in a backup?
+Decision: Every row of every table of the app and of the sign-in service, read as one moment in time, as a plain data file that the standard database tool can load without HomeDesk. The structure (tables, functions, rules) is not in it: it comes from supabase/migrations in git, and the backup lists which of them it needs. Left out: the platform's own working tables, the scheduler's history, and the database's secret vault.
+Decided by: Builder
+Tier: C (TC-P20M3-01) · Affects: src/core/backup/dump.ts
+
+## DL-5232 · 26 Dec 2026
+
+Question: Are photos copied every night?
+Decision: No, each file is copied once. When a file is removed from HomeDesk (by its company's keep-for setting or by a person) its copy stays 30 more days and is then removed, so a backup of any night in the last 30 days can be put back in full, and nothing is kept longer than that. A copy counts only while it is really in the store; a missing one is made again. A night with a file that could not be copied is not a good night.
+Decided by: Ibrahim (finish plan section 3: "Backup copies expire after 30 days")
+Tier: C (TC-P20M3-01) · Affects: app.backup_files, src/core/backup/run.ts
+
+## DL-5233 · 26 Dec 2026
+
+Question: Who can open a backup?
+Decision: Only someone with the backup passphrase, which the owner makes, keeps in a password manager and types into the hosting settings. Files are locked on the server before they are sent (AES-256-GCM, a new key for each file; a changed, shortened or swapped file does not open). After a change of passphrase every stored file is copied again with the new one. For a practice restore a throwaway public key can be added in the settings, so nobody has to hand over the passphrase. The database connection must show the database company's own certificate.
+Decided by: Builder
+Tier: C (TC-P20M3-01) · Affects: src/core/backup/seal.ts, src/core/backup/ca.ts
+
+## DL-5234 · 26 Dec 2026
+
+Question: How is a backup put back?
+Decision: With scripts/restore-backup.mjs, into an empty database only: it refuses one that holds a company or an account, or whose structure is from another day, and it never puts files into the project they came from or over a file that is there. It switches the new project's scheduled jobs off first. All or nothing: a file that is damaged or cut short leaves the database empty. It counts every table afterwards and compares. Putting a backup back always needs the owner's written go-ahead (docs/runbook.md).
+Decided by: Builder (project rules)
+Tier: C (TC-P20M3-01) · Affects: scripts/restore-backup.mjs, docs/runbook.md
+
+## DL-5235 · 26 Dec 2026
+
+Question: How do we know that every scheduled address is let through the sign-in gate?
+Decision: A test sends every address in vercel.json through the gate. A new one that is not on the open list fails the build instead of silently never running.
+Decided by: Builder (independent review of 26 Dec 2026)
+Tier: B · Affects: src/proxy.ts, tests/unit/cron-paths.test.ts
+
 ## DL-5200 · 25 Dec 2026
 
 Question: Automatic test minutes are billed once the repository is private. Which runs are kept?
@@ -6932,6 +6974,13 @@ Question: An order marked "Advance" can leave before the advance is paid (DL-859
 Decision: Each workspace gets a switch, "Hold dispatch until the advance is paid", off by default, so nothing changes for anyone until the Owner turns it on (Settings, Workspaces, the workspace's payment rules). With it on, an advance order cannot move to a Dispatched or In progress stage until money is recorded on its bill (an advance, or a final payment); an order put On hold while it was out is not held when it resumes (the stage history decides), but one brought back to Ready or New is checked again when it next leaves; the daily demo loader is not held; the refusal reads "Take the advance before this order leaves". Completing is never held (the collect window takes the payment in the same save, DL-858), nor are moves to Ready, On hold, New or Cancelled, nor orders paid on delivery. An advance order with nothing to pay ("No invoice") is held too: staff change it to pay on delivery and it leaves. Anyone who may change how an order is paid can release it that way; each choice is kept with who made it. Only the Owner or the Super admin changes the switch (as DL-1905). Built as separate database triggers (migration 20261227000200); of the earlier functions only app.run_demo_refresh is redefined, to mark its own transaction. Tested in 99_audit_advance_hold.test.sql. DL-859 is closed by this entry.
 Decided by: Ibrahim (chat message cmsg_018iPxArNKZrka8CPzWioQG17QWsXfQH3hTEr38Aac7bCe, 25 Dec 2026, recommended answer to audit item 30)
 Tier: C (money) · Card: TC-P17M1-03 · Affects: workspaces, jobs stage moves, Settings, Workspaces · Supersedes: DL-859 (when the switch is on)
+
+## DL-5380 · 25 Dec 2026
+
+Question: A company picks how dates, times, numbers and amounts are written, but screens, messages and downloads ignored the choice (audit FEAT-01). What follows it, and how is it kept that way?
+Decision: Everything a company or its customers read follows the company's choice. A page, message, report or customer link about one branch's record (an order, a lead, a complaint) uses that branch's own format where it has one; lists across branches use the company's, and so do appointment times and the booking page, because one calendar shows every branch. The phone's offline copy uses the company's too, because one copy holds orders of several branches. Screens take their formats from one place (useFormats in the browser, getFormats on the server, src/core/regional); each layout supplies them, so a screen never chooses a format itself. The booking, rating, wallet and first-sign-in pages, which nobody signs in to, find theirs from their own link code (public.link_regional, server only; it answers with the regional settings behind the formats and nothing about people, orders or the company's name). Messages, alerts and appointment times that the database writes use the same rules (app.fmt_date, fmt_time, fmt_number, fmt_money, migration 20261227000500), so a text and the screen beside it agree. The offline pack carries the formats with it. Texts already written stay as they were. Downloads use the company's date and time too; amounts in a spreadsheet file stay plain numbers so they can be added up. Our own platform console keeps one fixed style, because it shows many companies at once. "End of day" for a free delivery offer is now the end of the company's day, not of the visitor's computer. The activity log, sign-in list and AI activity show seconds, because they are read to see what came first. A test (tests/unit/display-formats.test.ts) fails when a screen formats a date or amount by itself, or when a page made on the server asks for formats the browser way; the few files still to change are named in display-formats.waiting.json, a list that may only get shorter.
+Decided by: Builder (audit FEAT-01; standard 4.1 step 4)
+Tier: C (database) · Card: TC-P17M1-07 · Affects: every staff and customer screen, message texts, alerts, appointments, downloads, offline pack · Supersedes: none
 
 ## DL-5502 · 26 Dec 2026
 

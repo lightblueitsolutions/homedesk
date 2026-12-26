@@ -5,7 +5,6 @@ import { can, requireStaff } from "@/core/auth/access";
 import { userClient } from "@/core/auth/supabase";
 import { moduleOn } from "@/core/auth/company-plan";
 import { BranchFormats } from "@/core/regional/BranchFormats";
-import { getRegionalSettings } from "@/core/regional/server";
 import { isUuid } from "@/modules/jobs/model";
 import { loadSettings, loadSheet } from "@/modules/jobs/server/data";
 import { JobSheetScreen } from "@/modules/jobs/components/JobSheetScreen";
@@ -164,9 +163,6 @@ export default async function JobSheetPage({
     moduleOn("loyalty"),
   ]);
   if (!sheet) notFound();
-  // Every panel of the page prints on the clock of the order's own branch (DL-5410).
-  const timeZone =
-    (await getRegionalSettings(me.tenantId, sheet.job.branch_id))?.timeZone ?? settings.timeZone;
   const bill = (panel.data as JobPanel | null) ?? null;
   const earnings = (earned.data as JobEarnings | null) ?? null;
   const pay = (driverPay.data as JobDriverPay | null) ?? null;
@@ -241,7 +237,6 @@ export default async function JobSheetPage({
                 <PaymentPanel
                   panel={bill}
                   currency={money.currency}
-                  timeZone={timeZone}
                   payment={payment}
                   choiceNotSaved={paymentFlag === "not_saved"}
                   freeDelivery={offers?.free_delivery ?? false}
@@ -312,7 +307,6 @@ export default async function JobSheetPage({
                   jobId={id}
                   data={referred}
                   notSaved={referralFlag === "not_saved"}
-                  timeZone={timeZone}
                   actions={{ find: findReferrer, record: recordReferral, cancel: cancelReferral }}
                 />
               ) : null}
@@ -353,7 +347,6 @@ export default async function JobSheetPage({
           <MessagesPanel
             jobId={id}
             panel={messages}
-            timeZone={timeZone}
             actions={{ openTemplate, sendRatingLink, openGoogleReview }}
             ratingSms={smsOptions.ratingBySms ? sendRatingSms : null}
           />

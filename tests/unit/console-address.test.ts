@@ -25,6 +25,9 @@ describe("the Product Admin Console address", () => {
     "/link/abc",
     "/api/version",
     "/api/cron/file-removals",
+    "/api/cron/backup",
+    "/api/cron/job-health",
+    "/api/health",
   ])("answers a plain 404 for %s", async (path) => {
     const res = await visit(CONSOLE, path);
     expect(res.status).toBe(404);
@@ -55,6 +58,12 @@ describe("the Product Admin Console address", () => {
     expect(runs(CONSOLE)).toBe(true);
     expect(runs(`${CONSOLE.toUpperCase()}`)).toBe(true);
     expect(runs("www.homedesk.in")).toBe(path === "/" || path === "/sign-in");
+  });
+
+  it("leaves the nightly backup to its own route on the company address", async () => {
+    const res = await visit("www.homedesk.in", "/api/cron/backup");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
   });
 
   it("refuses a save as well as a page", async () => {

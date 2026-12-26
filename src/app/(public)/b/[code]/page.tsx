@@ -4,6 +4,8 @@ import { t } from "@/core/i18n";
 import { visitorIp } from "@/core/auth/request";
 import { BookingPage } from "@/modules/booking/components/BookingPage";
 import { loadBookingPage } from "@/modules/booking/server/public";
+import { RegionalProvider } from "@/core/regional/RegionalProvider";
+import { linkFormats } from "@/core/regional/server";
 
 export const metadata: Metadata = {
   title: `${t("booking.public.tabTitle")} · ${t("shell.product.name")}`,
@@ -18,5 +20,11 @@ export default async function BookingLinkPage({ params }: { params: Promise<{ co
   const { code } = await params;
   const page = await loadBookingPage(code, visitorIp(await headers()));
   const { state, ...view } = page;
-  return <BookingPage code={code} state={state} view={view} timeZone={view.time_zone ?? "UTC"} />;
+  // Asked only for a page that opens, so a wrong, closed or blocked code learns nothing.
+  const settings = state === "open" ? (await linkFormats("booking", code)).settings : null;
+  return (
+    <RegionalProvider settings={settings}>
+      <BookingPage code={code} state={state} view={view} timeZone={view.time_zone ?? "UTC"} />
+    </RegionalProvider>
+  );
 }

@@ -12,6 +12,8 @@ import {
   parseActivityFilters,
   type ExportRow,
 } from "@/modules/access/activity-model";
+import { getFormats } from "@/core/regional/server";
+import { dayIn } from "@/core/regional/days";
 
 const PAGE = 200;
 
@@ -42,7 +44,7 @@ export async function GET(request: Request) {
   )
     return NextResponse.json({ error: "not_allowed" }, { status: 403 });
 
-  const { data: begun, error } = await serverKeyClient().rpc("activity_export_begin", {
+  const { error } = await serverKeyClient().rpc("activity_export_begin", {
     p_session_id: sessionId,
     p_ip: visitorIp(await headers()),
     p_filters: {
@@ -63,12 +65,12 @@ export async function GET(request: Request) {
       { status: error.code === "42501" ? 403 : 500 },
     );
   }
-  const timeZone = (begun as { time_zone?: string } | null)?.time_zone ?? "UTC";
 
   const db = await userClient();
-  const [{ data: names }, { data: branches }] = await Promise.all([
+  const [{ data: names }, { data: branches }, formats] = await Promise.all([
     db.from("staff_profiles").select("id, full_name"),
     db.from("branches").select("id, name"),
+    getFormats(me.tenantId),
   ]);
   const nameOf = new Map(
     ((names ?? []) as Array<{ id: string; full_name: string }>).map((n) => [n.id, n.full_name]),
@@ -76,17 +78,8 @@ export async function GET(request: Request) {
   const branchOf = new Map(
     ((branches ?? []) as Array<{ id: string; name: string }>).map((b) => [b.id, b.name]),
   );
-  const stamp = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
-  const when = (iso: string) => stamp.format(new Date(iso)).replace(",", "");
+  // With seconds: the log is read to see what came first.
+  const when = (iso: string) => `${formats.date(iso)} ${formats.time(iso, { seconds: true })}`;
 
   const lines: string[] = [withWords(me.words, () => exportHeader())];
   let before: { at: string; id: string } | null = null;
@@ -123,7 +116,7 @@ export async function GET(request: Request) {
     before = { at: last.created_at, id: last.id };
   }
 
-  const day = when(new Date().toISOString()).slice(0, 10);
+  const day = dayIn(formats.settings.timeZone);
   return new NextResponse(`﻿${lines.join("\r\n")}\r\n`, {
     headers: {
       "content-type": "text/csv; charset=utf-8",

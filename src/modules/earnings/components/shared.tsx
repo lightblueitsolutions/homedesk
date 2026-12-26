@@ -4,9 +4,9 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Badge, Icon } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { useRefreshAndWait } from "@/core/ui/refresh-and-wait";
-import { formatDate } from "@/modules/customers/components/format";
-import { formatMoney } from "@/modules/money/model";
 import { statusTone, type EarningsErrorKey, type EarningsResult, type Line } from "../model";
+import type { Formats } from "@/core/regional/bound";
+import { useFormats } from "@/core/regional/RegionalProvider";
 
 /** The database's reasons for refusing an earnings action, in plain language. */
 export function EarningsErrors({ errors }: { errors: EarningsErrorKey[] }) {
@@ -63,14 +63,14 @@ export function StatusBadge({ status }: { status: Line["status"] }) {
 }
 
 /** How a line's amount was worked out, in one short row of facts. */
-export function lineFacts(l: Line, currency: string): string[] {
+export function lineFacts(l: Line, currency: string, formats: Formats): string[] {
   const facts: string[] = [];
   if (l.share_percent !== null && l.share_percent !== undefined && Number(l.share_percent) < 100) {
     facts.push(t("earnings.line.share", { percent: Number(l.share_percent) }));
   }
   if (l.is_lead) facts.push(t("earnings.line.lead"));
   if (l.basis !== "flat_per_job" && l.sales !== null && l.sales !== undefined) {
-    facts.push(t("earnings.line.sales", { amount: formatMoney(l.sales, currency) }));
+    facts.push(t("earnings.line.sales", { amount: formats.money(l.sales, currency) }));
   }
   if (l.tier) facts.push(t("earnings.line.tier", { n: l.tier }));
   if (l.note === "shares_not_set") facts.push(t("earnings.line.sharesNotSet"));
@@ -89,7 +89,8 @@ export function LineRow({
   showPerson: boolean;
   lead?: ReactNode;
 }) {
-  const facts = lineFacts(line, currency);
+  const formats = useFormats();
+  const facts = lineFacts(line, currency, formats);
   return (
     <li className="earn-item">
       {lead ? <div className="earn-item__lead">{lead}</div> : null}
@@ -103,7 +104,7 @@ export function LineRow({
               line.status === "rejected" ? " earn-amount--struck" : ""
             }`}
           >
-            {formatMoney(line.amount, currency)}
+            {formats.money(line.amount, currency)}
           </span>
         </div>
         <div className="earn-item__meta">
@@ -117,7 +118,7 @@ export function LineRow({
             {[
               t("earnings.lines.job", { number: line.job_number }),
               showPerson ? line.rule_name : null,
-              formatDate(line.earned_on, "UTC"),
+              formats.day(line.earned_on),
               line.branch_name,
             ]
               .filter(Boolean)
@@ -148,13 +149,14 @@ export function TotalsGrid({
   totals: { pending_approval: number; approved: number; settled: number; rejected: number };
   currency: string;
 }) {
+  const formats = useFormats();
   const order = ["pending_approval", "approved", "settled", "rejected"] as const;
   return (
     <dl className="earn-totals">
       {order.map((s) => (
         <div key={s} className={`earn-total earn-total--${s}`}>
           <dt>{t(`earnings.status.${s}`)}</dt>
-          <dd>{formatMoney(totals[s], currency)}</dd>
+          <dd>{formats.money(totals[s], currency)}</dd>
         </div>
       ))}
     </dl>
