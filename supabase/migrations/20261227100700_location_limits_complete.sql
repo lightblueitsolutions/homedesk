@@ -262,6 +262,8 @@ select pg_temp.swap(f, 'b.in_charge_staff_id = app.current_staff_id()',
 from unnest(array['app.money_close_branch_ids()', 'app.money_can_receive(uuid)', 'app.money_can_close(uuid)']::regprocedure[]) f;
 select pg_temp.swap('public.money_desk_statement(date, uuid)', 'b.in_charge_staff_id = v_me', 'b.in_charge_staff_id = v_me and not app.is_area_off_at(b.id, ''money'')');
 select pg_temp.swap('app.money_may_record(public.jobs)', 'app.my_job_ids()', 'app.my_job_ids_for(''money'')');
+-- An order somebody else gave you stays yours: also for whoever may record on every order.
+select pg_temp.swap('app.money_may_record(public.jobs)', '(v_scope = ''own'' and', '((v_scope = ''own'' or (v_scope = ''full'' and app.is_area_off_at(p_job.branch_id, ''money''))) and');
 -- The money part of an order: only where Money is on for the person, or on their own order. The
 -- screens leave the payment card out when there is no answer.
 select pg_temp.swap(f, 'if v_job.id is null or not app.can_see_job(v_job.branch_id, v_job.id) then',
@@ -313,10 +315,11 @@ select pg_temp.swap('public.field_offline_pack()', 'v_pay    jsonb;', 'v_pay    
   v_off    uuid[] := app.area_off_branch_ids(''jobs'') || app.area_off_branch_ids(''field'');
   v_mine   uuid[] := app.my_field_job_ids();');
 select pg_temp.swap('public.field_offline_pack()', 'where j.tenant_id = v_tenant and j.completed_at', 'where j.tenant_id = v_tenant and (j.branch_id <> all (v_off) or j.id = any (v_mine)) and j.completed_at');
--- Leads and complaints somebody gave themselves.
+-- Leads and complaints somebody gave themselves (one they entered themselves stays theirs).
 select pg_temp.swap('app.leads_can_work(public.leads)', '(p_lead.owner_staff_id = app.current_staff_id()',
   '((p_lead.owner_staff_id = app.current_staff_id()
-           and not p_lead.branch_id = any (app.own_work_off_branch_ids(''leads'', ''leads.import_assign'')))');
+           and (p_lead.created_by is not distinct from app.current_staff_id()
+                or not p_lead.branch_id = any (app.own_work_off_branch_ids(''leads'', ''leads.import_assign''))))');
 select pg_temp.swap(f, '(c.assigned_staff_id = v_me or',
   '((c.assigned_staff_id = v_me and not c.branch_id = any (app.own_work_off_branch_ids(''jobs'', ''jobs.manage_complaints''))) or')
 from unnest(array['app.can_use_attachment_path(text)', 'public.complaint_photos(uuid)']::regprocedure[]) f;
@@ -357,6 +360,8 @@ select pg_temp.swap('public.vouchers_for_job(uuid)', '''is_open'', v_job.complet
 select pg_temp.swap('public.vouchers_for_job(uuid)', '''discount'', v_use.discount_amount',
   '''discount'', case when app.can_see_job_part(v_job.branch_id, v_job.id, ''money'') then v_use.discount_amount end');
 -- Selling a membership takes a payment.
+select pg_temp.swap('public.customer_memberships_read(uuid)', 'b.id = any (app.visible_branch_ids_for(''loyalty''))',
+  'b.id = any (app.visible_branch_ids_for(''loyalty'')) and b.id = any (app.visible_branch_ids_for(''money''))');
 select pg_temp.swap('app.membership_sell(jsonb)', '  v_day := app.tenant_today(v_caller.tenant_id);',
   '  if app.is_area_off_at(v_branch, ''money'') then
     perform app.jobs_fail(''not_allowed'', ''Money is switched off for you at this location.'', ''42501'');
@@ -489,7 +494,8 @@ from (values ('app.delay_alert_recipients(uuid)', 'j.tenant_id, j.branch_id', 'j
              ('app.run_money_reminders(timestamptz)', 'v_row.tenant_id, sb.branch_id', 'money', 1),
              ('app.run_money_reminders(timestamptz)', 'v_row.tenant_id, v_row.branch_id', 'money', 1)) as x(f, args, area, times);
 drop function app.money_branch_managers(uuid, uuid);
--- Money that waits, or a day nobody closed: when limits leave nobody to tell, the Owner is told.
+-- Money that waits, or a day nobody closed: when limits leave nobody to tell, the Owner is told. Whoever
+-- holds the waiting money themselves does not count as told.
 select pg_temp.swap('app.run_money_reminders(timestamptz)',
   'select w from app.branch_staff_with(v_row.tenant_id, v_row.branch_id, ''money.close_day'') w',
   'select w from app.branch_staff_with(v_row.tenant_id, v_row.branch_id, ''money.close_day'') w
@@ -506,8 +512,8 @@ select pg_temp.swap('app.run_money_reminders(timestamptz)',
       select o from public.staff_branches sb
       cross join lateral app.owners_instead(v_row.tenant_id, sb.branch_id, ''money'') o
       where sb.tenant_id = v_row.tenant_id and sb.staff_id = v_row.staff_id and sb.is_active
-        and not exists (select 1 from app.money_branch_managers(v_row.tenant_id, sb.branch_id, ''money''))
-        and not exists (select 1 from app.branch_staff_with(v_row.tenant_id, sb.branch_id, ''money.view_all_cash''))');
+        and not exists (select 1 from app.money_branch_managers(v_row.tenant_id, sb.branch_id, ''money'') m where m <> v_row.staff_id)
+        and not exists (select 1 from app.branch_staff_with(v_row.tenant_id, sb.branch_id, ''money.view_all_cash'') w where w <> v_row.staff_id)');
 select pg_temp.swap('app.delay_alert_recipients(uuid)', 'where r.base_key = ''receptionist''',
   'where r.base_key = ''receptionist'' and not app.staff_area_off_at(j.tenant_id, sp.id, j.branch_id, ''jobs'')');
 select pg_temp.swap('app.p4_submit_rating_inner(text, smallint, smallint, smallint, text)',
@@ -601,8 +607,10 @@ select pg_temp.swap_rule('urgent_surcharges', 'urgent_surcharges_select',
   array['(branch_id = ANY (( SELECT app.queue_branch_ids() AS queue_branch_ids)::uuid[]))'],
   array['((branch_id = ANY (( SELECT app.queue_branch_ids())::uuid[])) AND NOT (branch_id = ANY (( SELECT app.area_off_branch_ids(''loyalty''::text))::uuid[])))']);
 
--- My own orders, for the area each table belongs to.
-select pg_temp.swap_rule(r.t, r.t || '_select', array['app.my_job_ids()'], array[format('app.my_job_ids_for(%L)', r.area)])
+-- My own orders, for the area each table belongs to. The list is still worked out once per query, but
+-- looked up instead of read from start to end for every row: a field person has thousands of orders.
+select pg_temp.swap_rule(r.t, r.t || '_select', array['= ANY (( SELECT app.my_job_ids() AS my_job_ids)::uuid[])'],
+                         array[format('IN ( SELECT unnest(( SELECT app.my_job_ids_for(%L))))', r.area)])
 from (values ('payments', 'money'), ('invoice_rows', 'money'), ('delivery_fees', 'money'), ('job_payment_choices', 'money'),
              ('urgent_surcharges', 'loyalty'), ('tracking_links', 'field'),
              ('jobs', 'jobs'), ('location_changes', 'jobs'), ('location_requests', 'jobs'), ('incentive_job_shares', 'jobs')) as r(t, area);
@@ -610,7 +618,7 @@ from (values ('payments', 'money'), ('invoice_rows', 'money'), ('delivery_fees',
 -- Leads and complaints somebody gave themselves, as above.
 select pg_temp.swap_rule('leads', 'leads_select',
   array['(owner_staff_id = ( SELECT app.current_staff_id() AS current_staff_id))'],
-  array['((owner_staff_id = ( SELECT app.current_staff_id())) AND NOT (branch_id = ANY (( SELECT app.own_work_off_branch_ids(''leads''::text, ''leads.import_assign''::text))::uuid[])))']);
+  array['((owner_staff_id = ( SELECT app.current_staff_id())) AND ((created_by = ( SELECT app.current_staff_id())) OR NOT (branch_id = ANY (( SELECT app.own_work_off_branch_ids(''leads''::text, ''leads.import_assign''::text))::uuid[]))))']);
 select pg_temp.swap_rule('complaints', 'complaints_select',
   array['(assigned_staff_id = ( SELECT app.current_staff_id() AS current_staff_id))'],
   array['((assigned_staff_id = ( SELECT app.current_staff_id())) AND NOT (branch_id = ANY (( SELECT app.own_work_off_branch_ids(''jobs''::text, ''jobs.manage_complaints''::text))::uuid[])))']);

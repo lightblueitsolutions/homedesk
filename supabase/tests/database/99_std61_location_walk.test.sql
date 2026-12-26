@@ -8,7 +8,7 @@
 begin;
 \ir _fixtures.psql
 
-select plan(29);
+select plan(30);
 
 
 \set r_walk '''d1e00000-0000-4000-8000-0000000007b1'''
@@ -423,6 +423,8 @@ select is((select string_agg(x.who || ', ' || x.off || ' off: ' || x.a, '; ' ord
 select is((select string_agg(off || ' off: ' || a, '; ' order by off) from own_order
            where who = 'was given it' and a not like 'order all, money all, loyalty all, road all, %'),
           null, 'an order somebody else gave you stays yours, whatever is off');
+select is((select string_agg(off, ', ' order by off) from own_order where who = 'was given it' and off !~ 'jobs' and a !~ 'place all'), null,
+          'and so does where its field person is');
 -- ================================================================================ 4. who is told
 select is((select string_agg(n.nspname || '.' || p.proname, ' ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('app', 'public') and p.prosrc ~ 'public\.(branch_managers|role_permissions|staff_branches)'

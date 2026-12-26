@@ -3,7 +3,7 @@
 -- a voucher, a membership), somebody who became the Owner, and alerts when everyone is limited.
 begin;
 \ir _fixtures.psql
-select plan(27);
+select plan(34);
 
 \set r_all '''d1e00000-0000-4000-8000-0000000007b2'''
 \set u_all '''d1c00000-0000-4000-8000-0000000007c3'''
@@ -101,6 +101,15 @@ select is(pg_temp.ask(:u_all, :q_photos), 'false', 'and so are its photos');
 select is(pg_temp.save(:u_all, format('select app.complaints_add_note(%L::jsonb)::text',
             jsonb_build_object('request_key', gen_random_uuid(), 'complaint_id', (select id from complaint), 'note', 'x'))),
           'refused: not_found', 'and a note on it');
+set local session_replication_role = replica;
+update public.leads set created_by = :u_all where id = 'd1f00000-0000-4000-8000-0000000008a1';
+set local session_replication_role = origin;
+select is(pg_temp.ask(:u_all, :q_lead), 'Own Lead', 'a lead they entered themselves stays theirs');
+select pg_temp.login_as(:u_all);
+select is((select app.leads_can_work(l) from public.leads l where l.id = 'd1f00000-0000-4000-8000-0000000008a1'), true, 'and they can work on it');
+set local session_replication_role = replica;
+update public.leads set created_by = :a_owner where id = 'd1f00000-0000-4000-8000-0000000008a1';
+set local session_replication_role = origin;
 -- Somebody who cannot hand work out can only have got it from another person: it stays theirs. (Today a
 -- complaint is only given to people who hold that right, so this is for a right that was taken away later.)
 update public.role_permissions set is_granted = false where role_id = :r_all and permission_key in ('leads.import_assign', 'jobs.manage_complaints');
@@ -153,10 +162,30 @@ select format('select app.membership_sell(%L::jsonb)::text', jsonb_build_object(
     'payment_mode_id', (select m.id from public.payment_modes m where m.tenant_id = :tenant_a and m.base_key = 'cash'))))) as q, b.id = :a_branch_parent as is_clinic
 from (select * from public.membership_packages where tenant_id = :tenant_a and is_active order by id limit 1) p,
      public.branches b where b.id in (:a_branch_parent, :a_branch_child);
+select is(pg_temp.ask(:u_all, 'select string_agg(b ->> ''id'', '' '') from jsonb_array_elements(public.customer_memberships_read((select customer_id from o)) -> ''branches'') b'),
+          :a_branch_child, 'with Money off, the sale is not offered at that location');
 select is((select pg_temp.save(:u_all, q) from sale where is_clinic), 'refused: not_allowed', 'with Money off, no membership is sold at that location');
 select is((select pg_temp.save(:u_all, q) from sale where not is_clinic), 'saved', 'and it still is at the other');
 select pg_temp.limit_to(:u_all, '');
 select is((select pg_temp.save(:u_all, q) from sale where is_clinic), 'saved', 'and at both without a limit');
+
+-- ================================================================================ an order somebody else gave them
+insert into public.job_assignments (tenant_id, job_id, staff_id, assignment_role, created_by) select :tenant_a, id, :u_all, 'accompanying', :a_owner from o;
+create temp table collect as
+select format('select app.money_record_payment(%L::jsonb)::text', jsonb_build_object('job_id', id, 'request_key', gen_random_uuid(), 'kind', 'advance', 'amount', '10',
+  'payment_mode_id', (select m.id from public.payment_modes m where m.tenant_id = :tenant_a and m.base_key = 'cash'))) as q from o;
+select pg_temp.limit_to(:u_all, 'money', 'jobs', 'field');
+select is((select pg_temp.save(:u_all, q) from collect), 'saved', 'an order somebody else gave them: they collect its money, whatever is off');
+set local session_replication_role = replica;
+update public.job_assignments set created_by = :u_all where staff_id = :u_all;
+set local session_replication_role = origin;
+select is((select pg_temp.save(:u_all, q) from collect), 'refused: not_found', 'one they put themselves on: not');
+-- The phone's own list leaves it out, and still works for the rest.
+update public.tenant_settings set is_offline_mode_on = true where tenant_id = :tenant_a;
+select is(pg_temp.ask(:u_all, 'select (public.field_offline_pack() ->> ''enabled'') || '' '' || (public.field_offline_pack()::text ~ (select id::text from o))'),
+          'true false', 'the phone''s list leaves that order out, and still answers');
+update public.tenant_settings set is_offline_mode_on = false where tenant_id = :tenant_a;
+delete from public.job_assignments where staff_id = :u_all;
 
 -- ================================================================================ pay plans
 -- A driver who works at the clinic only: whoever runs the plans for the whole company, but not Staff pay there.
@@ -206,6 +235,18 @@ select pg_temp.remind('nobody else');
 select is((select string_agg(who, ', ' order by who desc) from told), 'others: 0 true, nobody else: 1 true',
           'a day that nobody closed: the people of the location are told, and the Owner when all of them are limited');
 select is((select array_agg(w) from app.job_queue_watchers(:tenant_a, :a_branch_parent) w), array[:a_owner]::uuid[], 'a waiting order: the same');
+-- Cash that waits with the one person who still has Money: that person alone does not count as told.
+set local session_replication_role = replica;
+update public.payments set is_desk_collection = false, collected_by_staff_id = :u_all, created_at = now() - interval '10 days'
+where branch_id = :a_branch_parent and is_cash_like;
+update public.staff_branches set is_active = false where staff_id = :u_all and branch_id <> :a_branch_parent;
+set local session_replication_role = origin;
+select pg_temp.limit_to(:u_all, '');
+delete from public.notifications where event_key = 'money.cash_overdue';
+delete from app.money_reminders_sent;
+select app.run_money_reminders(now() + interval '3 days');
+select is((select string_agg(case recipient_staff_id when :a_owner then 'Owner' when :u_all then 'holder' else 'other' end, ' ' order by recipient_staff_id)
+           from public.notifications where event_key = 'money.cash_overdue' and record_id = :u_all), 'Owner holder', 'cash that waits: the holder and the Owner are told');
 update public.staff_module_exclusions set is_active = false;
 select is((select count(*) from app.owners_instead(:tenant_a, :a_branch_parent, 'money')), 0::bigint, 'where nobody is limited, nothing changes');
 
