@@ -407,11 +407,10 @@ export function createSupabaseCustomersRepository(
     async retryFileRemovals(customerId) {
       return processFileRemovals(client, customerId);
     },
-    async importRows(rows, dryRun) {
+    async importRows(rows, dryRun, branchId) {
+      const args = { p_rows: rows, p_dry_run: dryRun, p_branch_id: branchId };
       // A trial run saves nothing and needs no key.
-      return dryRun
-        ? rpc("import_customers", { p_rows: rows, p_dry_run: true })
-        : saveRpc("import_customers", { p_rows: rows, p_dry_run: false });
+      return dryRun ? rpc("import_customers", args) : saveRpc("import_customers", args);
     },
   };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   adminErrorKeys,
+  adminErrorText,
   changedFields,
   filterStaff,
   groupPermissions,
@@ -33,6 +34,18 @@ describe("admin model", () => {
     expect(adminErrorKeys({ hint: "unknown_thing", code: "42501" })).toEqual(["not_allowed"]);
     expect(adminErrorKeys({ hint: null, code: "22023" })).toEqual(["value_invalid"]);
     expect(adminErrorKeys(null)).toEqual(["failed"]);
+  });
+
+  it("tells the Owner how many branches the plan allows (DL-5416)", () => {
+    const refusal = {
+      hint: "branch_limit",
+      code: "P0001",
+      message: "Your plan allows 3 branches. Contact HomeDesk to add more.",
+    };
+    expect(adminErrorKeys(refusal)).toEqual(["branch_limit:3"]);
+    expect(adminErrorText("branch_limit:3")).toMatch(/limit of active .+ \(3\)\. Contact HomeDesk/);
+    expect(adminErrorKeys({ ...refusal, message: null })).toEqual(["branch_limit"]);
+    expect(adminErrorText("branch_limit")).toMatch(/plan's limit/);
   });
 
   it("offers own-jobs scopes only where section 4.6 has them", () => {

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { t } from "@/core/i18n";
-import { can, requireStaff } from "@/core/auth/access";
+import { requireStaff } from "@/core/auth/access";
+import { maySetting } from "@/core/permissions/settings-access";
 import { PaymentModesScreen } from "@/modules/payment-modes/PaymentModesScreen";
-import { MANAGE_PERMISSION } from "@/modules/payment-modes/actions";
 import {
   addPaymentMode,
   deletePaymentMode,
@@ -23,7 +23,7 @@ export default async function PaymentModesPage() {
   return (
     <PaymentModesScreen
       initialModes={modes}
-      canManage={can(me, MANAGE_PERMISSION)}
+      canManage={maySetting(me, "payment_modes", "manage")}
       actions={{
         add: addPaymentMode,
         setActive: setPaymentModeActive,

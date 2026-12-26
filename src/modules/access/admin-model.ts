@@ -1,7 +1,9 @@
+import { t } from "@/core/i18n";
 // Shapes and pure helpers for the company admin screens (staff, roles, branches, company
 // settings, activity log). Framework-free so they can be tested without a browser.
 
-export type Scope = "full" | "own" | "verification_only";
+import { scopesOf, type Scope } from "@/core/permissions/catalogue";
+export type { Scope };
 export type StaffStatus = "active" | "locked" | "suspended" | "disabled";
 
 export const ADMIN_ERRORS = [
@@ -22,6 +24,7 @@ export const ADMIN_ERRORS = [
   "branches_required",
   "approver_invalid",
   "staff_invalid",
+  "exclusion_invalid",
   "last_owner",
   "email_not_ready",
   "role_built_in",
@@ -40,6 +43,8 @@ export const ADMIN_ERRORS = [
   "in_charge_invalid",
   "branch_has_children",
   "last_branch",
+  // Phase 4 section 6.4: the plan's number of branches (app.tg_p4_branch_limit).
+  "branch_limit",
   "display_name_invalid",
   "label_invalid",
   "desk_label_invalid",
@@ -78,6 +83,9 @@ export const ADMIN_ERRORS = [
   "employee_id_invalid",
   "employee_id_taken",
   "owner_by_handover",
+  // Standard 6.3: the Owner role is never duplicated; role description length.
+  "role_owner_copy",
+  "description_invalid",
   // Standard 6.1 §5.5 (signed-in devices).
   "session_gone",
   // Standard 6.1 §5.7 (two-factor).
@@ -86,16 +94,21 @@ export const ADMIN_ERRORS = [
   "unavailable",
   "failed",
 ] as const;
-export type AdminErrorKey = (typeof ADMIN_ERRORS)[number];
+/** "branch_limit:3" carries the number the refusal names; adminErrorText() prints it (DL-5416). */
+export type AdminErrorKey = (typeof ADMIN_ERRORS)[number] | `branch_limit:${number}`;
 const KNOWN = new Set<string>(ADMIN_ERRORS);
 
 export type AdminResult<T> = { ok: true; data: T } | { ok: false; errors: AdminErrorKey[] };
 
 /** The database's refusal (its hint carries the rule key) as language keys. */
 export function adminErrorKeys(
-  e: { hint?: string | null; code?: string | null } | null,
+  e: { hint?: string | null; code?: string | null; message?: string | null } | null,
 ): AdminErrorKey[] {
   if (!e) return ["failed"];
+  if (e.hint === "branch_limit") {
+    const allowed = /\d+/.exec(e.message ?? "")?.[0];
+    return [allowed ? `branch_limit:${Number(allowed)}` : "branch_limit"];
+  }
   const parts = (e.hint ?? "")
     .split(",")
     .map((p) => p.trim())
@@ -106,18 +119,17 @@ export function adminErrorKeys(
   return ["failed"];
 }
 
-/** Scopes a role may give a permission (same list as app.permission_scopes in the database). */
+/** A refusal in plain words, with its number when it has one. */
+export function adminErrorText(key: AdminErrorKey): string {
+  const [name, count] = key.split(":");
+  return count
+    ? t(`access.admin.errors.${name}Count`, { count: Number(count) })
+    : t(`access.admin.errors.${name}`);
+}
+
+/** Scopes a role may give a permission (the catalogue's list, also app.permission_scopes). */
 export function permissionScopes(key: string): Scope[] {
-  switch (key) {
-    case "jobs.move_stage":
-      return ["full", "own", "verification_only"];
-    case "jobs.cancel":
-    case "money.record_payment":
-    case "customers.view":
-      return ["full", "own"];
-    default:
-      return ["full"];
-  }
+  return [...scopesOf(key)];
 }
 
 /** Permission keys grouped by module, in catalogue order. */
