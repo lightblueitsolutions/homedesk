@@ -69,8 +69,9 @@ alter policy reconciliation_uploads_select on public.reconciliation_uploads usin
   (tenant_id = (select app.current_tenant_id())
    and (branch_id = any ((select app.branch_ids_with('insights.reconciliation_upload'))::uuid[])
         or (branch_id is null
-            and (select app.has_permission('insights.reconciliation_upload') and app.has_permission('access.all_branches')
-                        and not app.is_area_limited('insights')))))
+            and (select app.has_permission('insights.reconciliation_upload'))
+            and (select app.has_permission('access.all_branches'))
+            and not (select app.is_area_limited('insights')))))
   or (select app.is_super_admin()));
 select app.p4_mirror_support_reads();
 
