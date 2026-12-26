@@ -119,13 +119,6 @@ select is((select branch_code_format from public.tenant_settings where tenant_id
 select is(pg_temp.door((select b_owner from s), 'change_branch_code_format', '{"format": "hex"}'), 'value_invalid',
   'an unknown format is refused');
 
--- ---------------------------------------------------------------- a new branch with an ID of its own (2)
-insert into public.branches (id, tenant_id, name, trade_name, address, pin_code, phone, branch_code)
-values ('e2b00000-0000-4000-8000-0000000000f2', :tenant_b, 'Third B', 'B Trade', '1 B Road', '682001', '4840001111', 'kochi-01.abcdef');
-select is((select branch_code from public.branches where id = 'e2b00000-0000-4000-8000-0000000000f2'), 'KOCHI-01.ABCDEF',
-  'a new branch keeps a typed ID of 15 characters');
-select is(app.next_branch_code(:tenant_b, 'numeric', 'Fourth B'), '001', 'and automatic numbers pass over such an ID');
-
 -- ---------------------------------------------------------------- branch save (12)
 select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
   jsonb_build_object('branch_code', ' 007 ', 'head_staff_id', :a_manager))), 'ok',
@@ -246,6 +239,13 @@ select is(pg_temp.door((select b_owner from s), 'change_branch_code_format', '{"
   'changing the format works even when a branch ID looks like a placeholder');
 select is((select string_agg(branch_code, ',' order by created_at, id) from public.branches where tenant_id = :tenant_b),
   '001,002', 'and every branch gets its new ID');
+
+-- ---------------------------------------------------------------- a new branch with an ID of its own (2)
+insert into public.branches (id, tenant_id, name, trade_name, address, pin_code, phone, branch_code)
+values ('e2b00000-0000-4000-8000-0000000000f2', :tenant_b, 'Third B', 'B Trade', '1 B Road', '682001', '4840001111', 'kochi-01.abcdef');
+select is((select branch_code from public.branches where id = 'e2b00000-0000-4000-8000-0000000000f2'), 'KOCHI-01.ABCDEF',
+  'a new branch keeps a typed ID of 15 characters');
+select is(app.next_branch_code(:tenant_b, 'numeric', 'Fourth B'), '003', 'and automatic numbers pass over such an ID');
 -- A head who has since been disabled does not block other changes; choosing one does.
 select is(pg_temp.door((select owner from s), 'save_branch', pg_temp.branch_args(
   jsonb_build_object('head_staff_id', :a_reception))), 'ok', 'the Owner chooses a head');
