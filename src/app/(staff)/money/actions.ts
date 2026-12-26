@@ -12,6 +12,7 @@ import {
   isUuid,
   parseAmount,
   type Attempt,
+  type BalanceDue,
   type CashOverview,
   type ConfirmOutcome,
   type DayClosePreview,
@@ -133,6 +134,12 @@ export async function loadDeskStatement(input: unknown): Promise<DeskStatement |
 export async function loadCashOverview(branchId: unknown): Promise<CashOverview | null> {
   if (branchId !== null && branchId !== undefined && !isUuid(branchId)) return null;
   return read<CashOverview>("money_cash_overview", { p_branch_id: branchId ?? null });
+}
+
+/** Who still owes at one location, and what the company owes back (DL-5706). */
+export async function loadBalanceDue(branchId: unknown): Promise<BalanceDue | null> {
+  if (!isUuid(branchId)) return null;
+  return read<BalanceDue>("money_balance_due", { p_branch_id: branchId });
 }
 
 /**
@@ -560,7 +567,9 @@ export async function completeAndCollect(input: unknown): Promise<MoneyResult<un
   if (typeof expected !== "string" || !/^-?\d{1,12}(\.\d{1,2})?$/.test(expected)) return invalid();
   const invoiceNumber = optText(a.invoiceNumber, 60);
   const proofNote = optText(a.proofNote, 1000);
-  if (invoiceNumber === undefined || proofNote === undefined) return invalid();
+  const shortReason = optText(a.shortReason, 300);
+  if (invoiceNumber === undefined || proofNote === undefined || shortReason === undefined)
+    return invalid();
   let invoiceAmount: string | null = null;
   if (a.invoiceAmount !== null && a.invoiceAmount !== undefined && a.invoiceAmount !== "") {
     invoiceAmount = amountOf(a.invoiceAmount);
@@ -593,6 +602,7 @@ export async function completeAndCollect(input: unknown): Promise<MoneyResult<un
     invoice_amount: invoiceAmount,
     payments,
     proof_note: proofNote,
+    ...(shortReason ? { short_reason: shortReason } : {}),
     expected_balance: expected,
     ...(staff ? { collected_by_staff_id: staff } : {}),
     ...(driver ? { collected_by_external_driver_id: driver } : {}),

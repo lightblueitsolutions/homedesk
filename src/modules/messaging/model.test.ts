@@ -113,6 +113,7 @@ describe("bell text", () => {
       "money.cash_overdue",
       "money.cash_recorded_for_you",
       "money.day_not_closed",
+      "money.give_back",
       "money.driver_cash_over_limit",
       "money.handover_confirmed",
       "messaging.low_rating",
@@ -162,6 +163,14 @@ describe("bell text", () => {
     const text = t(key, vars);
     expect(text).toContain("PD-000123");
     expect(text).not.toMatch(/star/i);
+  });
+
+  it("writes money as the company does (DL-5706)", () => {
+    const say = (event_key: string, params: Record<string, unknown>) => {
+      const { key, vars } = bellText({ event_key, params }, formats);
+      return t(key, vars).trim();
+    };
+    expect(say("money.give_back", { job_number: "PD-1", amount: 300 })).toContain("₹300.00");
   });
 
   it("reminders raise the same large alert as the first notice", () => {

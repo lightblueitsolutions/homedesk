@@ -45,6 +45,8 @@ export const POINTS_ERRORS = [
   "otp_wait",
   "mode_inactive",
   "voucher_points_together",
+  "office_refunds",
+  "pay_later_refund_first",
 ] as const;
 export type PointsErrorKey = (typeof POINTS_ERRORS)[number];
 const KNOWN = new Set<string>(POINTS_ERRORS);
