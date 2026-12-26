@@ -53,9 +53,6 @@ const SECTION_IDS = ["support", "address", "region", "names", "signIn", "work"] 
 type SectionId = (typeof SECTION_IDS)[number];
 type Draft = {
   displayName: string;
-  customerLabelSingular: string;
-  customerLabelPlural: string;
-  frontDeskLabel: string;
   signInMethod: CompanySettings["signInMethod"];
   isOwnPasswordChangeAllowed: boolean;
   isFrontDeskHubTenantWide: boolean;
@@ -78,7 +75,7 @@ const SECTION_FIELDS: Record<Exclude<SectionId, "address">, Array<keyof Draft>> 
   support: ["supportName", "supportEmail", "supportPhone"],
   address: [],
   region: ["countryCode", "stateCode", "timeFormat", "dateFormat", "numberFormat"],
-  names: ["displayName", "customerLabelSingular", "customerLabelPlural", "frontDeskLabel"],
+  names: ["displayName"],
   signIn: ["isOwnPasswordChangeAllowed"],
   work: [
     "isFrontDeskHubTenantWide",
@@ -120,9 +117,6 @@ export function CompanySettingsForm({
   const router = useRouter();
   const [v, setV] = useState<Draft>({
     displayName: initial.displayName,
-    customerLabelSingular: initial.customerLabelSingular,
-    customerLabelPlural: initial.customerLabelPlural,
-    frontDeskLabel: initial.frontDeskLabel,
     signInMethod: initial.signInMethod,
     isOwnPasswordChangeAllowed: initial.isOwnPasswordChangeAllowed,
     isFrontDeskHubTenantWide: initial.isFrontDeskHubTenantWide,
@@ -517,33 +511,7 @@ export function CompanySettingsForm({
               onChange={(e) => setV({ ...v, displayName: e.target.value })}
             />
           </Field>
-          <Field
-            label={t("access.admin.company.labelSingular")}
-            hint={t("access.admin.company.labelHint")}
-          >
-            <Input
-              value={v.customerLabelSingular}
-              maxLength={40}
-              disabled={d}
-              onChange={(e) => setV({ ...v, customerLabelSingular: e.target.value })}
-            />
-          </Field>
-          <Field label={t("access.admin.company.labelPlural")}>
-            <Input
-              value={v.customerLabelPlural}
-              maxLength={40}
-              disabled={d}
-              onChange={(e) => setV({ ...v, customerLabelPlural: e.target.value })}
-            />
-          </Field>
-          <Field label={t("access.admin.company.deskLabel")}>
-            <Input
-              value={v.frontDeskLabel}
-              maxLength={40}
-              disabled={d}
-              onChange={(e) => setV({ ...v, frontDeskLabel: e.target.value })}
-            />
-          </Field>
+          {/* The customer and front-desk words are on Terminology (standard 6.1 §8.7, DL-3321). */}
         </div>
         {saveRow("names")}
       </form>

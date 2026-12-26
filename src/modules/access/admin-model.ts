@@ -280,24 +280,6 @@ export function branchCodeFits(format: BranchCodeFormat, code: string): boolean 
   return /^[A-Z0-9]{2,10}$/.test(c);
 }
 
-/** Ready-made words the Owner can pick (standard 3.2, 3.3); "custom" lets them type their own. */
-export const BRANCH_WORD_CHOICES = [
-  { singular: "Location", plural: "Locations" },
-  { singular: "Store", plural: "Stores" },
-  { singular: "Outlet", plural: "Outlets" },
-  { singular: "Branch", plural: "Branches" },
-  { singular: "Site", plural: "Sites" },
-  { singular: "Office", plural: "Offices" },
-  { singular: "Unit", plural: "Units" },
-] as const;
-export const HEAD_WORD_CHOICES = [
-  "Location head",
-  "Branch head",
-  "Branch manager",
-  "Store manager",
-  "Site lead",
-] as const;
-
 /**
  * True for the Owner role and any role copied from it (the database's app.auth_is_owner_role).
  * Such a role is given only through the Owner handover (standard 5.4, DL-2884), so the staff form
