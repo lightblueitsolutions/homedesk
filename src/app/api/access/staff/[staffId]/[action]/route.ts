@@ -98,6 +98,7 @@ export async function POST(
   if (error) {
     if (error.hint === "last_owner") return reply({ error: "last_owner" }, 400);
     if (error.hint === "needs_username") return reply({ error: "needs_username" }, 400);
+    if (error.hint === "mobile_not_usable") return reply({ error: "mobile_not_usable" }, 400);
     if (error.code === "42501") return reply({ error: "forbidden" }, 403);
     if (error.code === "22023") return reply({ error: "not_possible" }, 400);
     return reply({ error: "unavailable" }, 503);

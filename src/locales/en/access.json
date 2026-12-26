@@ -200,7 +200,8 @@
       "reason_needed": "Give a reason of at least 3 characters.",
       "unavailable": "This is not available right now. Try again in a minute.",
       "last_owner": "A company always keeps at least one Owner. Add another Owner first.",
-      "needs_username": "This person's username was freed for reuse. Give them a new username in the form below first."
+      "needs_username": "This person's username was freed for reuse. Give them a new username in the form below first.",
+      "mobile_not_usable": "This person's mobile number can't be used for sign-in here. Give them another number first."
     },
     "confirmDisable": "Deactivate {name}? They are signed out at once and cannot sign in until the Owner re-activates them. Their username is freed for someone else 12 months later.",
     "confirmReenable": "Re-activate {name}? They can sign in again.",
@@ -306,6 +307,7 @@
       "username_invalid": "Usernames are 3 to 30 lowercase letters, numbers, dots, dashes or underscores, starting and ending with a letter or number.",
       "username_taken": "That username is already used somewhere in HomeDesk. Choose another.",
       "mobile_invalid": "Give a valid mobile number for your company's country.",
+      "mobile_not_usable": "This mobile number can't be used for sign-in here. Give another one.",
       "email_invalid": "Give a valid email address.",
       "email_required": "Give an email address: it is needed to sign in with an email code and for Forgot password.",
       "role_invalid": "Choose an active role.",

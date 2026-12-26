@@ -7772,3 +7772,10 @@ Question: Resend took a one-time key, so a second try could never send an email 
 Decision: Yes, once, as before (no answer, too many requests, or a fault on Zoho's side; never after a refusal). If the first try did arrive after all, the person gets the same email twice, with the same code or link, which does no harm; without the second try they could not sign in. Open and click tracking are off in every request, because tracking rewrites links and HomeDesk's links carry one-time codes. The failure line in the log now also holds Zoho's error codes, and still never an address, a subject or a text. A sender address that is saved but cannot be read fails every send instead of counting as "email not set up", because that would let people whose only second step is an email code in without it (DL-3125).
 Decided by: Builder
 Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts · Supersedes: the one-time key in DL-3850 and DL-3852
+
+## DL-5254 · 26 Dec 2026
+
+Question: A mobile number can be a sign-in name, and one that two people have signs in neither. What happens when a company gives a person a number that already signs somebody in at another company?
+Decision: It is refused where both companies let people sign in with a mobile number: when a person is added, when their number changes and when a deactivated person is re-activated. The message says only that the number can't be used for sign-in here. A number that is not changed never stops a save, so people who share one from before stay editable. The rule is a trigger on the staff table (app.tg_staff_mobile_sign_in), so every page that saves a staff mobile number meets it. Two people of the same company with one number are not part of this decision.
+Decided by: Ibrahim (decision card "Approve three small repairs to cash, driver pay and sign-in?", 26 Dec 2026); the re-activation case: Builder, the same rule on the same page
+Tier: C (TC-P22M4-14) · Affects: staff_profiles, staff page · Supersedes: none
