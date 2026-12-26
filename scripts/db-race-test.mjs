@@ -392,6 +392,30 @@ try {
   const neg = await one("select count(*) from public.wallets where pay_later_balance_amount < 0;");
   check(neg === "0", "no wallet is below zero", neg);
 
+  // DL-5710: the settlement of 500 from race 7 is corrected down by 400 twice in the same moment.
+  // The second correction must read what is left after the first one, not before it.
+  const paidOff = await one(
+    `select p.id from public.payments p join public.wallet_entries e on e.payment_id = p.id
+     where p.kind = 'pay_later_settlement' and e.customer_id = '${cust3}' and p.amount = 500;`,
+  );
+  const less = () =>
+    moneyDoor(manager, "correct_payment", {
+      payment_id: paidOff,
+      direction: "minus",
+      amount: "400",
+      reason: "Race correction",
+      request_key: key(),
+    });
+  const rFix = await hold(less(), less());
+  check(rFix.blocked, "a second correction of the same settlement waits for the first");
+  check(
+    /correction_too_large/.test(rFix.bErr?.message ?? ""),
+    "and is then refused: only 100 of the 500 is left",
+    rFix.bErr?.message ?? "the second correction was accepted",
+  );
+  const balFix = await balance(cust3);
+  check(balFix === "400.00", "the customer owes 400 again, never 800", balFix);
+
   // Phase 2 section 8, driver pay (review S2 of PR 47). The payout line of a bill is made under a
   // per-bill lock, and every tip sync locks the bill's payout lines, so two saves on one bill run
   // one after the other.

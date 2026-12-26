@@ -7660,6 +7660,13 @@ Decision: Pay Later is followed order by order. Money that comes in, and a write
 Decided by: Ibrahim (approved on 26 Dec 2026, card cmsg_018iPxArNKZrka8CPzWioQG1ABjLQhvQsQQZrbvxYUvbvL, first line), after reviews of the same day. Before this the customer's whole balance was used, so one order's payment or write-off could clear another order's debt and be given back as well.
 Tier: C (money) · Card: TC-P22M3-06 · Affects: cancelling, payment corrections, refunds, points and prepaid give-back, Balance due · Supersedes: DL-704 and DL-705 on how much is taken off, nothing else
 
+## DL-5710 · 26 Dec 2026
+
+Question: Two people correct the same received Pay Later payment downwards in the same moment. What is left of it?
+Decision: The second person waits for the first, and what is left is read only after that. Before this it was read first, so both corrections could be accepted, together for more than was received: in a test with two connections 500 received was corrected down by 400 twice, and the customer owed 800 instead of 400.
+Decided by: Builder; waits for the card
+Tier: C (money) · Card: TC-P22M3-07 · Affects: correcting a Pay Later settlement · Supersedes: none
+
 ## DL-5711 · 26 Dec 2026
 
 Question: Once today was closed, the day-end close page opened on tomorrow, with a Close button that could only answer "That day has not started yet." What should it show?
