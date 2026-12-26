@@ -79,6 +79,10 @@ language sql as $$ select pg_temp.count_of(p_board, p_key) - pg_temp.count_of((s
 -- before it, so a run in the first minutes after midnight still sees them as today's.
 \set sod 'date_trunc(''day'', now() at time zone ''Asia/Kolkata'') at time zone ''Asia/Kolkata'''
 
+-- The seed dates its orders on the day it ran. A run that passes midnight in India between the seed
+-- and this file would see them as yesterday's, so this file puts them on its own day.
+update public.jobs set requested_on = :today where tenant_id = :tenant_a and job_number in ('PD-900001', 'PD-900002');
+
 -- The pharmacy workspace gets a Verification stage (the company can add one in settings).
 insert into public.workspace_stages (tenant_id, workspace_id, name, tag, sort_order)
 values (:tenant_a, :ws_pd, 'Prescription check', 'verification', 5);
