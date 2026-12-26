@@ -560,3 +560,161 @@ it("React still marks unfinished parts the way isOwned reads them", () => {
   for (const dir of [own, inNext])
     expect(readFileSync(`${dir}react-dom-client.production.js`, "utf8")).toMatch(/flags & 4098/);
 });
+
+// DL-5505: a switch pressed before React takes it over must turn, once.
+describe("a switch pressed before the page is ready", () => {
+  function Switches({ onSend }: { onSend: (on: boolean) => void }) {
+    const [on, setOn] = useState(false);
+    const [plain, setPlain] = useState(0);
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSend(on);
+        }}
+      >
+        <button type="button" role="switch" aria-checked={on} onClick={() => setOn(!on)}>
+          <span>{on ? "On" : "Off"}</span>
+        </button>
+        <button type="button" aria-label="plain" onClick={() => setPlain(plain + 1)}>
+          {plain}
+        </button>
+      </form>
+    );
+  }
+  const sent: boolean[] = [];
+  const send = (on: boolean) => sent.push(on);
+
+  function open() {
+    sent.length = 0;
+    host = document.createElement("div");
+    host.innerHTML = renderToString(<Switches onSend={send} />);
+    document.body.appendChild(host);
+    delete win.__hdEarlyInput;
+    new Function(EARLY_INPUT_SCRIPT)();
+    return {
+      sw: host.querySelector<HTMLButtonElement>('[role="switch"]')!,
+      word: host.querySelector<HTMLSpanElement>('[role="switch"] span')!,
+      plain: host.querySelector<HTMLButtonElement>('[aria-label="plain"]')!,
+      form: host.querySelector("form")!,
+    };
+  }
+  const turns = async (n = 5) => {
+    for (let i = 0; i < n; i += 1) {
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 120));
+      });
+    }
+  };
+  async function live(withReplay = true) {
+    await act(async () => {
+      root = hydrateRoot(host!, <Switches onSend={send} />);
+    });
+    if (withReplay) stop = startEarlyInputReplay(win);
+    await turns();
+  }
+
+  it("turns once the page is ready, also when the finger is on the word inside it", async () => {
+    const p = open();
+    p.word.click();
+    expect(p.sw.getAttribute("aria-checked")).toBe("false");
+    await live();
+    expect(p.sw.getAttribute("aria-checked")).toBe("true");
+    expect(win.__hdEarlyInput!.presses).toHaveLength(0);
+  });
+
+  it("stays off without the keeper (the bug this fixes)", async () => {
+    const p = open();
+    p.sw.click();
+    await live(false);
+    expect(p.sw.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("turns once when it was pressed twice, because nothing moved after the first press", async () => {
+    const p = open();
+    p.sw.click();
+    p.sw.click();
+    await live();
+    expect(p.sw.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("is not turned back when React reported the press itself", async () => {
+    const p = open();
+    await live();
+    await act(async () => p.sw.click());
+    await turns(2);
+    expect(p.sw.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("pressed again before the early press was handed over, turns once", async () => {
+    const p = open();
+    p.sw.click();
+    await act(async () => {
+      root = hydrateRoot(host!, <Switches onSend={send} />);
+    });
+    stop = startEarlyInputReplay(win);
+    await act(async () => {
+      p.sw.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      p.sw.click();
+    });
+    await turns();
+    expect(p.sw.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("turns before the form it is in is sent", async () => {
+    const p = open();
+    p.sw.click();
+    p.form.requestSubmit();
+    await live();
+    expect(sent).toEqual([true]);
+  });
+
+  it("leaves every other button alone: only a switch is pressed again", async () => {
+    const p = open();
+    p.plain.click();
+    await live();
+    expect(p.plain.textContent).toBe("0");
+  });
+
+  it("a switch that left the page, or that React never takes over, is let go", () => {
+    const p = open();
+    p.sw.click();
+    const state = win.__hdEarlyInput!;
+    expect(replayEarlyInput(state, Date.now())).toBe(true);
+    expect(replayEarlyInput(state, Date.now() + GIVE_UP_MS + 1)).toBe(false);
+    p.sw.click();
+    p.sw.remove();
+    expect(replayEarlyInput(state, Date.now())).toBe(false);
+  });
+
+  it("a press while React has the page half done is not handed over a second time", async () => {
+    // React finishes the part at once for the press and reports it itself.
+    let release!: () => void;
+    let waiting = true;
+    const gate = new Promise<void>((r) => (release = r)).then(() => (waiting = false));
+    const Late = () => {
+      if (waiting) throw gate;
+      return null;
+    };
+    const page = (late: boolean) => (
+      <Suspense fallback={null}>
+        <Switches onSend={send} />
+        {late ? <Late /> : null}
+      </Suspense>
+    );
+    host = document.createElement("div");
+    host.innerHTML = renderToString(page(false));
+    document.body.appendChild(host);
+    delete win.__hdEarlyInput;
+    new Function(EARLY_INPUT_SCRIPT)();
+    const sw = host.querySelector<HTMLButtonElement>('[role="switch"]')!;
+    await act(async () => {
+      root = hydrateRoot(host!, page(true));
+    });
+    stop = startEarlyInputReplay(win);
+    await act(async () => sw.click());
+    release();
+    await turns(8);
+    expect(sw.isConnected ? sw.getAttribute("aria-checked") : "gone").toBe("true");
+  });
+});

@@ -8144,6 +8144,13 @@ Decision: Yes. Row rules are on for every internal table, without a policy, so a
 Decided by: Builder
 Tier: C (TC-P22M4-15) · Affects: six app tables, every page's headers · Supersedes: none
 
+## DL-5505 · 26 Dec 2026
+
+Question: One browser test failed because the switch "Only the assigned field person" did not turn when it was pressed. The same test had passed on the same screen half an hour earlier. Is the test wrong or the product?
+Decision: The product, in two ways; which of the two it was that time cannot be told from its record. First, a press before the page's code is running was lost: with the code held back the switch stayed off every time. Typed text was already kept in that moment (DL-3000); a press on a switch now is too, and is made once when the page is ready. Pressed twice in that moment it still turns once, because nothing moved after the first press. Only switches: another button may start something the person no longer wants by then, so it stays as it was. Second, on a computer the title and buttons of a page go up into the top bar when the page starts, and everything below jumped up by 4 to 56 dots, on 21 of the 22 pages measured. The jump could come between pressing and letting go, so the press landed beside the switch, or could have landed on another button. The header now takes its final room from the first moment; the title itself appears in the top bar when the page is running. On a slowed-down processor 80 of 80 presses on that switch now count; with only the first repair 13 of 80 were lost. The failing test is unchanged; two new browser tests cover both faults.
+Decided by: Builder
+Tier: B · Affects: every switch, every office page on a computer · Supersedes: part of DL-2011 (the title no longer shows in the page before it is running)
+
 ## DL-5256 · 26 Dec 2026
 
 Question: What happens when a company switches mobile sign-in on while a number of one of its people already signs somebody in elsewhere, or two of its people share one?

@@ -16,6 +16,10 @@
  *    noted box, then tells React about the change as if it had just been typed, and sends the
  *    held form through React's own submit handler.
  *
+ * A switch pressed in that gap would not move at all, so its press is kept in the same way and made
+ * again once React owns the switch (DL-5505). Only switches: any other button may start something
+ * the person has given up on by then.
+ *
  * Nothing runs unless something was changed early, so normal page loads cost nothing.
  */
 
@@ -40,6 +44,8 @@ export type EarlyInputState = {
   /** `held`: what the box holds, kept because a redraw may empty it before React hears of it. */
   touched: { el: Element; at: number; held: Held }[];
   forms: { form: HTMLFormElement; by: Element | null; at: number }[];
+  /** Switches pressed early, each once: nothing moved, so a second press meant the same. */
+  presses: { el: HTMLElement; at: number }[];
   /** When the finger or mouse button went down, or 0: a press may be about to send a form. */
   down: number;
   kick: (() => void) | null;
@@ -60,7 +66,7 @@ export type EarlyInputState = {
  */
 export const EARLY_INPUT_SCRIPT = `(function(){
 var w=window;if(w.__hdEarlyInput)return;
-var s=w.__hdEarlyInput={touched:[],forms:[],down:0,kick:null},up=0;
+var s=w.__hdEarlyInput={touched:[],forms:[],presses:[],down:0,kick:null},up=0;
 function owned(n){var k=Object.keys(n),f=null,i;for(i=0;i<k.length;i++)if(k[i].indexOf("${OWNED_PREFIX}")===0)f=n[k[i]];
 if(!f)return false;for(;f&&!f.alternate;f=f.return)if(f.flags&${UNFINISHED})return false;return true;}
 function field(t){return !!t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT");}
@@ -80,6 +86,10 @@ document.addEventListener("change",told);
 document.addEventListener("submit",function(e){var f=e.target;if(!f||f.tagName!=="FORM")return;if(owned(f))return drop(s.forms,"form",f);
 var a=f.getAttribute("action");if(a&&a.trim().toLowerCase().indexOf("javascript:")!==0)return;
 e.preventDefault();if(!seen(s.forms,"form",f))s.forms.push({form:f,by:e.submitter||null,at:Date.now()});if(s.kick)s.kick();},true);
+function sw(e){var t=e.target;return t&&t.closest?t.closest('[role="switch"]'):null;}
+document.addEventListener("click",function(e){var t=sw(e);if(!t)return;if(owned(t))return drop(s.presses,"el",t);
+if(!seen(s.presses,"el",t))s.presses.push({el:t,at:Date.now()});if(s.kick)s.kick();},true);
+document.addEventListener("click",function(e){var t=sw(e);if(t&&owned(t))drop(s.presses,"el",t);});
 function lift(){clearTimeout(up);up=setTimeout(function(){s.down=0;},50);}
 w.addEventListener("pointerdown",function(e){if(e.button)return;clearTimeout(up);s.down=Date.now();},true);
 w.addEventListener("pointerup",lift,true);
@@ -177,12 +187,31 @@ function replayFields(state: EarlyInputState, now: number): boolean {
   return ready.length > 0;
 }
 
+/** Presses the switches React now owns, and keeps the rest. Returns true if any was pressed. */
+function replayPresses(state: EarlyInputState, now: number, except?: EventTarget | null): boolean {
+  const waiting: EarlyInputState["presses"] = [];
+  const ready: HTMLElement[] = [];
+  for (const item of state.presses) {
+    if (!item.el.isConnected) continue;
+    // Being pressed again right now: that press turns it, so the early one is not made as well.
+    if (except instanceof Node && item.el.contains(except)) waiting.push(item);
+    else if (isOwned(item.el)) ready.push(item.el);
+    else if (now - item.at < GIVE_UP_MS) waiting.push(item);
+  }
+  state.presses = waiting;
+  for (const el of ready) el.click();
+  return ready.length > 0;
+}
+
 /**
  * Replays whatever React now owns. Returns true while something is still waiting for React,
  * so the caller knows to look again shortly.
  */
 export function replayEarlyInput(state: EarlyInputState, now: number = Date.now()): boolean {
-  const replayed = replayFields(state, now);
+  const typed = replayFields(state, now);
+  // A switch may save what is in the boxes beside it: let React take those in first.
+  const pressed = typed ? false : replayPresses(state, now);
+  const replayed = typed || pressed;
   const pressing = state.down > 0 && now - state.down < LONGEST_PRESS_MS;
   const forms: EarlyInputState["forms"] = [];
   for (const item of [...state.forms]) {
@@ -190,7 +219,10 @@ export function replayEarlyInput(state: EarlyInputState, now: number = Date.now(
     if (!form.isConnected) continue;
     // React applies the replayed text on its next turn, not at once: a form whose boxes were
     // replayed in this pass is sent on the next pass, so its submit handler sees the new text.
-    const fieldsPending = replayed || state.touched.some((w) => form.contains(w.el));
+    const fieldsPending =
+      replayed ||
+      state.touched.some((w) => form.contains(w.el)) ||
+      state.presses.some((w) => form.contains(w.el));
     // A press under way may be on this form's own button, which sends it: wait for its end.
     if (!isOwned(form) || fieldsPending || pressing) {
       if (now - item.at < GIVE_UP_MS) forms.push(item);
@@ -203,7 +235,7 @@ export function replayEarlyInput(state: EarlyInputState, now: number = Date.now(
     form.requestSubmit(submitter);
   }
   state.forms = forms;
-  return state.touched.length > 0 || state.forms.length > 0;
+  return state.touched.length > 0 || state.presses.length > 0 || state.forms.length > 0;
 }
 
 /**
@@ -226,17 +258,19 @@ export function startEarlyInputReplay(win: Window & { __hdEarlyInput?: EarlyInpu
   // The wait for React counts from here, not from when the person typed: on a slow connection the
   // page's code can arrive long after.
   const started = Date.now();
-  for (const item of [...state.touched, ...state.forms]) item.at = started;
+  for (const item of [...state.touched, ...state.presses, ...state.forms]) item.at = started;
   // A press, key or send must find the typed text already handed over; otherwise the button acts on
   // empty boxes and its redraw wipes what the person typed (DL-5503). First in line on the window,
   // so it runs before React. An "input" event makes React finish that part of the page at once, and
   // reports nothing by itself: the text is the same, and lists and files report on "change".
-  const handOverNow = () => {
-    if (state.touched.length === 0) return;
-    for (const { el } of [...state.touched]) {
-      if (!isOwned(el)) el.dispatchEvent(new Event("input", { bubbles: true }));
+  const handOverNow = (e: Event) => {
+    if (state.touched.length > 0) {
+      for (const { el } of [...state.touched]) {
+        if (!isOwned(el)) el.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      replayFields(state, Date.now());
     }
-    replayFields(state, Date.now());
+    if (state.presses.length > 0) replayPresses(state, Date.now(), e.target);
   };
   const PRESSES = ["pointerdown", "keydown", "click", "submit"] as const;
   for (const type of PRESSES) win.addEventListener(type, handOverNow, true);
