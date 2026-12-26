@@ -531,6 +531,68 @@ describe("desk: receive cash", () => {
     );
     expect(screen.getByLabelText("Handover code").textContent).toBe("482 913");
   });
+
+  it("stops asking about a code shortly after it ran out (DL-3623)", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-26T06:00:00Z") });
+    try {
+      const attempt = vi.fn(async () => null);
+      render(
+        <ReceiveCashScreen
+          branches={[
+            { id: id(90), name: "Main", can_receive: true, can_close: true, is_level2: false },
+          ]}
+          initialBranchId={id(90)}
+          initialList={{
+            staff: [
+              {
+                staff_id: id(40),
+                name: "Field Two",
+                cash_in_hand: 450,
+                overdue: 0,
+                oldest_collected_at: null,
+              },
+            ],
+            drivers: [],
+            server_time: new Date().toISOString(),
+          }}
+          currency="INR"
+          actions={{
+            list: vi.fn(async () => null),
+            detail: vi.fn(async () => ({ cash_in_hand: 450, overdue: 0, held: [] })),
+            start: vi.fn(async () =>
+              ok({
+                attempt_id: id(50),
+                code: "482913",
+                expires_at: "2026-12-26T06:01:00Z",
+                counted_amount: 450,
+                expected_amount: 450,
+                difference: 0,
+              }),
+            ),
+            attempt,
+            cancel: vi.fn(),
+            driver: vi.fn(),
+          }}
+        />,
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /Field Two/ }));
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+      });
+      await act(async () => vi.advanceTimersByTimeAsync(60_000));
+      const whileShowing = attempt.mock.calls.length;
+      expect(whileShowing).toBeGreaterThan(20);
+      await act(async () => vi.advanceTimersByTimeAsync(15_000));
+      const after = attempt.mock.calls.length;
+      expect(after).toBeLessThanOrEqual(whileShowing + 7);
+      await act(async () => vi.advanceTimersByTimeAsync(120_000));
+      expect(attempt.mock.calls.length).toBe(after);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("day-end close", () => {

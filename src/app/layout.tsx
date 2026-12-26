@@ -17,6 +17,7 @@ import { EARLY_INPUT_SCRIPT } from "@/core/ui/early-input";
 import { EarlyInputKeeper } from "@/core/ui/EarlyInputKeeper";
 // Floating messages for every screen (standard 8.1 section 25): over the page, never pushing it.
 import { Toaster } from "@/core/ui/toast";
+import { dmSans, inter } from "./fonts";
 
 export const metadata: Metadata = {
   title: t("shell.product.name"),
@@ -32,7 +33,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${dmSans.variable}`}>
       <body>
         {/* Keeps what is typed while the page is still starting up (DL-3000). First in <body> so it
             runs before any box can be reached. */}

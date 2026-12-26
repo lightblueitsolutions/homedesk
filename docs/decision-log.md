@@ -7842,3 +7842,31 @@ Question: A mobile number can be a sign-in name, and one that two people have si
 Decision: It is refused where both companies let people sign in with a mobile number: when a person is added, when their number changes and when a deactivated person is re-activated. The message says only that the number can't be used for sign-in here. A number that is not changed never stops a save, so people who share one from before stay editable. The rule is a trigger on the staff table (app.tg_staff_mobile_sign_in), so every page that saves a staff mobile number meets it. Two people of the same company with one number are not part of this decision.
 Decided by: Ibrahim (decision card "Approve three small repairs to cash, driver pay and sign-in?", 26 Dec 2026); the re-activation case: Builder, the same rule on the same page
 Tier: C (TC-P22M4-14) · Affects: staff_profiles, staff page · Supersedes: none
+
+## DL-3620 · 12 Dec 2026
+
+Question: How are fonts loaded (standard 6.1 §13.3 A27)?
+Decision: Through next/font/local (src/app/fonts.ts) from the same three files: Inter variable (product font) and DM Sans 500 and 700 (wordmark only, not preloaded). The --font-sans and --font-wordmark tokens point at the loader's variables with the old names as fallbacks; the @font-face rules are gone from tokens.css.
+Decided by: Builder (standard 6.1)
+Tier: C (TC-P10M13-03) · Affects: every page · Supersedes: none
+
+## DL-3622 · 12 Dec 2026
+
+Question: How do pictures follow §13.3 A25 without leaking private photos?
+Decision: The brand marks on the customer pages are next/image with width and height. Private photos (job, checklist, staff and tracking photos) keep the reserved picture of standard 8.1 section 25: it holds their space and loads them straight from their short-lived private link, so they are never copied into the shared picture optimiser cache.
+Decided by: Builder
+Tier: C (TC-P10M13-03) · Affects: field, tracking, booking and location pages · Supersedes: none
+
+## DL-3623 · 12 Dec 2026
+
+Question: What about polls faster than 20 seconds (§13.3 A21, B10)?
+Decision: Board and bell timers already meet it (PR 135). Three short waits stay fast because a person is waiting on another person at that moment: the cash hand-over code (2 s), the location link on a new entry (4 s) and on an order (5 s); the location waits stop after 30 minutes or when done, and the cash code's wait stops ten seconds after the code runs out or when done. They now ask nothing while the tab is hidden. Recorded as an exception to the 20-second rule; real-time push would replace them later.
+Decided by: Builder
+Tier: C (TC-P10M13-03) · Affects: cash hand-over, location link · Supersedes: none
+
+## DL-3624 · 12 Dec 2026
+
+Question: How is first-load JavaScript checked (§13.3 A26, B11), and what does it show?
+Decision: scripts/check-bundle-size.mjs adds each page's own files to the files every page loads, gzips them and compares with a ceiling. Measured 12 Dec: 217 to 379 KB per page; 124 of 125 pages over the 200 KB goal. Measured again 26 Dec before going live: the heaviest page is 413 KB (the order page), so the pages grew by about 34 KB while nothing checked them. The shared runtime is 129 KB, and the whole English language file (77 KB) goes to every page; the Supabase browser client (62 KB, 112 pages) and phone-number library (29 KB, 47 pages) follow. CI fails above 430 KB, a little over the heaviest page of 26 Dec, so no page keeps growing unseen; a higher ceiling needs its own decision here. Next step (follow-up): send each page only the language keys it uses, then lower the ceiling toward 200 KB.
+Decided by: Builder
+Tier: C (TC-P10M13-03) · Affects: CI · Supersedes: none
