@@ -6245,6 +6245,27 @@ Decision: Recorded deviations, kept: (1) passwords are 8 to 72 characters, not 1
 Decided by: Builder (standard 5.2 allows the switch; technical reasons for 1-2)
 Tier: C · Affects: sign-in · Supersedes: none
 
+## DL-3140 · 13 Dec 2026
+
+Question: Standard 6.1 §5.5 and §8: where does the Super Admin set automatic sign-out, the daily sign-out time and see everyone's signed-in devices?
+Decision: One Rule Settings screen, "Sign-in Rules" (/settings/sign-in, General group, already listed in the Settings structure). It holds the sign-out rules (1 hour to 30 days, typed as hours or days, plus an optional daily time in the company's time zone), the mobile-number sign-in switch (§5.3) and the company's signed-in devices with "Sign out" on each. Super Admin only, as the database already answers and changes these for the Super Admin alone; no new database rule. Two-step sign-in stays on each role (Role Master), with a link from this screen.
+Decided by: Builder (standard 5.5, 8; Ibrahim's answers 9 and 12 of 12 Dec 2026)
+Tier: B · Affects: Settings, sign-in rules screen · Supersedes: none
+
+## DL-3141 · 13 Dec 2026
+
+Question: The Organisation Profile form also had the automatic sign-out box. Keep both?
+Decision: No: the box moves to Sign-in Rules (answer 9: "only move"). Organisation Profile shows a note pointing there, and its save no longer sends the value: the server reads the stored value and passes it through unchanged, so saving the profile does not undo a sign-out rule saved on the other screen, not even from a tab opened before the move (a value it sends is ignored). Not covered: the Super Admin saving both screens in the same instant, where the profile may write back the value it read a moment before. The mobile sign-in switch also leaves Organisation Profile.
+Decided by: Builder (standard 8.9 move only)
+Tier: B · Affects: Organisation Profile · Supersedes: none
+
+## DL-3142 · 13 Dec 2026
+
+Question: A company still on a limit shorter than 1 hour (the demo company: 30 minutes).
+Decision: Sign-in Rules shows the stored limit as hours (0.5) with a note that any change must be at least 1 hour; saving without touching the box keeps it (DL-3111). Whole days show as days, everything else as hours.
+Decided by: Builder (DL-3111)
+Tier: B · Affects: Sign-in Rules screen · Supersedes: none
+
 ## DL-3450 · 12 Dec 2026
 
 Question: Standard 6.1 section 9.7 asks for tap targets of at least 44 x 44 px, but the approved office look (3-4 Dec prototype) uses dense 34-40 px buttons. Which wins?
@@ -7710,6 +7731,20 @@ Decision: The report downloads carry no phone numbers. The only export with phon
 Decided by: Builder
 Tier: B · Affects: Exports · Supersedes: none
 
+## DL-3460 · 12 Dec 2026
+
+Question: Standard 6.1 section 9.2 (Ibrahim's answer 11): a branch picker in the top bar for companies with more than one branch. How does it work with the branch choices already on some pages?
+Decision: The top bar shows a "{Loc}" picker ("All branches" plus the person's own active branches) only to people who work in two or more branches. From 1700 px wide it sits in the top bar; on narrower screens it sits at the top of the left menu (the drawer on phones), so the top bar never pushes the page sideways. Picking one is remembered on that device (a cookie holding only one of the person's own branch ids; nothing in the database). Switching reads the open page again without a browser reload, so the data and the clock follow the branch (the clock in the branch's own time zone and format when "This branch uses a different format" is on, else the company's). Home, the workspace home, the dashboard, the daily job sheet and route batches open on the picked branch unless their address names one. The branch choices on those pages stay; picking "All" there is written as b=all so it wins over the top-bar pick on that page. The pick only chooses what to show: every read still passes row level security, so it can never show a branch the person may not see.
+Decided by: Builder (standard 6.1 section 9.2; Ibrahim's answer 11)
+Tier: B · Affects: Top bar, Home, workspace home, dashboard, job sheet, route batches · Supersedes: none
+
+## DL-3461 · 12 Dec 2026
+
+Question: The top-bar branch picker (DL-3460) needs the names of the person's branches on every staff page. Can that be done without one more database read per page?
+Decision: Yes. The names come with the read of the person's own staff row that every page already makes (staff row, its company, the company's branches), so no page makes an extra trip and no speed limit moves. Row level security still decides which branches come back, and the list is cut to the branches the person works in. An Owner has no branch rows of their own, which is why the names go through the company and not through the person's branch list. (First written as "one more read, and the customer list's limit goes from 17 to 18"; replaced before it went live.)
+Decided by: Builder (standard 6.1 section 9.2; speed gate rule DL-2838)
+Tier: B · Affects: Speed gate (customer list) · Supersedes: none
+
 ## DL-5614 · 26 Dec 2026
 
 Question: A window made narrow, or a tablet turned upright, showed the page wider than the screen for one drawn moment: the clock in the top bar was taken away by script, after the first drawing. What decides that the clock is not there?
@@ -7738,16 +7773,3 @@ Decision: Yes, once, as before (no answer, too many requests, or a fault on Zoho
 Decided by: Builder
 Tier: C (login) · Card: TC-P61M36-03 · Affects: src/core/auth/email.ts · Supersedes: the one-time key in DL-3850 and DL-3852
 
-## DL-3460 · 12 Dec 2026
-
-Question: Standard 6.1 section 9.2 (Ibrahim's answer 11): a branch picker in the top bar for companies with more than one branch. How does it work with the branch choices already on some pages?
-Decision: The top bar shows a "{Loc}" picker ("All branches" plus the person's own active branches) only to people who work in two or more branches. From 1700 px wide it sits in the top bar; on narrower screens it sits at the top of the left menu (the drawer on phones), so the top bar never pushes the page sideways. Picking one is remembered on that device (a cookie holding only one of the person's own branch ids; nothing in the database). Switching reads the open page again without a browser reload, so the data and the clock follow the branch (the clock in the branch's own time zone and format when "This branch uses a different format" is on, else the company's). Home, the workspace home, the dashboard, the daily job sheet and route batches open on the picked branch unless their address names one. The branch choices on those pages stay; picking "All" there is written as b=all so it wins over the top-bar pick on that page. The pick only chooses what to show: every read still passes row level security, so it can never show a branch the person may not see.
-Decided by: Builder (standard 6.1 section 9.2; Ibrahim's answer 11)
-Tier: B · Affects: Top bar, Home, workspace home, dashboard, job sheet, route batches · Supersedes: none
-
-## DL-3461 · 12 Dec 2026
-
-Question: The top-bar branch picker (DL-3460) needs the names of the person's branches on every staff page. Can that be done without one more database read per page?
-Decision: Yes. The names come with the read of the person's own staff row that every page already makes (staff row, its company, the company's branches), so no page makes an extra trip and no speed limit moves. Row level security still decides which branches come back, and the list is cut to the branches the person works in. An Owner has no branch rows of their own, which is why the names go through the company and not through the person's branch list. (First written as "one more read, and the customer list's limit goes from 17 to 18"; replaced before it went live.)
-Decided by: Builder (standard 6.1 section 9.2; speed gate rule DL-2838)
-Tier: B · Affects: Speed gate (customer list) · Supersedes: none
