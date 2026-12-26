@@ -8150,3 +8150,31 @@ Question: What happens when a company switches mobile sign-in on while a number 
 Decision: It stays off, and the Super Admin sees the company's own people whose number must change, each with a link and one of two reasons: used for sign-in elsewhere, or shared with another person here. Nothing is said about the other person or company. Deactivated people do not count; suspended ones do, because they come back. The switch and every save that brings a number into use share one lock, so neither looks while the other is halfway. The setting itself can no longer be written past the switch. Numbers are compared in full, with their country code. A company that has it on already is not asked again, and switching it off never asks. A second person given a number their own colleague has is still saved while the switch is on: that is outside this card, and it takes the mobile sign-in only from people of the same company.
 Decided by: Ibrahim (card cmsg_018iPxArNKZrka8CPzWioQG1Vmihv7oh9kjG1KdjxLGoCr); who counts and the locks: Builder
 Tier: C (TC-P22M4-17) · Affects: Sign-in Rules, staff numbers · Supersedes: none
+
+## DL-3350 · 12 Dec 2026
+
+Question: Standard 6.1 §3.6: the location ID is 1 to 15 characters of A-Z, 0-9, hyphen and dot, editable, with no format choice. HomeDesk had three formats (2-6 digits, 2-8 letters, 2-10 letters and digits).
+Decision: one shape for every company (1 to 15 of A-Z 0-9 - . with at least one letter or digit), in the database (app.branch_code_fits, branches_code_shape) and the form. Every stored ID already fits, so nothing is renumbered. New IDs still fill themselves in the company's chosen pattern (numbers by default). The "Change format" control is taken off the screen in the follow-up after the Terminology PR lands (both touch the same panel); the database step stays for now and is harmless.
+Decided by: the standard
+Tier: C (TC-P9M613-04) · Affects: location IDs · Supersedes: DL-2764 (formats)
+
+## DL-3351 · 12 Dec 2026
+
+Question: §3.3 location contact email is required. Locations saved before 11 Dec 2026 could have none.
+Decision: those get the company's support email, else the Super Admin's email; only empty emails are filled. The save already requires one and the database refuses removing one. A location with neither source stays empty and is asked for on its next save.
+Decided by: the standard
+Tier: C (TC-P9M613-04) · Affects: old locations · Supersedes: none
+
+## DL-3352 · 12 Dec 2026
+
+Question: §3.2 / §3.3 / §3.4 other location gaps.
+Decision: (a) HomeDesk's own console (no company word) now says Location(s) instead of Branch(es). "Branch manager" stays: it is the built-in role's name, renamed with the roles work if ever. (b) City is already required on every location save since step 6; locations saved before then keep their one-line address until their next edit (it cannot be split safely by a machine). (c) A per-location currency override is NOT built: amounts are stored without a currency and added up across locations, so showing one location's amounts in another currency would make totals wrong. Recorded as an exception to §3.4 pending Ibrahim.
+Decided by: the standard; (c) assumption, to confirm with Ibrahim
+Tier: C (TC-P9M613-04) · Affects: console words · Supersedes: none
+
+## DL-5259 · 26 Dec 2026
+
+Question: The change to location IDs (DL-3350 to DL-3352) waited since 12 December. How does it go live on today's product?
+Decision: In two steps. First the ID's shape and the console's words, which change no stored row. Later, after a restored and counted backup, the empty contact emails of older locations (DL-3351). One rule is a little stricter than DL-3350: an ID starts with a letter or a digit, so that a spreadsheet never reads it as a sum.
+Decided by: Builder
+Tier: C (TC-P9M613-04) · Affects: location IDs · Supersedes: none

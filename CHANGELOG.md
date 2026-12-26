@@ -1,5 +1,10 @@
 # Change log
 
+## Location IDs (26 Dec 2026)
+
+- A location ID can be 1 to 15 capital letters, digits, hyphens and dots, for example KOCHI-01. The company's ID format only decides what an empty ID fills itself with (DL-3350, DL-5259).
+- HomeDesk's console says locations instead of branches (DL-3352).
+
 ## Switching mobile sign-in on (26 Dec 2026)
 
 - A company can switch sign-in with a mobile number on only when each of its people has a number of their own that nobody uses for sign-in elsewhere. Until then the switch stays off and Sign-in Rules lists the company's own people who need another number (DL-5256).
