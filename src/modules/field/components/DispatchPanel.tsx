@@ -472,6 +472,7 @@ export function DispatchPanel({
               {o.link.allowed ? (
                 <div className="field-dialog-actions">
                   <ActionButton
+                    actsAtOnce
                     variant="primary"
                     onAction={sendLink}
                     disabled={busy}

@@ -250,7 +250,7 @@ export function OwnerHandoverPanel({
         </h2>
         {errorLine}
         {codeEntry("confirm_from")}
-        <Button variant="ghost" disabled={busy} onClick={() => void cancel()}>
+        <Button actsAtOnce variant="ghost" disabled={busy} onClick={() => void cancel()}>
           {t("access.handover.cancelHandover")}
         </Button>
       </section>
@@ -261,7 +261,7 @@ export function OwnerHandoverPanel({
       <section className="adm-panel app-stack">
         {errorLine}
         <p className="adm-note">{t("access.handover.waitingLine", { name: handover.toName })}</p>
-        <Button variant="secondary" disabled={busy} onClick={() => void cancel()}>
+        <Button actsAtOnce variant="secondary" disabled={busy} onClick={() => void cancel()}>
           {t("access.handover.cancelHandover")}
         </Button>
       </section>
@@ -291,7 +291,7 @@ export function OwnerHandoverPanel({
           </Button>
         </div>
       )}
-      <Button variant="ghost" disabled={busy} onClick={() => void cancel()}>
+      <Button actsAtOnce variant="ghost" disabled={busy} onClick={() => void cancel()}>
         {t("access.handover.decline")}
       </Button>
     </section>

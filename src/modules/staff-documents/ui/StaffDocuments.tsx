@@ -313,6 +313,7 @@ function DocumentRow({
         ) : null}
         {!doc.is_stored && doc.is_mine_pending ? (
           <ActionButton
+            actsAtOnce
             busyLabel={t("core.feel.working")}
             doneLabel={false}
             variant="secondary"

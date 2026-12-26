@@ -119,7 +119,13 @@ export function JobSlotPanel({
           )}
           {slot ? (
             <div className="bk-row">
-              <Button type="button" variant="ghost" disabled={busy} onClick={() => void release()}>
+              <Button
+                actsAtOnce
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => void release()}
+              >
                 {t("booking.job.release")}
               </Button>
             </div>

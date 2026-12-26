@@ -107,6 +107,7 @@ export function LinkSender({
     <div className="locate-sender">
       <div className="locate-sender__buttons">
         <Button
+          actsAtOnce
           type="button"
           variant="primary"
           icon={<MessageCircle size={16} aria-hidden="true" />}
@@ -134,6 +135,7 @@ export function LinkSender({
           {t("locate.send.email")}
         </Button>
         <Button
+          actsAtOnce
           type="button"
           variant="ghost"
           icon={<Copy size={16} aria-hidden="true" />}

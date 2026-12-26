@@ -164,6 +164,7 @@ export function StaffPhotoPanel({
           </Button>
           {has ? (
             <ActionButton
+              actsAtOnce
               busyLabel={t("core.feel.working")}
               doneLabel={false}
               variant="ghost"
