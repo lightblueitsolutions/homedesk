@@ -20,6 +20,7 @@ import { trackingMessage, whatsappUrl, type DispatchOptions, type FieldErrorKey 
 import type { SmsOptionResult } from "@/modules/sms-options/model";
 import { LinkSmsButton } from "@/modules/sms-options/ui/LinkSmsButton";
 import { postField } from "./client";
+import { AddDriverDialog } from "./AddDriverDialog";
 import { LiveMap } from "./LiveMap";
 import {
   DriverLimitDialog,
@@ -43,6 +44,8 @@ export function DispatchPanel({
   driverLimit,
   trackingSms,
   missing = [],
+  customerPaysDelivery = false,
+  countryCode = "+91",
 }: {
   options: DispatchOptions;
   countMap: () => Promise<void>;
@@ -58,6 +61,10 @@ export function DispatchPanel({
     | null;
   /** The order's own details that must be filled before it goes out, so a refusal can name them. */
   missing?: SheetField[];
+  /** The code put in front of a new driver's mobile, such as "+91". */
+  countryCode?: string;
+  /** The customer pays a delivery fee: the extra charge line is then left out (DL-5906). */
+  customerPaysDelivery?: boolean;
 }) {
   const formats = useFormats();
   const router = useRouter();
@@ -73,9 +80,18 @@ export function DispatchPanel({
   const [vehicle, setVehicle] = useState(o.job.vehicle_id ?? "");
   const [driver, setDriver] = useState(o.job.driver_staff_id ?? "");
   const [external, setExternal] = useState(o.job.external_driver_id ?? "");
+  const [adding, setAdding] = useState(false);
+  /** Drivers added here, until the page has read the list again. */
+  const [added, setAdded] = useState<DispatchOptions["external_drivers"]>([]);
+  const externals = [
+    ...o.external_drivers,
+    ...added.filter((a) => !o.external_drivers.some((d) => d.id === a.id)),
+  ];
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<FieldErrorKey | null>(null);
+  /** The other order of the trip that the refusal is about (DL-5910). */
+  const [heldUpBy, setHeldUpBy] = useState<{ id: string; number: string } | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [allowOpen, setAllowOpen] = useState(false);
 
@@ -90,10 +106,13 @@ export function DispatchPanel({
   const clashIsNew = clash && (vehicle !== o.job.vehicle_id || !isOut);
   const teamChoices = useMemo(() => o.staff.filter((s) => s.id !== assigned), [o.staff, assigned]);
   const choose = { value: "", label: t("field.dispatch.choose") };
+  // The assigned person leads until the desk chooses another of the team (P1B-016).
+  const leadNow = lead && (lead === assigned || team.includes(lead)) ? lead : assigned;
 
   const save = async (move: boolean) => {
     setBusy(true);
     setError(null);
+    setHeldUpBy(null);
     const r = await postField("dispatch", {
       jobId: o.job.id,
       move,
@@ -101,7 +120,7 @@ export function DispatchPanel({
       dispatch: {
         assignedStaffId: isExternal ? null : assigned || null,
         accompanyingStaffIds: isExternal ? [] : team,
-        leadWorkerId: o.workspace.is_lead_worker_used && !isExternal ? lead || null : null,
+        leadWorkerId: o.workspace.is_lead_worker_used && !isExternal ? leadNow || null : null,
         transportOptionId: transport || null,
         vehicleId: needsDriver ? vehicle || null : null,
         driverStaffId: needsDriver ? driver || null : null,
@@ -110,6 +129,7 @@ export function DispatchPanel({
     });
     if (!r.ok) {
       setBusy(false);
+      setHeldUpBy(r.heldUpBy ?? null);
       return setError(r.error);
     }
     // Busy until the page shows the saved crew, then the result floats over it (section 25.4).
@@ -171,10 +191,33 @@ export function DispatchPanel({
       {!o.job.is_open ? (
         <p className="field-note field-note--warn">{t("field.dispatch.notOpen")}</p>
       ) : null}
-      {o.job.trip_id ? <p className="field-hint">{t("field.dispatch.trip")}</p> : null}
+      {o.job.trip_id ? (
+        <div className="field-dialog-actions">
+          <p className="field-hint">{t("field.dispatch.trip")}</p>
+          <Link
+            className="jobs-link-button jobs-link-button--quiet"
+            href={`/jobs/trip/${o.job.trip_id}`}
+          >
+            {t("jobs.trip.open")}
+          </Link>
+        </div>
+      ) : null}
       {error ? (
         <p className="field-note field-note--error" role="alert">
-          {error === "fields_missing" && missing[0] ? (
+          {heldUpBy ? (
+            <>
+              {t("jobs.trip.heldUp", {
+                number: heldUpBy.number,
+                reason: t(`field.errors.${error}`),
+              })}{" "}
+              <Link
+                className="jobs-link-button jobs-link-button--quiet"
+                href={`/jobs/${heldUpBy.id}`}
+              >
+                {t("jobs.trip.openOrder", { number: heldUpBy.number })}
+              </Link>
+            </>
+          ) : error === "fields_missing" && missing[0] ? (
             <>
               {fillFirst(missing)}{" "}
               <Link
@@ -210,6 +253,27 @@ export function DispatchPanel({
         />
       ) : null}
 
+      {adding ? (
+        <AddDriverDialog
+          jobId={o.job.id}
+          countryCode={countryCode}
+          onClose={() => setAdding(false)}
+          onChoose={(d) => {
+            // Another desk may have added them after this page was read.
+            setAdded((cur) => [...cur, d]);
+            setExternal(d.id);
+            setAdding(false);
+          }}
+          onAdded={(d) => {
+            setAdded((cur) => [...cur, d]);
+            setExternal(d.id);
+            setAdding(false);
+            toast.success(t("field.dispatch.driverAdded", { name: d.name }));
+            router.refresh();
+          }}
+        />
+      ) : null}
+
       <div className="dispatch-grid">
         <Card title={t("field.dispatch.open")}>
           <div className="dispatch-form">
@@ -231,14 +295,23 @@ export function DispatchPanel({
                     onChange={(e) => setExternal(e.target.value)}
                     options={[
                       choose,
-                      ...o.external_drivers.map((d) => ({
+                      ...externals.map((d) => ({
                         value: d.id,
                         label: `${d.name} · ${d.vehicle_number}`,
                       })),
                     ]}
                   />
                 </Field>
-                <p className="field-note field-note--warn">{t("field.dispatch.externalNotice")}</p>
+                <div>
+                  <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
+                    {t("field.dispatch.addDriver")}
+                  </Button>
+                </div>
+                {customerPaysDelivery ? null : (
+                  <p className="field-note field-note--warn">
+                    {t("field.dispatch.externalNotice")}
+                  </p>
+                )}
                 <p className="field-hint">{t("field.dispatch.externalNoLink")}</p>
               </>
             ) : (
@@ -329,10 +402,10 @@ export function DispatchPanel({
               <Field label={t("field.dispatch.lead")} id="dp-lead">
                 <Select
                   id="dp-lead"
-                  value={lead}
+                  value={leadNow}
                   onChange={(e) => setLead(e.target.value)}
                   options={[
-                    choose,
+                    ...(leadNow ? [] : [choose]),
                     ...o.staff
                       .filter((s) => s.id === assigned || team.includes(s.id))
                       .map((s) => ({ value: s.id, label: s.name })),

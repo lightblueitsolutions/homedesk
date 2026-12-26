@@ -31,7 +31,7 @@ export default async function JobsHomePage({
   // The page's own ?b=, else the branch picked in the top bar (standard 6.1 section 9.2).
   const b = await pageBranch(fromAddress, me.branchIds);
   const db = await userClient();
-  const ctx = await loadContext(db, me.tenantId, me.branchIds);
+  const ctx = await loadContext(db, me.tenantId, me.jobBranchIds);
   const workspace = ctx.workspaces.find((x) => x.id === w) ?? ctx.workspaces[0];
   if (!workspace) return <p className="app-empty">{t("jobs.home.noWorkspaces")}</p>;
   const branchId = isUuid(b) && workspace.branchIds.includes(b) ? b : null;

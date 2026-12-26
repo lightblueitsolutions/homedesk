@@ -7,6 +7,7 @@ import { AutoClosePanel } from "./components/AutoClosePanel";
 import { FALLBACK_REGIONAL } from "@/core/regional/bound";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
 import { DayCloseAlertPanel } from "./components/DayCloseAlertPanel";
+import { OrdersFound } from "./components/OrdersFound";
 import { DuplicateWarning } from "./components/DuplicateWarning";
 import type { Board, BoardJob } from "./model";
 
@@ -172,6 +173,24 @@ describe("workspace home", () => {
     // Only the Delivered column is a switch now; the filters are not.
     expect(screen.queryByRole("switch", { name: /Delayed only|Mine/ })).toBeNull();
     expect(screen.queryByRole("switch", { name: /Delivered column/ })).toBeNull();
+  });
+
+  it("lists the orders that still have no mobile number, while there are any (P1A-164)", () => {
+    const waiting = board.jobs.find((j) => !j.is_pending_lead)!;
+    home(
+      {},
+      {
+        initialBoard: {
+          ...board,
+          jobs: board.jobs.map((j) => ({ ...j, is_number_pending: j.id === waiting.id })),
+        },
+      },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "No mobile yet · 1" }));
+    const cards = [...document.querySelectorAll(".jobs-stage .jobs-number")].map(
+      (n) => n.textContent,
+    );
+    expect(cards).toEqual([waiting.job_number]);
   });
 
   it("Delayed only and Mine are one choice: picking one clears the other", () => {
@@ -410,5 +429,41 @@ describe("auto-close orders (DL-2520)", () => {
     render(<AutoClosePanel isOn at="23:59:00" canEdit={false} save={vi.fn()} />);
     expect((screen.getByRole("switch") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Save auto-close" })).toBeNull();
+  });
+});
+
+describe("orders in the search at the top (DL-5916)", () => {
+  const row = {
+    id: id(1),
+    job_number: "PD-000001",
+    bill_numbers: "KL/77",
+    customer_name: "Asha Example",
+    workspace_name: "Delivery",
+    branch_name: "Main",
+    stage_name: "New",
+    is_pending_lead: false,
+    is_cancelled: false,
+    is_completed: false,
+    needs_text: "Two boxes",
+    requested_on: "2026-12-26",
+  };
+  it("shows the order, the bill that matched, and that there are more", () => {
+    render(<OrdersFound query="KL/77" found={{ rows: [row], has_more: true }} />);
+    expect(screen.getByRole("link", { name: "PD-000001" }).getAttribute("href")).toBe(
+      `/jobs/${id(1)}`,
+    );
+    expect(screen.getByText("Bill KL/77")).toBeTruthy();
+    expect(screen.getByText("There are more. Type more of the number.")).toBeTruthy();
+  });
+  it("says that nothing was found, and tells a failure from that", () => {
+    const { unmount } = render(<OrdersFound query="PD-9" found={{ rows: [], has_more: false }} />);
+    expect(screen.getByText(/No job with this number/)).toBeTruthy();
+    unmount();
+    render(<OrdersFound query="PD-9" found={null} />);
+    expect(screen.getByText(/could not be searched/)).toBeTruthy();
+  });
+  it("asks for something to search when nothing was typed", () => {
+    render(<OrdersFound query=" " found={{ rows: [], has_more: false }} />);
+    expect(screen.getByText(/Type at least 2 letters or numbers/)).toBeTruthy();
   });
 });

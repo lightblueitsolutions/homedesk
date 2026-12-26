@@ -174,6 +174,16 @@ export const PUSH_EVENTS = [
   "jobs.complaint_escalated_ow",
 ] as const;
 
+/** What a push shows to one person: the company's events, and every new order when they chose it (DL-5932). */
+export function pushEventsFor(
+  companyEvents: Iterable<string>,
+  newOrdersSince: string | null | undefined,
+): string[] {
+  const events = new Set(companyEvents);
+  if (newOrdersSince) events.add("jobs.new_job");
+  return [...events];
+}
+
 /** The language key for a rating link that can no longer be used. */
 export function rateStateKey(state: string): string {
   if (state === "used") return "messaging.rate.used";
@@ -220,6 +230,17 @@ export function safeLinkPath(p: string | null | undefined): string | null {
   return typeof p === "string" && /^\/(?!\/)[A-Za-z0-9/_\-?=&.]*$/.test(p) && p.length <= 300
     ? p
     : null;
+}
+
+/**
+ * Where a notice leads on the field screens: the field page of the same thing. The cancelled order
+ * goes to the person who was to do it, so it opens as their job, not as the desk's order page.
+ */
+export function fieldLink(item: Pick<BellItem, "event_key" | "link_path">): string | null {
+  const link = safeLinkPath(item.link_path);
+  if (link === "/announcements") return "/field/announcements";
+  if (item.event_key === "jobs.job_cancelled" && link?.startsWith("/jobs/")) return `/field${link}`;
+  return link;
 }
 
 /** "just now", "5 min ago", "3 h ago", "2 d ago" (language keys with a number). */

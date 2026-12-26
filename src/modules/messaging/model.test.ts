@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   ALERT_EVENTS,
   PUSH_EVENTS,
+  fieldLink,
+  pushEventsFor,
   agoKey,
   bellText,
   errorKeysFrom,
@@ -191,6 +193,52 @@ describe("bell text", () => {
   it("a push shows only an event that is pushed (review N6)", () => {
     expect(PUSH_EVENTS).toContain("jobs.pending_lead_reminder");
     expect(PUSH_EVENTS).not.toContain("jobs.new_job");
+  });
+
+  it("a new order is shown by a push only to who chose it (DL-5932)", () => {
+    const chosen = "2026-12-26T05:00:00Z";
+    expect(pushEventsFor(PUSH_EVENTS, null)).toEqual([...PUSH_EVENTS]);
+    expect(pushEventsFor(PUSH_EVENTS, chosen)).toEqual([...PUSH_EVENTS, "jobs.new_job"]);
+    // The company's own switches come first: what it switched off stays off, and nothing is doubled.
+    expect(pushEventsFor(new Set(["jobs.job_assigned"]), chosen)).toEqual([
+      "jobs.job_assigned",
+      "jobs.new_job",
+    ]);
+    expect(pushEventsFor(new Set(["jobs.new_job"]), chosen)).toEqual(["jobs.new_job"]);
+  });
+
+  it("on the field screens a notice opens the field page of the same thing (DL-5930)", () => {
+    const job = "00000000-0000-4000-8000-000000000001";
+    expect(fieldLink({ event_key: "jobs.job_cancelled", link_path: `/jobs/${job}` })).toBe(
+      `/field/jobs/${job}`,
+    );
+    expect(fieldLink({ event_key: "messaging.announcement", link_path: "/announcements" })).toBe(
+      "/field/announcements",
+    );
+    // A manager on a phone: the desk's own notices keep the desk's page.
+    expect(fieldLink({ event_key: "jobs.new_job", link_path: `/jobs/${job}` })).toBe(
+      `/jobs/${job}`,
+    );
+    expect(fieldLink({ event_key: "money.cash_overdue", link_path: "/field/cash" })).toBe(
+      "/field/cash",
+    );
+    expect(fieldLink({ event_key: "jobs.new_job", link_path: null })).toBeNull();
+  });
+
+  it("a phone alert about an order says its number and nothing of the customer (DL-5931, DL-5932)", () => {
+    for (const event_key of ["jobs.new_job", "jobs.callback_due"]) {
+      const params = {
+        job_number: "PD-000001",
+        customer_name: "Asha Example",
+        mobile: "+919811100001",
+        address: "8 Sample Road",
+        amount: "450",
+      };
+      const { key, vars } = bellText({ event_key, params }, formats);
+      const text = t(key, vars);
+      expect(text).toContain("PD-000001");
+      expect(text).not.toMatch(/Asha|98111|Sample|450|\{/);
+    }
   });
 
   it("an unknown event still reads as a notification", () => {

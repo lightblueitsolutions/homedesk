@@ -941,3 +941,18 @@ insert into public.notification_outbox (tenant_id, notification_id, recipient_st
 select x.tenant_id, app.notify(x.tenant_id, x.staff_id, 'messaging.announcement', '{"title":"Fixture"}'), x.staff_id,
        now(), now(), 'not_configured'
 from (values (:tenant_a::uuid, :a_owner::uuid), (:tenant_b::uuid, :b_owner::uuid)) as x (tenant_id, staff_id);
+-- M4B (DL-5901, DL-5902): one staff note and one old and new value on an order in each tenant.
+insert into public.job_notes (tenant_id, branch_id, job_id, body)
+select j.tenant_id, j.branch_id, j.id, 'Fixture note'
+from (values (:tenant_a::uuid), (:tenant_b::uuid)) as t (id)
+join lateral (select x.* from public.jobs x where x.tenant_id = t.id order by x.job_number limit 1) j on true;
+insert into public.job_value_changes (tenant_id, branch_id, job_id, what, old_value, new_value)
+select j.tenant_id, j.branch_id, j.id, 'needs_text', 'Fixture before', 'Fixture after'
+from (values (:tenant_a::uuid), (:tenant_b::uuid)) as t (id)
+join lateral (select x.* from public.jobs x where x.tenant_id = t.id order by x.job_number limit 1) j on true;
+
+-- M4B (DL-5921): one earlier team rule of a workspace in each tenant.
+insert into public.workspace_team_rule_changes (tenant_id, workspace_id, changed_at, old_is_lead_worker_used, old_team_split, old_lead_worker_share_percent)
+select w.tenant_id, w.id, '2000-01-01', false, 'equal', 50
+from (values (:tenant_a::uuid), (:tenant_b::uuid)) as t (id)
+join lateral (select x.* from public.workspaces x where x.tenant_id = t.id order by x.job_number_prefix desc limit 1) w on true;

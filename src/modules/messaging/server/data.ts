@@ -101,6 +101,8 @@ export interface RatingSettings {
 export async function loadRatingSettings(
   db: SupabaseClient,
   tenantId: string,
+  /** The person's own locations: the row rules may also name others, for orders (DL-5923). */
+  branchIds: readonly string[],
 ): Promise<RatingSettings> {
   const [s, staff, viewers, branches] = await Promise.all([
     db
@@ -130,11 +132,13 @@ export async function loadRatingSettings(
       name: r.full_name as string,
       isViewer: on.has(r.id as string),
     })),
-    branches: ((branches.data ?? []) as Row[]).map((r) => ({
-      id: r.id as string,
-      name: r.name as string,
-      googleReviewLink: (r.google_review_link as string | null) ?? null,
-    })),
+    branches: ((branches.data ?? []) as Row[])
+      .filter((r) => branchIds.includes(r.id as string))
+      .map((r) => ({
+        id: r.id as string,
+        name: r.name as string,
+        googleReviewLink: (r.google_review_link as string | null) ?? null,
+      })),
   };
 }
 

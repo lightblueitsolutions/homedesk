@@ -31,9 +31,10 @@ export function JobSlotPanel({
   const query = `${day}|${slot?.starts_at ?? ""}`;
   const [answer, setAnswer] = useState<{
     q: string;
-    free: Array<FreeSlot & { free: number }>;
+    free: Array<FreeSlot & { free: number }> | null;
   } | null>(null);
-  const free = answer?.q === query ? answer.free : null;
+  const now = answer?.q === query ? answer : null;
+  const free = now?.free ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<BookingErrorKey | null>(null);
   const editable = canChange && initial.is_open;
@@ -41,9 +42,9 @@ export function JobSlotPanel({
   useEffect(() => {
     if (!editable) return;
     let live = true;
-    void loadFreeSlots(initial.branch_id, initial.workspace_id, day).then(
-      (s) => live && setAnswer({ q: query, free: s }),
-    );
+    void loadFreeSlots(initial.branch_id, initial.workspace_id, day)
+      .catch(() => null)
+      .then((s) => live && setAnswer({ q: query, free: s }));
     return () => {
       live = false;
     };
@@ -86,7 +87,11 @@ export function JobSlotPanel({
               />
             </Field>
           </div>
-          {free === null ? (
+          {now && free === null ? (
+            <p className="bk-error" role="alert">
+              {t("booking.job.slotsFailed")}
+            </p>
+          ) : free === null ? (
             <p className="bk-muted">{t("booking.public.form.slotsLoading")}</p>
           ) : free.length === 0 ? (
             <p className="bk-muted">{t("booking.public.form.noSlots")}</p>

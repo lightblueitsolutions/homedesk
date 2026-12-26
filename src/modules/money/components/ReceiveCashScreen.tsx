@@ -8,6 +8,7 @@ import {
   parseAmount,
   secondsLeft,
   type Attempt,
+  type DriverHandover,
   type HolderDetail,
   type MoneyBranch,
   type MoneyResult,
@@ -38,7 +39,7 @@ export interface ReceiveActions {
     driverId: string;
     amount: string;
     requestKey: string;
-  }) => Promise<MoneyResult<unknown>>;
+  }) => Promise<MoneyResult<DriverHandover>>;
 }
 
 type Who = { staffId?: string; driverId?: string; name: string };
@@ -241,7 +242,12 @@ function HandoverFlow({
         setSkew(Date.parse(a.server_time) - Date.now());
         if (a.status === "confirmed")
           onDone(
-            t("money.receive.confirmed", { name: a.from_name, amount: money(a.counted_amount) }),
+            t("money.receive.confirmed", {
+              amount: money(a.counted_amount),
+              from: a.from_name,
+              to: a.to_name,
+              time: formats.time(a.confirmed_at ?? a.server_time),
+            }),
           );
       });
     }, 2000);
@@ -249,7 +255,7 @@ function HandoverFlow({
       clearInterval(tick);
       clearInterval(poll);
     };
-  }, [actions, attemptId, isOver, money, onDone]);
+  }, [actions, attemptId, formats, isOver, money, onDone]);
 
   if (!detail) return <p className="money-muted">{t("money.common.loading")}</p>;
 
@@ -343,7 +349,17 @@ function HandoverFlow({
               (r) =>
                 r !== null &&
                 onDone(
-                  t("money.receive.driverDone", { name: who.name, amount: money(Number(counted)) }),
+                  r.received_at && r.to_name
+                    ? t("money.receive.driverDoneFull", {
+                        amount: money(Number(counted)),
+                        from: who.name,
+                        to: r.to_name,
+                        time: formats.time(r.received_at),
+                      })
+                    : t("money.receive.driverDone", {
+                        name: who.name,
+                        amount: money(Number(counted)),
+                      }),
                 ),
             );
             return;

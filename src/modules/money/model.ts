@@ -437,9 +437,23 @@ export interface StartedHandover {
 }
 
 export type ConfirmOutcome =
-  | { outcome: "confirmed"; handover_id: string; amount: number }
+  | {
+      outcome: "confirmed";
+      handover_id: string;
+      amount: number;
+      confirmed_at: string;
+      from_name: string;
+      to_name: string;
+    }
   | { outcome: "wrong_code"; tries_left: number }
   | { outcome: "too_many_tries" | "expired" | "amount_changed" | "cancelled" | "waiting" };
+
+/** What the desk's record of an outside driver's cash answers; a repeated save gives the id alone. */
+export interface DriverHandover {
+  id: string;
+  received_at?: string;
+  to_name?: string;
+}
 
 export interface DeskStatement {
   staff_id: string;

@@ -74,6 +74,8 @@
     "save": "Save complaint",
     "changeCustomer": "Change customer",
     "customerHint": "Search the customer by name or mobile number.",
+    "noJob": "Not about one job",
+    "jobHint": "The complaint then shows on that job and belongs to its {loc}.",
     "fromRating": "Made from a low rating."
   },
   "detail": {
