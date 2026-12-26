@@ -14,8 +14,8 @@ vi.mock("next/navigation", () => ({
 
 const formats = bindFormats(FALLBACK_REGIONAL);
 describe("slip helpers", () => {
-  it("says paid, collect with the balance, or amount not entered", () => {
-    expect(slipPayment(null)).toEqual({ kind: "not_entered" });
+  it("says paid, collect with the balance, amount not entered, or amount not shown", () => {
+    expect(slipPayment(null)).toEqual({ kind: "hidden" });
     expect(slipPayment({ grand_total: 0, paid: 0, balance_due: 0 })).toEqual({
       kind: "not_entered",
     });

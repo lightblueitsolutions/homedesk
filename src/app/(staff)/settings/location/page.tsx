@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { requireSetting } from "@/modules/settings/server/frame";
 import { t } from "@/core/i18n";
 import { Card, PageHeader } from "@/core/ui";
-import { requireStaff } from "@/core/auth/access";
+
 import { userClient } from "@/core/auth/supabase";
 import { loadHistorySwitches } from "@/modules/field/server/data";
 import { HistorySwitch } from "@/modules/field/components/HistorySwitch";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 /** Company location-history switch. Everyone with "Manage settings" sees it; only the Owner changes it. */
 export default async function LocationSettingsPage() {
-  const me = await requireStaff("access.manage_settings");
+  const me = await requireSetting("access.manage_settings", "/settings/location");
   const s = await loadHistorySwitches(await userClient(), me.tenantId, me.staffId);
   return (
     <div className="app-stack">
