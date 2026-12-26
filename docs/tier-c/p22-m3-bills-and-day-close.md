@@ -1,7 +1,7 @@
 # Tier C review cards: bills, tips and the day-end close (P22-M3)
 
 Rules asked for by Ibrahim on 26 Dec 2026, in plain words in docs/bills-and-day-close.md. Decisions DL-5701 to DL-5735.
-Migrations 20261230000100_m3_bills.sql, 20261230000200_m3_day_close.sql, 20261230000300_m3_bill_photos.sql. They add tables
+Migrations 20261230000100_m3_bills.sql, 20261230000200_m3_day_close.sql, 20261230000300_m3_bill_photos.sql, 20261230000400_m3_settlement_lock.sql. They add tables
 and columns and rewrite functions; no existing row is changed or removed.
 Tests: 99_m3_bills (419), 99_m3_day_close (72), 99_m3_bill_photos (56), tests/acceptance/bills-and-close.spec.ts.
 
@@ -155,6 +155,27 @@ How we guard against it
 
 Can it be undone?
 Yes. The older rule can be put back; entries already made stay.
+
+Recommendation
+Approve.
+```
+
+```
+TC-P22M3-07  ·  Two corrections of one Pay Later payment at once
+Area: payment corrections (DL-5710)
+
+What changes
+When two people correct the same received Pay Later payment in the same moment,
+the second waits for the first. If too little is left, the second is refused.
+
+What could go wrong
+- The second person sees a refusal they did not expect.
+How we guard against it
+- The message says that more is taken back than is left of this payment.
+- A test with two connections failed before the change and passes after it.
+
+Can it be undone?
+Yes. Only the order inside one function changes.
 
 Recommendation
 Approve.
