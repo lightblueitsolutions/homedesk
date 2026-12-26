@@ -32,7 +32,7 @@ select is(pg_temp.mtry(:a_cashier, 'close_day', jsonb_build_object('branch_id', 
   'business_date', app.tenant_today(:tenant_a) - 32, 'counted_amount', '0', 'request_key', gen_random_uuid())), 'day_too_early',
   'N8: nor a day more than 31 days back with no money of the branch on or before it');
 select is(pg_temp.mtry(:a_cashier, 'close_day', jsonb_build_object('branch_id', :a_branch_parent,
-  'business_date', app.tenant_today(:tenant_a) - 31, 'counted_amount', '0', 'request_key', gen_random_uuid())), 'ok',
+  'business_date', app.tenant_today(:tenant_a) - 31, 'counted_amount', '0', 'request_key', gen_random_uuid()) || pg_temp.close_confirmed(:a_branch_parent, app.tenant_today(:tenant_a) - 31)), 'ok',
   'N8: a missed day within the last 31 days can still be closed');
 -- Money recorded 40 days ago (an old row, written as the owner) makes that day closable.
 insert into public.payments (tenant_id, branch_id, job_id, bill_id, kind, payment_mode_id, is_cash_like, amount,
@@ -42,7 +42,7 @@ select :tenant_a, :a_branch_parent, j.id, coalesce(j.trip_id, j.id), 'advance', 
 from public.jobs j, public.payment_modes m
 where j.job_number = 'LS-000001' and m.tenant_id = :tenant_a and m.base_key = 'upi';
 select is(pg_temp.mtry(:a_cashier, 'close_day', jsonb_build_object('branch_id', :a_branch_parent,
-  'business_date', app.tenant_today(:tenant_a) - 40, 'counted_amount', '0', 'request_key', gen_random_uuid())), 'ok',
+  'business_date', app.tenant_today(:tenant_a) - 40, 'counted_amount', '0', 'request_key', gen_random_uuid()) || pg_temp.close_confirmed(:a_branch_parent, app.tenant_today(:tenant_a) - 40)), 'ok',
   'N8: a day with the branch''s money on it can always be closed');
 
 select * from finish();

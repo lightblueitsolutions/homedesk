@@ -50,5 +50,15 @@ export async function loadPaymentModes(db: SupabaseClient, tenantId: string): Pr
   return (data as PanelMode[] | null) ?? [];
 }
 
+/** When the "day not closed" alert goes out, company time (DL-5726). */
+export async function loadDayCloseAlertAt(db: SupabaseClient, tenantId: string): Promise<string> {
+  const { data } = await db
+    .from("tenant_settings")
+    .select("day_close_alert_at")
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  return (data as { day_close_alert_at?: string } | null)?.day_close_alert_at ?? "07:00:00";
+}
+
 /** Today in the company's time zone, as YYYY-MM-DD. */
 export const todayIn = (timeZone: string, now = new Date()): string => dayIn(timeZone, now);

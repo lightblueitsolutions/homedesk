@@ -9,14 +9,18 @@ import { serverKeyClient, userClient } from "@/core/auth/supabase";
 import {
   errorKeysFrom,
   isDay,
+  openDayClose,
   isUuid,
   parseAmount,
   type Attempt,
   type BalanceDue,
   type CashOverview,
   type ConfirmOutcome,
+  DAY_GROUPS,
   type DayClosePreview,
+  type DayGroup,
   type DeskStatement,
+  type GroupAnswer,
   type HolderDetail,
   type JobPanel,
   type JobPayment,
@@ -28,6 +32,7 @@ import {
   type ReceiveList,
   type StartedHandover,
 } from "@/modules/money/model";
+import { parseTimeOfDay } from "@/modules/jobs/model";
 import type { MoneyCharts } from "@/modules/money/charts";
 import { loadMoneyCharts } from "@/modules/money/server/charts";
 import { loadMoneySettings } from "@/modules/money/server/data";
@@ -164,10 +169,11 @@ export async function loadDayClose(input: unknown): Promise<DayClosePreview | nu
   const a = asRecord(input);
   if (!a || !isUuid(a.branchId)) return null;
   if (a.day !== null && a.day !== undefined && !isDay(a.day)) return null;
-  return read<DayClosePreview>("money_day_close_preview", {
-    p_branch_id: a.branchId,
-    p_day: a.day ?? null,
-  });
+  return openDayClose(
+    (day) =>
+      read<DayClosePreview>("money_day_close_preview", { p_branch_id: a.branchId, p_day: day }),
+    isDay(a.day) ? a.day : null,
+  );
 }
 
 // ---------------------------------------------------------------- the bill
@@ -386,13 +392,32 @@ export async function closeDay(input: unknown): Promise<MoneyResult<unknown>> {
   const raw = typeof a.countedAmount === "string" ? a.countedAmount.trim() : "";
   const counted = /^0+(\.0{1,2})?$/.test(raw) ? "0" : parseAmount(raw);
   if (!counted) return badAmount();
+  const groups = dayGroups(a.groups);
+  if (!groups || (a.figures !== null && typeof a.figures !== "string")) return invalid();
   return call(c, "close_day", {
     branch_id: a.branchId,
     business_date: a.day,
     counted_amount: counted,
     difference_reason: reason,
+    figures: a.figures,
+    groups,
     request_key: a.requestKey,
   });
+}
+
+/** Each known group as "right", or "differs" with the reason. The database asks for every one. */
+function dayGroups(input: unknown): Partial<Record<DayGroup, GroupAnswer>> | null {
+  const given = asRecord(input);
+  if (!given) return null;
+  const out: Partial<Record<DayGroup, GroupAnswer>> = {};
+  for (const name of DAY_GROUPS) {
+    const g = asRecord(given[name]);
+    if (!g) continue;
+    const reason = optText(g.reason, 300);
+    if (typeof g.ok !== "boolean" || reason === undefined) return null;
+    out[name] = g.ok ? { ok: true } : { ok: false, reason: reason ?? "" };
+  }
+  return out;
 }
 
 export async function overrideDriverLimit(input: unknown): Promise<MoneyResult<unknown>> {
@@ -608,4 +633,14 @@ export async function completeAndCollect(input: unknown): Promise<MoneyResult<un
     ...(driver ? { collected_by_external_driver_id: driver } : {}),
     request_key: a.requestKey,
   });
+}
+
+/** When managers are told that the day before was not closed (DL-5726). The Owner only; the database checks it. */
+export async function saveDayCloseAlert(at: unknown): Promise<MoneyResult<{ at: string }>> {
+  const c = await ctx();
+  if (!c) return notSignedIn();
+  if (!c.me.isOwner) return { ok: false, errors: ["not_allowed"] };
+  const time = typeof at === "string" ? parseTimeOfDay(at) : null;
+  if (!time) return invalid();
+  return call(c, "set_day_close_alert", { at: time });
 }

@@ -82,6 +82,8 @@ export const ERROR_KEYS = [
   "cancel_pending",
   "stage_invalid",
   "due_changed",
+  "confirm_groups",
+  "figures_changed",
   "bill_missing",
   "office_bills",
   "not_your_bill",
@@ -305,6 +307,8 @@ export interface MyCash {
     branch_name: string;
   } | null;
   recent: Array<{ id: string; kind: string; amount: number; at: string; to_name: string }>;
+  /** Still with this person when a day was closed and not received since (DL-5724). */
+  day_closed?: Array<{ branch: string; day: string; amount: number }>;
   server_time: string;
 }
 
@@ -463,9 +467,73 @@ export interface DayClosePreview {
     counted: number;
     difference: number;
     reason: string | null;
+    groups?: Partial<Record<DayGroup, GroupAnswer>>;
   } | null;
-  checklist: Record<string, unknown>;
+  checklist: DayChecklist;
   recent_closes: Array<{ day: string; difference: number }>;
+}
+
+/**
+ * The day the close page opens on when none was chosen (DL-5711): the first day still to close, but
+ * never a day to come. Once today is closed that is today itself, shown as closed.
+ */
+export async function openDayClose(
+  read: (day: string | null) => Promise<DayClosePreview | null>,
+  day: string | null,
+): Promise<DayClosePreview | null> {
+  const p = await read(day);
+  return p && day === null && p.day > p.today ? read(p.today) : p;
+}
+
+/** The groups a person confirms one by one before a day closes (docs/bills-and-day-close.md). */
+export const DAY_GROUPS = [
+  "orders",
+  "billed",
+  "received",
+  "tips",
+  "handed_over",
+  "held",
+  "receivables",
+] as const;
+export type DayGroup = (typeof DAY_GROUPS)[number];
+export type GroupAnswer = { ok: boolean; reason?: string };
+
+type JobRef = { id: string; job_number: string };
+type DayHolder = { name: string; amount: number; overdue_amount?: number; mobile?: string | null };
+
+/** What the day-end page shows. A day closed before the groups existed keeps only some of these. */
+export interface DayChecklist {
+  /** Changes when any figure does, so a day never closes on figures nobody saw. */
+  figures?: string;
+  finished?: JobRef[];
+  unfinished?: Array<JobRef & { stage?: string }>;
+  /** Orders sent out or started, with the person who has each (DL-5411). */
+  out_with_staff?: Array<JobRef & { person_name?: string | null }>;
+  /** Only in days closed before DL-5411. */
+  in_progress?: Array<JobRef & { person_name?: string | null }>;
+  number_pending?: JobRef[];
+  billed?: {
+    invoices: number;
+    delivery_fees: number;
+    surcharges?: number;
+    /** Of these bills, what is on orders cancelled later. For information only. */
+    cancelled?: number;
+  };
+  received?: Array<{ mode_id: string; name: string; amount: number }>;
+  tips?: number;
+  handed_over?: number;
+  field_cash?: Array<DayHolder & { staff_id?: string }>;
+  driver_cash?: Array<DayHolder & { driver_id?: string }>;
+  receivables?: { count: number; amount: number };
+  give_back?: Array<JobRef & { amount: number; other?: number }>;
+  corrections?: Array<{
+    type: string;
+    kind: string;
+    amount: number;
+    job_number: string | null;
+    at: string;
+  }>;
+  expected_desk_cash?: number;
 }
 
 export interface MoneyBranch {

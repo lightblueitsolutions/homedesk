@@ -232,8 +232,9 @@ delete from public.notifications where event_key = 'money.day_not_closed';
 select pg_temp.remind('others');
 select pg_temp.limit_to(id, 'money', 'jobs') from public.staff_profiles where tenant_id = :tenant_a and id <> :a_owner;
 select pg_temp.remind('nobody else');
-select is((select string_agg(who, ', ' order by who desc) from told), 'others: 0 true, nobody else: 1 true',
-          'a day that nobody closed: the people of the location are told, and the Owner when all of them are limited');
+-- Since DL-5726 the Owner always hears of a day not closed, wherever they work, once.
+select is((select string_agg(who, ', ' order by who desc) from told), 'others: 1 true, nobody else: 1 true',
+          'a day that nobody closed: the people of the location and the Owner are told, also when everyone else is limited');
 select is((select array_agg(w) from app.job_queue_watchers(:tenant_a, :a_branch_parent) w), array[:a_owner]::uuid[], 'a waiting order: the same');
 -- Cash that waits with the one person who still has Money: that person alone does not count as told.
 set local session_replication_role = replica;

@@ -10,14 +10,17 @@ import {
 } from "./helpers";
 import { untilLive } from "../e2e/live";
 
-// Bills as three people see them (DL-5701, DL-5704, DL-5706): the
-// office enters the bill, the customer pays less at the door, the rest stands on "Balance due"
-// until it is paid. Every rule is tested in full in the database (99_m3_bills); here the screens
-// lead people through them.
+// Bills and the day-end close as three people see them (DL-5701, DL-5704, DL-5706, DL-5721): the
+// office enters the bill, the customer pays less at the door, the rest stands on "Balance due", the
+// day is closed group by group, and the person still holding cash is told. Every rule is tested in
+// full in the database (99_m3_bills, 99_m3_day_close); here the screens lead people through them.
 test.describe.configure({ mode: "serial" });
 test.use({ actionTimeout: 15_000 });
 
-test("a bill paid short and its balance", async ({ browser, baseURL }) => {
+test("a bill paid short, its balance, and the day closed while cash is still out", async ({
+  browser,
+  baseURL,
+}) => {
   test.setTimeout(180_000);
   const desk = await contextAs(browser, baseURL!, "demo.manager", {
     viewport: { width: 1280, height: 900 },
@@ -84,6 +87,51 @@ test("a bill paid short and its balance", async ({ browser, baseURL }) => {
     await expect(row).toContainText("₹200.00");
     await expect(row).toContainText("Will pay the rest on Friday");
     for (const w of [360, 768, 1280]) await expectNoSidewaysScroll(page, w, "/money/due");
+  });
+
+  await test.step("the day is closed group by group", async () => {
+    await page.goto("/money/close");
+    const close = page.getByRole("button", { name: /^Close / });
+    await untilLive(close);
+    await expect(close).toBeDisabled();
+    for (const w of [360, 768, 1280]) await expectNoSidewaysScroll(page, w, "/money/close");
+    const groups = page.locator(".money-group").getByRole("switch");
+    await expect(groups).toHaveCount(7);
+    // Others record money meanwhile: then the close is refused, the new figures show, and the person
+    // looks and confirms again (DL-5721).
+    const closed = page.getByRole("heading", { name: /is closed$/ });
+    await expect(async () => {
+      for (const g of await groups.all()) {
+        if ((await g.getAttribute("aria-checked")) !== "true") await g.click();
+        await expect(g).toHaveAttribute("aria-checked", "true");
+      }
+      await page.getByRole("textbox", { name: "Desk cash counted" }).fill("99999");
+      const why = page.getByRole("textbox", { name: "Reason for the difference" });
+      if (!(await why.inputValue())) await expect(close).toBeDisabled(); // it needs its reason
+      await why.fill("Counted with the float");
+      await close.click();
+      await expect(closed).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(page.getByRole("button", { name: /^Close / })).toHaveCount(0);
+    // Opened again it stays on today, and never offers tomorrow (DL-5711).
+    await page.goto("/money/close");
+    await expect(page.getByRole("heading", { name: "Today is closed" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Close|Go to) / })).toHaveCount(0);
+    for (const w of [360, 768, 1280]) await expectNoSidewaysScroll(page, w, "today is closed");
+  });
+
+  await test.step("the person still holding the cash sees it until the desk receives it", async () => {
+    await fp.goto("/field/cash");
+    await expect(fp.getByRole("status").filter({ hasText: "while you held" })).toBeVisible();
+    for (const w of [320, 360, 390]) await expectNoSidewaysScroll(fp, w, "/field/cash");
+    await expect
+      .poll(() =>
+        sql(
+          `select count(*) from public.notifications n join public.staff_profiles s on s.id = n.recipient_staff_id
+           where n.event_key = 'money.day_closed_cash_left' and s.username = 'demo.field1'`,
+        ),
+      )
+      .toBe("1");
   });
 
   await test.step("the late payment is recorded by the office and leaves the list", async () => {
