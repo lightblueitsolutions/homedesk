@@ -1,13 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   cleanCode,
   difference,
   errorKeysFrom,
   formatMoney,
   isDay,
+  openDayClose,
   parseAmount,
   secondsLeft,
   statementTotals,
+  type DayClosePreview,
   type DeskStatement,
 } from "./model";
 
@@ -93,5 +95,29 @@ describe("money helpers", () => {
       ],
     };
     expect(statementTotals(s)).toEqual({ received: 350, deskCash: 100, deskOther: 300 });
+  });
+});
+
+describe("the day the close page opens on (DL-5711)", () => {
+  const at = (day: string, openDay: string) =>
+    ({ day, open_day: openDay, today: "2026-11-22" }) as DayClosePreview;
+
+  it("opens on today when today is closed, not on tomorrow", async () => {
+    const read = vi.fn(async (day: string | null) => at(day ?? "2026-11-23", "2026-11-23"));
+    expect((await openDayClose(read, null))?.day).toBe("2026-11-22");
+    expect(read.mock.calls).toEqual([[null], ["2026-11-22"]]);
+  });
+
+  it("asks once when today is open, or a day was chosen", async () => {
+    const read = vi.fn(async (day: string | null) => at(day ?? "2026-11-22", "2026-11-22"));
+    expect((await openDayClose(read, null))?.day).toBe("2026-11-22");
+    expect((await openDayClose(read, "2026-11-20"))?.day).toBe("2026-11-20");
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows nothing when the closed day could not be read", async () => {
+    const read = vi.fn(async (day: string | null) => (day ? null : at("2026-11-23", "2026-11-23")));
+    expect(await openDayClose(read, null)).toBeNull();
+    expect(await openDayClose(async () => null, null)).toBeNull();
   });
 });

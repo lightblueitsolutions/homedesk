@@ -25,11 +25,23 @@ import {
  */
 export type MenuAccess = "all" | readonly string[];
 
+/** What a person's menu is built from: their permission keys, those held in full marked as well. */
+export const menuAccessOf = (isOwner: boolean, permissions: Record<string, string>): MenuAccess =>
+  isOwner
+    ? "all"
+    : Object.entries(permissions).flatMap(([key, scope]) =>
+        scope === "full" ? [key, `${key}:full`] : [key],
+      );
+
 export function mayOpen(item: NavItem, access: MenuAccess): boolean {
   if (access === "all") return true;
   if (item.ownerOnly) return false;
-  if (!item.permission) return true;
-  return [item.permission, ...(item.alsoPermissions ?? [])].some((p) => access.includes(p));
+  const keys = [
+    ...(item.permission ? [item.permission] : []),
+    ...(item.fullPermission ? [`${item.fullPermission}:full`] : []),
+    ...(item.alsoPermissions ?? []),
+  ];
+  return !keys.length || keys.some((p) => access.includes(p));
 }
 
 /**

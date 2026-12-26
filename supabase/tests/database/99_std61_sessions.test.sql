@@ -81,14 +81,14 @@ values ('a5500000-0000-4000-8000-000000000002', :a_reception, 'staff', :tenant_a
        ('a5500000-0000-4000-8000-000000000005', :b_field, 'staff', :tenant_b, :b_field, 'Firefox', null, '10.40.0.5');
 select pg_temp.login_as(:a_reception);
 select is((select array_agg(e ->> 'device' order by e ->> 'device') from jsonb_array_elements(pg_temp.read_as('select public.my_sessions()')) e
-           where e ->> 'session_id' like 'a55%'), array['Chrome on Android', 'Safari on iPhone'],
+           where e ->> 'session_id' like 'a5500000-%'), array['Chrome on Android', 'Safari on iPhone'],
   'a person sees their own signed-in devices; the one past its daily time is gone');
 select is((select count(*)::int from jsonb_array_elements(pg_temp.read_as('select public.my_sessions()')) e where (e ->> 'is_current')::boolean),
   1, 'the device in use is marked');
 select is(pg_temp.read_as('select public.access_sessions()'), '[]'::jsonb, 'someone who is not the Super Admin sees no company list');
 select pg_temp.login_as(:a_owner);
 select is((select count(*)::int from jsonb_array_elements(pg_temp.read_as('select public.access_sessions()')) e
-           where e ->> 'session_id' like 'a55%'), 3,
+           where e ->> 'session_id' like 'a5500000-%'), 3,
   'the Super Admin sees the whole company''s devices');
 select is(jsonb_array_length(pg_temp.read_as(format('select public.access_sessions(%L)', :a_cashier))), 1, 'and one person''s');
 select is(pg_temp.read_as(format('select public.access_sessions(%L)', :b_field)), '[]'::jsonb, 'never another company''s');

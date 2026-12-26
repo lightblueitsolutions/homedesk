@@ -166,6 +166,9 @@ describe("error keys", () => {
     for (const k of [...FIELD_ERROR_KEYS, "failed", "offline"])
       expect((field.errors as Record<string, string>)[k], k).toBeTruthy();
   });
+  it("says who enters a missing bill, for the office and the field alike", () => {
+    expect(field.errors.bill_missing).toMatch(/office enters it/i);
+  });
   it("takes the first known key of a list and falls back to failed", () => {
     expect(fieldErrorKey("unknown,proof_needed")).toBe("proof_needed");
     expect(fieldErrorKey(undefined)).toBe("failed");

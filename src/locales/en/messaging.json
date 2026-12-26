@@ -122,7 +122,10 @@
     "money": {
       "cash_overdue": "Cash in hand is overdue for handover.",
       "cash_recorded_for_you": "Cash was recorded in your hand.",
-      "day_not_closed": "Yesterday's day was not closed.",
+      "day_not_closed": "{branch} was not closed for {day}.",
+      "day_closed": "{branch} closed {day}: received {received}, still with staff and drivers {held}, difference {difference}. {reason}",
+      "day_closed_cash_left": "{branch} closed {day} while you held {amount} in total. Hand it over at the desk.",
+      "give_back": "{job_number} was cancelled after a payment: {amount} is to be given back.",
       "driver_cash_over_limit": "An external driver holds cash above the limit.",
       "handover_confirmed": "A cash handover was confirmed."
     },

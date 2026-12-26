@@ -141,6 +141,7 @@ create temp table tr0 as select pg_temp.door(:a_manager, 'open_template', jsonb_
                   and when_used = 'dispatched_tracking'))) as v;
 select is((select v ->> 'key' from tr0), 'link_not_ready', 'no tracking link before the order goes out');
 update public.jobs set driver_staff_id = :a_field1 where id = (select id from t where name = 'lead1');
+select pg_temp.with_bill((select id from t where name = 'lead1'));
 select pg_temp.to_stage((select id from t where name = 'lead1'), 'dispatched');
 select is((select count(*)::int from public.notifications where event_key = 'jobs.job_dispatched'
            and record_id = (select id from t where name = 'lead1') and recipient_staff_id = :a_field1), 1,

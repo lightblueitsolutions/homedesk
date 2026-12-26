@@ -149,7 +149,8 @@
     "confirm": "Sign out",
     "cancel": "Cancel",
     "done": "Signed out.",
-    "failed": "Could not sign out the device. Refresh and try again."
+    "failed": "Could not sign out the device. Refresh and try again.",
+    "notRead": "The list could not be loaded. Refresh and try again."
   },
   "signInRules": {
     "title": "Sign-in rules",
@@ -162,12 +163,18 @@
     "daily": "Daily sign-out time",
     "dailyHint": "Everyone is signed out at this time each day ({zone}). Takes effect from each person's next sign-in.",
     "dailyOn": "Sign everyone out at a fixed time each day",
-    "save": "Save",
-    "saved": "Saved.",
+    "save": "Save sign-out rules",
     "legacy": "Your company uses {minutes} {minutes|minute|minutes}. Any change must be at least 1 hour.",
     "mobileTitle": "Sign in with mobile number",
     "mobileToggle": "People may sign in with their mobile number and password",
-    "mobileHint": "Each mobile number must belong to one person only. Username and email always work."
+    "mobileHint": "Each mobile number must belong to one person only. Username and email always work.",
+    "nav": "Sign-in Rules",
+    "navDesc": "Automatic sign-out, mobile-number sign-in and signed-in devices.",
+    "signOutTitle": "Automatic sign-out",
+    "idleUnit": "Unit",
+    "dailyInvalid": "Give the time in hours and minutes.",
+    "twoFactorWhere": "Two-step sign-in is set for each role.",
+    "twoFactorLink": "Open Role Master"
   },
   "actions": {
     "unblock": "Unblock",
@@ -192,7 +199,8 @@
       "reason_needed": "Give a reason of at least 3 characters.",
       "unavailable": "This is not available right now. Try again in a minute.",
       "last_owner": "A company always keeps at least one Super Admin. Add another Super Admin first.",
-      "needs_username": "This person's username was freed for reuse. Give them a new username in the form below first."
+      "needs_username": "This person's username was freed for reuse. Give them a new username in the form below first.",
+      "mobile_not_usable": "This person's mobile number can't be used for sign-in here. Give them another number first."
     },
     "confirmDisable": "Deactivate {name}? They are signed out at once and cannot sign in until the Super Admin re-activates them. Their username is freed for someone else 12 months later.",
     "confirmReenable": "Re-activate {name}? They can sign in again.",
@@ -370,7 +378,8 @@
       "role_owner_copy": "The Super Admin role cannot be duplicated.",
       "description_invalid": "Keep the description to 300 characters.",
       "branch_limit": "You have reached your plan's limit of active {locs}. Contact HomeDesk to add more.",
-      "branch_limitCount": "You have reached your plan's limit of active {locs} ({count}). Contact HomeDesk to add more."
+      "branch_limitCount": "You have reached your plan's limit of active {locs} ({count}). Contact HomeDesk to add more.",
+      "mobile_not_usable": "This mobile number can't be used for sign-in here. Give another one."
     },
     "modules": {
       "jobs": "Jobs",
@@ -582,8 +591,6 @@
         "password_email_otp": "Password + email code",
         "email_otp": "Email code only"
       },
-      "idle": "Sign out after idle (minutes)",
-      "idleHint": "60 (1 hour) to 43200 (30 days). A warning shows a minute before.",
       "ownPassword": "Staff may change their own password",
       "ownPasswordHint": "When off, My profile shows no password change.",
       "workTitle": "Work rules",
@@ -633,7 +640,8 @@
         "names": "Save names",
         "signIn": "Save sign-in",
         "work": "Save work rules"
-      }
+      },
+      "signInMoved": "Automatic sign-out and mobile-number sign-in are on the Sign-in Rules screen."
     },
     "activity": {
       "title": "Audit Trail",
@@ -1026,5 +1034,6 @@
       "notice": "Something about how you sign in to HomeDesk changed just now. If this was not you, tell your manager straight away."
     },
     "failed": "We couldn't send the email, try again."
-  }
+  },
+  "userId": "User ID"
 }

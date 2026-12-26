@@ -48,7 +48,7 @@ export default async function MyProfilePage() {
       loadHistorySwitches(db, me.tenantId, me.staffId),
       db
         .from("staff_profiles")
-        .select("rail_tone, landing_page")
+        .select("rail_tone, landing_page, user_number")
         .eq("id", me.staffId)
         .maybeSingle(),
       db.from("staff_photos").select("id").eq("staff_id", me.staffId).maybeSingle(),
@@ -59,6 +59,7 @@ export default async function MyProfilePage() {
       getFormats(me.tenantId),
     ]);
   const tf = twoFactor.data as TwoFactorState | null;
+  const userNumber = (profile.data as { user_number?: string | null } | null)?.user_number;
   const railTone =
     (profile.data as { rail_tone?: string } | null)?.rail_tone === "dark" ? "dark" : "light";
   const landing = (profile.data as { landing_page?: string | null } | null)?.landing_page ?? "";
@@ -71,6 +72,8 @@ export default async function MyProfilePage() {
     [t("access.profile.username"), me.username],
     [t("access.profile.company"), me.company],
     [t("access.profile.role"), me.roleName],
+    // Support asks for this number (standard 8.1 §7.3). Not yet given: no line.
+    ...(userNumber ? [[t("access.userId"), userNumber] as [string, string]] : []),
   ];
   return (
     <div className="app-stack">

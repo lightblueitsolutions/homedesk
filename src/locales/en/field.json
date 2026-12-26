@@ -181,7 +181,8 @@
     "checklist_needed": "Take the photos on the checklist first.",
     "payment_due": "Collect the payment, or put it on Pay Later, before moving this order past its payment stage.",
     "field_payment_off": "In this workspace payment is taken at the desk, not by field staff.",
-    "advance_unpaid": "Take the advance before this order leaves. This workspace holds advance orders until the advance is paid."
+    "advance_unpaid": "Take the advance before this order leaves. This workspace holds advance orders until the advance is paid.",
+    "bill_missing": "The bill for this order is not entered yet. The office enters it before the order leaves, or marks it \"No invoice\"."
   },
   "history": {
     "consentTitle": "Location history",

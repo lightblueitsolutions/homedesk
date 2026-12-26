@@ -478,14 +478,14 @@ select ok((select jsonb_array_length(v -> 'checklist' -> 'corrections') >= 1 fro
 select is((select (v -> 'checklist' ->> 'expected_desk_cash')::numeric from pv),
   app.money_expected_desk_cash(:tenant_a, :a_branch_parent, app.tenant_today(:tenant_a)), 'expected desk cash');
 select is(pg_temp.mtry(:a_cashier, 'close_day', jsonb_build_object('branch_id', :a_branch_parent,
-  'business_date', app.tenant_today(:tenant_a), 'counted_amount', '1', 'request_key', pg_temp.k())), 'difference_reason_required',
+  'business_date', app.tenant_today(:tenant_a), 'counted_amount', '1', 'request_key', pg_temp.k()) || pg_temp.close_confirmed(:a_branch_parent, app.tenant_today(:tenant_a))), 'difference_reason_required',
   'a difference needs a reason');
 select is(pg_temp.mtry(:a_cashier, 'close_day', jsonb_build_object('branch_id', :a_branch_parent,
   'business_date', app.tenant_today(:tenant_a) + 2, 'counted_amount', '1', 'request_key', pg_temp.k())), 'day_not_started',
   'a day that has not started cannot be closed');
 select is(pg_temp.mtry(:a_cashier, 'close_day', jsonb_build_object('branch_id', :a_branch_parent,
   'business_date', app.tenant_today(:tenant_a), 'counted_amount', '1', 'difference_reason', 'Coin short',
-  'request_key', pg_temp.k())), 'ok', 'the cashier closes today with the reason for the difference');
+  'request_key', pg_temp.k()) || pg_temp.close_confirmed(:a_branch_parent, app.tenant_today(:tenant_a))), 'ok', 'the cashier closes today with the reason for the difference');
 select is(pg_temp.mtry(:a_cashier, 'close_day', jsonb_build_object('branch_id', :a_branch_parent,
   'business_date', app.tenant_today(:tenant_a), 'counted_amount', '1', 'difference_reason', 'Again',
   'request_key', pg_temp.k())), 'day_closed', 'a day closes once');

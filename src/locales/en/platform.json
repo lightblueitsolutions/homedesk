@@ -286,6 +286,7 @@
       "not_signed_in": "Your session has ended. Sign in again.",
       "unavailable": "That could not be saved right now. Try again in a minute.",
       "paid_until_past": "To make the company Active, give a paid until date of today or later, or record a payment.",
+      "running_first": "This company has no paid until date, and these days have passed: it would stop. Record the payment for the running period first.",
       "busy": "The company is busy right now, so nothing was removed. Try again in a few minutes, outside busy hours."
     },
     "activeUntil": "Paid until (needed when the old date has passed)",

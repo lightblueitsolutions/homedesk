@@ -13,7 +13,11 @@ import {
   saveCancelCategory,
   saveJobSettings,
 } from "../../jobs/actions";
+import { DayCloseAlertPanel } from "@/modules/jobs/components/DayCloseAlertPanel";
+import { loadDayCloseAlertAt } from "@/modules/money/server/data";
+import { saveDayCloseAlert } from "../../money/actions";
 import "@/modules/jobs/components/jobs.css";
+import "@/modules/money/components/money.css";
 
 export const metadata: Metadata = {
   title: `${t("jobs.settings.title")} · ${t("shell.product.name")}`,
@@ -22,9 +26,10 @@ export const metadata: Metadata = {
 /** Company job rules. Everyone with "Manage settings" sees them; only the Owner changes them. */
 export default async function JobSettingsPage() {
   const me = await requireSetting("access.manage_settings", "/settings/jobs");
-  const [s, categories] = await Promise.all([
+  const [s, categories, alertAt] = await Promise.all([
     loadSettings(await userClient(), me.tenantId),
     listCancelCategories(),
+    loadDayCloseAlertAt(await userClient(), me.tenantId),
   ]);
   return (
     <div className="app-stack">
@@ -40,6 +45,7 @@ export default async function JobSettingsPage() {
         canEdit={me.isOwner}
         save={saveAutoClose}
       />
+      <DayCloseAlertPanel at={alertAt} canEdit={me.isOwner} save={saveDayCloseAlert} />
       <CancelReasonsPanel categories={categories} canEdit={me.isOwner} save={saveCancelCategory} />
     </div>
   );

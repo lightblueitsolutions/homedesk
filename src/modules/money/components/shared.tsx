@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useId, useState, type ReactNode } from "react";
 import { t } from "@/core/i18n";
 import { useRefreshAndWait } from "@/core/ui/refresh-and-wait";
 import type { MoneyErrorKey, MoneyResult } from "../model";
@@ -59,10 +59,13 @@ export function MoneySection({
   actions?: ReactNode;
   children: ReactNode;
 }) {
+  const titleId = useId();
   return (
-    <section className="money-section">
+    <section className="money-section" aria-labelledby={titleId}>
       <div className="money-section__head">
-        <h2 className="money-section__title">{title}</h2>
+        <h2 id={titleId} className="money-section__title">
+          {title}
+        </h2>
         {actions ? <div className="money-actions">{actions}</div> : null}
       </div>
       {children}

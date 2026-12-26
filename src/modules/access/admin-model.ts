@@ -14,6 +14,7 @@ export const ADMIN_ERRORS = [
   "username_invalid",
   "username_taken",
   "mobile_invalid",
+  "mobile_not_usable",
   "email_invalid",
   "email_required",
   "role_invalid",
