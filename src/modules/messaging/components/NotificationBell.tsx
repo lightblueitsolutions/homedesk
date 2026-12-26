@@ -232,7 +232,7 @@ export function NotificationBell() {
                       data-unread={item.read_at ? "false" : "true"}
                       onClick={() => void openItem(item)}
                     >
-                      <span>{t(key, vars)}</span>
+                      <span>{item.custom_text ?? t(key, vars)}</span>
                       <span className="msg-bell__time">{t(ago.key, { n: ago.n })}</span>
                     </button>
                   </li>
@@ -269,7 +269,9 @@ export function NotificationBell() {
       ) : null}
       {alert && !onHome ? (
         <div className="msg-alert" role="alert">
-          <p>{t(bellText(alert, formats).key, bellText(alert, formats).vars)}</p>
+          <p>
+            {alert.custom_text ?? t(bellText(alert, formats).key, bellText(alert, formats).vars)}
+          </p>
           <Button variant="primary" onClick={() => void openItem(alert)}>
             {t("messaging.bell.alertOpen")}
           </Button>
