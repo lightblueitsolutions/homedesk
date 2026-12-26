@@ -61,7 +61,7 @@ const show = (d: ReturnType<typeof details>, over: Partial<FieldJobData> = {}) =
       job={{ ...job, ...over }}
       serverTime="2026-11-22T11:00:00Z"
       countryCode="+91"
-      fileUrls={{}}
+      fileUrls={{ "t/71.jpg": "https://x.test/71" }}
       prepareProof={vi.fn()}
       abandonProof={vi.fn()}
       details={d}
@@ -99,6 +99,113 @@ describe("an empty detail stops the last step on the phone", () => {
       fireEvent.click(screen.getByRole("button", { name: "Complete" }));
     });
     expect(screen.getByRole("alert").textContent).toContain("The office must fill a detail");
+  });
+});
+
+describe("a photo detail on the phone", () => {
+  const meter = {
+    id: id(20),
+    label: "Meter",
+    type: "photo" as const,
+    options: null,
+    required_before_stage_id: id(13),
+    value: null,
+  };
+  const choose = () =>
+    act(async () => {
+      fireEvent.change(screen.getByLabelText("Meter"), {
+        target: { files: [new File(["x"], "m.jpg", { type: "image/jpeg" })] },
+      });
+    });
+
+  it("says why a photo is refused, saves nothing and can be tried again", async () => {
+    const d = details([meter]);
+    d.prepareUpload.mockResolvedValue({ ok: false, errors: ["photo_limit"] });
+    show(d);
+    await choose();
+    expect(screen.getByRole("alert").textContent).toContain("up to 5 photos");
+    expect(d.setValue).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Meter") as HTMLInputElement).disabled).toBe(false);
+    await choose();
+    expect(d.prepareUpload).toHaveBeenCalledTimes(2);
+  });
+
+  it("can use a photo that is already on the order, but never a proof photo or one without its picture", async () => {
+    const d = details([meter]);
+    const file = (n: number, purpose: "job_photo" | "proof_of_delivery") => ({
+      id: id(n),
+      purpose,
+      storage_path: `t/${n}.jpg`,
+      mime_type: "image/jpeg",
+    });
+    show(d, {
+      files: [file(73, "job_photo"), file(71, "job_photo"), file(72, "proof_of_delivery")] as never,
+    });
+    const list = screen.getByLabelText("Meter: or use a photo of this order") as HTMLSelectElement;
+    expect([...list.options].map((o) => o.text)).toEqual(["Choose a photo", "Photo 2"]);
+    // The list and the pictures above it use the same numbers, also after one that broke off.
+    const picture = screen.getByRole("img", { name: "Photo 2" });
+    expect(picture.closest("a")!.textContent).toBe("2");
+    fireEvent.change(list, { target: { value: id(71) } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    });
+    expect(d.setValue).toHaveBeenCalledWith(
+      { jobId: id(1), fieldId: id(20), value: id(71), reason: null },
+      expect.any(String),
+    );
+  });
+});
+
+describe("a photo detail on a full order, on the phone", () => {
+  it("offers the list alone", () => {
+    const files = [71, 72, 73, 74, 75].map((n) => ({
+      id: id(n),
+      purpose: "job_photo",
+      storage_path: `t/${n}.jpg`,
+      mime_type: "image/jpeg",
+    }));
+    show(
+      details([
+        {
+          id: id(20),
+          label: "Meter",
+          type: "photo",
+          options: null,
+          required_before_stage_id: id(13),
+          value: null,
+        },
+      ]),
+      { files: files as never },
+    );
+    expect(screen.getByLabelText("Meter").tagName).toBe("SELECT");
+    expect(screen.getByText(/has all 5 of its photos/)).toBeTruthy();
+  });
+
+  it("says what to do when none of the five has its picture", () => {
+    const files = [81, 82, 83, 84, 85].map((n) => ({
+      id: id(n),
+      purpose: "job_photo",
+      storage_path: `t/${n}.jpg`,
+      mime_type: "image/jpeg",
+    }));
+    show(
+      details([
+        {
+          id: id(20),
+          label: "Meter",
+          type: "photo",
+          options: null,
+          required_before_stage_id: id(13),
+          value: null,
+        },
+      ]),
+      { files: files as never },
+    );
+    expect(screen.queryByRole("combobox", { name: "Meter" })).toBeNull();
+    expect(screen.getByRole("group", { name: "Meter" }).textContent).toContain(
+      "none of them opens",
+    );
   });
 });
 

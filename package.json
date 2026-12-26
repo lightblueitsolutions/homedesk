@@ -18,6 +18,7 @@
     "check:checkbox": "node scripts/check-no-checkbox.mjs",
     "check:language": "node scripts/check-language-files.mjs",
     "generate": "node scripts/generate-indexes.mjs",
+    "generate:permissions": "node --no-warnings scripts/generate-permission-catalogue.ts",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:tier-c": "node scripts/check-tier-c.mjs",
     "test:db": "node scripts/db-test.mjs",

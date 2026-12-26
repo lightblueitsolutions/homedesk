@@ -52,6 +52,8 @@ export default async function DeliverySlipPage({ params }: { params: Promise<{ i
     db.rpc("staff_directory"),
   ]);
   if (!sheet) notFound();
+  // Without this a failed read would print a slip that looks as if amounts are switched off.
+  if (panel.error) throw new Error(`money_job_panel: ${panel.error.code}`);
   if (sheet.workspace.type !== "product_delivery")
     return <p className="app-empty">{t("jobs.slip.onlyDelivery")}</p>;
 
