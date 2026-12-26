@@ -233,6 +233,10 @@ export interface Sheet {
     landmark: string | null;
     pin_code: string | null;
     map_link: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    /** "pincode_centre" is the middle of the area, not an exact place. */
+    location_source?: string | null;
   } | null;
   stages: SheetStage[];
   history: SheetHistory[];

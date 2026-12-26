@@ -1,5 +1,21 @@
 # Change log
 
+## Morning briefing (27 Dec 2026)
+
+- Each morning at 8 the Super Admin and the Branch Managers get one page about their locations: yesterday's orders, money and complaints, days that nobody closed, and what is planned today. It is also a card on the Today page, and an alert in the bell and on the phone. The company can change the time or switch it off.
+
+## Open map for a typed address (26 Dec 2026)
+
+- The order page opens the map for every address, also a typed one (DL-5938).
+
+## A first entry with a wrong workspace is refused (26 Dec 2026)
+
+- A first entry sent with a workspace that is not the company's is refused, and nothing is made (DL-5937).
+
+## Comparing a bill photo with the amount (27 Dec 2026)
+
+- Settings, Orders has a switch "Compare photos of the bill with the amount", for the Super Admin, off at the start. When it is on, a new photo on an order with one bill shows beside it whether it matches the bill, differs, or could not be read. It can misread a photo: the typed amount always counts and no order is stopped (DL-5741).
+
 ## AI apps and money (26 Dec 2026)
 
 - An AI app connected to HomeDesk can never enter or change money, and never merge or remove a customer, whatever its person may do. These stay on the HomeDesk screen (DL-5257).
@@ -264,9 +280,9 @@
 
 - The address set aside for HomeDesk's own admin console shows only "Not found" until the console is ready. No company page or sign-in opens there (DL-5502).
 
-## A bill photo reader, not in use yet (26 Dec 2026)
+## A bill photo reader (26 Dec 2026)
 
-- HomeDesk can compare the total on a bill photo with the amount typed, in the person's own browser. No screen uses it: it waits for a trial with a real phone and printed bills (DL-5740, docs/bill-photo-check.md).
+- HomeDesk can compare the total on a bill photo with the amount typed, in the person's own browser. It came without a switch on any screen; the switch followed on 27 Dec (DL-5740, DL-5741, docs/bill-photo-check.md).
 
 ## Activity log and notifications, as the SaaS standard asks (11 Dec 2026)
 

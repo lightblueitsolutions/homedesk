@@ -64,6 +64,7 @@ select results_eq('select event_key, push_default, placeholders from app.notific
   ('customers.free_delivery_ending', false, array['customer', 'ends_on']::text[]),
   ('field.vehicle_clash_overridden', false, array['job_number']::text[]),
   ('insights.file_ready', false, array[]::text[]),
+  ('insights.morning_briefing', true, array['date']::text[]),
   ('jobs.booking_request', false, array['job_number', 'workspace']::text[]),
   ('jobs.callback_due', false, array['job_number']::text[]),
   ('jobs.cancel_requested', true, array['job_number']::text[]),

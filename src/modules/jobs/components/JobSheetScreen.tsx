@@ -37,6 +37,7 @@ import {
 } from "../model";
 import { CustomField, fillFirst, openFieldBox, useNeededFields } from "./CustomField";
 import { FlagChips } from "@/modules/customers/components/FlagChips";
+import { jobMapsUrl } from "@/modules/field/model";
 import { showExtraCharge, type JobExtras } from "../extras";
 import { JobHistory } from "./JobHistory";
 import { JobNotesPanel, type JobNoteActions } from "./JobNotesPanel";
@@ -291,6 +292,16 @@ export function JobSheetScreen({
     }
     return run(() => keyed(actions.move)({ jobId: job.id, stageId: s.id, reason: null }), missing);
   };
+  // One "Open map": the link given at first entry has its own place below (DL-321). Else the address
+  // opens by its exact place, its link or its words; the middle of a PIN code area is no place (DL-5938).
+  const isArea = sheet.address?.location_source === "pincode_centre";
+  const mapHref =
+    sheet.address && !job.location_link
+      ? jobMapsUrl(
+          isArea ? { ...sheet.address, latitude: null, longitude: null } : sheet.address,
+          sheet.address.map_link,
+        )
+      : null;
   const completedStage = sheet.stages.find((s) => s.tag === "completed");
   const missingAtEnd = completedStage ? missingFields(sheet, completedStage.id) : [];
 
@@ -594,6 +605,13 @@ export function JobSheetScreen({
                 <p className="jobs-muted">
                   {[sheet.address.landmark, sheet.address.pin_code].filter(Boolean).join(" · ")}
                 </p>
+                {mapHref ? (
+                  <p>
+                    <a href={mapHref} target="_blank" rel="noreferrer noopener">
+                      {t("jobs.sheet.openMap")}
+                    </a>
+                  </p>
+                ) : null}
               </div>
             ) : (
               <p className="jobs-muted">{t("jobs.sheet.noAddress")}</p>

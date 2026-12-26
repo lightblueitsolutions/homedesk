@@ -1,11 +1,12 @@
 # Bill photo check
 
 Compares the amount a person typed with the total printed on the bill photo they attached (DL-5740).
-**Not in use yet:** it runs only for a company whose switch (tenant_settings.is_bill_photo_check_on) is on. The switch is off
-for every company and no screen shows it, until a trial with a real phone and printed bills has passed (DL-5735).
+It runs only for a company whose Super Admin has switched it on in Settings > Orders ("Photos of the bill"). The switch
+(tenant_settings.is_bill_photo_check_on) is off for every company at the start, and nothing of the reader is loaded while it is off (DL-5741).
 
 When it is on: a photo added to an order with exactly one bill is compared with that bill. A PDF is not read. With no bill yet, or
-several, nothing is compared. "Differs" puts the order on "Bills to check" (Money, Balance due) until the office has looked.
+several, nothing is compared. The answer stands beside the photo, for those who may see the bill's money. A photo
+that differs when it is added also puts the order on "Bills to check" (Money, Balance due) until the office has looked.
 
 ## Rules
 
@@ -17,6 +18,11 @@ several, nothing is compared. "Differs" puts the order on "Bills to check" (Mone
 5. The photo is read in the person's own browser and is sent nowhere to be read. The reader's files come from HomeDesk's
    own address (public/bill-reader) and are loaded only when a photo is checked: about 4.5 MB, once.
 6. The answer comes from the person's browser, so the server treats it as a hint. It never refuses, pays or closes anything.
+   The typed amount always counts, and the screens say that a photo can be misread.
+7. The answer beside a photo compares what was read with the bill as it stands now. A corrected bill changes it at once, and
+   "The office has looked at it" goes when the bill gets another amount.
+8. "Bills to check" keeps the answer from when the photo was added. A bill corrected later stays on it until the office presses
+   "I have checked it", and a correction alone puts no order on it.
 
 ## Where it is
 

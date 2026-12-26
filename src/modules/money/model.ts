@@ -283,8 +283,25 @@ export interface BillPhotos {
   max_photos: number;
   can_change: boolean;
   can_add: boolean;
-  /** The company's switch for the automatic check: off for all until its trial has passed (DL-5735). */
+  /** The company's switch for the automatic check, off at the start (Settings, Orders, DL-5741). */
   is_check_on: boolean;
+}
+
+/**
+ * What the check says of one photo now, against the order's one bill as it stands: a bill corrected
+ * after the check is compared with what was read then, and "looked at" counts only for the amount
+ * the office looked at. Null when there is nothing to say.
+ */
+export function photoAnswer(
+  check: BillPhoto["check"],
+  bill: { amount: number } | null,
+): "matches" | "differs" | "unread" | "lookedAt" | null {
+  if (!check || !bill) return null;
+  if (check.answer === "looked_at") {
+    return toPaise(check.bill_amount) === toPaise(bill.amount) ? "lookedAt" : null;
+  }
+  if (check.read_amount === null) return "unread";
+  return toPaise(check.read_amount) === toPaise(bill.amount) ? "matches" : "differs";
 }
 
 /** A photo that shows another amount than the bill (DL-5734). */
@@ -751,7 +768,7 @@ export interface CollectLine {
 }
 
 /** Amounts in paise, so adding lines never drifts (0.1 + 0.2). */
-const toPaise = (v: string | number): number => Math.round(Number(v) * 100);
+export const toPaise = (v: string | number): number => Math.round(Number(v) * 100);
 
 /**
  * Where the last step stands: what is due (the invoice typed now when there was none), what the

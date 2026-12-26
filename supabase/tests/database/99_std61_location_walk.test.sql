@@ -25,7 +25,7 @@ insert into public.staff_branches (tenant_id, staff_id, branch_id) values
 insert into auth.users (id, email) values (:u_two, 'walktwo@test.invalid'), (:u_one, 'walkone@test.invalid');
 update public.staff_profiles set user_id = id where id in (:u_two, :u_one);
 update public.tenant_settings set rating_visibility = 'by_role' where tenant_id = :tenant_a;
--- The bill photo check is off for every company; on here, so its list has something to show (DL-5735).
+-- The bill photo check is off for every company; on here, so its list has something to show (DL-5741).
 update public.tenant_settings set is_bill_photo_check_on = true where tenant_id = :tenant_a;
 update public.loyalty_settings set is_loyalty_on = true, is_referrals_on = true where tenant_id = :tenant_a;
 

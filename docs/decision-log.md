@@ -7863,6 +7863,13 @@ Decision: Yes, with an open-source reader (Tesseract) that runs in the person's 
 Decided by: Builder (finish plan of 26 Dec 2026)
 Tier: B · Card: none · Affects: src/modules/money/bill-photo, public/bill-reader, package.json (tesseract.js 7.0.0) · Supersedes: none
 
+## DL-5741 · 26 Dec 2026
+
+Question: Does the bill photo check wait for a trial with a real phone, and who decides that a company uses it?
+Decision: No trial. Ibrahim wrote in the project chat on 26 Dec 2026 at 23:19 IST (message cmsg_018iPxArNKZrka8CPzWioQG113qu7wpCTK6kmKDH1q8jdN): "not trial. dont be overmart. merge if tests are over". Each company decides for itself: a switch in Settings > Orders, for the Super Admin only, off at the start, with a line saying that it can misread a photo and that the typed amount always counts. While it is off, no reader file is loaded and nothing is compared. While it is on, the answer stands beside each photo as "matches", "differs, please look" or "could not read it", for those who may see the bill's money. It is a warning only: it never stops an order and never changes an amount. The answer compares what was read with the bill as it stands now; "Bills to check" keeps the answer from when the photo was added, until the office has looked. Still not proven: real paper, a real phone and handwriting.
+Decided by: Ibrahim (no trial); Builder (the wording and the place of the switch)
+Tier: C (money, shown only) · Card: TC-P22M3-05, whose "until the trial on a phone" his words above replace · Affects: Settings > Orders, photos of the bill · Supersedes: DL-5735, and the last sentence of DL-5740
+
 ## DL-5600 · 26 Dec 2026
 
 Question: Three of today's platform functions break a rule of standard 8.1 section 24: the HomeDesk team page (24.5: no page adds a Product Admin), the view-only Support sign-in (24.5: only Product Admins sign in), and the staff list on a company's page (24.6: nothing about a company's people). Which wins?
@@ -8494,6 +8501,20 @@ Decision: No. Such a button is marked, and a press on it before the page is read
 Decided by: Lead builder
 Tier: B · Affects: every page, for presses made before it is ready · Supersedes: in part DL-5900 and DL-5505 (every button and switch keeps its press)
 
+## DL-5937 · 26 Dec 2026
+
+Question: A first entry sent with a workspace that is not the company's was answered "ok", but no order was made. What should happen?
+Decision: It is refused before anything is made, with the answer an own workspace gets that the location does not offer, so nothing is told about other companies. One wrong workspace beside right ones refuses the whole entry. The screen never offers such a workspace, so nobody met this at the desk; before, the customer and the address of such an entry were kept without an order.
+Decided by: Builder
+Tier: C (TC-P22M4-22) · Affects: first entry, and every page that makes one · Supersedes: none
+
+## DL-5938 · 26 Dec 2026
+
+Question: The order page had "Open map" only when a map link was pasted at first entry. What does it do for a typed address?
+Decision: With the address stands one "Open map", for every order with an address. In this order: the link given at first entry, the exact place of the address, its own map link, its words with the PIN code. The middle of a PIN code area is not taken for the address: the words find it better. It opens Google Maps by an ordinary web address, as the field page does, with no key and no cost. It shows only where the address itself shows. The location panel further down keeps its own link to the point it names, also when that is only the middle of the area.
+Decided by: Builder
+Tier: B, and C for the one fact the page is told (TC-P22M4-23) · Affects: order page · Supersedes: none
+
 ## DL-5505 · 26 Dec 2026
 
 Question: One browser test failed because the switch "Only the assigned field person" did not turn when it was pressed. The same test had passed on the same screen half an hour earlier. Is the test wrong or the product?
@@ -8766,3 +8787,31 @@ Question: Two decisions disagree on what an AI app may do: DL-1005 says it never
 Decision: DL-3904 stays, and its hard locks grow by two. An AI app never enters or changes money or what stands for money (payments, bills, fees, cash, prepaid balances, points, vouchers, incentives, driver pay, the ways to pay), and it never uses Merge or Remove on a customer, because neither can be undone. Both hold for every role, the Super Admin's included. Until now an AI app could not reach the money records, but with the right role it could merge or remove a customer and change the ways to pay; no tool of the AI connector does so, a direct call did. The locks sit in the database so that they hold whatever is added. A money record written as a consequence is refused too, so an AI app cannot send out an order that makes driver pay. Correcting a customer's name, number or address and reading are not changed.
 Decided by: Builder's recommendation in the audit of 25 December 2026 (question CON-07); Ibrahim: card TC-P22M4-19
 Tier: C (TC-P22M4-19) · Affects: AI assistant, money records, customers · Supersedes: the open point between DL-1005 and DL-3904
+
+## DL-6010 · 26 Dec 2026
+
+Question: When does the morning briefing go out, who gets it, and how is it never sent twice?
+Decision: At 8:00 AM by the company's own clock, changed or switched off by the Owner under Settings, Notifications (4:00 AM to 11:59 AM: it is about the morning). The Owner gets the whole company; each branch manager their own locations and those under them, without a location where Insights is switched off for them. The one every-minute job sends it; no second scheduler. One row for each company and day is written before anything is sent, so a job that runs twice, or late, sends one. A company that fails is tried again the next minute and holds up nobody else; after 20 seconds no new company is begun, and the next minute goes on with the rest. When the briefing is switched on, or its time moved, after that time has passed, the first one comes the next morning; moved again to a time still to come, it comes today. Existing companies start with it on. A location that is switched off is left out.
+Decided by: Builder, from Phase 2 section 11.6 and the owner's plan
+Tier: C (database, who sees what) · Card: TC-P22M6-02 · Affects: tenant_settings, app.briefing_days, app.run_every_minute · Supersedes: none
+
+## DL-6011 · 26 Dec 2026
+
+Question: What does the alert itself say?
+Decision: Days not closed first, with up to three location names, then yesterday's orders finished, late and cancelled, and today's planned ones. A day without a finished, late or cancelled order still gets one and says so. No customer, no amount and no staff name: a phone shows the alert on its locked screen. Money, the cash still held and by whom, complaints and follow-ups are on the page it opens. A manager who may see neither orders nor closed days, but does handle complaints or follow-ups, gets one that only asks to open the page. Someone who may open none of the lists gets no alert.
+Decided by: Builder
+Tier: C (privacy) · Card: TC-P22M6-02 · Affects: insights.morning_briefing, app.push_events · Supersedes: none
+
+## DL-6012 · 26 Dec 2026
+
+Question: Where do the page's numbers come from, and what do they open?
+Decision: From the shared figures of the reports (DL-5800), and each number opens the list it is the number of, already set to that location and day. A test compares them all, for each day of the test month, as the Owner and as a branch manager. A line is only there for who may open its list at that location. Two lists were missing and were added as reports: every finished order, and planned orders. The day-end close and Complaints open on the location (and day) in the address. The names of who holds cash need "See all cash". Cash, complaints and follow-ups are as they stand now, and the page says "Right now". Complaints show "200+" above 200, the length of their list. Today has a card with the days not closed and one line; it reads a short form without money, so Today stays fast. A briefing can be opened for the last 31 days.
+Decided by: Builder
+Tier: C (money figures) · Card: TC-P22M6-02 · Affects: public.morning_briefing, app.reports, /briefing, Today, /money/close, /complaints · Supersedes: none
+
+## DL-6013 · 26 Dec 2026
+
+Question: What waits for other parts?
+Decision: "Bills to check" comes with the bills part and has its place on the page, under the days not closed. "Plans ending this week" comes with the plans part. Email uses the same dispatcher once email works; nothing is built twice for it.
+Decided by: Builder, from the owner's plan
+Tier: B · Card: none · Affects: /briefing · Supersedes: none

@@ -12,6 +12,9 @@ import {
   saveNotificationText,
 } from "@/modules/messaging/server/actions";
 import { notificationScreenLinks } from "@/modules/messaging/server/screen-links";
+import { BriefingSettings } from "@/modules/briefing/components/BriefingSettings";
+import { saveBriefing } from "@/modules/briefing/server/actions";
+import { loadBriefingSettings } from "@/modules/briefing/server/data";
 
 export const metadata: Metadata = {
   title: `${t("settings.screens6.names.messaging-channels")} · ${t("shell.product.name")}`,
@@ -24,7 +27,11 @@ export const metadata: Metadata = {
  */
 export default async function NotificationsPage() {
   const me = await requireSetting("access.manage_settings", "/settings/notifications");
-  const view = await loadNotificationSettings(await userClient(), me.tenantId);
+  const db = await userClient();
+  const [view, briefing] = await Promise.all([
+    loadNotificationSettings(db, me.tenantId),
+    loadBriefingSettings(db, me.tenantId),
+  ]);
   return (
     <div className="app-stack">
       <PageHeader
@@ -43,6 +50,12 @@ export default async function NotificationsPage() {
         saveText={saveNotificationText}
         savePush={saveNotificationChannels}
         saveEmail={saveEmailChannel}
+      />
+      <BriefingSettings
+        isOn={briefing.isOn}
+        at={briefing.at}
+        canEdit={me.isOwner}
+        save={saveBriefing}
       />
     </div>
   );

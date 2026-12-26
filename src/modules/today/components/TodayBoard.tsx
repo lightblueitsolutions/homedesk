@@ -24,11 +24,13 @@ import {
 /** The home page panels and what they need (DL-2140). Left out, the board shows as before. */
 export interface HomeExtras {
   panels: Panels;
+  /** This morning's briefing, for who gets one. */
+  briefing?: Briefing | null;
   /** The board and the panels in one read; past days' order counts are passed back. */
   refresh: (input: {
     branchId: string | null;
     knownOrders: Panels["orders"];
-  }) => Promise<{ board: Board; panels: Panels } | null>;
+  }) => Promise<{ board: Board; panels: Panels; briefing?: Briefing | null } | null>;
   lead: {
     canConfirm: boolean;
     canCancel: boolean;
@@ -37,6 +39,8 @@ export interface HomeExtras {
   };
 }
 import { OutNowMap, type MapPin } from "./OutNowMap";
+import { BriefingCard } from "@/modules/briefing/components/BriefingCard";
+import type { Briefing } from "@/modules/briefing/model";
 import { HomePanels, PanelHead, type HomeLeadActions } from "./HomePanels";
 import type { CancelCategory } from "@/modules/jobs/model";
 import type { HomePanels as Panels } from "../model";
@@ -80,6 +84,7 @@ export function TodayBoard({
   const [newLeads, setNewLeads] = useState(0);
   const [panels, setPanels] = useState(home?.panels ?? null);
   const panelsRef = useRef(panels);
+  const [briefing, setBriefing] = useState(home?.briefing ?? null);
   const asked = useRef(0);
   const lastPending = useRef({
     count: initialBoard.pending?.count ?? 0,
@@ -97,6 +102,7 @@ export function TodayBoard({
       if (both && ticket === asked.current) {
         panelsRef.current = both.panels;
         setPanels(both.panels);
+        setBriefing(both.briefing ?? null);
       }
       next = both?.board ?? null;
     } else {
@@ -247,6 +253,7 @@ export function TodayBoard({
               lead={home.lead}
               stages={stagesPanel}
               outNow={outNowPanel}
+              briefing={briefing ? <BriefingCard briefing={briefing} branchId={branch} /> : null}
               onChanged={(message, errs) => {
                 // Results float over the page (section 25.2); errors stay until closed.
                 if (errs?.length) toast.error(errs.map((e) => t(`jobs.errors.${e}`)).join(" "));

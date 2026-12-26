@@ -6,6 +6,7 @@ import { JobSettingsScreen } from "./components/JobSettingsScreen";
 import { AutoClosePanel } from "./components/AutoClosePanel";
 import { FALLBACK_REGIONAL } from "@/core/regional/bound";
 import { RegionalProvider } from "@/core/regional/RegionalProvider";
+import { BillPhotoCheckPanel } from "./components/BillPhotoCheckPanel";
 import { DayCloseAlertPanel } from "./components/DayCloseAlertPanel";
 import { OrdersFound } from "./components/OrdersFound";
 import { DuplicateWarning } from "./components/DuplicateWarning";
@@ -406,6 +407,39 @@ describe("alert when a day is not closed (DL-5726)", () => {
     render(<DayCloseAlertPanel at="07:00:00" canEdit={false} save={vi.fn()} />);
     expect((screen.getByDisplayValue("7:00 AM") as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Save alert time" })).toBeNull();
+  });
+});
+
+describe("the bill photo check's switch (DL-5741)", () => {
+  it("is off at the start, says that it can misread, and is saved by the Super Admin", async () => {
+    const save = vi.fn(async () => ({ ok: true as const, data: { isOn: true } }));
+    render(<BillPhotoCheckPanel isOn={false} canEdit save={save} />);
+    const sw = screen.getByRole("switch", { name: "Compare photos of the bill with the amount" });
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByText(/can misread a photo.*the typed amount always counts/i)).toBeTruthy();
+    fireEvent.click(sw);
+    expect(screen.getByText("Not saved yet: press Save in this section.")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save photo check" }));
+    });
+    expect(save).toHaveBeenCalledWith(true);
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByText("Not saved yet: press Save in this section.")).toBeNull();
+  });
+  it("says so when the save is refused", async () => {
+    const save = vi.fn(async () => ({ ok: false as const, errors: ["not_allowed" as const] }));
+    render(<BillPhotoCheckPanel isOn={false} canEdit save={save} />);
+    fireEvent.click(screen.getByRole("switch"));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save photo check" }));
+    });
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByText("Not saved yet: press Save in this section.")).toBeTruthy();
+  });
+  it("is read only for everyone else", () => {
+    render(<BillPhotoCheckPanel isOn canEdit={false} save={vi.fn()} />);
+    expect((screen.getByRole("switch") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save photo check" })).toBeNull();
   });
 });
 

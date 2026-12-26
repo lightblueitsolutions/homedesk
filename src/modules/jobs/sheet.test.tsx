@@ -140,6 +140,77 @@ describe("calling the customer from the order (DL-5248)", () => {
   });
 });
 
+describe("Open map on the order page (DL-5938)", () => {
+  const address = {
+    id: id(81),
+    address_text: "12 Lake Road, Kochi",
+    landmark: "Blue gate",
+    pin_code: "682020",
+    map_link: null,
+    latitude: null,
+    longitude: null,
+    location_source: null,
+  };
+  const link = "https://maps.app.goo.gl/given";
+  const words = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("12 Lake Road, Kochi, 682020")}`;
+  const maps = () =>
+    screen.getAllByRole("link", { name: "Open map" }).map((a) => a.getAttribute("href"));
+
+  it("opens a typed address by its words", () => {
+    show(sheet({ address }, { location_kind: "typed" }));
+    expect(maps()).toEqual([words]);
+    expect(screen.getByRole("link", { name: "Open map" }).getAttribute("rel")).toContain(
+      "noopener",
+    );
+  });
+
+  it("opens the exact place when the address has one", () => {
+    show(
+      sheet(
+        {
+          address: {
+            ...address,
+            latitude: 9.98,
+            longitude: 76.28,
+            location_source: "customer_link",
+          },
+        },
+        { location_kind: "typed" },
+      ),
+    );
+    expect(maps()[0]).toContain("query=9.98%2C76.28");
+  });
+
+  it("the middle of the PIN code area is no exact place: the words are used", () => {
+    show(
+      sheet({
+        address: {
+          ...address,
+          latitude: 9.98,
+          longitude: 76.28,
+          location_source: "pincode_centre",
+        },
+      }),
+    );
+    expect(maps()).toEqual([words]);
+  });
+
+  it("the map link of the address comes before its words", () => {
+    show(sheet({ address: { ...address, map_link: link } }, { location_kind: "typed" }));
+    expect(maps()).toEqual([link]);
+  });
+
+  it("shows one link when the first entry gave a map link", () => {
+    show(sheet({ address }, { location_kind: "map_link", location_link: link }));
+    expect(maps()).toEqual([link]);
+  });
+
+  it("shows none without an address", () => {
+    show(sheet());
+    expect(screen.queryByRole("link", { name: "Open map" })).toBeNull();
+  });
+});
+
 describe("one Dispatch action (it always needs a person)", () => {
   it("opens the dispatch panel and never offers a move to the dispatched stage", () => {
     show(sheet());

@@ -516,9 +516,11 @@
     "removeTitle": "Remove this photo",
     "notFinished": "Not sent completely",
     "reading": "Comparing the photo with the bill",
-    "matches": "The photo shows the same amount as the bill.",
-    "differs": "The photo shows {read}, the bill says {bill}. Look at both and correct the bill if needed.",
-    "unread": "The amount on the photo could not be read. Please compare it yourself.",
+    "checkHint": "HomeDesk compares a new photo with the bill when the order has one bill. PDF files are not compared. It can misread a photo: the typed amount always counts.",
+    "matches": "Matches: HomeDesk read {read} on the photo, the same as the bill.",
+    "differs": "Differs, please look: HomeDesk read {read} on the photo, the bill says {bill}.",
+    "unread": "Could not read the amount. Please compare it yourself.",
+    "lookedAt": "The office has looked at it.",
     "numberSeen": "The bill number is on the photo."
   },
   "due": {
@@ -532,8 +534,8 @@
     "backTitle": "Money to give back",
     "backHint": "These orders were paid more than their bill, or cancelled after a payment. Open the order and record the refund once the money is returned.",
     "checkTitle": "Bills to check",
-    "checkHint": "The photo of the bill reads as another amount than the bill typed. Open the order and compare the two.",
-    "checkLine": "The photo shows {read}, the bill says {bill}.",
+    "checkHint": "When these photos were added, HomeDesk read another amount than the bill said. It can misread a photo: open the order and compare the two. A bill stays here until someone in the office has checked it.",
+    "checkLine": "HomeDesk read {read} on the photo. The bill said {bill} when the photo was added.",
     "seen": "I have checked it",
     "failed": "This page could not be opened. Refresh it to try again.",
     "noBranch": "You do not work in any {loc} yet. Ask your manager to add you to one."

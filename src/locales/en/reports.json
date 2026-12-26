@@ -125,6 +125,14 @@
       "title": "Leads by source",
       "about": "Leads entered in these days. The rate is how many of them became an order."
     },
+    "jobs_completed": {
+      "title": "Orders finished",
+      "about": "Every order finished in these days."
+    },
+    "jobs_planned": {
+      "title": "Orders planned",
+      "about": "Open orders planned for these days."
+    },
     "leads_by_person": {
       "title": "Leads by person",
       "about": "Leads entered in these days, by the person who looks after them."
@@ -152,6 +160,10 @@
     "driver_payouts_by_order": "By order",
     "leads": "By source",
     "leads_by_person": "By person",
+    "jobs_by_workspace": "By workspace",
+    "jobs_completed": "Every finished order",
+    "job_sheet": "Every order",
+    "jobs_planned": "Planned orders",
     "leads_by_workspace": "By workspace"
   },
   "viewsLabel": "Ways to look at this report",

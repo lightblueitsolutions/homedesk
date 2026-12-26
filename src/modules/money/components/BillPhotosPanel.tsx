@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormats } from "@/core/regional/RegionalProvider";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActionButton, Button, Dialog, Input } from "@/core/ui";
 import { t } from "@/core/i18n";
 import { Field } from "@/modules/customers/components/Field";
@@ -15,6 +15,9 @@ import type { WithKey } from "@/core/idempotency/keyed";
 import {
   BILL_PHOTO_EXTENSIONS,
   BILL_PHOTO_MAX_BYTES,
+  photoAnswer,
+  toPaise,
+  type BillPhoto,
   type BillPhotos,
   type MoneyErrorKey,
   type MoneyResult,
@@ -38,7 +41,7 @@ export interface BillPhotoActions {
 
 /**
  * Photos or PDF files of the order's bill (DL-5730), for those who may see its money, also after
- * the order is completed. When the company's check is on (off for all, DL-5735), a new photo is
+ * the order is completed. When the company's check is on (DL-5741; off at the start), a new photo is
  * compared with the typed bill after it is saved; the answer never stops or changes anything.
  */
 export function BillPhotosPanel({
@@ -60,23 +63,33 @@ export function BillPhotosPanel({
   const [removing, setRemoving] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [reading, setReading] = useState(false);
-  const [read, setRead] = useState<BillPhotoResult | null>(null);
+  const [read, setRead] = useState<(BillPhotoResult & { attachmentId: string }) | null>(null);
   const formats = useFormats();
+  // Sending and reading take seconds, and the bill or the switch can change meanwhile.
+  const latest = useRef({ isOn: false, bill });
+  useEffect(() => {
+    latest.current = { isOn: data?.is_check_on ?? false, bill };
+  });
   if (!data) return null;
   const money = (n: number) => formats.money(n, currency);
 
   const compare = async (attachmentId: string, file: File) => {
-    if (!data.is_check_on || !bill || !file.type.startsWith("image/")) return;
+    const { isOn, bill: typed } = latest.current;
+    if (!isOn || !typed || !file.type.startsWith("image/")) return;
     setReading(true);
-    const { checkBillPhoto } = await import("../bill-photo/check");
-    const result = await checkBillPhoto(file, bill);
+    const result = await import("../bill-photo/check")
+      .then(({ checkBillPhoto }) => checkBillPhoto(file, typed))
+      .catch((): BillPhotoResult => ({ answer: "unread", amount: null, numberSeen: false }));
     setReading(false);
-    setRead(result);
+    setRead({ ...result, attachmentId });
+    const now = latest.current.bill;
+    if (!now) return;
+    const isSame = result.amount !== null && toPaise(result.amount) === toPaise(now.amount);
     // Only a hint: a failure to save it changes nothing for the person.
     await actions
       .sendCheck({
         attachmentId,
-        answer: result.answer,
+        answer: result.amount === null ? "unread" : isSame ? "matches" : "differs",
         readAmount: result.amount === null ? null : String(result.amount),
         numberSeen: result.numberSeen,
       })
@@ -102,7 +115,7 @@ export function BillPhotosPanel({
         file,
       ).then((r) => (r.ok ? { ok: true as const, data: true } : r)),
     );
-    if (done && id) await compare(id, file).catch(() => setReading(false));
+    if (done && id) await compare(id, file);
   };
 
   const view = (path: string) =>
@@ -110,8 +123,31 @@ export function BillPhotosPanel({
       if (url) window.open(url, "_blank", "noopener,noreferrer");
     });
 
+  /** The answer beside a photo: the one just read, before the server's own list carries it. */
+  const answerOf = (p: BillPhoto) => {
+    const isFresh = read?.attachmentId === p.id;
+    const check = isFresh
+      ? { answer: read.answer, read_amount: read.amount, bill_amount: bill?.amount ?? 0 }
+      : p.check;
+    const answer = data.is_check_on ? photoAnswer(check, bill) : null;
+    if (!answer) return null;
+    return (
+      <span
+        className={`money-note${answer === "differs" ? " money-note--bad" : ""}`}
+        role={isFresh ? "status" : undefined}
+      >
+        {t(`money.billPhotos.${answer}`, {
+          read: money(check?.read_amount ?? 0),
+          bill: money(bill?.amount ?? 0),
+        })}
+        {isFresh && read.numberSeen ? ` ${t("money.billPhotos.numberSeen")}` : null}
+      </span>
+    );
+  };
+
   return (
     <MoneySection title={t("money.billPhotos.title")}>
+      {data.is_check_on ? <p className="money-muted">{t("money.billPhotos.checkHint")}</p> : null}
       {data.photos.length ? (
         <ul className="money-list">
           {data.photos.map((p) => (
@@ -122,6 +158,7 @@ export function BillPhotosPanel({
                 {!p.is_stored ? (
                   <span className="money-muted">{t("money.billPhotos.notFinished")}</span>
                 ) : null}
+                {answerOf(p)}
               </div>
               <div className="money-actions">
                 {p.is_stored ? (
@@ -182,20 +219,6 @@ export function BillPhotosPanel({
       {reading ? (
         <p className="money-muted" role="status">
           {t("money.billPhotos.reading")}
-        </p>
-      ) : null}
-      {read ? (
-        <p
-          className={`money-note${read.answer === "differs" ? " money-note--bad" : ""}`}
-          role="status"
-        >
-          {read.answer === "differs"
-            ? t("money.billPhotos.differs", {
-                read: money(read.amount ?? 0),
-                bill: money(bill?.amount ?? 0),
-              })
-            : t(`money.billPhotos.${read.answer}`)}
-          {read.numberSeen ? ` ${t("money.billPhotos.numberSeen")}` : null}
         </p>
       ) : null}
       {!removing ? <MoneyErrors errors={errors} /> : null}
