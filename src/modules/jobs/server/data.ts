@@ -9,6 +9,7 @@ import {
   type Sheet,
   type WorkspaceOption,
 } from "../model";
+import type { JobExtras } from "../extras";
 import { flattenTopQuick, pickTopQuickButtons, type TopQuickButton } from "../top-quick";
 
 // Reads for the jobs screens. Every one runs as the signed-in person (the caller passes the
@@ -214,4 +215,19 @@ export async function loadTopQuickButtons(
     )
     .eq("is_active", true);
   return pickTopQuickButtons({ myBranchIds: branchIds, ...flattenTopQuick(rows(r)) });
+}
+
+/**
+ * Flags, staff notes, which files this person may take away and the whole history of one order
+ * (DL-5901..5907). Null when they may not see the order, or for Support looking in. The phone page
+ * leaves the history out.
+ */
+export async function loadExtras(
+  db: SupabaseClient,
+  jobId: string,
+  withHistory = true,
+): Promise<JobExtras | null> {
+  const { data, error } = await db.rpc("job_extras", { p_job_id: jobId, p_history: withHistory });
+  if (error) throw new Error(`job_extras: ${error.code}`);
+  return (data as JobExtras | null) ?? null;
 }
